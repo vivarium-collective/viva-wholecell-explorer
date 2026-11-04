@@ -24,7 +24,7 @@ from pathlib import Path
 
 from v2ecoli.browser.name_index import file_sha256
 
-CATALOG_VERSION = 1
+CATALOG_VERSION = 2
 GITHUB_BLOB = "https://github.com/vivarium-collective/v2ecoli/blob/main/{path}#L{line}"
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -130,6 +130,43 @@ def _settings(params, inst, inner, process_store, name) -> dict:
     return dict(sorted(out.items()))
 
 
+def _listener_fields(listeners: dict) -> list:
+    """Every field the model's ``listeners`` store declares: [{listener, column,
+    array}] -- the full set a run can record, whatever it kept."""
+    out = []
+
+    def walk(d, path):
+        for k, v in d.items():
+            if isinstance(v, dict) and v and not any(str(x).startswith("_") for x in v):
+                walk(v, path + (str(k),))
+            else:
+                full = path + (str(k),)
+                size = getattr(v, "size", None)
+                if size is None and isinstance(v, (list, tuple)):
+                    size = len(v)
+                out.append({"listener": full[0], "column": "listeners__" + "__".join(full),
+                            "array": bool(size is not None and size != 1 and not isinstance(v, (str, bytes)))})
+    walk(listeners or {}, ())
+    return out
+
+
+def _writes_listeners(inst, outputs: dict) -> list:
+    """The listeners a step writes: from its declared output schema (most wire
+    the whole ``listeners`` store), else from a wiring into ``listeners/<name>``."""
+    names = set()
+    try:
+        sch = inst.outputs() if callable(getattr(inst, "outputs", None)) else None
+    except Exception:                    # noqa: BLE001 -- a schema we cannot read names nothing
+        sch = None
+    lst = (sch or {}).get("listeners") if isinstance(sch, dict) else None
+    if isinstance(lst, dict):
+        names |= {str(k) for k in lst if not str(k).startswith("_")}
+    for target in (outputs or {}).values():
+        if isinstance(target, (list, tuple)) and len(target) > 1 and str(target[0]) == "listeners":
+            names.add(str(target[1]))
+    return sorted(names)
+
+
 def build_catalog(cache_dir) -> dict:
     from v2ecoli import build_composite
     from v2ecoli.browser.ledger import _find_cell, _walk_instances
@@ -179,9 +216,11 @@ def build_catalog(cache_dir) -> dict:
             "doc": (inspect.getdoc(described) or "").strip()[:1500] or None,
             "inputs": _wiring(node.get("inputs")),
             "outputs": _wiring(node.get("outputs")),
+            "writes_listeners": _writes_listeners(inst, node.get("outputs")),
             "settings": _settings(params, inst, inner, process_store, name),
         }
-    return {"version": CATALOG_VERSION, "agent_id": aid, "processes": procs, "flags": flags}
+    return {"version": CATALOG_VERSION, "agent_id": aid, "processes": procs, "flags": flags,
+            "listener_fields": _listener_fields(cell.get("listeners") or {})}
 
 
 def load_or_build(cache_dir, index_dir="out/browser") -> dict:

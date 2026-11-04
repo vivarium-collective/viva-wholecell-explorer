@@ -30,6 +30,7 @@ import hashlib
 import html
 import importlib.util
 import json
+import math
 import os
 import re
 import tempfile
@@ -348,6 +349,7 @@ class NameIndex:
                 "in_model": e["in_model"],
                 "in_medium": e["in_medium"],
                 "medium_mM": e["medium_mM"],
+                "medium_unlimited": e.get("medium_unlimited", False),
                 "n_reactions": e["n_reactions"],
                 "total_count": e["total_count"],
                 "compartments": e["compartments"],
@@ -545,7 +547,8 @@ class NameIndex:
 
     def reaction_text(self, rid: str) -> str:
         r = self.reaction(rid)
-        side = lambda ps: " + ".join((f"{p['coeff']:g} " if p.get("coeff", 1) != 1 else "") + p["short"] for p in ps)
+        side = lambda ps: " + ".join((f"{p['coeff']:g} " if p.get("coeff", 1) != 1 else "") + p["short"]
+                                     + (f"[{p['compartment']}]" if p.get("compartment") else "") for p in ps)
         arrow = " ⇌ " if r["reversible"] else " → "
         return side(r["left"]) + arrow + side(r["right"])
 
@@ -826,6 +829,10 @@ def build_name_index(cache_dir, flat_dir=None) -> NameIndex:
         if species and float(conc) > 0:
             medium_conc[base_of(species)] = float(conc)
     exchangeable = {base_of(v) for v in ext.env_to_exchange_map.values()}
+    # the species metabolism trades with the medium (mostly [p]; ammonium is [c])
+    exchange_species = collections.defaultdict(list)
+    for v in sorted(set(ext.env_to_exchange_map.values())):
+        exchange_species[base_of(v)].append(v)
 
     # ---- gene symbols -> RNA and protein ids -------------------------------
     rna_to_monomers = {k: _json_list(r.get("monomer_ids")) for k, r in rna_rows.items()}
@@ -915,8 +922,12 @@ def build_name_index(cache_dir, flat_dir=None) -> NameIndex:
                      if gid else None),
             "in_model": True,
             "in_medium": b in medium_conc,
-            "medium_mM": medium_conc.get(b),
+            # an unlimited medium component is stored as inf; JSON has no infinity,
+            # so it is said explicitly (an inf here blanked the molecule's page)
+            "medium_mM": (medium_conc.get(b) if b in medium_conc and math.isfinite(medium_conc[b]) else None),
+            "medium_unlimited": bool(b in medium_conc and not math.isfinite(medium_conc[b])),
             "exchangeable": b in exchangeable,
+            "exchange_species": exchange_species.get(b, []),
             "n_reactions": int(n_rxn[b]),
             "n_catalyzed": int(n_cat[b]),
             "total_count": int(sum(c["count"] for c in comps)),

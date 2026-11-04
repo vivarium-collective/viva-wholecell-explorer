@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import math
 import threading
 import traceback
 import webbrowser
@@ -32,10 +34,93 @@ from v2ecoli.browser.name_index import REACTION_TYPES, NameIndex, load_or_build
 from v2ecoli.browser import catalog as catalog_mod
 from v2ecoli.browser import process_catalog
 from v2ecoli.browser import regulation as regulation_mod
+from v2ecoli.browser import anomalies
+from v2ecoli.browser import lineages as lineages_mod
+from v2ecoli.browser import measurements as measurements_mod
+from v2ecoli.browser import workbench_runs as wb_runs
+from v2ecoli.browser import recorded as recorded_mod
+from v2ecoli.browser import replays as replay_jobs
 from v2ecoli.browser import run_view
 from v2ecoli.browser.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
 STATIC = Path(__file__).parent / "static"
+_ENV_LOCK = threading.Lock()
+LINEAGE_ROOTS = [Path("out")]          # where multigen lineages are looked for (--lineages-dir)
+SEEN_LINEAGES: set = set()             # lineages opened by path (e.g. from another worktree's workbench)
+WORKSPACES: list = []                  # workspaces whose studies' runs the Explorer lists (--workspace)
+
+
+def known_workspaces() -> list:
+    """The workspaces to read studies from: those given, this checkout's, and the
+    workspace of every lineage opened by path (another worktree's studies)."""
+    out = list(WORKSPACES)
+    for p in [Path.cwd()] + [Path(d) for d in sorted(SEEN_LINEAGES)]:
+        ws = wb_runs.workspace_of(p)
+        if ws is not None:
+            out.append(ws)
+    return list(dict.fromkeys(Path(w).resolve() for w in out))
+
+
+def run_registry(wait: bool = True) -> list:
+    """Every workbench run in the known workspaces. With ``wait=False``, only the
+    workspaces already read (the rest are read in the background)."""
+    wss = known_workspaces()
+    if wait:
+        return wb_runs.registry(wss)
+    wb_runs.warm(wss)
+    out = []
+    for ws in wss:
+        got = wb_runs.cached(ws)
+        # not read yet: the studies' runs.db alone (quick), until the full list is in
+        out += got if got is not None else [dict(r, data="opens" if r["lineages"] else "not on this machine")
+                                            for r in wb_runs.study_runs(ws)]
+    return out
+SEEN_FILE: "Path | None" = None        # kept on disk, so a shared ?run=recorded:... link works after a restart
+
+
+def _remember_lineage(d: Path):
+    if d in SEEN_LINEAGES:
+        return
+    SEEN_LINEAGES.add(d)
+    if SEEN_FILE is None:
+        return
+    try:                                   # temp-write then move: never truncate the live file
+        SEEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = SEEN_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(sorted(str(x) for x in SEEN_LINEAGES), indent=1))
+        tmp.replace(SEEN_FILE)
+    except OSError:
+        pass
+
+
+def _load_seen_lineages(path: Path):
+    global SEEN_FILE
+    SEEN_FILE = path
+    try:
+        for x in json.loads(path.read_text()):
+            if Path(x).is_dir():
+                SEEN_LINEAGES.add(Path(x))
+    except (OSError, ValueError):
+        pass
+
+
+class _skip_cache_verify:
+    """Build a run's model from its own cache even when this checkout's code
+    has moved on (the model's documented switch for cross-version work). Only
+    for the caches runs were made from: the Explorer's own --cache keeps the
+    strict check, so a stale default still tells the user to rebuild it."""
+
+    def __enter__(self):
+        _ENV_LOCK.acquire()
+        self._old = os.environ.get(replay_jobs.SKIP_VERIFY)
+        os.environ[replay_jobs.SKIP_VERIFY] = "1"
+
+    def __exit__(self, *exc):
+        if self._old is None:
+            os.environ.pop(replay_jobs.SKIP_VERIFY, None)
+        else:
+            os.environ[replay_jobs.SKIP_VERIFY] = self._old
+        _ENV_LOCK.release()
 
 
 class Model:
@@ -43,8 +128,9 @@ class Model:
     catalog and the regulation table. Loaded on first use, once."""
 
     def __init__(self, cache, index_dir="out/browser", flat_dir=None, index=None,
-                 catalog=None, regulation=None):
+                 catalog=None, regulation=None, allow_stale=False):
         self.cache = Path(cache).resolve()
+        self.allow_stale = allow_stale
         self.index_dir, self.flat_dir = index_dir, flat_dir
         self._index = index
         self._catalog_fn, self._regulation_fn = catalog, regulation
@@ -58,12 +144,35 @@ class Model:
                 self._index = load_or_build(self.cache, index_dir=self.index_dir, flat_dir=self.flat_dir)
             return self._index
 
+    catalog_error = None
+
     def catalog(self):
+        """The process catalog. It builds the baseline composite, so a cache the
+        current code rejects (StaleCacheError after main moved on) cannot give
+        one; then an empty stand-in is returned and ``catalog_error`` says why,
+        so everything that only borrows from the catalog (flags, settings,
+        counts) keeps working and the pages can say what to do."""
         if self._catalog_fn is not None:
             return self._catalog_fn()
         with self._lock:
             if self._cat is None:
-                self._cat = process_catalog.load_or_build(self.cache, index_dir=self.index_dir)
+                try:
+                    if self.allow_stale:
+                        with _skip_cache_verify():
+                            self._cat = process_catalog.load_or_build(self.cache, index_dir=self.index_dir)
+                    else:                      # never while a run's model has the switch on
+                        with _ENV_LOCK:
+                            self._cat = process_catalog.load_or_build(self.cache, index_dir=self.index_dir)
+                except Exception as e:            # noqa: BLE001 -- any build failure degrades the same way
+                    traceback.print_exc()
+                    msg = str(e).strip().splitlines()[0] if str(e).strip() else type(e).__name__
+                    stale = type(e).__name__ == "StaleCacheError"
+                    self.catalog_error = {
+                        "kind": "stale_cache" if stale else "build_failed",
+                        "message": f"{type(e).__name__}: {msg}",
+                        "fix": "python scripts/build_cache.py" if stale else None,
+                        "cache": str(self.cache)}
+                    self._cat = {"processes": {}, "flags": {}, "unavailable": self.catalog_error}
             return self._cat
 
     def regulation(self):
@@ -99,7 +208,8 @@ class Models:
         with self._lock:
             m = self._by_cache.get(key)
             if m is None:
-                m = self._by_cache[key] = Model(key, self.default.index_dir, self.default.flat_dir)
+                m = self._by_cache[key] = Model(key, self.default.index_dir, self.default.flat_dir,
+                                                allow_stale=True)
                 m.warm()
             return m
 
@@ -124,9 +234,36 @@ class RunRegistry(dict):
         for r in sorted(runs, key=lambda r: (-r.version, r.name)):
             if r.name not in self:
                 self[r.name] = r
-                if self.models is not None and \
-                        Path(r.meta["cache_dir"]).resolve() != self.models.default.cache:
+                cache = r.meta.get("cache_dir")
+                if self.models is not None and cache and (Path(cache) / "simData.cPickle").exists() and \
+                        Path(cache).resolve() != self.models.default.cache:
                     self.models.for_cache(r.meta["cache_dir"])
+
+    def open_recorded(self, name: str):
+        """A generation opened from its lineage's own output (no replay),
+        by its ``recorded:<experiment>:<gen>`` name; added on first use, so
+        it is then listed like any run."""
+        if name in self or recorded_mod.parse_name(name) is None:
+            return self.get(name)
+        root = (Path(self.models.default.index_dir) if self.models is not None else Path("out/browser")) / "recorded"
+        try:
+            r = recorded_mod.open_recorded(name, discover_lineages(LINEAGE_ROOTS, self), root)
+            if r is None:
+                # any lineage the workbench lists (All runs, the compare menu), not only those seen here
+                exp = recorded_mod.parse_name(name)[0]
+                for p in dict.fromkeys(p for x in run_registry(wait=False) for p in x.get("lineages") or []):
+                    m = lineages_mod.lineage_meta(p)
+                    if m is not None and m["name"] == exp:
+                        r = recorded_mod.open_recorded(name, [{"name": exp, "path": p}], root)
+                        _remember_lineage(Path(p).resolve())
+                        break
+        except Exception:              # a lineage that cannot be opened: not found
+            traceback.print_exc()
+            return None
+        if r is not None:
+            with self._lock:
+                self._add([r])
+        return r
 
     def refresh(self):
         with self._lock:
@@ -144,56 +281,225 @@ class RunRegistry(dict):
         return self
 
 
+def _run_flags(r) -> list:
+    """What is unusual about a recorded run (see anomalies.run_flags)."""
+    log = anomalies.replay_log(r.dir.parent, r.name) if hasattr(r, "dir") else None
+    flags = anomalies.run_flags(r.meta, log, replay_jobs.cache_check(r.meta.get("cache_dir")))
+    # a generation opened from its lineage also carries what the lineage summary flags for it
+    have = {f["code"] for f in flags}
+    return flags + [f for f in getattr(r, "gen_flags", []) if f["code"] not in have]
+
+
+def discover_lineages(roots, runs: dict) -> list:
+    """Every lineage the Explorer can show, any layout (lineages.py): under
+    ``roots``, opened by path before, or the source of a replay. Each opens its
+    page, where a generation is opened or replayed."""
+    found = []
+    for root in roots:
+        found += lineages_mod.find_lineages(Path(root))
+    found += [Path(d) for d in sorted(SEEN_LINEAGES)]
+    for r in runs.values():
+        src = (r.meta.get("replay") or {}).get("source_run")
+        if src and Path(src).is_dir():
+            found.append(Path(src).resolve())
+    out, seen = [], set()
+    for d in found:
+        d = Path(d).resolve()
+        if d in seen:
+            continue
+        seen.add(d)
+        meta = lineages_mod.lineage_meta(d)
+        if meta is None:
+            continue
+        replayed = sorted(g for g in ((r.meta.get("replay") or {}).get("generation") for r in runs.values()
+                                      if Path((r.meta.get("replay") or {}).get("source_run") or "/-").resolve() == d)
+                          if g is not None)
+        gf = anomalies.generation_flags(meta["gens"], meta["max_min"])
+        out.append({"path": str(d), "name": meta["name"], "label": meta["label"], "layout": meta["layout"],
+                    "variant": meta["variant"], "seed": meta["seed"],
+                    "flagged": sorted(g for g, f in gf.items() if any(x["level"] == "warn" for x in f)),
+                    "generations": len(meta["gens"]) or meta["cfg"].get("generations"),
+                    "cache_dir": meta["cache_dir"], "replayed": replayed})
+    return sorted(out, key=lambda x: x["name"])
+
+
+def _studies_view(reg: list) -> list:
+    """The workbench's runs by investigation, study and variant, for the All runs
+    page. What can be opened on this machine comes first at every level."""
+    chains = wb_runs.chains(reg)
+    # worktrees of one repo share its committed run records: one row per (study, run),
+    # the copy whose data is on this machine kept
+    best: dict = {}
+    for r in reg:
+        k = (r["study"], r["run_id"])
+        if k not in best or (r["lineages"] and not best[k]["lineages"]):
+            best[k] = dict(r, workspaces=sorted({*best.get(k, {}).get("workspaces", []), r["workspace"]}))
+        else:
+            best[k]["workspaces"] = sorted({*best[k]["workspaces"], r["workspace"]})
+    reg = list(best.values())
+    studies: dict = {}
+    for r in reg:
+        st = studies.setdefault(r["study"], {"workspace": r["workspace"], "study": r["study"],
+                                                               "title": r["study_title"], "variants": {},
+                                                               "investigation": None})
+        st["investigation"] = st["investigation"] or r.get("investigation")
+        lins = []
+        for p in r["lineages"]:
+            m = lineages_mod.lineage_meta(p)
+            if m is not None:
+                lins.append({"path": p, "label": m["label"], "kept": m["kept"], "generations": len(m["gens"]),
+                             "name": m["name"], "gens": [g["gen"] for g in m["gens"]]})
+        st["variants"].setdefault(r["variant"] or "(no variant named)", []).append({
+            "run_id": r["run_id"], "seed": r["seed"], "status": r["status"], "note": r["note"],
+            "start_gen": r["start_gen"], "generations": r["generations"], "lineages": lins,
+            "data": r.get("data"), "store_path": r.get("store_path"), "emitter": r.get("emitter"),
+            "investigation": r.get("investigation"), "config": r.get("config") or {},
+            "chain": len(chains.get(r["out"], [])) if r.get("out") else 0, "started_at": r.get("started_at")})
+    here = lambda x: 0 if x["lineages"] else 1                      # noqa: E731 -- on this machine first
+    out = []
+    for st in studies.values():
+        vs = [{"variant": v, "n_readable": sum(1 for x in rs if x["lineages"]),
+               "runs": sorted(rs, key=lambda x: (here(x), str(x["seed"]), x["start_gen"] or 0, x["run_id"]))}
+              for v, rs in st["variants"].items()]
+        vs.sort(key=lambda x: (x["n_readable"] == 0, x["variant"]))
+        out.append(dict(st, variants=vs, n_runs=sum(len(v["runs"]) for v in vs),
+                        n_readable=sum(v["n_readable"] for v in vs),
+                        investigation=st["investigation"] or "(no investigation)"))
+    out.sort(key=lambda x: (x["n_readable"] == 0, x["study"]))
+    return out
+
+
+def _unregistered_view(reg: list, runs: dict) -> list:
+    """Lineages on this machine (under out/, opened by path, replayed) that no
+    workbench run points to -- listed too, so All runs has every lineage."""
+    known = {p for r in reg for p in r.get("lineages", [])} | {r["out"] for r in reg if r.get("out")}
+    rows = []
+    for x in discover_lineages(LINEAGE_ROOTS, runs):
+        if x["path"] in known:
+            continue
+        m = lineages_mod.lineage_meta(x["path"])
+        gs = [g["gen"] for g in (m or {}).get("gens", [])]
+        rows.append({"run_id": x["label"], "seed": x.get("seed"), "status": None, "note": None,
+                     "start_gen": min(gs) if gs else None, "generations": len(gs) or None,
+                     "lineages": [{"path": x["path"], "label": x["label"], "kept": (m or {}).get("kept"),
+                                   "generations": len(gs), "name": x["name"], "gens": gs}],
+                     "data": "opens", "store_path": None, "emitter": None, "investigation": None,
+                     "config": {}, "chain": 0, "started_at": None})
+    if not rows:
+        return []
+    return [{"workspace": str(Path.cwd()), "study": "lineages on this machine", "title": "not in any study",
+             "investigation": "(not in a study)", "n_runs": len(rows), "n_readable": len(rows),
+             "variants": [{"variant": "lineages under out/ and opened by path", "n_readable": len(rows),
+                           "runs": sorted(rows, key=lambda r: r["run_id"])}]}]
+
+
+def _investigations_view(studies: list) -> list:
+    """Studies grouped by investigation; investigations with runs on this machine first."""
+    inv: dict = {}
+    for st in studies:
+        g = inv.setdefault(st["investigation"], {"investigation": st["investigation"], "studies": []})
+        g["studies"].append(st)
+    out = []
+    for g in inv.values():
+        g["n_runs"] = sum(s["n_runs"] for s in g["studies"])
+        g["n_readable"] = sum(s["n_readable"] for s in g["studies"])
+        out.append(g)
+    out.sort(key=lambda g: (g["n_readable"] == 0, g["investigation"] in ("(no investigation)", "(not in a study)"),
+                            g["investigation"]))
+    return out
+
+
 def lineage_info(path, runs: dict) -> dict:
-    """A multigen lineage (run_condition_multigen_parquet output): its config,
-    the generations whose saved state exists, what history it kept, and the
-    Explorer replays already made from it."""
+    """A lineage, any layout: its config, generations (with flags), what it
+    kept per tick, which generations can be replayed (runner lineages with saved
+    states), and the replays already made from it. A folder holding several
+    lineages (a workflow sweep) lists them instead."""
     d = Path(path).resolve()
     if not d.is_dir():
         return {"error": f"no run folder at {path}"}
-    summ = next(d.glob("*_summary.json"), None)
-    cfg, completed = {}, None
-    if summ is not None:
-        try:
-            sj = json.loads(summ.read_text())
-        except ValueError:
-            sj = {}
-        cfg = sj.get("run_config") or {}
-        completed = sj.get("generations_completed")
-    states = sorted(int(p.stem[3:]) for p in (d / "gen_dills").glob("gen*.dill") if p.stem[3:].isdigit())
+    meta = lineages_mod.lineage_meta(d)
+    if meta is None:
+        inside = lineages_mod.container_lineages(d)
+        if len(inside) == 1:
+            return lineage_info(inside[0]["path"], runs)
+        if inside:
+            for x in inside:
+                _remember_lineage(Path(x["path"]))
+            return {"container": True, "path": str(d), "name": d.name, "lineages": inside}
+        return {"error": f"{d} holds no multigeneration output the Explorer can read"}
+    _remember_lineage(d)
+    cfg, sj = meta["cfg"], meta["summary"]
+    runner = meta["layout"] == "runner"
+    completed = sj.get("generations_completed")
+    states = sorted(int(p.stem[3:]) for p in (d / "gen_dills").glob("gen*.dill") if p.stem[3:].isdigit()) \
+        if runner else []
     start = int(cfg.get("start_gen", 1) or 1)
     # generation N starts from gen{N-1}.dill (the first from the cache)
-    replayable = sorted({start} | {g + 1 for g in states}) if summ is not None else []
+    replayable = sorted({start} | {g + 1 for g in states}) if runner else []
     # only generations the run itself made: there is no original to check beyond
     last = start + int(completed) - 1 if completed else (max(states) if states else None)
     if last is not None:
         replayable = [g for g in replayable if g <= last]
-    history = ("full history" if any(d.glob("*/history")) else
-               "distilled" if (d / "distilled.pq").exists() else "saved states only")
     replays = []
     for r in runs.values():
         rp = r.meta.get("replay") or {}
         if rp.get("source_run") and Path(rp["source_run"]).resolve() == d:
             c = rp.get("check") or {}
             replays.append({"name": r.name, "generation": rp.get("generation"),
+                            "divided": r.meta.get("divided"), "simulated_s": r.meta.get("simulated_s"),
+                            "division_error": rp.get("division_error"),
+                            "flags": _run_flags(r),
                             "identical": c.get("identical") if c.get("compared") else None,
                             "check": c})
     replays.sort(key=lambda x: x["generation"] or 0)
+    gflags = anomalies.generation_flags(meta["gens"], meta["max_min"])
     try:
         rel = d.relative_to(Path.cwd())
     except ValueError:
         rel = d
+    cache = replay_jobs.resolve_cache(cfg.get("cache_dir"), d, cfg.get("out_dir")) if cfg.get("cache_dir") else None
+    reg = run_registry(wait=False)
+    wrun = wb_runs.run_for(d, reg)
+    chain = []
+    if wrun is not None:
+        by_out = {r["out"]: r for r in reg if r.get("out")}
+        for seg in wb_runs.chains(reg).get(wrun["out"], []):
+            sr = by_out.get(seg, {})
+            sm = lineages_mod.lineage_meta(seg)
+            gs = [g["gen"] for g in (sm or {}).get("gens", [])]
+            chain.append({"path": seg, "run_id": sr.get("run_id"), "current": seg == wrun["out"],
+                          "first": min(gs) if gs else sr.get("start_gen"), "last": max(gs) if gs else None,
+                          "readable": sm is not None})
+    if wrun is not None and not cache and wrun.get("cache_dir"):
+        cache = replay_jobs.resolve_cache(wrun["cache_dir"], d, None)
     return {
-        "path": str(d), "name": d.name, "experiment_id": cfg.get("experiment_id", d.name),
-        "seed": cfg.get("seed"), "cache_dir": cfg.get("cache_dir"), "perturbations": cfg.get("perturbations") or {},
-        "generations": cfg.get("generations"), "history": history, "saved_states": states,
-        "replayable": replayable, "replays": replays, "is_lineage": summ is not None,
-        "command": f"python scripts/replay_generation.py --run {rel} --generation {{N}}",
+        "study": ({k: wrun.get(k) for k in ("study", "study_title", "variant", "note", "status", "run_id", "workspace")}
+                  if wrun else None),
+        "chain": chain,
+        "path": str(d), "name": d.name, "run_name": meta["name"], "label": meta["label"], "layout": meta["layout"],
+        "experiment_id": meta["experiment_id"], "variant": meta["variant"],
+        "seed": meta["seed"], "cache_dir": cfg.get("cache_dir"), "perturbations": meta["perturbations"],
+        "generations": cfg.get("generations") or len(meta["gens"]), "history": meta["kept"], "saved_states": states,
+        "replayable": replayable, "replays": replays, "is_lineage": True,
+        "command": f"python scripts/replay_generation.py --run {rel} --generation {{N}}" if runner else None,
+        "max_min": meta["max_min"],
+        "kept_kind": meta["kept"],
+        "opened": sorted((r.generation, r.name) for r in runs.values()
+                         if isinstance(r, recorded_mod.RecordedRun) and r.lineage == d),
+        "gens": [dict({k: g.get(k) for k in ("gen", "duration_min", "wall_seconds", "divided",
+                                              "final_dry_mass_fg")}, flags=gflags.get(g.get("gen"), []))
+                 for g in meta["gens"]],
+        "code": replay_jobs.code_check(((cfg.get("run_identity") or {}).get("code") or {}).get("commit"))
+                if runner else None,
+        "cache_check": replay_jobs.cache_check(str(cache)) if cache else None,
+        "cache_unknown": cache is None,
     }
 
 
 class Handler(BaseHTTPRequestHandler):
-    def __init__(self, *args, models: "Models", runs: dict | None = None, **kwargs):
+    def __init__(self, *args, models: "Models", runs: dict | None = None,
+                 jobs: "replay_jobs.ReplayJobs | None" = None, **kwargs):
+        self.jobs = jobs
         self.models = models
         self.runs = runs or {}
         self._use(models.default)
@@ -211,7 +517,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, obj, status=200):
-        self._send(status, json.dumps(obj).encode(), "application/json")
+        # JSON has no Infinity / NaN; Python writes them anyway and the browser then
+        # rejects the whole reply. Send them as null instead (cleaned only when present).
+        try:
+            body = json.dumps(obj, allow_nan=False)
+        except ValueError:
+            body = json.dumps(_finite(obj), allow_nan=False)
+        self._send(status, body.encode(), "application/json")
 
     def _use(self, model: "Model"):
         self.model = model
@@ -235,15 +547,48 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 pass
 
+    def do_POST(self):
+        try:
+            url = urlparse(self.path)
+            if url.path != "/api/replay":
+                return self._json({"error": "not found"}, 404)
+            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+            except ValueError:
+                return self._json({"error": "body is not JSON"}, 400)
+            if self.jobs is None:
+                return self._json({"error": "this Explorer was started without a runs folder"}, 501)
+            try:
+                gen = int(body.get("generation"))
+            except (TypeError, ValueError):
+                return self._json({"error": "generation must be a number"}, 400)
+            if hasattr(self.runs, "refresh"):
+                self.runs.refresh()
+            info = lineage_info(body.get("dir", ""), self.runs)
+            if "error" in info:
+                return self._json(info, 404)
+            self._json(*self.jobs.start(info, gen))
+        except BrokenPipeError:
+            raise
+        except Exception as e:
+            traceback.print_exc()
+            self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+
     def _route(self):
         url = urlparse(self.path)
         qs = {k: v[0] for k, v in parse_qs(url.query).items()}
         # a request about a run is answered from the model of the cache that run used
         if qs.get("run") and qs["run"] not in self.runs and hasattr(self.runs, "refresh"):
             self.runs.refresh()
+            if qs["run"] not in self.runs and hasattr(self.runs, "open_recorded"):
+                self.runs.open_recorded(qs["run"])
         run = self.runs.get(qs.get("run", ""))
         if run is not None:
-            self._use(self.models.for_cache(run.meta["cache_dir"]))
+            # a run whose cache is gone is shown with the Explorer's own model (and flagged)
+            cache = run.meta.get("cache_dir")
+            ok = bool(cache) and (Path(cache) / "simData.cPickle").exists()
+            self._use(self.models.for_cache(cache) if ok else self.models.default)
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/meta":
@@ -296,7 +641,8 @@ class Handler(BaseHTTPRequestHandler):
             ql = q.strip().lower()
             p_first = [x for x in procs if x["name"].lower().startswith(ql)]
             p_rest = [x for x in procs if x not in p_first]
-            self._json({"q": q, "results": p_first + rx_strong + results + p_rest + rx_weak})
+            cols = self._search_columns(q, qs) if len(ql) >= 3 else []
+            self._json({"q": q, "results": p_first + rx_strong + results[:3] + cols + results[3:] + p_rest + rx_weak})
         elif url.path == "/api/reactions":
             eid = qs.get("id", "")
             if eid not in self.index.entries:
@@ -312,9 +658,11 @@ class Handler(BaseHTTPRequestHandler):
                 out.append(dict(r.summary(), model=cache.name,
                                 model_default=cache == self.models.default.cache,
                                 cache_exists=(cache / "simData.cPickle").exists(),
+                                cache_check=replay_jobs.cache_check(str(cache)),
+                                flags=_run_flags(r),
                                 generation=r.meta.get("generation", 1),
                                 replay=r.meta.get("replay")))
-            self._json({"runs": out})
+            self._json({"runs": out, "lineages": discover_lineages(LINEAGE_ROOTS, self.runs)})
         elif url.path == "/api/run-molecule":
             self._json(*self._run_molecule(qs))
         elif url.path == "/api/run-order":
@@ -340,6 +688,9 @@ class Handler(BaseHTTPRequestHandler):
             run = self._run(qs)
             if run is None:
                 self._json({"error": "no recorded runs"}, 404)
+            elif not hasattr(run, "process_map"):
+                self._json({"error": "the process map needs a replay of this generation",
+                            "needs_replay": True, "run": run.summary()}, 404)
             else:
                 split = lambda k: {x for x in qs.get(k, "").split(",") if x}
                 m = run.process_map(exclude=split("exclude"), only=split("only") or None,
@@ -353,13 +704,92 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/processes":
             cat = self.catalog() if self.catalog else {"processes": {}}
             self._json({"processes": [{k: p[k] for k in ("path", "label", "kind", "process_class")}
-                                      for p in cat["processes"].values()]})
+                                      for p in cat["processes"].values()],
+                        "unavailable": cat.get("unavailable")})
         elif url.path == "/api/catalog":
-            self._json(*self._catalog(qs))
+            if qs.get("format") == "csv":
+                self._catalog_csv(qs)
+            else:
+                self._json(*self._catalog(qs))
         elif url.path == "/api/media":
             self._json(*self._media(qs))
         elif url.path == "/api/cell":
             self._json(*self._cell(qs))
+        elif url.path == "/api/measurements":
+            # every listener measurement the model declares or the open run recorded, by area
+            try:
+                cat = self.catalog() if self.catalog else None
+            except Exception:                  # noqa: BLE001 -- without the catalog: what the run recorded
+                cat = None
+            run = self._run(qs)
+            rec = None
+            if run is not None:
+                v, code = self._recorded(qs)
+                rec = v if code == 200 else None
+            self._json(dict(measurements_mod.measurements(cat, rec), run=run.name if run else None,
+                            kept=getattr(run, "kept", None) if run is not None else None))
+        elif url.path == "/api/recorded":
+            self._json(*self._recorded(qs))
+        elif url.path == "/api/molecule-recorded":
+            # what the selected run recorded about this entity (its counts, listeners naming it)
+            run = self._run(qs)
+            eid = qs.get("id", "")
+            v = run_view.entity_series(run, eid, self.index, self.regulation() if self.regulation else None) \
+                if run is not None and eid in self.index.entries else None
+            if v is None:
+                self._json({"error": "nothing recorded about this in this run"}, 404)
+            else:
+                e = self.index.entries[eid]
+                self._json(dict(v, run=run.name, name=e.get("short") or e.get("name") or eid))
+        elif url.path == "/api/replay":
+            if self.jobs is None:
+                self._json({"state": "unavailable"})
+            else:
+                if self.jobs.status().get("state") == "done" and hasattr(self.runs, "refresh"):
+                    self.runs.refresh()
+                self._json(self.jobs.status())
+        elif url.path == "/api/lineage-columns":
+            d = Path(qs.get("dir", "")).resolve()
+            if lineages_mod.lineage_meta(d) is None:
+                self._json({"error": "not a lineage"}, 404)
+            else:
+                meta = lineages_mod.lineage_meta(d)
+                self._json({"columns": [{"column": c, "label": lb, "unit": u, "group": run_view.column_group(c)}
+                                        for c, lb, u in run_view.lineage_columns(d)],
+                            # a full history has every molecule's count: any molecule can be followed too
+                            "molecules": meta["kept"] == "full history"})
+        elif url.path == "/api/lineage-seeds":
+            d = Path(qs.get("dir", "")).resolve()
+            if lineages_mod.lineage_meta(d) is None:
+                self._json({"error": "not a lineage"}, 404)
+            else:
+                self._json(wb_runs.seed_set(d, run_registry(wait=False)))
+        elif url.path == "/api/lineage-series":
+            d = Path(qs.get("dir", "")).resolve()
+            col = qs.get("column", "")
+            meta = lineages_mod.lineage_meta(d) if d.is_dir() else None
+            # a molecule (bulk:<species>) is asked of any lineage: its series says when it was not kept
+            ok = meta is not None and (col in {c for c, _, _ in run_view.lineage_columns(d)}
+                                       or (col.startswith("bulk:") and meta["kept"] in ("full history", "distilled")))
+            if not ok:
+                self._json({"error": "unknown lineage or column"}, 404)
+            else:
+                dirs = [d]
+                if qs.get("chain") == "1":           # every segment of the lineage this run continues
+                    reg = run_registry(wait=False)
+                    wrun = wb_runs.run_for(d, reg)
+                    segs = wb_runs.chains(reg).get(wrun["out"], []) if wrun else []
+                    dirs = [Path(x) for x in segs if lineages_mod.lineage_meta(x) is not None] or [d]
+                key = (tuple(str(x) for x in dirs), col)
+                v = self._lin_cache.get(key)
+                if v is None:
+                    v = self._lin_cache[key] = run_view.chain_series(dirs, col)
+                self._json(v)
+        elif url.path == "/api/studies":
+            reg = run_registry(wait=False)
+            sv = _studies_view(reg) + _unregistered_view(reg, self.runs)
+            self._json({"workspaces": [str(w) for w in known_workspaces()], "studies": sv,
+                        "investigations": _investigations_view(sv), "reading": wb_runs.busy()})
         elif url.path == "/api/lineage":
             if hasattr(self.runs, "refresh"):
                 self.runs.refresh()
@@ -397,6 +827,47 @@ class Handler(BaseHTTPRequestHandler):
                 "series": {k: rnd(v) for k, v in cs.series.items()}, "units": cs.units,
                 "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided"))}, 200
 
+    _col_names: dict = {}
+    _lin_cache: dict = {}
+
+    def _search_columns(self, q, qs, limit=5):
+        """Columns the selected run recorded whose label or name holds every word
+        of the query ('free pool nM' -> a listener column with those words)."""
+        run = self._run(qs)
+        if run is None or not (run.meta.get("parquet_dir") or hasattr(run, "read_history")):
+            return []
+        names = self._col_names.get(run.name)
+        if names is None:
+            try:
+                schema = run_view.history_schema(run)
+                names = [(f.name, run_view._column_label(f.name)) for f in schema if f.name not in run_view._SKIP]
+            except Exception:
+                names = []
+            self._col_names[run.name] = names
+        words = [w for w in q.lower().split() if w]
+        out = []
+        for col, label in names:
+            hay = (label + " " + col.replace("__", " ").replace("_", " ")).lower()
+            if words and all(w in hay for w in words):
+                out.append({"id": "col:" + col, "name": label, "kind": "recorded column", "in_model": True,
+                            "in_medium": False, "n_reactions": 0, "total_count": 0, "compartments": [],
+                            "matched": {"how": "recorded column", "text": col, "exact": False}})
+        return out[:limit]
+
+    _recorded_cache: dict = {}
+
+    def _recorded(self, qs):
+        """Every column the run kept, grouped and ready to plot."""
+        run = self._run(qs)
+        if run is None:
+            return {"error": "no recorded runs"}, 404
+        if not (run.meta.get("parquet_dir") or hasattr(run, "read_history")):
+            return {"error": "this run kept no per-tick output", "run": run.name}, 404
+        v = self._recorded_cache.get(run.name)
+        if v is None:
+            v = self._recorded_cache[run.name] = run_view.recorded_columns(run, index=self.index)
+        return dict(v, run=run.name, summary=run.summary()), 200
+
     def _run_molecule(self, qs):
         run = self._run(qs)
         if run is None:
@@ -431,6 +902,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.catalog is None:
             return {"error": "no process catalog"}, 404
         cat = self.catalog()
+        if cat.get("unavailable"):
+            return {"error": cat["unavailable"]["message"], "unavailable": cat["unavailable"]}, 503
         path = qs.get("path", "")
         p = cat["processes"].get(path)
         if p is None:
@@ -501,11 +974,23 @@ class Handler(BaseHTTPRequestHandler):
 
     _catalog_cache: dict = {}
 
-    def _catalog_rows(self, kind, qs):
+    def _overlaid(self, kind, qs, run, rec):
+        key = ("overlay", id(self.index), run.name, kind)
+        hit = self._catalog_cache.get(key)
+        if hit is None:
+            base, _ = self._catalog_rows(kind, qs, model_only=True)
+            if base is None:
+                return None
+            hit = self._catalog_cache[key] = catalog_mod.overlay_recorded(base, rec, kind)
+        return hit
+
+    def _catalog_rows(self, kind, qs, model_only=False):
         """(columns, rows, filters, summary) for one category, model and run."""
         out: dict = {}
-        rates, run = self._rates_for(qs, out)
+        rates, run = (None, None) if model_only else self._rates_for(qs, out)
         run_ok = run is not None and run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256")
+        if model_only:
+            run_ok = False
         key = (id(self.index), run.name if run_ok else None, kind)
         hit = self._catalog_cache.get(key)
         if hit is not None:
@@ -559,9 +1044,31 @@ class Handler(BaseHTTPRequestHandler):
         self._catalog_cache[key] = built
         return built, (run.name if run_ok else None)
 
+    _rec_cache: dict = {}
+
+    def _recorded_for(self, qs):
+        """(run, entity -> what it recorded) for a generation opened from its
+        distilled output; (None, None) otherwise (a replay or full history has
+        counts for every molecule already)."""
+        run = self._run(qs)
+        if not isinstance(run, recorded_mod.RecordedRun) or run.kept != "distilled":
+            return None, None
+        rec = self._rec_cache.get(run.name)
+        if rec is None:
+            rec = self._rec_cache[run.name] = run_view.recorded_entities(run, self.models.for_cache(
+                run.meta["cache_dir"]).index if run.meta.get("cache_dir") and (Path(run.meta["cache_dir"]) / "simData.cPickle").exists()
+                else self.models.default.index)
+        return run, rec
+
     def _catalog(self, qs):
         kind = qs.get("kind", "")
         if kind == "counts":
+            rrun, rec = self._recorded_for(qs)
+            recorded = None
+            if rec is not None:
+                recorded = {k: self._overlaid(k, qs, rrun, rec)[3].get("recorded", 0)
+                            for k in ("metabolites", "proteins", "complexes", "tus", "tfs", "unique")}
+                recorded.update(reactions=0, processes=0)
             reg = self.regulation()
             n_met = sum(1 for e in self.index.entries.values()
                         if e.get("kind") in catalog_mod.METABOLITE_KINDS and e.get("in_model"))
@@ -571,8 +1078,14 @@ class Handler(BaseHTTPRequestHandler):
                     "reactions": len(self.index.reactions), "tfs": len(reg["tfs"]),
                     "processes": len(self.catalog()["processes"]),
                     "unique": sum(1 for k in self.index.entries if k.startswith("unique:")),
-                    "parameters": sum(catalog_mod.param_counts(reg, self.catalog(), self.index).values())}, 200
-        built, run_name = self._catalog_rows(kind, qs)
+                    "parameters": sum(catalog_mod.param_counts(reg, self.catalog(), self.index).values()),
+                    "catalog_unavailable": self.catalog().get("unavailable"),
+                    "recorded": recorded}, 200
+        rrun, rec = self._recorded_for(qs)
+        if rec is not None and kind != "parameters":
+            built, run_name = self._overlaid(kind, qs, rrun, rec), rrun.name
+        else:
+            built, run_name = self._catalog_rows(kind, qs)
         if built is None:
             return {"error": f"unknown category {kind!r}", "kinds": list(catalog_mod.KINDS)}, 404
         cols, rows, filters, summary = built
@@ -593,6 +1106,37 @@ class Handler(BaseHTTPRequestHandler):
             out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0)}
                            for k, lab, h in catalog_mod.PARAM_SUBS]
         return out, 200
+
+    def _catalog_csv(self, qs):
+        """The whole filtered, sorted table (every page) as CSV, for a spreadsheet."""
+        import csv
+        import io
+        out, status = self._catalog(dict(qs, page="0", size="1"))      # columns, and the same overlay/run
+        if status != 200:
+            return self._json(out, status)
+        kind = qs.get("kind", "")
+        rrun, rec = self._recorded_for(qs)
+        built = self._overlaid(kind, qs, rrun, rec) if rec is not None and kind != "parameters" \
+            else self._catalog_rows(kind, qs)[0]
+        cols, rows = built[0], built[1]
+        fl = [f for f in qs.get("f", "").split(",") if f]
+        _, allrows = catalog_mod.query(rows, qs.get("q", ""), fl, qs.get("sort") or None,
+                                       qs.get("dir", "desc") != "asc", 0, 10 ** 9)
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        keys = ["id"] + [c["key"] for c in cols if c["key"] != "id"]
+        w.writerow(["id"] + [c["label"] for c in cols if c["key"] != "id"])
+        for r in allrows:
+            w.writerow(["" if r.get(k) is None else r.get(k) for k in keys])
+        run = out.get("run") or "model"
+        name = f"{kind}{'-' + qs.get('sub') if qs.get('sub') else ''}-{run}".replace(":", "_").replace("/", "_")
+        body = buf.getvalue().encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.send_header("Content-Disposition", f'attachment; filename="{name}.csv"')
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     _exch_cache: dict = {}
 
@@ -664,7 +1208,8 @@ class Handler(BaseHTTPRequestHandler):
         self._enrich(r, rates)
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         out.update(reaction=r, text=self.index.reaction_text(rid),
-                   kinetic_objective_weight=flags.get("kinetic_objective_weight"))
+                   kinetic_objective_weight=flags.get("kinetic_objective_weight"),
+                   n_kinetic_targets=len(flags.get("kinetic_reactions") or []) or None)
         base = r.get("base") or rid
         out["instances"] = [{"id": x, "catalysts": [c["short"] for c in self.index.reaction(x)["catalysts"]]}
                             for x in self.index.instances_of(base) if x != rid][:20]
@@ -872,6 +1417,17 @@ def _overlap(a: str, b: str) -> bool:
     return a == b or a.startswith(b + "/") or b.startswith(a + "/")
 
 
+def _finite(o):
+    """``o`` with every non-finite float (inf, nan) replaced by None."""
+    if isinstance(o, float):
+        return o if math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _finite(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_finite(v) for v in o]
+    return o
+
+
 def _shared_stores(cat: dict, path: str) -> dict:
     """Stores this process is wired to read or write, and which other processes
     are wired to the same store (or a parent / child of it). Stores nearly
@@ -901,7 +1457,8 @@ def _shared_stores(cat: dict, path: str) -> dict:
 
 
 def make_server(index: NameIndex | None = None, host="127.0.0.1", port=8334, runs=None, catalog=None,
-                regulation=None, models: "Models | None" = None) -> ThreadingHTTPServer:
+                regulation=None, models: "Models | None" = None,
+                jobs: "replay_jobs.ReplayJobs | None" = None) -> ThreadingHTTPServer:
     if models is None:
         models = Models(Model(index.meta.get("cache_dir", "."), index=index,
                               catalog=catalog, regulation=regulation))
@@ -909,7 +1466,7 @@ def make_server(index: NameIndex | None = None, host="127.0.0.1", port=8334, run
         reg = RunRegistry(models=models)
         reg._add(list(runs or []))
         runs = reg
-    return ThreadingHTTPServer((host, port), partial(Handler, models=models, runs=runs))
+    return ThreadingHTTPServer((host, port), partial(Handler, models=models, runs=runs, jobs=jobs))
 
 
 def main(argv=None):
@@ -923,6 +1480,11 @@ def main(argv=None):
     p.add_argument("--runs-dir", default="out/browser/runs",
                    help="folder of recorded ledger runs (python -m v2ecoli.browser.ledger)")
     p.add_argument("--run", action="append", default=[], help="an extra recorded run dir (repeatable)")
+    p.add_argument("--workspace", action="append", default=[],
+                   help="a workspace whose studies' runs (runs.db, study.yaml) to list; repeatable "
+                        "(this checkout's, and those of lineages opened by path, are added anyway)")
+    p.add_argument("--lineages-dir", action="append", default=None,
+                   help="folder of multigen lineages for the Run menu (default: out; repeatable)")
     a = p.parse_args(argv)
 
     default = Model(a.cache, index_dir=a.index_dir, flat_dir=a.flat_dir)
@@ -930,7 +1492,16 @@ def main(argv=None):
     default.warm()
     models = Models(default)
     runs = RunRegistry(dirs=[a.runs_dir], extra=a.run, models=models)
-    srv = make_server(host=a.host, port=a.port, runs=runs, models=models)
+    if a.lineages_dir:
+        LINEAGE_ROOTS[:] = [Path(d) for d in a.lineages_dir]
+    _load_seen_lineages(Path(a.index_dir) / "seen_lineages.json")
+    WORKSPACES[:] = [Path(w) for w in a.workspace]
+    wb_runs.warm(known_workspaces())      # the workbench's run list takes a while for a big workspace
+    jobs = replay_jobs.ReplayJobs(a.runs_dir, on_done=runs.refresh)
+    # the cache checks take a second or two each; do them before the first page asks
+    threading.Thread(target=lambda: [replay_jobs.cache_check(r.meta.get("cache_dir")) for r in list(runs.values())],
+                     daemon=True).start()
+    srv = make_server(host=a.host, port=a.port, runs=runs, models=models, jobs=jobs)
     url = f"http://{a.host}:{a.port}/"
     print(f"v2ecoli Explorer: {url}  ({index.meta['n_entries']:,} entries, "
           f"sim_data {index.meta['sim_data_sha256'][:12]}; {len(runs)} recorded run(s))")

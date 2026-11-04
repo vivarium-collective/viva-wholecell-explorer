@@ -38,8 +38,14 @@ def col(key, label, kind="text", run=False, help=None):
 # run figures shared by the builders
 # --------------------------------------------------------------------------- #
 
-def bulk_change(run) -> dict:
-    """species id -> (count at start, count at the end of the verified run)."""
+def bulk_change(run) -> "dict | None":
+    """species id -> (count at start, count at the end of the verified run).
+
+    A generation opened from its lineage (no replay) answers from its own output
+    -- or None when that output kept no molecule counts (distilled), so the run
+    columns are left out rather than shown as zeros."""
+    if hasattr(run, "start_end"):
+        return run.start_end()
     n = len(run.times)
     keep = run.tick < n
     # rows are grouped by species: offsets[i]:offsets[i+1]
@@ -73,6 +79,7 @@ def metabolites(index, run=None, mf=None, rates=None):
     change = turnover = None
     if run is not None:
         change = bulk_change(run)
+    if change is not None:
         cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True),
                  col("net", "Net change", "signed", True)]
     if mf is not None and rates is not None:
@@ -315,11 +322,19 @@ def tfs(index, reg, series=None):
     return cols, rows, filters, {"total": len(rows)}
 
 
+# the order the process list opens in: the biology first, the plumbing after
+PROCESS_GROUPS = [("Biological processes", ("process", "evolver")), ("Listeners", ("listener",)),
+                  ("Partitioning", ("requester", "allocator")), ("Unique-molecule updates", ("unique update",)),
+                  ("Infrastructure", ("infrastructure",))]
+
+
 def processes(cat, run=None):
     """Every process node: its kind and class; with a run, how many molecules it
     made and used (from the ledger) and how many species it touched."""
     cols = [col("name", "Process", "link"), col("kind", "Kind"), col("class", "Class")]
     per = {}
+    if run is not None and not hasattr(run, "tick"):
+        run = None                        # opened without a replay: per-process counts need the recorder
     if run is not None:
         cols += [col("made", "Molecules made", "num", True), col("used", "Molecules used", "num", True),
                  col("touched", "Species touched", "num", True)]
@@ -342,8 +357,17 @@ def processes(cat, run=None):
             m, u, t = per.get(path, (0.0, 0.0, 0))
             r.update(made=m, used=u, touched=t)
         rows.append(r)
+    # opens grouped (no sort): biological processes (incl. the partitioned ones'
+    # evolvers) first, then listeners, partitioning, unique updates, infrastructure
+    rank = {k: i for i, (_, ks) in enumerate(PROCESS_GROUPS) for k in ks}
+    for r in rows:
+        g = rank.get(r["kind"], len(PROCESS_GROUPS))
+        r["group"] = PROCESS_GROUPS[g][0] if g < len(PROCESS_GROUPS) else "Other"
+        r["_rank"] = g
+    rows.sort(key=lambda r: r["_rank"])                  # stable: model order within a group
     kinds = sorted({r["kind_key"] for r in rows})
-    filters = [{"key": "k:" + k, "label": k.replace("_", " ")} for k in kinds]
+    filters = [{"key": "biological", "label": "biological processes"}] + \
+        [{"key": "k:" + k, "label": k.replace("_", " ")} for k in kinds]
     if run is not None:
         filters.append({"key": "changed_molecules", "label": "changed molecule counts in the run"})
     return cols, rows, filters, {"total": len(rows)}
@@ -757,7 +781,42 @@ def parameters(index, reg, cat, sub="scalars"):
 # filtering, sorting, paging
 # --------------------------------------------------------------------------- #
 
+def overlay_recorded(built, rec: dict, kind: str):
+    """A browse table for a generation opened from what it kept (distilled): the
+    rows it recorded something for are marked (and pinned first by ``query``),
+    with their start/end where the record is a count; every other row says
+    'not recorded'. The table keeps all its rows -- the model's breadth -- and
+    shows what this run covers."""
+    cols, rows, filters, summary = built
+    keys = {c["key"] for c in cols}
+    cols = list(cols)
+    if "rec" not in keys:
+        cols.insert(1, col("rec", "In this run", "text", True, "what this run recorded for it"))
+    if "start" not in keys and kind not in ("reactions", "processes", "parameters"):
+        cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True)]
+    out = []
+    for r in rows:
+        hit = rec.get(r.get("id")) or rec.get(r.get("href_id") or "")
+        if hit is None and r.get("gene"):          # a TF (or other gene-keyed) row: its gene's protein
+            hit = rec.get(f"gene:{str(r['gene']).lower()}")
+        rr = dict(r)
+        if hit:
+            rr.update(recorded=True, rec=", ".join(hit["what"]))
+            if "start" in hit:
+                rr.update(start=hit["start"], end=hit["end"], net=hit["end"] - hit["start"])
+        else:
+            rr.update(recorded=False, rec="not recorded")
+        out.append(rr)
+    summary = dict(summary, recorded=sum(1 for r in out if r["recorded"]))
+    filters = list(filters) + [{"key": "recorded", "label": "recorded in this run"}]
+    return cols, out, filters, summary
+
+
 def _passes(r, f):
+    if f == "recorded":
+        return r.get("recorded")
+    if f == "biological":
+        return r.get("group") == "Biological processes"
     if f == "in_medium":
         return r.get("in_medium")
     if f == "fba_active":
@@ -870,5 +929,8 @@ def query(rows, q="", filters=(), sort=None, desc=True, page=0, size=100):
         present = [r for r in out if key(r)[0] == 0]
         blank = [r for r in out if key(r)[0] == 1]
         out = sorted(present, key=key, reverse=desc) + blank
+    # what the run recorded comes first (overlay_recorded), whatever the sort
+    if any(r.get("recorded") for r in out):
+        out = [r for r in out if r.get("recorded")] + [r for r in out if not r.get("recorded")]
     total = len(out)
     return total, out[page * size:(page + 1) * size]

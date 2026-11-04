@@ -478,14 +478,9 @@ class ExpressionSeries:
             run.meta.get("parquet_dir") and Path(run.meta["parquet_dir"]).exists())
 
     def _build(self, d: Path, reg: dict):
-        import pyarrow as pa
-        import pyarrow.parquet as pq
-        from v2ecoli.browser.run_view import _generation_files
-        pdir = Path(self.run.meta["parquet_dir"])
-        files = sorted(pdir.glob("**/history/**/*.pq"))
-        files = _generation_files(files, self.run.meta)
+        from v2ecoli.browser.run_view import history_table
         cols = ["global_time"] + [c for c, _ in self.COLS.values()]
-        t = pa.concat_tables([pq.read_table(f, columns=cols) for f in files]).sort_by("global_time")
+        t = history_table(self.run, cols)
         want = {"target_synth": reg["n_tu"], "init": reg["n_tu"], "mrna": reg["n_mrna_cistron"],
                 "atten": len(reg["attenuated"])}
         d.mkdir(parents=True, exist_ok=True)

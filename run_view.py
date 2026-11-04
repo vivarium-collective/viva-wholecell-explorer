@@ -11,6 +11,7 @@ from __future__ import annotations
 import collections
 
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +28,22 @@ def _generation_files(files, meta: dict) -> list:
         own = [f for f in keep if f"agent_id={agent}" in Path(f).parts]
         keep = own or keep
     return keep or list(files)
+
+
+def history_table(run, columns):
+    """The run's own per-tick output for these columns, sorted by time.
+
+    A recorded run (replay or Explorer recording) reads the parquet history of
+    its generation; a generation opened straight from a lineage
+    (``recorded.RecordedRun``) supplies ``read_history`` -- from the lineage's
+    full history, or from its ``distilled.pq``."""
+    if hasattr(run, "read_history"):
+        return run.read_history(columns)
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    files = _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta)
+    return pa.concat_tables([pq.read_table(f, columns=[c for c in columns if c in set(pq.read_schema(f).names)])
+                             for f in files], promote_options="permissive").sort_by("global_time")
 
 
 class RunLedger:
@@ -354,8 +371,11 @@ class MetabolismFluxes:
     order). Reactions in ``reaction_stoich`` are not the whole FBA: the
     maintenance-ATP reaction, translational GTP and the homeostatic pool
     targets are extra terms, and exchange species also trade with the
-    environment. Whatever the listed reactions do not account for is returned
-    as a remainder, never apportioned.
+    environment. Exchange with the medium is read from its own listener
+    (``fba_results.external_exchange_fluxes``, mmol/gDCW/h, indexed by the
+    SORTED exchange ids) and shown as its own row. Whatever the listed reactions
+    and the exchange do not account for is returned as a remainder, never
+    apportioned.
 
     Built once per run into ``metabolism_fluxes.npz`` (reaction-major float32,
     so one reaction's time series is contiguous).
@@ -369,6 +389,13 @@ class MetabolismFluxes:
         if not path.exists():
             self._build(path)
         z = np.load(path)
+        if "ex_ids" not in z.files:       # built before exchange was recorded
+            z.close()
+            self._build(path)
+            z = np.load(path)
+        self.ex_ids = {str(x): k for k, x in enumerate(z["ex_ids"])}
+        self.ex_t = z["ex_t"]                      # (n_ex, n_rows) molecules into the cell per tick
+        self.targets = {str(x) for x in z["targets"]}
         self.rxn_ids = [str(x) for x in z["rxn_ids"]]
         self.flux_t = z["flux_t"]                  # (n_rxn, n_rows) float32
         self.row_time = z["row_time"]
@@ -384,16 +411,12 @@ class MetabolismFluxes:
     def _build(self, path: Path):
         import tempfile
         import os
-        import pyarrow as pa
-        import pyarrow.parquet as pq
 
-        pdir = Path(self.run.meta["parquet_dir"])
-        files = sorted(pdir.glob("**/history/**/*.pq"))
-        # the recorded cell only (the first generation's agent), not daughters
-        files = _generation_files(files, self.run.meta)
         cols = ["global_time", "listeners__fba_results__reaction_fluxes",
-                "listeners__enzyme_kinetics__counts_to_molar"]
-        t = pa.concat_tables([pq.read_table(f, columns=cols) for f in files]).sort_by("global_time")
+                "listeners__enzyme_kinetics__counts_to_molar",
+                "listeners__fba_results__external_exchange_fluxes",
+                "listeners__fba_results__coefficient", "listeners__fba_results__media_id"]
+        t = history_table(self.run, cols)
         raw = t["listeners__fba_results__reaction_fluxes"].to_numpy(zero_copy_only=False)
         n = max(len(x) for x in raw)
         flux = np.stack([np.asarray(x, np.float32) if len(x) == n else np.zeros(n, np.float32)
@@ -404,6 +427,22 @@ class MetabolismFluxes:
         rxn_ids = sorted(rs)            # the listener's order (verified against the ledger)
         if len(rxn_ids) != n:
             raise ValueError(f"{n} fluxes per row but {len(rxn_ids)} reactions in reaction_stoich")
+        c2m = t["listeners__enzyme_kinetics__counts_to_molar"].to_numpy().astype(np.float64)
+        # exchange: mmol/gDCW/h x coefficient (g*s/L) / 3600 = mmol/L per tick;
+        # / counts_to_molar = molecules. FBA's sign is negative for uptake, so
+        # flip it: positive = into the cell. Ids are SORTED (see _shims.py).
+        ex_ids = sorted(str(m) for m in sd.external_state.all_external_exchange_molecules)
+        raw_ex = t["listeners__fba_results__external_exchange_fluxes"].to_numpy(zero_copy_only=False)
+        ex = np.stack([np.asarray(x, np.float64) if len(x) == len(ex_ids)
+                       else np.zeros(len(ex_ids)) for x in raw_ex])
+        coef = t["listeners__fba_results__coefficient"].to_numpy().astype(np.float64)
+        ex_counts = -ex * (coef / 3600.0 / c2m)[:, None]
+        media = [m for m in t["listeners__fba_results__media_id"].to_pylist() if m]
+        try:
+            targets = sorted(sd.process.metabolism.concentration_updates
+                             .concentrations_based_on_nutrients(media_id=media[0] if media else "minimal"))
+        except Exception:
+            targets = []
         sp_index = self.run.species_index
         rows = [(sp_index[sp], j, float(c)) for j, rid in enumerate(rxn_ids)
                 for sp, c in rs[rid].items() if sp in sp_index]
@@ -412,7 +451,9 @@ class MetabolismFluxes:
         os.close(fd)
         np.savez(tmp, rxn_ids=np.asarray(rxn_ids), flux_t=np.ascontiguousarray(flux.T),
                  row_time=t["global_time"].to_numpy().astype(np.float64),
-                 c2m=t["listeners__enzyme_kinetics__counts_to_molar"].to_numpy().astype(np.float64),
+                 c2m=c2m, ex_ids=np.asarray(ex_ids),
+                 ex_t=np.ascontiguousarray(ex_counts.T).astype(np.float32),
+                 targets=np.asarray(targets, dtype=str),
                  s_species=s_sp.astype(np.int32), s_rxn=s_rx.astype(np.int32),
                  s_coeff=s_co.astype(np.float64))
         os.chmod(tmp, 0o644)
@@ -428,15 +469,22 @@ class MetabolismFluxes:
         have = rows >= 0
         sel = self.s_species == i
         rx, co = self.s_rxn[sel], self.s_coeff[sel]
-        # metabolism's recorded change per tick (the ground truth)
-        mw = next((k for k, w in enumerate(run.writers)
-                   if w["path"].rsplit("/", 1)[-1] == "ecoli-metabolism"), None)
-        lo, hi = int(run.offsets[i]), int(run.offsets[i + 1])
-        tk, w, d = run.tick[lo:hi], run.writer[lo:hi], run.delta[lo:hi]
-        m = (w == mw) & (tk < n_ticks)
-        recorded = np.zeros(n_ticks)
-        np.add.at(recorded, tk[m], d[m])
-        if not rx.size and not recorded.any():
+        # metabolism's recorded change per tick (the ground truth) -- only a
+        # replay's ledger has it; a generation opened from its lineage does not
+        recorded = None
+        if hasattr(run, "offsets"):
+            mw = next((k for k, w in enumerate(run.writers)
+                       if w["path"].rsplit("/", 1)[-1] == "ecoli-metabolism"), None)
+            lo, hi = int(run.offsets[i]), int(run.offsets[i + 1])
+            tk, w, d = run.tick[lo:hi], run.writer[lo:hi], run.delta[lo:hi]
+            m = (w == mw) & (tk < n_ticks)
+            recorded = np.zeros(n_ticks)
+            np.add.at(recorded, tk[m], d[m])
+        exchange = np.zeros(n_ticks)
+        k = self.ex_ids.get(species_id)
+        if k is not None:
+            exchange[have] = self.ex_t[k, rows[have]].astype(np.float64)
+        if not rx.size and (recorded is None or not recorded.any()) and not exchange.any():
             return None
         inv_c2m = np.zeros(n_ticks)
         inv_c2m[have] = 1.0 / self.c2m[rows[have]]
@@ -449,7 +497,7 @@ class MetabolismFluxes:
             key = rid[: -len(" (reverse)")] if rid.endswith(" (reverse)") else rid
             per[key] = per.get(key, 0) + series
         listed = sum(per.values()) if per else np.zeros(n_ticks)
-        remainder = recorded - listed
+        remainder = recorded - listed - exchange if recorded is not None else None
         rows_out = []
         for rid, s in per.items():
             made, used = float(s[s > 0].sum()) + 0.0, float(-s[s < 0].sum()) + 0.0
@@ -457,18 +505,31 @@ class MetabolismFluxes:
                 rows_out.append({"reaction": rid, "made": made, "used": used, "net": made - used})
         rows_out.sort(key=lambda r: -(r["made"] + r["used"]))
         rest = rows_out[top:]
-        abs_rem = np.abs(remainder[have])
-        return {
-            "species": species_id,
-            "recorded_net": float(recorded.sum()),
-            "listed_net": float(listed.sum()),
-            "remainder": {
+        if remainder is None:
+            rem = None
+        else:
+            abs_rem = np.abs(remainder[have])
+            rem = {
                 "made": float(remainder[remainder > 0].sum()),
                 "used": float(-remainder[remainder < 0].sum()),
                 "net": float(remainder.sum()),
                 "max_abs_per_tick": float(abs_rem.max()) if abs_rem.size else 0.0,
                 "mean_abs_per_tick": float(abs_rem.mean()) if abs_rem.size else 0.0,
-            },
+                # fluxes are stored as float32 (~7 digits): a flow of millions per
+                # tick cannot be reproduced to better than ~1e-6 of itself
+                "rounding_tol": 1.0 + 1e-6 * float(
+                    (np.abs(listed) + np.abs(exchange))[have].max() if have.any() else 0.0),
+            }
+        return {
+            "species": species_id,
+            "recorded_net": float(recorded.sum()) if recorded is not None else None,
+            "listed_net": float(listed.sum()),
+            "remainder": rem,            # None: no ledger to check the reactions against
+            "exchange": ({"taken_up": float(exchange[exchange > 0].sum()) + 0.0,
+                          "released": float(-exchange[exchange < 0].sum()) + 0.0,
+                          "net": float(exchange.sum())} if k is not None else None),
+            "has_target": species_id in self.targets,
+            "n_targets": len(self.targets),
             "reactions": rows_out[:top],
             "n_reactions": len(rows_out),
             "others": {"n": len(rest), "made": sum(r["made"] for r in rest),
@@ -525,13 +586,9 @@ class ReactionRates:
     def _build(run: RunLedger, path: Path):
         import os
         import tempfile
-        import pyarrow as pa
-        import pyarrow.parquet as pq
-        files = sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq"))
-        files = _generation_files(files, run.meta)
         cols = ["global_time", "listeners__enzyme_kinetics__target_fluxes",
                 "listeners__enzyme_kinetics__actual_fluxes", "listeners__enzyme_kinetics__counts_to_molar"]
-        t = pa.concat_tables([pq.read_table(f, columns=cols) for f in files]).sort_by("global_time")
+        t = history_table(run, cols)
 
         def mat(col):
             raw = t[col].to_numpy(zero_copy_only=False)
@@ -609,13 +666,9 @@ class ExchangeFluxes:
     def _build(run: RunLedger, path: Path):
         import os
         import tempfile
-        import pyarrow as pa
-        import pyarrow.parquet as pq
-        files = sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq"))
-        files = _generation_files(files, run.meta)
         cols = ["global_time", "listeners__fba_results__external_exchange_fluxes",
                 "listeners__fba_results__media_id"]
-        t = pa.concat_tables([pq.read_table(f, columns=cols) for f in files]).sort_by("global_time")
+        t = history_table(run, cols)
         raw = t[cols[1]].to_numpy(zero_copy_only=False)
         n = max(len(x) for x in raw if x is not None)
         flux = np.stack([np.asarray(x, np.float64) if x is not None and len(x) == n else np.full(n, np.nan)
@@ -877,19 +930,13 @@ class CellSeries:
 
     @classmethod
     def available(cls, run: RunLedger) -> bool:
-        return bool(run.meta.get("parquet_dir")) or (run.dir / cls.FILE).exists()
+        return bool(run.meta.get("parquet_dir")) or (run.dir / cls.FILE).exists() or hasattr(run, "read_history")
 
     @classmethod
     def _build(cls, run: RunLedger, path: Path):
         import os
         import tempfile
-        import pyarrow as pa
-        import pyarrow.parquet as pq
-        files = _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta)
-        have = set(pq.read_schema(files[0]).names)
-        cols = ["global_time"] + [c for c, _, _ in cls.COLUMNS.values() if c in have]
-        t = pa.concat_tables([pq.read_table(f, columns=[c for c in cols if c in set(pq.read_schema(f).names)])
-                              for f in files], promote_options="permissive").sort_by("global_time")
+        t = history_table(run, ["global_time"] + [c for c, _, _ in cls.COLUMNS.values()])
         out = {"row_time": t["global_time"].to_numpy().astype(np.float64), "version": np.array(cls.VERSION)}
         for name, (c, _, reduce) in cls.COLUMNS.items():
             if c not in t.column_names:
@@ -949,3 +996,479 @@ class CellSeries:
             s["protein_fraction_start"] = float(pm[0] / dm[0])
             s["protein_fraction_end"] = float(pm[-1] / dm[-1])
         return s
+
+
+# --------------------------------------------------------------------------- #
+# every column a run kept, and what in the model it is about
+# --------------------------------------------------------------------------- #
+#
+# Nothing here knows any particular study: a column's group is the listener that
+# wrote it, its label its own field name, and it is tied to model entities only
+# by (a) the run's own manifest (a distilled table saying which column counts
+# which molecule) or (b) its name: a listener or field naming a gene symbol, a
+# metabolite or a unique-molecule type ("matched by name").
+
+_SKIP = {"global_time", "generation", "agent_id", "time", "lineage_seed", "variant", "experiment_id"}
+OWN_COLUMNS = "the run's own columns"
+
+
+def column_group(c: str) -> str:
+    """The listener that wrote a column (``listeners__<listener>__...``); a
+    column a run derived itself (a distilled table's) is in OWN_COLUMNS."""
+    if c.startswith("listeners__"):
+        return c.split("__")[1].replace("_", " ")
+    if c.startswith("bulk__") or c.startswith("unique__"):
+        return c.split("__")[0]
+    return OWN_COLUMNS
+
+
+def _column_label(c: str) -> str:
+    parts = c.split("__")
+    if c.startswith("listeners__") and len(parts) > 2:
+        return " ".join(parts[2:]).replace("_", " ")
+    return c.replace("__", " ").replace("_", " ")
+
+
+def _column_unit(c: str) -> str:
+    if c.endswith("_nM"):
+        return "nM"
+    if c.startswith("listeners__mass__") and c.endswith("_mass"):
+        return "fg"
+    if c == "listeners__mass__volume":
+        return "fL"
+    if c.endswith("_conc"):
+        return "µM"
+    return ""
+
+
+def history_schema(run):
+    """The pyarrow schema of what the run kept per tick."""
+    import pyarrow.parquet as pq
+    if hasattr(run, "history_schema"):
+        return run.history_schema()
+    files = _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta)
+    return pq.read_schema(files[0])
+
+
+def _scalar_columns(schema) -> "tuple[list, list]":
+    import pyarrow as pa
+    scalars, vectors = [], []
+    for f in schema:
+        if f.name in _SKIP:
+            continue
+        if pa.types.is_integer(f.type) or pa.types.is_floating(f.type) or pa.types.is_boolean(f.type):
+            scalars.append(f.name)
+        elif pa.types.is_list(f.type) or pa.types.is_large_list(f.type):
+            vectors.append(f.name)
+    return scalars, vectors
+
+
+def column_species(lineage) -> dict:
+    """distilled column -> bulk species id, as the run's own distilled_manifest.json
+    records it (``bulk_species_extracted``); {} when the run has no manifest."""
+    m = Path(lineage) / "distilled_manifest.json" if lineage else None
+    if m is not None and m.exists():
+        try:
+            got = json.loads(m.read_text()).get("bulk_species_extracted")
+            if isinstance(got, dict):
+                return {str(k): str(v) for k, v in got.items()}
+        except (OSError, ValueError):
+            pass
+    return {}
+
+
+# -- columns -> model entities, by name ---------------------------------------
+
+_KEYS_CACHE: dict = {}
+
+
+def _raw_tokens(name: str) -> list:
+    """'listeners__dnaA_binding__free_DnaA_ATP_nM' -> ['listeners', 'dnaA', 'binding', 'free', 'DnaA', 'ATP', 'nM']."""
+    return [t for t in re.split(r"[^A-Za-z0-9]+", name) if t]
+
+
+_GENE = re.compile(r"^[a-z]{3}[A-Z0-9]$")          # E. coli gene symbols: dnaA, relA, spoT, ompF
+# a lower-case name counts when it opens a measured quantity: ppgpp_conc, spot_syn, rela_conc
+_MEASURES = {"conc", "count", "counts", "nm", "um", "mm", "syn", "deg", "total", "free", "bound", "level"}
+
+
+def _singular(t: str) -> str:
+    """boxes -> box, sites -> site (to match a written name to a type's name)."""
+    if len(t) > 4 and t.endswith("xes"):
+        return t[:-2]
+    if len(t) > 3 and t.endswith("s") and not t.endswith("ss"):
+        return t[:-1]
+    return t
+
+
+def _entity_keys(index) -> dict:
+    """What a column name can refer to, built once per index:
+      ``exact``  -- case-exact tokens: a gene symbol (dnaA) and its protein form
+                    (DnaA); a distinctive unique-molecule type (oriC, active_RNAP)
+      ``lead``   -- lower-cased names that count only as the first word of a
+                    measured quantity (spot_conc -> spoT, ppgpp_count -> ppGpp)."""
+    key = id(index)
+    if key in _KEYS_CACHE:
+        return _KEYS_CACHE[key]
+    exact: dict = {}
+    lead: dict = {}
+    for eid, e in index.entries.items():
+        if eid.startswith("unique:"):
+            u = eid[7:]
+            # plain words (RNA, gene, promoter) are not distinctive enough to match by name
+            if any(ch.isupper() for ch in u) and any(ch.islower() for ch in u):
+                exact.setdefault(tuple(_raw_tokens(u)), []).append(eid)
+            continue
+        if not e.get("in_model"):
+            continue
+        kind = str(e.get("kind") or "")
+        if kind == "protein":
+            for sym in {(e.get("gene") or {}).get("symbol")} | set(e.get("gene_names") or []):
+                if sym and _GENE.match(sym):
+                    exact.setdefault((sym,), []).append(eid)
+                    exact.setdefault((sym[0].upper() + sym[1:],), []).append(eid)
+                    lead.setdefault(sym.lower(), []).append(eid)
+        elif "metabolite" in kind:
+            short = (e.get("short") or "").strip()
+            if short and short.isalnum() and len(short) >= 4:
+                lead.setdefault(short.lower(), []).append(eid)
+    _KEYS_CACHE[key] = (exact, lead)
+    return _KEYS_CACHE[key]
+
+
+def column_links(columns, index, manifest: "dict | None" = None) -> dict:
+    """column -> [{"id", "how"}]: the model entities a column is about.
+    ``manifest`` (column -> species, the run's own record) is exact ("count").
+    By name ("named"): a gene symbol or its protein form written as such
+    (dnaA_binding, free_DnaA_ATP_nM), a distinctive unique-molecule type
+    (number_of_oriC), or a lower-case name opening a measured quantity
+    (spot_conc, ppgpp_count). Plain words never match (prob, fold, rna)."""
+    exact, lead = _entity_keys(index) if index is not None else ({}, {})
+    out = {}
+    for c in columns:
+        links = []
+        if manifest and c in manifest:
+            links.append({"id": manifest[c].rsplit("[", 1)[0], "how": "count"})
+        toks = _raw_tokens(c)
+        sing = [_singular(t.lower()) for t in toks]
+        # every place a known name is written: (start, end, ids). A longer name wins over one
+        # inside it: total_DnaA_boxes counts DnaA boxes (the DnaA_box type), not the DnaA protein
+        spans = []
+        for k, ids in exact.items():
+            n = len(k)
+            kl = tuple(_singular(x.lower()) for x in k)
+            for i in range(len(toks) - n + 1):
+                case_exact = tuple(toks[i:i + n]) == k
+                # a unique-molecule type may be written in lower case or plural (number_of_oric, DnaA_boxes)
+                loose = ids[0].startswith("unique:") and tuple(sing[i:i + n]) == kl
+                if case_exact or loose:
+                    spans.append((i, i + n, ids))
+        found = []
+        for a, b, ids in spans:
+            if not any(a2 <= a and b <= b2 and (b2 - a2) > (b - a) for a2, b2, _ in spans):
+                found += ids
+        field = _raw_tokens(c.split("__")[-1] if c.startswith("listeners__") else c)
+        if len(field) >= 2 and field[1].lower() in _MEASURES:
+            found += lead.get(field[0].lower(), [])
+        for eid in dict.fromkeys(found):
+            if all(x["id"] != eid for x in links):
+                links.append({"id": eid, "how": "named"})
+        if links:
+            out[c] = links
+    return out
+
+
+def recorded_columns(run, max_points: int = 600, index=None) -> dict:
+    """Every scalar numeric column the run kept, grouped by the listener that
+    wrote it, downsampled for plotting, with first/last/min/max/mean, and the
+    model entities each is about (column_links). Vector columns (per-molecule
+    arrays) are listed by name only."""
+    scalars, vectors = _scalar_columns(history_schema(run))
+    t = history_table(run, ["global_time"] + scalars)
+    manifest = column_species(getattr(run, "lineage", None)) if hasattr(run, "lineage") else {}
+    links = column_links([c for c in scalars if c in t.column_names], index, manifest)
+    time = np.asarray(t["global_time"].to_numpy(), dtype=float)
+    n = len(time)
+    step = max(1, -(-n // max_points))
+    idx = np.unique(np.concatenate([np.arange(0, n, step), [n - 1]])) if n else np.array([], int)
+    groups: dict = {}
+    for c in scalars:
+        if c not in t.column_names:
+            continue
+        v = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=float)
+        ok = v[np.isfinite(v)]
+        if not ok.size:
+            continue
+        lk = links.get(c, [])
+        label = _column_label(c)
+        if index is not None and any(x["how"] == "count" for x in lk):     # the manifest says what it counts
+            e = index.entries.get(next(x["id"] for x in lk if x["how"] == "count"), {})
+            label = f"{e.get('short') or e.get('name') or label} (count)"
+        groups.setdefault(column_group(c), []).append({
+            "column": c, "label": label, "unit": _column_unit(c),
+            "first": float(ok[0]), "last": float(ok[-1]), "min": float(ok.min()),
+            "max": float(ok.max()), "mean": float(ok.mean()), "constant": bool(ok.min() == ok.max()),
+            "links": [dict(x, name=(index.entries.get(x["id"], {}).get("short") or x["id"]) if index is not None
+                           else x["id"]) for x in lk],
+            "values": [None if not np.isfinite(x) else float(x) for x in v[idx]],
+        })
+    events = []
+    oric = "listeners__replication_data__number_of_oric"
+    if oric in t.column_names:
+        o = np.asarray(t[oric].to_numpy(zero_copy_only=False), dtype=float)
+        events = [{"kind": "initiation", "t": float(time[k + 1])} for k in np.flatnonzero(np.diff(o) > 0)]
+    order = sorted(groups, key=lambda g: (g == OWN_COLUMNS, g))
+    return {"time": time[idx].tolist(), "n_ticks": n, "events": events,
+            "groups": [{"name": g, "columns": sorted(groups[g], key=lambda x: x["label"])} for g in order],
+            "vectors": sorted(vectors), "n_columns": sum(len(v) for v in groups.values())}
+
+
+def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: int = 600) -> "dict | None":
+    """What a run recorded about one model entity, from the columns tied to it
+    (column_links) -- or to a complex it is part of (reg's membership) --
+    grouped by the listener that wrote them: one panel per listener and unit."""
+    scalars, _ = _scalar_columns(history_schema(run))
+    manifest = column_species(getattr(run, "lineage", None)) if hasattr(run, "lineage") else {}
+    links = column_links(scalars, index, manifest)
+    related = {eid: None}
+    for sid, _k in ((reg or {}).get("membership") or {}).get(eid, []):
+        b = sid.rsplit("[", 1)[0]
+        if b != eid:
+            related.setdefault(b, index.entries.get(b, {}).get("short") or b)
+    cols = [(c, x) for c, lk in links.items() for x in lk if x["id"] in related]
+    if not cols:
+        return None
+    t = history_table(run, ["global_time"] + sorted({c for c, _ in cols}))
+    time = np.asarray(t["global_time"].to_numpy(), dtype=float)
+    n = len(time)
+    step = max(1, -(-n // max_points))
+    idx = np.unique(np.concatenate([np.arange(0, n, step), [n - 1]])) if n else np.array([], int)
+    panels: dict = {}
+    for c, x in cols:
+        if c not in t.column_names:
+            continue
+        v = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=float)
+        if not np.isfinite(v).any():
+            continue
+        via = related[x["id"]]
+        name = (f"{via}: " if via else "") + ("count" if x["how"] == "count" else _column_label(c))
+        key = ("counts" if x["how"] == "count" else column_group(c), _column_unit(c))
+        p = panels.setdefault(key, {"title": "counts in the run's output" if x["how"] == "count" else key[0],
+                                    "unit": key[1] or ("count" if x["how"] == "count" else ""), "how": x["how"],
+                                    "series": []})
+        if all(s_["source"] != c for s_ in p["series"]):
+            p["series"].append({"name": name, "source": c, "first": float(v[0]), "last": float(v[-1]),
+                                "values": [None if not np.isfinite(q) else float(q) for q in v[idx]]})
+    out = []
+    for p in panels.values():
+        vals = [q for s_ in p["series"] for q in s_["values"] if q is not None]
+        p["constant"] = bool(vals) and min(vals) == max(vals)
+        out.append(p)
+    out.sort(key=lambda p: (p["how"] != "count", p["title"]))
+    events = []
+    oric = "listeners__replication_data__number_of_oric"
+    if oric in set(history_schema(run).names):
+        o = np.asarray(history_table(run, ["global_time", oric])[oric].to_numpy(zero_copy_only=False), dtype=float)
+        events = [{"kind": "initiation", "t": float(time[k + 1])} for k in np.flatnonzero(np.diff(o) > 0) if k + 1 < n]
+    return {"entity": eid, "time": time[idx].tolist(), "events": events, "panels": out} if out else None
+
+
+def recorded_entities(run, index=None) -> dict:
+    """entity id -> {"what": [...], "start", "end", "sources": [...]} for what an
+    opened (distilled) generation kept, from column_links: a count from the
+    manifest gives start/end; a column naming the entity marks it recorded."""
+    scalars, _ = _scalar_columns(history_schema(run))
+    manifest = column_species(getattr(run, "lineage", None))
+    links = column_links(scalars, index, manifest)
+    count_cols = sorted(c for c, lk in links.items() if any(x["how"] == "count" for x in lk))
+    t = history_table(run, ["global_time"] + count_cols) if count_cols else None
+    out: dict = {}
+    for c, lk in links.items():
+        for x in lk:
+            e = out.setdefault(x["id"], {"what": [], "sources": []})
+            what = "count" if x["how"] == "count" else f"{column_group(c)}: {_column_label(c)}"
+            if what not in e["what"]:
+                e["what"].append(what)
+            e["sources"].append(c)
+            if x["how"] == "count" and "start" not in e and t is not None and c in t.column_names:
+                v = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=float)
+                ok = v[np.isfinite(v)]
+                if ok.size:
+                    e["start"], e["end"] = float(ok[0]), float(ok[-1])
+    # a gene's other entries (its TF row) find the protein by symbol
+    if index is not None:
+        for eid in list(out):
+            sym = ((index.entries.get(eid) or {}).get("gene") or {}).get("symbol")
+            if sym:
+                out.setdefault(f"gene:{sym.lower()}", out[eid])
+    return out
+
+# --------------------------------------------------------------------------- #
+# one column across every generation of a lineage
+# --------------------------------------------------------------------------- #
+
+def lineage_columns(lineage) -> list:
+    """(column, label, unit) of every scalar numeric column a lineage kept."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from v2ecoli.browser.lineages import history_files, lineage_meta
+    lin = Path(lineage)
+    meta = lineage_meta(lin)
+    if meta is not None and meta["kept"] == "distilled":
+        schema = pq.read_schema(lin / "distilled.pq")
+    else:
+        files = history_files(lin)
+        if not files:
+            return []
+        schema = pq.read_schema(files[0])
+    out = []
+    for f in schema:
+        if f.name in _SKIP:
+            continue
+        if pa.types.is_integer(f.type) or pa.types.is_floating(f.type) or pa.types.is_boolean(f.type):
+            out.append((f.name, _column_label(f.name), _column_unit(f.name)))
+    return sorted(out, key=lambda x: (column_group(x[0]) == OWN_COLUMNS, column_group(x[0]), x[1]))
+
+
+def lineage_series(lineage, column: str, max_points_per_gen: int = 240) -> dict:
+    """One column over a whole lineage, generation after generation.
+
+    Each generation's own clock starts at 0 (global_time resets at division),
+    so generations are laid end to end on a lineage time axis. Only the followed
+    cell (agent "0"*gen, or the summary's agent_id) is used -- not the daughter
+    stubs written after a division."""
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    from v2ecoli.browser.lineages import history_files, lineage_meta
+    lin = Path(lineage)
+    meta = lineage_meta(lin) or {"gens": [], "kept": None}
+    agent_of = {g.get("gen"): g.get("agent_id") for g in meta["gens"]}
+    divided_of = {g.get("gen"): g.get("divided") for g in meta["gens"]}
+    distilled = lin / "distilled.pq"
+    per_gen = {}
+    src = column
+    if column.startswith("bulk:") and meta["kept"] == "distilled":
+        # a distilled run keeps a few molecules as their own columns (its manifest says which)
+        src = {sp: c for c, sp in column_species(lin).items()}.get(column[5:])
+        if src is None:
+            return {"column": column, "label": column[5:], "unit": "count", "time": [], "values": [],
+                    "generations": [], "divisions": [], "not_kept": True}
+    if column.startswith("bulk:") and src == column:   # one molecule's count, from every tick's bulk array
+        per_gen = _bulk_per_gen(lin, column[5:], agent_of)
+    elif meta["kept"] == "distilled" and distilled.exists():
+        if src not in pq.read_schema(distilled).names:
+            return {"column": column, "label": _column_label(column), "unit": _column_unit(column), "time": [],
+                    "values": [], "generations": [], "divisions": [], "not_kept": True}
+        t = pq.read_table(distilled, columns=["global_time", "generation", "agent_id", src])
+        if src != column:
+            t = t.rename_columns([column if c == src else c for c in t.column_names])
+        for gen in sorted(set(t["generation"].to_pylist())):
+            sub = t.filter(pc.equal(t["generation"], gen))
+            agent = agent_of.get(gen) or "0" * int(gen)
+            mine = sub.filter(pc.equal(sub["agent_id"], agent))
+            per_gen[int(gen)] = (mine if mine.num_rows else sub).sort_by("global_time")
+    else:
+        for f in history_files(lin):
+            parts = {p.split("=", 1)[0]: p.split("=", 1)[1] for p in f.parts if "=" in p}
+            if "generation" not in parts:
+                continue
+            gen = int(parts["generation"])
+            if agent_of.get(gen) and parts.get("agent_id") != agent_of[gen]:
+                continue
+            if column not in pq.read_schema(f).names:
+                continue
+            per_gen.setdefault(gen, []).append(pq.read_table(f, columns=["global_time", column]))
+        import pyarrow as pa
+        per_gen = {g: pa.concat_tables(ts).sort_by("global_time") for g, ts in per_gen.items()}
+    if agent_of:                  # only the generations the run completed -- not the stub after its last division
+        per_gen = {g: v for g, v in per_gen.items() if g in agent_of}
+    offset, time, values, divisions, out_gens = 0.0, [], [], [], []
+    for gen in sorted(per_gen):
+        tb = per_gen[gen]
+        tt = np.asarray(tb["global_time"].to_numpy(), dtype=float)
+        vv = np.asarray(tb[column].to_numpy(zero_copy_only=False), dtype=float)
+        if not len(tt):
+            continue
+        tt = tt - tt[0]
+        step = max(1, -(-len(tt) // max_points_per_gen))
+        idx = np.unique(np.concatenate([np.arange(0, len(tt), step), [len(tt) - 1]]))
+        ok = vv[np.isfinite(vv)]
+        out_gens.append({"gen": gen, "start_t": offset, "end_t": offset + float(tt[-1]), "run_name": meta.get("name"),
+                         "lineage": str(lin.resolve()), "divided": divided_of.get(gen),
+                         "first": float(ok[0]) if ok.size else None, "last": float(ok[-1]) if ok.size else None,
+                         "mean": float(ok.mean()) if ok.size else None})
+        time += (tt[idx] + offset).tolist()
+        values += [None if not np.isfinite(x) else float(x) for x in vv[idx]]
+        offset += float(tt[-1]) + 1.0
+        divisions.append(offset)
+    is_bulk = column.startswith("bulk:")
+    return {"column": column, "label": column[5:] if is_bulk else _column_label(column),
+            "unit": "count" if is_bulk else _column_unit(column),
+            "time": time, "values": values, "generations": out_gens, "divisions": divisions[:-1]}
+
+
+def _bulk_per_gen(lin: Path, species: str, agent_of: dict) -> dict:
+    """generation -> table(global_time, bulk:<species>) from a full history's
+    bulk__count arrays (the followed cell only). {} if the species is not there."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    from v2ecoli.browser.lineages import history_files
+    idx, out = None, {}
+    for f in history_files(lin):
+        parts = {p.split("=", 1)[0]: p.split("=", 1)[1] for p in f.parts if "=" in p}
+        if "generation" not in parts:
+            continue
+        g = int(parts["generation"])
+        if agent_of.get(g) and parts.get("agent_id") != agent_of[g]:
+            continue
+        if "bulk__count" not in pq.read_schema(f).names:
+            return {}
+        if idx is None:
+            ids = [str(x) for x in pq.read_table(f, columns=["bulk__id"])["bulk__id"][0].values.to_pylist()]
+            if species not in ids:
+                return {}
+            idx = ids.index(species)
+        t = pq.read_table(f, columns=["global_time", "bulk__count"])
+        out.setdefault(g, []).append(pa.table({"global_time": t["global_time"],
+                                               f"bulk:{species}": pc.list_element(t["bulk__count"], idx)}))
+    return {g: pa.concat_tables(ts).sort_by("global_time") for g, ts in out.items()}
+
+
+def chain_series(dirs, column: str, max_points_per_gen: int = 240) -> dict:
+    """lineage_series over several segments of one lineage (a run and the runs
+    it resumed from / that resumed it), end to end; generations keep their own
+    numbers, and where one segment ends and the next begins is marked."""
+    if len(dirs) == 1:
+        return dict(lineage_series(dirs[0], column, max_points_per_gen), segments=[])
+    is_bulk = column.startswith("bulk:")
+    out = {"column": column, "label": column[5:] if is_bulk else _column_label(column),
+           "unit": "count" if is_bulk else _column_unit(column),
+           "time": [], "values": [], "generations": [], "divisions": [], "segments": []}
+    offset, seen = 0.0, set()
+    for d in dirs:
+        try:
+            s = lineage_series(d, column, max_points_per_gen)
+        except Exception:                       # a segment without this column: skip it, keep the rest
+            continue
+        gens = [g for g in s["generations"] if g["gen"] not in seen]
+        if not gens:
+            continue
+        keep = {g["gen"] for g in gens}
+        seen |= keep
+        t0 = min(g["start_t"] for g in gens)
+        for t, v in zip(s["time"], s["values"]):
+            if any(g["start_t"] <= t <= g["end_t"] for g in gens):
+                out["time"].append(t - t0 + offset)
+                out["values"].append(v)
+        for g in gens:
+            out["generations"].append(dict(g, start_t=g["start_t"] - t0 + offset, end_t=g["end_t"] - t0 + offset,
+                                           segment=str(d)))
+        if out["generations"] and offset:
+            out["segments"].append(offset)
+        out["divisions"] += [x - t0 + offset for x in s["divisions"] if any(g["start_t"] < x <= g["end_t"] + 1 for g in gens)]
+        offset = out["generations"][-1]["end_t"] + 1.0
+        out["divisions"].append(offset)
+    if out["divisions"]:
+        out["divisions"] = out["divisions"][:-1]
+    return out

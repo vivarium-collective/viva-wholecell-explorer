@@ -58,8 +58,15 @@ code, .mono { font-family: var(--mono); }
 .search .icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .search kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 11px var(--mono);
   color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; background: var(--panel); }
-.modelpill { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; max-width: 560px; display: flex; align-items: center; }
+.modelpill { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; flex: 0 1 auto;
+  max-width: 820px; display: flex; align-items: center; gap: 6px; }
+/* the model's name, when there is room for it; otherwise it is on hover (run menu, badge) --
+   a clipped "Mod…" stub only collided with the badge next to it */
+.modelpill .modeltxt { display: flex; min-width: 150px; overflow: hidden; }
+.modelpill .modeltxt b { margin-left: 4px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.modelpill .modeltxt i { font-style: normal; flex: none; }
+.search { min-width: 220px; }
+@media (max-width: 900px) { .modelpill .modeltxt { display: none; } }
 .modelpill b { color: var(--text); font-weight: 600; }
 
 .dropdown { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40;
@@ -192,7 +199,52 @@ h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; col
   color: var(--muted); word-break: break-all; line-height: 1.6; }
 
 /* ---------- landing ---------- */
-.hero { max-width: 980px; margin: 8vh auto 0; text-align: center; padding: 0 16px; }
+.hero { max-width: 1180px; margin: 7vh auto 48px; text-align: center; padding: 0 16px; }
+.kicker { display: inline-block; margin-bottom: 16px; padding: 6px 14px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent); font-size: 15px; font-weight: 600; letter-spacing: .005em; }
+.kicker span { opacity: .55; margin: 0 4px; }
+.hero-search { max-width: 700px; margin: 0 auto 12px; }
+.hero-search .search { max-width: none; }
+.hero-search .search input { font-size: 17px; padding: 15px 18px 15px 48px; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
+.hero-search .search .icon { left: 17px; }
+.hero-search .dropdown { text-align: left; }
+.search input:not(:placeholder-shown) ~ kbd { display: none; }      /* typing: the clear button takes its place */
+.tryline { font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 2px; }
+.tryline b { font-weight: 500; margin-right: 6px; }
+.tryline button { font: inherit; color: var(--text); background: none; border: 0; padding: 2px 6px; border-radius: 6px; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.tryline button:hover { color: var(--accent); text-decoration-color: currentColor; }
+.tryline i.sep { color: var(--line); font-style: normal; }
+/* six columns: the cell's parts fill one row; how-it-works (4) and run (2) share the next */
+.bgroups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 26px 10px; margin: 46px auto 0; text-align: left; }
+.bgroup { grid-column: span var(--span, 6); }
+.bgroup .bgrid { grid-template-columns: repeat(var(--span, 6), minmax(0, 1fr)); }
+.bgroup h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bgroup h3 span { margin-left: 10px; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; opacity: .85; }
+.bgrid { display: grid; gap: 10px; }
+.mtab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.mtab th, .mtab td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.mtab td.num, .mtab th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mtab tr.rec td:first-child { font-weight: 600; }
+.mtab tr.unrec td { color: var(--muted); }
+.mhead { margin: 22px 0 10px; font-size: 15px; }
+.mtag { font-size: 11px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+.mhead a { color: var(--text); text-decoration: none; }
+@media (max-width: 1100px) { .bgroup { grid-column: span 6; } .bgroup .bgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bcard { display: flex; flex-direction: column; gap: 3px; height: 116px; box-sizing: border-box; overflow: hidden;
+  padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--text); text-decoration: none; box-shadow: var(--shadow); transition: border-color .15s, transform .15s; }
+.bcard .t { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bcard .n { color: var(--accent); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 1.4em; }
+.bcard .d { color: var(--muted); font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bcard:hover { border-color: var(--accent); transform: translateY(-1px); }
+.bcard.off .n { color: var(--muted); font-weight: 500; }
+.statline { margin: 34px auto 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.statline b { color: var(--text); font-weight: 600; }
+@media (max-width: 560px) { .bgroup .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bcard .d { display: none; }
+  .bcard { height: 94px; padding: 12px 14px; } .bcard .t, .bcard .n { flex-shrink: 0; } .bcard .t { white-space: normal; line-height: 1.3; } .kicker { font-size: 13.5px; }
+  .bgroup h3 { white-space: normal; } .bgroup h3 span { display: block; margin: 3px 0 0; } }
 .hero h1 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -.03em; margin: 0 0 12px; font-weight: 700; }
 .hero p { color: var(--muted); font-size: 16px; margin: 0 auto 28px; max-width: 64ch; }
 .examples { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -200,6 +252,9 @@ h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; col
   border: 1px solid var(--line); background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
 .examples button:hover { border-color: var(--accent); color: var(--accent); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 44px auto 0; max-width: 900px; }
+.catbanner { margin: 10px clamp(12px, 2vw, 28px) 0; padding: 10px 14px; border-left: 3px solid var(--warn); background: var(--warn-soft);
+  color: var(--warn); border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.5; }
+.catbanner code { background: var(--panel); color: var(--text); padding: 1px 6px; border-radius: 5px; }
 .clegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 0 0 4px; }
 .clegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; text-align: left; box-shadow: var(--shadow); }
@@ -334,7 +389,7 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .rtab td { vertical-align: middle; }
 .rtab .badge { text-transform: none; }
 
-.runpick { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; color: var(--muted); }
+.runpick { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; color: var(--muted); flex: none; }
 .runpick select { font: 12px var(--font); padding: 3px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--text); max-width: 260px; }
 
 .pill { white-space: nowrap; }
@@ -345,6 +400,163 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .genchip:hover { border-color: var(--accent); color: var(--accent); }
 .genchip.done { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); font-weight: 650; }
 .genchip.copied { background: var(--accent); color: var(--accent-ink); }
+.btab tr.grouprow td { background: var(--panel-2); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); padding-top: 12px; }
+.btab tr.recrow td.bname a { font-weight: 700; }
+.btab tr.recrow td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.btab tr.norec td { color: var(--muted); }
+.btab tr.norec td.bname, .btab tr.norec td.bname a { color: var(--text); }
+.recdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+.bnav a.hasrec span:first-child { font-weight: 650; }
+.bnav a .n { margin-left: auto; font-size: 11.5px; color: var(--muted); font-weight: 400; white-space: nowrap; flex-shrink: 0; }
+.bnav a { display: flex; gap: 8px; align-items: baseline; }
+.term { text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; cursor: help; }
+.rcchart.flash { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; transition: outline-color .6s; }
+.arinv { margin-bottom: 26px; }
+.reclist a.hasrec { font-weight: 650; }
+.arinvh { font-size: 17px; margin: 18px 0 10px; } .arinvh .cat { font-size: 13px; font-weight: 400; margin-left: 8px; }
+.arinvh .herecount { color: var(--accent); font-weight: 600; }
+.arstudy.nohere .ptitle { color: var(--muted); }
+.btab tr.flashrow td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.chainrow { font-size: 13px; line-height: 1.9; }
+.chainrow a, .chainrow b { white-space: nowrap; }
+.arvar { margin: 6px 0; } .arvar summary { cursor: pointer; padding: 6px 0; font-size: 13.5px; }
+.agens { display: flex; gap: 2px; margin: 6px 0 0 54px; }
+.agen { font: 11px var(--font); padding: 3px 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--muted);
+  cursor: pointer; min-width: 0; overflow: hidden; white-space: nowrap; }
+.agen:hover { border-color: var(--accent); color: var(--accent); }
+.agen.flagged { border-color: color-mix(in srgb, #d97706 55%, var(--line)); color: #b45309; }
+.rch .rcacross { font-size: 11.5px; margin-left: 8px; white-space: nowrap; }
+.chost { position: relative; }
+.chdl { position: absolute; top: 0; right: 0; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+.chost:hover .chdl, .chdl:focus-within { opacity: 1; }
+.chdl button { font: 11px var(--font); padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); cursor: pointer; }
+.chdl button:hover { color: var(--accent); border-color: var(--accent); }
+.bhead-tools { display: flex; gap: 10px; align-items: center; }
+.dlbtn { font-size: 12.5px; white-space: nowrap; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: var(--accent); background: var(--panel); }
+.dlbtn:hover { border-color: var(--accent); }
+.dm-native { display: none !important; }
+.dm { position: relative; display: inline-block; min-width: 0; }
+.dm-btn { font: 12px var(--font); display: inline-flex; align-items: center; gap: 6px; max-width: 260px; padding: 3px 8px;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); cursor: pointer; }
+.dm-btn:hover, .dm-btn[aria-expanded="true"] { border-color: var(--accent); }
+.dm-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dm-caret { color: var(--muted); font-size: 10px; }
+#modelpill.cmp-on .dm-btn { max-width: 190px; }
+.runpick.cmp .dm-btn { max-width: 130px; }
+@media (max-width: 1180px) { #modelpill .dm-btn { max-width: 130px; } }
+.dm-panel { position: absolute; top: calc(100% + 4px); left: 0; z-index: 60; min-width: 100%; width: max-content; max-width: min(520px, 90vw);
+  overflow-y: auto; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  box-shadow: 0 10px 28px rgba(0,0,0,.14); }
+.dm-head { font-size: 11px; font-weight: 600; color: var(--muted); padding: 8px 8px 3px; text-transform: none; white-space: normal; }
+.dm-item { display: block; width: 100%; text-align: left; font: 12.5px var(--font); color: var(--text); background: none; border: 0;
+  padding: 5px 8px 5px 16px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-panel > .dm-item { padding-left: 8px; }
+.dm-item:hover, .dm-item:focus { background: var(--accent-soft); outline: none; }
+.dm-item.on { font-weight: 650; color: var(--accent); }
+.dm-item.dm-act { color: var(--accent); }
+/* the compare menu sits at the right of the bar: its panel grows leftward */
+.runpick.cmp .dm-panel { left: auto; right: 0; }
+.ax-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
+.agen-gap { display: block; }
+.ax-seeds { margin: 2px 0 8px; font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ax-seed { min-width: 22px; text-align: center; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; text-decoration: none; color: var(--text); }
+.ax-seed.on { border-color: var(--accent); color: var(--accent); }
+a.ax-seed:hover { border-color: var(--accent); }
+.ax-stats-h { margin: 14px 0 6px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 12.5px; }
+.ax-stats { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ax-stats th, .ax-stats td { padding: 3px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ax-stats th:first-child, .ax-stats td:first-child { text-align: left; }
+.ax-stats tr.ax-all td { font-weight: 600; }
+.ax-panel { max-height: 420px; min-width: 320px; }
+.ax-panel.ax-right { left: auto; right: 0; }
+.dm-more { border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; margin-top: 4px; padding-top: 7px; }
+.cb-top { padding: 4px 4px 6px; position: sticky; top: -4px; background: var(--panel); }
+.cb-q { width: 100%; box-sizing: border-box; }
+.cb-list { min-width: 360px; }
+.cb-gens { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 8px 8px 16px; max-width: 460px; }
+.cb-gens[hidden] { display: none; }
+.cb-name::after { content: " ▸"; color: var(--muted); font-size: 10px; }
+.cb-gen { font: 11.5px var(--font); min-width: 28px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--text); cursor: pointer; }
+.cb-gen:hover { border-color: var(--accent); color: var(--accent); }
+.linbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 24px; font-size: 12.5px;
+  background: var(--panel-2); border-bottom: 1px solid var(--line); color: var(--text); }
+.linbar .lb-k { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; font-weight: 600; }
+.linbar .lb-name { font-weight: 600; }
+.linbar .lb-acts { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.linbar .runpick { margin-right: 0; }
+.linbar .lbrun .dm-btn { max-width: 250px; font-weight: 600; }
+.linbar .lb-gen a { color: inherit; text-decoration: none; }
+.linbar .lb-all { font-size: 12px; }
+.lbseg button:disabled { opacity: .45; cursor: not-allowed; }
+.runline { margin: 18px auto 0; font-size: 14px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 6px; }
+.runline .rl-btn { margin-left: 8px; font-size: 13px; padding: 5px 12px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; }
+.runline .rl-btn:hover { filter: brightness(1.08); }
+.linbar .lb-gen a:hover { color: var(--accent); }
+.linbar .dm-btn.on { border-color: var(--accent); color: var(--accent); }
+.linbar .lb-btn { font-size: 12.5px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 7px; color: var(--accent); text-decoration: none; background: var(--panel); }
+.linbar .lb-btn:hover { background: var(--accent); color: #fff; }
+.linbar .lb-btn.on { background: var(--accent-soft); }
+.linbar .lbvs { position: relative; }
+.lbseg button { font-size: 12.5px; }
+.agen.on { outline: 2px solid var(--text); outline-offset: 1px; }
+.linbar .lb-gen { display: inline-flex; align-items: center; gap: 6px; }
+.lb-step { font: 13px var(--font); line-height: 1; padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+  color: var(--text); cursor: pointer; text-decoration: none; }
+.lb-step:hover { border-color: var(--accent); color: var(--accent); }
+.lb-step.off { opacity: .35; cursor: default; }
+.cmpnote { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; margin: 0 0 8px; align-items: center; }
+.cmpnote i { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--s1); margin-right: 6px; vertical-align: 3px; }
+.cmpnote i.ds { border-top-style: dashed; }
+.runpick.cmp select { max-width: 112px; }          /* nothing compared: a compact picker */
+#modelpill.cmp-on .runpick select { max-width: 180px; }
+#modelpill.cmp-on .runpick.cmp select { max-width: 150px; }
+@media (max-width: 1180px) { #modelpill .runpick select { max-width: 120px; } #modelpill .runpick.cmp select { max-width: 104px; }
+  #modelpill .warnpill, #modelpill .flagpill { display: none; } }
+.topicgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 18px 22px; }
+@media (max-width: 560px) { .topicgrid { grid-template-columns: 1fr; } }
+.tpanel { min-width: 0; }
+.tleg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; margin: 2px 0 4px; }
+.tleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.tnote { font-size: 12px; margin-top: 2px; line-height: 1.4; }
+.rcgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px 18px; }
+.rcchart { min-width: 0; }
+.rch { display: flex; align-items: baseline; gap: 6px; font-size: 13px; margin-bottom: 2px; }
+.rch b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rch .rcv { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rcstill { margin-top: 12px; font-size: 12.5px; line-height: 1.7; color: var(--text); }
+.reclist { display: flex; flex-direction: column; gap: 4px; }
+.reclist a { font-size: 13.5px; text-decoration: none; color: var(--text); }
+.reclist a:hover { color: var(--accent); }
+.bcard .recn + .d { -webkit-line-clamp: 1; }
+.bcard .recn { font-size: 11.5px; color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bcard.dim .recn { color: var(--muted); font-weight: 400; }
+.bcard.hl { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 5%, var(--panel)); }
+.bcard.dim { opacity: .72; box-shadow: none; }
+.bcard.dim:hover { opacity: 1; }
+.flagbox { margin: -6px 0 16px; }
+.flagbox ul { margin: 4px 0 0 18px; padding: 0; }
+.flagline { color: var(--warn); margin-top: 3px; white-space: normal; }
+.genchip.flagged { border-color: color-mix(in srgb, #d97706 55%, var(--line)); }
+.flagpill { margin-left: 6px; }
+.warnpill { background: color-mix(in srgb, #d97706 14%, var(--panel)); color: #92400e; border-color: color-mix(in srgb, #d97706 40%, var(--line)); margin-left: 6px; white-space: nowrap; }
+:root[data-theme="dark"] .warnpill { color: #fbbf24; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .warnpill { color: #fbbf24; } }
+.genchip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); font-weight: 650; }
+.jobbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.jobbox > div { flex-basis: 100%; }
+.jobbox > div:first-child:not(.cat) { flex-basis: auto; }
+.jobbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.jobbar > div { height: 100%; background: var(--accent); border-radius: 4px; transition: width .6s ease; }
+button.primary { font: 600 13px var(--font); padding: 7px 14px; border-radius: 8px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); }
+button.secondary { font: 600 13px var(--font); padding: 6px 13px; border-radius: 8px; cursor: pointer;
+  background: var(--panel); color: var(--accent); border: 1px solid var(--accent); }
+button.secondary:disabled { opacity: .55; cursor: default; }
+.needsreplay { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; background: var(--panel-2); color: var(--muted); font-size: 13px; line-height: 1.5; }
+.needsreplay b { color: var(--text); }
+button.primary:disabled { opacity: .55; cursor: default; }
 .cmdline { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 10px; border-radius: 9px;
   background: var(--panel-2); border: 1px solid var(--line); overflow-x: auto; }
 .cmdline code { font-size: 12.5px; white-space: nowrap; }
@@ -420,17 +632,21 @@ details.mx[open] summary::before { transform: rotate(90deg); }
   <a class="navlink" id="maplink" href="#map" title="How processes pass molecules to each other"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 6.5C12 7 14 9 16.8 11.3M7.2 17.5C12 17 14 15 16.8 12.7"/></svg>Process map</a>
   <div class="modelpill" id="modelpill"></div>
 </header>
+<nav class="linbar" id="linbar" hidden aria-label="The run"></nav>
 
+<div class="catbanner" id="catbanner" hidden></div>
 <div class="app landing" id="app">
   <aside class="side" id="side" hidden></aside>
   <main class="main" id="main">
     <section class="hero" id="landing">
-      <div class="eyebrow">Whole-cell <i>E. coli</i> model</div>
+      <div class="kicker">v2ecoli <span>·</span> a whole-cell model of <i>E. coli</i></div>
       <h1>Follow any molecule through the cell</h1>
-      <p>Search by common name, gene symbol, b-number or model id. See the reactions it takes part in, and in recorded simulations which processes made and used it, when, and in what order.</p>
-      <div class="browse-row" id="browse-row"></div>
-      <div class="examples" id="examples"></div>
-      <div class="stats" id="stats"></div>
+      <p>Search by common name, gene symbol, b-number or model id: see its reactions and regulation, where each number comes from, and in a recorded run which processes made and used it, and when.</p>
+      <div class="hero-search" id="hero-search"></div>
+      <div class="tryline" id="examples"></div>
+      <div class="runline" id="runline" hidden></div>
+      <div class="bgroups" id="browse-row"></div>
+      <div class="statline" id="stats"></div>
     </section>
     <div id="content" hidden></div>
   </main>
@@ -457,7 +673,7 @@ function usage(r) {
   const b = [];
   if (r.kind === "reaction") return r.catalysts && r.catalysts.length ? `<span class="badge">${esc(r.catalysts.join(", "))}</span>` : "";
   if (!r.in_model) return `<span class="badge absent">not in model</span>`;
-  if (r.in_medium) b.push(`<span class="badge medium">in medium · ${r.medium_mM} mM</span>`);
+  if (r.in_medium) b.push(`<span class="badge medium">in medium · ${r.medium_unlimited ? "unlimited" : `${r.medium_mM} mM`}</span>`);
   if (r.n_reactions) b.push(`<span class="badge used">${r.n_reactions} reaction${r.n_reactions === 1 ? "" : "s"}</span>`);
   if (r.kind === "unique molecule") b.push(`<span class="badge used">${fmt(r.total_count)} at t=0</span>`);
   else if (r.total_count > 0) b.push(`<span class="badge">${fmt(r.total_count)} at t=0</span>`);
@@ -521,8 +737,21 @@ function choose(r, comp = null) {
   lastMatch[r.id] = r.matched;
   closeDropdown();
   input.value = r.name;
+  if (r.id.startsWith("col:")) { location.hash = "recorded=" + encodeURIComponent(r.id.slice(4)); return; }
   location.hash = `id=${encodeURIComponent(r.id)}` + (comp ? `&c=${encodeURIComponent(comp)}` : "");
 }
+
+// the search lives in the hero on the start page and in the top bar everywhere else
+const SEARCH = document.querySelector(".topbar .search"), SEARCH_HOME = document.createComment("search");
+SEARCH.before(SEARCH_HOME);
+function placeSearch() {
+  const onLanding = !$("#landing").hidden;
+  const slot = document.getElementById("hero-search");
+  if (onLanding && SEARCH.parentElement !== slot) slot.appendChild(SEARCH);
+  if (!onLanding && SEARCH.parentElement === slot) SEARCH_HOME.after(SEARCH);
+}
+new MutationObserver(placeSearch).observe($("#landing"), {attributes: true, attributeFilter: ["hidden"]});
+placeSearch();
 
 function showLanding() {
   $("#app").classList.add("landing");
@@ -545,7 +774,7 @@ async function showEntity(id, comp) {
   if (e.in_model) facts.push([compact(e.total_count), isUnique ? "active records in the cache's initial state" : "molecules in the cache's initial state"]);
   if (e.n_reactions) facts.push([fmt(e.n_reactions), "reactions it takes part in"]);
   if (e.n_catalyzed) facts.push([fmt(e.n_catalyzed), "reactions it catalyses"]);
-  if (e.in_medium) facts.push([`${e.medium_mM} mM`, "in the growth medium"]);
+  if (e.in_medium) facts.push([e.medium_unlimited ? "unlimited" : `${e.medium_mM} mM`, "in the growth medium"]);
   if (e.compartments.length > 1) facts.push([e.compartments.length, "compartments"]);
 
   const compRows = e.compartments.map((c) => `
@@ -568,7 +797,7 @@ async function showEntity(id, comp) {
         <thead><tr><th>Compartment</th><th>Species</th><th class="num">t=0</th></tr></thead>
         <tbody>${compRows}</tbody>
       </table></div>
-      ${hasE ? `<div class="note">The extracellular <code>[e]</code> count is not the medium concentration. The medium is a separate environment store${e.in_medium ? ` (here ${e.medium_mM} mM)` : ""}; uptake appears as an exchange flux.</div>` : ""}` : ""}
+      ${hasE ? `<div class="note">The extracellular <code>[e]</code> count is not the medium concentration. The medium is a separate environment store${e.in_medium ? ` (here ${e.medium_unlimited ? "unlimited" : `${e.medium_mM} mM`})` : ""}; uptake appears as an exchange flux${(e.exchange_species || []).length ? `, recorded on <code>${e.exchange_species.map(esc).join(", ")}</code> (see its run panel)` : ""}.</div>` : ""}` : ""}
     ${e.gene_names.length ? `<h3>Gene names</h3><div class="taglist">${e.gene_names.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
     ${e.synonyms.length ? `<h3>Synonyms</h3><div class="taglist">${e.synonyms.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
     ${META ? `<div class="provenance">Model: <span class="mono">${esc(META.cache_dir.split("/").pop())}</span><br>sim_data <span class="mono">${esc(META.sim_data_sha256.slice(0, 12))}</span> · ${esc(META.condition)} (${esc(META.media_id)} medium)</div>` : ""}
@@ -633,7 +862,41 @@ let WORDS = {made: "made", used: "used", pool: "pool", things: "Molecules"};
 const setWords = (s) => { WORDS = s && s.unique
   ? {made: "created", used: "removed", pool: "active", things: "Records"}
   : {made: "made", used: "used", pool: "pool", things: "Molecules"}; };
-let runState = {runs: [], run: null, data: null, species: null, entity: null};
+let runState = {runs: [], lineages: [], run: null, compare: null, data: null, species: null, entity: null};
+// ---- comparing with a second run: charts draw it dashed over the selected run
+const labelOf = (name) => { const x = runState.runs.find((y) => y.name === name); return x ? runLabel(x) : name; };
+const comparing = () => runState.compare && runState.compare !== runState.run ? runState.compare : null;
+const CMP_CACHE = {};
+async function fetchCompare(path) {        // the same request, for the compared run (cached)
+  const c = comparing();
+  if (!c) return null;
+  const url = path + (path.includes("?") ? "&" : "?") + "run=" + encodeURIComponent(c);
+  if (!(url in CMP_CACHE)) {
+    CMP_CACHE[url] = await fetch(url).then(async (r) => r.ok ? r.json() : null).catch(() => null);
+  }
+  return CMP_CACHE[url];
+}
+const cmpNote = (missing) => comparing() ? `<div class="cmpnote"><span><i class="sl"></i>${esc(labelOf(runState.run))}</span><span><i class="ds"></i>${esc(labelOf(comparing()))}</span>${missing ? `<span class="cat">${esc(missing)}</span>` : ""}</div>` : "";
+async function setCompare(name) {
+  if (name && !runState.runs.find((x) => x.name === name)) {
+    await fetch(`/api/meta?run=${encodeURIComponent(name)}`).catch(() => null);
+    runState.runs = await loadRuns();
+    if (!runState.runs.find((x) => x.name === name)) return;
+  }
+  runState.compare = name || null;
+  syncRunInURL();
+  await loadMeta();
+  if (!onChartPage()) { location.hash = ""; showLanding(); return; }   // nothing here compares: go home
+  fromHash();
+}
+// pages whose charts draw a compared run (a molecule, the whole cell, Recorded data); the rest
+// (All runs, a lineage, browse tables, the landing page) do not
+const onChartPage = () => /^#(id=|cell|recorded)/.test(location.hash);
+async function loadRuns() {
+  const r = await fetch("/api/runs").then((x) => x.json());
+  runState.lineages = r.lineages || [];
+  return r.runs || [];
+}
 // every API call is answered from the model of the selected run's cache
 const _fetch = window.fetch.bind(window);
 window.fetch = (u, o) => {
@@ -641,7 +904,93 @@ window.fetch = (u, o) => {
     u += (u.includes("?") ? "&" : "?") + "run=" + encodeURIComponent(runState.run);
   return _fetch(u, o);
 };
-const runLabel = (x) => `${x.name}${x.replay ? ` · gen ${x.generation}` : ""}`;
+const runLabel = (x) => x.recorded ? `${x.recorded.label || x.recorded.experiment_id} · gen ${x.recorded.generation} · recorded`
+  : `${x.name}${x.replay ? ` · gen ${x.generation}` : ""}`;
+const lineageOf = (x) => x.replay ? x.replay.experiment_id : x.recorded ? x.recorded.experiment_id : "";
+// a generation opened from its lineage's own output (no replay): what it lacks, and the way to get it
+const isRecorded = (run) => !!(run && run.recorded);
+function needsReplayHTML(run, what = "Which process changed it, when, the order within a tick, and the allocator") {
+  const r = run.recorded;
+  return `<div class="needsreplay"><b>Needs a replay.</b> ${esc(what)}: not in this generation's own output (${esc(r.kept)}). Replaying it with the Explorer's recorder adds them.
+    <a class="more" style="margin:6px 0 0;display:inline-block" href="#lineage=${encodeURIComponent(r.lineage)}&pick=${r.generation}">Replay generation ${r.generation} (~5 min) →</a></div>`;
+}
+// generations of one lineage together (in generation order), then plain recordings
+// "older" = the run's cache was built from code this checkout has since changed
+const staleCache = (x) => x && x.cache_check && x.cache_check.fresh === false && !x.cache_check.missing;
+// one-line explanations for the model's jargon, shown on hover
+const GLOSSARY = {
+  process: "a model process: changes molecule counts each tick (e.g. complexation, metabolism)",
+  evolver: "the half of a partitioned process that does the work, with the molecules the allocator granted it",
+  requester: "the half of a partitioned process that asks the allocator for the molecules it wants this tick",
+  allocator: "splits shared molecules between the processes that asked for them, each tick",
+  listener: "records values each tick (masses, rates, occupancy) without changing the cell",
+  "unique update": "applies the changes to individually tracked molecules (RNAPs, ribosomes, oriC…) made this tick",
+  "unique_update": "applies the changes to individually tracked molecules (RNAPs, ribosomes, oriC…) made this tick",
+  infrastructure: "keeps the simulation running (clock, emitter, media, division) rather than modelling biology",
+  "biological processes": "processes, plus the evolver half of the partitioned ones",
+  distilled: "the run kept only summary columns per tick (distilled.pq), not every molecule's count",
+  "full history": "the run kept every molecule's count and every listener, each tick",
+  tick: "one simulation step: one second of cell time",
+};
+const gloss = (word) => GLOSSARY[String(word).toLowerCase()] || "";
+
+// what is unusual about a run or generation (server: anomalies.py); never blocks anything
+const warnFlags = (f) => (f || []).filter((x) => x.level === "warn");
+// flags live on the run list (/api/runs), not on per-page replies
+const runFlags = (name) => ((runState.runs || []).find((x) => x.name === name) || {}).flags || [];
+function runFlagPill(name) {
+  const w = warnFlags(runFlags(name));
+  return w.length ? `<span class="pill bad" title="${esc(w.map((x) => x.text).join("\n"))}">⚠ ${w.length} flag${w.length === 1 ? "" : "s"}</span>` : "";
+}
+function flagsHTML(flags, title = "Unusual in this run") {
+  const w = warnFlags(flags);
+  if (!w.length) return "";
+  return `<div class="callout warn flagbox"><b>⚠ ${esc(title)}</b>${w.length === 1 ? `: ${esc(w[0].text)}`
+    : `<ul>${w.map((x) => `<li>${esc(x.text)}</li>`).join("")}</ul>`}
+    <div class="cat" style="margin-top:4px">You can still examine it; keep this in mind when reading it.</div></div>`;
+}
+function cacheDiffText(cc) {
+  const d = cc.differences || [];
+  const files = d.map((x) => `${x.change === "changed" ? "changed" : x.change}: ${x.path}`);
+  const other = (cc.other || []).map((k) => ({context_fold_affecting: "the build environment",
+    build_params: "build parameters", derived_from: "the ParCa chain it was built on"}[k] || k));
+  return [...files, ...other.map((o) => `also differs: ${o}`)];
+}
+function cacheNoteHTML(cc, what = "This run") {
+  const lines = cacheDiffText(cc);
+  return `<div class="note" style="margin-top:10px"><b>${what} uses an older model than this checkout.</b> Its cache, <span class="mono">${esc(cc.cache.split("/").pop())}</span>, was built from code that has changed since (${esc(cc.reason || "fingerprint differs")}). It is shown with its own cache, so what you see is that model, not the current one — useful for comparing before and after a change.
+    ${lines.length ? `<details style="margin-top:4px"><summary>What differs (${lines.length})</summary><div class="mono" style="font-size:11.5px">${lines.slice(0, 40).map(esc).join("<br>")}${lines.length > 40 ? `<br>… ${lines.length - 40} more` : ""}</div></details>` : ""}</div>`;
+}
+function runOptions(selected, label = runLabel) {
+  const groups = new Map(), lin = new Map((runState.lineages || []).map((l) => [l.name, l]));
+  for (const x of runState.runs) {
+    const k = lineageOf(x);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(x);
+  }
+  // lineages with nothing opened yet are not listed here: "Browse all runs…" has every one (a native
+  // menu with every lineage grew taller than the window)
+  const opt = (x) => `<option value="${esc(x.name)}" title="${esc(x.model)}${staleCache(x) ? " — ◦ older model: built from older code than this checkout" : ""}${warnFlags(x.flags).map((f) => "\n⚠ " + f.text).join("")}" ${x.name === selected ? "selected" : ""}>${warnFlags(x.flags).length ? "⚠ " : ""}${esc(label(x))}${staleCache(x) ? " ◦" : ""}</option>`;
+  const keys = [...groups.keys()].filter((k) => k).sort();
+  const out = keys.map((k) => {
+    const gen = (x) => x.recorded ? x.recorded.generation : (x.generation || 0);
+    const rs = groups.get(k).sort((a, b) => gen(a) - gen(b) || (a.recorded ? 1 : 0) - (b.recorded ? 1 : 0));
+    const L = lin.get(k) || (rs[0] && rs[0].replay ? {path: rs[0].replay.source_run, generations: null}
+            : rs[0] && rs[0].recorded ? {path: rs[0].recorded.lineage, generations: null} : null);
+    const more = L ? `<option value="lineage:${esc(L.path)}">${rs.length ? "Another generation…" : `Pick a generation${L.generations ? ` (${L.generations})` : ""}…`}</option>` : "";
+    const fl = L && L.flagged && L.flagged.length ? ` · ⚠ gen ${L.flagged.slice(0, 4).join(", ")}${L.flagged.length > 4 ? "…" : ""}` : "";
+    const nrep = rs.filter((x) => x.replay).length;
+    return `<optgroup label="${esc((L && L.label) || k)}${nrep ? ` · ${nrep} replayed` : ""}${fl}">${rs.map(opt).join("")}${more}</optgroup>`;
+  });
+  if (groups.has("")) out.push(keys.length ? `<optgroup label="Recordings">${groups.get("").map(opt).join("")}</optgroup>` : groups.get("").map(opt).join(""));
+  return `<option value="runs:">Browse all runs (every study and lineage)…</option>` + out.join("");
+}
+async function refreshRunMenu() {
+  for (const k of Object.keys(LIN_INFO)) delete LIN_INFO[k];
+  for (const k of Object.keys(LIN_SEEDS)) delete LIN_SEEDS[k];   // replays added: the lineage bar re-reads
+  runState.runs = await loadRuns();
+  await loadMeta();
+}
 
 function replayPill(name) {
   const x = runState.runs.find((r) => r.name === name);
@@ -653,26 +1002,413 @@ function replayPill(name) {
   const txt = c.compared ? (c.identical ? "✓ identical to the original" : "⚠ differs from the original") : "not compared";
   return `<a class="pill" style="text-decoration:none" href="#lineage=${encodeURIComponent(x.replay.source_run)}" title="${esc(tip)} Click for the lineage and its other generations.">replay · ${esc(x.replay.experiment_id)} gen ${x.replay.generation} · ${esc(x.model)} ↗</a><span class="pill ${cls}" title="${esc(tip)}">${txt}</span>`;
 }
-async function switchRun(name) {
+async function switchRun(name, redraw = true) {
+  if (name === "runs:") { location.hash = "runs"; await loadMeta(); return; }
+  if (name && name.startsWith("lineage:")) {        // a lineage from the Run menu: pick a generation there
+    location.hash = "lineage=" + encodeURIComponent(name.slice(8));
+    await loadMeta();                                  // put the menu back on the current run
+    return;
+  }
   if (!name || name === runState.run) return;
+  if (!runState.runs.find((x) => x.name === name)) {        // opened from a lineage: the server opens it on first use
+    const ok = await fetch(`/api/meta?run=${encodeURIComponent(name)}`).then((x) => x.ok).catch(() => false);
+    runState.runs = await loadRuns();
+    if (!ok || !runState.runs.find((x) => x.name === name)) return;     // could not be opened; stay put
+  }
   runState.run = name; runState.data = null; runState.order = null;
   try { localStorage.setItem("v2e-run", name); } catch (e) { /* private window */ }
+  syncRunInURL();
   await loadMeta();
   BROWSE.data = null; loadBrowseRow();
+  if (redraw && /^#(runs|lineage=)/.test(location.hash)) { location.hash = ""; showLanding(); return; }
+  if (redraw) fromHash();
+}
+// A menu that always opens downward. macOS draws a native <select> centred on its selected
+// entry, so in the top bar the list grew up past the window. The <select> stays (hidden) as the
+// source of truth: this mirrors its groups and options, and picking one sets it and fires "change".
+function dropMenu(sel, opt = {}) {
+  if (sel.nextElementSibling && sel.nextElementSibling.classList.contains("dm")) sel.nextElementSibling.remove();
+  sel.classList.add("dm-native");
+  const wrap = document.createElement("span");
+  wrap.className = "dm";
+  const cur = sel.selectedOptions[0];
+  wrap.innerHTML = `<button type="button" class="dm-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(sel.getAttribute("aria-label") || "")}">
+      <span class="dm-cur">${esc(cur ? cur.textContent : "")}</span><span class="dm-caret">▾</span></button>
+    <div class="dm-panel" role="listbox" hidden></div>`;
+  sel.after(wrap);
+  const btn = wrap.querySelector(".dm-btn"), panel = wrap.querySelector(".dm-panel");
+  const item = (o) => `<button type="button" role="option" class="dm-item${o.selected ? " on" : ""}${o.value.startsWith("lineage:") || o.value === "runs:" ? " dm-act" : ""}"
+      data-v="${esc(o.value)}" title="${esc(o.title || "")}" aria-selected="${o.selected}">${esc(o.textContent)}</button>`;
+  const build = () => {
+    panel.innerHTML = [...sel.children].map((c) => c.tagName === "OPTGROUP"
+      ? `<div class="dm-group"><div class="dm-head">${esc(c.label)}</div>${[...c.children].map(item).join("")}</div>`
+      : item(c)).join("")
+      + (opt.more ? `<button type="button" class="dm-item dm-act dm-more">${esc(opt.more)}</button>` : "");
+    const more = panel.querySelector(".dm-more");
+    if (more) more.addEventListener("click", (e) => { e.stopPropagation(); opt.browse(panel, (v) => { close(); sel.value = v; setCompare(v); }); });
+  };
+  const close = () => { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  const open = () => {
+    build();
+    panel.hidden = false; btn.setAttribute("aria-expanded", "true");
+    // as tall as the window allows below the button; wider than the button if the names need it
+    const r = btn.getBoundingClientRect();
+    panel.style.maxHeight = `${Math.max(180, window.innerHeight - r.bottom - 16)}px`;
+    const on = panel.querySelector(".dm-item.on");
+    if (on) on.scrollIntoView({block: "nearest"});
+    const pr = panel.getBoundingClientRect();
+    if (!opt.more && pr.right > window.innerWidth - 8) panel.style.left = `${Math.min(0, window.innerWidth - 8 - pr.right)}px`;
+  };
+  btn.addEventListener("click", (e) => { e.stopPropagation(); panel.hidden ? open() : close(); });
+  panel.addEventListener("click", (e) => {
+    const b = e.target.closest(".dm-item"); if (!b || b.classList.contains("dm-more") || !("v" in b.dataset)) return;
+    close();
+    sel.value = b.dataset.v;
+    sel.dispatchEvent(new Event("change"));
+  });
+  wrap.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { close(); btn.focus(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (panel.hidden) open();
+      const items = [...panel.querySelectorAll(".dm-item")], i = items.indexOf(document.activeElement);
+      (items[e.key === "ArrowDown" ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1)] || items[0]).focus();
+    }
+  });
+}
+
+// Every openable run on this machine, by investigation and study (the All runs data), with a
+// filter; a run shows its generations, and picking one compares with it.
+let STUDIES_CACHE = null;
+async function compareBrowser(panel, pick) {
+  panel.innerHTML = `<div class="cb-top"><input class="bsearch cb-q" type="search" placeholder="Filter runs…"></div><div class="cb-list"><p class="cat" style="padding:8px">Loading runs…</p></div>`;
+  const q = panel.querySelector(".cb-q"), list = panel.querySelector(".cb-list");
+  q.addEventListener("click", (e) => e.stopPropagation());
+  q.focus();
+  if (!STUDIES_CACHE || (STUDIES_CACHE.reading || []).length) STUDIES_CACHE = await fetch("/api/studies").then((r) => r.json());
+  const rows = [];
+  for (const g of STUDIES_CACHE.investigations || []) for (const st of g.studies) for (const v of st.variants) for (const r of v.runs)
+    for (const l of r.lineages) if (l.name && (l.gens || []).length) rows.push({inv: g.investigation, study: st.study, variant: v.variant, run: r.run_id, l});
+  const draw = () => {
+    const t = q.value.trim().toLowerCase();
+    const shown = rows.filter((x) => !t || `${x.inv} ${x.study} ${x.variant} ${x.run} ${x.l.label}`.toLowerCase().includes(t));
+    let last = "";
+    list.innerHTML = shown.slice(0, 200).map((x) => {
+      const head = `${x.inv} · ${x.study}`, h = head !== last ? `<div class="dm-head">${esc(head)}</div>` : "";
+      last = head;
+      return `${h}<div class="cb-run"><button type="button" class="dm-item cb-name" title="${esc(x.l.label)} · ${esc(x.variant)}">${esc(x.run)}${x.l.label !== x.run ? ` <span class="cat">${esc(x.l.label.split(" · ").slice(1).join(" · "))}</span>` : ""}</button>
+        <div class="cb-gens" hidden>${x.l.gens.map((gn) => `<button type="button" class="cb-gen" data-v="recorded:${esc(x.l.name)}:${gn}" title="generation ${gn}">${gn}</button>`).join("")}</div></div>`;
+    }).join("") + (shown.length > 200 ? `<p class="cat" style="padding:6px 8px">${fmt(shown.length - 200)} more — filter to narrow</p>` : "")
+      + (!shown.length ? `<p class="cat" style="padding:8px">No openable run matches.</p>` : "");
+  };
+  list.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const gen = e.target.closest(".cb-gen");
+    if (gen) return pick(gen.dataset.v);
+    const nm = e.target.closest(".cb-name");
+    if (nm) { const gs = nm.nextElementSibling; gs.hidden = !gs.hidden; }
+  });
+  q.addEventListener("input", draw);
+  draw();
+}
+
+// ---- the lineage bar: which lineage the selected run is a generation of, and stepping through it
+const LIN_INFO = {}, LIN_SEEDS = {};
+async function lineageSeeds(dir) {
+  if (!(dir in LIN_SEEDS)) LIN_SEEDS[dir] = await fetch(`/api/lineage-seeds?dir=${encodeURIComponent(dir)}`).then((r) => r.ok ? r.json() : {seeds: []}).catch(() => ({seeds: []}));
+  return LIN_SEEDS[dir];
+}
+async function lineageInfo(dir) {
+  if (!(dir in LIN_INFO)) LIN_INFO[dir] = await fetch(`/api/lineage?dir=${encodeURIComponent(dir)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  return LIN_INFO[dir];
+}
+async function renderLinbar(cur) {
+  const bar = document.getElementById("linbar");
+  if (!bar) return;
+  if (!runState.runs.length) { bar.hidden = true; const rl = document.getElementById("runline"); if (rl) rl.hidden = true; return; }
+  const dir = runLineageDir(cur);
+  const gen = cur && (cur.replay ? cur.replay.generation : cur.recorded ? cur.recorded.generation : null);
+  const [L, S] = dir && gen != null ? await Promise.all([lineageInfo(dir), lineageSeeds(dir)]) : [null, {seeds: []}];
+  if (cur && runState.run !== cur.name) return;                     // moved on while loading
+  const lin = L && !L.container ? L : null;
+  // in a lineage view, Compare with is another variant (across generations); otherwise another run's generation
+  const varCmp = !!lin && VIEW.mode !== "gen";
+  let mid = "";
+  if (lin) {
+    const myseed = (S.seeds || []).find((x) => x.path === lin.path);
+    const gens = lin.gens.map((g) => g.gen).sort((a, b) => a - b);
+    const i = gens.indexOf(gen);
+    const opens = lin.kept_kind && lin.kept_kind !== "saved states only";
+    const target = (g) => { const r = lin.replays.find((x) => x.generation === g);
+      return r ? r.name : opens ? `recorded:${lin.run_name}:${g}` : null; };
+    const step = (g, txt) => g == null ? `<span class="lb-step off">${txt}</span>`
+      : target(g) ? `<button class="lb-step" data-run="${esc(target(g))}" title="Open generation ${g}">${txt}</button>`
+      : `<a class="lb-step" href="#lineage=${encodeURIComponent(lin.path)}&pick=${g}" title="Generation ${g}: replay it to open it">${txt}</a>`;
+    const flagged = (lin.gens.find((x) => x.gen === gen) || {}).flags || [];
+    mid = `<span class="lb-gen">${step(i > 0 ? gens[i - 1] : null, "‹")} <a href="#lineage=${encodeURIComponent(lin.path)}" title="Every generation of this lineage, to open or replay">generation <b>${gen}</b></a>${warnFlags(flagged).length ? ` <span class="term" title="${esc(warnFlags(flagged).map((f) => f.text).join("\n"))}">⚠</span>` : ""} ${step(i >= 0 && i < gens.length - 1 ? gens[i + 1] : null, "›")} <span class="cat">of ${gens.length}</span></span>
+      ${myseed && myseed.seed != null ? `<span class="cat" title="${esc([`${S.seeds.length} seed${S.seeds.length === 1 ? "" : "s"} of ${S.variant || "this variant"}:`, ...(S.seeds || []).map((x) => `seed ${x.seed}: ${x.label}`)].join("\n"))}">seed ${esc(String(myseed.seed))}${S.seeds.length > 1 ? ` of ${S.seeds.length}` : ""}</span>` : ""}
+      ${(lin.chain || []).length > 1 ? `<span class="cat" title="This lineage continues through ${lin.chain.length} runs (each resumes from the one before)">${lin.chain.length} runs</span>` : ""}`;
+  }
+  // the view switch is always there; what cannot apply to this run is greyed out, and says why
+  const nSeeds = (S.seeds || []).length;
+  const mg = !!lin, ms = !!lin && nSeeds > 1;
+  const single = "This run is one generation on its own, not part of a multigeneration run. Pick a generation of a multigeneration run (All runs) to see it across generations.";
+  mid += `<span class="seg lbseg" role="group" aria-label="What the charts show">
+        <button data-mode="gen" aria-pressed="${!lin || VIEW.mode === "gen"}" title="Charts show the open generation, as recorded">This generation</button>
+        <button data-mode="multigen" aria-pressed="${mg && VIEW.mode === "multigen"}"${mg ? "" : " disabled"} title="${mg ? "Charts show this seed across all its generations, end to end" : single}">Multigeneration</button>
+        <button data-mode="multiseed" aria-pressed="${ms && VIEW.mode === "multiseed"}"${ms ? "" : " disabled"} title="${ms ? `Charts show all ${nSeeds} seeds of ${esc(S.variant || "this variant")} across generations, with the mean ± sd per generation` : lin ? `No other seed of ${esc(S.variant || "this variant")} is known: the workbench has no run of the same study, variant, model and starting generation with another seed.` : single}">Multiseed${ms ? ` (${nSeeds})` : ""}</button>
+      </span>`;
+  const cmpCtl = varCmp
+    ? `<span class="lbvs"><button type="button" class="dm-btn${VIEW.vs ? " on" : ""}" id="lb-vs" title="${VIEW.vs ? `Comparing with ${esc(VIEW.vs.label)} (dashed). Click to change or stop.` : "Another variant, drawn dashed beside this one across generations"}"><span class="dm-cur">${VIEW.vs ? esc(VIEW.vs.label) : "a variant…"}</span><span class="dm-caret">▾</span></button>
+        <div class="dm-panel ax-panel ax-right" id="lb-vs-dd" hidden></div></span>`
+    : `<label class="runpick cmp" title="Another run's generation, drawn dashed over the charts"><select id="gcmp" aria-label="Compare with another run"><option value="">another run…</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}</select></label>`;
+  bar.innerHTML = `<span class="lb-k">Run</span>
+    <label class="runpick lbrun"><select id="gruns" aria-label="Recorded run (sets the model)">${runOptions(runState.run)}</select></label>
+    <a class="lb-all" href="#runs" title="Every run the workbench knows, by investigation and study">All runs</a>
+    ${mid}
+    <span class="lb-acts"><span class="lb-k">Compare with</span>${cmpCtl}</span>`;
+  bar.hidden = false;
+  // the landing page says which run is being explored, and how to pick another
+  const rl = document.getElementById("runline");
+  if (rl) {
+    const myseed = lin && (S.seeds || []).find((x) => x.path === lin.path);
+    rl.innerHTML = `<span class="cat">Exploring</span> <b>${esc(cur ? runLabel(cur).split(" · ")[0] : runState.run)}</b>${lin ? ` <span class="cat">· generation ${gen} of ${lin.gens.length}${myseed && myseed.seed != null ? ` · seed ${esc(String(myseed.seed))}${nSeeds > 1 ? ` of ${nSeeds}` : ""}` : ""}</span>` : ` <span class="cat">· a single generation</span>`}
+      <a class="rl-btn" href="#runs">Pick a run →</a>`;
+    rl.hidden = false;
+  }
+  const g = bar.querySelector("#gruns");
+  g.addEventListener("change", () => switchRun(g.value));
+  dropMenu(g);
+  const gc = bar.querySelector("#gcmp");
+  if (gc) { if (!comparing()) gc.value = ""; gc.addEventListener("change", () => setCompare(gc.value)); dropMenu(gc, {more: "Any run on this machine…", browse: compareBrowser}); }
+  bar.querySelectorAll("button.lb-step").forEach((b) => b.addEventListener("click", () => switchRun(b.dataset.run)));
+  bar.querySelectorAll(".lbseg button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.mode, b.dataset.mode === "gen" ? null : VIEW.vs)));
+  const vb = bar.querySelector("#lb-vs"), vdd = bar.querySelector("#lb-vs-dd");
+  if (vb) {
+    vb.addEventListener("click", (e) => { e.stopPropagation(); if (!vdd.hidden) { vdd.hidden = true; return; }
+      variantPicker(vdd, lin.path, (pick) => setView(VIEW.mode, pick), VIEW.vs); });
+    vdd.addEventListener("click", (e) => e.stopPropagation());
+  }
+}
+
+// ---- the view: what the open run's charts show. Set from the run bar; every page with a chart of
+// the run follows it (a molecule's page, Recorded data, the whole cell).
+//   gen        this generation only (as recorded)
+//   multigen   this seed, every generation end to end
+//   multiseed  every seed of the variant together, with the mean ± sd per generation
+// VIEW.vs adds another variant (its seeds too, in multiseed), dashed.
+var VIEW = {mode: "gen", vs: null};      // var: read by syncRunInURL, which can run before this line
+(() => {
+  const q = new URL(location.href).searchParams;
+  if (["multigen", "multiseed"].includes(q.get("view"))) VIEW.mode = q.get("view");
+  if (q.get("vs")) { VIEW.vs = {path: q.get("vs"), label: q.get("vsl") || q.get("vs").split("/").pop()}; if (VIEW.mode === "gen") VIEW.mode = "multigen"; }
+})();
+function runLineageDir(run) {
+  return run ? (run.recorded ? run.recorded.lineage : run.replay ? run.replay.source_run : null) : null;
+}
+function curRun() { return runState.runs.find((x) => x.name === runState.run); }
+// the lineage view applies: a lineage view is chosen and the open run is a generation of one
+function lineageView() { return VIEW.mode !== "gen" && !!runLineageDir(curRun()); }
+function setView(mode, vs = VIEW.vs) {
+  VIEW.mode = mode; VIEW.vs = vs;
+  if (VIEW.vs && VIEW.mode === "gen") VIEW.mode = "multigen";
+  syncRunInURL();
+  renderLinbar(curRun());
+  // the landing page has no chart of the run: go to the lineage overview instead
+  const dir = runLineageDir(curRun());
+  if (VIEW.mode !== "gen" && dir && (!location.hash || location.hash === "#")) { location.hash = `lineage=${encodeURIComponent(dir)}`; return; }
   fromHash();
+}
+function viewWords() {
+  return VIEW.mode === "multiseed" ? "every seed, across generations" : VIEW.mode === "multigen" ? "across generations" : "this generation";
+}
+
+// A variant picker: any other readable lineage the workbench (or this machine) knows
+async function variantPicker(dd, exclude, onPick, current) {
+  dd.innerHTML = `<div class="cb-top"><input class="bsearch cb-q" type="search" placeholder="Filter variants and runs…"></div><div class="cb-list"><p class="cat" style="padding:8px">Loading…</p></div>`;
+  dd.hidden = false;
+  const f = dd.querySelector(".cb-q"), list = dd.querySelector(".cb-list");
+  f.focus();
+  f.addEventListener("click", (ev) => ev.stopPropagation());
+  if (!STUDIES_CACHE || (STUDIES_CACHE.reading || []).length) STUDIES_CACHE = await fetch("/api/studies").then((r) => r.json());
+  const rows = [], seen = new Set([exclude]);
+  for (const g of STUDIES_CACHE.investigations || []) for (const st of g.studies) for (const v of st.variants) for (const r of v.runs)
+    for (const l of r.lineages) if (!seen.has(l.path) && l.kept && l.kept !== "saved states only") {
+      seen.add(l.path); rows.push({head: `${g.investigation} · ${st.study}`, run: r.run_id, variant: v.variant, seed: r.seed, l});
+    }
+  const paint = () => {
+    const t = f.value.trim().toLowerCase();
+    const shown = rows.filter((x) => !t || `${x.head} ${x.variant} ${x.run} ${x.l.label}`.toLowerCase().includes(t));
+    let last = "";
+    list.innerHTML = (current ? `<button type="button" class="dm-item dm-act" data-clear="1">✕ stop comparing</button>` : "")
+      + shown.slice(0, 200).map((x) => { const h = x.head !== last ? `<div class="dm-head">${esc(x.head)}</div>` : ""; last = x.head;
+        return `${h}<button type="button" class="dm-item${current && current.path === x.l.path ? " on" : ""}" data-path="${esc(x.l.path)}" data-label="${esc(x.variant && !x.variant.startsWith("(") ? x.variant : x.run)}" title="${esc(x.run)} · ${esc(x.l.label)} · ${x.l.generations} generations · ${esc(x.l.kept)}">${esc(x.variant)} <span class="cat">${esc(x.run)}${x.seed != null ? ` · seed ${esc(String(x.seed))}` : ""} · ${x.l.generations} gen</span></button>`; }).join("")
+      + (shown.length > 200 ? `<p class="cat" style="padding:6px 8px">${fmt(shown.length - 200)} more — filter to narrow</p>` : "")
+      + (!shown.length ? `<p class="cat" style="padding:8px">No other readable lineage matches.</p>` : "");
+  };
+  f.addEventListener("input", paint);
+  list.onclick = (e) => {
+    e.stopPropagation();
+    const b = e.target.closest(".dm-item"); if (!b) return;
+    dd.hidden = true;
+    onPick(b.dataset.clear ? null : {path: b.dataset.path, label: b.dataset.label});
+  };
+  paint();
+}
+
+// ---- one quantity of a lineage across its generations, in the current view (seeds, variant).
+// o: {dir, column, label?, unit?, chain?, seeds?, vs?, stats?, strip?, h?, notKept?, after?(name, column)}
+async function lineageChart(host, o) {
+  const my = (host._seq = (host._seq || 0) + 1);
+  host.innerHTML = `<div class="lc-note"></div><div class="lc-chart"><p class="cat">Loading across generations…</p></div>${o.strip === false ? "" : `<div class="agens lc-gens"></div>`}<div class="lc-stats"></div>`;
+  const [L, mine] = await Promise.all([lineageInfo(o.dir), lineageSeeds(o.dir)]);
+  const series = (dir, chain) => fetch(`/api/lineage-series?dir=${encodeURIComponent(dir)}&column=${encodeURIComponent(o.column)}${chain ? "&chain=1" : ""}`)
+    .then((r) => r.ok ? r.json() : null).catch(() => null);
+  const other = o.vs || null, seedsOn = !!o.seeds && (mine.seeds || []).length > 1;
+  const otherSet = other ? (o.seeds ? ((await lineageSeeds(other.path)).seeds || []) : []) : [];
+  if (other && !otherSet.length) otherSet.push({path: other.path, seed: null});
+  const mySet = seedsOn ? mine.seeds.filter((x) => x.path !== o.dir) : [];
+  const got = await Promise.all([series(o.dir, o.chain), ...mySet.map((x) => series(x.path, o.chain)), ...otherSet.map((x) => series(x.path, false))]);
+  if (host._seq !== my || !document.body.contains(host)) return null;
+  const has = (x) => x && x.generations && x.generations.length;
+  const d = got[0], mySeries = got.slice(1, 1 + mySet.length), otherSeries = got.slice(1 + mySet.length);
+  const note = host.querySelector(".lc-note"), chart = host.querySelector(".lc-chart");
+  if (!has(d)) { chart.innerHTML = `<p class="cat">${o.notKept || "This lineage did not keep this across its generations."}</p>`; return d; }
+  const label = o.label || d.label, unit = o.unit != null ? o.unit : d.unit;
+  const seedName = (x) => x.seed == null ? "" : `seed ${x.seed}`;
+  const meSeed = (mine.seeds || []).find((x) => x.path === o.dir) || {};
+  const lines = [];
+  mySet.forEach((x, k) => { if (has(mySeries[k])) lines.push({name: seedName(x), v: mySeries[k].values, t: mySeries[k].time, color: css("--s1"), w: 1.2, op: .38, noLegend: true}); });
+  lines.push({name: seedsOn ? `${seedName(meSeed) || "this seed"} (open)` : other ? (L && (L.label || L.experiment_id)) || "this lineage" : label, v: d.values, color: css("--s1"), w: 2.2});
+  const otherOk = otherSeries.filter(has);
+  otherSet.forEach((x, k) => { const s = otherSeries[k]; if (has(s)) lines.push({name: o.seeds && x.seed != null ? `${other.label} · ${seedName(x)}` : other.label, v: s.values, t: s.time, color: css("--s2"), dash: true, w: o.seeds ? 1.4 : 2, op: o.seeds ? .7 : .85, noLegend: !!o.seeds}); });
+  const extra = [];
+  if (seedsOn && mySeries.some(has)) extra.push({name: `the other ${mySeries.filter(has).length} seeds of ${mine.variant || "this variant"}`, color: css("--s1")});
+  if (o.seeds && otherOk.length) extra.push({name: `${other.label}${otherOk.length > 1 ? ` (${otherOk.length} seeds)` : ""}`, color: css("--s2"), dash: true});
+  const notes = [];
+  if (o.seeds && !seedsOn) notes.push("No other seed of this variant is known, so only this seed is drawn.");
+  if (other && !otherOk.length) notes.push(`${esc(other.label)} did not keep ${esc(label)} across its generations.`);
+  note.innerHTML = notes.length ? `<span class="cat">${notes.join(" ")}</span>` : "";
+  const own = d.generations[d.generations.length - 1].end_t || 1;
+  const total = Math.max(own, ...lines.filter((x) => x.t && x.t.length).map((x) => x.t[x.t.length - 1])) || 1;
+  chart.innerHTML = "";
+  drawLines(chart, d.time, lines, {h: o.h || 220, unit, extraLegend: extra, noLegend: o.noLegend,
+    label: `${label} across generations${other && otherOk.length ? `, vs ${other.label} (dashed)` : ""}`,
+    events: d.divisions.map((t) => ({kind: "division", t})).concat((d.segments || []).map((t) => ({kind: "segment", t})))});
+  const strip = host.querySelector(".lc-gens");
+  if (strip) {
+    const flagged = new Map(((L && L.gens) || []).map((g) => [g.gen, warnFlags(g.flags)]));
+    const cur = curRun(), curGen = cur && (cur.recorded ? cur.recorded.generation : cur.replay ? cur.replay.generation : null);
+    strip.innerHTML = d.generations.map((g) => {
+      const w = Math.max(0.6, (100 * (g.end_t - g.start_t)) / total), fl = flagged.get(g.gen) || [];
+      const on = runLineageDir(cur) === (g.lineage || o.dir) && curGen === g.gen;
+      return `<button class="agen${fl.length ? " flagged" : ""}${on ? " on" : ""}" style="flex:${w} 1 0" data-gen="${g.gen}" title="generation ${g.gen}: ${mins(g.end_t - g.start_t)} min; ${esc(label)} ${g.first == null ? "—" : (+g.first.toPrecision(3))} → ${g.last == null ? "—" : (+g.last.toPrecision(3))}${fl.length ? "\n⚠ " + fl.map((x) => x.text).join("\n⚠ ") : ""}${on ? "\n(open now)" : "\nClick to open it"}">${d.generations.length <= 30 || g.gen % 5 === 0 || fl.length || on ? `${g.gen}${fl.length ? "⚠" : ""}` : ""}</button>`;
+    }).join("") + (total > own * 1.001 ? `<span class="agen-gap" style="flex:${(100 * (total - own)) / total} 1 0"></span>` : "");
+    strip.querySelectorAll(".agen").forEach((b) => b.addEventListener("click", async () => {
+      const g = +b.dataset.gen, info = d.generations.find((x) => x.gen === g) || {};
+      const rep = L && (!info.lineage || info.lineage === o.dir) && L.replays.find((r) => r.generation === g);
+      const name = rep ? rep.name : `recorded:${info.run_name || (L && L.run_name)}:${g}`;
+      b.disabled = true;
+      await switchRun(name, !o.after);
+      if (runState.run === name) { if (o.after) o.after(name, o.column); }
+      else b.disabled = false;
+    }));
+  }
+  if (o.stats !== false) seedStats(host.querySelector(".lc-stats"), label, unit, [d, ...mySeries].filter(has), other ? otherOk : null, other && other.label);
+  return d;
+}
+
+// per generation, across the seeds drawn: mean ± sd (n) -- a single seed's difference is not a result
+function seedStats(box, label, unit, A, B, bLabel) {
+  if (!box) return;
+  if (A.length < 2 && !(B && B.length)) { box.innerHTML = ""; return; }
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const sd = (a) => a.length > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - mean(a)) ** 2, 0) / (a.length - 1)) : null;
+  const ms = (a) => !a.length ? `<span class="cat">—</span>` : `${(+mean(a).toPrecision(3)).toLocaleString()}${sd(a) == null ? "" : ` <span class="cat">± ${(+sd(a).toPrecision(2)).toLocaleString()}</span>`} <span class="cat">(${a.length})</span>`;
+  const collect = (set) => {
+    const by = new Map();
+    for (const s of set) for (const g of s.generations) {
+      if (!by.has(g.gen)) by.set(g.gen, {cycle: [], birth: [], div: []});
+      const e = by.get(g.gen);
+      if (g.first != null) e.birth.push(g.first);
+      // a cycle time and a value at division only where the generation is known to have divided
+      if (g.divided === true) { e.cycle.push((g.end_t - g.start_t) / 60); if (g.last != null) e.div.push(g.last); }
+    }
+    const all = {cycle: [], birth: [], div: []};
+    for (const e of by.values()) for (const k in all) all[k].push(...e[k]);
+    return {by, all};
+  };
+  const a = collect(A), b = B && B.length ? collect(B) : null;
+  const u = unit ? ` (${esc(unit)})` : "";
+  const cols = (k, ea, eb) => `<td>${ms(ea ? ea[k] : [])}</td>${b ? `<td>${ms(eb ? eb[k] : [])}</td>` : ""}`;
+  // rows by position in the lineage, as the chart lays them: two that start at different
+  // generation numbers still line up
+  const ga = [...a.by.keys()].sort((x, y) => x - y), gb = b ? [...b.by.keys()].sort((x, y) => x - y) : [];
+  const gens = [...Array(Math.max(ga.length, gb.length)).keys()];
+  const differ = b && ga[0] !== gb[0];
+  const head2 = b ? `<tr><th></th>${[0, 1, 2].map(() => `<th class="cat">this</th><th class="cat" title="${esc(bLabel || "")}">vs</th>`).join("")}</tr>` : "";
+  box.innerHTML = `<div class="ax-stats-h"><b>${esc(label)}: ${A.length} seed${A.length === 1 ? "" : "s"}${b ? ` vs ${B.length} of ${esc(bLabel || "the other")}` : ""}</b>
+    <span class="cat">mean <span title="standard deviation across the cells counted">± sd</span> (n cells). Cycle time and the value at division count only generations known to have divided.</span></div>
+    <div class="tablewrap"><table class="ax-stats"><thead><tr><th>generation${differ ? ` <span class="cat" title="The two start at different generations; rows pair them by position, as the chart does">(by position)</span>` : ""}</th><th colspan="${b ? 2 : 1}">cycle time (min)</th><th colspan="${b ? 2 : 1}">at birth${u}</th><th colspan="${b ? 2 : 1}">at division${u}</th></tr>${head2}</thead>
+    <tbody><tr class="ax-all"><td>all</td>${cols("cycle", a.all, b && b.all)}${cols("birth", a.all, b && b.all)}${cols("div", a.all, b && b.all)}</tr>
+    ${gens.map((k) => { const g = ga[k], ea = a.by.get(g), eb = b && b.by.get(gb[k]);
+      // every seed starting this generation in the same state (one saved state) is not n independent cells
+      // (the same value at birth AND the same cycle time: a count that is 0 at every birth is not that)
+      const eq = (arr) => arr.length > 1 && arr.every((v) => Math.abs(v - arr[0]) <= 1e-6 * Math.max(1, Math.abs(arr[0])));
+      const same = ea && eq(ea.birth) && eq(ea.cycle);
+      const name = differ ? `${g ?? "—"} <span class="cat">vs ${gb[k] ?? "—"}</span>` : g;
+      return `<tr><td>${name}${same ? ` <span class="term" title="Every seed starts this generation with the same ${esc(label)}: they resumed from one saved state, so this generation's spread is not seed-to-seed variation yet.">shared start</span>` : ""}</td>${cols("cycle", ea, eb)}${cols("birth", ea, eb)}${cols("div", ea, eb)}</tr>`; }).join("")}</tbody></table></div>`;
+}
+// the view's options for lineageChart
+function viewOpts(dir) { return {dir, seeds: VIEW.mode === "multiseed", vs: VIEW.vs}; }
+// a heading line saying what a lineage chart shows
+function viewNote() {
+  return `${VIEW.mode === "multiseed" ? "Every seed of this variant (this one bold), generation after generation, with the mean ± sd per generation below" : "This seed, generation after generation"}${VIEW.vs ? `; ${esc(VIEW.vs.label)} dashed` : ""}. Dashed vertical lines: divisions. Click a generation to open it. <span class="cat">(This generation only: the switch in the bar.)</span>`;
+}
+
+document.addEventListener("click", (e) => { const v = document.getElementById("lb-vs-dd"); if (v && !v.hidden && !e.target.closest(".lbvs")) v.hidden = true; });
+// one listener for every such menu: a click elsewhere closes it
+document.addEventListener("click", (e) => document.querySelectorAll(".dm").forEach((w) => {
+  if (w.contains(e.target)) return;
+  const p = w.querySelector(".dm-panel"), b = w.querySelector(".dm-btn");
+  if (p) p.hidden = true;
+  if (b) b.setAttribute("aria-expanded", "false");
+}));
+
+// The address carries the selected run (?run=...), so a copied link opens the same run for
+// whoever opens it -- not whichever run their browser last used. The hash (the page) is kept.
+function syncRunInURL() {
+  const u = new URL(location.href);
+  if (runState.run) u.searchParams.set("run", runState.run); else u.searchParams.delete("run");
+  if (runState.compare) u.searchParams.set("compare", runState.compare); else u.searchParams.delete("compare");
+  if (typeof VIEW !== "undefined") {
+    if (VIEW.mode !== "gen") u.searchParams.set("view", VIEW.mode); else u.searchParams.delete("view");
+    if (VIEW.vs) { u.searchParams.set("vs", VIEW.vs.path); u.searchParams.set("vsl", VIEW.vs.label); }
+    else { u.searchParams.delete("vs"); u.searchParams.delete("vsl"); }
+  }
+  if (u.href !== location.href) history.replaceState(history.state, "", u.href);
+}
+// the summary line under the landing cards: follows the selected run
+function renderStatline(m) {
+  const el = document.getElementById("stats");
+  if (!el || !m) return;
+  const run = runState.runs.find((x) => x.name === runState.run);
+  el.innerHTML = `<b>${fmt(m.n_species)}</b> species · <b>${fmt(m.n_reactions)}</b> reactions · model <b>${esc((m.cache_dir || "").split("/").pop())}</b>`
+    + (run ? ` · run <b>${esc(runLabel(run))}</b>, ${mins(run.verified_until_s)} min${isRecorded(run) ? ` · from the run's own output (${esc(run.recorded.kept)})` : run.closure_verified ? " ✓ verified" : ""}` : " · no recorded run yet")
+    + (comparing() ? `<br>compared with <b>${esc(labelOf(comparing()))}</b> (dashed on the charts: a molecule, the whole cell, Recorded data)` : "");
 }
 async function loadMeta() {
   const m = await fetch("/api/meta").then((r) => r.json());
   META = m;
   const cur = runState.runs.find((x) => x.name === runState.run);
-  const opts = runState.runs.map((x) => `<option value="${esc(x.name)}" ${x.name === runState.run ? "selected" : ""}>${esc(runLabel(x))} — ${esc(x.model)}</option>`).join("");
-  $("#modelpill").innerHTML = runState.runs.length
-    ? `<label class="runpick">Run <select id="gruns" aria-label="Recorded run (sets the model)">${opts}</select></label>
-       <span>Model <b>${esc(m.cache_dir.split("/").pop())}</b> · ${esc(m.condition)}</span>`
-    : `Model <b>${esc(m.cache_dir.split("/").pop())}</b> · ${esc(m.condition)} · no recorded runs`;
+  // short run names in the menu (the model is shown beside it); the model name shortens
+  // with an ellipsis rather than pushing the bar past the window
+  const model = esc(m.cache_dir.split("/").pop());
+  // the top bar says which model; everything about the run is in the run bar below it
+  $("#modelpill").innerHTML = `<span class="modeltxt">Model <b>${model}</b><i>&nbsp;· ${esc(m.condition)}${runState.runs.length ? "" : " · no recorded runs"}</i></span>${warnFlags(cur && cur.flags).length ? `<span class="pill bad flagpill" title="${esc(warnFlags(cur.flags).map((x) => x.text).join("\n"))}">⚠ flagged</span>` : ""}${staleCache(cur) ? `<span class="pill warnpill" title="${esc([`Model: ${m.cache_dir.split("/").pop()} · ${m.condition}`, "Built from older code than this checkout:", ...cacheDiffText(cur.cache_check)].join("\n"))}">older model</span>` : ""}`;
   $("#modelpill").title = `${m.cache_dir}\nsim_data ${m.sim_data_sha256}${cur && cur.replay ? `\nreplay of ${cur.replay.experiment_id} generation ${cur.replay.generation}` : ""}`;
-  const g = document.getElementById("gruns");
-  if (g) g.addEventListener("change", () => switchRun(g.value));
+  renderLinbar(cur);
+  renderStatline(m);
   return m;
 }
 
@@ -688,7 +1424,7 @@ function niceTicks(lo, hi, n = 4) {
 async function loadRun(e, comp) {
   const box = document.getElementById("run");
   if (!box) return;
-  if (!runState.runs.length) runState.runs = (await fetch("/api/runs").then((r) => r.json())).runs;
+  if (!runState.runs.length) runState.runs = await loadRuns();
   if (!runState.runs.length) {
     box.innerHTML = `<p class="cat">No recorded runs yet. Record one with<br><code>python -m v2ecoli.browser.ledger --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</code></p>`;
     return;
@@ -704,31 +1440,113 @@ async function loadRun(e, comp) {
   renderRun();
 }
 
-function renderRun() {
+// the molecule's run panel, then what the run recorded about this molecule (any molecule)
+function renderRun() { renderRunPanel(); appendTopic(); }
+
+// ---- what the loaded run recorded about this molecule, whatever it is (server: run_view.entity_series):
+// its counts in the run's own output, and every listener column that names it (or a complex it is in)
+const TOPIC_CACHE = {};
+async function appendTopic() {
+  const box = document.getElementById("run"), e = runState.entity;
+  if (!box || !e || !runState.run) return;
+  const key = `${e.id}|${runState.run}`;
+  let d = TOPIC_CACHE[key];
+  if (d === null) return;                                          // known: nothing recorded about it
+  box.insertAdjacentHTML("beforeend", `<section class="panel span-2 topic" id="topic-sec" style="margin-top:20px" hidden></section>`);
+  const sec = document.getElementById("topic-sec");
+  if (!d) {
+    const res = await fetch(`/api/molecule-recorded?id=${encodeURIComponent(e.id)}&run=${encodeURIComponent(runState.run)}`);
+    d = res.ok ? await res.json() : null;
+    TOPIC_CACHE[key] = d;
+    if (!d) { sec.remove(); return; }
+  }
+  if (!document.body.contains(sec) || runState.entity !== e) return;      // moved on while loading
+  sec.hidden = false;
+  const moving = d.panels.filter((p) => !p.constant), still = d.panels.filter((p) => p.constant);
+  const x = runState.runs.find((y) => y.name === d.run);
+  const src = (sr) => `${sr.source}${sr.source.startsWith("listeners__") ? "" : " (the run's own column)"}`;
+  const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
+  const named = d.panels.some((p) => p.how === "named");
+  sec.innerHTML = `
+    <div class="phead"><div><h2 class="ptitle">Recorded about ${esc(d.name)} in this run</h2>
+      <div class="psub">${esc(x ? runLabel(x) : d.run)}: every column this run kept about ${esc(d.name)}${d.panels.some((p) => p.series.some((sr) => sr.name.includes(": "))) ? " or a complex it is part of" : ""}, grouped by the listener that wrote it.
+        ${named ? "Listener columns are tied to it by their names (a gene symbol, a molecule or a unique-molecule type written in them); counts, by the run's own record. " : ""}Each series names its column on hover.${d.events.length ? ` Dashed lines: replication initiation at ${d.events.map((ev) => clock(ev.t)).join(", ")}.` : ""}
+        <a href="#measure">All measurements</a></div></div></div>
+    <div class="topicgrid">${moving.map((p, i) => `<div class="tpanel">
+      <div class="rch"><b>${esc(p.title)}</b>${p.unit ? ` <span class="cat">(${esc(p.unit)})</span>` : ""}</div>
+      <div class="legend tleg">${p.series.map((sr, k) => `<span title="${esc(src(sr))}"><i style="background:${css(`--s${(k % 4) + 1}`)}"></i>${esc(sr.name)} <span class="cat">${valTxt(sr.first)} → ${valTxt(sr.last)}</span></span>`).join("")}</div>
+      <div id="tp-${i}"></div></div>`).join("")}</div>
+    ${still.length ? `<div class="rcstill"><span class="cat">Constant over the generation:</span> ${still.map((p) => `${esc(p.title)} (${p.series.map((sr) => `${esc(sr.name)} = <b>${valTxt(sr.first)}</b>`).join(", ")})`).join(" · ")}</div>` : ""}`;
+  if (lineageView()) {
+    // across generations: each panel's columns over this seed's lineage (the seeds are on the main chart)
+    const dir = runLineageDir(x || curRun());
+    sec.querySelector(".ptitle").textContent = `Recorded about ${d.name}, across generations`;
+    sec.querySelector(".phead").insertAdjacentHTML("afterend", `<p class="cat" style="margin:-6px 0 10px">This seed, every generation end to end${VIEW.mode === "multiseed" ? " (the seeds are drawn on the chart above)" : ""}. Dashed lines: divisions.</p>`);
+    sec.querySelectorAll(".tleg .rcv, .tleg span.cat").forEach((el) => el.remove());
+    moving.forEach(async (p, i) => {
+      const host = document.getElementById(`tp-${i}`);
+      if (!host) return;
+      host.innerHTML = `<p class="cat">Loading…</p>`;
+      const got = await Promise.all(p.series.map((sr) => fetch(`/api/lineage-series?dir=${encodeURIComponent(dir)}&column=${encodeURIComponent(sr.source)}`).then((r) => r.ok ? r.json() : null).catch(() => null)));
+      if (!document.body.contains(host)) return;
+      const ok = got.map((g, k) => ({g, k})).filter(({g}) => g && g.generations && g.generations.length);
+      if (!ok.length) { host.innerHTML = `<p class="cat">Not kept across the generations.</p>`; return; }
+      const base = ok[0].g;
+      drawLines(host, base.time, ok.map(({g, k}) => ({name: p.series[k].name, v: g.values, t: g.time, color: css(`--s${(k % 4) + 1}`)})),
+                {h: 170, unit: p.unit, label: `${p.title} across generations`, noLegend: true, events: base.divisions.map((t) => ({kind: "division", t}))});
+    });
+    return;
+  }
+  const cd = comparing() ? await fetchCompare(`/api/molecule-recorded?id=${encodeURIComponent(e.id)}`) : null;
+  if (comparing()) sec.querySelector(".phead").insertAdjacentHTML("afterend", cmpNote(cd ? "" : `nothing recorded about ${d.name} in ${labelOf(comparing())}`));
+  moving.forEach((p, i) => {
+    const host = document.getElementById(`tp-${i}`);
+    if (!host) return;
+    const cp = cd && cd.panels.find((q) => q.title === p.title && q.unit === p.unit);
+    const ser = p.series.flatMap((sr, k) => {
+      const col = css(`--s${(k % 4) + 1}`), out = [{name: sr.name, v: sr.values, color: col}];
+      const other = cp && cp.series.find((q) => q.source === sr.source);
+      if (other) out.push({name: `${sr.name} (${labelOf(comparing())})`, v: other.values, t: cd.time, color: col, dash: true});
+      return out;
+    });
+    drawLines(host, d.time, ser, {h: 170, unit: p.unit, label: p.title, events: d.events, noLegend: true});
+  });
+}
+
+function renderRunPanel() {
   const box = document.getElementById("run"), r = runState.data;
   if (!box || !r) return;
   const run = r.run, s = r.species.find((x) => x.species === runState.species);
-  const runOpts = runState.runs.map((x) => `<option value="${esc(x.name)}" ${x.name === run.name ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+  const runOpts = runOptions(run.name);
   const head = `
     <div class="runhead">
       <h2>In a simulation run</h2>
       ${runState.runs.length > 1 ? `<select id="runsel" aria-label="Recorded run">${runOpts}</select>` : `<span class="pill">${esc(run.name)}</span>`}
       <span class="pill">seed ${run.seed} · ${mins(run.verified_until_s)} min${run.divided ? " · to division" : ""}</span>
       ${replayPill(run.name)}
-      ${run.closure_verified
+      ${runFlagPill(run.name)}
+      ${isRecorded(run) ? `<a class="pill" style="text-decoration:none" href="#lineage=${encodeURIComponent(run.recorded.lineage)}" title="Opened from the run's own output without a replay. Click for the lineage.">${esc(run.recorded.experiment_id)} gen ${run.recorded.generation} · recorded data (${esc(run.recorded.kept)}) ↗</a>`
+        : run.closure_verified
         ? `<span class="pill ok" title="Initial counts + every recorded change reproduce the cell's full state exactly at each checkpoint">✓ verified at ${run.n_checkpoints} checkpoints</span>`
         : `<span class="pill bad">⚠ recorded changes did not reproduce the counts</span>`}
       ${r.species.length > 1 ? `<div class="seg" role="group" aria-label="Compartment">${r.species.map((x) =>
         `<button data-sp="${esc(x.species)}" aria-pressed="${x.species === runState.species}">${esc(compLabel(x.species))}</button>`).join("")}</div>` : ""}
     </div>
+    ${flagsHTML(runFlags(run.name))}
     ${!r.matches_index ? `<div class="note" style="margin:-8px 0 16px">This run was recorded from a different ParCa cache than the one this browser describes; names and reactions may not match it.</div>` : ""}`;
   setWords(s);
+  if (lineageView()) { renderLineageRun(box, head, run, s); return; }
+  if (!s && isRecorded(run)) {
+    box.innerHTML = head + `<section class="panel"><p class="cat">This generation's output (${esc(run.recorded.kept)}) did not keep this molecule's count${run.recorded.kept === "distilled" ? ": a distilled run keeps only the summary columns it was distilled to. Recorded data shows them" : ""}.</p>${needsReplayHTML(run, "Its count each tick, and which process changed it")}</section>`;
+    bindRunControls(); return;
+  }
   if (!s) {
     const why = runState.entity.kind === "unique molecule" && !run.has_unique
       ? "This run was recorded before unique molecules were recorded. Record a new run to see them."
       : "Not present in this run.";
     box.innerHTML = head + `<section class="panel"><p class="cat">${why}</p></section>`; bindRunControls(); return;
   }
+  if (isRecorded(run)) { renderRecorded(box, head, run, s); return; }
   const quiet = !s.writers.length;
   const note = run.divided ? `The cell divided after ${mins(run.last_recorded_s)} min; the last ${Math.round(run.last_recorded_s - run.verified_until_s)} s are after the final checkpoint and not shown. ` : "";
   box.innerHTML = head + `
@@ -738,7 +1556,7 @@ function renderRun() {
           <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}). ${note}One seed: amounts and timings differ between seeds.</div></div></div>
         <div class="chart" id="c-count"></div>
       </section>
-      ${quiet ? `<section class="panel span-2"><p class="cat">No process changed this species' count during the run.</p></section>` : `
+      ${quiet ? passThroughPanel(s) : `
       <section class="panel">
         <div class="phead"><div><h2 class="ptitle">What changed it</h2>
           <div class="psub">${WORDS.things} each process ${WORDS.made} (right) and ${WORDS.used} (left) over the whole run.</div></div></div>
@@ -759,11 +1577,37 @@ function renderRun() {
     </div>`;
   bindRunControls();
   drawCount(document.getElementById("c-count"), s);
+  overlayCount(document.getElementById("c-count"), s);
   if (!quiet) { drawWriters(document.getElementById("c-writers"), s); drawBins(document.getElementById("c-bins"), s); }
   if (run.has_order) loadOrder(run, s);
 }
 
 
+
+function renderRecorded(box, head, run, s) {
+  const flat = s.count.every((v) => v === s.count[0]);
+  const m = s.metabolism;
+  const flows = m && !m.error && (m.reactions.length || (m.exchange && (m.exchange.taken_up || m.exchange.released)));
+  box.innerHTML = head + `
+    <div class="grid">
+      <section class="panel span-2">
+        <div class="phead"><div><h2 class="ptitle">Count over time</h2>
+          <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}). ${s.from_column ? `From the run's distilled column <span class="mono">${esc(s.from_column)}</span>, counted at the end of each tick.` : "From the run's own output, every tick."} One seed: amounts and timings differ between seeds.</div></div></div>
+        <div class="chart" id="c-count"></div>
+      </section>
+      ${flat && flows ? passThroughPanel(s) : flows ? `<section class="panel span-2">
+        <div class="phead"><div><h2 class="ptitle">Metabolism</h2>
+          <div class="psub">From the FBA's recorded fluxes. Other processes (translation, transcription, complexation…) need a replay.</div></div></div>
+        ${metabolismBlock(s, true)}</section>` : ""}
+      <section class="panel span-2">
+        <div class="phead"><div><h2 class="ptitle">What changed it</h2></div></div>
+        ${needsReplayHTML(run)}
+      </section>
+    </div>`;
+  bindRunControls();
+  drawCount(document.getElementById("c-count"), s);
+  overlayCount(document.getElementById("c-count"), s);
+}
 
 // ---------------------------------------------------------------- sources
 const SRC = [];
@@ -929,7 +1773,7 @@ function drawSpark(host, bins, unit, color = "--s1") {
 async function loadExpression(e) {
   const box = document.getElementById("expr");
   if (!box) return;
-  if (!runState.runs.length) runState.runs = (await fetch("/api/runs").then((r) => r.json())).runs;
+  if (!runState.runs.length) runState.runs = await loadRuns();
   const run = runState.run || (runState.runs[0] && runState.runs[0].name);
   const r = await fetch(`/api/expression?id=${encodeURIComponent(e.id)}${run ? `&run=${encodeURIComponent(run)}` : ""}`);
   if (!r.ok) { box.innerHTML = ""; return; }
@@ -1080,29 +1924,54 @@ function subunitPanel(v) {
 }
 
 // ---------------------------------------------------------------- metabolism by reaction
-function metabolismBlock(s) {
+// A species no process changed can still have a large flow through it: metabolism
+// balances every tick, so what comes in that second leaves that second.
+function passThroughPanel(s) {
+  const m = s.metabolism;
+  const flow = m && !m.error ? Math.max(
+    ...m.reactions.map((r) => r.made), m.exchange ? m.exchange.taken_up : 0, m.exchange ? m.exchange.released : 0, 0) : 0;
+  if (!flow) return `<section class="panel span-2"><p class="cat">No process changed this species' count during the run.</p></section>`;
+  const ex = m.exchange || {taken_up: 0, released: 0};
+  const inflow = ex.taken_up >= ex.released && ex.taken_up
+    ? `${compact(ex.taken_up)} taken up from the medium` : ex.released
+    ? `${compact(ex.released)} released to the medium` : `${compact(flow)} made by reactions`;
+  const level = s.initial === 0 ? "stays at 0" : "never changes";
+  return `<section class="panel span-2">
+    <div class="phead"><div><h2 class="ptitle">Passes through</h2>
+      <div class="psub">Its count ${level} although molecules flow through it: ${inflow} over the run (${compact(flow / Math.max(1, s.time[s.time.length - 1]))} per second). Metabolism solves each second with its fluxes balanced, so whatever arrives in a second is used in that second. It holds a set level only for molecules with a concentration target${m.n_targets ? ` (${fmt(m.n_targets)} in this medium)` : ""}, and ${m.has_target ? "this one has one, but its level did not move" : "this one has none"}.</div></div></div>
+    ${metabolismBlock(s, true)}
+  </section>`;
+}
+function metabolismBlock(s, open = false) {
   const m = s.metabolism;
   if (!m) return "";
   if (m.error) return `<p class="cat">Metabolism could not be split by reaction for this run: ${esc(m.error)}</p>`;
-  const max = Math.max(1, ...m.reactions.flatMap((r) => [r.made, r.used]), m.remainder.made, m.remainder.used);
+  const ex = m.exchange && (m.exchange.taken_up || m.exchange.released)
+    ? {made: m.exchange.taken_up, used: m.exchange.released, net: m.exchange.net} : null;
+  const max = Math.max(1, ...m.reactions.flatMap((r) => [r.made, r.used]), m.remainder ? m.remainder.made : 0, m.remainder ? m.remainder.used : 0,
+                       ex ? ex.made : 0, ex ? ex.used : 0);
   const bar = (v, side) => v ? `<div style="height:12px;width:${Math.max((v / max) * 100, 0.6)}%;background:var(--${side});border-radius:${side === "made" ? "0 4px 4px 0" : "4px 0 0 4px"};${side === "used" ? "margin-left:auto" : ""}"></div>` : "";
-  const exact = m.remainder.max_abs_per_tick <= 1.0 + 1e-6;
+  const exact = !m.remainder || m.remainder.max_abs_per_tick <= (m.remainder.rounding_tol || 1.0) + 1e-6;
   const row = (label, sub, r) => `<tr>
       <td>${label}${sub ? `<div class="cat" style="font-family:var(--mono);font-size:11.5px">${sub}</div>` : ""}</td>
       <td class="bar" style="border-right:1px solid var(--muted)">${bar(r.used, "used")}</td>
       <td class="bar">${bar(r.made, "made")}</td>
       <td class="num">${signed(Math.round(r.net))}</td></tr>`;
-  return `<details class="mx" style="margin-top:10px">
-    <summary style="cursor:pointer;font-size:13.5px"><b>Metabolism, by reaction</b> <span class="cat">— ${fmt(m.n_reactions)} reactions moved it</span></summary>
-    <div class="csub" style="margin-top:6px">Each reaction's share is its recorded flux (fba_results.reaction_fluxes) × stoichiometry ÷ counts_to_molar. ${exact
-      ? `These reactions reproduce metabolism's recorded change to within rounding (at most ${m.remainder.max_abs_per_tick.toFixed(2)} molecules per tick).`
-      : `They do not account for all of metabolism's recorded change: the rest (last row) comes from terms of the FBA that are not listed reactions — the maintenance-ATP reaction, translational GTP, homeostatic pool targets — or from exchange with the medium. It is shown as one remainder, not broken down.`}</div>
+  const what = ex ? "These reactions and the exchange with the medium" : "These reactions";
+  return `<details class="mx" style="margin-top:10px"${open ? " open" : ""}>
+    <summary style="cursor:pointer;font-size:13.5px"><b>Metabolism, by reaction</b> <span class="cat">— ${fmt(m.n_reactions)} reaction${m.n_reactions === 1 ? "" : "s"} moved it${ex ? ", plus exchange with the medium" : ""}</span></summary>
+    <div class="csub" style="margin-top:6px">Each reaction's share is its recorded flux (fba_results.reaction_fluxes) × stoichiometry ÷ counts_to_molar.${ex ? " Exchange is the recorded uptake or release (fba_results.external_exchange_fluxes) converted to molecules." : ""} ${!m.remainder
+      ? "Without a replay there is no record of metabolism's own change to check these against."
+      : exact
+      ? `${what} reproduce metabolism's recorded change to within rounding (at most ${m.remainder.max_abs_per_tick.toFixed(2)} molecules per tick).`
+      : `${what} do not account for all of metabolism's recorded change: the rest (last row) comes from terms of the FBA that are not listed reactions — the maintenance-ATP reaction, translational GTP, homeostatic pool targets. It is shown as one remainder, not broken down.`}</div>
     <div class="tablewrap"><table class="wtab">
       <thead><tr><th>Reaction</th><th class="bar" style="text-align:right">used</th><th class="bar">made</th><th class="num">net</th></tr></thead>
       <tbody>
         ${m.reactions.map((r) => row(`<a href="#" data-rx="${esc(r.reaction)}" class="rxlink">${esc(r.reaction)}</a>${r.ecocyc && r.ecocyc.url ? ` <a class="ext" style="font-size:11.5px" href="${esc(r.ecocyc.url)}" target="_blank" rel="noopener" title="${esc(r.ecocyc.id)} in EcoCyc">EcoCyc</a>` : ""}`, r.equation ? esc(r.equation) : "", r)).join("")}
         ${m.others.n ? row(`<span class="cat">${m.others.n} other reactions</span>`, "", m.others) : ""}
-        ${exact ? "" : row(`<b>not in the listed reactions</b>`, "maintenance ATP, translational GTP, pool targets, or exchange", m.remainder)}
+        ${ex ? row(`<b>${ex.made >= ex.used ? "taken up from the medium" : "released to the medium"}</b>`, "exchange with the environment", ex) : ""}
+        ${exact ? "" : row(`<b>not in the listed reactions</b>`, "maintenance ATP, translational GTP, pool targets", m.remainder)}
       </tbody></table></div>
   </details>`;
 }
@@ -1260,6 +2129,29 @@ const compLabel = (sp) => {
   return c ? c.label : sp;
 };
 
+// the molecule's run panel in a lineage view: its count across generations (seeds, variant)
+function renderLineageRun(box, head, run, s) {
+  const e = runState.entity, dir = runLineageDir(run), r = runState.data;
+  // a run that kept no counts for this generation still has the molecule's compartments
+  const comps = (r.species.length ? r.species.map((x) => x.species) : (e.compartments || []).map((c) => c.species)).filter(Boolean);
+  const sp = (s && s.species) || (comps.includes(runState.species) ? runState.species : comps[0]);
+  const seg = !r.species.length && comps.length > 1 ? `<div class="seg" role="group" aria-label="Compartment" style="margin-left:auto">${comps.map((x) =>
+    `<button data-sp="${esc(x)}" aria-pressed="${x === sp}">${esc(compLabel(x))}</button>`).join("")}</div>` : "";
+  const kept = isRecorded(run) ? run.recorded.kept : "full history";
+  box.innerHTML = head + `<section class="panel"><div class="phead"><div><h2 class="ptitle">${esc(e.name)}${comps.length > 1 && sp ? ` <span class="cat">${esc(compLabel(sp))}</span>` : ""}, ${viewWords()}</h2>
+      <div class="psub">${viewNote()}</div></div>${seg}</div><div id="run-lin"></div></section>`;
+  bindRunControls();
+  const host = document.getElementById("run-lin");
+  if (!sp) {
+    host.innerHTML = `<p class="cat">${esc(e.name)} has no bulk count to follow${e.kind === "unique molecule" ? " (it is tracked as individual records)" : ""}. What the run recorded about it, below, is drawn across generations.</p>`;
+  } else {
+    lineageChart(host, {...viewOpts(dir), column: `bulk:${sp}`, label: e.name, unit: "count",
+      notKept: kept === "full history" ? `This lineage did not keep ${esc(sp)}.`
+        : `This lineage kept ${esc(kept)} output${kept === "distilled" ? " (a few molecules' counts as their own columns)" : " (listeners only)"}, and ${esc(e.name)}'s count is not in it, so it cannot be followed across generations. A replay of a generation records every molecule; a run with full history keeps them all.`});
+  }
+  appendTopic();
+}
+
 function bindRunControls() {
   const sel = document.getElementById("runsel");
   if (sel) sel.addEventListener("change", () => switchRun(sel.value));
@@ -1281,6 +2173,17 @@ function tooltip(host) {
   };
 }
 
+async function overlayCount(host, s) {
+  if (!host || !comparing() || !runState.entity) return;
+  const d = await fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`);
+  const c = d && (d.species || []).find((x) => x.species === s.species);
+  if (!document.body.contains(host)) return;
+  if (!c) { host.insertAdjacentHTML("beforebegin", cmpNote(`${s.species} is not in ${labelOf(comparing())}`)); return; }
+  host.insertAdjacentHTML("beforebegin", cmpNote());
+  drawLines(host, s.time, [{name: labelOf(runState.run), v: s.count, color: css("--s1")},
+                           {name: labelOf(comparing()), v: c.count, t: c.time, color: css("--s1"), dash: true}],
+            {int: true, label: "count", noLegend: true});
+}
 function drawCount(host, s) {
   const W = Math.max(320, host.clientWidth), H = 260, m = {l: 52, r: 10, t: 8, b: 26};
   const t = s.time, c = s.count, tmax = t[t.length - 1] || 1;
@@ -1314,6 +2217,7 @@ function drawCount(host, s) {
              X(t[i]) * box.width / W, Y(c[i]) * box.height / H);
   });
   svg.querySelector("#hit").addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); xd.setAttribute("visibility", "hidden"); });
+  chartTools(host, [{name: s.species, t: s.time, v: s.count, color: css("--s1")}], `${s.species} count`, "molecules");
 }
 
 function drawWriters(host, s) {
@@ -1408,7 +2312,7 @@ const ROLE_HELP = {
 let rx = {all: [], role: null, type: null, text: "", shown: 30, self: null};
 
 async function loadReactions(id) {
-  if (!runState.runs.length) runState.runs = (await fetch("/api/runs").then((x) => x.json())).runs;
+  if (!runState.runs.length) runState.runs = await loadRuns();
   const run = runState.run || (runState.runs[0] && runState.runs[0].name);
   const r = await fetch(`/api/reactions?id=${encodeURIComponent(id)}${run ? `&run=${encodeURIComponent(run)}` : ""}`).then((x) => x.json());
   rx = {all: r.reactions || [], role: null, type: null, kin: null, sort: null, text: "", shown: 30, self: id, run: r.run, kw: r.kinetic_objective_weight, removed: r.removed || []};
@@ -1424,9 +2328,9 @@ function participant(p, withComp) {
 }
 
 function equation(r) {
-  const comps = new Set([...r.left, ...r.right].map((p) => p.compartment));
-  const withComp = comps.size > 1 || !comps.has("c");
-  const side = (ps) => ps.map((p) => participant(p, withComp)).join(` <span class="plus">+</span> `) || "∅";
+  // every species carries its compartment: a reaction all in the cytosol says so, and a
+  // misplaced one (a product put in the periplasm) is visible at a glance
+  const side = (ps) => ps.map((p) => participant(p, true)).join(` <span class="plus">+</span> `) || "∅";
   return `${side(r.left)} <span class="arrow">${r.reversible ? "⇌" : "→"}</span> ${side(r.right)}`;
 }
 
@@ -1458,7 +2362,7 @@ function rxBinding(r) {
   if (b.water_in_rate) L.push(`<div class="ln"><span class="lab"></span><span class="cat">Water is a reactant, so the forward rate is multiplied by [H₂O] (about 43 M in seed0_v3): the effective first-order rate is about 43 × k<sub>fwd</sub>.</span></div>`);
   return `<div class="rxk">${L.join("")}</div>`;
 }
-function rxExtra(r) {
+function rxExtra(r, page = false) {
   const d = r.definition;
   const def = d ? `<div class="rxk"><div class="ln"><span class="lab">Defined in</span>${fileLink(d.source)}${d.status !== "original" ? ` <span class="badge">${esc(d.status)} ${d.status === "added" ? "by vEcoli/v2ecoli" : "from the original"}</span>` : ""}${d.file_id && d.file_id !== r.id ? ` <span class="cat">as ${esc(d.file_id)}</span>` : ""}</div></div>` : "";
   let body = "";
@@ -1467,10 +2371,10 @@ function rxExtra(r) {
     const c = r.complexation;
     c.what = "complexation rate"; SRC.push(c);
     body = `<div class="rxk"><div class="ln"><span class="lab">Rate</span><span class="val">${num(c.rate)} ${esc(c.unit)}</span><button class="srcb" data-src="${SRC.length - 1}" aria-expanded="false">source</button><span class="cat">simulated stochastically; the same constant for every complexation reaction${c.note ? ` (“${esc(c.note)}”)` : ""}</span></div></div>`;
-  } else body = rxKinetics(r);
+  } else body = rxKinetics(r, page);
   return def + body;
 }
-function rxKinetics(r) {
+function rxKinetics(r, page = false) {
   if (r.binding) return rxBinding(r);
   const L = [];
   if (r.rate) {
@@ -1480,6 +2384,10 @@ function rxKinetics(r) {
       : `${perS(a.forward ?? a.reverse)}/s`}</span><span class="cat">mean over the run</span></div>`);
   }
   const k = r.kinetics;
+  if (!k && page && r.type === "metabolic") {   // the reaction's own page only, not every card in a list
+    // say so: a missing kinetics line reads like a gap in the Explorer, not in the model
+    L.push(`<div class="ln"><span class="lab">Kinetics</span><span class="val">none</span><span class="cat">not in <span class="mono">metabolism_kinetics.tsv</span>, so FBA sets this flux freely, limited only by mass balance and the enzyme being present${rx && rx.nk ? `; ${fmt(rx.nk)} reactions have a kinetic target` : ""}</span></div>`);
+  }
   if (k) {
     const row = k.rows[0];
     if (row && !row.same_enzyme && (k.enzymes || []).length) {
@@ -1730,19 +2638,60 @@ const BROWSE_KINDS = [["metabolites", "Metabolites", "Small molecules: what they
                       ["unique", "Unique molecules", "Individually tracked molecules (oriC, replisomes, RNAPs, ribosomes, promoters, DnaA boxes); in a run, how many and which processes made and removed them"],
                       ["parameters", "Parameters", "Every table of numbers the model reads, in subcategories, with the value the model uses and where it comes from"]];
 const BROWSE = {kind: null, sub: null, q: "", f: new Set(), sort: null, dir: "desc", page: 0, data: null};
-const BROWSE_DEFAULT_SORT = {metabolites: ["made", "desc"], proteins: ["name", "asc"], reactions: ["rate", "desc"],
-                             complexes: ["end", "desc"], tfs: ["represses", "desc"], processes: ["made", "desc"],
+const LANDING_DESC = {metabolites: "small molecules; what FBA made and used",
+  proteins: "genes, regulators and rates", complexes: "subunits, and how each forms",
+  tus: "operons: genes and regulators", tfs: "what each activates and represses",
+  unique: "oriC, forks, RNAPs, ribosomes", reactions: "kinetics, transport and sources",
+  processes: "every process and what it changes", parameters: "every number, and its source"};
+const BROWSE_DEFAULT_SORT = {processes: [null, "asc"],     // opens grouped: biological processes first
+  metabolites: ["made", "desc"], proteins: ["name", "asc"], reactions: ["rate", "desc"],
+                             complexes: ["end", "desc"], tfs: ["represses", "desc"],
                              tus: ["initiations", "desc"], unique: ["name", "asc"], parameters: ["name", "asc"]};
 
 async function loadBrowseRow() {
   const row = document.getElementById("browse-row");
   if (!row) return;
   try {
-    const c = await fetch("/api/catalog?kind=counts").then((r) => r.json());
-    row.innerHTML = `<span class="browse-lab">Browse the model</span>` + BROWSE_KINDS.map(([k, label, help]) =>
-      `<a class="browse-btn" href="#browse=${k}" title="${esc(help)}"><b>${esc(label)}</b><span>${fmt(c[k] ?? 0)}</span></a>`).join("") +
-      `<a class="browse-btn" href="#media" title="The growth medium, the cell's exchange with it, and the model's conditions"><b>Media &amp; conditions</b><span>what it grows on</span></a>` +
-      `<a class="browse-btn" href="#cell" title="The selected run as a whole: mass, volume, growth, replication, ppGpp, ribosomes and RNAPs over time"><b>The whole cell</b><span>in this run</span></a>`;
+    if (!runState.runs.length) runState.runs = await loadRuns();
+    const c = await runCounts();
+    const hasRun = runState.runs.length > 0;
+    const cur = runState.runs.find((x) => x.name === runState.run) || runState.runs[0];
+    const cond = (META && META.condition) || "";
+    const runLen = cur && cur.verified_until_s ? `${mins(cur.verified_until_s)} min run` : "";
+    const card = (href, title, n, desc, help, off) => `<a class="bcard${off ? " off" : ""}" href="${href}" title="${esc(help || desc)}">
+        <span class="t">${esc(title)}</span><span class="n">${n || "&nbsp;"}</span><span class="d">${esc(desc)}</span></a>`;
+    const kind = (k) => {
+      const [, label, help] = BROWSE_KINDS.find(([x]) => x === k);
+      const n = k === "processes" && c.catalog_unavailable ? "unavailable" : fmt(c[k] ?? 0);
+      return card(`#browse=${k}`, label, n, LANDING_DESC[k], help, n === "unavailable");
+    };
+    const group = (title, sub, cards) => `<div class="bgroup" style="--span:${cards.length}"><h3>${title}<span>${sub}</span></h3><div class="bgrid">${cards.join("")}</div></div>`;
+    // a generation opened from what it kept: the same cards, marked with how much each category it recorded
+    const rc = c.recorded;
+    const recNote = (k, html) => {
+      if (!rc || rc[k] == null) return html;
+      const n = rc[k];
+      return html.replace('class="bcard', `class="bcard ${n ? "hl" : "dim"}`)
+                 .replace('<span class="d">', `<span class="recn">${n ? `${fmt(n)} recorded in this run` : "none recorded in this run"}</span><span class="d">`);
+    };
+    const kindR = (k) => recNote(k, kind(k));
+    const M = await measurementsFor();
+    const mcard = (a) => {
+      const html = card(`#measure=${encodeURIComponent(a.area)}`, a.area, `${fmt(a.n_fields)}`, a.desc, `${a.listeners.map((L) => L.label).join(", ")}`);
+      return !hasRun ? html : html.replace('class="bcard', `class="bcard ${a.n_recorded ? "hl" : "dim"}`)
+        .replace('<span class="d">', `<span class="recn">${a.n_recorded ? `${fmt(a.n_recorded)} recorded in this run` : "none recorded in this run"}</span><span class="d">`);
+    };
+    row.innerHTML =
+      group("Molecules &amp; genes", "the model's state", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique"].map(kindR)) +
+      group("Mechanisms &amp; inputs", "how the state changes, and what it is fitted from", [...["reactions", "processes", "parameters"].map(kindR),
+        card("#media", "Media & conditions", esc(cond), "the medium, and what the cell exchanges")]) +
+      group("Simulation results", "from a recorded run", isRecorded(cur) ? [
+        card("#cell", "The whole cell", runLen, "mass, growth and replication over time").replace('class="bcard', 'class="bcard hl'),
+        card("#map", "Process map", "needs a replay", "how processes pass molecules on", "", true)] : [
+        card("#cell", "The whole cell", hasRun ? runLen : "needs a run", "mass, growth and replication over time", "", !hasRun),
+        card("#map", "Process map", hasRun ? (isRecorded(cur) ? "needs a replay" : c.catalog_unavailable ? "" : `${fmt(c.processes ?? 0)} processes`) : "needs a run", "how processes pass molecules on", "", !hasRun)]) +
+      (M.areas.length ? `<div class="bgroup" style="--span:6"><h3>Measurements<span>what the model's listeners record each tick</span></h3><div class="bgrid" style="grid-template-columns:repeat(${Math.min(6, M.areas.length)}, minmax(0, 1fr))">${M.areas.map(mcard).join("")}</div></div>` : "");
+    showCatalogBanner(c.catalog_unavailable);
   } catch (e) { row.innerHTML = ""; }
 }
 
@@ -1760,7 +2709,15 @@ async function showBrowse(kind) {
   await fetchBrowse();
 }
 
+const COUNTS = {};
+async function runCounts() {
+  const k = runState.run || "";
+  if (!COUNTS[k]) COUNTS[k] = await fetch("/api/catalog?kind=counts").then((r) => r.json());
+  return COUNTS[k];
+}
+
 async function fetchBrowse() {
+  await runCounts();
   const qs = new URLSearchParams({kind: BROWSE.kind, sub: BROWSE.sub || "", q: BROWSE.q, f: [...BROWSE.f].join(","),
                                   sort: BROWSE.sort || "", dir: BROWSE.dir, page: BROWSE.page, size: 100});
   const res = await fetch(`/api/catalog?${qs}`);
@@ -1770,6 +2727,7 @@ async function fetchBrowse() {
   if (BROWSE.sort && !d.columns.some((c) => c.key === BROWSE.sort)) { BROWSE.sort = d.columns[0].key; BROWSE.dir = "asc"; return fetchBrowse(); }
   BROWSE.data = d;
   renderBrowse();
+  restoreBrowseScroll();
 }
 
 // metabolism_kinetics.tsv's pubmed column is usually a PMID but sometimes a full citation
@@ -1789,6 +2747,7 @@ function browseCell(c, r) {
     return `<td><a class="ext" href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(v)}/" target="_blank" rel="noopener">${esc(v)}</a></td>`;
   }
   if (c.kind === "text" && c.key === "name") return `<td class="bname">${esc(v)}</td>`;
+  if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}"><span class="recdot"></span>${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
   if (c.kind === "link" && BROWSE.kind === "parameters") {
     return `<td class="bname">${r.href_id ? `<a class="plink" href="#id=${encodeURIComponent(r.href_id)}">${esc(v)}</a>` : esc(v)}${r.label ? `<div class="cat bsub">${esc(r.label)}</div>` : ""}</td>`;
   }
@@ -1810,14 +2769,26 @@ function browseCell(c, r) {
   if (c.kind === "gene") return `<td><i>${esc(v)}</i></td>`;
   if (c.kind === "clip") return `<td class="bclip" title="${esc(v)}">${esc(v)}</td>`;
   if (c.key === "type" && BROWSE.kind === "reactions") return `<td style="white-space:nowrap">${esc(String(v).replace(" reaction", ""))}</td>`;
+  if (c.key === "kind" && gloss(v)) return `<td style="white-space:nowrap"><span class="term" title="${esc(gloss(v))}">${esc(v)}</span></td>`;
   if (c.key === "formed_by" || c.key === "kind") return `<td style="white-space:nowrap">${esc(v)}</td>`;
   return `<td>${esc(v)}</td>`;
 }
 
+function browseCsvHref(d) {
+  const qs = new URLSearchParams({kind: BROWSE.kind, sub: BROWSE.sub || "", q: BROWSE.q, f: [...BROWSE.f].join(","),
+                                  sort: BROWSE.sort || "", dir: BROWSE.dir, format: "csv"});
+  if (runState.run) qs.set("run", runState.run);
+  return `/api/catalog?${qs}`;
+}
+function restoreBrowseScroll() {
+  const y = BROWSE_SCROLL[location.hash];
+  if (y) { delete BROWSE_SCROLL[location.hash]; requestAnimationFrame(() => window.scrollTo({top: y})); }
+}
 function renderBrowse() {
   const d = BROWSE.data, title = d.subs ? `${d.title}: ${(d.subs.find((x) => x.key === d.sub) || {}).label || ""}` : d.title;
   const sm = d.summary || {};
   const facts = [[fmt(sm.total), "in the model"]];
+  if (sm.recorded != null) facts.push([fmt(sm.recorded), "recorded in this run (listed first, in bold)"]);
   if (sm.fba_active != null) facts.push([fmt(sm.fba_active), "made or used by FBA in the run"]);
   if (sm.never_transcribed != null) facts.push([fmt(sm.never_transcribed), "never transcribed in the run"]);
   if (sm.ran != null) facts.push([`${fmt(sm.ran)} / ${fmt(sm.metabolic)}`, "metabolic reactions that ran"]);
@@ -1830,21 +2801,37 @@ function renderBrowse() {
     <h1>${esc(title)}</h1>
     <div class="facts">${facts.map(([v, k]) => `<div class="fact"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>
     <h3>Categories</h3>
-    <div class="bnav">${BROWSE_KINDS.map(([k, label]) => `<a href="#browse=${k}" class="${k === BROWSE.kind ? "on" : ""}">${esc(label)}</a>`).join("")}</div>
+    <div class="bnav">${BROWSE_KINDS.map(([k, label]) => { const rc = (COUNTS[runState.run || ""] || {}).recorded;
+      const n = rc && rc[k] != null ? rc[k] : null;
+      return `<a href="#browse=${k}" class="${k === BROWSE.kind ? "on" : ""}${n ? " hasrec" : ""}"><span>${esc(label)}</span>${n != null ? `<span class="n" title="recorded in this run">${n ? `${fmt(n)} recorded` : "none recorded"}</span>` : ""}</a>`; }).join("")}</div>
     ${d.subs ? `<h3>Subcategories</h3><div class="bnav bsubs">${d.subs.map((x) => `<a href="#" data-sub="${esc(x.key)}" class="${x.key === d.sub ? "on" : ""}" title="${esc(x.help)}"><span>${esc(x.label)}</span><span class="n">${fmt(x.count)}</span></a>`).join("")}</div>` : ""}
     ${d.filters.length ? `<h3>Show only</h3>` : ""}
-    <div class="bfilters">${d.filters.map((f) => `<label class="chk"><input type="checkbox" data-f="${esc(f.key)}" ${BROWSE.f.has(f.key) ? "checked" : ""}> ${esc(f.label)}</label>`).join("")}</div>
-    ${d.run ? `<div class="provenance">Run columns from <b>${esc(d.run)}</b> (switch in the top bar).</div>` : `<div class="provenance">No run selected: model columns only.</div>`}`;
+    <div class="bfilters">${d.filters.map((f) => `<label class="chk"${gloss(f.label) ? ` title="${esc(gloss(f.label))}"` : ""}><input type="checkbox" data-f="${esc(f.key)}" ${BROWSE.f.has(f.key) ? "checked" : ""}> ${gloss(f.label) ? `<span class="term">${esc(f.label)}</span>` : esc(f.label)}</label>`).join("")}</div>
+    ${(() => {
+      const x = d.run && runState.runs.find((y) => y.name === d.run);
+      if (!d.run) return `<div class="provenance">No run selected: model columns only.</div>`;
+      if (isRecorded(x) && x.recorded.kept !== "full history")
+        return `<div class="provenance"><b>${esc(runLabel(x))}</b> kept summary columns (<span class="term" title="${esc(gloss(x.recorded.kept))}">${esc(x.recorded.kept)}</span>). What it recorded something for is listed first, in bold, with its start and end where that is a count; everything else shows the model and says "not recorded". <a href="#measure">All its measurements</a> · <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay it</a> for every count.</div>`;
+      if (isRecorded(x))
+        return `<div class="provenance">Run columns from <b>${esc(runLabel(x))}</b>, from the run's own output (switch in the top bar). Per-process columns need a <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay</a>.</div>`;
+      return `<div class="provenance">Run columns from <b>${esc(x ? runLabel(x) : d.run)}</b> (switch in the top bar).</div>`;
+    })()}`;
   const from = d.total ? d.page * d.size + 1 : 0, to = Math.min(d.total, (d.page + 1) * d.size);
+  // a distilled run: its few recorded rows are highlighted; tinting whole run columns would
+  // make columns of "not recorded" look highlighted too
+  const rowsOnly = sm.recorded != null;
+  const isRunCol = (c) => c.run && !rowsOnly;
   const arrow = (k) => BROWSE.sort === k ? (BROWSE.dir === "asc" ? " ▲" : " ▼") : "";
   content.innerHTML = `
     <section class="panel">
       <div class="phead"><div><h2 class="ptitle">${esc(title)}</h2>
-        <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. Click a column to sort; run columns are tinted.</div></div>
-        <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div>
+        <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. Click a column to sort; ${rowsOnly ? "what this run recorded is listed first and highlighted" : "run columns are tinted"}.</div></div>
+        <div class="bhead-tools"><a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
+        <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
-        `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" ? "num" : ""} ${c.run ? "runcol" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
-        <tbody>${d.rows.map((r) => `<tr>${d.columns.map((c) => browseCell(c, r).replace("<td", c.run ? '<td data-run="1"' : "<td")).join("")}</tr>`).join("") ||
+        `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
+        <tbody>${d.rows.map((r, i) => `${!BROWSE.sort && r.group && (i === 0 || d.rows[i - 1].group !== r.group)
+          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}">${d.columns.map((c) => browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td")).join("")}</tr>`).join("") ||
           `<tr><td class="cat" colspan="${d.columns.length}">Nothing matches.</td></tr>`}</tbody></table></div></div>
       <div class="bpager"><span class="cat">${fmt(from)}–${fmt(to)} of ${fmt(d.total)}</span>
         <button class="more" id="b-prev" ${d.page ? "" : "disabled"}>← Previous</button>
@@ -1949,9 +2936,61 @@ async function showMedia(medium) {
 // ---------------------------------------------------------------- the whole cell in a run
 // One chart per quantity (one y-axis each), all on the run's time axis, with
 // replication events marked. Values come from the listeners and the ledger.
+// CSV / PNG buttons on a chart (shown on hover). series: [{name, t, v, dash}]
+function chartTools(host, series, title, unit = "") {
+  const svg = host.querySelector("svg");
+  if (!svg) return;
+  host.classList.add("chost");
+  host.insertAdjacentHTML("beforeend", `<div class="chdl"><button data-a="csv" title="Download the data as CSV">CSV</button><button data-a="png" title="Download the chart as PNG">PNG</button></div>`);
+  const run = labelOf(runState.run || "") || "model";
+  const fname = `${title || "chart"} - ${run}`.replace(/[^\w.+ -]+/g, "_").slice(0, 120);
+  const save = (blob, ext) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${fname}.${ext}`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+  host.querySelector(".chdl").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.a === "csv") {
+      const q = (x) => /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x);
+      const lines = [["series", "time_s", unit ? `value (${unit})` : "value"].join(",")];
+      series.forEach((sr) => sr.v.forEach((v, i) => { if (v != null) lines.push([q(sr.name), sr.t[i], v].join(",")); }));
+      return save(new Blob([lines.join("\n") + "\n"], {type: "text/csv"}), "csv");
+    }
+    // PNG: a copy of the chart with its computed colours and fonts baked in, plus a title and legend
+    const vb = svg.viewBox.baseVal, W = vb.width, H = vb.height;
+    // the legend wraps into rows (about 6.2 px a character at 11 px)
+    const items = series.length > 1 ? series.map((sr) => ({sr, w: 28 + Math.min(48, sr.name.length) * 6.2})) : [];
+    let lx = 12, ly = 52; const placed = [];
+    items.forEach((it) => { if (lx + it.w > W - 8 && lx > 12) { lx = 12; ly += 16; } placed.push({...it, x: lx, y: ly}); lx += it.w + 10; });
+    const head = items.length ? ly + 12 : 40;
+    const fit = (txt, px) => txt.length * 7 > px ? txt.slice(0, Math.max(8, Math.floor(px / 7) - 1)) + "…" : txt;
+    const clone = svg.cloneNode(true), src = svg.querySelectorAll("*"), dst = clone.querySelectorAll("*");
+    src.forEach((el, i) => { const cs = getComputedStyle(el);
+      dst[i].setAttribute("style", ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "font-size", "font-family", "font-weight"]
+        .map((k) => `${k}:${cs.getPropertyValue(k)}`).join(";")); });
+    clone.querySelectorAll(".hit, .xh, .xd").forEach((x) => x.remove());
+    const ns = "http://www.w3.org/2000/svg", g = document.createElementNS(ns, "g");
+    g.setAttribute("transform", `translate(0,${head})`);
+    while (clone.firstChild) g.appendChild(clone.firstChild);
+    const bg = css("--panel") || "#fff", ink = css("--text") || "#111", muted = css("--muted") || "#666";
+    const legend = placed.map(({sr, x, y}) => `<g transform="translate(${x},${y})"><line x1="0" x2="16" y1="-4" y2="-4" stroke="${sr.color}" stroke-width="2" ${sr.dash ? 'stroke-dasharray="5 3"' : ""}/><text x="20" y="0" style="font:11px system-ui,sans-serif;fill:${muted}">${esc(sr.name.length > 48 ? sr.name.slice(0, 47) + "…" : sr.name)}</text></g>`).join("");
+    clone.setAttribute("viewBox", `0 0 ${W} ${H + head}`);
+    clone.setAttribute("width", W); clone.setAttribute("height", H + head);
+    clone.innerHTML = `<rect width="${W}" height="${H + head}" fill="${bg}"/><text x="12" y="18" style="font:600 13px system-ui,sans-serif;fill:${ink}">${esc(fit(`${title || ""}${unit ? ` (${unit})` : ""}`, W - 24))}</text><text x="12" y="34" style="font:11px system-ui,sans-serif;fill:${muted}">${esc(fit(run + (comparing() ? ` vs ${labelOf(comparing())} (dashed)` : ""), W - 24))}</text>${legend}`;
+    clone.appendChild(g);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = W * 2; c.height = (H + head) * 2;
+      const cx = c.getContext("2d"); cx.scale(2, 2); cx.drawImage(img, 0, 0);
+      c.toBlob((blob) => blob && save(blob, "png"), "image/png");
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  });
+}
+
 function drawLines(host, t, series, opt = {}) {
   const W = Math.max(300, host.clientWidth), H = opt.h || 200, m = {l: 54, r: 12, t: 16, b: 26};
-  const tmax = t[t.length - 1] || 1;
+  // a series may have its own times (another run, compared): s.t; drawn dashed with s.dash
+  const tOf = (s) => s.t || t;
+  const tmax = Math.max(t[t.length - 1] || 0, ...series.map((s) => s.t && s.t.length ? s.t[s.t.length - 1] : 0)) || 1;
   const all = series.flatMap((s) => s.v.filter((x) => x != null));
   let lo = opt.zero ? 0 : Math.min(...all), hi = Math.max(...all);
   if (!isFinite(lo) || !isFinite(hi)) { host.innerHTML = `<p class="cat">No data.</p>`; return; }
@@ -1961,29 +3000,32 @@ function drawLines(host, t, series, opt = {}) {
   const X = (v) => m.l + (v / tmax) * (W - m.l - m.r), Y = (v) => H - m.b - ((v - lo) / (hi - lo)) * (H - m.t - m.b);
   let yt = niceTicks(lo, hi); if (opt.int) yt = yt.filter(Number.isInteger);
   const xt = niceTicks(0, tmax / 60, 6);
-  const path = (v) => {
+  const path = (v, tt = t) => {
     let d = "", pen = false;
-    for (let i = 0; i < t.length; i++) {
+    for (let i = 0; i < tt.length; i++) {
       if (v[i] == null) { pen = false; continue; }
-      const x = X(t[i]).toFixed(1), y = Y(v[i]).toFixed(1);
+      const x = X(tt[i]).toFixed(1), y = Y(v[i]).toFixed(1);
       if (!pen) { d += `M${x},${y}`; pen = true; }
       else if (opt.step) d += `H${x}V${y}`; else d += `L${x},${y}`;
     }
     return d;
   };
   // event lines; named only where asked (one chart), stacked so neighbours never collide
-  const ev = (opt.events || []).map((e, k) => `<line x1="${X(e.t)}" x2="${X(e.t)}" y1="${m.t}" y2="${H - m.b}" stroke="${css("--muted")}" stroke-width="1" stroke-dasharray="3 3"><title>${e.kind === "initiation" ? "replication initiation" : "a chromosome finished replicating"} at ${clock(e.t)}</title></line>
+  const ev = (opt.events || []).map((e, k) => `<line x1="${X(e.t)}" x2="${X(e.t)}" y1="${m.t}" y2="${H - m.b}" stroke="${e.kind === "segment" ? css("--accent") : css("--muted")}" stroke-width="${e.kind === "segment" ? 2 : 1}" stroke-dasharray="${e.kind === "segment" ? "1 0" : "3 3"}"><title>${e.kind === "initiation" ? "replication initiation" : e.kind === "division" ? "division" : e.kind === "segment" ? "the next run of the lineage starts here" : "a chromosome finished replicating"} at ${clock(e.t)}</title></line>
       ${opt.eventLabels ? `<text x="${X(e.t) + 4}" y="${m.t + 10 + 12 * k}" style="font-size:10px;fill:var(--muted)">${e.kind === "initiation" ? "initiation" : "chromosome done"}</text>` : ""}`).join("");
   const span = hi - lo;
   const tickTxt = (v) => opt.pct ? (v * 100).toFixed(span < 0.05 ? 1 : 0) + "%"
     : Math.abs(hi) < 100 && span < 20 ? String(+v.toPrecision(3)) : compact(v);
-  const legend = series.length > 1 ? `<div class="clegend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
+  const sw = (s) => s.dash ? `<i style="background:none;height:0;border-top:2px dashed ${s.color};width:14px"></i>` : `<i style="background:${s.color}"></i>`;
+  // a series with noLegend (one of many seeds) is named by an extraLegend entry instead
+  const named = series.filter((s) => !s.noLegend).concat(opt.extraLegend || []);
+  const legend = named.length > 1 && !opt.noLegend ? `<div class="clegend">${named.map((s) => `<span>${sw(s)}${esc(s.name)}</span>`).join("")}</div>` : "";
   host.innerHTML = `${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || series.map((s) => s.name).join(", "))} over the run">
     ${yt.map((v) => `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 3.5}" text-anchor="end">${tickTxt(v)}</text>`).join("")}
     ${xt.filter((v) => X(v * 60) < W - m.r - 30).map((v) => `<text x="${X(v * 60)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join("")}
     <text x="${W - m.r}" y="${H - 8}" text-anchor="end">min</text>
     ${ev}
-    ${series.map((s) => `<path d="${path(s.v)}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`).join("")}
+    ${series.map((s) => `<path d="${path(s.v, tOf(s))}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ' stroke-dasharray="6 4"' : ""} opacity="${s.op != null ? s.op : s.dash ? .85 : 1}"/>`).join("")}
     <line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="${css("--muted")}" stroke-width="1" visibility="hidden"/>
     ${series.map((s, k) => `<circle class="xd" data-k="${k}" r="4" fill="${s.color}" stroke="${css("--panel")}" stroke-width="2" visibility="hidden"/>`).join("")}
     <rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H - m.b}" fill="transparent" class="hit"/>
@@ -1993,18 +3035,24 @@ function drawLines(host, t, series, opt = {}) {
   svg.querySelector(".hit").addEventListener("mousemove", (e) => {
     const box = svg.getBoundingClientRect(), sx = (e.clientX - box.left) * (W / box.width);
     const tv = ((sx - m.l) / (W - m.l - m.r)) * tmax;
-    let a = 0, b = t.length - 1;
-    while (a <= b) { const mid = (a + b) >> 1; if (t[mid] < tv) a = mid + 1; else b = mid - 1; }
-    const i = Math.min(t.length - 1, Math.max(0, a));
+    const at = (tt) => {          // the index in tt nearest tv (each series has its own times)
+      let a = 0, b = tt.length - 1;
+      while (a <= b) { const mid = (a + b) >> 1; if (tt[mid] < tv) a = mid + 1; else b = mid - 1; }
+      return Math.min(tt.length - 1, Math.max(0, a));
+    };
+    const ix = series.map((s) => at(tOf(s))), i = at(t);
+    // a series whose run ended before tv shows nothing there, not its last value
+    const vAt = (k) => { const tt = tOf(series[k]); return tt[ix[k]] != null && Math.abs(tt[ix[k]] - tv) <= Math.max(2, tmax * 0.01) ? series[k].v[ix[k]] : null; };
     xh.setAttribute("x1", X(t[i])); xh.setAttribute("x2", X(t[i])); xh.setAttribute("visibility", "visible");
-    dots.forEach((d) => { const v = series[+d.dataset.k].v[i]; if (v == null) return d.setAttribute("visibility", "hidden");
-      d.setAttribute("cx", X(t[i])); d.setAttribute("cy", Y(v)); d.setAttribute("visibility", "visible"); });
-    const top = series.map((s) => s.v[i]).filter((v) => v != null);
-    tip.show(series.map((s) => `${series.length > 1 ? `<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:5px"></i>${esc(s.name)} ` : ""}<b>${show(s.v[i])}</b>${opt.unit ? " " + esc(opt.unit) : ""}`).join("<br>")
-             + `<br><span style="color:var(--muted)">t = ${clock(t[i])}</span>`,
+    dots.forEach((d) => { const k = +d.dataset.k, v = vAt(k); if (v == null) return d.setAttribute("visibility", "hidden");
+      d.setAttribute("cx", X(tOf(series[k])[ix[k]])); d.setAttribute("cy", Y(v)); d.setAttribute("visibility", "visible"); });
+    const top = series.map((s, k) => vAt(k)).filter((v) => v != null);
+    tip.show(series.map((s, k) => `${series.length > 1 ? `<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:5px${s.dash ? ";opacity:.55" : ""}"></i>${esc(s.name)} ` : ""}<b>${show(vAt(k))}</b>${opt.unit ? " " + esc(opt.unit) : ""}`).join("<br>")
+             + `<br><span style="color:var(--muted)">t = ${clock(tv < 0 ? 0 : tv)}</span>`,
              X(t[i]) * box.width / W, Y(top.length ? Math.max(...top) : lo) * box.height / H);
   });
   svg.querySelector(".hit").addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); });
+  chartTools(host, series.map((sr) => ({name: sr.name, t: tOf(sr), v: sr.v, color: sr.color, dash: sr.dash})), opt.label, opt.unit);
 }
 
 async function showCell() {
@@ -2013,8 +3061,14 @@ async function showCell() {
   side.innerHTML = `<p class="cat">Loading the cell…</p>`; content.innerHTML = "";
   const res = await fetch("/api/cell");
   const d = await res.json();
-  if (!res.ok) { side.innerHTML = `<span class="kind">the whole cell</span><p>${esc(d.error || "No run")}</p>`; return; }
+  if (!res.ok) {
+    side.innerHTML = `<span class="kind">the whole cell</span><p>${esc(d.error || "No run")}.</p>
+      ${/no recorded runs/.test(d.error || "") ? `<p class="cat">Record one (one cell to division, about 5 minutes); it appears in the Run menu without a restart:</p>
+      <pre class="mono" style="white-space:pre-wrap;font-size:12px">python -m v2ecoli.browser.ledger --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</pre>` : ""}`;
+    return;
+  }
   const S = d.series, t = d.time, c = d.cell, E = d.events;
+  const cmp = comparing() ? await fetchCompare("/api/cell") : null;
   const inits = E.filter((e) => e.kind === "initiation"), terms = E.filter((e) => e.kind === "termination");
   const mins = (s) => `${(s / 60).toFixed(1)} min`;
   const facts = [
@@ -2027,7 +3081,7 @@ async function showCell() {
   ].filter(Boolean);
   side.innerHTML = `
     <span class="kind">the whole cell</span>
-    <h1>${esc(d.run)}</h1>
+    <h1>${esc((() => { const x = runState.runs.find((y) => y.name === d.run); return x ? runLabel(x) : d.run; })())}</h1>
     <div class="facts">${facts.map(([v, k]) => `<div class="fact"><div class="v" style="font-size:15px">${v}</div><div class="k">${k}</div></div>`).join("")}</div>
     <table class="idtab">
       ${c.ppgpp_mean != null ? `<tr><th>ppGpp (mean)</th><td>${c.ppgpp_mean.toFixed(1)} µM</td></tr>` : ""}
@@ -2035,9 +3089,11 @@ async function showCell() {
       ${c.trna_charged_mean != null ? `<tr><th>tRNA charged (mean)</th><td>${(100 * c.trna_charged_mean).toFixed(1)}%</td></tr>` : ""}
       ${c.protein_fraction_start != null ? `<tr><th>Protein / dry mass</th><td>${(100 * c.protein_fraction_start).toFixed(1)}% → ${(100 * c.protein_fraction_end).toFixed(1)}%</td></tr>` : ""}
     </table>
-    <div class="provenance">From the run's listeners (<span class="mono">mass</span>, <span class="mono">replication_data</span>, <span class="mono">growth_limits</span>, <span class="mono">ribosome_data</span>) and the ledger's unique-molecule counts, over the verified window. One seed: amounts and timings differ between seeds. The doubling time is from the dry-mass fold over the run, assuming exponential growth.</div>`;
+    <div class="provenance">From the run's listeners (<span class="mono">mass</span>, <span class="mono">replication_data</span>, <span class="mono">growth_limits</span>, <span class="mono">ribosome_data</span>) ${(() => { const x = runState.runs.find((y) => y.name === d.run);
+      return isRecorded(x) ? `, from the run's own output (${esc(x.recorded.kept)}), every tick` : " and the ledger's unique-molecule counts, over the verified window"; })()}. One seed: amounts and timings differ between seeds. The doubling time is from the dry-mass fold over the run, assuming exponential growth.</div>`;
   const col = (k) => css(`--s${k}`);
-  const charts = [
+  const S2 = cmp ? cmp.series : {};
+  const mk = (S) => [
     ["Dry mass and what it is made of", "fg", [["dry mass", S.dry_mass, col(1)], ["protein", S.protein_mass, col(2)], ["small molecules", S.small_molecule_mass, col(3)], ["RNA", S.rna_mass, col(4)], ["DNA", S.dna_mass, css("--s-other")]], {zero: true}],
     ["Volume", "fL", [["volume", S.volume, col(1)]], {}],
     ["Replication", "", [["oriC", S.n_oric, col(1)], ["replisomes (forks)", S.replisomes, col(2)], ["full chromosomes", S.chromosomes, col(3)]], {int: true, step: true, zero: true, eventLabels: true}],
@@ -2046,76 +3102,488 @@ async function showCell() {
     ["tRNA charged (mean over tRNAs)", "", [["charged fraction", S.trna_charged, col(1)]], {pct: true}],
     ["Active ribosomes", "", [["translating ribosomes", S.active_ribosomes, col(1)]], {int: true}],
     ["Active RNA polymerases", "", [["transcribing RNAPs", S.active_rnap, col(1)]], {int: true}],
-  ].filter(([, , ss]) => ss.some(([, v]) => v));
+  ];
+  const cmpCharts = mk(S2);
+  const charts = mk(S).map((ch, k) => [...ch, cmpCharts[k][2]]).filter(([, , ss]) => ss.some(([, v]) => v));
+  const runX = runState.runs.find((y) => y.name === d.run), linDir = runLineageDir(runX);
+  if (linDir && lineageView()) {
+    // the whole cell across generations: the listener columns behind these charts, in the view
+    const LC = [["Dry mass", "fg", "listeners__mass__dry_mass", {stats: true}], ["Volume", "fL", "listeners__mass__volume", {}],
+                ["oriC", "", "listeners__replication_data__number_of_oric", {}], ["ppGpp", "µM", "listeners__growth_limits__ppgpp_conc", {}],
+                ["Ribosome elongation rate", "aa/s", "listeners__ribosome_data__effective_elongation_rate", {}]];
+    content.innerHTML = `
+      <div class="runhead"><h2>The whole cell</h2><span class="pill">${esc(runX ? runLabel(runX) : d.run)}</span><span class="pill">${esc(viewWords())}</span>${runFlagPill(d.run)}</div>
+      <p class="cat" style="margin:-6px 0 12px">${viewNote()} Each generation's composition, tRNA charging and active ribosomes and RNA polymerases: <em>This generation</em> in the bar.</p>
+      ${LC.map(([title, unit], k) => `<section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">${esc(title)}${unit ? ` <span class="cat" style="font-weight:400">(${esc(unit)})</span>` : ""}</h2></div></div><div id="cell-lin-${k}"></div></section>`).join("")}`;
+    LC.forEach(([title, unit, column, o], k) => lineageChart(document.getElementById(`cell-lin-${k}`),
+      {...viewOpts(linDir), column, label: title, unit, h: k ? 170 : 240, strip: k === 0, stats: !!o.stats}));
+    CELL_REDRAW = null;
+    return;
+  }
   content.innerHTML = `
-    <div class="runhead"><h2>The whole cell</h2><span class="pill">${esc(d.run)}</span><span class="pill">one seed</span>
+    <div class="runhead"><h2>The whole cell</h2><span class="pill">${esc((() => { const x = runState.runs.find((y) => y.name === d.run); return x ? runLabel(x) : d.run; })())}</span><span class="pill">one seed</span>${replayPill(d.run)}${runFlagPill(d.run)}
       ${E.length ? `<span class="cat">Dashed lines: ${E.map((e) => `${e.kind === "initiation" ? "initiation" : "chromosome done"} at ${clock(e.t)}`).join(", ")}</span>` : ""}</div>
+    ${(() => { const x = runState.runs.find((y) => y.name === d.run);
+      return isRecorded(x) ? `<div class="note" style="margin:-6px 0 14px">Opened from the run's own output (${esc(x.recorded.kept)}), without a replay: masses, growth, ppGpp, replication and ribosomes are all recorded. Replisomes, chromosomes and active RNAP/ribosome counts come from the recorder and need a replay — <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay generation ${x.recorded.generation}</a>.</div>` : ""; })()}
+    ${flagsHTML(runFlags(d.run))}
+    <p class="cat" style="margin:-4px 0 12px"><a href="#measure">All measurements this run recorded →</a></p>
+    ${cmpNote(comparing() && !cmp ? `${labelOf(comparing())} has no whole-cell data` : "")}
     <div class="grid">${charts.map(([title, unit], k) => `<section class="panel"><div class="phead"><div><h2 class="ptitle">${esc(title)}${unit ? ` <span class="cat" style="font-weight:400">(${esc(unit)})</span>` : ""}</h2></div></div><div class="chart" id="cell-${k}"></div></section>`).join("")}</div>`;
-  const draw = () => charts.forEach(([title, unit, ss, opt], k) =>
-    drawLines(document.getElementById(`cell-${k}`), t, ss.filter(([, v]) => v).map(([name, v, color]) => ({name, v, color})),
-              {...opt, unit, label: title, events: E}));
+  const draw = () => charts.forEach(([title, unit, ss, opt, ss2], k) =>
+    drawLines(document.getElementById(`cell-${k}`), t, ss.filter(([, v]) => v).flatMap(([name, v, color], j) => {
+      const other = cmp && ss2 && ss2[j] && ss2[j][1];
+      return other ? [{name, v, color}, {name: `${name} (${labelOf(comparing())})`, v: other, t: cmp.time, color, dash: true}] : [{name, v, color}];
+    }), {...opt, unit, label: title, events: E}));
   draw();
   CELL_REDRAW = draw;
 }
 let CELL_REDRAW = null;
 
+// ---------------------------------------------------------------- measurements: the model's listeners
+// What the listeners record each tick, by area (server: measurements.py): every field the model
+// declares, with what the open run recorded first; each listener's own page draws its recorded fields.
+const MEAS = {};
+async function measurementsFor() {
+  const k = runState.run || "";
+  if (!MEAS[k]) MEAS[k] = await fetch("/api/measurements").then((r) => r.ok ? r.json() : {areas: []}).catch(() => ({areas: []}));
+  return MEAS[k];
+}
+const listenerOfCol = (c) => c && c.startsWith("listeners__") ? c.split("__")[1] : "Computed by the run";
+async function showMeasure(area) {
+  $("#app").classList.remove("landing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  side.innerHTML = `<span class="kind">measurements</span><p class="cat">Loading…</p>`; content.innerHTML = "";
+  if (!runState.runs.length) runState.runs = await loadRuns();
+  const M = await measurementsFor();
+  const x = curRun(), hasRun = !!x;
+  const areas = area ? M.areas.filter((a) => a.area === area) : M.areas;
+  const tot = M.areas.reduce((s, a) => s + a.n_fields, 0), rec = M.areas.reduce((s, a) => s + a.n_recorded, 0);
+  const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
+  side.innerHTML = `
+    <span class="kind">measurements</span>
+    <h1>${esc(area || "Measurements")}</h1>
+    <p class="cat" style="margin-top:4px">${area ? esc((areas[0] || {}).desc || "") : "What the model's listeners record about the cell each tick."}</p>
+    <div class="facts">
+      <div class="fact"><div class="v" style="font-size:15px">${fmt(tot)}</div><div class="k">measurements${M.declared ? " the model declares" : ""}</div></div>
+      ${hasRun ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(rec)}</div><div class="k">recorded in this run</div></div>` : ""}
+    </div>
+    <h3 class="mini" style="margin-top:14px">Areas</h3>
+    <div class="reclist">${M.areas.map((a) => `<a href="#measure=${encodeURIComponent(a.area)}"${a.area === area ? ' style="font-weight:650"' : ""}>${esc(a.area)} <span class="cat">${hasRun ? `${a.n_recorded} / ` : ""}${a.n_fields}</span></a>`).join("")}</div>
+    <div class="provenance" style="margin-top:14px">A listener is a step that writes a summary of the cell every tick (<span class="mono">listeners__&lt;listener&gt;__&lt;field&gt;</span> in a run's output). ${M.declared ? "The full set is what this run's model declares" : "The model's catalog could not be read, so only what this run recorded is listed"}; a run keeps all of it (full history) or a few (distilled).</div>`;
+  const fieldRow = (L, f) => {
+    const drawn = f.recorded && !f.array;
+    const val = !f.recorded ? `<span class="cat">not recorded in this run</span>` : f.array ? `<span class="cat">per-molecule array (not drawn)</span>`
+      : f.constant ? `<span class="cat">constant</span> ${valTxt(f.first)}` : `${valTxt(f.first)} → ${valTxt(f.last)}`;
+    const about = (f.links || []).length ? ` <span class="cat">· about ${f.links.map((l) => `<a href="#id=${encodeURIComponent(l.id)}">${esc(String(l.name || l.id).replace(/^unique:/, "").replace(/_/g, " "))}</a>`).join(", ")}</span>` : "";
+    const der = f.derived ? ` <span class="mtag" title="The run computed this column itself when it was distilled; it is placed with this listener because ${esc(f.derived)}.">computed by the run · ${esc(f.derived.startsWith("the same name") ? "same name" : "matched by name")}</span>` : "";
+    return `<tr class="${f.recorded ? "rec" : "unrec"}"><td>${drawn ? `<a href="#listener=${encodeURIComponent(L.name)}&col=${encodeURIComponent(f.source || f.column)}" title="${esc(f.source || f.column)}">${esc(f.label)}</a>` : `<span title="${esc(f.column)}">${esc(f.label)}</span>`}${der}${about}</td>
+      <td class="cat">${esc(f.unit || "")}</td><td class="num">${val}</td></tr>`;
+  };
+  const lsec = (L) => `<section class="panel span-2" style="margin-bottom:16px" id="lst-${esc(L.name)}">
+      <div class="phead"><div><h2 class="ptitle">${esc(L.label)}</h2>
+        <div class="psub">${hasRun ? `${L.n_recorded} of ${L.n_fields} recorded in this run` : `${L.n_fields} fields`}${L.writers.length ? ` · written by ${L.writers.map((w) => `<a href="#id=${encodeURIComponent("process:" + w.path)}">${esc(w.label)}</a>`).join(", ")}` : ""}</div></div>
+        ${L.fields.some((f) => f.recorded && !f.array) ? `<a class="more" style="margin:0" href="#listener=${encodeURIComponent(L.name)}">Charts →</a>` : ""}</div>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th>Measurement</th><th>Unit</th><th class="num">This generation</th></tr></thead>
+        <tbody>${L.fields.map((f) => fieldRow(L, f)).join("")}</tbody></table></div></section>`;
+  content.innerHTML = `
+    <div class="runhead"><h2>${esc(area || "Measurements")}</h2>${x ? `<span class="pill">${esc(runLabel(x))}</span>` : ""}</div>
+    <p class="cat" style="margin:-6px 0 14px">${hasRun ? "What this run recorded comes first, in bold, with its value at the start and end of the generation; the rest exist in the model but this run did not keep them. " : ""}Click a measurement for its chart${hasRun && lineageView() ? `, ${esc(viewWords())}` : ""}.</p>
+    ${!areas.length ? `<section class="panel"><p class="cat">No measurements${area ? ` in ${esc(area)}` : ""}.</p></section>` : ""}
+    ${areas.map((a) => `${area ? "" : `<h3 class="mhead"><a href="#measure=${encodeURIComponent(a.area)}">${esc(a.area)}</a> <span class="cat">${esc(a.desc)}</span></h3>`}${a.listeners.map(lsec).join("")}`).join("")}`;
+}
+
+// ---------------------------------------------------------------- everything the run kept
+// Every scalar column the run recorded per tick, grouped and plotted, so nothing it kept is
+// hidden behind the few the whole-cell page picks. Columns that never change are listed, not drawn.
+let REC_REDRAW = null;
+async function showRecorded(focus = null, only = null) {
+  $("#app").classList.remove("landing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  side.innerHTML = `<span class="kind">recorded data</span><p class="cat">Loading…</p>`; content.innerHTML = "";
+  if (!runState.runs.length) runState.runs = await loadRuns();
+  const res = await fetch("/api/recorded"), d = await res.json();
+  if (!res.ok) { side.innerHTML = `<span class="kind">recorded data</span><p>${esc(d.error || "No run")}.</p>`; return; }
+  const placed = (await measurementsFor()).placed || {};
+  if (only === "*") only = placed[focus] || listenerOfCol(focus);      // a column: its listener's page
+  if (only) {                        // one listener's page: its columns, and the run's own placed with it
+    d.groups = d.groups.map((g) => ({...g, columns: g.columns.filter((c) => (placed[c.column] || listenerOfCol(c.column)) === only)})).filter((g) => g.columns.length);
+    d.n_columns = d.groups.reduce((s2, g) => s2 + g.columns.length, 0);
+  }
+  const x = runState.runs.find((y) => y.name === d.run);
+  const label = x ? runLabel(x) : d.run;
+  const kept = isRecorded(x) ? x.recorded.kept : "the replay's parquet history";
+  const linDir = isRecorded(x) ? x.recorded.lineage : (x && x.replay && x.replay.source_run) || null;
+  const t = d.time, E = d.events || [];
+  const moving = (g) => g.columns.filter((c) => !c.constant), still = (g) => g.columns.filter((c) => c.constant);
+  const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
+  side.innerHTML = `
+    <span class="kind">${only ? "listener" : "recorded data"}</span>
+    <h1>${esc(only ? only.replace("_listener", "").replace(/_/g, " ") : label)}</h1>
+    ${only ? `<p class="cat" style="margin-top:4px"><a href="#measure=${encodeURIComponent(((await measurementsFor()).areas.find((a) => a.listeners.some((L) => L.name === only)) || {}).area || "")}">← its area</a> · <a href="#measure">all measurements</a></p>` : ""}
+    <div class="facts">
+      <div class="fact"><div class="v" style="font-size:15px">${fmt(d.n_columns)}</div><div class="k">columns kept per tick</div></div>
+      <div class="fact"><div class="v" style="font-size:15px">${mins(t[t.length - 1] || 0)} min</div><div class="k">${fmt(d.n_ticks)} ticks</div></div>
+    </div>
+    <h3 class="mini" style="margin-top:14px">Groups</h3>
+    <div class="reclist">${d.groups.map((g, i) => `<a href="#recorded" data-g="${i}">${esc(g.name)} <span class="cat">${moving(g).length}${still(g).length ? ` + ${still(g).length} constant` : ""}</span></a>`).join("")}</div>
+    <div class="provenance" style="margin-top:14px">From ${esc(kept)}: every scalar column, as recorded, one value per tick (downsampled for drawing). ${d.vectors.length ? `${d.vectors.length} per-molecule array column${d.vectors.length === 1 ? " is" : "s are"} not drawn here.` : ""} Dashed lines: replication initiation.</div>`;
+  content.innerHTML = `
+    <div class="runhead"><h2>${only ? esc(only.replace("_listener", "").replace(/_/g, " ")) : "Recorded data"}</h2><span class="pill">${esc(label)}</span><span class="pill">${linDir && lineageView() ? esc(viewWords()) : "this generation"}</span>${runFlagPill(d.run)}
+      ${E.length && !(linDir && lineageView()) ? `<span class="cat">Dashed lines: initiation at ${E.map((e) => clock(e.t)).join(", ")}</span>` : ""}</div>
+    ${isRecorded(x) ? `<div class="note" style="margin:-6px 0 14px">Everything this generation kept (${esc(kept)}). Which process changed what, the order within a tick and the process map need a <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay</a>.</div>` : ""}
+    ${flagsHTML(runFlags(d.run))}
+    <div class="grid">${d.groups.map((g, i) => `<section class="panel span-2" id="recg-${i}">
+      <div class="phead"><div><h2 class="ptitle">${esc(g.name)}</h2>
+        <div class="psub">${moving(g).length} column${moving(g).length === 1 ? "" : "s"} that change${still(g).length ? `; ${still(g).length} constant over the generation (listed below)` : ""}.${(() => {
+          const ents = new Map(); g.columns.forEach((c) => (c.links || []).forEach((l) => ents.set(l.id, l.name)));
+          return ents.size ? ` About: ${[...ents].map(([id, nm]) => `<a href="#id=${encodeURIComponent(id)}">${esc(nm)}</a>`).join(" · ")}` : "";
+        })()}</div></div></div>
+      <div class="rcgrid">${moving(g).map((c, k) => `<div class="rcchart" data-col="${esc(c.column)}"><div class="rch" title="${esc(c.column)}${(c.links || []).length ? ` -- about ${c.links.map((l) => `${l.name} (${l.how === "count" ? "the run's record" : "by name"})`).join(", ")}` : ""}"><b>${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)}</b>${c.unit ? ` <span class="cat">(${esc(c.unit)})</span>` : ""}
+        <span class="cat rcv">${valTxt(c.first)} → ${valTxt(c.last)}</span></div><div id="rc-${i}-${k}"></div></div>`).join("")}</div>
+      ${still(g).length ? `<div class="rcstill"><span class="cat">Constant:</span> ${still(g).map((c) => `<span title="${esc(c.column)}">${esc(c.label)} = <b>${valTxt(c.first)}</b></span>`).join(" · ")}</div>` : ""}
+    </section>`).join("")}</div>`;
+  side.querySelectorAll("[data-g]").forEach((a) => a.addEventListener("click", (ev) => {
+    ev.preventDefault(); document.getElementById(`recg-${a.dataset.g}`).scrollIntoView({behavior: "smooth"});
+  }));
+  const cd = comparing() ? await fetchCompare("/api/recorded") : null;
+  const other = {};
+  if (cd) cd.groups.forEach((g) => g.columns.forEach((c) => { other[c.column] = c.values; }));
+  if (comparing()) content.querySelector(".runhead").insertAdjacentHTML("afterend", cmpNote(cd ? "" : `${labelOf(comparing())} kept no per-tick output`));
+  if (linDir && lineageView()) {
+    // each column across the generations, in the view (seeds, variant); drawn as it scrolls into view
+    content.querySelector(".runhead").insertAdjacentHTML("afterend", `<p class="cat" style="margin:-6px 0 12px">${viewNote()} Values beside each title are this generation's.</p>`);
+    const io = new IntersectionObserver((ents) => ents.forEach((en) => {
+      if (!en.isIntersecting) return;
+      io.unobserve(en.target);
+      const c = d.groups.flatMap((g) => g.columns).find((y) => y.column === en.target.dataset.col);
+      lineageChart(en.target.querySelector("[id^=rc-]"), {...viewOpts(linDir), column: c.column, label: c.label, unit: c.unit, h: 130, strip: false, stats: false, noLegend: true});
+    }), {rootMargin: "300px"});
+    content.querySelectorAll(".rcchart[data-col]").forEach((el) => io.observe(el));
+    REC_REDRAW = null;
+    if (focus) { const el = [...content.querySelectorAll("[data-col]")].find((y) => y.dataset.col === focus); if (el) el.scrollIntoView({block: "center"}); }
+    return;
+  }
+  const draw = () => d.groups.forEach((g, i) => moving(g).forEach((c, k) => {
+    const host = document.getElementById(`rc-${i}-${k}`);
+    if (!host) return;
+    const ser = [{name: c.label, v: c.values, color: css("--s1")}];
+    if (other[c.column]) ser.push({name: `${c.label} (${labelOf(comparing())})`, v: other[c.column], t: cd.time, color: css("--s1"), dash: true});
+    drawLines(host, t, ser, {h: 130, unit: c.unit, label: c.label, events: E, noLegend: true});
+  }));
+  draw();
+  REC_REDRAW = draw;
+  if (focus) {                       // from the search box: go to that column's chart
+    const el = [...content.querySelectorAll("[data-col]")].find((x) => x.dataset.col === focus);
+    const still = !el && d.groups.flatMap((g) => g.columns).find((c) => c.column === focus);
+    if (el) { el.scrollIntoView({behavior: "smooth", block: "center"}); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200); }
+    else if (still) content.insertAdjacentHTML("afterbegin", `<div class="note" style="margin-bottom:12px"><b>${esc(still.label)}</b> is constant over this generation: ${esc(String(still.first))}.</div>`);
+  }
+}
+
+// ---------------------------------------------------------------- every run the workbench knows
+let ALLRUNS_TIMER = null;
+async function showAllRuns(focus = null) {
+  $("#app").classList.remove("landing", "browsing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  side.innerHTML = `<span class="kind">all runs</span><p class="cat">Reading the studies…</p>`; content.innerHTML = "";
+  const d = await fetch("/api/studies").then((r) => r.json());
+  const studies = d.studies || [];
+  clearTimeout(ALLRUNS_TIMER);
+  if ((d.reading || []).length) ALLRUNS_TIMER = setTimeout(() => { if (location.hash.startsWith("#runs")) showAllRuns(focus); }, 3000);
+  const total = studies.reduce((a, s) => a + s.n_runs, 0), readable = studies.reduce((a, s) => a + s.n_readable, 0);
+  const wsName = (w) => w.split("/").pop();
+  side.innerHTML = `<span class="kind">all runs</span><h1>Runs</h1>
+    <div class="facts"><div class="fact"><div class="v">${fmt(total)}</div><div class="k">runs in ${fmt(studies.length)} studies</div></div>
+      <div class="fact"><div class="v">${fmt(readable)}</div><div class="k">with output on this machine the Explorer can open</div></div></div>
+    ${(d.reading || []).length ? `<div class="note" style="margin-top:10px">Still reading the workbench's records for ${d.reading.map((w) => `<b>${esc(wsName(w))}</b>`).join(", ")} (the first time takes up to a minute for a big workspace). This page fills in when it is done.</div>` : ""}
+    <h3 class="mini" style="margin-top:14px">Investigations</h3>
+    <div class="reclist">${(d.investigations || []).map((g, i) => `<a href="#runs" data-inv="${i}" class="${g.n_readable ? "hasrec" : ""}">${esc(g.investigation)} <span class="cat">${g.n_readable ? `${fmt(g.n_readable)} here · ` : ""}${fmt(g.n_runs)}</span></a>`).join("")}</div>
+    <div class="provenance" style="margin-top:14px">From each study's <span class="mono">runs.db</span> and <span class="mono">study.yaml</span> in ${d.workspaces.map((w) => `<b>${esc(wsName(w))}</b>`).join(", ") || "no workspace"} (read-only). Variants are as the study names them, else by what the run perturbed. Start the Explorer with <span class="mono">--workspace &lt;path&gt;</span> to add another workspace.</div>`;
+  if (!studies.length) {
+    content.innerHTML = `<section class="panel"><p class="cat">No studies with runs in ${d.workspaces.map(esc).join(", ") || "any known workspace"}. Opened from a workspace's workbench, the Explorer lists that workspace's runs.</p></section>`;
+    return;
+  }
+  const runRow = (r) => {
+    const gens = r.start_gen != null && r.generations ? `gen ${r.start_gen}–${r.start_gen + r.generations - 1}` : r.generations ? `${r.generations} gen` : "";
+    const why = {"not on this machine": `The workbench recorded this run, but its data is not on this machine${r.store_path ? ` (recorded at ${r.store_path})` : ""}. It may have been run elsewhere, or its output moved or deleted.`,
+                 "no output recorded": "The workbench recorded this run without an output store (emitter: " + (r.emitter || "none") + ") -- there is nothing to open.",
+                 "on disk, not readable here": "Its output folder is here, but not in a layout the Explorer reads (e.g. a SQLite or zarr store)."}[r.data] || "";
+    const open = r.lineages.length
+      ? r.lineages.map((l) => `<a href="#lineage=${encodeURIComponent(l.path)}" title="${esc(l.kept)}">${r.lineages.length > 1 ? esc(l.label.split(" · ").slice(1).join(" · ")) : "open"} →</a>`).join(" · ")
+      : `<span class="cat term" title="${esc(why)}">${esc(r.data || "no output")}</span>`;
+    const conf = Object.entries(r.config || {}).filter(([, v]) => v != null && v !== "").slice(0, 8).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join("/") : v}`).join(", ");
+    return `<tr class="${r.lineages.length ? "" : "norec"}" data-run="${esc(r.run_id)}" data-hay="${esc((r.run_id + " " + (r.note || "") + " " + conf).toLowerCase())}">
+      <td class="bname">${esc(r.run_id)}${r.note ? `<div class="cat bsub">${esc(r.note)}</div>` : ""}${!r.lineages.length && conf ? `<div class="cat bsub mono" style="font-size:11px">${esc(conf)}</div>` : ""}</td>
+      <td class="num">${r.seed ?? "—"}</td><td style="white-space:nowrap">${esc(gens)}${r.chain > 1 ? ` <span class="cat" title="part of a lineage run in ${r.chain} segments">· ${r.chain} segments</span>` : ""}</td>
+      <td style="white-space:nowrap">${esc(r.status || "")}</td><td style="white-space:nowrap">${open}</td></tr>`;
+  };
+  content.innerHTML = `
+    <div class="runhead"><h2>All runs</h2><input id="ar-q" class="bsearch" type="search" placeholder="Filter by run, note, variant…" style="margin-left:auto;max-width:320px"></div>
+    ${(d.investigations || []).map((g, gi) => `<div class="arinv" id="arinv-${gi}">
+      <h2 class="arinvh">${esc(g.investigation)} <span class="cat">${fmt(g.n_runs)} run${g.n_runs === 1 ? "" : "s"} in ${g.studies.length} stud${g.studies.length === 1 ? "y" : "ies"}${g.n_readable ? ` · <b class="herecount">${fmt(g.n_readable)} on this machine</b>` : " · none on this machine"}</span></h2>
+    <div class="grid">${g.studies.map((st) => `<section class="panel span-2 arstudy${st.n_readable ? "" : " nohere"}">
+      <div class="phead"><div><h2 class="ptitle">${esc(st.study)}</h2>
+        <div class="psub">${st.title && st.title !== st.study ? `${esc(st.title)} · ` : ""}${fmt(st.n_runs)} run${st.n_runs === 1 ? "" : "s"}, ${fmt(st.n_readable)} with output on this machine</div></div></div>
+      ${st.variants.map((v) => `<details class="arvar" ${st.variants.length <= 3 && (v.n_readable || !st.n_readable) ? "open" : ""}><summary><b>${esc(v.variant)}</b> <span class="cat">${v.runs.length} run${v.runs.length === 1 ? "" : "s"}${v.n_readable ? ` · ${v.n_readable} on this machine` : ""}</span></summary>
+        <div class="tablewrap"><table class="btab"><thead><tr><th>Run</th><th class="num">Seed</th><th>Generations</th><th>Status</th><th>Open</th></tr></thead>
+        <tbody>${v.runs.map(runRow).join("")}</tbody></table></div></details>`).join("")}
+    </section>`).join("")}</div></div>`).join("")}`;
+  side.querySelectorAll("[data-inv]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); document.getElementById(`arinv-${a.dataset.inv}`).scrollIntoView({behavior: "smooth"}); }));
+  $("#ar-q").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    content.querySelectorAll(".arvar").forEach((det) => {
+      const vname = det.querySelector("summary b").innerText.toLowerCase();
+      let any = false;
+      det.querySelectorAll("tbody tr").forEach((tr) => { const ok = !q || tr.dataset.hay.includes(q) || vname.includes(q); tr.hidden = !ok; any = any || ok; });
+      det.hidden = !any; if (q && any) det.open = true;
+    });
+    content.querySelectorAll(".arstudy").forEach((sec) => { sec.hidden = ![...sec.querySelectorAll(".arvar")].some((x) => !x.hidden); });
+    content.querySelectorAll(".arinv").forEach((g) => { g.hidden = ![...g.querySelectorAll(".arstudy")].some((x) => !x.hidden); });
+  });
+  if (focus) {                        // from the workbench card or a link: that run, highlighted
+    const tr = [...content.querySelectorAll("tr[data-run]")].find((x) => x.dataset.run === focus);
+    if (tr) { const det = tr.closest("details"); if (det) det.open = true;
+      tr.classList.add("flashrow"); tr.scrollIntoView({block: "center"}); }
+  }
+}
+
 // ---------------------------------------------------------------- lineages
-async function showLineage(dir) {
+async function showLineage(dir, pick = null, col = null) {
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   side.innerHTML = `<p class="cat">Loading run…</p>`; content.innerHTML = "";
   const res = await fetch(`/api/lineage?dir=${encodeURIComponent(dir)}`);
   const L = await res.json();
   if (!res.ok) { side.innerHTML = `<p>${esc(L.error || "Unknown run folder")}</p>`; return; }
-  runState.runs = (await fetch("/api/runs").then((x) => x.json())).runs;
+  if (L.container) {                // a folder of several lineages (a workflow sweep): pick one
+    side.innerHTML = `<span class="kind">simulation runs</span><h1>${esc(L.name)}</h1>
+      <p class="cat">${L.lineages.length} lineages in this folder, one per variant and seed.</p>`;
+    content.innerHTML = `<section class="panel"><div class="phead"><div><h2 class="ptitle">Lineages</h2>
+      <div class="psub">Each variant and seed is its own lineage. Pick one to open its generations.</div></div></div>
+      <div class="reclist">${L.lineages.map((x) => `<a href="#lineage=${encodeURIComponent(x.path)}">${esc(x.label)}</a>`).join("")}</div></section>`;
+    return;
+  }
+  runState.runs = await loadRuns();
   const done = new Map(L.replays.map((r) => [r.generation, r]));
   const rows = [
     ["Folder", `<span class="mono" style="font-size:12px;word-break:break-all">${esc(L.path)}</span>`],
+    ...(L.study ? [["Study", `<a href="#runs">${esc(L.study.study)}</a>`]] : []),
+    ...(L.study && L.study.variant ? [["Variant", esc(String(L.study.variant))]] : L.variant != null ? [["Variant", esc(String(L.variant))]] : []),
+    ...(L.study && L.study.note ? [["Note", `<span class="cat">${esc(L.study.note)}</span>`]] : []),
     ["Seed", L.seed ?? "—"],
-    ["Cache", L.cache_dir ? `<span class="mono" style="font-size:12px">${esc(L.cache_dir)}</span>` : "—"],
+    ["Cache", L.cache_dir ? `<span class="mono" style="font-size:12px">${esc(L.cache_dir)}</span>` : `<span class="cat" title="This output does not record which cache it was run with; names come from the Explorer's own model.">not recorded</span>`],
     ["Generations", L.generations ?? (L.saved_states.length || "—")],
     ["Kept", esc(L.history)],
   ];
   if (Object.keys(L.perturbations).length) rows.push(["Perturbations", `<span class="mono" style="font-size:12px">${esc(JSON.stringify(L.perturbations))}</span>`]);
   side.innerHTML = `
     <span class="kind">simulation run</span>
-    <h1>${esc(L.experiment_id)}</h1>
+    <h1>${esc(L.label || L.experiment_id)}</h1>
     <table class="idtab">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>
     <div class="note" style="background:var(--panel-2);color:var(--muted)">The Explorer shows a generation of this run once it has been replayed with its recorder. A replay rebuilds that generation from the saved state and checks it against what the run kept.</div>`;
-  const cmd = (n) => L.command.replace("{N}", n);
-  const chips = L.replayable.map((g) => {
+  const cmd = (n) => L.command ? L.command.replace("{N}", n) : "";
+  const gflag = new Map(L.gens.map((x) => [x.gen, warnFlags(x.flags)]));
+  // every generation the run kept output for can be opened; only some can be replayed
+  const openableKind = L.kept_kind && L.kept_kind !== "saved states only";
+  const pickable = openableKind ? [...new Set([...L.gens.map((x) => x.gen), ...L.replayable])].sort((a, b) => a - b) : L.replayable;
+  const chips = pickable.map((g) => {
     const r = done.get(g);
+    const fl = [...(gflag.get(g) || []), ...(r ? warnFlags(r.flags) : [])];
+    if (fl.length) {
+      const t = esc(fl.map((x) => x.text).join("\n"));
+      return r ? `<button class="genchip done flagged" data-run="${esc(r.name)}" title="Open the replay of generation ${g}\n⚠ ${t}">${g} ⚠</button>`
+               : `<button class="genchip flagged" data-gen="${g}" aria-pressed="false" title="Pick generation ${g} to replay\n⚠ ${t}">${g} ⚠</button>`;
+    }
     return r ? `<button class="genchip done" data-run="${esc(r.name)}" title="Open the replay of generation ${g}">${g}${r.identical === true ? " ✓" : r.identical === false ? " ⚠" : ""}</button>`
-             : `<button class="genchip" data-gen="${g}" title="Copy the command to replay generation ${g}">${g}</button>`;
+             : `<button class="genchip" data-gen="${g}" aria-pressed="false" title="Pick generation ${g} to replay">${g}</button>`;
   }).join("");
   content.innerHTML = `
-    <div class="runhead"><h2>${esc(L.experiment_id)}</h2><span class="pill">${L.replays.length} generation${L.replays.length === 1 ? "" : "s"} replayed</span></div>
+    <div class="runhead"><h2>${esc(L.label || L.experiment_id)}</h2><span class="pill">${L.replays.length} generation${L.replays.length === 1 ? "" : "s"} replayed</span></div>
     <div class="grid">
+      ${(L.chain || []).length > 1 ? `<section class="panel span-2"><div class="phead"><div><h2 class="ptitle">One lineage, ${L.chain.length} runs</h2>
+        <div class="psub">This run continues from saved states of the runs before it (resume_dill in the workbench's record), so together they are one lineage. Across generations can show all of it.</div></div></div>
+        <div class="chainrow">${L.chain.map((c) => c.current ? `<b>${esc(c.run_id || c.path.split("/").pop())} <span class="cat">gen ${c.first ?? "?"}–${c.last ?? "?"}</span></b>`
+          : c.readable ? `<a href="#lineage=${encodeURIComponent(c.path)}">${esc(c.run_id || c.path.split("/").pop())} <span class="cat">gen ${c.first ?? "?"}–${c.last ?? "?"}</span></a>`
+          : `<span class="cat">${esc(c.run_id || c.path.split("/").pop())} (no output)</span>`).join(" → ")}</div></section>` : ""}
+      ${L.kept_kind && L.kept_kind !== "saved states only" ? `<section class="panel span-2" id="lin-across"><p class="cat">Loading…</p></section>` : ""}
+      ${L.gens.some((x) => warnFlags(x.flags).length) ? `<section class="panel span-2">
+        <div class="phead"><div><h2 class="ptitle">⚠ Unusual generations</h2>
+          <div class="psub">From the run's own summary. Lengths and division masses are compared with this lineage's median and flagged outside 0.67–1.5×. They can still be replayed and examined.</div></div></div>
+        <div class="tablewrap"><table><tbody>${L.gens.filter((x) => warnFlags(x.flags).length).map((x) => `<tr>
+          <td>generation <b>${x.gen}</b></td><td>${warnFlags(x.flags).map((f) => esc(f.text)).join("<br>")}</td></tr>`).join("")}</tbody></table></div>
+      </section>` : ""}
       ${L.replays.length ? `<section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Open in the Explorer</h2>
           <div class="psub">Replayed generations. Opening one switches the Explorer to it (and to the model of its cache).</div></div></div>
         <div class="tablewrap"><table><tbody>${L.replays.map((r) => `<tr>
           <td>generation <b>${r.generation}</b></td>
           <td>${r.identical === true ? `<span class="pill ok">✓ identical to the original</span>` : r.identical === false ? `<span class="pill bad">⚠ differs from t = ${r.check.first_difference_time} s</span>` : `<span class="pill">not compared</span>`}</td>
-          <td class="cat lin-detail">${r.check && r.check.compared ? `${r.check.columns} columns × ${fmt(r.check.ticks)} ticks vs ${esc(r.check.against)}` : ""}</td>
+          <td class="cat lin-detail">${r.check && r.check.compared ? `${r.check.columns} columns × ${fmt(r.check.ticks)} ticks vs ${esc(r.check.against)}` : ""}${warnFlags(r.flags).length ? `<div class="flagline">⚠ ${warnFlags(r.flags).map((x) => esc(x.text)).join("<br>⚠ ")}</div>` : ""}</td>
           <td style="text-align:right"><button class="more" style="margin:0" data-run="${esc(r.name)}">Open →</button></td></tr>`).join("")}</tbody></table></div>
       </section>` : ""}
       <section class="panel span-2">
-        <div class="phead"><div><h2 class="ptitle">${L.replays.length ? "Replay another generation" : "Replay a generation"}</h2>
-          <div class="psub">${L.replayable.length ? `Generations that can be replayed (the previous generation's state was saved). Click a number to copy its command; replayed ones open.` : "This run kept no saved states, so no generation can be replayed."}</div></div></div>
-        ${L.replayable.length ? `<div class="genchips">${chips}</div>
-        <div class="cmdline"><code id="lin-cmd">${esc(cmd(L.replayable[Math.min(L.replayable.length - 1, 1)]))}</code><button class="copy" data-copy="${esc(cmd(L.replayable[Math.min(L.replayable.length - 1, 1)]))}" id="lin-copy" title="Copy">⧉</button></div>
-        <div class="cat" style="margin-top:8px">Run it from the repo of the code that made this run (its own worktree) — a replay only matches the original with the same model code. It takes a few minutes; the replay then appears here and in the Run menu.</div>` : ""}
+        <div class="phead"><div><h2 class="ptitle">${openableKind ? "Open a generation" : L.replays.length ? "Replay another generation" : "Replay a generation"}</h2>
+          <div class="psub">${openableKind ? `Pick one: it opens right away from what the run kept (${esc(L.kept_kind)}); a replay adds the full detail${L.replayable.length < pickable.length ? ` (${L.replayable.length ? `generation${L.replayable.length === 1 ? "" : "s"} ${L.replayable.join(", ")} only — the others have no saved state before them` : "not possible here: the run kept no saved states"})` : ""}. Replayed ones (✓) open with everything.`
+            : L.replayable.length ? `Generations that can be replayed (the previous generation's state was saved). Pick one and replay it here; replayed ones (✓) open.` : "This run kept no saved states, so no generation can be replayed."}</div></div></div>
+        ${pickable.length ? `<div class="genchips">${chips}</div>
+        ${L.cache_check && L.cache_check.fresh === false && !L.cache_check.missing ? cacheNoteHTML(L.cache_check) : codeNoteHTML(L.code)}
+        <div id="lin-job"></div>
+        <details class="how" style="margin-top:10px"${L.command ? "" : " hidden"}><summary>Or replay it from a terminal</summary>
+          <div class="cmdline"><code id="lin-cmd">${esc(cmd(pickable[Math.min(pickable.length - 1, 1)]))}</code><button class="copy" data-copy="${esc(cmd(pickable[Math.min(pickable.length - 1, 1)]))}" id="lin-copy" title="Copy">⧉</button></div>
+          <div class="cat" style="margin-top:6px">Run it from the repo of the code that made this run. The replay then appears here and in the Run menu.</div></details>` : ""}
       </section>
     </div>`;
   content.querySelectorAll("[data-run]").forEach((b) => b.addEventListener("click", async () => {
     await switchRun(b.dataset.run); location.hash = "";
   }));
-  content.querySelectorAll(".genchip[data-gen]").forEach((b) => b.addEventListener("click", async () => {
+  content.querySelectorAll(".genchip[data-gen]").forEach((b) => b.addEventListener("click", () => {
     const c = cmd(b.dataset.gen);
     $("#lin-cmd").textContent = c; $("#lin-copy").dataset.copy = c;
-    try { await navigator.clipboard.writeText(c); b.classList.add("copied"); setTimeout(() => b.classList.remove("copied"), 1200); } catch (e) { /* no clipboard */ }
+    content.querySelectorAll(".genchip[data-gen]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    LIN_PICK = +b.dataset.gen;
+    renderJob(L, REPLAY_JOB);
   }));
+  const job = await fetch("/api/replay").then((x) => x.json()).catch(() => ({state: "unavailable"}));
+  REPLAY_JOB = job;
+  LIN_PICK = job.state === "running" && job.lineage === L.path ? job.generation
+           : pick !== null ? pick : (pickable.find((g) => !done.has(g)) ?? null);
+  content.querySelectorAll(".genchip[data-gen]").forEach((x) => x.setAttribute("aria-pressed", String(+x.dataset.gen === LIN_PICK)));
+  if (LIN_PICK !== null && $("#lin-cmd")) { $("#lin-cmd").textContent = cmd(LIN_PICK); $("#lin-copy").dataset.copy = cmd(LIN_PICK); }
+  renderJob(L, job);
+  if (job.state === "running") pollReplay(L);
+  await loadAcross(L, col);
+  if (new URLSearchParams(location.hash.slice(1)).get("across")) {
+    const a = document.getElementById("lin-across"); if (a) a.scrollIntoView({behavior: "smooth"});
+  }
+}
+
+// ---- one column across every generation of the lineage
+async function loadAcross(L, col) {
+  const sec = document.getElementById("lin-across");
+  if (!sec) return;
+  const cl = await fetch(`/api/lineage-columns?dir=${encodeURIComponent(L.path)}`).then((r) => r.ok ? r.json() : null);
+  if (!cl || !cl.columns.length) { sec.remove(); return; }
+  // the whole cell's quantities this lineage kept; a molecule is followed from its own page
+  const CELL = [["listeners__mass__dry_mass", "Dry mass"], ["listeners__mass__cell_mass", "Cell mass"], ["listeners__mass__protein_mass", "Protein mass"],
+                ["listeners__mass__volume", "Volume"], ["listeners__replication_data__number_of_oric", "oriC"],
+                ["listeners__growth_limits__ppgpp_conc", "ppGpp"], ["listeners__ribosome_data__effective_elongation_rate", "Ribosome elongation rate"]]
+    .filter(([c]) => cl.columns.some((x) => x.column === c));
+  const known = (c) => cl.columns.some((x) => x.column === c);
+  let column = col && known(col) ? col : (CELL[0] || [cl.columns[0].column])[0];
+  const mine = await lineageSeeds(L.path);
+  const nSeeds = (mine.seeds || []).length;
+  // the run bar sets the view for the open run's lineage; another lineage's page has its own switch
+  const barHere = runLineageDir(curRun()) === L.path;
+  const mode = VIEW.mode === "multiseed" && nSeeds > 1 ? "multiseed" : "multigen";
+  const opts = CELL.some(([c]) => c === column) ? CELL : [[column, (cl.columns.find((x) => x.column === column) || {}).label || column], ...CELL];
+  sec.innerHTML = `
+    <div class="phead"><div><h2 class="ptitle">${mode === "multiseed" ? `All ${nSeeds} seeds, across generations` : "Across generations"}</h2>
+      <div class="psub">${mode === "multiseed" ? "Every seed of this variant (this one bold), generation after generation, with the mean ± sd per generation below" : "This seed, generation after generation"}${VIEW.vs ? `; ${esc(VIEW.vs.label)} dashed` : ""}. Each generation's clock starts at 0; they are laid end to end, divisions dashed. Click a generation to open it. To follow a molecule, open its page: its chart follows the same view.</div></div>
+      <div class="ax-tools">
+        ${!barHere ? `<span class="seg" role="group" aria-label="What the chart shows"><button data-mode="multigen" aria-pressed="${mode === "multigen"}">Multigeneration</button>${nSeeds > 1 ? `<button data-mode="multiseed" aria-pressed="${mode === "multiseed"}">Multiseed (${nSeeds})</button>` : ""}</span>
+          <span class="lbvs" style="position:relative"><button type="button" class="dm-btn" id="ax-vs">${VIEW.vs ? `vs ${esc(VIEW.vs.label)}` : "Compare with a variant"} ▾</button><div class="dm-panel ax-panel ax-right" id="ax-vs-dd" hidden></div></span>` : ""}
+        ${(L.chain || []).length > 1 ? `<label class="chk" style="white-space:nowrap" title="Follow this lineage through every run it continues from and into"><input type="checkbox" id="across-chain"> whole lineage (${L.chain.length} runs)</label>` : ""}
+        ${opts.length > 1 ? `<select id="across-col" class="bsearch" style="max-width:240px" aria-label="Quantity">${opts.map(([c, lb]) => `<option value="${esc(c)}"${c === column ? " selected" : ""}>${esc(lb)}</option>`).join("")}</select>` : ""}
+      </div></div>
+    ${nSeeds > 1 ? `<div class="ax-seeds"><span class="cat">Seeds of ${esc(mine.variant || "this variant")}${mine.study ? ` (${esc(mine.study)})` : ""}:</span> ${mine.seeds.map((x) => x.path === L.path
+      ? `<b class="ax-seed on" title="${esc(x.label)}">${esc(String(x.seed))}</b>`
+      : `<a class="ax-seed" href="#lineage=${encodeURIComponent(x.path)}&across=1" title="${esc(x.label)}">${esc(String(x.seed))}</a>`).join("")}</div>`
+      : `<div class="ax-seeds"><span class="cat">One seed${mine.seeds && mine.seeds[0] && mine.seeds[0].seed != null ? ` (${esc(String(mine.seeds[0].seed))})` : ""}: no other seed of this variant is known, so a difference from another run may be seed noise.</span></div>`}
+    <div id="across-host"></div>`;
+  const host = sec.querySelector("#across-host");
+  const draw = () => lineageChart(host, {dir: L.path, column, seeds: mode === "multiseed", vs: VIEW.vs,
+    chain: !!(sec.querySelector("#across-chain") || {}).checked, after: () => { location.hash = ""; }});
+  const cs = sec.querySelector("#across-col");
+  if (cs) cs.addEventListener("change", () => { column = cs.value; draw(); });
+  const cc = sec.querySelector("#across-chain");
+  if (cc) cc.addEventListener("change", draw);
+  sec.querySelectorAll(".seg button[data-mode]").forEach((b) => b.addEventListener("click", () => { VIEW.mode = b.dataset.mode; syncRunInURL(); loadAcross(L, column); }));
+  const vb = sec.querySelector("#ax-vs"), vdd = sec.querySelector("#ax-vs-dd");
+  if (vb) {
+    vb.addEventListener("click", (e) => { e.stopPropagation(); if (!vdd.hidden) { vdd.hidden = true; return; }
+      variantPicker(vdd, L.path, (pick) => { VIEW.vs = pick; syncRunInURL(); loadAcross(L, column); }, VIEW.vs); });
+    vdd.addEventListener("click", (e) => e.stopPropagation());
+    document.addEventListener("click", () => { vdd.hidden = true; }, {once: true});
+  }
+  await draw();
+}
+
+// ---- replaying a generation from the page (POST /api/replay; one at a time)
+let LIN_PICK = null, REPLAY_JOB = null, REPLAY_TIMER = null;
+function codeNoteHTML(c) {
+  if (!c || c.same === null || c.same === undefined) {
+    return c && c.unknown_commit ? `<div class="note" style="margin-top:10px">This run was made at commit <span class="mono">${esc(c.run_commit.slice(0, 10))}</span>, which this checkout does not have, so the Explorer cannot tell whether the model code matches. The replay's check against the original will say.</div>` : "";
+  }
+  if (c.same) return `<div class="cat" style="margin-top:10px">✓ The model code here matches the commit that made this run (<span class="mono">${esc(c.run_commit.slice(0, 10))}</span>), so a replay should reproduce it.</div>`;
+  return `<div class="note" style="margin-top:10px">The model code here differs from the commit that made this run (<span class="mono">${esc(c.run_commit.slice(0, 10))}</span>) in ${c.changed.length} file${c.changed.length === 1 ? "" : "s"}. A replay may then not match the original; its check will say.
+    <details style="margin-top:4px"><summary>Changed files</summary><div class="mono" style="font-size:11.5px">${c.changed.slice(0, 40).map(esc).join("<br>")}${c.changed.length > 40 ? `<br>… ${c.changed.length - 40} more` : ""}</div></details></div>`;
+}
+function renderJob(L, job) {
+  const box = document.getElementById("lin-job");
+  if (!box) return;
+  const mine = job && job.lineage === L.path;
+  const g = LIN_PICK;
+  const gen = L.gens.find((x) => x.gen === g);
+  const est = gen && gen.wall_seconds ? ` The original took ${Math.max(1, Math.round(gen.wall_seconds / 60))} min to simulate; recording adds a little.` : " It takes a few minutes.";
+  if (job && job.state === "running") {
+    const pct = job.expected_s ? Math.min(100, (100 * job.sim_s) / job.expected_s) : null;
+    box.innerHTML = `<div class="jobbox">
+      <div><b>${mine ? "" : `${esc(job.experiment_id)} · `}Replaying generation ${job.generation}</b> <span class="cat">— ${esc(job.phase || "running")}, ${mins(job.sim_s)} of ${job.expected_s ? mins(job.expected_s) : "?"} min of cell time · ${Math.round(job.elapsed_s)} s so far</span></div>
+      <div class="jobbar"><div style="width:${pct === null ? 5 : Math.max(2, pct)}%"></div></div>
+      ${job.division_error ? `<div class="callout warn" style="margin:4px 0 0"><b>⚠ Division failed:</b> ${esc(job.division_error)}. The cell will keep growing to the time limit instead of dividing. You can still open the replay when it finishes and examine it.</div>` : ""}
+      ${mine ? "" : `<div class="cat">Only one replay runs at a time; this one is for another run.</div>`}</div>`;
+    return;
+  }
+  if (job && mine && job.state === "done" && L.replays.every((r) => r.generation !== job.generation)) {
+    box.innerHTML = `<div class="jobbox"><b>Generation ${job.generation} is replayed.</b> <button class="more" style="margin:0 0 0 8px" id="lin-open">Open →</button></div>`;
+    document.getElementById("lin-open").addEventListener("click", async () => { await switchRun(job.name); location.hash = ""; });
+    return;
+  }
+  const failed = job && mine && job.state === "failed" && job.generation === g
+    ? `<div class="callout warn" style="margin:8px 0"><b>The last replay of generation ${job.generation} failed</b> (exit ${job.returncode}). Log: <span class="mono">${esc(job.log || "")}</span><pre class="mono" style="white-space:pre-wrap;font-size:11.5px;max-height:220px;overflow:auto">${esc(job.log_tail || "")}</pre></div>` : "";
+  if (g === null) { box.innerHTML = failed; return; }
+  const cc = L.cache_check;
+  const noState = !L.replayable.includes(g);
+  const noReplay = !!(cc && cc.missing) || noState;
+  const openable = L.kept_kind && L.kept_kind !== "saved states only";
+  const what = L.kept_kind === "full history"
+    ? "every molecule's count each tick, metabolism by reaction, uptake, reaction rates, expression and the whole cell"
+    : "the summary columns it was distilled to (Recorded data, the whole-cell page)";
+  box.innerHTML = `${failed}${openable ? `<div class="jobbox"><button class="primary" id="lin-open-rec">Open generation ${g}</button>
+    <span class="cat">Right away, from what the run kept (${esc(L.kept_kind)}): ${what}.</span></div>` : ""}
+    ${noReplay ? `<div class="callout warn" style="margin:12px 0 0"><b>Can't replay${noState ? ` generation ${g}` : ""}:</b> ${cc && cc.missing ? `this run's cache, <span class="mono">${esc(cc.cache)}</span>, is not on disk, so the cell cannot be rebuilt.` : `the run kept no saved state before it, so it cannot be rebuilt.`}${openable && cc && cc.missing ? ` You can still open generation ${g} from what the run kept; molecule names then come from the Explorer's own model and may not match this run.` : ""}<div class="cat" id="lin-err"></div></div>` : `
+    <div class="jobbox"><button class="${openable ? "secondary" : "primary"}" id="lin-replay">Replay generation ${g}${openable ? " for full detail" : ""}</button>
+    <span class="cat">${openable ? "Adds which process changed each molecule, the order within a tick, the allocator, unique molecules and the checkpoint check. " : ""}${g === L.gens[0]?.gen || g === 1 ? "Builds it from the cache as the run did" : `Rebuilds it from generation ${g - 1}'s saved state`}, records it and checks it against the original.${est}${cc && cc.fresh === false ? " It uses the run's own (older) cache; the check says whether this checkout reproduces the run." : ""}</span>
+    <div class="cat" id="lin-err"></div></div>`}`;
+  const ob = document.getElementById("lin-open-rec");
+  if (ob) ob.addEventListener("click", async () => {
+    ob.disabled = true; ob.textContent = `Opening generation ${g}…`;
+    // switch without redrawing the lineage page (a slow redraw would land after the cell page)
+    await switchRun(`recorded:${L.run_name}:${g}`, false);
+    if (runState.run === `recorded:${L.run_name}:${g}`) location.hash = "";             // the landing page, with this generation selected
+    else { ob.disabled = false; ob.textContent = `Open generation ${g}`; document.getElementById("lin-err").textContent = "Could not open it (see the Explorer's log)."; }
+  });
+  const rb = document.getElementById("lin-replay");
+  if (rb) rb.addEventListener("click", async (ev) => {
+    ev.target.disabled = true;
+    const res = await fetch("/api/replay", {method: "POST", headers: {"Content-Type": "application/json"},
+                                            body: JSON.stringify({dir: L.path, generation: g})});
+    const d = await res.json();
+    if (!res.ok) { ev.target.disabled = false; document.getElementById("lin-err").textContent = d.error || "Could not start the replay."; return; }
+    REPLAY_JOB = d.job; renderJob(L, d.job); pollReplay(L);
+  });
+}
+function pollReplay(L) {
+  clearTimeout(REPLAY_TIMER);
+  REPLAY_TIMER = setTimeout(async () => {
+    if (!document.getElementById("lin-job")) return;           // left the page
+    const job = await fetch("/api/replay").then((x) => x.json()).catch(() => null);
+    if (!job) return pollReplay(L);
+    REPLAY_JOB = job;
+    if (job.state === "running") { renderJob(L, job); return pollReplay(L); }
+    if (job.state === "done") await refreshRunMenu();
+    showLineage(L.path);                                        // redraw: chips, replays, check
+  }, 2500);
 }
 
 // ---------------------------------------------------------------- reaction pages
@@ -2152,12 +3620,12 @@ async function showReaction(rid) {
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   side.innerHTML = `<p class="cat">Loading reaction…</p>`; content.innerHTML = "";
-  if (!runState.runs.length) runState.runs = (await fetch("/api/runs").then((x) => x.json())).runs;
+  if (!runState.runs.length) runState.runs = await loadRuns();
   const run = runState.run || (runState.runs[0] && runState.runs[0].name);
   const res = await fetch(`/api/reaction?id=${encodeURIComponent(rid)}${run ? `&run=${encodeURIComponent(run)}` : ""}`);
   if (!res.ok) { side.innerHTML = `<p>Unknown reaction <code>${esc(rid)}</code>.</p>`; return; }
   const d = await res.json(), r = d.reaction;
-  rx = Object.assign(rx || {}, {self: null, run: d.run, kw: d.kinetic_objective_weight});
+  rx = Object.assign(rx || {}, {self: null, run: d.run, kw: d.kinetic_objective_weight, nk: d.n_kinetic_targets});
   if (document.activeElement !== input) input.value = rid;
   const cats = r.catalysts.map((c) => `<a class="plink" href="#id=${encodeURIComponent(c.id)}">${esc(c.short)}</a>`).join(", ");
   const readable = r.catalysts.map((c) => c.name && c.name !== c.id ? c.name : c.short);
@@ -2179,7 +3647,7 @@ async function showReaction(rid) {
       <div class="gl">${d.instances.map((x) => `<a href="#id=${encodeURIComponent("reaction:" + x.id)}" title="${esc(x.id)}">${esc(x.catalysts.join(", ") || x.id)}</a>`).join("")}</div>` : ""}`;
   const s = d.series, st = d.stats, ps = d.participants || [], ez = d.enzymes || [];
   const runHead = d.run ? `<div class="runhead"><h2>${esc(r.type_label.charAt(0).toUpperCase() + r.type_label.slice(1))}</h2>
-      <span class="pill">${esc(d.run)}</span>${replayPill(d.run)}<span class="pill">one seed</span></div>` : "";
+      <span class="pill">${esc(d.run)}</span>${replayPill(d.run)}${runFlagPill(d.run)}<span class="pill">one seed</span></div>` : "";
   const ran = st && st.turnovers > 0;
   const tiles = ran ? [
     [`${perS(Math.abs(st.mean))}/s`, `mean rate${s.reversible ? (st.mean < 0 ? " (net reverse)" : " (net forward)") : ""}`],
@@ -2232,7 +3700,7 @@ async function showReaction(rid) {
       </section>` : ""}
       <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Parameters &amp; sources</h2></div></div>
-        ${rxExtra(r) || `<p class="cat">No parameters recorded for this reaction.</p>`}
+        ${rxExtra(r, true) || `<p class="cat">No parameters recorded for this reaction.</p>`}
       </section>
     </div>`;
   if (s && ran) drawRate(document.getElementById("c-rate"), s);
@@ -2298,10 +3766,16 @@ async function showProcess(path) {
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   side.innerHTML = `<p class="cat">Loading process…</p>`; content.innerHTML = "";
-  if (!runState.runs.length) runState.runs = (await fetch("/api/runs").then((r) => r.json())).runs;
+  if (!runState.runs.length) runState.runs = await loadRuns();
   runState.run = runState.run || (runState.runs[0] && runState.runs[0].name);
   const res = await fetch(`/api/process?path=${encodeURIComponent(path)}${runState.run ? `&run=${encodeURIComponent(runState.run)}` : ""}`);
-  if (!res.ok) { side.innerHTML = `<p>Unknown process <code>${esc(path)}</code>.</p>`; return; }
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    if (e.unavailable) showCatalogBanner(e.unavailable);
+    side.innerHTML = e.unavailable ? `<span class="kind">process</span><p>Process pages need a cache that matches the code; see the note above.</p>`
+                                   : `<p>Unknown process <code>${esc(path)}</code>.</p>`;
+    return;
+  }
   const p = await res.json(), c = p.contract || {}, a = p.activity;
   if (document.activeElement !== input) input.value = p.label;
   const cls = p.process_class.split(".").pop();
@@ -2328,9 +3802,9 @@ async function showProcess(path) {
   const runHead = p.run ? `
     <div class="runhead">
       <h2>In a simulation run</h2>
-      ${runState.runs.length > 1 ? `<select id="prunsel" aria-label="Recorded run">${runState.runs.map((x) => `<option ${x.name === p.run.name ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<span class="pill">${esc(p.run.name)}</span>`}
+      ${runState.runs.length > 1 ? `<select id="prunsel" aria-label="Recorded run">${runOptions(p.run.name)}</select>` : `<span class="pill">${esc(p.run.name)}</span>`}
       <span class="pill">seed ${p.run.seed} · ${mins(p.run.verified_until_s)} min${p.run.divided ? " · to division" : ""}</span>
-      ${replayPill(p.run.name)}
+      ${replayPill(p.run.name)}${runFlagPill(p.run.name)}
       ${p.run.closure_verified ? `<span class="pill ok">✓ verified at ${p.run.n_checkpoints} checkpoints</span>` : `<span class="pill bad">⚠ not verified</span>`}
     </div>` : "";
   const nothing = a && !a.molecules.length && !Object.keys(a.unique || {}).length;
@@ -2422,7 +3896,25 @@ function drawProcessMolecules(host, a) {
       <td class="num">${r.other ? "" : signed(r.made - r.used)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-fetch("/api/processes").then((r) => r.json()).then((d) => d.processes.forEach((p) => { LABEL_TO_PATH[p.label] = p.path; })).catch(() => {});
+fetch("/api/processes").then((r) => r.json()).then((d) => {
+  d.processes.forEach((p) => { LABEL_TO_PATH[p.label] = p.path; });
+  showCatalogBanner(d.unavailable);
+}).catch(() => {});
+
+// the process catalog needs a cache the current code accepts; when it cannot build,
+// the rest of the Explorer still works and this says why processes are missing
+function catalogProblemHTML(u) {
+  if (!u) return "";
+  return u.kind === "stale_cache"
+    ? `This cache was built by an older version of the code, so process pages, the process list and process settings are unavailable (everything else works). Rebuild it (a few seconds) and restart the Explorer: <code>${esc(u.fix)}</code> <span class="cat" style="color:inherit;opacity:.75">· ${esc(u.message)}</span>`
+    : `The process catalog could not be built, so process pages, the process list and process settings are unavailable (everything else works): ${esc(u.message)}. The server log has the details.`;
+}
+function showCatalogBanner(u) {
+  const b = document.getElementById("catbanner");
+  if (!b) return;
+  b.hidden = !u;
+  b.innerHTML = catalogProblemHTML(u);
+}
 
 
 // ---------------------------------------------------------------- process map
@@ -2432,14 +3924,14 @@ async function showMap() {
   $("#app").classList.add("landing");
   $("#landing").hidden = true; side.hidden = true; content.hidden = false;
   if (document.activeElement !== input) input.value = "";
-  if (!runState.runs.length) runState.runs = (await fetch("/api/runs").then((r) => r.json())).runs;
+  if (!runState.runs.length) runState.runs = await loadRuns();
   if (!runState.runs.length) { content.innerHTML = `<section class="panel"><p class="cat">The process map needs a recorded run.</p></section>`; return; }
   runState.run = runState.run || runState.runs[0].name;
   content.innerHTML = `
     <div class="mapwrap">
       <div class="runhead">
         <h2>Process map</h2>
-        ${runState.runs.length > 1 ? `<select id="mrunsel" aria-label="Recorded run">${runState.runs.map((x) => `<option ${x.name === runState.run ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : `<span class="pill">${esc(runState.run)}</span>`}
+        ${runState.runs.length > 1 ? `<select id="mrunsel" aria-label="Recorded run">${runOptions(runState.run)}</select>` : `<span class="pill">${esc(runState.run)}</span>`}
         <span class="pill" id="mrunpill"></span>
       </div>
       <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Who feeds whom. A link A → B means process A makes molecules that process B uses. Molecules mix in shared pools, so each molecule's production is split among its users in proportion to their use: <span class="mono">made<sub>A</sub> × used<sub>B</sub> ÷ max(total made, total used)</span>. These are estimates through pools, not traced molecules. Processes run top to bottom each tick: links on the right run down the tick, links on the left feed the next tick.</p>
@@ -2481,6 +3973,13 @@ async function loadMap() {
   if (MAP.hideWater && !MAP.only) params.set("exclude", "WATER,PROTON");
   MAP.data = await fetch(`/api/process-map?${params}`).then((r) => r.json());
   const run = MAP.data.run;
+  if (MAP.data.needs_replay) {
+    const host = document.getElementById("maphost"), list = document.getElementById("maplist");
+    if (host) host.innerHTML = needsReplayHTML(run, "Which process passes which molecules to which");
+    if (list) list.innerHTML = "";
+    $("#mrunpill").textContent = `seed ${run.seed} · ${mins(run.verified_until_s)} min · recorded data`;
+    return;
+  }
   $("#mrunpill").textContent = `seed ${run.seed} · ${mins(run.verified_until_s)} min${run.closure_verified ? " · verified" : ""}`;
   drawMap();
 }
@@ -2561,19 +4060,36 @@ function drawMap() {
 const amountTxt = (v) => v >= 10 ? compact(v) : v >= 1 ? v.toFixed(1) : v.toPrecision(2);
 
 
+// The app percent-encodes every hash it writes, so a raw "+" only comes from a
+// hand-typed or pasted link (#id=FE+2). URLSearchParams would read it as a space;
+// keep it a plus.
+const hashParams = () => new URLSearchParams(location.hash.slice(1).replace(/\+/g, "%2B"));
+
 function fromHash() {
-  $("#app").classList.toggle("browsing", new URLSearchParams(location.hash.slice(1)).has("browse"));
+  $("#app").classList.toggle("browsing", hashParams().has("browse"));
   $("#maplink").classList.toggle("active", location.hash === "#map");
   if (location.hash === "#map") return showMap();
-  const p = new URLSearchParams(location.hash.slice(1));
+  const p = hashParams();
   if (location.hash === "#media" || p.has("medium")) return showMedia(p.get("medium"));
   if (location.hash === "#cell") return showCell();
-  if (p.get("lineage")) showLineage(p.get("lineage"));
+  if (location.hash === "#runs" || p.has("runs")) return showAllRuns(p.get("runs"));
+  if (location.hash === "#measure" || p.has("measure")) return showMeasure(p.get("measure") || null);
+  if (p.has("listener")) return showRecorded(p.get("col"), p.get("listener"));
+  // the old Recorded data page: a column opens its listener's page, the rest the measurements
+  if (location.hash === "#recorded" || p.has("recorded")) return p.get("recorded") ? showRecorded(p.get("recorded"), "*") : showMeasure(null);
+  if (p.get("lineage")) showLineage(p.get("lineage"), p.get("pick") ? +p.get("pick") : null, p.get("col"));
   else if (p.get("browse")) showBrowse(p.get("browse"));
   else if (p.get("id")) showEntity(p.get("id"), p.get("c"));
   else showLanding();
 }
-window.addEventListener("hashchange", () => { fromHash(); window.scrollTo({top: 0}); });
+// going back to a browse table puts you where you were in it (filters and sort are kept already)
+const BROWSE_SCROLL = {};
+let LAST_HASH = location.hash;
+window.addEventListener("hashchange", () => {
+  if (LAST_HASH.startsWith("#browse")) BROWSE_SCROLL[LAST_HASH] = window.scrollY;
+  LAST_HASH = location.hash;
+  fromHash(); window.scrollTo({top: 0});
+});
 $("#home").addEventListener("click", () => { location.hash = ""; showLanding(); input.focus(); });
 
 // "/" focuses the search from anywhere
@@ -2590,27 +4106,34 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(() => {
     if (window.innerWidth === lastW) return;
     lastW = window.innerWidth;
-    const id = new URLSearchParams(location.hash.slice(1)).get("id") || "";
+    const id = hashParams().get("id") || "";
     if (location.hash === "#map") drawMap();
     else if (location.hash === "#cell") { if (CELL_REDRAW) CELL_REDRAW(); }
+    else if (location.hash.startsWith("#recorded") || location.hash.startsWith("#listener")) { if (REC_REDRAW) REC_REDRAW(); }
     else if (id.startsWith("process:")) showProcess(id.slice(8));
     else if (id.startsWith("reaction:")) showReaction(id.slice(9)); else renderRun();
   }, 150);
 });
 
 // landing: examples + what the browser is describing
+const LANDING_TRY = [["glucose", "GLC"], ["DnaA", "PD03831"], ["ATP synthase", "reaction:ATPSYN-RXN"], ["30S ribosome", "CPLX0-3953"],
+                     ["ppGpp", "GUANOSINE-5DP-3DP"], ["metabolism", "process:agents/0/ecoli-metabolism"]];
 const EXAMPLES = [["glucose", "GLC"], ["ATP", "ATP"], ["DnaA", "PD03831"], ["30S ribosome", "CPLX0-3953"],
                   ["RNA polymerase", "APORNAP-CPLX"], ["active ribosomes", "unique:active_ribosome"], ["ppGpp", "GUANOSINE-5DP-3DP"], ["L-alanine", "L-ALPHA-ALANINE"],
                   ["⚙ metabolism", "process:agents/0/ecoli-metabolism"], ["⚙ polypeptide elongation", "process:agents/0/ecoli-polypeptide-elongation_evolver"]];
-$("#examples").insertAdjacentHTML("afterend", `<a class="mapcta" href="#map"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 6.5C12 7 14 9 16.8 11.3M7.2 17.5C12 17 14 15 16.8 12.7"/></svg></span><span><b>Open the process map</b><span class="sub">Who feeds whom: how processes pass molecules to each other during a tick</span></span><span class="go" aria-hidden="true">→</span></a>`);
-$("#examples").innerHTML = EXAMPLES.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join("");
+$("#examples").innerHTML = `<b>Try</b>` + LANDING_TRY.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep">·</i>`);
 $("#examples").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-id]");
   if (b) location.hash = `id=${encodeURIComponent(b.dataset.id)}`;
 });
 (async () => {
-  const r = await fetch("/api/runs").then((x) => x.json());
-  runState.runs = r.runs;
+  runState.runs = await loadRuns();
+  const askedRun = new URLSearchParams(location.search).get("run");
+  if (askedRun && !runState.runs.find((x) => x.name === askedRun)) {
+    await fetch(`/api/meta?run=${encodeURIComponent(askedRun)}`).catch(() => null);
+    runState.runs = await loadRuns();
+  }
+  const r = {runs: runState.runs};
   let saved = null;
   try { saved = localStorage.getItem("v2e-run"); } catch (e) { /* private window */ }
   // a link may name the run (?run=<name>, e.g. from the workbench); it wins
@@ -2619,12 +4142,19 @@ $("#examples").addEventListener("click", (e) => {
             || r.runs.find((x) => x.model_default) || r.runs[0];
   if (asked && pick && pick.name === asked) { try { localStorage.setItem("v2e-run", asked); } catch (e) { /* private */ } }
   runState.run = pick ? pick.name : null;
+  const askedCmp = new URLSearchParams(location.search).get("compare");
+  if (askedCmp && !runState.runs.find((x) => x.name === askedCmp)) {
+    await fetch(`/api/meta?run=${encodeURIComponent(askedCmp)}`).catch(() => null);
+    runState.runs = await loadRuns(); r.runs = runState.runs;
+  }
+  runState.compare = askedCmp && runState.runs.find((x) => x.name === askedCmp) ? askedCmp : null;
+  syncRunInURL();
   const m = await loadMeta();
   const run = pick;
   const stats = [[fmt(m.n_species), "model species"], [fmt(m.n_entries), "searchable names & molecules"],
                  [fmt(m.n_reactions), "reactions"],
                  [run ? `${mins(run.verified_until_s)} min` : "—", run ? `recorded run · ${run.name}${run.closure_verified ? " · verified" : ""}` : "no recorded runs yet"]];
-  $("#stats").innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+  renderStatline(m);
   loadBrowseRow();
   fromHash();
 })();
