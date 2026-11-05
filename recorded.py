@@ -29,7 +29,14 @@ from pathlib import Path
 import numpy as np
 
 PREFIX = "recorded:"
-BULK_FILE = "bulk_counts.npy"          # (n_species, n_rows) int32, memory-mapped
+# (n_species, n_rows) int64, memory-mapped. int64: water's count (~3e10) overflows int32 and showed
+# as a negative number; the file was renamed so a cached int32 copy is rebuilt, not reused.
+BULK_FILE = "bulk_counts_i64.npy"
+LEGACY_BULK_FILES = ("bulk_counts.npy",)      # the int32 copy BULK_FILE replaced; deleted on sight
+# which lineage files the matrix was built from, and when they last changed: a lineage rewritten
+# under the same name rebuilds it instead of showing the old counts, and the tidy at start-up
+# (housekeeping.tidy) deletes a matrix whose lineage is gone
+SOURCE_FILE = "source.json"
 
 
 def run_name(experiment_id: str, generation: int) -> str:
@@ -162,17 +169,30 @@ class RecordedRun:
             return pq.read_schema(self._files()[0])
         return pq.read_schema(self.lineage / "distilled.pq")
 
+    def _source_stamp(self) -> dict:
+        files = self._files()
+        return {"lineage": str(Path(self.lineage).resolve()), "generation": self.generation,
+                "files": len(files), "mtime": max((f.stat().st_mtime for f in files), default=0.0)}
+
     def _load_bulk(self):
         path = self.dir / BULK_FILE
         ids_path = self.dir / "bulk_ids.json"
-        if not (path.exists() and ids_path.exists()):
+        src_path = self.dir / SOURCE_FILE
+        for old in LEGACY_BULK_FILES:
+            (self.dir / old).unlink(missing_ok=True)
+        stamp = self._source_stamp()
+        try:
+            same_source = json.loads(src_path.read_text()) == stamp
+        except (OSError, ValueError):
+            same_source = False
+        if not (same_source and path.exists() and ids_path.exists()):
             t = self.read_history(["global_time", "bulk__id", "bulk__count"])
             ids = [str(x) for x in t["bulk__id"][0].values.to_pylist()]
             raw = t["bulk__count"].to_numpy(zero_copy_only=False)
-            mat = np.zeros((len(ids), len(raw)), dtype=np.int32)
+            mat = np.zeros((len(ids), len(raw)), dtype=np.int64)
             for r, x in enumerate(raw):
                 if x is not None and len(x) == len(ids):
-                    mat[:, r] = np.asarray(x, dtype=np.int32)
+                    mat[:, r] = np.asarray(x, dtype=np.int64)
             fd, tmp = tempfile.mkstemp(dir=self.dir, suffix=".tmp.npy")
             os.close(fd)
             np.save(tmp, mat)
@@ -181,6 +201,7 @@ class RecordedRun:
             os.close(fd)
             Path(tmp).write_text(json.dumps(ids))
             os.replace(tmp, ids_path)
+            src_path.write_text(json.dumps(stamp))
         self.bulk_ids = json.loads(ids_path.read_text())
         self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
         self._bulk = np.load(path, mmap_mode="r")

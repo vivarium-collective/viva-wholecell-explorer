@@ -20,11 +20,14 @@ AREAS = [
     ("Transcription", "RNA polymerases, synthesis probabilities and RNAs made", ("rnap_data", "rna_synth_prob", "transcript_elongation_listener", "rna_counts")),
     ("Translation", "ribosomes, elongation, tRNA charging and ppGpp", ("ribosome_data", "growth_limits", "monomer_counts")),
     ("Metabolism", "FBA, enzyme kinetics, ATP and exchange", ("fba_results", "enzyme_kinetics", "fba_bridge", "atp", "exchange_fluxes", "exchange")),
-    ("Model fit", "how well the run matches what it was fitted to", ("likelihood",)),
 ]
+# a listener's own name where the generic one ("likelihood") would mislead: the log-likelihood of
+# each tick's random initiation draws, for parameter inference -- zero unless initiation runs in
+# Poisson mode. It is not a measure of how well the model fits data. (In Other measurements.)
+LABELS = {"likelihood": "log-likelihood (for inference)"}
 OWN = "Computed by the run"          # a distilled run's own columns (not a listener's): a listener entry
 OTHER = "Other measurements"         # the area for them, and for listeners the areas do not name
-OTHER_DESC = "listeners this model adds, and columns the run computed itself"
+OTHER_DESC = "the log-likelihood used for inference, listeners a model adds, and columns a run computed itself"
 
 
 _STOP = {"n", "idx", "count", "total", "cumulative", "per", "of", "number", "num", "data", "listener", "the"}
@@ -84,7 +87,7 @@ def area_of(listener: "str | None") -> str:
 
 
 def _label(listener: str) -> str:
-    return listener.replace("_listener", "").replace("_", " ")
+    return LABELS.get(listener) or listener.replace("_listener", "").replace("_", " ")
 
 
 def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:

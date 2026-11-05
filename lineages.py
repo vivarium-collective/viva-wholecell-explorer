@@ -116,7 +116,9 @@ def lineage_meta(d) -> "dict | None":
                 "max_min": cfg.get("max_min"), "cache_dir": cfg.get("cache_dir"), "out_dir": cfg.get("out_dir"),
                 "perturbations": cfg.get("perturbations") or {}, "kept": kept(d, "runner")}
     if not is_workflow_lineage(d):
-        return None
+        # a distilled output with no summary (e.g. distilled from a workflow run): its own
+        # distilled.pq says which generations and cells it kept
+        return _distilled_meta(d) if (d / "distilled.pq").exists() else None
     key = (str(d), max((f.stat().st_mtime for f in d.glob("generation=*")), default=0))
     if key in _META_CACHE:
         return _META_CACHE[key]
@@ -127,7 +129,69 @@ def lineage_meta(d) -> "dict | None":
             "label": f"{exp} · variant {var} · seed {seed}", "variant": int(var) if str(var).isdigit() else var,
             "seed": int(seed) if str(seed).isdigit() else seed, "cfg": {"experiment_id": exp, "seed": seed},
             "summary": {}, "gens": gens, "max_min": None, "cache_dir": None, "out_dir": None,
-            "perturbations": {}, "kept": kept(d, "workflow")}
+            "perturbations": {}, "kept": kept(d, "workflow"),
+            # converted from another emitter's store (stores.py): which one, so pages can say so
+            "converted_from": _converted_from(d)}
+    _META_CACHE[key] = meta
+    return meta
+
+
+def _converted_from(d: Path) -> "str | None":
+    try:
+        return json.loads((Path(d) / ".converted_from").read_text()).get("source")
+    except (OSError, ValueError):
+        return None
+
+
+def _distilled_meta(d: Path) -> "dict | None":
+    """A lineage from a distilled.pq alone (no summary): generations, the
+    followed cell of each (agent ``"0"*gen`` if present, else the one with
+    most rows), lengths and division masses from the table itself; the cache
+    from distilled_manifest.json when it names one. Not replayable (no saved
+    states)."""
+    import numpy as np
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    path = d / "distilled.pq"
+    key = ("distilled", str(d), path.stat().st_mtime)
+    if key in _META_CACHE:
+        return _META_CACHE[key]
+    names = set(pq.read_schema(path).names)
+    if not {"generation", "global_time"} <= names:
+        return None
+    cols = ["generation", "global_time"] + [c for c in ("agent_id", "listeners__mass__dry_mass") if c in names]
+    t = pq.read_table(path, columns=cols)
+    present = sorted(int(g) for g in set(t["generation"].to_pylist()) if g is not None)
+    gens = []
+    for g in present:
+        sub = t.filter(pc.equal(t["generation"], g))
+        agent = None
+        if "agent_id" in sub.column_names:
+            counts: dict = {}
+            for a in sub["agent_id"].to_pylist():
+                counts[a] = counts.get(a, 0) + 1
+            agent = "0" * g if "0" * g in counts else max(counts, key=counts.get)
+            sub = sub.filter(pc.equal(sub["agent_id"], agent))
+        tt = np.asarray(sub["global_time"].to_numpy(zero_copy_only=False), dtype=float)
+        mass = None
+        if "listeners__mass__dry_mass" in sub.column_names and len(tt):
+            mv = np.asarray(sub["listeners__mass__dry_mass"].to_numpy(zero_copy_only=False), dtype=float)
+            mass = float(mv[int(np.argmax(tt))])
+        gens.append({"gen": g, "agent_id": agent,
+                     "duration_min": float(tt.max() - tt.min()) / 60 if len(tt) else 0.0,
+                     # it divided if the next generation was kept; the last one's output does not say
+                     "divided": True if (g + 1) in present else None,
+                     "final_dry_mass_fg": mass, "wall_seconds": None})
+    try:
+        man = json.loads((d / "distilled_manifest.json").read_text())
+    except (OSError, ValueError):
+        man = {}
+    name = d.name
+    meta = {"layout": "distilled", "path": str(d), "name": name, "experiment_id": name, "label": name,
+            "variant": None, "seed": None, "cfg": {"experiment_id": name, "cache_dir": man.get("cache_dir"),
+                                                    "seed": None},
+            "summary": {}, "gens": gens, "max_min": None, "cache_dir": man.get("cache_dir"),
+            "out_dir": None, "perturbations": {}, "kept": "distilled"}
     _META_CACHE[key] = meta
     return meta
 

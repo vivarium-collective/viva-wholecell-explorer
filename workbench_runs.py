@@ -57,8 +57,14 @@ def _yaml_runs(study: Path) -> tuple:
         _INVESTIGATION[str(study)] = str(doc["investigation"])
     runs = {}
     for r in doc.get("runs") or []:
-        if isinstance(r, dict) and r.get("run_id"):
-            runs[str(r["run_id"])] = {k: r.get(k) for k in ("variant", "seed", "note", "status", "generations")}
+        rid = r.get("run_id") or r.get("name") if isinstance(r, dict) else None     # both spellings are used
+        if rid:
+            em = r.get("emitter")
+            runs[str(rid)] = dict({k: r.get(k) for k in ("variant", "seed", "note", "status", "generations",
+                                                           "cache_dir", "out_dir", "parquet", "start_gen",
+                                                           "perturbations")},
+                                  note=r.get("note") or r.get("description"),
+                                  emitter=em.get("path") if isinstance(em, dict) else em)
     return doc.get("title") or doc.get("name") or study.name, runs
 
 
@@ -125,10 +131,7 @@ def study_runs(ws: Path) -> list:
                 rid = str(r["run_id"])
                 y = named.get(rid, {})
                 outp = _resolve_out(ws, db, rid, params, r.get("emitter_path"))
-                lins = []
-                if outp is not None:
-                    lins = [str(outp)] if lineages_mod.lineage_meta(outp) is not None else \
-                        [x["path"] for x in lineages_mod.container_lineages(outp)]
+                lins = lineages_at(outp, rid)
                 rows.append({
                     "workspace": str(ws), "study": sd.name, "study_title": title, "run_id": rid,
                     "investigation": _INVESTIGATION.get(str(sd)),
@@ -141,6 +144,34 @@ def study_runs(ws: Path) -> list:
                     "resumes": str(_segment_of(ws, params.get("resume_dill"))) if params.get("resume_dill") else None,
                     "started_at": r.get("started_at"),
                 })
+        # runs the study.yaml records that no runs.db has: a clean clone has no runs.db (it is not
+        # committed), so these are the study's runs there -- listed, and opened if their output is here
+        seen = {r["run_id"] for r in rows}
+        for rid, y in named.items():
+            if rid in seen:
+                continue
+            outp = None
+            for cand in (y.get("out_dir"), y.get("parquet"), y.get("emitter")):
+                if cand and isinstance(cand, str):
+                    c = Path(cand)
+                    for pth in ([c] if c.is_absolute() else [ws / c, sd / c]):
+                        if pth.exists():
+                            outp = (pth if pth.is_dir() or pth.suffix in (".db", ".sqlite", ".sqlite3")
+                                    else pth.parent).resolve()
+                            break
+                if outp:
+                    break
+            lins = lineages_at(outp, rid)
+            rows.append({
+                "workspace": str(ws), "study": sd.name, "study_title": title, "run_id": rid,
+                "investigation": _INVESTIGATION.get(str(sd)), "variant": y.get("variant"), "seed": y.get("seed"),
+                "note": y.get("note"), "status": y.get("status"), "cache_dir": y.get("cache_dir"),
+                "start_gen": y.get("start_gen"), "generations": y.get("generations"),
+                "perturbations": y.get("perturbations") or {}, "out": str(outp) if outp else None,
+                "lineages": lins, "resumes": None, "started_at": None, "source": "study.yaml",
+                # where the study says its output went (so it reads "not on this machine", not "none")
+                "store_path": next((v for v in (y.get("out_dir"), y.get("parquet"), y.get("emitter"))
+                                    if isinstance(v, str) and v and v.lower() != "none"), None)})
         _CACHE[key] = rows
         out += rows
     return out
@@ -189,13 +220,73 @@ def _locate(ws: Path, p) -> "Path | None":
     for q in ([c] if c.is_absolute() else [ws / c]):
         if q.is_dir():
             return q.resolve()
-        if q.is_file():
-            return q.parent.resolve()
+        if q.is_file():                       # a sqlite store is the file itself; anything else, its folder
+            return q.resolve() if q.suffix in (".db", ".sqlite", ".sqlite3") else q.parent.resolve()
     return None
+
+
+# Reads another emitter's output (an xarray/zarr store, a sqlite database) as parquet lineages:
+# set by the server (stores.readable_lineages with the model's listener fields and species order);
+# None leaves such output "on disk, not readable here".
+STORE_READER = None
+
+
+def lineages_at(outp, run_id: "str | None" = None) -> list:
+    """The lineages a run's output holds, whatever emitter wrote it: a parquet
+    lineage itself, the lineages in a folder, or (through STORE_READER) a zarr
+    store or sqlite database, converted once."""
+    if outp is None:
+        return []
+    outp = Path(outp)
+    if outp.is_dir():
+        if lineages_mod.lineage_meta(outp) is not None:
+            return [str(outp)]
+        got = [x["path"] for x in lineages_mod.container_lineages(outp)]
+        if got:
+            return got
+    if STORE_READER is None:
+        return []
+    try:
+        if outp.is_file():
+            return [str(p) for p in STORE_READER(outp, run_id)]
+        found = []
+        for f in [*outp.glob("*.zarr"), *outp.glob("*/*.zarr")] or ([outp] if outp.suffix == ".zarr" else []):
+            found += STORE_READER(f, None)
+        for f in [*outp.glob("composite-runs.db"), *outp.glob("*/composite-runs.db")]:
+            found += STORE_READER(f, run_id if run_id and run_id in _sqlite_ids(f) else None)
+        return [str(p) for p in found]
+    except Exception:                       # noqa: BLE001 -- an unreadable store stays "not readable here"
+        import traceback
+        traceback.print_exc()
+        return []
+
+
+def _sqlite_ids(db) -> set:
+    from v2ecoli.browser.stores import sqlite_simulations
+    return set(sqlite_simulations(db))
 
 
 _REG: dict = {}
 _BUSY: set = set()
+# another emitter's store (zarr, sqlite) being converted, or why it could not be: path -> state
+STORE_STATUS: dict = {}
+
+
+def forget() -> None:
+    """Drop the cached run lists, so they are read again (a store just converted)."""
+    _REG.clear()
+    _CACHE.clear()
+
+
+def store_state(path) -> "str | None":
+    """The conversion state of a run's output (a store, or a folder holding stores)."""
+    if not path:
+        return None
+    p = str(Path(path).resolve())
+    for k, v in STORE_STATUS.items():
+        if k == p or k.startswith(p.rstrip("/") + "/"):
+            return v
+    return None
 _LOCK = __import__("threading").Lock()
 
 
@@ -255,10 +346,7 @@ def workspace_runs(ws: Path) -> list:
         if d is None:
             outp = _locate(ws, sim.get("store_path")) or _locate(ws, cfg.get("out_dir")) \
                 or _locate(ws, f"out/{rid.split(':')[-1]}")
-            lins = []
-            if outp is not None:
-                lins = [str(outp)] if lineages_mod.lineage_meta(outp) is not None else \
-                    [x["path"] for x in lineages_mod.container_lineages(outp)]
+            lins = lineages_at(outp, rid)
             pert = cfg.get("perturbations") or {}
             d = {"workspace": str(ws), "study": study or "(no study)", "study_title": study or "(no study)",
                  "run_id": rid, "variant": _variant_from({"perturbations": pert}) or cfg.get("condition") or cfg.get("media"),
@@ -277,10 +365,17 @@ def workspace_runs(ws: Path) -> list:
         d["source"] = sim.get("source")
         d["config"] = {k: v for k, v in cfg.items() if not isinstance(v, (dict, list)) or k in ("conditions",)}
         out.append(d)
-    for rid, d in detail.items():                # in a runs.db the workbench's list did not report
+    for rid, d in detail.items():                # in a runs.db (or study.yaml) the workbench's list did not report
         if rid not in seen:
-            out.append(dict(d, emitter=None, store_path=None, source="runs.db", config={}))
+            out.append(dict(d, emitter=None, store_path=d.get("store_path"), source=d.get("source") or "runs.db",
+                            config={}))
     for d in out:
+        st = None if d.get("lineages") else store_state(d.get("out"))
+        if st and not st.startswith("failed"):
+            d["data"] = st                                   # "converting" / "still being written"
+            continue
+        if st:
+            d["data_reason"] = st                            # why it could not be read
         d["data"] = ("opens" if d.get("lineages") else
                      "on disk, not readable here" if d.get("out") else
                      "no output recorded" if (d.get("emitter") in ("none", None) and not d.get("store_path")) else

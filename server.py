@@ -20,6 +20,7 @@ import argparse
 import json
 import os
 import math
+import sys
 import threading
 import traceback
 import webbrowser
@@ -37,6 +38,9 @@ from v2ecoli.browser import regulation as regulation_mod
 from v2ecoli.browser import anomalies
 from v2ecoli.browser import lineages as lineages_mod
 from v2ecoli.browser import measurements as measurements_mod
+from v2ecoli.browser import differences as differences_mod
+from v2ecoli.browser import behaviour as behaviour_mod
+from v2ecoli.browser import stores as stores_mod
 from v2ecoli.browser import workbench_runs as wb_runs
 from v2ecoli.browser import recorded as recorded_mod
 from v2ecoli.browser import replays as replay_jobs
@@ -48,6 +52,18 @@ _ENV_LOCK = threading.Lock()
 LINEAGE_ROOTS = [Path("out")]          # where multigen lineages are looked for (--lineages-dir)
 SEEN_LINEAGES: set = set()             # lineages opened by path (e.g. from another worktree's workbench)
 WORKSPACES: list = []                  # workspaces whose studies' runs the Explorer lists (--workspace)
+
+
+def _python_hint() -> str:
+    """How to name this Python in a hint: the project's .venv when that is what runs, else the
+    interpreter itself (conda, uv run, a system Python)."""
+    venv = Path.cwd() / ".venv" / "bin" / "python"
+    try:
+        if venv.exists() and Path(sys.executable).resolve() == venv.resolve():
+            return ".venv/bin/python"
+    except OSError:
+        pass
+    return sys.executable or "python"
 
 
 def known_workspaces() -> list:
@@ -170,7 +186,7 @@ class Model:
                     self.catalog_error = {
                         "kind": "stale_cache" if stale else "build_failed",
                         "message": f"{type(e).__name__}: {msg}",
-                        "fix": "python scripts/build_cache.py" if stale else None,
+                        "fix": f"{_python_hint()} scripts/build_cache.py" if stale else None,
                         "cache": str(self.cache)}
                     self._cat = {"processes": {}, "flags": {}, "unavailable": self.catalog_error}
             return self._cat
@@ -290,13 +306,100 @@ def _run_flags(r) -> list:
     return flags + [f for f in getattr(r, "gen_flags", []) if f["code"] not in have]
 
 
+def install_store_reader(models: "Models") -> None:
+    """Let the Explorer read any emitter's output: zarr stores and sqlite
+    databases are converted once (stores.py) into parquet lineages under the
+    index folder, naming listener fields and molecules from the default model."""
+    state: dict = {}
+
+    def read(path, run_id=None):
+        if "fl" not in state:
+            try:
+                cat = models.default.catalog()
+            except Exception:                    # noqa: BLE001 -- without it, fields keep their own names
+                cat = {}
+            fields = cat.get("listener_fields")
+            if not fields:                       # the model cannot be built (a stale cache): the newest
+                import glob                      # catalog this Explorer saved; field names rarely change
+                for f in sorted(glob.glob(str(Path(models.default.index_dir) / "process_catalog_*_v*.json")),
+                                key=os.path.getmtime, reverse=True):
+                    try:
+                        fields = json.loads(Path(f).read_text()).get("listener_fields")
+                    except (OSError, ValueError):
+                        fields = None
+                    if fields:
+                        break
+            if not fields:                       # none saved: build it once, tolerating the stale cache,
+                try:                             # only to read the listener field names
+                    with _skip_cache_verify():
+                        fields = process_catalog.load_or_build(models.default.cache,
+                                                               index_dir=models.default.index_dir).get("listener_fields")
+                except Exception:                # noqa: BLE001 -- then fields keep their own names
+                    traceback.print_exc()
+            state["fl"] = stores_mod.field_listener_map(fields or [])
+            state["ids"] = stores_mod.cache_bulk_ids(models.default.cache)
+        dest = Path(models.default.index_dir) / "converted"
+        done = stores_mod.converted_lineages(path, dest, sim_id=run_id)
+        if done is not None:                      # converted already, from this version: no waiting
+            return done
+        key = str(Path(path).resolve())
+        if stores_mod.still_being_written(path):  # a run still writing it: left until it settles
+            wb_runs.STORE_STATUS[key] = "still being written"
+            return []
+        if wb_runs.STORE_STATUS.get(key, "").startswith(("converting", "failed")):
+            return []
+        wb_runs.STORE_STATUS[key] = "converting"
+
+        def work():                               # in the background: no page waits on a conversion
+            try:
+                stores_mod.readable_lineages(path, dest, state["fl"], state["ids"], sim_id=run_id)
+                wb_runs.STORE_STATUS.pop(key, None)
+            except Exception as e:                # noqa: BLE001 -- said on the run, not only in the log
+                traceback.print_exc()
+                wb_runs.STORE_STATUS[key] = f"failed: {type(e).__name__}: {str(e).splitlines()[0][:160] if str(e) else ''}"
+            wb_runs.forget()                      # the run lists read it again, converted
+        threading.Thread(target=work, daemon=True).start()
+        return []
+    wb_runs.STORE_READER = read
+
+
+def _stores_under(root: Path, depth: int = 5) -> list:
+    """zarr stores and sqlite emitter databases under a folder, up to ``depth``
+    folders down (a workflow writes out/<experiment>/zarr/<lineage>.zarr). It
+    does not look inside a store, a lineage's history, or hidden folders."""
+    root = Path(root)
+    if not root.is_dir():
+        return []
+    found = []
+    base = len(root.parts)
+    for d, dirs, files in os.walk(root, followlinks=False):
+        here = Path(d)
+        keep = []
+        for x in dirs:
+            if x.endswith(".zarr"):
+                found.append(here / x)                       # a store: listed, not entered
+            elif not x.startswith(".") and x != "history" and not x.startswith(("generation=", "agent_id=")):
+                keep.append(x)
+        dirs[:] = keep if len(here.parts) - base < depth else []
+        found += [here / f for f in files if f == "composite-runs.db"]
+    return found
+
+
 def discover_lineages(roots, runs: dict) -> list:
-    """Every lineage the Explorer can show, any layout (lineages.py): under
-    ``roots``, opened by path before, or the source of a replay. Each opens its
-    page, where a generation is opened or replayed."""
+    """Every lineage the Explorer can show, any layout (lineages.py) and any
+    emitter (a zarr store or sqlite database, converted once): under ``roots``,
+    opened by path before, or the source of a replay. Each opens its page,
+    where a generation is opened or replayed."""
     found = []
     for root in roots:
         found += lineages_mod.find_lineages(Path(root))
+        for st in _stores_under(Path(root)):
+            found += [Path(p) for p in wb_runs.lineages_at(st)]
+    # the sqlite emitter's default database: <workspace>/.pbg/composite-runs.db
+    for ws in known_workspaces():
+        db = Path(ws) / ".pbg" / "composite-runs.db"
+        if db.is_file():
+            found += [Path(p) for p in wb_runs.lineages_at(db)]
     found += [Path(d) for d in sorted(SEEN_LINEAGES)]
     for r in runs.values():
         src = (r.meta.get("replay") or {}).get("source_run")
@@ -434,8 +537,12 @@ def lineage_info(path, runs: dict) -> dict:
     states = sorted(int(p.stem[3:]) for p in (d / "gen_dills").glob("gen*.dill") if p.stem[3:].isdigit()) \
         if runner else []
     start = int(cfg.get("start_gen", 1) or 1)
-    # generation N starts from gen{N-1}.dill (the first from the cache)
-    replayable = sorted({start} | {g + 1 for g in states}) if runner else []
+    # generation N starts from gen{N-1}.dill; the first from the cache, or from the saved state of
+    # the run it resumes (resume_dill), which must still be on disk
+    resume = cfg.get("resume_dill")
+    start_state = replay_jobs.resolve_run_path(resume, d) if resume else None
+    start_missing = bool(resume) and not start_state.exists()
+    replayable = sorted(({start} if not start_missing else set()) | {g + 1 for g in states}) if runner else []
     # only generations the run itself made: there is no original to check beyond
     last = start + int(completed) - 1 if completed else (max(states) if states else None)
     if last is not None:
@@ -481,6 +588,8 @@ def lineage_info(path, runs: dict) -> dict:
         "seed": meta["seed"], "cache_dir": cfg.get("cache_dir"), "perturbations": meta["perturbations"],
         "generations": cfg.get("generations") or len(meta["gens"]), "history": meta["kept"], "saved_states": states,
         "replayable": replayable, "replays": replays, "is_lineage": True,
+        "converted_from": meta.get("converted_from"),
+        "start_state_missing": str(resume) if start_missing else None, "start_gen": start,
         "command": f"python scripts/replay_generation.py --run {rel} --generation {{N}}" if runner else None,
         "max_min": meta["max_min"],
         "kept_kind": meta["kept"],
@@ -501,7 +610,9 @@ class Handler(BaseHTTPRequestHandler):
                  jobs: "replay_jobs.ReplayJobs | None" = None, **kwargs):
         self.jobs = jobs
         self.models = models
-        self.runs = runs or {}
+        # an empty RunRegistry is falsy (a dict): keep it, so runs recorded or opened later are
+        # added to it -- a new user starts with none, and then nothing opened (#895 follow-up)
+        self.runs = runs if runs is not None else {}
         self._use(models.default)
         super().__init__(*args, **kwargs)
 
@@ -592,7 +703,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/meta":
-            self._json(self.index.meta)
+            # which workspace this Explorer serves, so a launcher can tell it from another one
+            self._json(dict(self.index.meta, serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
+                            else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
             try:
                 limit = max(1, min(int(qs.get("limit", 12)), 50))
@@ -715,6 +828,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(*self._media(qs))
         elif url.path == "/api/cell":
             self._json(*self._cell(qs))
+        elif url.path == "/api/differences":
+            self._json(*self._differences(qs))
         elif url.path == "/api/measurements":
             # every listener measurement the model declares or the open run recorded, by area
             try:
@@ -808,6 +923,161 @@ class Handler(BaseHTTPRequestHandler):
 
     def _run(self, qs):
         return self.runs.get(qs.get("run", "")) or next(iter(self.runs.values()), None)
+
+    # ---- which molecules came out differently from the compared run (recorded counts)
+    _means_cache: dict = {}
+    _behav_cache: dict = {}
+
+    def _means(self, run):
+        m = self._means_cache.get(run.name)
+        if m is None:
+            m = self._means_cache[run.name] = behaviour_mod.species_means(run)
+        return m
+
+    _lin_means: dict = {}
+
+    def _lineage_means(self, path):
+        p = Path(path).resolve()
+        changed = max([x.stat().st_mtime for x in [p / "distilled.pq", *p.glob("generation=*")] if x.exists()]
+                      or [0.0])
+        key = (str(p), changed)                    # a lineage still growing is read again
+        m = self._lin_means.get(key)
+        if m is None:
+            store = Path(self.models.default.index_dir) / "means" if self.models is not None else None
+            m = (behaviour_mod.lineage_species_means_saved(str(p), changed, store) if store is not None
+                 else behaviour_mod.lineage_species_means(str(p)))
+            self._lin_means[key] = m
+        return m
+
+    def _behaviour_lineages(self, qs):
+        """In a Multigeneration or Multiseed view: this lineage (its variant's
+        seeds) against the compared variant's (?vsl=<lineage>&seeds=1)."""
+        run = self._run(qs)
+        mine = getattr(run, "lineage", None) or ((run.meta.get("replay") or {}).get("source_run") if run else None)
+        other = qs.get("vsl")
+        if not mine or not other or lineages_mod.lineage_meta(other) is None:
+            return None
+        seeds = qs.get("seeds") == "1"
+        reg = run_registry(wait=False)
+        set_of = lambda d: [x["path"] for x in wb_runs.seed_set(d, reg)["seeds"]] if seeds else [str(Path(d).resolve())]  # noqa: E731
+        A, B = set_of(mine) or [str(mine)], set_of(other) or [str(other)]
+        stamp = lambda xs: tuple(max([q.stat().st_mtime for q in Path(x).glob("generation=*")] or [0.0]) for x in xs)  # noqa: E731
+        key = ("lineages", tuple(A), tuple(B), stamp(A), stamp(B))
+        hit = self._behav_cache.get(key)
+        if hit is None:
+            # every seed of both sides read at once: a long full history takes seconds each
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=min(8, len(A) + len(B))) as pool:
+                got = list(pool.map(self._lineage_means, [*A, *B]))
+            ma = [m for m in got[:len(A)] if m]
+            mb = [m for m in got[len(A):] if m]
+            diff, n = behaviour_mod.compare_sets(ma, mb) if ma and mb else ({}, 0)
+            label = (lineages_mod.lineage_meta(other) or {}).get("label") or Path(other).name
+            hit = self._behav_cache[key] = (behaviour_mod.by_entity_sets(diff, self.index),
+                                            qs.get("vslabel") or label, n, len(ma), len(mb))
+        return hit
+
+    def _behaviour(self, qs):
+        if qs.get("vsl"):
+            got = self._behaviour_lineages(qs)
+            return None if got is None else got[:3] + ({"mode": "seeds" if qs.get("seeds") == "1" else "lineage",
+                                                         "n_mine": got[3], "n_ref": got[4]},)
+        run = self._run(qs)
+        name = qs.get("cmp", "")
+        ref = self.runs.get(name) or (self.runs.open_recorded(name) if hasattr(self.runs, "open_recorded") else None)
+        if run is None or ref is None or ref.name == run.name:
+            return None
+        key = (run.name, ref.name)
+        hit = self._behav_cache.get(key)
+        if hit is None:
+            diff, n = behaviour_mod.compare(self._means(run), self._means(ref))
+            hit = self._behav_cache[key] = (behaviour_mod.by_entity(diff, self.index), ref.name, n)
+        return hit + ({"mode": "generation", "n_mine": 1, "n_ref": 1},)
+
+    # ---- what differs between the open run and a reference (main's model, or another run)
+    _diff_cache: dict = {}
+
+    def _model_of(self, run):
+        cache = run.meta.get("cache_dir") if run is not None else None
+        ok = bool(cache) and (Path(cache) / "simData.cPickle").exists()
+        return self.models.for_cache(cache) if ok else self.models.default
+
+    @staticmethod
+    def _perturbations(run) -> dict:
+        """What the run changed when it started: its lineage's config, else the run's own record."""
+        if run is None:
+            return {}
+        d = getattr(run, "lineage", None) or (run.meta.get("replay") or {}).get("source_run")
+        meta = lineages_mod.lineage_meta(d) if d else None
+        got = (meta or {}).get("perturbations") or run.meta.get("perturbations") or {}
+        if not got and d:
+            w = wb_runs.run_for(d, run_registry(wait=False))
+            got = (w or {}).get("perturbations") or {}
+        return {str(k): v for k, v in got.items()}
+
+    def _differences(self, qs):
+        run = self._run(qs)
+        if run is None or self.models is None:
+            return {"error": "no recorded runs"}, 404
+        ref_name = qs.get("ref") or "main"
+        ref_run = None if ref_name == "main" else (self.runs.get(ref_name) or
+                                                   (self.runs.open_recorded(ref_name) if hasattr(self.runs, "open_recorded") else None))
+        if ref_name != "main" and ref_run is None:
+            return {"error": f"no run {ref_name!r}"}, 404
+        # a run whose model build is not on this machine cannot be compared: say so, rather than
+        # silently comparing the Explorer's own model with itself ("same model")
+        for r_ in (run, ref_run):
+            c_ = r_.meta.get("cache_dir") if r_ is not None else "-"
+            if r_ is not None and not (c_ and (Path(c_) / "simData.cPickle").exists()):
+                return {"error": f"the model build of {r_.name} is not on this machine, so how it was set up "
+                                 "cannot be compared", "no_model": True}, 404
+        ma, mb = self._model_of(run), (self._model_of(ref_run) if ref_run is not None else self.models.default)
+        same_model = Path(ma.cache).resolve() == Path(mb.cache).resolve()
+        key = (str(Path(ma.cache).resolve()), str(Path(mb.cache).resolve()))
+        model = self._diff_cache.get(key)
+        if model is None:
+            if same_model:
+                model = {"species_new": [], "species_removed": [], "reactions_new": [], "reactions_removed": [],
+                         "inputs": [], "refit": [], "refit_small": {}}
+            else:
+                try:
+                    model = differences_mod.model_diff(ma.index, ma.regulation(), mb.index, mb.regulation(), catalog_mod)
+                except Exception as e:           # noqa: BLE001 -- a model that cannot be read: said, not hidden
+                    traceback.print_exc()
+                    return {"error": f"could not compare the models: {type(e).__name__}: {e}"}, 500
+            self._diff_cache[key] = model
+        reg_b = mb.regulation()
+        basal = {differences_mod.entity_of(t["id"]): t.get("basal_prob") for t in reg_b.get("tus") or []}
+        perts = differences_mod.perturbation_diff(self._perturbations(run),
+                                                  self._perturbations(ref_run) if ref_run is not None else {}, basal)
+        # a transcription unit's knob also shows on its genes' proteins
+        reg_a = ma.regulation()
+        mono_of = {}
+        for mid, m in (reg_a.get("monomers") or {}).items():
+            mono_of.setdefault(m.get("cistron"), []).append(mid)
+        tu_by_id = {differences_mod.entity_of(t["id"]): t for t in reg_a.get("tus") or []}
+        for p in perts:
+            t = tu_by_id.get(p["entity"])
+            p["name"] = (ma.index.entries.get(p["entity"]) or {}).get("short") or (ma.index.entries.get(p["entity"]) or {}).get("name") or p["entity"]
+            p["also"] = [{"id": m, "name": (ma.index.entries.get(m) or {}).get("short") or m}
+                         for c in (t or {}).get("cistrons") or [] for m in mono_of.get(c, [])]
+        ents = differences_mod.by_entity(model, perts)
+        for p in perts:
+            for m in p["also"]:
+                ents.setdefault(m["id"], []).append(dict(p, kind="perturbation", via=p["entity"]))
+        # how much differs per landing category (badges)
+        tus = set(tu_by_id)
+        mons = set((reg_a.get("monomers") or {}).keys())
+        per = {"parameters": len(model["inputs"]) + len(model["refit"]),
+               "tus": sum(1 for e in ents if e in tus), "proteins": sum(1 for e in ents if e in mons),
+               "complexes": sum(1 for x in model["species_new"] if "complex" in str(x.get("kind") or "")),
+               "metabolites": sum(1 for x in model["species_new"] if x.get("kind") in catalog_mod.METABOLITE_KINDS),
+               "reactions": len(model["reactions_new"])}
+        label = "main's model" if ref_run is None else ref_run.name
+        return {"run": run.name, "ref": ref_name, "ref_label": label, "same_model": same_model,
+                "model_a": Path(ma.cache).name, "model_b": Path(mb.cache).name,
+                "perturbations": perts, "model": model, "by_entity": ents, "per_category": per,
+                "refit_threshold": differences_mod.REFIT_THRESHOLD}, 200
 
     _cell_cache: dict = {}
 
@@ -1088,6 +1358,21 @@ class Handler(BaseHTTPRequestHandler):
             built, run_name = self._catalog_rows(kind, qs)
         if built is None:
             return {"error": f"unknown category {kind!r}", "kinds": list(catalog_mod.KINDS)}, 404
+        # how the run was set up differently from the reference (main's model, or ?ref=<run>):
+        # only when asked (?ref=), so the tables are the model's own unless someone turns it on
+        # (parameters only: a molecule's own list shows what it recorded, not how it was set up)
+        if qs.get("ref") and kind == "parameters":
+            diff, code = self._differences(qs)
+            if code == 200:
+                built = catalog_mod.overlay_setup(built, diff, kind, qs.get("sub") or "scalars")
+        # which molecules came out differently from the run in Compare with (?cmp=<run>)
+        if (qs.get("cmp") or qs.get("vsl")) and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
+            got = self._behaviour(qs)
+            if got is not None:
+                ents, label, n_compared, how = got
+                built = catalog_mod.overlay_behaviour(built, ents, label, n_compared)
+                built = built[:3] + (dict(built[3], behav_mode=how["mode"], behav_n_mine=how["n_mine"],
+                                          behav_n_ref=how["n_ref"]),)
         cols, rows, filters, summary = built
         try:
             page = max(0, int(qs.get("page", 0)))
@@ -1491,6 +1776,9 @@ def main(argv=None):
     index = default.index
     default.warm()
     models = Models(default)
+    install_store_reader(models)
+    from v2ecoli.browser.housekeeping import tidy_in_background
+    tidy_in_background(a.index_dir)       # derived copies of runs that are gone; never blocks start-up
     runs = RunRegistry(dirs=[a.runs_dir], extra=a.run, models=models)
     if a.lineages_dir:
         LINEAGE_ROOTS[:] = [Path(d) for d in a.lineages_dir]

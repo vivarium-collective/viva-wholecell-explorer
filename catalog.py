@@ -812,7 +812,93 @@ def overlay_recorded(built, rec: dict, kind: str):
     return cols, out, filters, summary
 
 
+def _short(v, other=None) -> str:
+    """A number to 3 significant figures, or as many as it takes to tell it from ``other``."""
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    try:
+        y = float(other) if other is not None else None
+    except (TypeError, ValueError):
+        y = None
+    for p in range(3, 8):
+        if y is None or f"{x:.{p}g}" != f"{y:.{p}g}":
+            return f"{x:,.0f}" if 1e3 <= abs(x) < 1e9 and p <= len(str(int(abs(x)))) else f"{x:.{p}g}"
+    return f"{x:.8g}"
+
+
+def setup_text(item: dict, ref_label: str) -> str:
+    """One line on how a model entity was set up differently from the reference
+    (differences.by_entity item): a perturbation, a changed input, a refit value."""
+    k = item.get("kind")
+    if k == "perturbation":
+        head = f"its transcription unit {item.get('name')} perturbed" if item.get("via") else "perturbed"
+        ref = f"{ref_label}: {_short(item['ref'], item.get('value'))}" if item.get("ref") is not None else f"not set in {ref_label}"
+        return f"{head}: {_short(item.get('value'), item.get('ref'))} ({ref})"
+    if k == "new":
+        return f"new in this model (not in {ref_label})"
+    what = f"{item.get('sub_label')}{' ' + str(item['what']) if item.get('what') else ''}"
+    if k == "input":
+        return f"{what} {_short(item.get('value'), item.get('ref'))} ({ref_label}: {_short(item.get('ref'), item.get('value'))})"
+    ratio = (item["value"] / item["ref"]) if item.get("ref") else None
+    return f"refit: {what} ×{ratio:.3g}" if ratio else f"refit: {what}"
+
+
+def overlay_setup(built, diff: dict, kind: str, sub: "str | None" = None):
+    """Marks the rows of a browse table whose setup differs from the reference
+    (server ``/api/differences``): ``setup_diff`` and a ``setup`` text saying
+    how (shown on hover by the row's name), a filter, a count. It
+    is about how the run was set up -- parameters and perturbations, from the
+    model build and the run's config -- so it applies whether or not the run
+    recorded the row."""
+    cols, rows, filters, summary = built
+    ref = diff.get("ref_label") or "the reference"
+    if kind == "parameters":
+        items = {(x["sub"], x["id"]): dict(x, kind="input" if x in diff["model"]["inputs"] else "refit")
+                 for x in diff["model"]["inputs"] + diff["model"]["refit"] if x["sub"] == sub}
+        look = lambda r: [items[(sub, r.get("id"))]] if (sub, r.get("id")) in items else []  # noqa: E731
+    else:
+        ents = diff.get("by_entity") or {}
+        look = lambda r: ents.get(r.get("id")) or ents.get(r.get("href_id") or "") or []  # noqa: E731
+    out, n = [], 0
+    for r in rows:
+        hits = look(r)
+        if hits:
+            n += 1
+            r = dict(r, setup_diff=True, setup="; ".join(dict.fromkeys(setup_text(h, ref) for h in hits)))
+        out.append(r)
+    if not n:
+        return built
+    # no column: the page marks the row (a dot by its name; the text on hover), so the table keeps
+    # its own columns
+    filters = list(filters) + [{"key": "setup", "label": f"set up differently from {ref}"}]
+    return cols, out, filters, dict(summary, setup=n)
+
+
+def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
+    """Marks the rows whose recorded counts came out differently from the
+    compared run (behaviour.by_entity): ``behav_diff`` and a ``behav`` text
+    (shown on hover by the row's name), a filter, a count. No column."""
+    cols, rows, filters, summary = built
+    out, n = [], 0
+    for r in rows:
+        hit = ents.get(r.get("id")) or ents.get(r.get("href_id") or "")
+        if hit is None and r.get("gene"):
+            hit = ents.get(f"gene:{str(r['gene']).lower()}")
+        if hit:
+            n += 1
+            r = dict(r, behav_diff=True, behav="; ".join(hit))
+        out.append(r)
+    filters = list(filters) + ([{"key": "behav", "label": f"recorded differently from {ref_label}"}] if n else [])
+    return cols, out, filters, dict(summary, behav=n, behav_compared=n_compared, behav_ref=ref_label)
+
+
 def _passes(r, f):
+    if f == "behav":
+        return r.get("behav_diff")
+    if f == "setup":
+        return r.get("setup_diff")
     if f == "recorded":
         return r.get("recorded")
     if f == "biological":
@@ -929,8 +1015,9 @@ def query(rows, q="", filters=(), sort=None, desc=True, page=0, size=100):
         present = [r for r in out if key(r)[0] == 0]
         blank = [r for r in out if key(r)[0] == 1]
         out = sorted(present, key=key, reverse=desc) + blank
-    # what the run recorded comes first (overlay_recorded), whatever the sort
-    if any(r.get("recorded") for r in out):
-        out = [r for r in out if r.get("recorded")] + [r for r in out if not r.get("recorded")]
+    # what the run recorded comes first (overlay_recorded), then what was set up differently
+    # (overlay_setup), whatever the sort
+    if any(r.get("recorded") or r.get("setup_diff") or r.get("behav_diff") for r in out):
+        out = sorted(out, key=lambda r: (not r.get("recorded"), not r.get("behav_diff"), not r.get("setup_diff")))
     total = len(out)
     return total, out[page * size:(page + 1) * size]

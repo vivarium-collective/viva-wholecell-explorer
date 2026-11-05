@@ -61,6 +61,28 @@ def code_check(commit: "str | None") -> dict:
     return out
 
 
+def resolve_run_path(p, run_dir) -> Path:
+    """A path a run's config records. Relative ones were written relative to
+    wherever the runner ran -- the run's own workspace, which is not where the
+    Explorer runs when the run is in another workspace. So: as given if
+    absolute; else the first of the run's folder and its parents (its workspace
+    among them), then the current folder, where it exists."""
+    p = Path(p)
+    if p.is_absolute():
+        return p
+    run_dir = Path(run_dir).resolve()
+    bases = []
+    for base in (run_dir, *run_dir.parents):
+        bases.append(base)
+        # stop at the run's own workspace: above it, out/cache would be someone else's
+        if any((base / m).exists() for m in ("workspace.yaml", ".git", "pyproject.toml")):
+            break
+    for base in (*bases, Path.cwd()):
+        if (base / p).exists():
+            return base / p
+    return p
+
+
 def resolve_cache(cache_dir: "str | None", lineage=None, out_dir: "str | None" = None) -> "Path | None":
     """Where a lineage's cache is. A relative ``cache_dir`` is relative to the
     checkout the lineage was run from -- not necessarily this one (a lineage in

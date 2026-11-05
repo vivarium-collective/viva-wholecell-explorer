@@ -229,6 +229,32 @@ h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; col
 .mtab tr.rec td:first-child { font-weight: 600; }
 .mtab tr.unrec td { color: var(--muted); }
 .mhead { margin: 22px 0 10px; font-size: 15px; }
+.lbdiff { position: relative; }
+.lbdiff-btn { border-color: var(--warn); color: var(--warn); white-space: nowrap; max-width: none !important; }
+.lbdiff-btn.on { background: var(--warn-soft); }
+.lbdiff-k { font-weight: 600; }
+.lbdiff-panel { width: 440px; max-width: 90vw; padding: 12px 14px; white-space: normal; }
+.lbdiff .lbdiff-panel { left: auto !important; right: 0 !important; }      /* opens leftwards: the chip is near the bar's right */
+.lbdiff-h { font-size: 13px; margin-bottom: 6px; }
+.lbdiff-sum { font-size: 13px; }
+.lbdiff-acts { display: flex; align-items: center; gap: 12px; }
+.lbdiff-short { display: none; }
+.linbar .lbl-s { display: none; }
+@media (max-width: 1560px) { .linbar .lbl-l { display: none; } .linbar .lbl-s { display: inline; } }  /* narrower: short labels (full on hover) */
+@media (max-width: 1750px) { .lbdiff-s { display: none; } }      /* unless wide: just "≠ main's model", details in the panel */
+@media (max-width: 1400px) { .lbdiff-long, .linbar .lb-chain { display: none; } .lbdiff-short { display: inline; } }
+.diffline { margin-top: 6px; font-size: 13px; }
+.diffline select, .diffref { font: 12.5px var(--font); padding: 1px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+.diffline a { margin-left: 8px; }
+.hlbtn { font: 12.5px var(--font); margin-left: 8px; padding: 2px 9px; border-radius: 7px; border: 1px solid var(--warn); background: var(--panel); color: var(--warn); cursor: pointer; }
+.hlbtn.on { background: var(--warn-soft); }
+.bcard .diffn { color: var(--warn); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.bcard.diffc { border-color: var(--warn); }
+.behavdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; cursor: help; }
+.setupdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: middle; cursor: help; }
+.diffbox { margin: 0 0 14px; }
+.diffbox ul { margin: 4px 0 6px 18px; padding: 0; }
+.recmore { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
 .mtag { font-size: 11px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
 .mhead a { color: var(--text); text-decoration: none; }
 @media (max-width: 1100px) { .bgroup { grid-column: span 6; } .bgroup .bgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -489,9 +515,6 @@ a.ax-seed:hover { border-color: var(--accent); }
 .linbar .lb-gen a { color: inherit; text-decoration: none; }
 .linbar .lb-all { font-size: 12px; }
 .lbseg button:disabled { opacity: .45; cursor: not-allowed; }
-.runline { margin: 18px auto 0; font-size: 14px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 6px; }
-.runline .rl-btn { margin-left: 8px; font-size: 13px; padding: 5px 12px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; }
-.runline .rl-btn:hover { filter: brightness(1.08); }
 .linbar .lb-gen a:hover { color: var(--accent); }
 .linbar .dm-btn.on { border-color: var(--accent); color: var(--accent); }
 .linbar .lb-btn { font-size: 12.5px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 7px; color: var(--accent); text-decoration: none; background: var(--panel); }
@@ -579,7 +602,6 @@ button.primary:disabled { opacity: .55; cursor: default; }
 .bwrap.more-right::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px; pointer-events: none;
   background: linear-gradient(to right, transparent, var(--panel)); }
 .btab th[data-sort]:hover { color: var(--accent); }
-.btab th.runcol, .btab td[data-run] { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
 .btab td { font-size: 13px; vertical-align: top; }
 .btab td.bname { min-width: 160px; max-width: 280px; overflow-wrap: anywhere; }
 .btab .bsub { max-width: 270px; }
@@ -644,7 +666,6 @@ details.mx[open] summary::before { transform: rotate(90deg); }
       <p>Search by common name, gene symbol, b-number or model id: see its reactions and regulation, where each number comes from, and in a recorded run which processes made and used it, and when.</p>
       <div class="hero-search" id="hero-search"></div>
       <div class="tryline" id="examples"></div>
-      <div class="runline" id="runline" hidden></div>
       <div class="bgroups" id="browse-row"></div>
       <div class="statline" id="stats"></div>
     </section>
@@ -805,7 +826,7 @@ async function showEntity(id, comp) {
   const jumps = [e.in_model && ["run", "In a simulation run"], e.in_model && ["expr", "How much gets made"],
                  e.n_reactions && ["net", "Network"],
                  (e.n_reactions || e.n_catalyzed) && ["rx-panel", "Reactions"]].filter(Boolean);
-  content.innerHTML = `
+  content.innerHTML = `<div id="diffcall"></div>
     ${jumps.length > 1 ? `<nav class="jump" aria-label="Sections on this page"><span>Jump to</span>${jumps.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}</nav>` : ""}
     ${e.in_model ? `<div id="run"></div>` : ""}
     ${e.in_model ? `<div id="expr"></div>` : ""}
@@ -817,6 +838,7 @@ async function showEntity(id, comp) {
   `;
   if (e.n_reactions || e.n_catalyzed) loadReactions(e.id);
   if (e.in_model) { loadRun(e, comp); loadExpression(e); }
+  diffCallout(e.id);
 }
 
 // ---------------------------------------------------------------- identifiers
@@ -1125,7 +1147,7 @@ async function lineageInfo(dir) {
 async function renderLinbar(cur) {
   const bar = document.getElementById("linbar");
   if (!bar) return;
-  if (!runState.runs.length) { bar.hidden = true; const rl = document.getElementById("runline"); if (rl) rl.hidden = true; return; }
+  if (!runState.runs.length) { bar.hidden = true; return; }
   const dir = runLineageDir(cur);
   const gen = cur && (cur.replay ? cur.replay.generation : cur.recorded ? cur.recorded.generation : null);
   const [L, S] = dir && gen != null ? await Promise.all([lineageInfo(dir), lineageSeeds(dir)]) : [null, {seeds: []}];
@@ -1145,17 +1167,17 @@ async function renderLinbar(cur) {
       : target(g) ? `<button class="lb-step" data-run="${esc(target(g))}" title="Open generation ${g}">${txt}</button>`
       : `<a class="lb-step" href="#lineage=${encodeURIComponent(lin.path)}&pick=${g}" title="Generation ${g}: replay it to open it">${txt}</a>`;
     const flagged = (lin.gens.find((x) => x.gen === gen) || {}).flags || [];
-    mid = `<span class="lb-gen">${step(i > 0 ? gens[i - 1] : null, "‹")} <a href="#lineage=${encodeURIComponent(lin.path)}" title="Every generation of this lineage, to open or replay">generation <b>${gen}</b></a>${warnFlags(flagged).length ? ` <span class="term" title="${esc(warnFlags(flagged).map((f) => f.text).join("\n"))}">⚠</span>` : ""} ${step(i >= 0 && i < gens.length - 1 ? gens[i + 1] : null, "›")} <span class="cat">of ${gens.length}</span></span>
+    mid = `<span class="lb-gen">${step(i > 0 ? gens[i - 1] : null, "‹")} <a href="#lineage=${encodeURIComponent(lin.path)}" title="Generation ${gen}: every generation of this lineage, to open or replay"><span class="lbl-l">generation</span><span class="lbl-s">gen</span> <b>${gen}</b></a>${warnFlags(flagged).length ? ` <span class="term" title="${esc(warnFlags(flagged).map((f) => f.text).join("\n"))}">⚠</span>` : ""} ${step(i >= 0 && i < gens.length - 1 ? gens[i + 1] : null, "›")} <span class="cat">of ${gens.length}</span></span>
       ${myseed && myseed.seed != null ? `<span class="cat" title="${esc([`${S.seeds.length} seed${S.seeds.length === 1 ? "" : "s"} of ${S.variant || "this variant"}:`, ...(S.seeds || []).map((x) => `seed ${x.seed}: ${x.label}`)].join("\n"))}">seed ${esc(String(myseed.seed))}${S.seeds.length > 1 ? ` of ${S.seeds.length}` : ""}</span>` : ""}
-      ${(lin.chain || []).length > 1 ? `<span class="cat" title="This lineage continues through ${lin.chain.length} runs (each resumes from the one before)">${lin.chain.length} runs</span>` : ""}`;
+      ${(lin.chain || []).length > 1 ? `<span class="cat lb-chain" title="This lineage continues through ${lin.chain.length} runs (each resumes from the one before)">${lin.chain.length} runs</span>` : ""}`;
   }
   // the view switch is always there; what cannot apply to this run is greyed out, and says why
   const nSeeds = (S.seeds || []).length;
   const mg = !!lin, ms = !!lin && nSeeds > 1;
   const single = "This run is one generation on its own, not part of a multigeneration run. Pick a generation of a multigeneration run (All runs) to see it across generations.";
   mid += `<span class="seg lbseg" role="group" aria-label="What the charts show">
-        <button data-mode="gen" aria-pressed="${!lin || VIEW.mode === "gen"}" title="Charts show the open generation, as recorded">This generation</button>
-        <button data-mode="multigen" aria-pressed="${mg && VIEW.mode === "multigen"}"${mg ? "" : " disabled"} title="${mg ? "Charts show this seed across all its generations, end to end" : single}">Multigeneration</button>
+        <button data-mode="gen" aria-pressed="${!lin || VIEW.mode === "gen"}" title="Charts show the open generation, as recorded"><span class="lbl-l">This generation</span><span class="lbl-s">This gen</span></button>
+        <button data-mode="multigen" aria-pressed="${mg && VIEW.mode === "multigen"}"${mg ? "" : " disabled"} title="${mg ? "Charts show this seed across all its generations, end to end" : single}"><span class="lbl-l">Multigeneration</span><span class="lbl-s">Multigen</span></button>
         <button data-mode="multiseed" aria-pressed="${ms && VIEW.mode === "multiseed"}"${ms ? "" : " disabled"} title="${ms ? `Charts show all ${nSeeds} seeds of ${esc(S.variant || "this variant")} across generations, with the mean ± sd per generation` : lin ? `No other seed of ${esc(S.variant || "this variant")} is known: the workbench has no run of the same study, variant, model and starting generation with another seed.` : single}">Multiseed${ms ? ` (${nSeeds})` : ""}</button>
       </span>`;
   const cmpCtl = varCmp
@@ -1164,21 +1186,17 @@ async function renderLinbar(cur) {
     : `<label class="runpick cmp" title="Another run's generation, drawn dashed over the charts"><select id="gcmp" aria-label="Compare with another run"><option value="">another run…</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}</select></label>`;
   bar.innerHTML = `<span class="lb-k">Run</span>
     <label class="runpick lbrun"><select id="gruns" aria-label="Recorded run (sets the model)">${runOptions(runState.run)}</select></label>
-    <a class="lb-all" href="#runs" title="Every run the workbench knows, by investigation and study">All runs</a>
+    <a class="lb-all" href="#runs" title="Every run the workbench knows, by investigation and study">Pick a run</a>
     ${mid}
-    <span class="lb-acts"><span class="lb-k">Compare with</span>${cmpCtl}</span>`;
+    <span class="lbdiff" id="lb-diff" hidden></span>
+    <span class="lb-acts"><span class="lb-k"><span class="lbl-l">Compare with</span><span class="lbl-s">vs</span></span>${cmpCtl}</span>`;
   bar.hidden = false;
-  // the landing page says which run is being explored, and how to pick another
-  const rl = document.getElementById("runline");
-  if (rl) {
-    const myseed = lin && (S.seeds || []).find((x) => x.path === lin.path);
-    rl.innerHTML = `<span class="cat">Exploring</span> <b>${esc(cur ? runLabel(cur).split(" · ")[0] : runState.run)}</b>${lin ? ` <span class="cat">· generation ${gen} of ${lin.gens.length}${myseed && myseed.seed != null ? ` · seed ${esc(String(myseed.seed))}${nSeeds > 1 ? ` of ${nSeeds}` : ""}` : ""}</span>` : ` <span class="cat">· a single generation</span>`}
-      <a class="rl-btn" href="#runs">Pick a run →</a>`;
-    rl.hidden = false;
-  }
+  renderDiffLine();
   const g = bar.querySelector("#gruns");
   g.addEventListener("change", () => switchRun(g.value));
   dropMenu(g);
+  const curEl = bar.querySelector(".lbrun .dm-cur");
+  if (curEl && cur && lin) { curEl.title = curEl.textContent; curEl.textContent = runLabel(cur).split(" · ")[0]; }
   const gc = bar.querySelector("#gcmp");
   if (gc) { if (!comparing()) gc.value = ""; gc.addEventListener("change", () => setCompare(gc.value)); dropMenu(gc, {more: "Any run on this machine…", browse: compareBrowser}); }
   bar.querySelectorAll("button.lb-step").forEach((b) => b.addEventListener("click", () => switchRun(b.dataset.run)));
@@ -1211,6 +1229,7 @@ function curRun() { return runState.runs.find((x) => x.name === runState.run); }
 function lineageView() { return VIEW.mode !== "gen" && !!runLineageDir(curRun()); }
 function setView(mode, vs = VIEW.vs) {
   VIEW.mode = mode; VIEW.vs = vs;
+  if (typeof BROWSE !== "undefined") BROWSE.data = null;      // a table open now redraws for the view
   if (VIEW.vs && VIEW.mode === "gen") VIEW.mode = "multigen";
   syncRunInURL();
   renderLinbar(curRun());
@@ -2674,7 +2693,13 @@ async function loadBrowseRow() {
       return html.replace('class="bcard', `class="bcard ${n ? "hl" : "dim"}`)
                  .replace('<span class="d">', `<span class="recn">${n ? `${fmt(n)} recorded in this run` : "none recorded in this run"}</span><span class="d">`);
     };
-    const kindR = (k) => recNote(k, kind(k));
+    const D = DIFF_ON ? await differencesFor() : null;
+    const per = {parameters: ((D && !D.error && D.per_category) || {}).parameters};      // setup marks: Parameters only
+    // on the same line as "recorded in this run", so a card keeps its height
+    // in place of the description line, so a card keeps its height (the description is on hover)
+    const diffNote = (k, html) => !per[k] ? html : html.replace('class="bcard', 'class="bcard diffc')
+      .replace(/<span class="d">[\s\S]*?<\/span><\/a>$/, `<span class="diffn" title="How this run was set up differently from ${esc(D.ref_label)} (parameters, perturbations): see Setup differences">${fmt(per[k])} set up differently</span></a>`);
+    const kindR = (k) => diffNote(k, recNote(k, kind(k)));
     const M = await measurementsFor();
     const mcard = (a) => {
       const html = card(`#measure=${encodeURIComponent(a.area)}`, a.area, `${fmt(a.n_fields)}`, a.desc, `${a.listeners.map((L) => L.label).join(", ")}`);
@@ -2716,13 +2741,53 @@ async function runCounts() {
   return COUNTS[k];
 }
 
+// a partly recorded run: one line on how to record the rest -- replay this generation, or why not
+async function fillRecMore() {
+  const box = document.getElementById("recmore"), run = curRun();
+  if (!box || !run || !run.recorded) return;
+  const L = await lineageInfo(run.recorded.lineage);
+  if (!L || !document.body.contains(box)) return;
+  const g = run.recorded.generation, rest = run.recorded.kept === "history" ? "Molecule counts weren't recorded" : "The rest weren't recorded";
+  box.innerHTML = L.replayable.includes(g)
+    ? `${rest}. <a href="#lineage=${encodeURIComponent(L.path)}&pick=${g}">Replay this generation</a> (a few minutes) to record everything.`
+    : L.converted_from
+      ? `${rest}, and this run's format can't be replayed. Re-run with the parquet emitter to record everything.`
+      : L.start_state_missing && g === L.start_gen
+        ? `${rest}, and this generation can't be replayed: the saved state it starts from was cleared.`
+        : `${rest}, and this generation can't be replayed: the run kept no saved state before it.`;
+}
+
 async function fetchBrowse() {
   await runCounts();
   const qs = new URLSearchParams({kind: BROWSE.kind, sub: BROWSE.sub || "", q: BROWSE.q, f: [...BROWSE.f].join(","),
                                   sort: BROWSE.sort || "", dir: BROWSE.dir, page: BROWSE.page, size: 100});
-  const res = await fetch(`/api/catalog?${qs}`);
-  const d = await res.json();
-  if (!res.ok) { content.innerHTML = `<p>${esc(d.error || "Unknown category")}</p>`; return; }
+  if (DIFF_ON) qs.set("ref", diffRef());
+  // which molecules came out differently: in a lineage view, from the compared variant (whole
+  // lineages; in Multiseed, seed set against seed set); else from the run in Compare with
+  if (lineageView() && VIEW.vs) { qs.set("vsl", VIEW.vs.path); qs.set("vslabel", VIEW.vs.label); if (VIEW.mode === "multiseed") qs.set("seeds", "1"); }
+  else if (comparing()) qs.set("cmp", comparing());
+  // the first comparison of long lineages reads every generation of every seed: say so, with the
+  // time so far, rather than a bare "Loading…" for half a minute (later it is kept, and instant)
+  let waited = null;
+  if (qs.get("vsl")) {
+    const t0 = Date.now();
+    const say = () => {
+      const p = content.children.length === 1 ? content.querySelector(":scope > p.cat") : null;
+      if (!p) return;                             // a table already showing stays as it is
+      const s = Math.round((Date.now() - t0) / 1000);
+      p.textContent = `Comparing with ${VIEW.vs.label}: averaging every molecule over ${VIEW.mode === "multiseed" ? "each seed's generations" : "every generation"}… ${s} s. ` +
+        "Only the first time: once done, the comparison is kept.";
+    };
+    waited = setTimeout(function tick() { say(); waited = setTimeout(tick, 1000); }, 1500);
+  }
+  // a server error is said on the page, not left as an endless "Loading"
+  const res = await fetch(`/api/catalog?${qs}`).catch(() => null);
+  clearTimeout(waited);
+  const d = res ? await res.json().catch(() => ({})) : {};
+  if (!res || !res.ok) {
+    content.innerHTML = `<section class="panel"><p><b>This table could not be loaded.</b> ${esc(d.error || (res ? `The Explorer answered ${res.status}.` : "The Explorer did not answer."))} The Explorer's log has the details; other pages still work.</p></section>`;
+    return;
+  }
   // a sort on a run column the run does not have falls back to the first column
   if (BROWSE.sort && !d.columns.some((c) => c.key === BROWSE.sort)) { BROWSE.sort = d.columns[0].key; BROWSE.dir = "asc"; return fetchBrowse(); }
   BROWSE.data = d;
@@ -2747,7 +2812,7 @@ function browseCell(c, r) {
     return `<td><a class="ext" href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(v)}/" target="_blank" rel="noopener">${esc(v)}</a></td>`;
   }
   if (c.kind === "text" && c.key === "name") return `<td class="bname">${esc(v)}</td>`;
-  if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}"><span class="recdot"></span>${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
+  if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}">${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
   if (c.kind === "link" && BROWSE.kind === "parameters") {
     return `<td class="bname">${r.href_id ? `<a class="plink" href="#id=${encodeURIComponent(r.href_id)}">${esc(v)}</a>` : esc(v)}${r.label ? `<div class="cat bsub">${esc(r.label)}</div>` : ""}</td>`;
   }
@@ -2777,6 +2842,8 @@ function browseCell(c, r) {
 function browseCsvHref(d) {
   const qs = new URLSearchParams({kind: BROWSE.kind, sub: BROWSE.sub || "", q: BROWSE.q, f: [...BROWSE.f].join(","),
                                   sort: BROWSE.sort || "", dir: BROWSE.dir, format: "csv"});
+  if (DIFF_ON) qs.set("ref", diffRef());
+  if (comparing()) qs.set("cmp", comparing());
   if (runState.run) qs.set("run", runState.run);
   return `/api/catalog?${qs}`;
 }
@@ -2788,7 +2855,26 @@ function renderBrowse() {
   const d = BROWSE.data, title = d.subs ? `${d.title}: ${(d.subs.find((x) => x.key === d.sub) || {}).label || ""}` : d.title;
   const sm = d.summary || {};
   const facts = [[fmt(sm.total), "in the model"]];
-  if (sm.recorded != null) facts.push([fmt(sm.recorded), "recorded in this run (listed first, in bold)"]);
+  if (sm.recorded != null) facts.push([fmt(sm.recorded), `recorded in this run (listed first, in bold)<div class="recmore" id="recmore"></div>`]);
+  else {                                   // a run that kept listeners only: no molecule counts to show here
+    const rr = curRun();
+    if (rr && rr.recorded && rr.recorded.kept === "history" && ["proteins", "complexes", "tus", "tfs", "metabolites", "unique"].includes(BROWSE.kind))
+      facts.push(["—", `molecule counts in this run: it recorded its listeners only (see <a href="#measure">Measurements</a>)<div class="recmore" id="recmore"></div>`]);
+  }
+  const behavRef = sm.behav_ref ? ((runState.runs.find((x) => x.name === sm.behav_ref) && runLabel(runState.runs.find((x) => x.name === sm.behav_ref))) || sm.behav_ref) : "";
+  // what was compared, and how far it can be trusted
+  const howTxt = sm.behav_mode === "seeds"
+    ? `averaged over every generation, ${sm.behav_n_mine} seed${sm.behav_n_mine === 1 ? "" : "s"} vs ${sm.behav_n_ref}; marked only beyond twice the seed-to-seed uncertainty${sm.behav_n_mine < 2 || sm.behav_n_ref < 2 ? " (one side has a single seed, so that test could not be applied: some may be seed noise)" : ""}`
+    : sm.behav_mode === "lineage" ? "averaged over every generation of each lineage; one seed each, so some may be seed noise"
+    : "one cell each, so some may be seed noise";
+  if (sm.behav != null) facts.push([fmt(sm.behav), sm.behav
+      ? `recorded differently from ${esc(behavRef)} (<span class="behavdot" style="margin:0"></span> by the name; hover for the counts). At least 2-fold and 10 molecules apart, of ${fmt(sm.behav_compared)} recorded by both; ${howTxt}`
+      : `of ${fmt(sm.behav_compared)} molecules recorded by both came out differently from ${esc(behavRef)} (${howTxt})`]);
+  // only when there is another run to pick: a single run has nothing to compare with
+  else if (comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
+           && (runState.runs.length > 1 || (runState.lineages || []).length > 0))
+    facts.push(["—", `Pick a run in <b>Compare with</b> to see which of these came out differently`]);
+  if (sm.setup) facts.push([fmt(sm.setup), `set up differently from ${esc(diffRef() === "main" ? "main's model" : "the compared run")} (<span class="setupdot" style="margin:0"></span> by the name; hover for how, or <a href="#differs">see all</a>)`]);
   if (sm.fba_active != null) facts.push([fmt(sm.fba_active), "made or used by FBA in the run"]);
   if (sm.never_transcribed != null) facts.push([fmt(sm.never_transcribed), "never transcribed in the run"]);
   if (sm.ran != null) facts.push([`${fmt(sm.ran)} / ${fmt(sm.metabolic)}`, "metabolic reactions that ran"]);
@@ -2811,11 +2897,12 @@ function renderBrowse() {
       const x = d.run && runState.runs.find((y) => y.name === d.run);
       if (!d.run) return `<div class="provenance">No run selected: model columns only.</div>`;
       if (isRecorded(x) && x.recorded.kept !== "full history")
-        return `<div class="provenance"><b>${esc(runLabel(x))}</b> kept summary columns (<span class="term" title="${esc(gloss(x.recorded.kept))}">${esc(x.recorded.kept)}</span>). What it recorded something for is listed first, in bold, with its start and end where that is a count; everything else shows the model and says "not recorded". <a href="#measure">All its measurements</a> · <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay it</a> for every count.</div>`;
+        return `<div class="provenance"><b>${esc(runLabel(x))}</b> kept summary columns (<span class="term" title="${esc(gloss(x.recorded.kept))}">${esc(x.recorded.kept)}</span>). What it recorded something for is listed first, in bold, with its start and end where that is a count; everything else shows the model and says "not recorded". <a href="#measure">All its measurements</a>.</div>`;
       if (isRecorded(x))
         return `<div class="provenance">Run columns from <b>${esc(runLabel(x))}</b>, from the run's own output (switch in the top bar). Per-process columns need a <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay</a>.</div>`;
       return `<div class="provenance">Run columns from <b>${esc(x ? runLabel(x) : d.run)}</b> (switch in the top bar).</div>`;
     })()}`;
+  fillRecMore();
   const from = d.total ? d.page * d.size + 1 : 0, to = Math.min(d.total, (d.page + 1) * d.size);
   // a distilled run: its few recorded rows are highlighted; tinting whole run columns would
   // make columns of "not recorded" look highlighted too
@@ -2825,13 +2912,19 @@ function renderBrowse() {
   content.innerHTML = `
     <section class="panel">
       <div class="phead"><div><h2 class="ptitle">${esc(title)}</h2>
-        <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. Click a column to sort; ${rowsOnly ? "what this run recorded is listed first and highlighted" : "run columns are tinted"}.</div></div>
+        <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. Click a column to sort${rowsOnly ? "; what this run recorded is listed first and highlighted" : ""}.</div></div>
         <div class="bhead-tools"><a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
         <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
         `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
         <tbody>${d.rows.map((r, i) => `${!BROWSE.sort && r.group && (i === 0 || d.rows[i - 1].group !== r.group)
-          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}">${d.columns.map((c) => browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td")).join("")}</tr>`).join("") ||
+          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}">${d.columns.map((c, i) => {
+            let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
+            // set up differently (highlighting on): a dot by the name, how on hover -- no extra column
+            // recorded differently from the compared run: its own dot, how on hover
+            if (i === 0 && r.behav_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="behavdot" title="Recorded differently from the compared ${lineageView() && VIEW.vs ? "variant" : "run (one cell each, so it may be seed noise)"}:\n${esc(r.behav.replace(/; /g, "\n"))}"></span>${m === "</td>" ? m : ""}`);
+            if (i === 0 && r.setup_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="setupdot" title="Set up differently: ${esc(r.setup)}"></span>${m === "</td>" ? m : ""}`);
+            return h; }).join("")}</tr>`).join("") ||
           `<tr><td class="cat" colspan="${d.columns.length}">Nothing matches.</td></tr>`}</tbody></table></div></div>
       <div class="bpager"><span class="cat">${fmt(from)}–${fmt(to)} of ${fmt(d.total)}</span>
         <button class="more" id="b-prev" ${d.page ? "" : "disabled"}>← Previous</button>
@@ -3139,6 +3232,154 @@ async function showCell() {
 }
 let CELL_REDRAW = null;
 
+// ---------------------------------------------------------------- what differs (server: differences.py)
+// The open run against a reference: main's model, or the run in Compare with. Its perturbations and
+// its model build (new or removed species and reactions, changed inputs, fitted values that moved).
+const DIFFS = {};
+let DIFF_PICK = null;                                // null: the compared run if any, else main's model
+// marking setup differences in the categories, the cards and the pages: off unless asked (?setup=1)
+let DIFF_ON = new URL(location.href).searchParams.get("setup") === "1";
+function setDiffOn(on) {
+  DIFF_ON = on;
+  const u = new URL(location.href);
+  if (on) u.searchParams.set("setup", "1"); else u.searchParams.delete("setup");
+  history.replaceState(history.state, "", u.href);
+  renderDiffLine(); loadBrowseRow();
+  if (location.hash.startsWith("#browse")) { BROWSE.data = null; fromHash(); }
+}
+const diffRef = () => DIFF_PICK && (DIFF_PICK === "main" || DIFF_PICK === comparing()) ? DIFF_PICK : (comparing() || "main");
+async function differencesFor() {
+  const k = `${runState.run}|${diffRef()}`;
+  if (!(k in DIFFS)) {
+    const got = await fetch(`/api/differences?ref=${encodeURIComponent(diffRef())}`).then((r) => r.json()).catch(() => null);
+    if (got && (!got.error || got.no_model)) DIFFS[k] = got;      // a failed request is asked again next time
+    return got;
+  }
+  return DIFFS[k];
+}
+const dv = (v) => v == null ? "—" : typeof v === "number" ? (Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(2) : String(+v.toPrecision(4))) : esc(String(v));
+// two values side by side: as many digits as it takes to tell them apart
+const dv2 = (v, o) => { if (typeof v !== "number" || typeof o !== "number" || v === o) return dv(v);
+  for (let p = 4; p <= 8; p++) if (v.toPrecision(p) !== o.toPrecision(p)) return Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(p - 1) : String(+v.toPrecision(p));
+  return dv(v); };
+const changeTxt = (x) => x.ref ? `${x.value / x.ref >= 1 ? "×" + (+(x.value / x.ref).toPrecision(3)) : "×" + (+(x.value / x.ref).toPrecision(2))}` : "";
+function refPicker(D) {
+  if (!comparing()) return `<b>${esc(D.ref_label)}</b>`;
+  const cmp = runState.runs.find((x) => x.name === comparing());
+  return `<select class="diffref" aria-label="Compare against"><option value="main"${D.ref === "main" ? " selected" : ""}>main's model</option><option value="${esc(comparing())}"${D.ref !== "main" ? " selected" : ""}>${esc(cmp ? runLabel(cmp) : comparing())} (Compare with)</option></select>`;
+}
+function bindRefPicker(root, redraw) {
+  root.querySelectorAll("select.diffref").forEach((s) => s.addEventListener("change", () => { DIFF_PICK = s.value; redraw(); }));
+}
+function diffSummary(D) {
+  const m = D.model, parts = [];
+  const np = D.perturbations.length;
+  if (np) parts.push(`${np} perturbation${np === 1 ? "" : "s"}${np === 1 ? ` (${esc(D.perturbations[0].name)} ${dv(D.perturbations[0].value)}${D.perturbations[0].ref != null ? ` vs ${dv(D.perturbations[0].ref)}` : ""})` : ""}`);
+  if (m.species_new.length || m.species_removed.length) parts.push(`${m.species_new.length} new, ${m.species_removed.length} removed species`);
+  if (m.reactions_new.length || m.reactions_removed.length) parts.push(`${m.reactions_new.length} new, ${m.reactions_removed.length} removed reactions`);
+  if (m.inputs.length) parts.push(`${fmt(m.inputs.length)} changed input${m.inputs.length === 1 ? "" : "s"}`);
+  if (m.refit.length) parts.push(`${fmt(m.refit.length)} refit &gt;${Math.round(100 * D.refit_threshold)}%`);
+  if (!parts.length) return D.same_model ? "the same model build, and no perturbations" : "no differences found";
+  return parts.join(" · ") + (D.same_model ? " · same model build" : "");
+}
+async function renderDiffLine() {
+  // how the open run was set up differently from the reference: a chip in the run bar (every page),
+  // only when something differs; its panel has the summary, the reference, highlighting, the page
+  const box = document.getElementById("lb-diff");
+  if (!box) return;
+  if (!runState.runs.length) { box.hidden = true; return; }
+  const D = await differencesFor();
+  const m = D && !D.error ? D.model : null;
+  const any = m && (D.perturbations.length || m.inputs.length || m.refit.length || m.species_new.length || m.species_removed.length
+                    || m.reactions_new.length || m.reactions_removed.length);
+  if (!any || !document.body.contains(box)) { box.hidden = true; box.innerHTML = ""; return; }
+  const short = [D.perturbations.length && `${D.perturbations.length} perturbation${D.perturbations.length === 1 ? "" : "s"}`,
+                 m.inputs.length && `${fmt(m.inputs.length)} input${m.inputs.length === 1 ? "" : "s"}`,
+                 (m.species_new.length + m.species_removed.length) && `${m.species_new.length + m.species_removed.length} species`]
+    .filter(Boolean).join(" · ") || `${fmt(m.refit.length)} refit`;
+  const refShort = D.ref === "main" ? "main's model" : "the compared run";
+  box.innerHTML = `<button type="button" class="dm-btn lbdiff-btn${DIFF_ON ? " on" : ""}" title="This run is set up differently from ${esc(D.ref_label)}: ${esc(diffSummary(D).replace(/<[^>]+>/g, ""))}">
+      <span class="lbdiff-k">≠ <span class="lbdiff-long">${esc(refShort)}</span><span class="lbdiff-short">${D.ref === "main" ? "main" : "compared"}</span></span><span class="lbdiff-s">: ${esc(short)}</span><span class="dm-caret">▾</span></button>
+    <div class="dm-panel ax-panel lbdiff-panel" hidden>
+      <div class="lbdiff-h">This run is set up differently from ${refPicker(D)}</div>
+      <div class="lbdiff-sum">${diffSummary(D)}</div>
+      <div class="cat" style="font-size:12px;margin:4px 0 10px">How it was set up: what it changed when it started, and its model build. Not how it behaved; for that, pick a run in Compare with.</div>
+      <div class="lbdiff-acts"><button type="button" class="hlbtn${DIFF_ON ? " on" : ""}" title="${DIFF_ON ? "Stop marking them" : "Mark the parameters that differ, and say on each affected page how it was set up differently"}">${DIFF_ON ? "✓ Highlighted in Parameters" : "Highlight in Parameters"}</button>
+        <a href="#differs">Setup differences →</a></div>
+    </div>`;
+  box.hidden = false;
+  const btn = box.querySelector(".lbdiff-btn"), panel = box.querySelector(".lbdiff-panel");
+  btn.addEventListener("click", (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; });
+  panel.addEventListener("click", (e) => e.stopPropagation());
+  panel.querySelector(".hlbtn").addEventListener("click", () => setDiffOn(!DIFF_ON));
+  panel.querySelector('a[href="#differs"]').addEventListener("click", () => { panel.hidden = true; });
+  bindRefPicker(panel, () => { renderDiffLine(); loadBrowseRow(); });
+}
+document.addEventListener("click", () => document.querySelectorAll(".lbdiff-panel").forEach((x) => { x.hidden = true; }));
+async function showDiffs() {
+  $("#app").classList.remove("landing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  side.innerHTML = `<span class="kind">what differs</span><p class="cat">Comparing…</p>`; content.innerHTML = "";
+  if (!runState.runs.length) runState.runs = await loadRuns();
+  const D = await differencesFor();
+  if (!D || D.error) { side.innerHTML = `<span class="kind">what differs</span><p>${esc((D && D.error) || "Could not compare.")}</p>`; return; }
+  const x = curRun(), m = D.model, th = Math.round(100 * D.refit_threshold);
+  const link = (id, name) => `<a href="#id=${encodeURIComponent(id)}">${esc(name || id)}</a>`;
+  const smallN = Object.values(m.refit_small).reduce((s, v) => s + v.n, 0);
+  side.innerHTML = `<span class="kind">setup differences</span>
+    <h1>${esc(x ? runLabel(x).split(" · ")[0] : D.run)}</h1>
+    <p class="cat" style="margin-top:4px">against ${refPicker(D)}</p>
+    <div class="facts">
+      <div class="fact"><div class="v" style="font-size:15px">${D.perturbations.length}</div><div class="k">perturbation${D.perturbations.length === 1 ? "" : "s"}</div></div>
+      <div class="fact"><div class="v" style="font-size:15px">${fmt(m.inputs.length)}</div><div class="k">changed inputs</div></div>
+      <div class="fact"><div class="v" style="font-size:15px">${fmt(m.refit.length)}</div><div class="k">refit &gt;${th}%</div></div>
+      <div class="fact"><div class="v" style="font-size:15px">${m.species_new.length + m.species_removed.length}</div><div class="k">species added or removed</div></div>
+    </div>
+    <div class="provenance" style="margin-top:14px">Model builds: <span class="mono">${esc(D.model_a)}</span> (this run) and <span class="mono">${esc(D.model_b)}</span>${D.same_model ? " — the same build" : ""}. Perturbations are what each run changed when it started; they are not in the build. Inputs come from the model's data files, so every change is listed; fitted values are what ParCa computes from them, so only those that moved by more than ${th}% are listed.</div>`;
+  const pRows = D.perturbations.map((p) => `<tr><td>${link(p.entity, p.name)} <span class="cat mono">${esc(p.key)}</span>${p.also.length ? `<div class="cat">its proteins: ${p.also.map((a) => link(a.id, a.name)).join(", ")}</div>` : ""}</td>
+    <td class="num"><b>${p.value == null ? `<span class="cat">not set</span>` : dv(p.value)}</b></td>
+    <td class="num">${p.ref == null ? `<span class="cat">not set${p.model_value != null ? `; fitted basal probability ${dv(p.model_value)}` : ""}</span>` : dv(p.ref)}</td></tr>`).join("");
+  const iRows = (list) => list.map((i) => `<tr><td class="cat">${esc(i.sub_label)}</td><td>${link(i.entity, i.name)}${i.what ? ` <span class="cat">${esc(i.what)}</span>` : ""}</td>
+    <td class="num"><b>${dv2(i.value, i.ref)}</b></td><td class="num">${dv2(i.ref, i.value)}</td><td class="num cat">${changeTxt(i)}</td></tr>`).join("");
+  const byGroup = (list) => { const g = new Map(); list.forEach((i) => { if (!g.has(i.sub_label)) g.set(i.sub_label, []); g.get(i.sub_label).push(i); }); return [...g]; };
+  const tbl = (list) => `<div class="tablewrap"><table class="mtab"><thead><tr><th>Kind</th><th>Of</th><th class="num">This run</th><th class="num">${esc(D.ref_label)}</th><th class="num">Change</th></tr></thead><tbody>${iRows(list)}</tbody></table></div>`;
+  const spList = (xs) => xs.slice(0, 200).map((e) => link(e.id, e.name)).join(", ") + (xs.length > 200 ? ` … ${fmt(xs.length - 200)} more` : "");
+  content.innerHTML = `
+    <div class="runhead"><h2>Setup differences</h2>${x ? `<span class="pill">${esc(runLabel(x))}</span>` : ""}<span class="cat">against</span> ${refPicker(D)}</div>
+    <p class="cat" style="margin:-6px 0 14px">How this run was set up differently: what it changed when it started, and its model build. These are settings, so they apply whether or not the run recorded the molecule. Whether something <em>behaved</em> differently needs both runs to have recorded it.</p>
+    <section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">Perturbations</h2>
+      <div class="psub">What ${D.ref === "main" ? "this run" : "each run"} changed when it started.</div></div></div>
+      ${D.perturbations.length ? `<div class="tablewrap"><table class="mtab"><thead><tr><th>Set on</th><th class="num">This run</th><th class="num">${esc(D.ref_label)}</th></tr></thead><tbody>${pRows}</tbody></table></div>`
+        : `<p class="cat">None${D.ref === "main" ? ": this run changed nothing when it started" : ": both runs set the same"}.</p>`}</section>
+    <section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">The model build</h2>
+      <div class="psub"><span class="mono">${esc(D.model_a)}</span> vs <span class="mono">${esc(D.model_b)}</span></div></div></div>
+      ${D.same_model ? `<p class="cat">The same build: no differences in species, reactions or parameters.</p>` : `
+      <h3 class="mini">Species and reactions</h3>
+      <p>${m.species_new.length ? `<b>New in this run's model:</b> ${spList(m.species_new)}<br>` : ""}${m.species_removed.length ? `<b>Removed:</b> ${spList(m.species_removed)}<br>` : ""}${m.reactions_new.length || m.reactions_removed.length ? `<b>Reactions:</b> ${m.reactions_new.length} new, ${m.reactions_removed.length} removed ${[...m.reactions_new.slice(0, 20).map((r) => link("reaction:" + r, r)), ...m.reactions_removed.slice(0, 20).map((r) => `<s>${esc(r)}</s>`)].join(", ")}` : ""}
+      ${!m.species_new.length && !m.species_removed.length && !m.reactions_new.length && !m.reactions_removed.length ? `<span class="cat">The same species and reactions.</span>` : ""}</p>
+      <h3 class="mini" style="margin-top:16px">Changed inputs <span class="cat">${fmt(m.inputs.length)}</span></h3>
+      ${m.inputs.length ? tbl(m.inputs) : `<p class="cat">None.</p>`}
+      <h3 class="mini" style="margin-top:16px">Fitted values that moved by more than ${th}% <span class="cat">${fmt(m.refit.length)}</span></h3>
+      ${m.refit.length ? byGroup(m.refit).map(([g, xs]) => `<details><summary>${esc(g)} <span class="cat">${fmt(xs.length)}</span></summary>${tbl(xs)}</details>`).join("") : `<p class="cat">None.</p>`}
+      ${smallN ? `<p class="cat" style="margin-top:10px">Not listed: ${fmt(smallN)} fitted values that moved by less than ${th}% when ParCa refit the model (${Object.values(m.refit_small).map((v) => `${esc(v.label)} ${fmt(v.n)}, median ${(100 * v.median).toFixed(1)}%`).join(" · ")}).</p>` : ""}`}
+    </section>`;
+  bindRefPicker(document, () => { showDiffs(); renderDiffLine(); });
+}
+// a callout on a model entity's page: what differs about it, against the reference
+async function diffCallout(eid) {
+  if (!DIFF_ON) return;
+  const D = await differencesFor();
+  const items = D && !D.error ? D.by_entity[eid] || [] : [];
+  const host = document.getElementById("diffcall");
+  if (!host || !items.length) return;
+  const ref = D.ref_label;
+  host.innerHTML = `<div class="callout diffbox"><b>Set up differently from ${esc(ref)}:</b><ul>${items.slice(0, 8).map((i) =>
+    i.kind === "perturbation" ? `<li>Perturbed in this run: ${i.via ? `its transcription unit <a href="#id=${encodeURIComponent(i.via)}">${esc(i.name)}</a>` : esc(i.name)} (<span class="mono">${esc(i.key)}</span>) is set to <b>${dv(i.value)}</b>${i.ref != null ? ` (${esc(ref)}: ${dv(i.ref)})` : `; ${esc(ref)} does not set it${i.model_value != null ? ` (its fitted basal probability is ${dv(i.model_value)})` : ""}`}.</li>`
+    : i.kind === "new" ? `<li>New in this run's model: not in ${esc(ref)}.</li>`
+    : `<li>${i.kind === "input" ? "Changed input" : "Refit"}: ${esc(i.sub_label)}${i.what ? ` (${esc(i.what)})` : ""} <b>${dv2(i.value, i.ref)}</b>, ${esc(ref)}: ${dv2(i.ref, i.value)} <span class="cat">${changeTxt(i)}</span>.</li>`).join("")}${items.length > 8 ? `<li class="cat">… ${items.length - 8} more</li>` : ""}</ul>
+    <a href="#differs">Setup differences →</a></div>`;
+}
+
 // ---------------------------------------------------------------- measurements: the model's listeners
 // What the listeners record each tick, by area (server: measurements.py): every field the model
 // declares, with what the open run recorded first; each listener's own page draws its recorded fields.
@@ -3307,7 +3548,9 @@ async function showAllRuns(focus = null) {
     const gens = r.start_gen != null && r.generations ? `gen ${r.start_gen}–${r.start_gen + r.generations - 1}` : r.generations ? `${r.generations} gen` : "";
     const why = {"not on this machine": `The workbench recorded this run, but its data is not on this machine${r.store_path ? ` (recorded at ${r.store_path})` : ""}. It may have been run elsewhere, or its output moved or deleted.`,
                  "no output recorded": "The workbench recorded this run without an output store (emitter: " + (r.emitter || "none") + ") -- there is nothing to open.",
-                 "on disk, not readable here": "Its output folder is here, but not in a layout the Explorer reads (e.g. a SQLite or zarr store)."}[r.data] || "";
+                 "converting": "Its output is another emitter's store (xarray or sqlite), being converted once so every page can read it. It opens in a moment: refresh this page.",
+                 "still being written": "Its output is still being written by a running simulation; it opens once the run settles.",
+                 "on disk, not readable here": r.data_reason ? `Its output is here, but could not be read: ${r.data_reason}.` : "Its output folder is here, but holds no run the Explorer can read."}[r.data] || "";
     const open = r.lineages.length
       ? r.lineages.map((l) => `<a href="#lineage=${encodeURIComponent(l.path)}" title="${esc(l.kept)}">${r.lineages.length > 1 ? esc(l.label.split(" · ").slice(1).join(" · ")) : "open"} →</a>`).join(" · ")
       : `<span class="cat term" title="${esc(why)}">${esc(r.data || "no output")}</span>`;
@@ -3551,7 +3794,7 @@ function renderJob(L, job) {
     : "the summary columns it was distilled to (Recorded data, the whole-cell page)";
   box.innerHTML = `${failed}${openable ? `<div class="jobbox"><button class="primary" id="lin-open-rec">Open generation ${g}</button>
     <span class="cat">Right away, from what the run kept (${esc(L.kept_kind)}): ${what}.</span></div>` : ""}
-    ${noReplay ? `<div class="callout warn" style="margin:12px 0 0"><b>Can't replay${noState ? ` generation ${g}` : ""}:</b> ${cc && cc.missing ? `this run's cache, <span class="mono">${esc(cc.cache)}</span>, is not on disk, so the cell cannot be rebuilt.` : `the run kept no saved state before it, so it cannot be rebuilt.`}${openable && cc && cc.missing ? ` You can still open generation ${g} from what the run kept; molecule names then come from the Explorer's own model and may not match this run.` : ""}<div class="cat" id="lin-err"></div></div>` : `
+    ${noReplay ? `<div class="callout warn" style="margin:12px 0 0"><b>Can't replay${noState ? ` generation ${g}` : ""}:</b> ${cc && cc.missing ? `this run's cache, <span class="mono">${esc(cc.cache)}</span>, is not on disk, so the cell cannot be rebuilt.` : L.start_state_missing && g === L.start_gen ? `it starts from the saved state of the run it continues, <span class="mono">${esc(L.start_state_missing)}</span>, which is not on this machine (it may have been cleared to save space), so it cannot be rebuilt.` : `the run kept no saved state before it, so it cannot be rebuilt.`}${openable && cc && cc.missing ? ` You can still open generation ${g} from what the run kept; molecule names then come from the Explorer's own model and may not match this run.` : ""}<div class="cat" id="lin-err"></div></div>` : `
     <div class="jobbox"><button class="${openable ? "secondary" : "primary"}" id="lin-replay">Replay generation ${g}${openable ? " for full detail" : ""}</button>
     <span class="cat">${openable ? "Adds which process changed each molecule, the order within a tick, the allocator, unique molecules and the checkpoint check. " : ""}${g === L.gens[0]?.gen || g === 1 ? "Builds it from the cache as the run did" : `Rebuilds it from generation ${g - 1}'s saved state`}, records it and checks it against the original.${est}${cc && cc.fresh === false ? " It uses the run's own (older) cache; the check says whether this checkout reproduces the run." : ""}</span>
     <div class="cat" id="lin-err"></div></div>`}`;
@@ -3906,8 +4149,8 @@ fetch("/api/processes").then((r) => r.json()).then((d) => {
 function catalogProblemHTML(u) {
   if (!u) return "";
   return u.kind === "stale_cache"
-    ? `This cache was built by an older version of the code, so process pages, the process list and process settings are unavailable (everything else works). Rebuild it (a few seconds) and restart the Explorer: <code>${esc(u.fix)}</code> <span class="cat" style="color:inherit;opacity:.75">· ${esc(u.message)}</span>`
-    : `The process catalog could not be built, so process pages, the process list and process settings are unavailable (everything else works): ${esc(u.message)}. The server log has the details.`;
+    ? `This cache was built by an older version of the code, so process pages, the process list, process settings and the model's list of Measurements are unavailable (everything else works; a run's recorded measurements still show). Rebuild it (a few seconds) and restart the Explorer: <code>${esc(u.fix)}</code> <span class="cat" style="color:inherit;opacity:.75">· ${esc(u.message)}</span>`
+    : `The process catalog could not be built, so process pages, the process list, process settings and the model's list of Measurements are unavailable (everything else works): ${esc(u.message)}. The server log has the details.`;
 }
 function showCatalogBanner(u) {
   const b = document.getElementById("catbanner");
@@ -4073,6 +4316,7 @@ function fromHash() {
   if (location.hash === "#media" || p.has("medium")) return showMedia(p.get("medium"));
   if (location.hash === "#cell") return showCell();
   if (location.hash === "#runs" || p.has("runs")) return showAllRuns(p.get("runs"));
+  if (location.hash === "#differs") return showDiffs();
   if (location.hash === "#measure" || p.has("measure")) return showMeasure(p.get("measure") || null);
   if (p.has("listener")) return showRecorded(p.get("col"), p.get("listener"));
   // the old Recorded data page: a column opens its listener's page, the rest the measurements
