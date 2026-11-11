@@ -204,11 +204,11 @@ def _sim_rows(ws: Path) -> list:
         from vivarium_workbench.lib import simulations_index as si
     except Exception:            # the workbench is not installed here: study runs.db only
         return []
-    import warnings
+    # no warnings.catch_warnings() here: it changes the warning filters of the whole process, and
+    # this runs in a background thread, so it swallowed other threads' warnings while it ran. The
+    # Explorer silences the workbench's warnings once, at start-up (server._quiet_warnings).
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            return si.list_simulations(Path(ws))
+        return si.list_simulations(Path(ws))
     except Exception:            # a broken workspace record: what runs.db has still shows
         return []
 
@@ -430,11 +430,36 @@ def _variant_key(r: dict):
     return (r.get("study"), v, r.get("start_gen"), Path(r["cache_dir"]).name if r.get("cache_dir") else None)
 
 
+# what makes two runner lineages the same setup: everything in their run_config but the seed (and
+# the names and paths derived from it). Each must be recorded; a lineage missing one is not grouped.
+_SETUP_KEYS = ("cache_fingerprint", "perturbations", "start_gen", "generations", "max_min", "resume_dill")
+
+
+def _runner_setup(d: Path):
+    """(setup, seed) of a runner lineage from its ``*_summary.json``, or None if it does not say."""
+    summ = next(Path(d).glob("*_summary.json"), None)
+    if summ is None:
+        return None
+    try:
+        cfg = json.loads(summ.read_text()).get("run_config") or {}
+    except (OSError, ValueError):
+        return None
+    code = ((cfg.get("run_identity") or {}).get("code") or {})
+    if cfg.get("seed") is None or not code.get("commit") or code.get("dirty") is None \
+            or any(k not in cfg for k in _SETUP_KEYS) or not cfg.get("cache_fingerprint"):
+        return None
+    setup = json.dumps([cfg[k] for k in _SETUP_KEYS] + [code.get("commit"), code.get("dirty"), code.get("diff_sha256")], sort_keys=True)
+    return setup, cfg["seed"]
+
+
 def seed_set(lineage, runs: list) -> dict:
     """The seeds of the variant a lineage belongs to, one lineage per seed (this
     one for its own seed). Workflow output: the ``lineage_seed=*`` folders beside
     it. Workbench runs: the runs of the same study and variant that start at the
-    same generation. ``{"variant", "study", "seeds": [{seed, path, label}]}``."""
+    same generation. A runner lineage, too: the lineages beside it that ran the
+    identical setup (``_SETUP_KEYS``, code commit) with another seed (a study may
+    list only some of its seeds).
+    ``{"variant", "study", "seeds": [{seed, path, label}]}``."""
     d = Path(lineage).resolve()
     me = lineages_mod.lineage_meta(d)
     if me is None:
@@ -461,6 +486,18 @@ def seed_set(lineage, runs: list) -> dict:
                 # one lineage per seed: a workflow run holds every seed, a runner run one
                 s = m["seed"] if m["layout"] == "workflow" else x.get("seed")
                 by_seed.setdefault(s, {"seed": s, "path": str(Path(p).resolve()), "label": x.get("run_id") or m["label"]})
+    if me["layout"] != "workflow":
+        mine = _runner_setup(d)
+        if mine is not None:
+            for x in sorted(d.parent.iterdir()):
+                if x == d or not x.is_dir():
+                    continue
+                o = _runner_setup(x)
+                if o is None or o[0] != mine[0] or o[1] == mine[1]:
+                    continue
+                m = lineages_mod.lineage_meta(x)
+                if m is not None and m["kept"] != "saved states only":
+                    by_seed.setdefault(o[1], {"seed": o[1], "path": str(x.resolve()), "label": m["label"]})
     by_seed[own["seed"]] = own                  # its own seed is always this lineage
     def _k(x):
         return (0, int(x)) if str(x).lstrip("-").isdigit() else (1, str(x))

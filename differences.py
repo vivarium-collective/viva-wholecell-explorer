@@ -1,4 +1,4 @@
-"""What differs between the open run and a reference: main's model, or another run.
+"""What differs between the open run and a reference: the baseline model, or another run.
 
 Two runs can differ in their model build (the cache: which species and
 reactions exist, the input data, what ParCa fitted from it) and in what each
@@ -66,7 +66,8 @@ def model_diff(idx_a, reg_a, idx_b, reg_b, catalog_mod) -> dict:
            "species_removed": [ent(idx_b, k) for k in sorted(eb - ea)],
            "reactions_new": sorted(set(idx_a.reactions) - set(idx_b.reactions)),
            "reactions_removed": sorted(set(idx_b.reactions) - set(idx_a.reactions)),
-           "inputs": [], "refit": [], "refit_small": {}}
+           "inputs": [], "refit": [], "refit_small": {}, "params_only": {},
+           "categories": category_diff(idx_a, reg_a, idx_b, reg_b, catalog_mod)}
     empty_cat = {"processes": {}}
     for sub in INPUT_SUBS + FITTED_SUBS + MIXED_SUBS:
         try:
@@ -75,6 +76,11 @@ def model_diff(idx_a, reg_a, idx_b, reg_b, catalog_mod) -> dict:
         except Exception:                # noqa: BLE001 -- a subcategory one model cannot give: skipped
             continue
         ref = {r.get("id"): r for r in rb}
+        mine_ids = {r.get("id") for r in ra}
+        only = {"new": [{"id": r.get("id"), "name": r.get("name") or r.get("id")} for r in ra if r.get("id") not in ref],
+                "missing": [{"id": r.get("id"), "name": r.get("name") or r.get("id")} for r in rb if r.get("id") not in mine_ids]}
+        if only["new"] or only["missing"]:
+            out["params_only"][sub] = dict(only, label=SUB_LABEL.get(sub, sub))
         small = []
         for r in ra:
             o = ref.get(r.get("id"))
@@ -98,6 +104,37 @@ def model_diff(idx_a, reg_a, idx_b, reg_b, catalog_mod) -> dict:
             out["refit_small"][sub] = {"n": len(s), "median": s[len(s) // 2], "label": SUB_LABEL.get(sub, sub)}
     out["inputs"].sort(key=lambda x: -x["rel"])          # the largest changes first
     out["refit"].sort(key=lambda x: (x["sub"], -x["rel"]))
+    return out
+
+
+# the categories whose rows come from the model's data (a cache): compared row by row, as the
+# tables show them. Processes and listeners come from the code a run was made with, not its cache.
+CATEGORY_KINDS = ("metabolites", "proteins", "complexes", "tus", "tfs", "unique", "reactions")
+
+
+def category_rows(kind, idx, reg, catalog_mod) -> list:
+    """A category's table rows for one model, without a run (what exists, not what happened)."""
+    f = {"metabolites": lambda: catalog_mod.metabolites(idx), "proteins": lambda: catalog_mod.proteins(idx, reg),
+         "complexes": lambda: catalog_mod.complexes(idx, reg), "tus": lambda: catalog_mod.tus(idx, reg),
+         "tfs": lambda: catalog_mod.tfs(idx, reg), "unique": lambda: catalog_mod.unique(idx, {"processes": {}}),
+         "reactions": lambda: catalog_mod.reactions(idx, reg)}[kind]
+    return f()[1]
+
+
+def category_diff(idx_a, reg_a, idx_b, reg_b, catalog_mod) -> dict:
+    """kind -> {"new": rows only in the run's model, "missing": rows only in the reference},
+    each [{id, name}]: what the tables would show in one and not the other."""
+    out = {}
+    for kind in CATEGORY_KINDS:
+        try:
+            ra = {r["id"]: r for r in category_rows(kind, idx_a, reg_a, catalog_mod)}
+            rb = {r["id"]: r for r in category_rows(kind, idx_b, reg_b, catalog_mod)}
+        except Exception:                # noqa: BLE001 -- a category one model cannot give: left out
+            continue
+        new = [{"id": k, "name": ra[k].get("name") or k} for k in sorted(ra.keys() - rb.keys())]
+        missing = [{"id": k, "name": rb[k].get("name") or k} for k in sorted(rb.keys() - ra.keys())]
+        if new or missing:
+            out[kind] = {"new": new, "missing": missing}
     return out
 
 
@@ -126,4 +163,22 @@ def by_entity(model: dict, perts: list) -> dict:
             out.setdefault(x["entity"], []).append(dict(x, kind="input" if k == "inputs" else "refit"))
     for x in model.get("species_new") or []:
         out.setdefault(x["id"], []).append({"kind": "new"})
+    # a TF effect is the unit's (above) and the TF's: one line per TF, how many units it changed on
+    per_tf: dict = {}
+    for x in model.get("refit") or []:
+        if x.get("sub") == "tf_effects" and "::" in str(x.get("id")):
+            per_tf.setdefault(str(x["id"]).split("::", 1)[1], []).append(x.get("name") or x.get("entity"))
+    for tf, units in per_tf.items():
+        out.setdefault(tf, []).append({"kind": "tf_refit", "n": len(units), "units": units[:5]})
+    # a reaction only this model has (one only the reference has has no row here to mark)
+    for rid in model.get("reactions_new") or []:
+        out.setdefault(rid, []).append({"kind": "new"})
+    # a parameter one model has and the other lacks, on the entity it belongs to (a metabolite's
+    # homeostatic target, say): "new" here, or "missing" here though the reference has one
+    for sub in (model.get("params_only") or {}).values():
+        label = str(sub.get("label") or "parameter").rstrip("s")
+        for side in ("new", "missing"):
+            for x in sub.get(side) or []:
+                ent = str(x.get("id", "")).rsplit("[", 1)[0]
+                out.setdefault(ent, []).append({"kind": f"param_{side}", "label": label})
     return out

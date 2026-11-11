@@ -134,30 +134,29 @@ def cache_check(cache_dir: "str | None", fresh_only=False) -> dict:
     out = {"cache": str(p), "fresh": None}
     if not (p / "simData.cPickle").exists():
         return dict(out, fresh=False, reason="the cache is not on disk", missing=True)
-    import warnings
     try:
         from v2ecoli.library.cache_version import (
             StaleCacheError, compute_cache_version, fingerprint_diff, read_cache_version, verify_cache_version)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            try:
-                verify_cache_version(str(p))
-                out["fresh"] = True
-            except StaleCacheError as e:
-                first = str(e).strip().splitlines()[0]
-                reason = first.split(": ", 1)[-1] if ": " in first else first
-                out.update(fresh=False, reason=re.sub(r"\s*\(see [^)]*\)", "", reason).rstrip(" ."))
-                stored = read_cache_version(str(p))
-                if stored is not None:
-                    current = compute_cache_version(build_params=stored.build_params,
-                                                    derived_from=stored.derived_from)
-                    d = fingerprint_diff(stored, current)
-                    out["differences"] = [
-                        {"path": f, "change": "added since" if v.get("stored") is None
-                         else "removed since" if v.get("current") is None else "changed"}
-                        for f, v in sorted((d.get("files") or {}).items())]
-                    out["other"] = [k for k in ("context_fold_affecting", "build_params") if d.get(k)] + \
-                        (["derived_from"] if d.get("derived_from_changed") else [])
+        # no warnings.catch_warnings() here (process-wide; this runs in request and background
+        # threads): the Explorer silences the cache check's advisory once (server._quiet_warnings)
+        try:
+            verify_cache_version(str(p))
+            out["fresh"] = True
+        except StaleCacheError as e:
+            first = str(e).strip().splitlines()[0]
+            reason = first.split(": ", 1)[-1] if ": " in first else first
+            out.update(fresh=False, reason=re.sub(r"\s*\(see [^)]*\)", "", reason).rstrip(" ."))
+            stored = read_cache_version(str(p))
+            if stored is not None:
+                current = compute_cache_version(build_params=stored.build_params,
+                                                derived_from=stored.derived_from)
+                d = fingerprint_diff(stored, current)
+                out["differences"] = [
+                    {"path": f, "change": "added since" if v.get("stored") is None
+                     else "removed since" if v.get("current") is None else "changed"}
+                    for f, v in sorted((d.get("files") or {}).items())]
+                out["other"] = [k for k in ("context_fold_affecting", "build_params") if d.get(k)] + \
+                    (["derived_from"] if d.get("derived_from_changed") else [])
     except Exception as e:                  # cannot tell; say so rather than guess
         out["reason"] = f"{type(e).__name__}: {e}"
     _CACHE_CHECKS[key] = out

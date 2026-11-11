@@ -61,7 +61,7 @@ def by_entity(diff: dict, index=None) -> dict:
     for s, d in sorted(diff.items()):
         r = f"×{d['ratio']:.2g}" if d["ratio"] else "none in the compared run"
         out.setdefault(entity_of_species(s), []).append(
-            f"{s}: average {_n(d['mine'])} here vs {_n(d['ref'])} ({r})")
+            f"{s}: mean {_n(d['mine'])} here vs {_n(d['ref'])} ({r})")
     if index is not None:
         for eid in list(out):
             sym = ((index.entries.get(eid) or {}).get("gene") or {}).get("symbol")
@@ -136,7 +136,7 @@ def lineage_species_means(lineage) -> dict:
 MEANS_VERSION = 1
 
 
-def _means_file(lineage, store_dir) -> "Path":
+def _means_file(lineage, store_dir):
     import hashlib
     from pathlib import Path
     key = hashlib.sha1(str(Path(lineage).resolve()).encode()).hexdigest()[:16]

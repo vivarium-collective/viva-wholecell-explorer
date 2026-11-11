@@ -549,7 +549,7 @@ class ReactionRates:
     tests check, so the order is verified rather than assumed.
     """
 
-    FILE = "kinetic_fluxes.npz"
+    FILE = "kinetic_fluxes_v2.npz"     # v2: target bounds, kinetic objective, reduced costs
 
     def __init__(self, run: RunLedger, kinetic_order: list[str] | None = None):
         mf = MetabolismFluxes(run)
@@ -564,6 +564,7 @@ class ReactionRates:
             np.zeros(len(mf.rxn_ids))
         self.rate = {rid: float(r) for rid, r in zip(mf.rxn_ids, rate)}
         self.kinetic = {}
+        self.reduced_cost = {}
         if kinetic_order:
             path = run.dir / self.FILE
             if not path.exists():
@@ -579,8 +580,26 @@ class ReactionRates:
                 ok = np.isfinite(tg).all(axis=0) & np.isfinite(ac).all(axis=0)   # t=0 has no FBA yet
                 if ok.any():
                     tgt, act = tg[:, ok].mean(axis=1), ac[:, ok].mean(axis=1)
+                    extra = {}
+                    # the target's bounds (enzyme_kinetics, reactions/s like the target) and the
+                    # reaction's term in the FBA's kinetic objective (fba_results), in the same order
+                    for key in ("lower", "upper", "objective"):
+                        if key in z.files and z[key].shape[0] == len(kinetic_order):
+                            x = z[key][:, kr][:, ok]
+                            if key != "objective":
+                                with np.errstate(divide="ignore", invalid="ignore"):
+                                    x = x * c[ok]
+                            extra[key] = x.mean(axis=1)
+                            if key == "objective":
+                                extra["objective_ticks"] = (x > 0).sum(axis=1)
                     for j, rid in enumerate(kinetic_order):
-                        self.kinetic[rid] = {"target": float(tgt[j]), "actual": float(act[j])}
+                        self.kinetic[rid] = {"target": float(tgt[j]), "actual": float(act[j]),
+                                             **{k: (int(v[j]) if k == "objective_ticks" else float(v[j]))
+                                                for k, v in extra.items()},
+                                             "of_ticks": int(ok.sum())}
+            # each reaction's reduced cost, a run mean (fba_results, in reaction_fluxes' order)
+            if "reduced_cost" in z.files and len(z["reduced_cost"]) == len(mf.rxn_ids):
+                self.reduced_cost = dict(zip(mf.rxn_ids, z["reduced_cost"].tolist()))
 
     @staticmethod
     def _build(run: RunLedger, path: Path):
@@ -588,7 +607,12 @@ class ReactionRates:
         import tempfile
         cols = ["global_time", "listeners__enzyme_kinetics__target_fluxes",
                 "listeners__enzyme_kinetics__actual_fluxes", "listeners__enzyme_kinetics__counts_to_molar"]
-        t = history_table(run, cols)
+        more = {"lower": "listeners__enzyme_kinetics__target_fluxes_lower",
+                "upper": "listeners__enzyme_kinetics__target_fluxes_upper",
+                "objective": "listeners__fba_results__kinetic_objective_values"}
+        rc = "listeners__fba_results__reduced_costs"
+        have = set(history_schema(run).names)
+        t = history_table(run, cols + [c for c in (*more.values(), rc) if c in have])
 
         def mat(col):
             raw = t[col].to_numpy(zero_copy_only=False)
@@ -597,9 +621,20 @@ class ReactionRates:
                              else np.full(n, np.nan) for x in raw]).T
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp.npz")
         os.close(fd)
+        extra = {k: mat(c) for k, c in more.items() if c in t.column_names}
+        if rc in t.column_names:                         # 9,460 a tick: keep the run mean only
+            keep = {float(x) for x in run.times}
+            tot, n = None, 0
+            for gt, v in zip(t["global_time"].to_pylist(), t[rc].to_pylist()):
+                if float(gt) in keep and v:
+                    a = np.asarray(v, np.float64)
+                    tot = a if tot is None else tot + a
+                    n += 1
+            if tot is not None:
+                extra["reduced_cost"] = tot / n
         np.savez(tmp, target=mat(cols[1]), actual=mat(cols[2]),
                  c2m=t[cols[3]].to_numpy().astype(np.float64),
-                 row_time=t["global_time"].to_numpy().astype(np.float64))
+                 row_time=t["global_time"].to_numpy().astype(np.float64), **extra)
         os.chmod(tmp, 0o644)
         os.replace(tmp, path)
 
@@ -632,6 +667,9 @@ class ReactionRates:
             if key in self.kinetic:
                 out["kinetic"] = dict(self.kinetic[key], direction=direction)
                 break
+        rc = {d: self.reduced_cost.get(k) for d, k in (("forward", rid), ("reverse", rid + " (reverse)"))}
+        if any(v is not None for v in rc.values()):
+            out["reduced_cost"] = rc
         return out
 
 
@@ -1029,7 +1067,23 @@ def _column_label(c: str) -> str:
     return c.replace("__", " ").replace("_", " ")
 
 
+# fields whose name ends in _conc but which are not in µM (read from the code that writes them)
+UNIT_EXCEPTIONS = {
+    # polypeptide_elongation writes aa_conc * 1e-3 (µM -> mM)
+    "listeners__growth_limits__aa_supply_aa_conc": "mM",
+    # metabolism's amino acid targets are counts: set to the current count, then + aa_count_diff each tick
+    "listeners__enzyme_kinetics__target_aa_conc": "count",
+    # ppgpp_metabolite_changes returns rates in µM/s (kinetics.py)
+    "listeners__growth_limits__rela_syn": "µM/s",
+    "listeners__growth_limits__spot_syn": "µM/s",
+    "listeners__growth_limits__spot_deg": "µM/s",
+    "listeners__growth_limits__spot_deg_inhibited": "µM/s",
+}
+
+
 def _column_unit(c: str) -> str:
+    if c in UNIT_EXCEPTIONS:
+        return UNIT_EXCEPTIONS[c]
     if c.endswith("_nM"):
         return "nM"
     if c.startswith("listeners__mass__") and c.endswith("_mass"):
@@ -1048,6 +1102,57 @@ def history_schema(run):
         return run.history_schema()
     files = _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta)
     return pq.read_schema(files[0])
+
+
+def vector_lengths(run, columns, n_files: int = 8, nonzero: "set | None" = None) -> dict:
+    """column -> (shortest, longest) length of a list column over the run, from up to ``n_files``
+    of its history files spread over the generation (a list can change length: forks go 2, 0, 4).
+    Ticks where a list is empty are left out of the range, but a list empty throughout is (0, 0).
+    A length nearly every tick shares (90%) is taken as fixed: a listener's first tick can hold a
+    placeholder (n_actual_bound writes [0] before it has run once).
+    ``nonzero``, if given, collects the numeric list columns with a value other than 0 in the
+    sampled files (a list of zeros every tick reads as having nothing in it)."""
+    import collections
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    if hasattr(run, "_files"):
+        files = run._files() if getattr(run, "kept", None) in ("full history", "history") else []
+    else:
+        files = _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta)
+    if not files:
+        return {}
+
+    def order(f):                                  # history files are numbered: 0.pq, 1.pq, ..., 10.pq
+        stem = Path(f).stem
+        return (int(stem) if stem.isdigit() else 0, str(f))
+    files = sorted(files, key=order)
+    pick = sorted({round(i * (len(files) - 1) / max(1, n_files - 1)) for i in range(min(n_files, len(files)))})
+    seen: dict = {}
+    for i in pick:
+        have = set(pq.read_schema(files[i]).names)
+        cols = [c for c in columns if c in have]
+        if not cols:
+            continue
+        t = pq.read_table(files[i], columns=cols)
+        for c in cols:
+            seen.setdefault(c, collections.Counter()).update(
+                x for x in pc.list_value_length(t[c]).to_pylist() if x is not None)
+            if nonzero is not None and c not in nonzero:
+                try:
+                    flat = pc.list_flatten(t[c])
+                    if len(flat) and pc.any(pc.not_equal(flat, 0)).as_py():
+                        nonzero.add(c)
+                except Exception:                  # noqa: BLE001 -- not numbers (names): not zeros
+                    nonzero.add(c)
+    out: dict = {}
+    for c, n in seen.items():
+        nz = {k: v for k, v in n.items() if k > 0}
+        if not nz:
+            out[c] = (0, 0)
+            continue
+        top, k = max(nz.items(), key=lambda kv: kv[1])
+        out[c] = (top, top) if k >= 0.9 * sum(nz.values()) else (min(nz), max(nz))
+    return out
 
 
 def _scalar_columns(schema) -> "tuple[list, list]":
@@ -1149,6 +1254,12 @@ def column_links(columns, index, manifest: "dict | None" = None) -> dict:
         links = []
         if manifest and c in manifest:
             links.append({"id": manifest[c].rsplit("[", 1)[0], "how": "count"})
+        # unique_molecule_counts' fields are the unique-molecule types themselves, so each links to
+        # its type's page exactly, however plain its name (RNA, gene, promoter)
+        if c.startswith("listeners__unique_molecule_counts__") and index is not None:
+            uid = "unique:" + c.split("__")[-1]
+            if uid in index.entries:
+                links.append({"id": uid, "how": "type"})
         toks = _raw_tokens(c)
         sing = [_singular(t.lower()) for t in toks]
         # every place a known name is written: (start, end, ids). A longer name wins over one
@@ -1257,7 +1368,10 @@ def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: i
                                     "unit": key[1] or ("count" if x["how"] == "count" else ""), "how": x["how"],
                                     "series": []})
         if all(s_["source"] != c for s_ in p["series"]):
+            # "self": the entity's own count -- the run's own column for it, or its unique type's count --
+            # the quantity a molecule page's count chart already draws, so the page need not repeat it
             p["series"].append({"name": name, "source": c, "first": float(v[0]), "last": float(v[-1]),
+                                "self": x["id"] == eid and x["how"] in ("count", "type"),
                                 "values": [None if not np.isfinite(q) else float(q) for q in v[idx]]})
     out = []
     for p in panels.values():
@@ -1383,6 +1497,7 @@ def lineage_series(lineage, column: str, max_points_per_gen: int = 240) -> dict:
     if agent_of:                  # only the generations the run completed -- not the stub after its last division
         per_gen = {g: v for g, v in per_gen.items() if g in agent_of}
     offset, time, values, divisions, out_gens = 0.0, [], [], [], []
+    shown = recorded = 0                     # ticks drawn of those recorded: the chart says when fewer
     for gen in sorted(per_gen):
         tb = per_gen[gen]
         tt = np.asarray(tb["global_time"].to_numpy(), dtype=float)
@@ -1392,11 +1507,12 @@ def lineage_series(lineage, column: str, max_points_per_gen: int = 240) -> dict:
         tt = tt - tt[0]
         step = max(1, -(-len(tt) // max_points_per_gen))
         idx = np.unique(np.concatenate([np.arange(0, len(tt), step), [len(tt) - 1]]))
+        shown, recorded = shown + len(idx), recorded + len(tt)
         ok = vv[np.isfinite(vv)]
         out_gens.append({"gen": gen, "start_t": offset, "end_t": offset + float(tt[-1]), "run_name": meta.get("name"),
                          "lineage": str(lin.resolve()), "divided": divided_of.get(gen),
                          "first": float(ok[0]) if ok.size else None, "last": float(ok[-1]) if ok.size else None,
-                         "mean": float(ok.mean()) if ok.size else None})
+                         "mean": float(ok.mean()) if ok.size else None, "n_ticks": int(len(tt))})
         time += (tt[idx] + offset).tolist()
         values += [None if not np.isfinite(x) else float(x) for x in vv[idx]]
         offset += float(tt[-1]) + 1.0
@@ -1404,7 +1520,8 @@ def lineage_series(lineage, column: str, max_points_per_gen: int = 240) -> dict:
     is_bulk = column.startswith("bulk:")
     return {"column": column, "label": column[5:] if is_bulk else _column_label(column),
             "unit": "count" if is_bulk else _column_unit(column),
-            "time": time, "values": values, "generations": out_gens, "divisions": divisions[:-1]}
+            "time": time, "values": values, "generations": out_gens, "divisions": divisions[:-1],
+            "ticks": {"shown": shown, "recorded": recorded}}
 
 
 def _bulk_per_gen(lin: Path, species: str, agent_of: dict) -> dict:
@@ -1444,14 +1561,19 @@ def chain_series(dirs, column: str, max_points_per_gen: int = 240) -> dict:
     is_bulk = column.startswith("bulk:")
     out = {"column": column, "label": column[5:] if is_bulk else _column_label(column),
            "unit": "count" if is_bulk else _column_unit(column),
-           "time": [], "values": [], "generations": [], "divisions": [], "segments": []}
+           "time": [], "values": [], "generations": [], "divisions": [], "segments": [],
+           "ticks": {"shown": 0, "recorded": 0}}
     offset, seen = 0.0, set()
     for d in dirs:
         try:
             s = lineage_series(d, column, max_points_per_gen)
         except Exception:                       # a segment without this column: skip it, keep the rest
             continue
-        gens = [g for g in s["generations"] if g["gen"] not in seen]
+        # a run resumed from a saved state may record the generation it resumed from again: drop a
+        # number already seen when the numbering continues; a run that numbers its own generations
+        # from 1 again (dnaa1r continuing dnaa0r) is kept whole
+        restarts = bool(seen) and bool(s["generations"]) and min(g["gen"] for g in s["generations"]) == 1
+        gens = [g for g in s["generations"] if restarts or g["gen"] not in seen]
         if not gens:
             continue
         keep = {g["gen"] for g in gens}
@@ -1461,6 +1583,8 @@ def chain_series(dirs, column: str, max_points_per_gen: int = 240) -> dict:
             if any(g["start_t"] <= t <= g["end_t"] for g in gens):
                 out["time"].append(t - t0 + offset)
                 out["values"].append(v)
+                out["ticks"]["shown"] += 1
+        out["ticks"]["recorded"] += sum(g.get("n_ticks", 0) for g in gens)
         for g in gens:
             out["generations"].append(dict(g, start_t=g["start_t"] - t0 + offset, end_t=g["end_t"] - t0 + offset,
                                            segment=str(d)))

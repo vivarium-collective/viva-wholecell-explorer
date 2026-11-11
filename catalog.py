@@ -468,7 +468,10 @@ def tus(index, reg, series=None):
             g = tfs_[x["tf"]].get("gene") or tfs_[x["tf"]]["id"]
             effects.append(f"{g[:1].upper() + g[1:]} {'▲' if f > 1 else '▼'}")
         rna = "rRNA" if t["is_rRNA"] else "tRNA" if t["is_tRNA"] else "mRNA" if t["is_mRNA"] else "other"
-        r = {"id": b, "name": e.get("name") or b, "full": b if (e.get("name") and e.get("name") != b) else "",
+        name = e.get("name") or b
+        if b.endswith("-tRNA") and genes:      # a unit transcribed straight into its tRNA: tyrT, tyrU and
+            name = f"{genes[0]} · {name}"      # tyrV are all "tRNA-Tyr(GUA)", so say which gene
+        r = {"id": b, "name": name, "full": b if (e.get("name") and e.get("name") != b) else "",
              "genes": ", ".join(genes), "n_genes": len(genes), "rna": rna, "type_key": rna,
              "tfs": ", ".join(effects), "n_regulators": len(effects),
              "ppgpp": round(t["ppgpp_fold"], 3) if t.get("ppgpp_fold") is not None else None,
@@ -834,10 +837,26 @@ def setup_text(item: dict, ref_label: str) -> str:
     k = item.get("kind")
     if k == "perturbation":
         head = f"its transcription unit {item.get('name')} perturbed" if item.get("via") else "perturbed"
-        ref = f"{ref_label}: {_short(item['ref'], item.get('value'))}" if item.get("ref") is not None else f"not set in {ref_label}"
+        if item.get("ref") is not None:
+            ref = f"{ref_label}: {_short(item['ref'], item.get('value'))}"
+        elif item.get("model_value") is not None:
+            # the reference does not perturb it: its own value is the model's (a unit's basal
+            # synthesis probability), and how far the perturbation moves it
+            mv, v = item["model_value"], item.get("value")
+            fold = f", ×{v / mv:.3g}" if isinstance(v, (int, float)) and mv else ""
+            ref = f"{ref_label} has the model's {_short(mv, v)}{fold}"
+        else:
+            ref = f"not set in {ref_label}"
         return f"{head}: {_short(item.get('value'), item.get('ref'))} ({ref})"
     if k == "new":
         return f"new in this model (not in {ref_label})"
+    if k == "tf_refit":
+        n = item.get("n", 0)
+        return f"its effect refit on {n} transcription unit{'s' if n != 1 else ''} ({', '.join(item.get('units') or [])}{', …' if n > 5 else ''})"
+    if k == "param_new":
+        return f"has a {item.get('label')} in this model ({ref_label} has none)"
+    if k == "param_missing":
+        return f"no {item.get('label')} in this model ({ref_label} has one)"
     what = f"{item.get('sub_label')}{' ' + str(item['what']) if item.get('what') else ''}"
     if k == "input":
         return f"{what} {_short(item.get('value'), item.get('ref'))} ({ref_label}: {_short(item.get('ref'), item.get('value'))})"
@@ -857,6 +876,10 @@ def overlay_setup(built, diff: dict, kind: str, sub: "str | None" = None):
     if kind == "parameters":
         items = {(x["sub"], x["id"]): dict(x, kind="input" if x in diff["model"]["inputs"] else "refit")
                  for x in diff["model"]["inputs"] + diff["model"]["refit"] if x["sub"] == sub}
+        # a perturbation sets a unit's basal synthesis probability: marked on that row
+        if sub == "basal_prob":
+            for p in diff.get("perturbations") or []:
+                items[(sub, p.get("entity"))] = dict(p, kind="perturbation")
         look = lambda r: [items[(sub, r.get("id"))]] if (sub, r.get("id")) in items else []  # noqa: E731
     else:
         ents = diff.get("by_entity") or {}
@@ -872,7 +895,7 @@ def overlay_setup(built, diff: dict, kind: str, sub: "str | None" = None):
         return built
     # no column: the page marks the row (a dot by its name; the text on hover), so the table keeps
     # its own columns
-    filters = list(filters) + [{"key": "setup", "label": f"set up differently from {ref}"}]
+    filters = list(filters) + [{"key": "setup", "label": f"parameters that differ from {ref}"}]
     return cols, out, filters, dict(summary, setup=n)
 
 
@@ -890,7 +913,7 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
             n += 1
             r = dict(r, behav_diff=True, behav="; ".join(hit))
         out.append(r)
-    filters = list(filters) + ([{"key": "behav", "label": f"recorded differently from {ref_label}"}] if n else [])
+    filters = list(filters) + ([{"key": "behav", "label": f"differentially abundant vs {ref_label}"}] if n else [])
     return cols, out, filters, dict(summary, behav=n, behav_compared=n_compared, behav_ref=ref_label)
 
 

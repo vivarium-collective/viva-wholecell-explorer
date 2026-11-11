@@ -49,6 +49,30 @@ def division_error(text: str) -> "str | None":
     return next((e["exception"] for e in log_errors(text) if e["division"]), None)
 
 
+def rebuilt_flag(meta: dict, now_sha: str, name: str) -> dict:
+    """The cache a run points to was rebuilt after the run was recorded (its simData hash differs):
+    the run's own model build is gone. Its counts are still its own; what the Explorer reads from
+    the model (half-lives, parameters, regulation) is the new build's, and records stored by
+    position in the build's lists (per gene, per transcription unit) cannot be matched."""
+    cache = meta.get("cache_dir") or "its cache"
+    try:
+        shown = str(Path(cache).resolve().relative_to(Path.cwd().resolve()))
+    except (ValueError, OSError):
+        shown = cache
+    rp = meta.get("replay") or {}
+    if rp.get("generation") is not None:
+        fix = (f"Replay generation {rp['generation']} of {rp.get('experiment_id') or 'its lineage'} again "
+               "to see everything from one build.")
+    else:
+        fix = ("Record it again to see everything from one build: python -m v2ecoli.browser.ledger "
+               f"--cache {shown} --seed {meta.get('seed', 0)} --out out/browser/runs/{name}_rerecorded")
+    return _flag("warn", "rebuilt",
+                 f"{shown} was rebuilt after this run was recorded (simData {str(meta.get('sim_data_sha256'))[:8]}… "
+                 f"then, {now_sha[:8]}… now). Its counts are its own, but model values shown beside them "
+                 "(half-lives, parameters, regulation) are the current build's, and its per-gene records are "
+                 f"hidden: they are stored by position in the old build's lists. {fix}")
+
+
 def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | None" = None) -> list[dict]:
     """Flags for one recorded run (an Explorer recording or a replay)."""
     flags = []

@@ -451,6 +451,8 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
         if build is not None:
             comp = build()
         else:
+            # the model's defaults, as any other run gets them: an Explorer recording shows what
+            # the model records, nothing more
             comp = build_composite("ecoli_baseline", cache_dir=str(cache_dir), seed=seed,
                                    **({} if parquet else {"emitter": "null"}))
         if parquet:

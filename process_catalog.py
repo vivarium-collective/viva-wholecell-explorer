@@ -24,7 +24,7 @@ from pathlib import Path
 
 from v2ecoli.browser.name_index import file_sha256
 
-CATALOG_VERSION = 2
+CATALOG_VERSION = 4
 GITHUB_BLOB = "https://github.com/vivarium-collective/v2ecoli/blob/main/{path}#L{line}"
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -150,21 +150,56 @@ def _listener_fields(listeners: dict) -> list:
     return out
 
 
-def _writes_listeners(inst, outputs: dict) -> list:
-    """The listeners a step writes: from its declared output schema (most wire
-    the whole ``listeners`` store), else from a wiring into ``listeners/<name>``."""
-    names = set()
+def _listener_schema(inst) -> dict:
+    """The ``listeners`` part of a step's declared output schema ({} when it declares none)."""
     try:
         sch = inst.outputs() if callable(getattr(inst, "outputs", None)) else None
     except Exception:                    # noqa: BLE001 -- a schema we cannot read names nothing
         sch = None
     lst = (sch or {}).get("listeners") if isinstance(sch, dict) else None
-    if isinstance(lst, dict):
-        names |= {str(k) for k in lst if not str(k).startswith("_")}
+    return lst if isinstance(lst, dict) else {}
+
+
+def _writes_listeners(inst, outputs: dict) -> list:
+    """The listeners a step writes: from its declared output schema (most wire
+    the whole ``listeners`` store), else from a wiring into ``listeners/<name>``."""
+    names = {str(k) for k in _listener_schema(inst) if not str(k).startswith("_")}
     for target in (outputs or {}).values():
         if isinstance(target, (list, tuple)) and len(target) > 1 and str(target[0]) == "listeners":
             names.add(str(target[1]))
     return sorted(names)
+
+
+def _writes_fields(inst) -> dict:
+    """The fields of each listener a step declares it writes: {listener: [column, ...]}, as
+    ``listeners__<listener>__<field>`` (nested fields joined by ``__``)."""
+    out: dict = {}
+
+    def walk(node, name, path):
+        for k, v in node.items():
+            if str(k).startswith("_"):
+                continue
+            if isinstance(v, dict) and v and not any(str(x).startswith("_") for x in v):
+                walk(v, name, path + (str(k),))
+            else:
+                out.setdefault(name, []).append("listeners__" + "__".join((name,) + path + (str(k),)))
+    for name, node in _listener_schema(inst).items():
+        if not str(name).startswith("_") and isinstance(node, dict):
+            walk(node, str(name), ())
+    return out
+
+
+def _model_code_hash() -> str:
+    """The model's process and step code, hashed: what a step declares it writes comes from it,
+    so a schema change there must rebuild the catalog (it used to be keyed on simData and this
+    file only, and kept listing the asking half of partitioned processes as writing nothing)."""
+    import hashlib
+    h = hashlib.sha256()
+    for d in ("processes", "steps"):
+        for f in sorted((_REPO_ROOT / "v2ecoli" / d).rglob("*.py")):
+            h.update(str(f.relative_to(_REPO_ROOT)).encode())
+            h.update(f.read_bytes())
+    return h.hexdigest()
 
 
 def build_catalog(cache_dir) -> dict:
@@ -187,6 +222,11 @@ def build_catalog(cache_dir) -> dict:
             flags["kinetic_objective_weight"] = params.get("kinetic_objective_weight")
             model = getattr(inst, "model", None)
             flags["kinetic_reactions"] = [str(x) for x in getattr(model, "kinetics_constrained_reactions", [])]
+            # the orders metabolism's per-molecule lists are written in: delta_metabolites,
+            # metabolite_counts_* and shadow_prices by metaboliteNamesFromNutrients;
+            # target_concentrations and homeostatic_objective_values by the FBA's homeostatic targets
+            flags["metabolism_molecules"] = [str(x) for x in getattr(model, "metaboliteNamesFromNutrients", [])]
+            flags["homeostatic_molecules"] = [str(x) for x in getattr(inst, "homeostaticTargetMolecules", [])]
         if name == "ppgpp-initiation":
             flags["trna_attenuation_initiation"] = bool(params.get("trna_attenuation", False))
         if type(inst).__name__ == "DnaaBoxBinding":
@@ -217,6 +257,7 @@ def build_catalog(cache_dir) -> dict:
             "inputs": _wiring(node.get("inputs")),
             "outputs": _wiring(node.get("outputs")),
             "writes_listeners": _writes_listeners(inst, node.get("outputs")),
+            "writes_fields": _writes_fields(inst),
             "settings": _settings(params, inst, inner, process_store, name),
         }
     return {"version": CATALOG_VERSION, "agent_id": aid, "processes": procs, "flags": flags,
@@ -226,7 +267,7 @@ def build_catalog(cache_dir) -> dict:
 def load_or_build(cache_dir, index_dir="out/browser") -> dict:
     cache_dir = Path(cache_dir)
     key = (file_sha256(cache_dir / "simData.cPickle")[:16] + "_" +
-           file_sha256(Path(__file__))[:8])
+           file_sha256(Path(__file__))[:8] + "_" + _model_code_hash()[:8])
     path = Path(index_dir) / f"process_catalog_{key}_v{CATALOG_VERSION}.json"
     if path.exists():
         return json.loads(path.read_text())

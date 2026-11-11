@@ -22,6 +22,7 @@ import os
 import math
 import sys
 import threading
+import time
 import traceback
 import webbrowser
 from functools import partial
@@ -44,6 +45,8 @@ from v2ecoli.browser import stores as stores_mod
 from v2ecoli.browser import workbench_runs as wb_runs
 from v2ecoli.browser import recorded as recorded_mod
 from v2ecoli.browser import replays as replay_jobs
+from v2ecoli.browser import datachecks as datachecks_mod
+from v2ecoli.browser import baseline as baseline_mod
 from v2ecoli.browser import run_view
 from v2ecoli.browser.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
@@ -295,6 +298,10 @@ class RunRegistry(dict):
                             continue
             self._add(new)
         return self
+
+
+# run=lineage:<dir>: every generation of a lineage end to end (Handler._lineage_runs)
+LINEAGE_KEY = "lineage:"
 
 
 def _run_flags(r) -> list:
@@ -704,7 +711,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/meta":
             # which workspace this Explorer serves, so a launcher can tell it from another one
-            self._json(dict(self.index.meta, serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
+            self._json(dict(self.index.meta, model_source=_model_source(self.index.meta.get("cache_dir")),
+                            serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
             try:
@@ -768,14 +776,50 @@ class Handler(BaseHTTPRequestHandler):
             out = []
             for r in self.runs.values():
                 cache = Path(r.meta["cache_dir"]).resolve()
+                exists = (cache / "simData.cPickle").exists()
+                # the cache the run points to was rebuilt after it was recorded: its own model build
+                # is gone, so model values beside its counts are the new build's, and its per-gene
+                # records (stored by position) cannot be matched. None when it is the same build.
+                rebuilt = None
+                if exists and r.meta.get("sim_data_sha256"):
+                    m = self.models.default if cache == self.models.default.cache else self.models.for_cache(cache)
+                    now = m.index.meta.get("sim_data_sha256")
+                    if now and now != r.meta["sim_data_sha256"]:
+                        rebuilt = now
                 out.append(dict(r.summary(), model=cache.name,
                                 model_default=cache == self.models.default.cache,
-                                cache_exists=(cache / "simData.cPickle").exists(),
+                                cache_exists=exists, rebuilt_build=rebuilt,
                                 cache_check=replay_jobs.cache_check(str(cache)),
-                                flags=_run_flags(r),
+                                flags=_run_flags(r) + ([anomalies.rebuilt_flag(r.meta, rebuilt, r.name)] if rebuilt else []),
                                 generation=r.meta.get("generation", 1),
                                 replay=r.meta.get("replay")))
             self._json({"runs": out, "lineages": discover_lineages(LINEAGE_ROOTS, self.runs)})
+        elif url.path == "/api/tf-bound":
+            self._json(*self._tf_bound(qs))
+        elif url.path == "/api/forks":
+            self._json(*self._forks(qs))
+        elif url.path == "/api/tf-positions":
+            self._json(*self._tf_positions(qs))
+        elif url.path == "/api/tu-structure":
+            self._json(*self._tu_structure(qs))
+        elif url.path == "/api/made-so-far":
+            self._json(*self._made_so_far(qs))
+        elif url.path == "/api/growth":
+            self._json(*self._growth(qs))
+        elif url.path == "/api/ribosomes":
+            self._json(*self._ribosomes(qs))
+        elif url.path == "/api/baseline-run":
+            self._json(*self._baseline_run(qs))
+        elif url.path == "/api/behaviour-counts":
+            self._json(*self._behaviour_counts(qs))
+        elif url.path == "/api/dnaa_pools":
+            self._json(*self._dnaa_pools(qs))
+        elif url.path == "/api/homeostatic":
+            self._json(*self._homeostatic(qs))
+        elif url.path == "/api/rnap-positions":
+            self._json(*self._rnap_positions(qs))
+        elif url.path == "/api/checks":
+            self._json(*self._checks(qs))
         elif url.path == "/api/run-molecule":
             self._json(*self._run_molecule(qs))
         elif url.path == "/api/run-order":
@@ -800,7 +844,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/process-map":
             run = self._run(qs)
             if run is None:
-                self._json({"error": "no recorded runs"}, 404)
+                self._json(*self._no_run(qs))
             elif not hasattr(run, "process_map"):
                 self._json({"error": "the process map needs a replay of this generation",
                             "needs_replay": True, "run": run.summary()}, 404)
@@ -841,7 +885,11 @@ class Handler(BaseHTTPRequestHandler):
             if run is not None:
                 v, code = self._recorded(qs)
                 rec = v if code == 200 else None
-            self._json(dict(measurements_mod.measurements(cat, rec), run=run.name if run else None,
+            meas = measurements_mod.measurements(cat, rec)
+            nm = self._measure_new_missing(run, meas) if run is not None else None
+            if run is not None and qs.get("lists") == "1":     # asked for by Measurements pages only:
+                self._describe_lists(run, meas)                  # the first time takes seconds
+            self._json(dict(meas, run=run.name if run else None, new_missing=nm,
                             kept=getattr(run, "kept", None) if run is not None else None))
         elif url.path == "/api/recorded":
             self._json(*self._recorded(qs))
@@ -851,8 +899,8 @@ class Handler(BaseHTTPRequestHandler):
             eid = qs.get("id", "")
             v = run_view.entity_series(run, eid, self.index, self.regulation() if self.regulation else None) \
                 if run is not None and eid in self.index.entries else None
-            if v is None:
-                self._json({"error": "nothing recorded about this in this run"}, 404)
+            if v is None:          # an answer, not an error: a 404 is logged as one in the browser
+                self._json({"none": True, "note": "nothing recorded about this in this run"})
             else:
                 e = self.index.entries[eid]
                 self._json(dict(v, run=run.name, name=e.get("short") or e.get("name") or eid))
@@ -886,8 +934,13 @@ class Handler(BaseHTTPRequestHandler):
             # a molecule (bulk:<species>) is asked of any lineage: its series says when it was not kept
             ok = meta is not None and (col in {c for c, _, _ in run_view.lineage_columns(d)}
                                        or (col.startswith("bulk:") and meta["kept"] in ("full history", "distilled")))
-            if not ok:
+            if meta is None:
                 self._json({"error": "unknown lineage or column"}, 404)
+            elif not ok:
+                # a lineage that did not keep this column: an answer (the page says so), not an error --
+                # a 404 is logged in the browser as one, on every page that asks
+                self._json({"column": col, "label": col.split("__")[-1], "unit": "", "time": [], "values": [],
+                            "generations": [], "divisions": [], "not_kept": True})
             else:
                 dirs = [d]
                 if qs.get("chain") == "1":           # every segment of the lineage this run continues
@@ -916,13 +969,34 @@ class Handler(BaseHTTPRequestHandler):
             self._json(*self._expression(qs))
         elif url.path == "/api/entity":
             e = self.index.entity(qs.get("id", ""))
+            if e:
+                e = dict(e, **self._rna_role(e.get("id") or qs.get("id", "")))
             self._json(e if e else {"error": "unknown id"}, 200 if e else 404)
         else:
             self._json({"error": "not found"}, 404)
 
 
+    def _no_run(self, qs) -> tuple:
+        """Why a request about a run has none: the run it names cannot be found, or there is none."""
+        name = qs.get("run", "")
+        if name:
+            return {"error": f"no run {name!r} here: it may have been moved or deleted, or its output cleared"}, 404
+        return {"error": "no recorded runs"}, 404
+
     def _run(self, qs):
-        return self.runs.get(qs.get("run", "")) or next(iter(self.runs.values()), None)
+        """The run a request names (opened by name if it is a generation not opened yet), or the
+        default run when it names none. A named run that cannot be found is None -- never another
+        run's data under its name (it used to fall back to the first run)."""
+        name = qs.get("run", "")
+        if not name:
+            return next(iter(self.runs.values()), None)
+        got = self.runs.get(name)
+        if got is None and hasattr(self.runs, "open_recorded"):
+            try:
+                got = self.runs.open_recorded(name)
+            except Exception:                    # noqa: BLE001 -- not openable: not found
+                got = None
+        return got
 
     # ---- which molecules came out differently from the compared run (recorded counts)
     _means_cache: dict = {}
@@ -994,7 +1068,7 @@ class Handler(BaseHTTPRequestHandler):
             hit = self._behav_cache[key] = (behaviour_mod.by_entity(diff, self.index), ref.name, n)
         return hit + ({"mode": "generation", "n_mine": 1, "n_ref": 1},)
 
-    # ---- what differs between the open run and a reference (main's model, or another run)
+    # ---- what differs between the open run and a reference (the baseline model, or another run)
     _diff_cache: dict = {}
 
     def _model_of(self, run):
@@ -1018,7 +1092,7 @@ class Handler(BaseHTTPRequestHandler):
     def _differences(self, qs):
         run = self._run(qs)
         if run is None or self.models is None:
-            return {"error": "no recorded runs"}, 404
+            return self._no_run(qs)
         ref_name = qs.get("ref") or "main"
         ref_run = None if ref_name == "main" else (self.runs.get(ref_name) or
                                                    (self.runs.open_recorded(ref_name) if hasattr(self.runs, "open_recorded") else None))
@@ -1029,8 +1103,12 @@ class Handler(BaseHTTPRequestHandler):
         for r_ in (run, ref_run):
             c_ = r_.meta.get("cache_dir") if r_ is not None else "-"
             if r_ is not None and not (c_ and (Path(c_) / "simData.cPickle").exists()):
-                return {"error": f"the model build of {r_.name} is not on this machine, so how it was set up "
-                                 "cannot be compared", "no_model": True}, 404
+                # its code can still be compared: that needs only what the run wrote
+                return {"error": f"the model build of {r_.name} is not on this machine, so its parameters "
+                                 "cannot be compared", "no_model": True,
+                        # an answer the page shows (the chip says why), not an error: a 404 is logged in the
+                        # browser on every page of such a run
+                        "code": self._code_diff(run) if ref_run is None else None}, 200
         ma, mb = self._model_of(run), (self._model_of(ref_run) if ref_run is not None else self.models.default)
         same_model = Path(ma.cache).resolve() == Path(mb.cache).resolve()
         key = (str(Path(ma.cache).resolve()), str(Path(mb.cache).resolve()))
@@ -1038,7 +1116,7 @@ class Handler(BaseHTTPRequestHandler):
         if model is None:
             if same_model:
                 model = {"species_new": [], "species_removed": [], "reactions_new": [], "reactions_removed": [],
-                         "inputs": [], "refit": [], "refit_small": {}}
+                         "inputs": [], "refit": [], "refit_small": {}, "params_only": {}, "categories": {}}
             else:
                 try:
                     model = differences_mod.model_diff(ma.index, ma.regulation(), mb.index, mb.regulation(), catalog_mod)
@@ -1068,13 +1146,36 @@ class Handler(BaseHTTPRequestHandler):
         # how much differs per landing category (badges)
         tus = set(tu_by_id)
         mons = set((reg_a.get("monomers") or {}).keys())
-        per = {"parameters": len(model["inputs"]) + len(model["refit"]),
+        # what each category's table marks (catalog.overlay_setup marks a row whose entity is here)
+        tfs = {str(t.get("id")) for t in (reg_a.get("tfs") or [])}
+        kind_of = lambda e: (ma.index.entries.get(e) or {}).get("kind")        # noqa: E731
+        per = {"parameters": len(model["inputs"]) + len(model["refit"]) + len(perts),
                "tus": sum(1 for e in ents if e in tus), "proteins": sum(1 for e in ents if e in mons),
-               "complexes": sum(1 for x in model["species_new"] if "complex" in str(x.get("kind") or "")),
-               "metabolites": sum(1 for x in model["species_new"] if x.get("kind") in catalog_mod.METABOLITE_KINDS),
-               "reactions": len(model["reactions_new"])}
-        label = "main's model" if ref_run is None else ref_run.name
-        return {"run": run.name, "ref": ref_name, "ref_label": label, "same_model": same_model,
+               "complexes": sum(1 for e in ents if "complex" in str(kind_of(e) or "")),
+               "metabolites": sum(1 for e in ents if kind_of(e) in catalog_mod.METABOLITE_KINDS),
+               "tfs": sum(1 for e in ents if e in tfs),
+               "reactions": sum(1 for e in ents if e in ma.index.reactions)}
+        label = "the baseline model" if ref_run is None else ref_run.name
+        code = self._code_diff(run) if ref_run is None else None
+        # which ParCa built each model: when both are main's ParCa (the shipped fixture, a fresh run)
+        # and nothing was perturbed, the models differ only by which ParCa built them -- not a variant
+        from v2ecoli.browser.parca_source import only_parca_differs
+        pa, pb = _model_source(str(ma.cache)), _model_source(str(mb.cache))
+        parca_only = only_parca_differs(pa, pb, same_model, perts)
+        # why the run's cell is set up differently from the reference, the strongest reason first:
+        # perturbed or its own model build ("variant"); its model built by older code than this
+        # checkout ("older"); built by another ParCa of main ("parca"); none when the model and the
+        # starting state are the same -- what its code records is a separate matter (Measurements)
+        # Against another run, only what tells the two apart: perturbations ("variant"), another ParCa
+        # of the same model ("parca"), else different model builds ("model"); a model built by older
+        # code than this checkout is about the run alone, so that reason is only against the baseline
+        cc = replay_jobs.cache_check(str(ma.cache)) if not same_model and ref_run is None else None
+        older = bool(cc) and cc.get("fresh") is False and not cc.get("missing")
+        reason = ("variant" if perts else "older" if older else "parca" if parca_only
+                  else None if same_model else "model" if ref_run is not None else "variant")
+        return {"run": run.name, "ref": ref_name, "ref_label": label, "same_model": same_model, "code": code,
+                "parca": {"run": pa, "ref": pb, "only": parca_only}, "reason": reason,
+                "older": cc if older else None,
                 "model_a": Path(ma.cache).name, "model_b": Path(mb.cache).name,
                 "perturbations": perts, "model": model, "by_entity": ents, "per_category": per,
                 "refit_threshold": differences_mod.REFIT_THRESHOLD}, 200
@@ -1085,7 +1186,7 @@ class Handler(BaseHTTPRequestHandler):
         """The whole cell over a run: masses, volume, growth, replication."""
         run = self._run(qs)
         if run is None:
-            return {"error": "no recorded runs"}, 404
+            return self._no_run(qs)
         if not run_view.CellSeries.available(run):
             return {"error": "this run kept no listener history (record it with parquet output)",
                     "run": run.name}, 404
@@ -1130,7 +1231,7 @@ class Handler(BaseHTTPRequestHandler):
         """Every column the run kept, grouped and ready to plot."""
         run = self._run(qs)
         if run is None:
-            return {"error": "no recorded runs"}, 404
+            return self._no_run(qs)
         if not (run.meta.get("parquet_dir") or hasattr(run, "read_history")):
             return {"error": "this run kept no per-tick output", "run": run.name}, 404
         v = self._recorded_cache.get(run.name)
@@ -1141,7 +1242,7 @@ class Handler(BaseHTTPRequestHandler):
     def _run_molecule(self, qs):
         run = self._run(qs)
         if run is None:
-            return {"error": "no recorded runs"}, 404
+            return self._no_run(qs)
         eid = qs.get("id", "")
         e = self.index.entries.get(eid)
         if e is None:
@@ -1153,10 +1254,12 @@ class Handler(BaseHTTPRequestHandler):
                     "species": [dict(v, partition=[], metabolism=None)] if v else []}, 200
         species = []
         for c in e["compartments"]:
-            v = run.species(c["species"])
-            if v is not None:
+            v = self._tu_mrna(run, c["species"]) or run.species(c["species"])
+            if v is not None and not v.get("tu_mrna"):
                 v["partition"] = run.partition(c["species"])
                 v["metabolism"] = self._metabolism_split(run, c["species"])
+                v["rrna_partial"] = self._tu_rrna(run, c["species"])
+            if v is not None:
                 species.append(v)
         wu = run.writer_unique()
         for v in species:
@@ -1167,6 +1270,1057 @@ class Handler(BaseHTTPRequestHandler):
                 "matches_index": run.meta["sim_data_sha256"] == self.index.meta.get("sim_data_sha256"),
                 "species": [s for s in species if s is not None]}, 200
 
+
+    _facts_cache: dict = {}
+
+    def _model_facts(self, run) -> dict:
+        """What the run's model is made of, read once per model (~3 s): the two replichore lengths
+        (where the terminus is) and how many of each entity it has (what a list's length means)."""
+        cache = str(Path(self._model_of(run).cache).resolve())
+        if cache not in self._facts_cache:
+            facts: dict = {"replichores": None, "sizes": {}}
+            try:
+                from v2ecoli.browser.name_index import load_sim_data
+                sd = load_sim_data(Path(cache) / "simData.cPickle")
+                facts["replichores"] = [int(x) for x in sd.process.replication.replichore_lengths]
+                # what growth_limits' lists are indexed by, as the processes are configured (sim_data.py):
+                # polypeptide elongation's amino_acids and uncharged_trna_names, transcript
+                # elongation's ntp_ids; and which amino acid each tRNA carries (aa_from_trna)
+                import numpy as _np
+                tx_ = sd.process.transcription
+                facts["ids"] = {"amino acid": [str(x) for x in sd.molecule_groups.amino_acids],
+                                "tRNA": [str(x) for x in tx_.uncharged_trna_names],
+                                "NTP": ["ATP[c]", "CTP[c]", "GTP[c]", "UTP[c]"],
+                                "ppGpp": str(sd.molecule_ids.ppGpp),
+                                # growth_limits' aa_importers / aa_exporters: each one's count, in this order
+                                "amino acid importer": [str(x) for x in sd.process.metabolism.aa_importer_names],
+                                "amino acid exporter": [str(x) for x in sd.process.metabolism.aa_exporter_names],
+                                # rna_maturation_listener's lists, in this order
+                                "unprocessed RNA": [str(x) for x in tx_.rna_data["id"][tx_.rna_data["is_unprocessed"]]],
+                                "mature RNA": [str(x) for x in tx_.mature_rna_data["id"]],
+                                "RNA maturation enzyme": [str(x) for x in tx_.rna_maturation_enzymes],
+                                # complexation_listener's complexation_events: one per reaction, in this order
+                                "complexation reaction": [str(x) for x in sd.process.complexation.ids_reactions],
+                                # equilibrium_listener's reaction_rates: one per product molecule (every
+                                # molecule some equilibrium reaction makes, in molecule order), not per reaction
+                                "equilibrium product molecule": [str(x) for x in _np.asarray(sd.process.equilibrium.molecule_names)[
+                                    _np.any(_np.asarray(sd.process.equilibrium.stoich_matrix()) > 0, axis=1)]],
+                                # fba_results' import-constraint lists: in this (native) order, not
+                                # the sorted order of external_exchange_fluxes
+                                "exchange (native)": [str(x) for x in sd.external_state.all_external_exchange_molecules]}
+                facts["trna_aa"] = [int(i) for i in _np.argmax(_np.asarray(tx_.aa_from_trna), axis=0)]
+                tx, tl, met = sd.process.transcription, sd.process.translation, sd.process.metabolism
+                rna, cis = tx.rna_data, tx.cistron_data
+                sz = {"transcription unit": len(rna["id"]), "mRNA transcription unit": int(rna["is_mRNA"].sum()),
+                      "rRNA transcription unit": int(rna["is_rRNA"].sum()), "gene": len(cis["id"]),
+                      "mRNA gene": int(cis["is_mRNA"].sum()), "rRNA gene": int(cis["is_rRNA"].sum()),
+                      "protein": len(tl.monomer_data["id"]), "metabolic reaction": len(met.reaction_stoich),
+                      "exchange molecule": len(sd.external_state.all_external_exchange_molecules),
+                      "transcription factor": len(sd.process.transcription_regulation.tf_ids),
+                      "amino acid": len(sd.molecule_groups.amino_acids), "NTP": len(sd.molecule_groups.ntps),
+                      "tRNA": len(getattr(tx, "charged_trna_names", []) or []),
+                      "bulk molecule": len(sd.internal_state.bulk_molecules.bulk_data["id"]),
+                      "amino acid importer": len(met.aa_importer_names),
+                      "amino acid exporter": len(met.aa_exporter_names),
+                      "unprocessed RNA": int(rna["is_unprocessed"].sum()), "mature RNA": len(tx.mature_rna_data["id"]),
+                      "RNA maturation enzyme": len(tx.rna_maturation_enzymes),
+                      "complexation reaction": len(sd.process.complexation.ids_reactions),
+                      "equilibrium product molecule": int(_np.any(_np.asarray(sd.process.equilibrium.stoich_matrix()) > 0, axis=1).sum())}
+                for name, attr in (("kinetically constrained reaction", "kinetic_constraint_reactions"),
+                                   ("enzyme with kinetics", "kinetic_constraint_enzymes"),
+                                   ("homeostatic metabolite", "conc_dict")):
+                    try:
+                        sz[name] = len(getattr(met, attr))
+                    except Exception:            # noqa: BLE001 -- that count is not known: left out
+                        pass
+                try:
+                    sz["attenuated transcription unit"] = len(self._model_of(run).regulation().get("attenuated") or [])
+                except Exception:                # noqa: BLE001
+                    pass
+                try:                             # the kinetic reactions metabolism uses (one fewer than the model's list)
+                    kin = (self._model_of(run).catalog().get("flags") or {}).get("kinetic_reactions") or []
+                    if kin:
+                        sz["kinetically constrained reaction"] = len(kin)
+                except Exception:                # noqa: BLE001
+                    pass
+                facts["sizes"] = {k: v for k, v in sz.items() if v}
+            except Exception:                    # noqa: BLE001 -- drawn and labelled without them
+                pass
+            self._facts_cache[cache] = facts
+        return self._facts_cache[cache]
+
+    def _replichores(self, run) -> "list | None":
+        return self._model_facts(run)["replichores"]
+
+    _list_cache: dict = {}
+
+    def _describe_lists(self, run, meas) -> None:
+        """Say, for each list field, what one value of it is (measurements.describe_list), from the
+        run's own output: its length (sampled) against the model's entities."""
+        cols = [f["column"] for a in meas.get("areas") or [] for L in a["listeners"] for f in L["fields"]
+                if f.get("array") and f.get("recorded")]
+        if not cols:
+            return
+        cached = self._list_cache.get(run.name)
+        if cached is None:
+            nonzero: set = set()
+            try:
+                cached = (run_view.vector_lengths(run, cols, nonzero=nonzero), nonzero)
+            except Exception:                    # noqa: BLE001 -- unread: left as they were
+                cached = ({}, None)
+            self._list_cache[run.name] = cached
+        lengths, nonzero = cached
+        facts = self._model_facts(run)
+        sizes = facts["sizes"]
+        # "drawn on each tRNA's page": tRNAs have no table of their own, so the pages themselves, in the
+        # listener's order (amino acids and NTPs link to their Metabolites tab instead)
+        ids = facts.get("ids") or {}
+        b = lambda x: x.rsplit("[", 1)[0]                                    # noqa: E731
+        short = lambda x: self.index.entries.get(b(x), {}).get("short") or b(x)  # noqa: E731
+        pages = {"each tRNA's page": [{"id": b(x), "name": f"{short(x)} ({b(x).removesuffix('-tRNA')})"}
+                                      for x in ids.get("tRNA", [])]}
+        for kind in ("importer", "exporter"):        # growth_limits' aa_importers/aa_exporters: each one's count
+            pages[f"each amino acid {kind}'s page"] = [{"id": b(x), "name": short(x)}
+                                                       for x in ids.get(f"amino acid {kind}", [])]
+        for kind in ("unprocessed RNA", "mature RNA", "RNA maturation enzyme"):   # rna_maturation_listener
+            pages[f"each {kind}'s page"] = [{"id": b(x), "name": short(x)} for x in ids.get(kind, [])]
+        for a in meas.get("areas") or []:
+            for L in a["listeners"]:
+                for f in L["fields"]:
+                    if f.get("array") and f.get("recorded"):
+                        f["per"] = measurements_mod.describe_list(f["column"], lengths.get(f["column"]), sizes)
+                        tab = {"each amino acid's page": "amino_acids", "each NTP's page": "nucleotides",
+                               "each homeostatic metabolite's page": "homeostatic"}.get(f["per"].get("drawn"))
+                        if tab:                     # their Metabolites tab lists them, each linking to its page
+                            f["per"]["drawn_href"] = f"#browse=metabolites&sub={tab}"
+                        elif pages.get(f["per"].get("drawn")):
+                            f["per"]["drawn_pages"] = pages[f["per"]["drawn"]]
+                        n = lengths.get(f["column"])
+                        if nonzero is not None and n and n[1] > 0 and f["column"] not in nonzero:
+                            f["per"]["all_zero"] = True       # values every tick, all of them 0
+
+    def _tf_bound(self, qs):
+        """Copies of each transcription factor bound to promoters after each tick, from the run's
+        verified ledger (regulation.ExpressionSeries.bound_per_tick: what tf-unbinding releases the
+        next tick; the "bound transcription factors" data check). Correct for any recording, also
+        those made before #904, when the n_actual_bound listener was a running total."""
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        if not hasattr(run, "writer_delta") or not getattr(run, "writers", None) or self.regulation is None:
+            return {"none": True, "note": "this run has no recorder ledger to count bound transcription factors from"}, 200
+        reg = self.regulation()
+        try:
+            series = self._expr_cache.get(run.name)
+            if series is None:
+                series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(run, reg)
+        except Exception as e:                   # noqa: BLE001 -- said, not a 500
+            return {"none": True, "note": f"could not read the run: {type(e).__name__}"}, 200
+        t = [float(x) for x in run.times]
+        step = max(1, len(t) // 600)             # about 600 points a line is plenty to draw
+        tfs = []
+        for j, tf in enumerate(reg["tfs"]):
+            if not tf.get("species"):
+                continue
+            v = series.bound_per_tick(j)
+            if not len(v):
+                continue
+            full = (self.index.entries.get(str(tf.get("id")).split("[")[0]) or {}).get("name") or tf.get("id")
+            gene = str(tf.get("gene") or "")
+            tfs.append({"index": j, "id": tf.get("id"), "gene": gene, "full": full,
+                        # named as biologists do, by its gene (Lrp, IhfA, Crp); its full name on hover
+                        "name": (gene[:1].upper() + gene[1:]) if gene else full,
+                        "mean": float(v.mean()), "max": int(v.max()),
+                        "series": [int(x) for x in v[::step]]})
+        tfs.sort(key=lambda x: -x["mean"])
+        return {"run": run.name, "t": t[::step], "tfs": tfs}, 200
+
+    # ---- a lineage's generations end to end (run=lineage:<dir>), for the panels drawn from one
+    # generation's per-tick lists (forks, the RNAP map): only a lineage that kept them per tick
+    # (full history) has them; each generation's time restarts at 0, so each is offset by the
+    # generations before it
+    LINEAGE_KEY = LINEAGE_KEY
+    _lin_cache: dict = {}
+    LIN_NB = 600                                  # time slices of a lineage's RNAP map
+    LIN_POINTS = 6000                             # ticks kept per line across a lineage
+
+    def _lineage_runs(self, key):
+        """(info, [(generation, run)]) for run=lineage:<dir>, in generation order; None if unknown."""
+        info = lineage_info(key[len(self.LINEAGE_KEY):], self.runs)
+        if "error" in info or not info.get("gens"):
+            return None
+        out = []
+        for g in sorted(x["gen"] for x in info["gens"]):
+            r = self.runs.open_recorded(f"recorded:{info['run_name']}:{g}") if hasattr(self.runs, "open_recorded") else None
+            if r is not None:
+                out.append((g, r))
+        return info, out
+
+    def _lineage_forks(self, key):
+        hit = self._lin_cache.get(("forks", key))
+        if hit is not None:
+            return hit, 200
+        got = self._lineage_runs(key)
+        if not got or not got[1]:
+            return {"none": True, "note": "this lineage's generations cannot be opened"}, 200
+        info, runs = got
+        T, C, D, gens, off, rp = [], [], [], [], 0.0, None
+        shown = recorded = 0                      # ticks drawn of those recorded: the panel says when fewer
+        for g, r in runs:
+            d, _ = self._forks_of(r)
+            if d.get("none"):                     # one generation without them: none across the lineage
+                return {"none": True, "note": f"generation {g} did not record fork positions"}, 200
+            rp = rp or d["replichores"]
+            ticks = sorted(set(d["t"]))
+            step = max(1, -(-len(ticks) * len(runs) // self.LIN_POINTS))
+            keep = set(ticks[::step])
+            shown, recorded = shown + len(keep), recorded + len(ticks)
+            for t, c, dm in zip(d["t"], d["c"], d["d"]):
+                if t in keep:
+                    T.append(off + t); C.append(c); D.append(dm)
+            gens.append({"gen": g, "t0": off, "t1": off + d["tmax"]})
+            off += d["tmax"]
+        out = {"run": key, "lineage": info.get("label") or info["run_name"], "t": T, "c": C, "d": D, "replichores": rp,
+               "tmax": off, "generations": gens, "divisions": [x["t1"] for x in gens[:-1]],
+               "ticks": {"shown": shown, "recorded": recorded}}
+        self._lin_cache[("forks", key)] = out
+        return out, 200
+
+    def _lineage_rnap(self, key):
+        import numpy as np
+        hit = self._lin_cache.get(("rnap", key))
+        if hit is not None:
+            return hit, 200
+        got = self._lineage_runs(key)
+        if not got or not got[1]:
+            return {"none": True, "note": "this lineage's generations cannot be opened"}, 200
+        info, runs = got
+        parts = []
+        for g, r in runs:
+            h = self._rnap_cache.get(r.name)
+            if h is None:
+                h = self._rnap_cache[r.name] = self._rnap_build(r)
+            if h.get("none"):
+                return {"none": True, "note": f"generation {g}: {h.get('note', 'not recorded')}"}, 200
+            parts.append((g, h))
+        ny = parts[0][1]["ny"]
+        total = sum(h["tmax"] for _, h in parts) or 1.0
+        NB = self.LIN_NB
+        acc, accs, wsum = np.zeros((NB, ny)), np.zeros((NB, ny)), np.zeros(NB)
+        mask = np.zeros((NB, ny), np.int64)
+        has_stable = all(h.get("stable") is not None for _, h in parts)
+        has_rib = all(h.get("ribosomes") for _, h in parts)
+        T, N, NS, rib, col, gens = [], [], [], {"total": [], "mean": [], "share": []}, {"headon": [], "codirectional": []}, []
+        has_col = all(h.get("collisions") for _, h in parts)
+        off, shown = 0.0, 0
+        recorded = sum(len(h["t"]) for _, h in parts)
+        # the means are over every recorded tick (the series below keep only some); null ticks left out
+        mean_of = lambda key: (lambda v: sum(v) / len(v) if v else None)(
+            [x for _, h in parts for x in (h.get(key) or []) if x is not None])
+        for g, h in parts:
+            nb, w = h["nb"], h["tmax"] / h["nb"]
+            # each slice of the generation goes to the lineage slice its middle falls in, weighted by
+            # its length: the lineage slice is then the mean RNAPs per tick over the time it covers
+            j = np.minimum(NB - 1, ((off + (np.arange(nb) + 0.5) * w) / total * NB).astype(int))
+            # a generation's slice with no recorded tick (null) adds no weight, so it is not read as 0
+            grid = lambda v: np.array([np.nan if x is None else x for x in v], float).reshape(nb, ny)  # noqa: E731
+            a = grid(h["all"])
+            has = ~np.isnan(a[:, 0])
+            wv = np.where(has, w, 0.0)
+            np.add.at(acc, j, np.where(np.isnan(a), 0.0, a) * wv[:, None])
+            if has_stable:
+                s_ = grid(h["stable"])
+                np.add.at(accs, j, np.where(np.isnan(s_), 0.0, s_) * wv[:, None])
+            np.add.at(wsum, j, wv)
+            np.bitwise_or.at(mask, j, np.asarray(h["domains"], np.int64).reshape(nb, ny))
+            step = max(1, -(-len(h["t"]) * len(parts) // self.LIN_POINTS))
+            T += [off + t for t in h["t"][::step]]
+            shown += len(h["t"][::step])
+            N += h["n"][::step]
+            if has_stable:
+                NS += h["n_stable"][::step]
+            if has_rib:
+                for k in rib:
+                    rib[k] += h["ribosomes"][k][::step]
+            if has_col:
+                for k in col:
+                    col[k] += [[off + t, c] for t, c in h["collisions"][k]]
+            gens.append({"gen": g, "t0": off, "t1": off + h["tmax"]})
+            off += h["tmax"]
+        # a lineage slice no generation's slice fell in has no data: null, never 0 RNAPs
+        empty = wsum <= 0
+        ws = np.where(empty, 1.0, wsum)[:, None]
+        allm = acc / ws
+        cells = lambda m: [None if e else int(x) for x, e in zip(np.rint(m.ravel()), np.repeat(empty, ny))]
+        out = {"run": key, "lineage": info.get("label") or info["run_name"], "tmax": total, "nb": NB, "ny": ny,
+               "replichores": parts[0][1]["replichores"], "all": cells(allm),
+               "stable": cells(accs / ws) if has_stable else None,
+               "domains": [int(x) for x in mask.ravel()], "max_cell": round(float(allm.max(initial=0)) / 100, 3),
+               "t": T, "n": N, "n_stable": NS if has_stable else None,
+               "generations": gens, "divisions": [x["t1"] for x in gens[:-1]],
+               "ticks": {"shown": shown, "recorded": recorded},
+               "n_mean": mean_of("n"), "n_stable_mean": mean_of("n_stable") if has_stable else None}
+        if has_col:
+            out["collisions"] = col
+        if has_rib:
+            out["ribosomes"] = rib
+            # over every recorded tick (the series above keep only some); null ticks are left out
+            vals = {k: [x for _, h in parts for x in h["ribosomes"][k] if x is not None] for k in ("total", "share")}
+            out["ribosomes_mean"] = {k: (sum(v) / len(v) if v else None) for k, v in vals.items()}
+        self._lin_cache[("rnap", key)] = out
+        return out, 200
+
+    def _forks(self, qs):
+        if qs.get("run", "").startswith(LINEAGE_KEY):
+            return self._lineage_forks(qs["run"])
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        return Handler._forks_of(self, run)
+
+    def _forks_of(self, run):
+        """Every replication fork's position after each tick, from the run's own output
+        (replication_data: fork_coordinates, bp from oriC, + clockwise; fork_domains)."""
+        cols = ["global_time", "listeners__replication_data__fork_coordinates",
+                "listeners__replication_data__fork_domains"]
+        try:
+            t = run_view.history_table(run, cols)
+        except Exception as e:                   # noqa: BLE001 -- no output to read: said
+            return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}, 200
+        if any(c not in t.column_names for c in cols):
+            return {"none": True, "note": "this run did not record fork positions"}, 200
+        last = float(run.times[-1]) if len(getattr(run, "times", [])) else None
+        T, C, D = [], [], []
+        for tt, cs, ds in zip(t["global_time"].to_pylist(), t[cols[1]].to_pylist(), t[cols[2]].to_pylist()):
+            if last is not None and tt > last:   # after the last verified tick: not shown, as elsewhere
+                continue
+            for c, d in zip(cs or [], ds or []):
+                T.append(float(tt))
+                C.append(int(c))
+                D.append(int(d))
+        return {"run": run.name, "t": T, "c": C, "d": D, "replichores": self._replichores(run),
+                "tmax": last if last is not None else (max(T) if T else 0.0)}, 200
+
+    _tfpos_cache: dict = {}
+
+    TFPOS_BINS = 300
+
+    def _tf_positions(self, qs):
+        """Where each transcription factor is bound on the chromosome over the run, from the
+        listener's bound-TF lists (rna_synth_prob: bound_TF_indexes, bound_TF_coordinates,
+        bound_TF_domains; bound_TF_TUs where recorded, to name the unit), written at the end of
+        each tick. The run is cut into TFPOS_BINS time slices; for each TF and each promoter it was
+        bound to (its coordinate, and unit where recorded), per slice: the mean number of its copies
+        bound, and which chromosome domains they were on. Which copies are bound changes tick to
+        tick (tf-unbinding releases every TF, tf-binding rebinds at random), so a slice's mean, not
+        an interval per copy, is what is drawn. ?tf=<index> picks the TF; without it, the TFs that
+        were bound."""
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        hit = self._tfpos_cache.get(run.name)
+        if hit is None:
+            P = "listeners__rna_synth_prob__"
+            cols = ["global_time", P + "bound_TF_indexes", P + "bound_TF_coordinates", P + "bound_TF_domains"]
+            try:
+                t = run_view.history_table(run, cols + [P + "bound_TF_TUs"])
+            except Exception:                    # noqa: BLE001 -- maybe only the TU column is missing
+                try:
+                    t = run_view.history_table(run, cols)
+                except Exception as e:           # noqa: BLE001 -- no output to read: said
+                    return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}, 200
+            if any(c not in t.column_names for c in cols):
+                return {"none": True, "note": "this run did not record where TFs are bound"}, 200
+            has_tu = P + "bound_TF_TUs" in t.column_names
+            last = float(run.times[-1]) if len(getattr(run, "times", [])) else None
+            T = [float(x) for x in t["global_time"].to_pylist()]
+            keep = [k for k, tt in enumerate(T) if last is None or tt <= last]
+            nb = self.TFPOS_BINS
+            tmax = T[keep[-1]] if keep else 0.0
+            slice_of = lambda tt: min(nb - 1, int(tt / tmax * nb)) if tmax else 0   # noqa: E731
+            ticks_in = [0] * nb
+            acc: dict = {}                       # (tf, coord, unit) -> {slice: [copies, domain mask]}
+            I, C, D = (t[c].to_pylist() for c in cols[1:])
+            U = t[P + "bound_TF_TUs"].to_pylist() if has_tu else None
+            for k in keep:
+                if not I[k]:                     # nothing listed (t=0, before the listener ran)
+                    continue
+                b = slice_of(T[k])
+                ticks_in[b] += 1
+                us = U[k] if U is not None and U[k] else [None] * len(I[k])
+                for tf, co, dm, u in zip(I[k], C[k], D[k], us):
+                    cell = acc.setdefault((tf, co, u), {}).setdefault(b, [0, 0])
+                    cell[0] += 1
+                    cell[1] |= 1 << min(int(dm), 30)
+            rows: dict = {}
+            for (tf, co, u), sl in acc.items():
+                rows.setdefault(tf, []).append(
+                    [co, u, [[b, round(v[0] / ticks_in[b], 3), v[1]] for b, v in sorted(sl.items()) if ticks_in[b]]])
+            hit = self._tfpos_cache[run.name] = {"rows": rows, "has_tu": has_tu, "tmax": tmax, "nb": nb}
+        reg = self.regulation() if self.regulation is not None else None
+        tus = reg["tus"] if reg else []
+
+        def name(j):
+            tf = reg["tfs"][j] if reg else {}
+            gene = str(tf.get("gene") or "")
+            return (gene[:1].upper() + gene[1:]) if gene else str(tf.get("id", j))
+        if "tf" not in qs:
+            tfs = [{"index": j, "name": name(j), "promoters": len(r)} for j, r in hit["rows"].items()]
+            tfs.sort(key=lambda x: -x["promoters"])
+            return {"run": run.name, "tfs": tfs, "has_tu": hit["has_tu"]}, 200
+        j = int(qs["tf"])
+        unit = lambda u: None if u is None or not tus else tus[u]["id"]   # noqa: E731
+        return {"run": run.name, "tf": j, "name": name(j), "has_tu": hit["has_tu"], "tmax": hit["tmax"],
+                "nb": hit["nb"], "replichores": self._replichores(run),
+                "rows": [[co, unit(u), sl] for co, u, sl in hit["rows"].get(j, [])]}, 200
+
+    _rnap_cache: dict = {}
+
+    RNAP_BINS = (300, 200)                       # time slices, chromosome slices
+
+    def _rnap_positions(self, qs):
+        """Where the active RNA polymerases are on the chromosome over the run, and how many
+        ribosomes ride their unfinished transcripts, from rnap_data's per-RNAP lists (one entry per
+        active RNAP, written at the end of each tick): active_rnap_coordinates, _domain_indexes,
+        _unique_indexes, _n_bound_ribosomes, and _on_stable_RNA_indexes (the unique indexes of the
+        RNAPs making rRNA or tRNA).
+
+        The map: the run cut into RNAP_BINS time x chromosome slices; per cell, the mean number of
+        active RNAPs in that stretch of chromosome per tick, x 100 (all, and those making stable
+        RNA), and which domains they were on (a bitmask). The ribosome series, every tick: active RNAPs, the mean number
+        of ribosomes on an RNAP's unfinished mRNA, the share with at least one, and their total.
+        The collisions: where a replication fork knocked an RNAP off (head-on and co-directional
+        collision coordinates, chromosome_structure), as [time, coordinate].
+        run=lineage:<dir>: every generation of the lineage end to end (_lineage_rnap)."""
+        if qs.get("run", "").startswith(LINEAGE_KEY):
+            return self._lineage_rnap(qs["run"])
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        hit = self._rnap_cache.get(run.name)
+        if hit is None:
+            hit = self._rnap_cache[run.name] = self._rnap_build(run)
+        return ({"run": run.name, **hit} if not hit.get("none") else hit), 200
+
+    _growth_cache: dict = {}
+    GROWTH_BINS = 300
+
+    _ribo_cache: dict = {}
+    RIBO_COLS = {"started": "listeners__ribosome_data__did_initialize",
+                 "finished": "listeners__ribosome_data__did_terminate",
+                 "removed": "listeners__rnap_data__n_removed_ribosomes",
+                 "rate": "listeners__ribosome_data__effective_elongation_rate",
+                 "rate_max": "listeners__ribosome_data__process_elongation_rate",
+                 "elongations": "listeners__ribosome_data__actual_elongations",
+                 "last_tick_aa": "listeners__ribosome_data__termination_loss",
+                 "hist": "listeners__ribosome_data__actual_elongation_hist",
+                 "hist_continuing": "listeners__ribosome_data__elongations_non_terminating_hist"}
+
+    def _ribosomes(self, qs):
+        """The active ribosomes' turnover and elongation over the run, from ribosome_data (and
+        rnap_data's ribosomes removed with their mRNA): ribosomes started, finished and removed per
+        tick, the elongation rate achieved and allowed (bin means, GROWTH_BINS bins), run totals; the
+        run's mean count of ribosomes by amino acids added in a tick, all and those not finishing;
+        and how many ribosomes each full-length mRNA carried (every unit's, added up)."""
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        hit = self._ribo_cache.get(run.name)
+        if hit is None:
+            hit = self._ribo_cache[run.name] = self._ribosomes_read(run)
+        return ({"run": run.name, **hit} if not hit.get("none") else hit), 200
+
+    def _baseline_run(self, qs):
+        """The closest run of the baseline model to compare how the open run came out: recorded from
+        the baseline model's cache, with no perturbations; the same seed first, then one that divided,
+        then the longest. {"run": name or None, "same_seed": bool}."""
+        run = self._run(qs)
+        base = Path(self.models.default.cache).resolve()
+        seed = run.meta.get("seed") if run is not None else None
+        cands = []
+        for r in list(self.runs.values()):
+            c = r.meta.get("cache_dir")
+            if (run is not None and r.name == run.name) or not c or Path(c).resolve() != base or self._perturbations(r):
+                continue
+            cands.append(r)
+        cands.sort(key=lambda r: (r.meta.get("seed") != seed, not r.meta.get("divided"),
+                                  -float(r.meta.get("simulated_s") or 0), r.name))
+        best = cands[0] if cands else None
+        return {"run": best.name if best else None,
+                "same_seed": bool(best) and best.meta.get("seed") == seed}, 200
+
+    def _behaviour_counts(self, qs):
+        """How many molecules of each category came out differently from the compared run or variant
+        (?cmp= or ?vsl=): the counts the front page's cards show. {"none": True} without a comparison."""
+        got = self._behaviour(qs) if (qs.get("cmp") or qs.get("vsl")) else None
+        if got is None:
+            return {"none": True}, 200
+        ents = [e for e in got[0] if not str(e).startswith("gene:")]
+        reg = self.regulation()
+        tus = {differences_mod.entity_of(t["id"]) for t in reg.get("tus") or []}
+        mons, tfs = set(reg.get("monomers") or {}), {str(t.get("id")) for t in reg.get("tfs") or []}
+        kind_of = lambda e: (self.index.entries.get(e) or {}).get("kind")        # noqa: E731
+        return {"ref": got[1], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
+                "tfs": sum(e in tfs for e in ents),
+                "complexes": sum("complex" in str(kind_of(e) or "") for e in ents),
+                "metabolites": sum(kind_of(e) in catalog_mod.METABOLITE_KINDS for e in ents)}, 200
+
+    _pools_cache: dict = {}
+    # replication_data.dnaa_box_pool_label: each DnaA box's binding pool (initial_conditions labels a
+    # box from the motif sets ParCa gives; a model without them labels every box 0)
+    DNAA_POOLS = ["chromosome", "oriC, high affinity", "oriC, low affinity", "promoter, high affinity"]
+
+    def _dnaa_pools(self, qs):
+        """The DnaA boxes in each binding pool at the first and last recorded tick, from
+        replication_data's dnaa_box_pool_label; {"none": True} when the run did not record it."""
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        if run.name not in self._pools_cache:
+            out = {"none": True}
+            try:
+                from v2ecoli.browser.run_view import history_table
+                col = "listeners__replication_data__dnaa_box_pool_label"
+                t = history_table(run, ["global_time", col])
+                rows = [(tm, x) for tm, x in zip(np.asarray(t["global_time"], float), t[col].to_pylist()) if x]
+                if rows:
+                    n = len(self.DNAA_POOLS)
+                    first, last = rows[0], rows[-1]
+                    count = lambda x: np.bincount(np.asarray(x, int), minlength=n)[:n].tolist()  # noqa: E731
+                    out = {"pools": self.DNAA_POOLS, "t0": first[0], "t1": last[0],
+                           "first": count(first[1]), "last": count(last[1])}
+            except Exception as e:                # noqa: BLE001 -- said, not hidden
+                out = {"none": True, "error": f"{type(e).__name__}: {e}"}
+            self._pools_cache[run.name] = out
+        hit = self._pools_cache[run.name]
+        return ({"run": run.name, **hit} if not hit.get("none") else hit), 200
+
+    _homeo_cache: dict = {}
+    HOMEO_COLS = {"target": "listeners__fba_results__target_concentrations",
+                  "objective": "listeners__fba_results__homeostatic_objective_values",
+                  "shadow": "listeners__fba_results__shadow_prices",
+                  "count": "listeners__enzyme_kinetics__metabolite_counts_final",
+                  "c2m": "listeners__enzyme_kinetics__counts_to_molar"}
+
+    def _homeostatic(self, qs):
+        """One of the molecules metabolism holds at a target concentration: its target (mM), its
+        concentration after metabolism (metabolite_counts_final × counts_to_molar, mM), its term in
+        the FBA objective, and its shadow price, as run means; and on how many ticks the objective
+        term was above zero (off target). {"none": True} for any other molecule."""
+        import numpy as np
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        try:
+            flags = (self._model_of(run).catalog() or {}).get("flags") or {}
+        except Exception:                        # noqa: BLE001 -- no model: nothing to say
+            flags = {}
+        mols, homeo = flags.get("metabolism_molecules") or [], flags.get("homeostatic_molecules") or []
+        sid = qs.get("id", "")
+        sid = sid if "[" in sid else sid + "[c]"
+        if sid not in homeo or sid not in mols:
+            return {"none": True}, 200
+        hit = self._homeo_cache.get(run.name)
+        if hit is None:
+            try:
+                have = set(run_view.history_schema(run).names)
+                cols = ["global_time"] + [c for c in self.HOMEO_COLS.values() if c in have]
+                t = run_view.history_table(run, cols)
+            except Exception:                    # noqa: BLE001 -- not recorded
+                return {"none": True}, 200
+            keep = {float(x) for x in run.times}
+            rows = [k for k, x in enumerate(t["global_time"].to_pylist()) if float(x) in keep]
+            hit = {}
+            for name, c in self.HOMEO_COLS.items():
+                if c not in t.column_names:
+                    continue
+                vals = t[c].to_pylist()
+                if name == "c2m":
+                    hit[name] = np.array([np.nan if vals[k] is None else float(vals[k]) for k in rows])
+                    continue
+                n = max((len(v) for v in vals if isinstance(v, list)), default=0)
+                a = np.full((len(rows), n), np.nan)
+                for r, k in enumerate(rows):
+                    v = vals[k]
+                    if isinstance(v, list) and len(v) == n:
+                        a[r] = [np.nan if x is None else x for x in v]
+                hit[name] = a
+            self._homeo_cache[run.name] = hit
+        i, j = homeo.index(sid), mols.index(sid)
+
+        def col(name, k):
+            a = hit.get(name)
+            return a[:, k] if a is not None and a.ndim == 2 and k < a.shape[1] else None
+        target, obj, shadow, count = col("target", i), col("objective", i), col("shadow", j), col("count", j)
+        out = {"species": sid, "ticks": int(len(run.times))}
+        mean = lambda v: float(np.nanmean(v)) if v is not None and np.isfinite(v).any() else None  # noqa: E731
+        out["target_mean"], out["objective_mean"], out["shadow_mean"] = mean(target), mean(obj), mean(shadow)
+        if count is not None and "c2m" in hit:
+            out["conc_mean"] = mean(count * hit["c2m"])
+        if obj is not None:
+            ok = np.isfinite(obj)
+            out["off_target_ticks"], out["of_ticks"] = int((obj[ok] > 0).sum()), int(ok.sum())
+        return out, 200
+
+    def _ribosomes_read(self, run) -> dict:
+        import numpy as np
+        try:
+            have = set(run_view.history_schema(run).names)
+            cols = ["global_time"] + [c for c in self.RIBO_COLS.values() if c in have]
+            t = run_view.history_table(run, cols)
+        except Exception as e:                   # noqa: BLE001 -- no output to read: said
+            return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}
+        if self.RIBO_COLS["started"] not in cols:
+            return {"none": True, "note": "this run did not record ribosome_data"}
+        T = t["global_time"].to_numpy().astype(float)
+        keep = {float(x) for x in run.times}
+        # the verified ticks; the t=0 row holds the first tick's values (its totals then match the
+        # ledger's: ribosomes created by initiation, removed by elongation and chromosome structure)
+        rows = [k for k, x in enumerate(T) if float(x) in keep]
+        T = T[rows]
+
+        def mag(x):
+            return x.get("magnitude") if isinstance(x, dict) else x
+        F = {}
+        for key, c in self.RIBO_COLS.items():
+            if c not in t.column_names:
+                continue
+            vals = t[c].to_pylist()
+            vals = [vals[k] for k in rows]
+            if key.startswith("hist"):
+                w = max((len(x) for x in vals if isinstance(x, list)), default=0)
+                F[key] = np.array([x for x in vals if isinstance(x, list) and len(x) == w], float)
+            else:
+                F[key] = np.array([np.nan if mag(x) is None else float(mag(x)) for x in vals])
+        nb = min(self.GROWTH_BINS, len(T))
+        edges = np.linspace(0, len(T), nb + 1).astype(int)
+
+        def binned(v):
+            out = []
+            for a, z in zip(edges[:-1], edges[1:]):
+                w = v[a:z]
+                w = w[np.isfinite(w)]
+                out.append(float(w.mean()) if len(w) else None)
+            return out
+        out = {"time": [float(T[a]) for a in edges[:-1]], "t_end": float(T[-1]) if len(T) else 0.0,
+               "ticks": len(T), "series": {}, "totals": {}, "means": {}}
+        for key in ("started", "finished", "removed", "rate", "rate_max", "elongations", "last_tick_aa"):
+            if key in F and np.isfinite(F[key]).any():
+                out["series"][key] = binned(F[key])
+                out["means"][key] = float(np.nanmean(F[key]))
+                if key in ("started", "finished", "removed", "elongations"):
+                    out["totals"][key] = int(np.nansum(F[key]))
+        if "hist" in F and len(F["hist"]):
+            out["hist"] = F["hist"].mean(0).tolist()
+            if "hist_continuing" in F and F["hist_continuing"].shape == F["hist"].shape:
+                out["hist_continuing"] = F["hist_continuing"].mean(0).tolist()
+        series = self._series_of(run)
+        d = run.dir / "expression" / "polysome_hist.npy"
+        if series is not None and d.exists():
+            h = np.load(d).sum(0)
+            top = int(np.nonzero(h)[0].max()) if h.any() else 0
+            out["polysomes"] = {"hist": h[:top + 1].tolist(), "capped": bool(top == series.POLYSOME_MAX)}
+        return out
+
+    def _growth(self, qs):
+        """growth_limits for one amino acid, tRNA, NTP or ppGpp: its entries of the listener's
+        per-amino-acid / per-tRNA / per-NTP lists, as bin means over the run (each bin a few
+        ticks). Nothing is derived but the bin means, sums over the run, and supply's parts."""
+        import numpy as np
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        eid = qs.get("id", "")
+        facts = self._model_facts(run)
+        ids = facts.get("ids") or {}
+        base = lambda x: x.rsplit("[", 1)[0]                     # noqa: E731
+        aa = [base(x) for x in ids.get("amino acid", [])]
+        trna = [base(x) for x in ids.get("tRNA", [])]
+        ntp = [base(x) for x in ids.get("NTP", [])]
+        b = base(eid)
+        if b.startswith("charged-") and b[len("charged-"):] in trna:
+            b = b[len("charged-"):]
+        if b in aa:
+            kind, i = "amino acid", aa.index(b)
+        elif b in trna:
+            kind, i = "tRNA", trna.index(b)
+        elif b in ntp:
+            kind, i = "NTP", ntp.index(b)
+        elif ids.get("ppGpp") and b == base(ids["ppGpp"]):
+            kind, i = "ppGpp", None
+        else:
+            return {"none": True}, 200
+        g = self._growth_cache.get(run.name)
+        if g is None:
+            g = self._growth_cache[run.name] = self._growth_read(run)
+        if g.get("none"):
+            return g, 200
+        T, F = g["time"], g["fields"]
+        nb = min(self.GROWTH_BINS, len(T))
+        edges = np.linspace(0, len(T), nb + 1).astype(int)
+
+        def binned(v):
+            out = []
+            for a, z in zip(edges[:-1], edges[1:]):
+                w = v[a:z]
+                w = w[np.isfinite(w)]
+                out.append(float(w.mean()) if len(w) else None)
+            return out
+
+        def col(name, j=None):
+            v = F.get(name)
+            if v is None:
+                return None
+            return v if j is None else (v[:, j] if v.ndim == 2 and j < v.shape[1] else None)
+
+        def series(name, j=None):
+            v = col(name, j)
+            return None if v is None or not np.isfinite(v).any() else binned(v)
+
+        def stats(name, j=None):
+            v = col(name, j)
+            if v is None or not np.isfinite(v).any():
+                return None
+            w = v[np.isfinite(v)]
+            return {"mean": float(w.mean()), "min": float(w.min()), "max": float(w.max()),
+                    "total": float(w.sum())}
+        named = lambda x: {"id": base(x), "name": self.index.entries.get(base(x), {}).get("short") or base(x)}  # noqa: E731
+        tb = [float(T[a]) for a in edges[:-1]]
+        out = {"run": run.name, "kind": kind, "time": tb, "t_end": float(T[-1]),
+               "ticks_per_bin": round(len(T) / nb, 1)}
+        if kind == "amino acid":
+            out["series"] = {k: series(k, i) for k in (
+                "aa_synthesis", "aa_import", "aa_export", "aa_supply", "trna_charged", "aas_used",
+                "aa_conc", "charged_trna_conc", "uncharged_trna_conc", "fraction_trna_charged_aa")}
+            out["stats"] = {k: stats(k, i) for k in (
+                "aa_synthesis", "aa_import", "aa_export", "aa_supply", "trna_charged", "aas_used",
+                "aa_count_diff", "aa_request_size", "aa_allocated", "aa_pool_size", "aa_conc",
+                "charged_trna_conc", "uncharged_trna_conc", "fraction_trna_charged_aa", "synthetase_conc",
+                "fraction_aa_to_elongate", "aa_supply_fraction_fwd", "aa_supply_fraction_rev",
+                "aa_supply_enzymes_fwd", "aa_supply_enzymes_rev", "aa_in_media", "rela_syn", "spot_deg_inhibited",
+                "aa_counts", "aa_count_in_sequence", "translation_supply", "target_aa_conc")}
+            out["trnas"] = [named(ids["tRNA"][j]) for j, a in enumerate(facts.get("trna_aa") or []) if a == i]
+        elif kind == "tRNA":
+            out["aa"] = named(ids["amino acid"][facts["trna_aa"][i]]) if facts.get("trna_aa") else None
+            out["series"] = {"fraction_trna_charged": series("fraction_trna_charged", i),
+                             "net_charged": series("net_charged", i)}
+            out["stats"] = {"fraction_trna_charged": stats("fraction_trna_charged", i),
+                            "net_charged": stats("net_charged", i)}
+        elif kind == "NTP":
+            out["series"] = {k: series(k, i) for k in ("ntp_pool_size", "ntp_request_size", "ntp_used")}
+            out["stats"] = {k: stats(k, i) for k in ("ntp_pool_size", "ntp_request_size", "ntp_used")}
+        else:
+            rs = col("rela_syn")
+            out["series"] = {"spot_syn": series("spot_syn"), "spot_deg": series("spot_deg")}
+            out["stats"] = {"spot_syn": stats("spot_syn"), "spot_deg": stats("spot_deg")}
+            if rs is not None and rs.ndim == 2:
+                tot = np.nansum(rs, axis=0)
+                order = [int(j) for j in np.argsort(-tot) if tot[j] > 0]
+                out["rela"] = [{"aa": named(ids["amino acid"][j]), "series": binned(rs[:, j]),
+                                "share": float(tot[j] / tot.sum())} for j in order]
+                out["series"]["rela_total"] = binned(np.nansum(rs, axis=1))
+        return out, 200
+
+    def _growth_read(self, run) -> dict:
+        import numpy as np
+        P = "listeners__growth_limits__"
+        names = ("aa_synthesis", "aa_import", "aa_export", "aa_supply", "trna_charged", "aas_used",
+                 "aa_count_diff", "aa_request_size", "aa_allocated", "aa_pool_size", "aa_conc",
+                 "charged_trna_conc", "uncharged_trna_conc", "fraction_trna_charged", "synthetase_conc",
+                 "fraction_aa_to_elongate", "aa_supply_fraction_fwd", "aa_supply_fraction_rev",
+                 "aa_supply_enzymes_fwd", "aa_supply_enzymes_rev", "aa_in_media", "rela_syn",
+                 "spot_deg_inhibited", "net_charged", "ntp_pool_size", "ntp_request_size", "ntp_used",
+                 "spot_syn", "spot_deg")
+        # the amino acid lists other listeners write, in the same order (molecule_groups.amino_acids:
+        # polypeptide elongation's amino_acids and metabolism's aa_names)
+        other = {"listeners__ribosome_data__aa_count_in_sequence": "aa_count_in_sequence",
+                 "listeners__ribosome_data__aa_counts": "aa_counts",
+                 "listeners__ribosome_data__translation_supply": "translation_supply",
+                 "listeners__enzyme_kinetics__target_aa_conc": "target_aa_conc"}
+        try:
+            have = set(run_view.history_schema(run).names)
+            cols = ["global_time"] + [P + n for n in names if P + n in have]
+            if len(cols) > 1:
+                cols += [c for c in other if c in have]
+            t = run_view.history_table(run, cols)
+        except Exception as e:                   # noqa: BLE001 -- no output to read: said
+            return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}
+        if len(cols) == 1:
+            return {"none": True, "note": "this run did not record growth_limits"}
+        T = t["global_time"].to_numpy().astype(float)
+        last = float(run.times[-1]) if len(getattr(run, "times", [])) else None
+        keep = np.flatnonzero(T <= last) if last is not None else np.arange(len(T))
+        T = T[keep]
+        F = {}
+        for c in cols[1:]:
+            allv = t[c].to_pylist()
+            vals = [allv[int(k)] for k in keep]
+            if any(isinstance(x, list) for x in vals):
+                w = max((len(x) for x in vals if isinstance(x, list)), default=0)
+                a = np.full((len(vals), w), np.nan)
+                for r, x in enumerate(vals):
+                    if isinstance(x, list) and len(x) == w:
+                        a[r] = [np.nan if q is None else q for q in x]
+            else:
+                a = np.array([np.nan if x is None else float(x) for x in vals])
+            F[other.get(c) or c[len(P):]] = a
+        # the listener writes each amino acid's charged fraction once per tRNA that carries it
+        # (fraction_charged @ aa_from_trna): read it back per amino acid from any of its tRNAs
+        fr = F.get("fraction_trna_charged")
+        trna_aa = self._model_facts(run).get("trna_aa")
+        if fr is not None and fr.ndim == 2 and trna_aa and fr.shape[1] == len(trna_aa):
+            n_aa = max(trna_aa) + 1
+            per = np.full((fr.shape[0], n_aa), np.nan)
+            for j, a in enumerate(trna_aa):
+                if np.isnan(per[:, a]).all():
+                    per[:, a] = fr[:, j]
+            F["fraction_trna_charged_aa"] = per
+        return {"time": T, "fields": F}
+
+    def _rnap_build(self, run) -> dict:
+        import numpy as np
+        import pyarrow.compute as pc
+        P = "listeners__rnap_data__active_rnap_"
+        names = ("coordinates", "domain_indexes", "unique_indexes", "n_bound_ribosomes", "on_stable_RNA_indexes")
+        cols = ["global_time"] + [P + n for n in names]
+        try:
+            t = run_view.history_table(run, cols)
+        except Exception as e:                   # noqa: BLE001 -- no output to read: said
+            return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}
+        if any(c not in t.column_names for c in cols[:4]):
+            return {"none": True, "note": "this run did not record where the active RNA polymerases are"}
+        last = float(run.times[-1]) if len(getattr(run, "times", [])) else None
+        T = t["global_time"].to_numpy().astype(float)
+        keep = np.flatnonzero(T <= last) if last is not None else np.arange(len(T))
+        t = t.take(keep)
+        T = T[keep]
+        n = pc.list_value_length(t[P + "coordinates"]).fill_null(0).to_numpy().astype(int)
+        tick = np.repeat(np.arange(len(T)), n)
+        flat = lambda c: pc.list_flatten(t[P + c]).to_numpy()          # noqa: E731
+        co, dm, uq = flat("coordinates").astype(np.int64), flat("domain_indexes").astype(int), flat("unique_indexes")
+        if not (len(co) == len(dm) == len(uq) == n.sum()):
+            return {"none": True, "note": "the per-RNAP lists are not the same length in every tick"}
+        has_rib = P + "n_bound_ribosomes" in t.column_names
+        rib = flat("n_bound_ribosomes").astype(int) if has_rib else None
+        if rib is not None and len(rib) != len(co):
+            rib = None
+        stable = np.zeros(len(co), bool)
+        has_stable = P + "on_stable_RNA_indexes" in t.column_names
+        if has_stable:
+            S = t[P + "on_stable_RNA_indexes"].to_pylist()
+            start = np.concatenate([[0], np.cumsum(n)])
+            for k in range(len(T)):
+                if S[k]:
+                    a, b = start[k], start[k + 1]
+                    stable[a:b] = np.isin(uq[a:b], S[k])
+        rp = self._replichores(run) or [float(max(co.max(initial=1), 1)), float(max(-co.min(initial=-1), 1))]
+        nb, ny = self.RNAP_BINS
+        listed = n > 0                            # t=0: nothing listed before the listener ran
+        tmax = float(T[listed][-1]) if listed.any() else 0.0
+        sb = np.minimum(nb - 1, (T / tmax * nb).astype(int)) if tmax else np.zeros(len(T), int)
+        ticks_in = np.bincount(sb[listed], minlength=nb)
+        yb = np.clip(((co + rp[1]) / (rp[0] + rp[1]) * ny).astype(int), 0, ny - 1)
+        cell = sb[tick] * ny + yb
+        per = np.maximum(ticks_in, 1).repeat(ny)
+        allm = np.bincount(cell, minlength=nb * ny) / per
+        stm = np.bincount(cell[stable], minlength=nb * ny) / per
+        mask = np.zeros(nb * ny, np.int64)
+        for d in np.unique(dm):
+            mask[np.unique(cell[dm == d])] |= 1 << int(min(d, 30))
+        # a slice with no listed tick has no data: null, never 0 RNAPs
+        empty = np.repeat(ticks_in == 0, ny)
+        cells = lambda m: [None if e else int(x) for x, e in zip(np.rint(m * 100), empty)]   # noqa: E731
+        out = {"tmax": tmax, "nb": nb, "ny": ny, "replichores": [float(rp[0]), float(rp[1])],
+               # per cell, mean active RNAPs per tick x 100, as whole numbers (keeps the reply small)
+               "all": cells(allm),
+               "stable": cells(stm) if has_stable else None,
+               "domains": [int(x) for x in mask], "max_cell": round(float(allm.max(initial=0)), 3),
+               "t": [float(x) for x in T[listed]], "n": [int(x) for x in n[listed]],
+               "n_stable": [int(x) for x in np.bincount(tick[stable], minlength=len(T))[listed]] if has_stable else None}
+        # where a replication fork knocked an RNAP off this tick (chromosome_structure): [t, coordinate]
+        R = "listeners__rnap_data__"
+        try:
+            ct = run_view.history_table(run, ["global_time", R + "headon_collision_coordinates",
+                                              R + "codirectional_collision_coordinates"])
+        except Exception:                        # noqa: BLE001 -- not recorded: no marks
+            ct = None
+        if ct is not None and R + "headon_collision_coordinates" in ct.column_names:
+            out["collisions"] = {}
+            CT = ct["global_time"].to_pylist()
+            for kind in ("headon", "codirectional"):
+                L = ct[R + f"{kind}_collision_coordinates"].to_pylist()
+                out["collisions"][kind] = [[float(tt), int(c)] for tt, cs in zip(CT, L)
+                                           if (last is None or tt <= last) for c in (cs or [])]
+        if rib is not None:
+            tot = np.bincount(tick, weights=rib, minlength=len(T))
+            one = np.bincount(tick, weights=(rib > 0), minlength=len(T))
+            nn = np.maximum(n, 1)
+            out["ribosomes"] = {"total": [int(x) for x in tot[listed]],
+                                "mean": [round(float(x), 4) for x in (tot / nn)[listed]],
+                                "share": [round(float(x), 4) for x in (one / nn)[listed]]}
+        return out
+
+    _checks_cache: dict = {}
+
+    def _checks(self, qs):
+        """Whether the open run's data still means what the pages assume (datachecks.py),
+        computed once per run."""
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        hit = self._checks_cache.get(run.name)
+        if hit is None:
+            fluxes = None
+            if MetabolismFluxes.available(run) and hasattr(run, "writer_delta"):
+                fluxes = self._flux_cache.get(run.name)
+                if fluxes is None:
+                    try:
+                        fluxes = self._flux_cache[run.name] = MetabolismFluxes(run)
+                    except Exception:            # noqa: BLE001 -- the flux checks report "not testable"
+                        fluxes = None
+            reg = None
+            if self.regulation is not None:
+                try:
+                    reg = self.regulation()
+                except Exception:                # noqa: BLE001
+                    reg = None
+            hit = self._checks_cache[run.name] = datachecks_mod.run_checks(run, {"fluxes": fluxes, "regulation": reg})
+        return {"run": run.name, "checks": hit}, 200
+
+    def _series_of(self, run):
+        """The run's per-entity series (ExpressionSeries), when its model build is this
+        Explorer's; None otherwise."""
+        if self.regulation is None:
+            return None
+        if not (run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256")
+                and regulation_mod.ExpressionSeries.available(run)):
+            return None
+        series = self._expr_cache.get(run.name)
+        if series is None:
+            series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(run, self.regulation())
+        return series
+
+    def _tu_structure(self, qs):
+        """A transcription unit as the model places it, for its schematic: where it starts, how
+        long, which way; its genes (place, length, kind, what each makes: a protein, or a mature
+        RNA, which has the gene's id); the other units over any of the same genes; the TFs with a
+        fitted effect on its promoter (no binding sites: the model has none); its ppGpp response."""
+        reg = self.regulation() if self.regulation else None
+        if reg is None:
+            return {"none": True}, 200
+        b = qs.get("id", "").rsplit("[", 1)[0]
+        u = reg["tu_index"].get(b)
+        if u is None:
+            return {"none": True}, 200
+        roles = self._rna_roles()
+        geo = roles.get("cistrons") or {}
+        genes_ = self._genes()
+        name = lambda x: self.index.entries.get(x, {}).get("short") or self.index.entries.get(x, {}).get("name") or x  # noqa: E731
+        made_by = {}
+        for mid, m in reg["monomers"].items():
+            made_by.setdefault(m["cistron"], []).append(mid)
+        span = lambda start, length, fwd: (start, start + length) if fwd else (start - length, start)   # noqa: E731
+        t = reg["tus"][u]
+        lo, hi = span(t["coordinate"], t["length"], t["forward"])
+        genes, mine = [], set(t["cistrons"])
+        for ci in t["cistrons"]:
+            cc = reg["cistrons"][ci]
+            g = geo.get(cc["id"])
+            if g is None:
+                continue
+            a, z = span(g["start"], g["length"], g["forward"])
+            gi = genes_.get(cc["gene_id"]) or {}
+            if g["kind"] == "mRNA":
+                makes = [{"id": m, "name": name(m)} for m in made_by.get(ci, [])]
+            elif cc["id"] in roles.get("mature", ()) or b == cc["id"]:
+                makes = [{"id": cc["id"], "name": name(cc["id"])}]
+            else:
+                makes = []
+            genes.append({"id": cc["id"], "gene_id": cc["gene_id"], "symbol": gi.get("symbol") or cc["gene_id"],
+                          "from": a, "to": z, "length": g["length"], "kind": g["kind"],
+                          "ribosomal_protein": g["ribosomal_protein"], "makes": makes})
+        others = []
+        for v in sorted({v for ci in mine for v in reg["cistrons"][ci]["tus"]} - {u}):
+            o = reg["tus"][v]
+            oa, oz = span(o["coordinate"], o["length"], o["forward"])
+            oid = o["id"].rsplit("[", 1)[0]
+            others.append({"id": oid, "name": name(oid), "from": oa, "to": oz, "forward": o["forward"],
+                           "shared": [geo_sym for geo_sym in (next((x["symbol"] for x in genes if x["id"] == reg["cistrons"][ci]["id"]), None)
+                                                              for ci in o["cistrons"] if ci in mine) if geo_sym]})
+        tfs = [{"id": reg["tfs"][x["tf"]]["id"], "name": name(reg["tfs"][x["tf"]]["id"]), "gene": reg["tfs"][x["tf"]]["gene"],
+                "fold": x["fold_bound"]} for x in t["tfs"]]
+        role = roles["tu"].get(b) or {}
+        return {"id": b, "name": name(b), "from": lo, "to": hi, "start": t["coordinate"], "forward": t["forward"],
+                "length": t["length"], "type": role.get("type"), "unprocessed": role.get("unprocessed"),
+                "replichores": self._model_facts_default().get("replichores"),
+                "genes": genes, "others": others, "tfs": tfs, "ppgpp_fold": t.get("ppgpp_fold")}, 200
+
+    def _model_facts_default(self) -> dict:
+        try:
+            run = next(iter(self.runs.values())) if hasattr(self.runs, "values") else None
+            return self._model_facts(run) if run is not None else {}
+        except Exception:                        # noqa: BLE001 -- the replichore lengths are context only
+            return {}
+
+    def _made_so_far(self, qs):
+        """A transcription unit's running total of finished transcripts, every tick."""
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        series = self._series_of(run)
+        reg = self.regulation() if self.regulation else None
+        u = (reg or {}).get("tu_index", {}).get(qs.get("id", "").rsplit("[", 1)[0])
+        if u is None:
+            u = (reg or {}).get("tu_index", {}).get(qs.get("id", "").rsplit("[", 1)[0] + "[c]")
+        got = series.made_so_far(u) if series is not None and u is not None else None
+        return (got if got else {"none": True}), 200
+
+    def _tu_rrna(self, run, sp) -> "dict | None":
+        """An rRNA unit's transcripts still being made over the run (rna_counts'
+        partial_rRNA_counts). A finished rRNA leaves the unique RNAs at once and becomes the unit's
+        bulk count, which RNA maturation then processes, so the bulk count stays at a few; this
+        is what is being made. None for any other molecule, or when the run did not record it."""
+        if self.regulation is None or not str(sp).startswith("TU"):
+            return None
+        reg = self.regulation()
+        u = next((t for t in reg["tus"] if t["id"] == sp), None)
+        if u is None or u.get("rrna_pos", -1) < 0:
+            return None
+        try:
+            series = self._series_of(run)
+            return series.rrna("rrna_tu", u["rrna_pos"]) if series is not None else None
+        except Exception:                      # noqa: BLE001 -- the page shows the bulk count only
+            return None
+
+    def _tu_mrna(self, run, sp) -> "dict | None":
+        """An mRNA transcription unit's transcripts over the run, from the RNA-counts listener.
+        A finished mRNA stays an individual (unique) RNA molecule -- only rRNA and tRNA become
+        bulk counts -- so the unit's bulk id is zero throughout; this is the count that changes.
+        None for any other molecule, or when the run did not record it."""
+        if self.regulation is None or not str(sp).startswith("TU"):
+            return None
+        reg = self.regulation()
+        u = next((t for t in reg["tus"] if t["id"] == sp), None)
+        if u is None or not u["is_mRNA"] or u["mrna_pos"] < 0:
+            return None
+        if not (run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256")
+                and regulation_mod.ExpressionSeries.available(run)):
+            return None
+        try:
+            series = self._expr_cache.get(run.name)
+            if series is None:
+                series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(run, reg)
+            m = series.tu_mrna(u["mrna_pos"])
+        except Exception:                      # noqa: BLE001 -- fall back to the bulk count
+            return None
+        if not m or not m["count"]:
+            return None
+        c = m["count"]
+        return {"species": sp, "tu_mrna": True, "time": m["time"], "count": c, "full": m["full"],
+                "partial": m.get("partial"),
+                "initial": c[0], "final": c[-1], "net": c[-1] - c[0], "writers": [], "bins": None,
+                "mean": sum(c) / len(c), "present_frac": sum(1 for x in c if x) / len(c),
+                "partition": [], "metabolism": None}
 
     def _process(self, qs):
         if self.catalog is None:
@@ -1199,6 +2353,31 @@ class Handler(BaseHTTPRequestHandler):
 
     _flux_cache: dict = {}
     _rate_cache: dict = {}
+    _cx_cache: dict = {}
+
+    def _complexation_events(self, run) -> "dict | None":
+        """Each complexation reaction's events over the run's verified ticks
+        (complexation_listener.complexation_events, in the model's reaction order):
+        {"by_id": {reaction: total}, "minutes"}; None when the run did not record them."""
+        if run is None:
+            return None
+        if run.name not in self._cx_cache:
+            out = None
+            try:
+                import numpy as np
+                from v2ecoli.browser.run_view import history_table
+                ids = (self._model_facts(run).get("ids") or {}).get("complexation reaction") or []
+                col = "listeners__complexation_listener__complexation_events"
+                t = history_table(run, ["global_time", col])
+                keep = np.isin(np.asarray(t["global_time"]), run.times)
+                rows = [x for x, k in zip(t[col].to_pylist(), keep) if k and x]
+                if rows and ids and len(rows[0]) == len(ids):
+                    tot = np.asarray(rows, dtype=np.int64).sum(axis=0)
+                    out = {"by_id": {r: int(v) for r, v in zip(ids, tot)}, "minutes": len(rows) / 60.0}
+            except Exception:
+                out = None
+            self._cx_cache[run.name] = out
+        return self._cx_cache[run.name]
 
     def _rates_for(self, qs, out):
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
@@ -1216,7 +2395,48 @@ class Handler(BaseHTTPRequestHandler):
         out["run"] = run.name
         return rates, run
 
-    def _enrich(self, r, rates):
+    _eq_cache: dict = {}
+
+    def _equilibrium_rates(self, run) -> "dict | None":
+        """Each equilibrium reaction's net change over the run's verified ticks, from
+        equilibrium_listener.reaction_rates. That list has one value per product molecule (the
+        molecule's change by equilibrium per second), so it is a reaction's own rate only when no
+        other reaction makes or uses that product: {reaction: {"net", "product", "minutes"} or
+        {"product", "shared_with"}}; None when the run did not record it."""
+        if run is None:
+            return None
+        if run.name not in self._eq_cache:
+            out = None
+            try:
+                import numpy as np
+                from v2ecoli.browser.name_index import load_sim_data
+                from v2ecoli.browser.run_view import history_table
+                eq = load_sim_data(Path(self._model_of(run).cache) / "simData.cPickle").process.equilibrium
+                S = np.asarray(eq.stoich_matrix())
+                names = [str(x) for x in eq.molecule_names]
+                rxns = [str(x) for x in eq.rxn_ids]
+                rows = np.flatnonzero(np.any(S > 0, axis=1))       # the listener's order
+                col = "listeners__equilibrium_listener__reaction_rates"
+                t = history_table(run, ["global_time", col])
+                tt = np.asarray(t["global_time"], float)
+                keep = np.isin(tt, run.times)
+                R = np.asarray([x for x, k in zip(t[col].to_pylist(), keep) if k], dtype=float)
+                if R.ndim == 2 and R.shape[1] == len(rows):
+                    dt = np.diff(np.append(tt[keep], tt[keep][-1] + 1.0))   # rate x tick length = change
+                    net = (R * dt[:, None]).sum(axis=0)
+                    out = {}
+                    for j, rid in enumerate(rxns):
+                        p = int(np.flatnonzero(S[:, j] > 0)[0])
+                        k = int(np.flatnonzero(rows == p)[0])
+                        others = [rxns[i] for i in np.flatnonzero(S[p]) if i != j]
+                        out[rid] = ({"product": names[p], "shared_with": others} if others else
+                                    {"product": names[p], "net": int(round(net[k])), "minutes": len(R) / 60.0})
+            except Exception:
+                out = None
+            self._eq_cache[run.name] = out
+        return self._eq_cache[run.name]
+
+    def _enrich(self, r, rates, run=None):
         """Sources, rate constants, kinetics and run rate for one reaction."""
         from v2ecoli.browser.provenance import definition_of
         srcs = (self.regulation() if self.regulation else {}).get("sources") or {}
@@ -1228,7 +2448,16 @@ class Handler(BaseHTTPRequestHandler):
             if d:
                 r["definition"] = d
         if r.get("type") == "complexation" and rsrc.get("complexation"):
-            r["complexation"] = rsrc["complexation"]
+            r["complexation"] = dict(rsrc["complexation"])
+            ev = self._complexation_events(run)
+            if ev is not None and r["id"] in ev["by_id"]:
+                r["complexation"]["events"] = ev["by_id"][r["id"]]
+                r["complexation"]["minutes"] = ev["minutes"]
+        if r.get("type") == "equilibrium":
+            e = (self._equilibrium_rates(run) or {}).get(r["id"])
+            if e:
+                base = e["product"].rsplit("[", 1)[0]
+                r["equilibrium_run"] = {**e, "name": self.index.entries.get(base, {}).get("short") or base}
         if r.get("type") != "metabolic":
             b = (srcs.get("binding") or {}).get(r["id"])
             if b:
@@ -1358,13 +2587,29 @@ class Handler(BaseHTTPRequestHandler):
             built, run_name = self._catalog_rows(kind, qs)
         if built is None:
             return {"error": f"unknown category {kind!r}", "kinds": list(catalog_mod.KINDS)}, 404
-        # how the run was set up differently from the reference (main's model, or ?ref=<run>):
-        # only when asked (?ref=), so the tables are the model's own unless someone turns it on
-        # (parameters only: a molecule's own list shows what it recorded, not how it was set up)
+        # how the run was set up differently from the reference (the baseline model, or ?ref=<run>):
+        # in Parameters only, when asked (?ref=) -- the model's parameters and inputs, and the run's
+        # perturbations. The molecule categories show how the run came out (Compare with), not this
+        differ_by_sub: dict = {}
+        param_sub = qs.get("sub") or "scalars"
         if qs.get("ref") and kind == "parameters":
             diff, code = self._differences(qs)
             if code == 200:
-                built = catalog_mod.overlay_setup(built, diff, kind, qs.get("sub") or "scalars")
+                # how many entries differ in each subcategory, so the list can say where to look;
+                # opened without a subcategory, the page starts at the first one that differs
+                m = diff.get("model") or {}
+                for x in (m.get("inputs") or []) + (m.get("refit") or []):
+                    differ_by_sub[x.get("sub")] = differ_by_sub.get(x.get("sub"), 0) + 1
+                # a perturbation sets a unit's basal synthesis probability: it is that parameter
+                if diff.get("perturbations"):
+                    differ_by_sub["basal_prob"] = differ_by_sub.get("basal_prob", 0) + len(diff["perturbations"])
+                for sub, nm in (m.get("params_only") or {}).items():
+                    differ_by_sub[sub] = differ_by_sub.get(sub, 0) + len(nm.get("new") or []) + len(nm.get("missing") or [])
+                if not qs.get("sub"):
+                    param_sub = next((k for k, _, _ in catalog_mod.PARAM_SUBS if differ_by_sub.get(k)), param_sub)
+                    if param_sub != "scalars":
+                        built, run_name = self._catalog_rows(kind, dict(qs, sub=param_sub))
+                built = catalog_mod.overlay_setup(built, diff, kind, param_sub)
         # which molecules came out differently from the run in Compare with (?cmp=<run>)
         if (qs.get("cmp") or qs.get("vsl")) and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
             got = self._behaviour(qs)
@@ -1373,7 +2618,11 @@ class Handler(BaseHTTPRequestHandler):
                 built = catalog_mod.overlay_behaviour(built, ents, label, n_compared)
                 built = built[:3] + (dict(built[3], behav_mode=how["mode"], behav_n_mine=how["n_mine"],
                                           behav_n_ref=how["n_ref"]),)
+        met_subs = None
+        if kind == "metabolites":
+            built, met_subs = self._met_sub(built, qs, run_name)
         cols, rows, filters, summary = built
+        rows, nm = self._new_missing(kind, qs, rows)
         try:
             page = max(0, int(qs.get("page", 0)))
             size = max(1, min(int(qs.get("size", 100)), 500))
@@ -1384,13 +2633,312 @@ class Handler(BaseHTTPRequestHandler):
                                              qs.get("dir", "desc") != "asc", page, size)
         out = {"kind": kind, "title": catalog_mod.KINDS[kind], "columns": cols, "filters": filters,
                "summary": summary, "total": total, "page": page, "size": size, "rows": page_rows,
-               "run": run_name}
+               "run": run_name, "new_missing": nm}
+        if met_subs is not None:
+            out["sub"], out["subs"] = met_subs
         if kind == "parameters":
             counts = catalog_mod.param_counts(self.regulation(), self.catalog(), self.index)
-            out["sub"] = qs.get("sub") or "scalars"
-            out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0)}
+            out["sub"] = param_sub
+            out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0), "differ": differ_by_sub.get(k, 0)}
                            for k, lab, h in catalog_mod.PARAM_SUBS]
         return out, 200
+
+    # Metabolites, by the groups the model itself defines (sim_data): one table, one tab per group
+    MET_SUBS = [("all", "All", "Every small molecule in the model"),
+                ("amino_acids", "Amino acids", "molecule_groups.amino_acids: the 21 translation uses"),
+                ("nucleotides", "Nucleotides", "molecule_groups: NTPs, dNTPs and NMPs"),
+                ("polyamines", "Polyamines", "molecule_groups.polyamines"),
+                ("lipids", "Lipids", "molecule_groups.lipids"),
+                ("homeostatic", "Held at a target", "Metabolism keeps these at a target concentration (conc_dict)"),
+                ("exchanged", "Exchanged", "Can be taken up from or released to the medium (external_state)")]
+    _met_groups_cache: dict = {}
+    _rna_roles_cache: dict = {}
+
+    def _rna_roles(self) -> dict:
+        """What each transcription unit makes, from the model (sim_data): its type from rna_data's
+        flags (is_mRNA / is_tRNA / is_rRNA / is_miscRNA, is_unprocessed), and for an unprocessed
+        unit the mature RNAs RNA maturation makes from it (rna_maturation_stoich_matrix:
+        mature RNAs x unprocessed units). Keyed by id without compartment."""
+        cache = str(Path(self.models.default.cache).resolve())
+        if cache not in self._rna_roles_cache:
+            out: dict = {"tu": {}, "made_from": {}}
+            try:
+                import numpy as np
+                from v2ecoli.browser.name_index import load_sim_data
+                tx = load_sim_data(Path(cache) / "simData.cPickle").process.transcription
+                r = tx.rna_data
+                ids = [str(x).rsplit("[", 1)[0] for x in r["id"]]
+                mids = [str(x).rsplit("[", 1)[0] for x in tx.mature_rna_data["id"]]
+                M = tx.rna_maturation_stoich_matrix
+                M = M.toarray() if hasattr(M, "toarray") else np.asarray(M)
+                unp = [i for i in range(len(ids)) if r["is_unprocessed"][i]]
+                for i, tid in enumerate(ids):
+                    kind = next((k for k, f in (("rRNA", "is_rRNA"), ("tRNA", "is_tRNA"), ("mRNA", "is_mRNA"),
+                                                ("miscRNA", "is_miscRNA")) if r[f][i]), None)
+                    out["tu"][tid] = {"type": kind, "unprocessed": bool(r["is_unprocessed"][i]), "makes": []}
+                # each gene's place and kind, for a unit's schematic: its 5' start (replication
+                # coordinate) and length, running in its direction
+                c = tx.cistron_data
+                ln = lambda v: int(v.asNumber()) if hasattr(v, "asNumber") else int(v)        # noqa: E731
+                out["cistrons"] = {}
+                for j, cid in enumerate(c["id"]):
+                    kind = ("16S rRNA" if c["is_16S_rRNA"][j] else "23S rRNA" if c["is_23S_rRNA"][j] else
+                            "5S rRNA" if c["is_5S_rRNA"][j] else "tRNA" if c["is_tRNA"][j] else
+                            "mRNA" if c["is_mRNA"][j] else "miscRNA" if c["is_miscRNA"][j] else "RNA")
+                    out["cistrons"][str(cid)] = {"start": int(c["replication_coordinate"][j]), "length": ln(c["length"][j]),
+                                                 "forward": bool(c["is_forward"][j]), "kind": kind,
+                                                 "ribosomal_protein": bool(c["is_ribosomal_protein"][j])}
+                out["mature"] = set(mids)
+                for k, i in enumerate(unp):
+                    for j in np.nonzero(M[:, k])[0]:
+                        out["tu"][ids[i]]["makes"].append(mids[j])
+                        out["made_from"].setdefault(mids[j], []).append(ids[i])
+            except Exception:                    # noqa: BLE001 -- without the model: no roles shown
+                out = {"tu": {}, "made_from": {}, "cistrons": {}, "mature": set()}
+            self._rna_roles_cache[cache] = out
+        return self._rna_roles_cache[cache]
+
+    def _rna_role(self, eid: str) -> dict:
+        """For a molecule page: {"tu": {type, unprocessed, makes:[{id,name}]}} when the id is a
+        transcription unit, {"made_from": [{id,name}]} when it is a mature RNA."""
+        roles = self._rna_roles()
+        b = eid.rsplit("[", 1)[0]
+        named = lambda x: {"id": x, "name": self.index.entries.get(x, {}).get("short") or x}   # noqa: E731
+        out = {}
+        t = roles["tu"].get(b)
+        if t:
+            out["tu"] = dict(t, makes=[named(x) for x in t["makes"]])
+        if b in roles["made_from"]:
+            out["made_from"] = [named(x) for x in roles["made_from"][b]]
+        return out
+
+    def _met_groups(self) -> dict:
+        cache = str(Path(self.models.default.cache).resolve())
+        if cache not in self._met_groups_cache:
+            groups: dict = {}
+            try:
+                from v2ecoli.browser.name_index import load_sim_data
+                sd = load_sim_data(Path(cache) / "simData.cPickle")
+                mg = sd.molecule_groups
+                b = lambda xs: {str(x).rsplit("[", 1)[0] for x in xs}          # noqa: E731
+                groups = {"amino_acids": b(mg.amino_acids), "nucleotides": b(mg.ntps) | b(mg.dntps) | b(mg.nmps),
+                          "polyamines": b(mg.polyamines), "lipids": b(mg.lipids),
+                          "homeostatic": b(sd.process.metabolism.conc_dict),
+                          "exchanged": b(sd.external_state.all_external_exchange_molecules)}
+            except Exception:                    # noqa: BLE001 -- without the model's groups: "All" only
+                groups = {}
+            self._met_groups_cache[cache] = groups
+        return self._met_groups_cache[cache]
+
+    def _met_sub(self, built, qs, run_name):
+        """The metabolites table narrowed to one of the model's groups (?sub=), with, for amino
+        acids and nucleotides in a run, the growth-limits means per tick. Returns (built, (sub, subs))."""
+        cols, rows, filters, summary = built
+        groups = self._met_groups()
+        sub = qs.get("sub") or "all"
+        if sub != "all" and sub not in groups:
+            sub = "all"
+        subs = [{"key": k, "label": lab, "help": h,
+                 "count": len(rows) if k == "all" else sum(1 for r in rows if r["id"] in groups.get(k, ()))}
+                for k, lab, h in self.MET_SUBS if k == "all" or groups.get(k)]
+        if sub == "all":
+            return built, (sub, subs)
+        rows = [r for r in rows if r["id"] in groups[sub]]
+        import numpy as np
+        run = None
+        if run_name:
+            try:
+                run = self._run({"run": run_name})
+            except Exception:                    # noqa: BLE001 -- no run: model columns only
+                run = None
+        if run is not None and sub in ("amino_acids", "nucleotides"):
+            facts = self._model_facts(run)
+            ids = facts.get("ids") or {}
+            g = self._growth_cache.get(run.name)
+            if g is None:
+                g = self._growth_cache[run.name] = self._growth_read(run)
+            F = g.get("fields") or {}
+            mean = lambda k, j: (float(np.nanmean(F[k][:, j]))                   # noqa: E731
+                                 if k in F and F[k].ndim == 2 and j < F[k].shape[1] else None)
+            order = [str(x).rsplit("[", 1)[0] for x in ids.get("amino acid" if sub == "amino_acids" else "NTP", [])]
+            if sub == "amino_acids":
+                extra = [("aa_synthesis", "Synthesis estimate /tick", "num", "growth_limits.aa_synthesis: translation's estimate from its synthesis enzymes' counts and saturation, used for tRNA charging and metabolism's target; the molecules are made by metabolism's reactions (the FBA columns). Mean per tick"),
+                         ("trna_charged", "Loaded onto tRNA /tick", "num", "growth_limits.trna_charged, mean per tick"),
+                         ("aas_used", "Used by ribosomes /tick", "num", "growth_limits.aas_used, mean per tick"),
+                         ("fraction_trna_charged_aa", "tRNA charged", "pct", "share of its tRNA charged (growth_limits.fraction_trna_charged), mean")]
+            else:
+                extra = [("ntp_request_size", "Requested /tick", "num", "growth_limits.ntp_request_size: asked for by transcript elongation, mean per tick"),
+                         ("ntp_used", "Used /tick", "num", "growth_limits.ntp_used: used by transcript elongation, mean per tick")]
+            new_rows = []
+            for r in rows:
+                r = dict(r)
+                if r["id"] in order:
+                    j = order.index(r["id"])
+                    for k, *_ in extra:
+                        r["g_" + k] = mean(k, j)
+                new_rows.append(r)
+            rows = new_rows
+            cols = cols + [catalog_mod.col("g_" + k, lab, kind, True, h) for k, lab, kind, h in extra]
+        return (cols, rows, filters, dict(summary, total=len(rows))), (sub, subs)
+
+    _nm_rows: dict = {}
+
+    _code_cmp: dict = {}
+
+    def _code_diff(self, run) -> dict:
+        """The run's listeners and processes against what the baseline model's code writes
+        (baseline.py): {"status": ready|being made|not made, "listeners": {...}, "processes": {...}}."""
+        mb = self.models.default
+        ref = baseline_mod.load(mb.cache, mb.index_dir)
+        if ref is None:
+            baseline_mod.warm(mb.cache, mb.index_dir)
+            return {"status": baseline_mod.status(mb.cache, mb.index_dir)}
+        # keyed by the reference too: it is remade when the baseline's code changes, and a
+        # comparison against the old one must not be served after that
+        key = (run.name, baseline_mod.reference_id(mb.cache, mb.index_dir))
+        hit = self._code_cmp.get(key)
+        if hit is None:
+            src = ref.get("source") or {}
+            label = "the baseline model" + (f" ({src['label']}{', ' + src['when'] if src.get('when') else ''})"
+                                            if src.get("label") else "")
+            hit = self._code_cmp[key] = dict(baseline_mod.compare(run, ref), status="ready",
+                                             reference_seconds=ref.get("seconds"), source=src, ref_label=label)
+        return hit
+
+    def _measure_new_missing(self, run, meas) -> "dict | None":
+        """Tag each measurement the run wrote that the baseline's code does not (``nm: "new"``),
+        and add, under its listener, each the baseline writes that the run did not
+        (``nm: "missing"``). Counts, or None when nothing differs or the reference is not ready."""
+        cd = self._code_diff(run)
+        lc = (cd.get("listeners") or {})
+        new, missing = set(lc.get("new") or []), set(lc.get("missing") or [])
+        # a field the model's code declares but the baseline never writes (unique_molecule_counts
+        # on a main without #904): not missing from this run -- nobody records it. Said so.
+        mb = self.models.default
+        ref = baseline_mod.load(mb.cache, mb.index_dir) if cd.get("status") == "ready" else None
+        if ref is not None:
+            written = set(ref.get("listener_columns") or [])
+            # what this checkout's own code writes, when it is not main: a field it writes and main
+            # does not is new in this checkout, not one nothing writes
+            here, pending = None, False
+            if baseline_mod.checkout_source() is not None:
+                here_ref = baseline_mod.load(mb.cache, mb.index_dir, baseline_mod.checkout_source())
+                if here_ref is None:              # being made (~20 s): say nothing rather than guess
+                    baseline_mod.warm(mb.cache, mb.index_dir, checkout=True)
+                    pending = True
+                else:
+                    here = set(here_ref.get("listener_columns") or [])
+            has = lambda cols, c: c in cols or any(w.startswith(c + "__") for w in cols)  # noqa: E731
+            for a in meas.get("areas") or []:
+                for L in a.get("listeners") or []:
+                    for f in L.get("fields") or []:
+                        c = str(f.get("column"))
+                        if not f.get("recorded") and not has(written, c) and not pending:
+                            f["nm"] = "checkout" if here is not None and has(here, c) else "unwritten"
+        if not new and not missing:
+            return None
+        placed = set()
+        everything = new | missing
+        for a in meas.get("areas") or []:
+            for L in a.get("listeners") or []:
+                # a declared field that is really a group of columns (unique_molecule_counts: one
+                # entry in the model's list, one column per molecule type in the output) gives
+                # way to its columns
+                L["fields"] = [f for f in L.get("fields") or []
+                               if not any(c.startswith(str(f.get("column")) + "__") for c in everything)]
+                for f in L["fields"]:
+                    if f.get("column") in new:
+                        f["nm"] = "new"
+                    elif f.get("column") in missing:
+                        f["nm"] = "missing"
+                    placed.add(f.get("column"))
+        # each missing field under its listener, in the area it belongs to (a listener split across
+        # areas by measurements.FIELD_AREAS gets each in its own); a section the run has none of yet
+        # is made for it
+        areas = {a["area"]: a for a in meas.get("areas") or []}
+        for c in sorted(missing - placed):
+            lname = c.split("__")[1] if c.count("__") >= 2 else None
+            if not lname:
+                continue
+            home = measurements_mod.field_area(lname, c, measurements_mod.area_of(lname))
+            a = areas.get(home)
+            if a is None:
+                a = areas[home] = {"area": home, "desc": "", "listeners": []}
+                meas.setdefault("areas", []).append(a)
+            L = next((x for x in a["listeners"] if x.get("name") == lname), None)
+            if L is None:
+                L = {"name": lname, "label": lname.replace("_", " "), "area": home, "writers": [], "fields": []}
+                a["listeners"].append(L)
+            L["fields"].append({"column": c, "label": c.split("__", 2)[-1].replace("__", " ").replace("_", " "),
+                                "unit": "", "array": False, "recorded": False, "nm": "missing"})
+            placed.add(c)
+        for a in meas.get("areas") or []:
+            # a section left with no fields (a group entry that gave way to its columns) is dropped
+            a["listeners"] = [L for L in a.get("listeners") or [] if L.get("fields")]
+            for L in a.get("listeners") or []:
+                L["n_fields"] = len(L["fields"])
+                L["n_recorded"] = sum(bool(f.get("recorded")) for f in L["fields"])
+            a["n_fields"] = sum(x.get("n_fields", 0) for x in a.get("listeners") or [])
+            a["n_recorded"] = sum(x.get("n_recorded", 0) for x in a.get("listeners") or [])
+        return {"new": len(new), "missing": len(missing), "ref_label": cd.get("ref_label") or "the baseline model",
+                "kept": lc.get("kept")}
+
+    def _new_missing(self, kind, qs, rows) -> tuple:
+        """What in this category is new in the open run's model, or missing from it, compared with
+        the baseline model. Rows new to it are tagged (``nm: "new"``); with ``?nm=1`` the table is just
+        those, plus main's rows this model lacks (``nm: "missing"``). Returns (rows, counts or None)."""
+        if self._run(qs) is None:
+            return rows, None
+        diff, code = self._differences(dict(qs, ref="main"))
+        if code != 200:
+            return rows, None
+        m = diff.get("model") or {}
+        if kind == "parameters":
+            got = (m.get("params_only") or {}).get(qs.get("sub") or "scalars") or {}
+        elif kind == "processes":
+            # processes come from the run's code: what its ledger shows against the baseline's
+            cdp = self._code_diff(self._run(qs))
+            pc = cdp.get("processes") or {}
+            name_of = lambda r: str(r.get("id", "")).rsplit("/", 1)[-1]  # noqa: E731
+            gone = set(pc.get("missing") or [])
+            got = {"new": [{"id": n, "name": n} for n in pc.get("new") or []],
+                   "missing": [{"id": r.get("id"), "name": r.get("name")} for r in rows if name_of(r) in gone]}
+            if not got["new"] and not got["missing"]:
+                return rows, None
+            miss_ids = {x["id"] for x in got["missing"]}
+            tagged = [dict(r, nm="missing") if r.get("id") in miss_ids else r for r in rows]
+            extra = [{"id": x["id"], "name": x["name"], "nm": "new", "nolink": True} for x in got["new"]]
+            show = qs.get("nm") == "1"
+            rows = ([r for r in tagged if r.get("nm")] + extra) if show else tagged + extra
+            return rows, {"new": len(extra), "missing": len(miss_ids), "showing": show,
+                          "ref_label": cdp.get("ref_label") or "the baseline model"}
+        else:
+            got = (m.get("categories") or {}).get(kind) or {}
+        new_ids = {x["id"] for x in got.get("new") or []}
+        missing = got.get("missing") or []
+        if not new_ids and not missing:
+            return rows, None
+        rows = [dict(r, nm="new") if r.get("id") in new_ids else r for r in rows]
+        if qs.get("nm") == "1":
+            ref_rows = self._reference_rows(kind, qs.get("sub") or "scalars")
+            gone = {x["id"] for x in missing}
+            rows = [r for r in rows if r.get("nm") == "new"] + \
+                   [dict(r, nm="missing") for r in ref_rows if r.get("id") in gone]
+        return rows, {"new": len(new_ids), "missing": len(missing), "ref_label": diff.get("ref_label") or "the baseline model",
+                      "showing": qs.get("nm") == "1"}
+
+    def _reference_rows(self, kind, sub) -> list:
+        """A category's rows in the baseline model (no run), to list what the open run's model lacks."""
+        mb = self.models.default
+        key = (str(mb.cache), kind, sub if kind == "parameters" else None)
+        hit = self._nm_rows.get(key)
+        if hit is None:
+            if kind == "parameters":
+                hit = catalog_mod.parameters(mb.index, mb.regulation(), {"processes": {}}, sub)[1]
+            else:
+                hit = differences_mod.category_rows(kind, mb.index, mb.regulation(), catalog_mod)
+            self._nm_rows[key] = hit
+        return hit
 
     def _catalog_csv(self, qs):
         """The whole filtered, sorted table (every page) as CSV, for a spreadsheet."""
@@ -1403,6 +2951,8 @@ class Handler(BaseHTTPRequestHandler):
         rrun, rec = self._recorded_for(qs)
         built = self._overlaid(kind, qs, rrun, rec) if rec is not None and kind != "parameters" \
             else self._catalog_rows(kind, qs)[0]
+        if kind == "metabolites":
+            built = self._met_sub(built, qs, out.get("run"))[0]
         cols, rows = built[0], built[1]
         fl = [f for f in qs.get("f", "").split(",") if f]
         _, allrows = catalog_mod.query(rows, qs.get("q", ""), fl, qs.get("sort") or None,
@@ -1459,6 +3009,11 @@ class Handler(BaseHTTPRequestHandler):
                     b = sid.rsplit("[", 1)[0]
                     rows.append({"species": sid, "id": b, "name": name(b), "mean": float(ex.mean[i]),
                                  "lo": float(ex.lo[i]), "hi": float(ex.hi[i])})
+                imp = self._import_limits(run)
+                for r in rows:
+                    if r["species"] in imp.get("by_id", {}):
+                        r["import"] = imp["by_id"][r["species"]]
+                out["import_changed"] = imp.get("changed")
                 rows.sort(key=lambda r: -abs(r["mean"]))
                 out["exchange"] = rows
         recipe = (md.get("media") or {}).get(media_id) or {}
@@ -1469,12 +3024,44 @@ class Handler(BaseHTTPRequestHandler):
             key=lambda r: (not r["unlimited"] and not r["mM"], r["name"].lower()))
         return out, 200
 
+    _import_cache: dict = {}
+
+    def _import_limits(self, run) -> dict:
+        """Each exchange molecule's import limit in the run, from fba_results (in the model's native
+        exchange order): "unlimited", a limit in mmol/gDW/h, or "none" (not importable). Taken at
+        the run's last tick; "changed" says whether any differed across the run (a medium shift)."""
+        hit = self._import_cache.get(run.name)
+        if hit is not None:
+            return hit
+        F = "listeners__fba_results__"
+        cols = [F + "unconstrained_molecules", F + "constrained_molecules", F + "uptake_constraints"]
+        ids = (self._model_facts(run).get("ids") or {}).get("exchange (native)") or []
+        hit = {}
+        try:
+            t = run_view.history_table(run, ["global_time", *cols])
+            keep = {float(x) for x in run.times}
+            rows = [k for k, x in enumerate(t["global_time"].to_pylist()) if float(x) in keep]
+            vals = {c: t[c].to_pylist() for c in cols}
+            good = [k for k in rows if all(isinstance(vals[c][k], list) and len(vals[c][k]) == len(ids) for c in cols)]
+        except Exception:                        # noqa: BLE001 -- not recorded: nothing said
+            good = []
+        if ids and good:
+            def at(k):
+                u, c, lim = (vals[col][k] for col in cols)
+                return {sid: ("unlimited" if u[i] else round(float(lim[i]), 6) if c[i] else "none")
+                        for i, sid in enumerate(ids)}
+            last = at(good[-1])
+            hit = {"by_id": last, "changed": any(at(k) != last for k in good[:: max(1, len(good) // 50)])}
+        self._import_cache[run.name] = hit
+        return hit
+
     def _reactions(self, eid, qs):
         rxns = self.index.reactions_of(eid)
         out = {"id": eid, "reactions": rxns}
-        rates, _ = self._rates_for(qs, out)
+        rates, run = self._rates_for(qs, out)
+        run = run or self._run(qs)
         for r in rxns:
-            self._enrich(r, rates)
+            self._enrich(r, rates, run)
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         out["kinetic_objective_weight"] = flags.get("kinetic_objective_weight")
         rsrc = ((self.regulation() if self.regulation else {}).get("sources") or {}).get("reactions") or {}
@@ -1490,7 +3077,7 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": "unknown reaction"}, 404
         out = {}
         rates, run = self._rates_for(qs, out)
-        self._enrich(r, rates)
+        self._enrich(r, rates, run or self._run(qs))
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         out.update(reaction=r, text=self.index.reaction_text(rid),
                    kinetic_objective_weight=flags.get("kinetic_objective_weight"),
@@ -1636,6 +3223,9 @@ class Handler(BaseHTTPRequestHandler):
                 t["attenuation_adj"] = adj
         for c in v["cistrons"]:
             c["gene"] = gene(c["gene_id"])
+            c["units"] = [{"id": u.rsplit("[", 1)[0], "name": name(u.rsplit("[", 1)[0])} for u in c.get("units") or []]
+        for x in v.get("proteins") or []:
+            x["name"] = name(x["id"])
         if v["tf"]:
             v["tf"]["name"] = name(v["tf"]["id"])
             for x in v["tf"]["targets"] + v["tf"]["listed_unfitted"]:
@@ -1754,9 +3344,71 @@ def make_server(index: NameIndex | None = None, host="127.0.0.1", port=8334, run
     return ThreadingHTTPServer((host, port), partial(Handler, models=models, runs=runs, jobs=jobs))
 
 
+def _fast_yaml() -> bool:
+    """Parse YAML with libyaml (PyYAML's C parser) in this process, when it is installed.
+
+    At start-up the Explorer reads every study.yaml of the workbench's workspaces in the
+    background (the workbench's own listing code, which calls ``yaml.safe_load``). With the
+    pure-Python parser that is ~20 s for a workspace of a few hundred runs, and while that
+    thread holds the interpreter every request's small file reads wait their turn: the first
+    page sat blank for 20 s. The C parser gives the same result in a fraction of the time.
+    Only ``safe_load`` is changed, and only in the Explorer's own process."""
+    try:
+        import yaml
+    except ImportError:
+        return False
+    if not getattr(yaml, "__with_libyaml__", False) or getattr(yaml.safe_load, "_v2e_fast", False):
+        return False
+
+    def safe_load(stream):
+        return yaml.load(stream, Loader=yaml.CSafeLoader)
+    safe_load._v2e_fast = True
+    yaml.safe_load = safe_load
+    return True
+
+
+def _quiet_warnings() -> None:
+    """Silence, once for the Explorer's process, the warnings of two things it calls all the time:
+    the workbench's run listing and the cache check's advisory "environment drifted" note. Set
+    here rather than with warnings.catch_warnings() around each call, which changes the filters
+    of the whole process and, from a background thread, swallowed other threads' warnings."""
+    import warnings
+    warnings.filterwarnings("ignore", module=r"vivarium_workbench(\.|$)")
+    warnings.filterwarnings("ignore", message=r"Cache at .* fit-path environment drifted")
+
+
+_MODEL_SOURCE: dict = {}
+
+
+def _model_source(cache_dir) -> dict:
+    """Which ParCa the model comes from -- shipped fixture or fresh run -- and, for a fresh one,
+    whether main's ParCa inputs changed since (v2ecoli.browser.parca_source). Rechecked each minute."""
+    from v2ecoli.browser import parca_source
+    key = str(cache_dir)
+    hit = _MODEL_SOURCE.get(key)
+    if hit is None or time.time() - hit[0] > 60:
+        try:
+            hit = _MODEL_SOURCE[key] = (time.time(), parca_source.describe(cache_dir))
+        except Exception as e:          # noqa: BLE001 -- said, not hidden
+            hit = _MODEL_SOURCE[key] = (time.time(), {"kind": "other", "label": "", "detail": str(e)})
+    return hit[1]
+
+
+def no_cache_message(cache) -> str:
+    """What to do when the model cache is not built (a fresh clone has none: out/ is not in git)."""
+    py = ".venv/bin/python" if Path(".venv/bin/python").exists() else "python"
+    return (f"No model cache at {cache} (no simData.cPickle there).\n"
+            "Build it first, from the v2ecoli checkout (a few seconds; it writes out/cache):\n"
+            f"    {py} scripts/build_cache.py\n"
+            "then start the Explorer again, or pass --cache a folder that has one. "
+            "A recorded run is not needed to open it.")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="v2ecoli Explorer")
-    p.add_argument("--cache", required=True, help="ParCa cache dir (simData.cPickle + initial_state.json)")
+    p.add_argument("--cache", default=None,
+                   help="ParCa cache dir (simData.cPickle + initial_state.json); default: a fresh ParCa's "
+                        "(out/cache_fresh: see v2ecoli/browser/parca_source.py) when there is one, else out/cache")
     p.add_argument("--index-dir", default="out/browser", help="where the built name index is kept")
     p.add_argument("--flat-dir", default=None, help="vEcoli flat files (default: installed package)")
     p.add_argument("--host", default="127.0.0.1")
@@ -1771,6 +3423,14 @@ def main(argv=None):
     p.add_argument("--lineages-dir", action="append", default=None,
                    help="folder of multigen lineages for the Run menu (default: out; repeatable)")
     a = p.parse_args(argv)
+    if a.cache is None:                   # the baseline model: a fresh ParCa's cache, else the shipped one
+        from v2ecoli.browser import parca_source
+        a.cache = str(parca_source.default_cache())
+        print(f"Model: {parca_source.describe(a.cache).get('label') or a.cache} ({a.cache})", flush=True)
+    if not (Path(a.cache) / "simData.cPickle").exists():
+        sys.exit(no_cache_message(a.cache))
+    _fast_yaml()                         # before anything reads a study.yaml
+    _quiet_warnings()
 
     default = Model(a.cache, index_dir=a.index_dir, flat_dir=a.flat_dir)
     index = default.index
@@ -1779,6 +3439,8 @@ def main(argv=None):
     install_store_reader(models)
     from v2ecoli.browser.housekeeping import tidy_in_background
     tidy_in_background(a.index_dir)       # derived copies of runs that are gone; never blocks start-up
+    baseline_mod.warm(a.cache, a.index_dir)  # what local main's code writes (~20 s, own process)
+    baseline_mod.warm(a.cache, a.index_dir, checkout=True)  # and this checkout's, when it is not main
     runs = RunRegistry(dirs=[a.runs_dir], extra=a.run, models=models)
     if a.lineages_dir:
         LINEAGE_ROOTS[:] = [Path(d) for d in a.lineages_dir]

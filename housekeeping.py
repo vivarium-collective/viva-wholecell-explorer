@@ -6,7 +6,9 @@ Under ``<index_dir>`` the Explorer keeps regenerable copies:
   lineage stamped with its source (``.converted_from``);
 * ``recorded/``: one generation's molecule counts as a matrix (recorded.py), stamped with its
   lineage (``source.json``);
-* ``means/``: a lineage's average count of every molecule (behaviour.py), naming its lineage.
+* ``means/``: a lineage's average count of every molecule (behaviour.py), naming its lineage;
+* ``baseline_output_*.json``: what the baseline model's code writes (baseline.py), one per model
+  build and checkout; only the newest per model build is kept.
 
 ``tidy`` deletes a copy whose source no longer exists, a conversion left half-done by a crash,
 and the superseded int32 count files. It never touches a copy whose source is still there,
@@ -79,6 +81,14 @@ def tidy(index_dir) -> list:
             src = _source(d / SOURCE_FILE, "lineage")
             if src is not None and not src.exists():
                 _remove(d, removed)
+    # the baseline reference (baseline.py) is remade when the model or this checkout's code changes:
+    # keep the newest per model build, drop the older ones
+    newest: dict = {}
+    for f in sorted(root.glob("baseline_output_*_v*.json"), key=lambda x: x.stat().st_mtime):
+        sd = f.name.split("_")[2]
+        if sd in newest:
+            _remove(newest[sd], removed)
+        newest[sd] = f
     means = root / "means"
     if means.is_dir():
         for f in means.glob("*.json"):
