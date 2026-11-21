@@ -73,6 +73,25 @@ def rebuilt_flag(meta: dict, now_sha: str, name: str) -> dict:
                  f"hidden: they are stored by position in the old build's lists. {fix}")
 
 
+def _first_mismatch(closure: dict, key: str, what: str) -> str:
+    """Where a ledger check first failed, from what the recorder stored at each checkpoint:
+    " First at t = 120 s: 3 molecules (A[c], B[c], C[p]); 5 of 42 checkpoints." -- usually
+    enough to find the process that changed them unseen. "" when it stored nothing."""
+    cps = closure.get("checkpoints") or []
+    bad = [c for c in cps if c.get(key)]
+    if not bad:
+        return ""
+    c, n = bad[0], bad[0][key]
+    ex = c.get("examples") or []
+    names = list(ex) if isinstance(ex, (list, dict)) else []
+    if isinstance(ex, dict):                    # unique molecules: {type: {expected, actual}}
+        names = [f"{k} {v.get('actual')} vs {v.get('expected')} expected" for k, v in ex.items()]
+    shown = ", ".join(str(x) for x in names[:5]) + (", …" if n > len(names[:5]) else "")
+    t = c.get("time")
+    return (f" First at t = {t:g} s: {n:,} {what}{'' if n == 1 else 's'}" + (f" ({shown})" if shown else "")
+            + f"; {len(bad)} of {len(cps)} checkpoints.")
+
+
 def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | None" = None) -> list[dict]:
     """Flags for one recorded run (an Explorer recording or a replay)."""
     flags = []
@@ -95,22 +114,53 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
         flags.append(_flag("warn", "log_error", "An error was printed during the run"
                            + (f" ({e['count']}×)" if e["count"] > 1 else "") + f": {e['exception']}"))
     c = rp.get("check") or {}
-    if c.get("compared") and not c.get("identical"):
+    oe, re_ = c.get("original_end"), c.get("replay_end")
+    if c.get("compared") and not c.get("identical") and not c.get("differences") \
+            and isinstance(oe, (int, float)) and isinstance(re_, (int, float)) and oe != re_:
+        # every tick both kept agrees; only how far each record goes differs
+        flags.append(_flag("warn", "replay_length",
+                           f"This replay matches the original at every tick both kept, but the original's record of "
+                           f"this generation {'stops' if oe < re_ else 'goes on'} at t = {oe:g} s and the replay's at "
+                           f"t = {re_:g} s." + (" The original's output is missing its end: rows it never wrote."
+                                                if oe < re_ else "")))
+    elif c.get("compared") and not c.get("identical"):
         t = c.get("first_difference_time")
+        # plain words, and why it matters; the file it was compared with is in the run bar's hover
+        when = ("" if not isinstance(t, (int, float)) else " from the first second on" if t == 0
+                else f" from t = {t:g} s on")
+        # one example: the column that differs first (the largest, if several start together),
+        # with its largest relative difference over the generation
+        diffs = [d for d in (c.get("differences") or []) if isinstance(d.get("max_rel"), (int, float))]
+        eg = ""
+        if diffs:
+            d = min(diffs, key=lambda x: (x.get("first_time", float("inf")), -x["max_rel"]))
+            eg = f" (e.g. {d['column'].split('__')[-1].replace('_', ' ')}, by up to {d['max_rel']:.0%})"
+        # name the code it ran with: a replay always uses the code the Explorer runs from
+        code = rp.get("code") or {}
+        sha = (code.get("commit") or meta.get("git_commit") or "")[:9]
+        used = (f"{code['branch']} @ {sha}" if code.get("branch") and sha else sha) + \
+            (" with uncommitted changes" if code.get("dirty") else "")
         flags.append(_flag("warn", "replay_differs",
-                           "The replay differs from the original"
-                           + (f" from t = {t:g} s" if isinstance(t, (int, float)) else "")
-                           + f" (compared with {c.get('against', 'the original')})."))
+                           f"This replay doesn't reproduce the original run: its numbers differ{when}{eg}. "
+                           + (f"Its detail shows the code it was replayed with ({used}), not what the original run did."
+                              if used else "Its detail shows the code it was replayed with, not what the original run did.")))
+    cf = rp.get("config") or {}
+    if cf.get("media_matches_saved_state") is False:
+        flags.append(_flag("warn", "replay_medium",
+                           f"The runner started this replay on {cf.get('media')}, but the saved state it continues "
+                           f"had {cf.get('saved_state_media')}: the run set its medium some way it didn't record."))
     if meta.get("recorded"):               # opened from the lineage's own output
         k = meta["recorded"].get("kept")
         flags.append(_flag("info", "recorded", f"Opened from the run's own output ({k}) without a replay."))
     closure = meta.get("closure") or {}
     if closure and closure.get("verified") is False:
         flags.append(_flag("warn", "closure", "The recorded changes did not reproduce the counts at every checkpoint, "
-                                              "so the per-process breakdown may not add up."))
+                                              "so the per-process breakdown may not add up."
+                           + _first_mismatch(closure, "mismatched_species", "molecule")))
     uc = meta.get("unique_closure") or {}
     if uc and uc.get("verified") is False:
-        flags.append(_flag("warn", "unique_closure", "Unique-molecule records did not reproduce the checkpoints."))
+        flags.append(_flag("warn", "unique_closure", "Unique-molecule records did not reproduce the checkpoints."
+                           + _first_mismatch(uc, "mismatched_types", "kind")))
     b = meta.get("batches") or {}
     if b.get("n") and b.get("verified") is not None and b["verified"] < b["n"]:
         flags.append(_flag("warn", "batches", f"{b['n'] - b['verified']:,} of {b['n']:,} update batches did not match "
@@ -125,8 +175,29 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
                            "model details come from the Explorer's own cache and may not match this run, and it "
                            "cannot be replayed."))
     elif cache_check and cache_check.get("fresh") is False:
-        flags.append(_flag("info", "older_model", "Built from older code than this checkout (an older model)."))
+        flags.append(_flag("info", "older_model", "Stale cache: code it depends on changed in this checkout since it was built."))
     return flags
+
+
+def medium_flag(run_media, conditions: dict, model: str) -> "dict | None":
+    """A run on a medium its model fitted no condition for. ParCa fits each condition for one
+    medium (its ``nutrients``) and a run's gene expression comes from its condition, so on a medium
+    no condition was fitted for (set by ``fixed_media`` or a media timeline) the cell runs with
+    expression fitted for another medium. ``run_media``: the media the run recorded
+    (``listeners.fba_results.media_id``); ``conditions``: the model's own (regulation.media_table).
+    None when the run recorded no medium, the model lists no conditions, or every medium has one."""
+    fitted = {}
+    for name, c in (conditions or {}).items():
+        if c.get("nutrients"):
+            fitted.setdefault(c["nutrients"], []).append(name)
+    missing = [m for m in (run_media or []) if m not in fitted]
+    if not missing or not fitted:
+        return None
+    many = len(missing) > 1
+    return _flag("warn", "unfitted_medium",
+                 f"No condition in this run's model ({model}) was fitted for {'its media' if many else 'its medium'}, "
+                 f"{', '.join(missing)}, so the cell's gene expression comes from a condition fitted for another "
+                 f"medium. The model has conditions fitted for: {', '.join(sorted(fitted))}.")
 
 
 def generation_flags(gens: list[dict], max_min: "float | None") -> dict:

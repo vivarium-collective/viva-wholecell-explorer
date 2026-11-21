@@ -123,7 +123,9 @@ class RecordedRun:
                          "kept": self.kept, "label": lm["label"], "variant": lm["variant"],
                          "lineage_seed": lm["seed"], "layout": lm["layout"], "experiment": exp},
         }
-        t = self.read_history(["global_time"])
+        t = self.read_history(["global_time"])      # refused here if changed since first read
+        from v2ecoli.browser.integrity import first_seen
+        self.meta["recorded"]["first_seen"] = first_seen(self.lineage)
         self.times = np.asarray(t["global_time"].to_numpy(), dtype=float)
         self.verified_until = float(self.times[-1]) if len(self.times) else 0.0
         self.last_recorded = self.verified_until
@@ -140,9 +142,19 @@ class RecordedRun:
 
     # -- the generation's own output -------------------------------------------
 
+    def verify_output(self):
+        """Its files still as the Explorer first read them (integrity.check_parquet), or
+        ChangedOutput. Cheap: a file's fingerprint is kept until its size or time changes."""
+        if self.kept == "distilled":
+            from v2ecoli.browser.integrity import check_parquet
+            check_parquet(self.lineage, [self.lineage / "distilled.pq"])
+        else:
+            self._files()
+
     def _files(self):
+        from v2ecoli.browser.integrity import check_parquet
         from v2ecoli.browser.lineages import history_files
-        return history_files(self.lineage, self.generation, self.agent)
+        return check_parquet(self.lineage, history_files(self.lineage, self.generation, self.agent))
 
     def read_history(self, columns):
         import pyarrow as pa
@@ -154,7 +166,8 @@ class RecordedRun:
             cols = [c for c in dict.fromkeys(columns) if c in have]
             return pa.concat_tables([pq.read_table(f, columns=cols) for f in files],
                                     promote_options="permissive").sort_by("global_time")
-        path = self.lineage / "distilled.pq"
+        from v2ecoli.browser.integrity import check_parquet
+        path = check_parquet(self.lineage, [self.lineage / "distilled.pq"])[0]
         have = set(pq.read_schema(path).names)
         cols = [c for c in dict.fromkeys(columns) if c in have]
         t = pq.read_table(path, columns=cols + [c for c in ("generation", "agent_id") if c not in cols],
@@ -167,7 +180,8 @@ class RecordedRun:
         import pyarrow.parquet as pq
         if self.kept in ("full history", "history"):
             return pq.read_schema(self._files()[0])
-        return pq.read_schema(self.lineage / "distilled.pq")
+        from v2ecoli.browser.integrity import check_parquet
+        return pq.read_schema(check_parquet(self.lineage, [self.lineage / "distilled.pq"])[0])
 
     def _source_stamp(self) -> dict:
         files = self._files()

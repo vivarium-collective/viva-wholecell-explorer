@@ -508,6 +508,7 @@ PARAM_SUBS = [
     ("binding", "Binding & two-component rates", "k_fwd and k_rev per reaction"),
     ("complexation", "Complexation rate", "one rate shared by every complexation reaction"),
     ("metabolite_targets", "Metabolite target concentrations", "FBA's homeostatic targets"),
+    ("mass_fractions", "Dry-mass fractions", "protein, RNA, DNA, lipid and the rest, at the model's doubling time"),
     ("amino_acids", "Amino-acid supply & tRNA charging",
      "per amino acid: synthesis, import, export, charging and ppGpp constants, mostly fitted by ParCa"),
     ("rna_decay", "RNA decay Km (endoRNase)", "one per RNA, fitted by ParCa to reproduce its half-life"),
@@ -591,6 +592,7 @@ def param_counts(reg, cat, index=None) -> dict:
         "complexation": (sum(1 for r in index.reactions.values() if r["type"] == "complexation") if index is not None
                          else len((src.get("reactions") or {}).get("definitions", {}).get("complexation") or {})),
         "metabolite_targets": len(src.get("metabolite_targets") or []),
+        "mass_fractions": len(src.get("mass_fractions") or []),
         "amino_acids": len(_aa_rows(src.get("amino_acids") or [], lambda b: b)),
         "rna_decay": len(src.get("rna_decay") or []),
     }
@@ -746,16 +748,29 @@ def parameters(index, reg, cat, sub="scalars"):
         rows.append(srcrow({"id": "complexation_rate", "name": f"complexation_rate (shared by {n:,} reactions)",
                             "value": c.get("rate"), "units": c.get("unit", ""), "note": c.get("note") or ""}, c))
     elif sub == "metabolite_targets":
-        cols = [col("name", "Metabolite", "link"), col("value", "Target (µM)", "val"), col("matches", "Equals"),
+        cols = [col("name", "Metabolite", "link"), col("value", "Target (µM)", "val"), col("route", "From"),
                 col("measured", "Measured (µM)", "clip"), col("src", "File", "src")]
         for t in src.get("metabolite_targets") or []:
+            route = t.get("label") or ""
+            if t.get("medium_steps"):
+                route += "; then " + "; ".join(t["medium_steps"])
             r = {"id": t["species"], "name": nm(t["id"]), "href_id": t["id"], "value": t["value"] * 1e6,
-                 "matches": t.get("matches") or "",
+                 "route": route, "kind": t.get("route"), "consistent": t.get("consistent"),
                  "measured": ", ".join(f"{k} {v * 1e6:.3g}" for k, v in (t.get("measured") or {}).items())}
             if t.get("source"):
                 r.update(src=_ref(t["source"]), href_src=t["source"].get("url"))
             rows.append(r)
-        filters = [{"key": "unmatched", "label": "equals none of the measurements"}]
+        filters = [{"key": f"route:{k}", "label": v} for k, v in (
+            ("measured", "measured (a study or a mean of studies)"), ("rule", "set by a rule"),
+            ("biomass", "biomass component"), ("medium", "set by the medium"))]
+        filters.append({"key": "not_reproduced", "label": "the data does not reproduce it"})
+    elif sub == "mass_fractions":
+        cols = [col("name", "Component", "text"), col("value", "Share of dry mass (%)", "val"), col("route", "From"),
+                col("src", "File", "src")]
+        for f in src.get("mass_fractions") or []:
+            r = {"id": f["id"], "name": f["label"], "value": 100 * f["model"] if f.get("model") is not None else None,
+                 "route": f.get("kind", ""), "consistent": f.get("consistent"), "src_rec": f}
+            rows.append(srcrow(r, f))
     elif sub == "amino_acids":
         cols = [col("name", "Amino acid", "link"), col("param", "Constant"), col("value", "Value", "val"),
                 col("units", "Units"), col("note", "Note", "clip"), col("src", "File", "src")]
@@ -964,8 +979,10 @@ def _passes(r, f):
         return r.get("value") is not None and r["value"] < 0.01
     if f == "has_measured":
         return bool(r.get("measured"))
-    if f == "unmatched":
-        return not r.get("matches")
+    if f.startswith("route:"):
+        return r.get("kind") == f.split(":", 1)[1]
+    if f == "not_reproduced":
+        return r.get("consistent") is False
     if f == "operon":
         return (r.get("n_genes") or 0) > 1
     if f == "attenuated":
@@ -1010,14 +1027,14 @@ def query(rows, q="", filters=(), sort=None, desc=True, page=0, size=100):
     # prefixed filters (type, kind, membrane) are any-of within their prefix; the rest are all-of
     groups: dict = {}
     for f in filters:
-        if f.startswith(("t:", "k:", "mv:")):
+        if f.startswith(("t:", "k:", "mv:", "route:")):
             groups.setdefault(f.split(":", 1)[0], []).append(f)
-    other = [f for f in filters if not f.startswith(("t:", "k:", "mv:"))]
+    other = [f for f in filters if not f.startswith(("t:", "k:", "mv:", "route:"))]
     out = []
     for r in rows:
         if words:
             hay = " ".join(str(r.get(k, "")) for k in ("name", "full", "id", "gene", "equation", "enzymes", "param", "kind", "moves",
-                                                         "regulators", "tu", "where", "note")).lower()
+                                                         "regulators", "tu", "where", "note", "route")).lower()
             if not all(w in hay for w in words):
                 continue
         if not all(any(_passes(r, f) for f in g) for g in groups.values()):

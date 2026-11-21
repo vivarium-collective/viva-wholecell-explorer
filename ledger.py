@@ -52,13 +52,16 @@ from pathlib import Path
 
 import numpy as np
 
-LEDGER_VERSION = 3   # 2: invoke order, verified batches, requests/grants; 3: unique molecules
+LEDGER_VERSION = 4   # 2: invoke order, verified batches, requests/grants; 3: unique molecules; 4: every tick checked
 
 
 def _process_classes():
+    # every class that exists in the code being recorded (an exact replay records an older
+    # commit's model, which may predate one of them)
     import v2ecoli.library.ecoli_step as es
     import v2ecoli.steps.base as sb
-    return (es.EcoliStep, es.EcoliProcess, sb.V2Step)
+    return tuple(c for c in (getattr(es, "EcoliStep", None), getattr(es, "EcoliProcess", None),
+                             getattr(sb, "V2Step", None)) if c is not None)
 
 
 def _sparse(pairs):
@@ -123,9 +126,12 @@ def writer_label(path: tuple) -> str:
     return name.replace("-", " ").replace("_", " ")
 
 
-def _find_cell(state: dict):
-    """The single cell's (agent id, agent state) under ``agents``."""
+def _find_cell(state: dict, agent_id: "str | None" = None):
+    """The cell's (agent id, agent state) under ``agents``: ``agent_id``'s, else the first."""
     agents = state.get("agents") or {}
+    if agent_id is not None:
+        s = agents.get(agent_id)
+        return (agent_id, s) if isinstance(s, dict) and "bulk" in s else (None, None)
     for aid, s in agents.items():
         if isinstance(s, dict) and "bulk" in s:
             return aid, s
@@ -166,9 +172,9 @@ def _unique_count_of(update) -> tuple[int, int]:
 class LedgerRecorder:
     """Record every process's bulk deltas, attributed to its composite path."""
 
-    def __init__(self, comp):
+    def __init__(self, comp, agent_id: "str | None" = None):
         self.comp = comp
-        aid, cell = _find_cell(comp.state)
+        aid, cell = _find_cell(comp.state, agent_id)
         if cell is None:
             raise RuntimeError("no cell with a bulk store under 'agents'")
         self.agent_id = aid
@@ -216,6 +222,15 @@ class LedgerRecorder:
         # unique molecules: entries created / removed per writer per tick
         self.uniq = _Rows(tick=np.int32, writer=np.int16, utype=np.int8,
                           added=np.int64, removed=np.int64)
+        # every tick checked: the counts the recorded changes add up to, kept as they are recorded,
+        # compared with the cell's own after each tick (``check_tick``): bulk and unique molecules
+        self._recon = None if self._last_counts is None else self._last_counts.astype(np.int64).copy()
+        u0 = self.unique_counts()
+        self._u_recon = None if u0 is None else u0.astype(np.int64).copy()
+        self._open_tick = None          # the tick whose calls are under way
+        self._checked = -1              # the last tick checked
+        self.tick_checks = _Rows(tick=np.int32, bulk=np.int8, unique=np.int8)
+        self.tick_failures: list[dict] = []
 
     # -- hooking -------------------------------------------------------------
 
@@ -232,6 +247,7 @@ class LedgerRecorder:
                     w = rec._writer_of.get(id(inst))
                     if w is not None:
                         rec._check_batch()
+                        rec._tick_boundary()
                         rec._log_invoke(w)
                     out = orig(inst, *a, **k)
                     if w is not None:
@@ -251,6 +267,8 @@ class LedgerRecorder:
                                     if a_ or d_:
                                         rec.uniq.add(tick=rec._now(), writer=w, utype=ut,
                                                      added=a_, removed=d_)
+                                        if rec._u_recon is not None:
+                                            rec._u_recon[ut] += a_ - d_
                     return out
                 return invoke
             cls.invoke = make(orig)
@@ -286,7 +304,7 @@ class LedgerRecorder:
     def _check_batch(self):
         """If the bulk counts changed since the last look, a batch of updates
         was applied: close it, and verify it equals the deltas recorded since."""
-        aid, cell = _find_cell(self.comp.state)
+        aid, cell = _find_cell(self.comp.state, self.agent_id)
         if cell is None or aid != self.agent_id:
             return
         cur = np.asarray(cell["bulk"]["count"])
@@ -311,6 +329,35 @@ class LedgerRecorder:
 
     def flush_batch(self):
         self._check_batch()
+
+    def _tick_boundary(self):
+        """At a process call: if it opens a new tick, the one before has finished -- check it."""
+        tick = self._now()
+        if self._open_tick is not None and tick != self._open_tick:
+            self.check_tick(self._open_tick)
+        self._open_tick = tick
+
+    def check_tick(self, tick: "int | None" = None) -> bool:
+        """After ``tick`` has finished (its updates applied): the cell's counts must equal the
+        initial counts plus every change recorded so far, for bulk and unique molecules. Records
+        one pass/fail per tick (checked once); False if the cell is gone."""
+        tick = self._open_tick if tick is None else tick
+        if tick is None or tick <= self._checked:
+            return True
+        cur, ucur = self.bulk_counts(), self.unique_counts()
+        if cur is None:
+            return False
+        ok_b = self._recon is not None and bool(np.array_equal(cur, self._recon))
+        ok_u = self._u_recon is None or ucur is None or bool(np.array_equal(ucur, self._u_recon))
+        self.tick_checks.add(tick=tick, bulk=int(ok_b), unique=int(ok_u))
+        if (not ok_b or not ok_u) and len(self.tick_failures) < 20:
+            bad = [] if ok_b else np.nonzero(cur != self._recon)[0][:10]
+            ubad = [] if ok_u else np.nonzero(ucur != self._u_recon)[0][:5]
+            self.tick_failures.append({"tick": int(tick), "time": float(self.times[tick]),
+                                       "bulk_mismatched": [self.bulk_ids[i] for i in bad],
+                                       "unique_mismatched": [self.unique_types[i] for i in ubad]})
+        self._checked = tick
+        return True
 
     def _record_request(self, w: int, pairs):
         uniq, summed, bad = _sparse(pairs)
@@ -353,6 +400,8 @@ class LedgerRecorder:
         self._delta.append(rounded[keep].astype(np.int64))
         self._chunk_batch.append(-1)
         np.add.at(self._pending_net, uniq[keep], rounded[keep].astype(np.int64))
+        if self._recon is not None:
+            np.add.at(self._recon, uniq[keep], rounded[keep].astype(np.int64))
         self._pending_writers[w] = None
         self.n_rows += n
 
@@ -360,7 +409,7 @@ class LedgerRecorder:
 
     def unique_counts(self) -> np.ndarray | None:
         """Live number of active entries per unique type (``_entryState``)."""
-        aid, cell = _find_cell(self.comp.state)
+        aid, cell = _find_cell(self.comp.state, self.agent_id)
         if cell is None or aid != self.agent_id:
             return None
         u = cell.get("unique") or {}
@@ -373,7 +422,7 @@ class LedgerRecorder:
         return np.asarray(out, np.int64)
 
     def bulk_counts(self) -> np.ndarray | None:
-        aid, cell = _find_cell(self.comp.state)
+        aid, cell = _find_cell(self.comp.state, self.agent_id)
         if cell is None or aid != self.agent_id:
             return None
         return np.asarray(cell["bulk"]["count"], dtype=np.int64).copy()
@@ -416,6 +465,163 @@ def _atomic_write_json(path: Path, obj):
     os.replace(tmp, path)
 
 
+class Recording:
+    """A ledger recording of one composite, driven by whoever runs it: ``record_run``'s own
+    loop, or the multigen runner's generation loop (``scripts/replay_generation.py``). Call
+    ``checkpoint()`` after each stretch of simulated time, ``division()`` when the cell
+    divided mid-stretch, and ``finish()`` to verify and write ``ledger.npz`` + ``meta.json``."""
+
+    def __init__(self, comp, log=print, agent_id: "str | None" = None):
+        self.comp, self.log = comp, log
+        self.rec = LedgerRecorder(comp, agent_id)
+        self.initial = self.rec.bulk_counts()
+        self.u_initial = self.rec.unique_counts()
+        self.checkpoints = [(0.0, 0, self.initial)]       # (time, rows so far, counts)
+        self.u_checkpoints = [(0, self.u_initial)]        # (unique rows so far, active counts)
+        self.divided = False
+        self.t0 = time.time()
+        # the simulated time it started at: 0 for a runner's generation (each generation's clock
+        # restarts), the time since the lineage began for a workbench run's (one clock throughout)
+        self.start_s = float(comp.state.get("global_time", 0.0) or 0.0)
+
+    def __enter__(self):
+        self.rec.__enter__()
+        return self
+
+    def __exit__(self, *exc):
+        return self.rec.__exit__(*exc)
+
+    def checkpoint(self, done: float) -> bool:
+        """After a stretch ending at ``done`` s: store the counts. False if the cell is gone."""
+        rec = self.rec
+        rec.flush_batch()
+        counts = rec.bulk_counts()
+        if counts is None:
+            self.division(done)
+            return False
+        rec.check_tick()                  # the stretch's last tick has finished
+        self.checkpoints.append((float(self.comp.state.get("global_time", done)), rec.n_rows, counts))
+        self.u_checkpoints.append((rec.uniq.n, rec.unique_counts()))
+        self.log(f"  t={done:6.0f}s  rows={rec.n_rows:,}  wall={time.time() - self.t0:.0f}s")
+        return True
+
+    def division(self, done: float):
+        if not self.divided:
+            self.rec.flush_batch()
+            self.divided = True
+            self.log(f"  division during chunk ending t={done:.0f}s; stopping")
+
+    def finish(self, out_dir, *, cache_dir, seed, generation, agent_id, duration,
+               parquet_dir=None, extra_meta=None) -> dict:
+        """Verify the recording against its checkpoints and write it to ``out_dir``."""
+        from v2ecoli.browser.name_index import file_sha256
+        rec, initial, u_initial = self.rec, self.initial, self.u_initial
+        checkpoints, u_checkpoints, divided = self.checkpoints, self.u_checkpoints, self.divided
+        cache_dir, out_dir = Path(cache_dir), Path(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        # ---- verify: initial + recorded deltas == every snapshot ---------------
+        tick, writer, idx, delta = rec.arrays()
+        closure = []
+        for t, rows, counts in checkpoints[1:]:
+            recon = initial + rec.net_since_start(rows)
+            bad = np.nonzero(recon != counts)[0]
+            closure.append({"time": t, "rows": int(rows), "mismatched_species": int(bad.size),
+                            "examples": [rec.bulk_ids[i] for i in bad[:10]]})
+        closed = all(c["mismatched_species"] == 0 for c in closure)
+
+        # ---- verify unique molecules the same way ------------------------------
+        uq = rec.uniq.arrays()
+        u_closure = []
+        for (t, _, _), (rows, ucounts) in zip(checkpoints[1:], u_checkpoints[1:]):
+            net = np.bincount(uq["utype"][:rows].astype(np.int64),
+                              weights=(uq["added"][:rows] - uq["removed"][:rows]),
+                              minlength=len(rec.unique_types)).astype(np.int64)
+            bad = np.nonzero(u_initial + net != ucounts)[0]
+            u_closure.append({"time": t, "mismatched_types": int(bad.size),
+                              "examples": {rec.unique_types[i]: {"expected": int(u_initial[i] + net[i]),
+                                                                 "actual": int(ucounts[i])} for i in bad[:5]}})
+        u_closed = all(c["mismatched_types"] == 0 for c in u_closure)
+
+        # ---- store, grouped by molecule ----------------------------------------
+        def by_molecule(mol_idx):
+            order = np.argsort(mol_idx, kind="stable")   # stable keeps time order
+            per = np.bincount(mol_idx, minlength=rec.n_bulk)
+            return order, np.concatenate([[0], np.cumsum(per)]).astype(np.int64)
+
+        order, offsets = by_molecule(idx)
+        batch = rec.batch_per_row()
+        req, grt = rec.requests.arrays(), rec.grants.arrays()
+        r_order, r_off = by_molecule(req["idx"])
+        g_order, g_off = by_molecule(grt["idx"])
+        inv = rec.invokes.arrays()
+        tc = rec.tick_checks.arrays()
+        b = rec.batches
+        tmp = out_dir / "ledger.tmp.npz"
+        np.savez_compressed(
+            tmp,
+            offsets=offsets, tick=tick[order], writer=writer[order], delta=delta[order],
+            batch=batch[order],
+            batch_tick=np.asarray([x["tick"] for x in b], np.int32),
+            batch_after_seq=np.asarray([x["after_seq"] for x in b], np.int16),
+            batch_verified=np.asarray([x["verified"] for x in b], bool),
+            invoke_tick=inv["tick"], invoke_seq=inv["seq"], invoke_writer=inv["writer"],
+            req_offsets=r_off, req_tick=req["tick"][r_order], req_writer=req["writer"][r_order],
+            req_amount=req["amount"][r_order],
+            grant_offsets=g_off, grant_tick=grt["tick"][g_order], grant_writer=grt["writer"][g_order],
+            grant_proc=grt["proc"][g_order], grant_amount=grt["amount"][g_order],
+            uniq_tick=uq["tick"], uniq_writer=uq["writer"], uniq_type=uq["utype"],
+            uniq_added=uq["added"], uniq_removed=uq["removed"], uniq_initial=u_initial,
+            uniq_checkpoint_counts=np.stack([c[1] for c in u_checkpoints]),
+            tick_check_tick=tc["tick"], tick_check_bulk=tc["bulk"], tick_check_unique=tc["unique"],
+            times=np.asarray(rec.times, dtype=np.float64),
+            initial=initial,
+            checkpoint_times=np.asarray([c[0] for c in checkpoints], dtype=np.float64),
+            checkpoint_counts=np.stack([c[2] for c in checkpoints]),
+        )
+        os.replace(tmp, out_dir / "ledger.npz")
+
+        meta = {
+            "ledger_version": LEDGER_VERSION,
+            "created": _dt.datetime.now().isoformat(timespec="seconds"),
+            "git_commit": _git_commit(),
+            "cache_dir": str(cache_dir.resolve()),
+            "sim_data_sha256": file_sha256(cache_dir / "simData.cPickle"),
+            "seed": seed,
+            "generation": generation,
+            "parquet_agent_id": agent_id if parquet_dir else None,
+            "requested_duration_s": duration,
+            "simulated_s": float(checkpoints[-1][0]) - (self.start_s if len(checkpoints) > 1 else 0.0),
+            "start_time_s": self.start_s,
+            "divided": divided,
+            "agent_id": rec.agent_id,
+            "n_ticks": len(rec.times),
+            "n_rows": int(rec.n_rows),
+            "writers": [{"path": "/".join(p), "label": writer_label(p)} for p in rec.writers],
+            "bulk_ids": rec.bulk_ids,
+            "closure": {"verified": closed, "checkpoints": closure},
+            "non_integral_deltas": rec.non_integral,
+            "unparsed_update_items": rec.unparsed,
+            "parquet_dir": str(Path(parquet_dir).resolve()) if parquet_dir else None,
+            "batches": {
+                "n": len(b),
+                "verified": int(sum(x["verified"] for x in b)),
+                "unassigned_rows": int((batch < 0).sum()),
+            },
+            "grant_procs": rec.grant_procs,
+            "unique_types": rec.unique_types,
+            "unique_closure": {"verified": u_closed, "checkpoints": u_closure},
+            # every tick checked (``LedgerRecorder.check_tick``): the tick a cell divided in is not,
+            # as it never finished
+            "tick_checks": {"n": int(tc["tick"].size), "bulk_failed": int((tc["bulk"] == 0).sum()),
+                            "unique_failed": int((tc["unique"] == 0).sum()),
+                            "last_tick": int(tc["tick"].max()) if tc["tick"].size else None,
+                            "failures": rec.tick_failures},
+        }
+        meta.update(extra_meta or {})
+        _atomic_write_json(out_dir / "meta.json", meta)
+        return meta
+
+
 def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                parquet=True, log=print, build=None, generation=1, agent_id="1",
                extra_meta=None) -> dict:
@@ -425,13 +631,12 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
     Returns the meta dict (also written to ``meta.json``).
 
     ``build`` (optional) returns the composite to record, and is called inside
-    the parquet-emitter context so the emitter attaches to it -- used to replay
-    one generation of an existing lineage from its saved state (see
-    ``scripts/replay_generation.py``). ``generation`` / ``agent_id`` label the
-    parquet partition; ``extra_meta`` is merged into ``meta.json``.
+    the parquet-emitter context so the emitter attaches to it. ``generation`` /
+    ``agent_id`` label the parquet partition; ``extra_meta`` is merged into
+    ``meta.json``. (A replay of a lineage's generation runs the lineage's own
+    runner instead, with a :class:`Recording` attached: scripts/replay_generation.py.)
     """
     from v2ecoli import build_composite
-    from v2ecoli.browser.name_index import file_sha256
 
     cache_dir, out_dir = Path(cache_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -457,14 +662,8 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                                    **({} if parquet else {"emitter": "null"}))
         if parquet:
             emit.bind(comp)
-        rec = LedgerRecorder(comp)
-        initial = rec.bulk_counts()
-        u_initial = rec.unique_counts()
-        checkpoints = [(0.0, 0, initial)]          # (time, rows so far, counts)
-        u_checkpoints = [(0, u_initial)]           # (unique rows so far, active counts)
-        divided = False
-        t0 = time.time()
-        with rec:
+        r = Recording(comp, log=log)
+        with r:
             done = 0.0
             while done < duration - 1e-9:
                 step = min(chunk, duration - done)
@@ -474,117 +673,18 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                     msg = str(exc)               # multigen runner); anything else is real
                     if "divide" in msg.lower() or "_add" in msg or "_remove" in msg \
                             or not (comp.state.get("agents") or {}):
-                        divided = True
-                        log(f"  division during chunk ending t={done + step:.0f}s; stopping")
-                        rec.flush_batch()
+                        r.division(done + step)
                         break
                     raise
                 done += step
-                rec.flush_batch()
-                counts = rec.bulk_counts()
-                if counts is None:
-                    divided = True
-                    log(f"  division during chunk ending t={done:.0f}s; stopping")
+                if not r.checkpoint(done):
                     break
-                checkpoints.append((float(comp.state.get("global_time", done)), rec.n_rows, counts))
-                u_checkpoints.append((rec.uniq.n, rec.unique_counts()))
-                log(f"  t={done:6.0f}s  rows={rec.n_rows:,}  wall={time.time() - t0:.0f}s")
     finally:
         if emit_ctx is not None:
             emit_ctx.__exit__(None, None, None)
-
-    # ---- verify: initial + recorded deltas == every snapshot ---------------
-    tick, writer, idx, delta = rec.arrays()
-    closure = []
-    for t, rows, counts in checkpoints[1:]:
-        recon = initial + rec.net_since_start(rows)
-        bad = np.nonzero(recon != counts)[0]
-        closure.append({"time": t, "rows": int(rows), "mismatched_species": int(bad.size),
-                        "examples": [rec.bulk_ids[i] for i in bad[:10]]})
-    closed = all(c["mismatched_species"] == 0 for c in closure)
-
-    # ---- verify unique molecules the same way ------------------------------
-    uq = rec.uniq.arrays()
-    u_closure = []
-    for (t, _, _), (rows, ucounts) in zip(checkpoints[1:], u_checkpoints[1:]):
-        net = np.bincount(uq["utype"][:rows].astype(np.int64),
-                          weights=(uq["added"][:rows] - uq["removed"][:rows]),
-                          minlength=len(rec.unique_types)).astype(np.int64)
-        bad = np.nonzero(u_initial + net != ucounts)[0]
-        u_closure.append({"time": t, "mismatched_types": int(bad.size),
-                          "examples": {rec.unique_types[i]: {"expected": int(u_initial[i] + net[i]),
-                                                             "actual": int(ucounts[i])} for i in bad[:5]}})
-    u_closed = all(c["mismatched_types"] == 0 for c in u_closure)
-
-    # ---- store, grouped by molecule ----------------------------------------
-    def by_molecule(mol_idx):
-        order = np.argsort(mol_idx, kind="stable")   # stable keeps time order
-        per = np.bincount(mol_idx, minlength=rec.n_bulk)
-        return order, np.concatenate([[0], np.cumsum(per)]).astype(np.int64)
-
-    order, offsets = by_molecule(idx)
-    batch = rec.batch_per_row()
-    req, grt = rec.requests.arrays(), rec.grants.arrays()
-    r_order, r_off = by_molecule(req["idx"])
-    g_order, g_off = by_molecule(grt["idx"])
-    inv = rec.invokes.arrays()
-    b = rec.batches
-    tmp = out_dir / "ledger.tmp.npz"
-    np.savez_compressed(
-        tmp,
-        offsets=offsets, tick=tick[order], writer=writer[order], delta=delta[order],
-        batch=batch[order],
-        batch_tick=np.asarray([x["tick"] for x in b], np.int32),
-        batch_after_seq=np.asarray([x["after_seq"] for x in b], np.int16),
-        batch_verified=np.asarray([x["verified"] for x in b], bool),
-        invoke_tick=inv["tick"], invoke_seq=inv["seq"], invoke_writer=inv["writer"],
-        req_offsets=r_off, req_tick=req["tick"][r_order], req_writer=req["writer"][r_order],
-        req_amount=req["amount"][r_order],
-        grant_offsets=g_off, grant_tick=grt["tick"][g_order], grant_writer=grt["writer"][g_order],
-        grant_proc=grt["proc"][g_order], grant_amount=grt["amount"][g_order],
-        uniq_tick=uq["tick"], uniq_writer=uq["writer"], uniq_type=uq["utype"],
-        uniq_added=uq["added"], uniq_removed=uq["removed"], uniq_initial=u_initial,
-        uniq_checkpoint_counts=np.stack([c[1] for c in u_checkpoints]),
-        times=np.asarray(rec.times, dtype=np.float64),
-        initial=initial,
-        checkpoint_times=np.asarray([c[0] for c in checkpoints], dtype=np.float64),
-        checkpoint_counts=np.stack([c[2] for c in checkpoints]),
-    )
-    os.replace(tmp, out_dir / "ledger.npz")
-
-    meta = {
-        "ledger_version": LEDGER_VERSION,
-        "created": _dt.datetime.now().isoformat(timespec="seconds"),
-        "git_commit": _git_commit(),
-        "cache_dir": str(cache_dir.resolve()),
-        "sim_data_sha256": file_sha256(cache_dir / "simData.cPickle"),
-        "seed": seed,
-        "generation": generation,
-        "parquet_agent_id": agent_id if parquet else None,
-        "requested_duration_s": duration,
-        "simulated_s": float(checkpoints[-1][0]),
-        "divided": divided,
-        "agent_id": rec.agent_id,
-        "n_ticks": len(rec.times),
-        "n_rows": int(rec.n_rows),
-        "writers": [{"path": "/".join(p), "label": writer_label(p)} for p in rec.writers],
-        "bulk_ids": rec.bulk_ids,
-        "closure": {"verified": closed, "checkpoints": closure},
-        "non_integral_deltas": rec.non_integral,
-        "unparsed_update_items": rec.unparsed,
-        "parquet_dir": str((out_dir / "parquet").resolve()) if parquet else None,
-        "batches": {
-            "n": len(b),
-            "verified": int(sum(x["verified"] for x in b)),
-            "unassigned_rows": int((batch < 0).sum()),
-        },
-        "grant_procs": rec.grant_procs,
-        "unique_types": rec.unique_types,
-        "unique_closure": {"verified": u_closed, "checkpoints": u_closure},
-    }
-    meta.update(extra_meta or {})
-    _atomic_write_json(out_dir / "meta.json", meta)
-    return meta
+    return r.finish(out_dir, cache_dir=cache_dir, seed=seed, generation=generation, agent_id=agent_id,
+                    duration=duration, parquet_dir=(out_dir / "parquet") if parquet else None,
+                    extra_meta=extra_meta)
 
 
 def main(argv=None):

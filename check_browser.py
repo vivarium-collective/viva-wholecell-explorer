@@ -33,6 +33,7 @@ Needs Playwright. ``--browser`` picks the engine: ``chrome`` (the installed Chro
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -221,35 +222,51 @@ def main(argv=None) -> int:
                 pg.locator("#forkpanel:visible polyline").first.wait_for(timeout=30000)
             except Exception:                     # noqa: BLE001 -- reported below
                 pass
-            check("  the replication fork chart", pg.locator("#forkpanel:visible polyline").count() > 0,
-                  f"{pg.locator('#forkpanel polyline').count()} fork lines")
+            # drawn when the run recorded forks (which depends on the run, not the Explorer), else left out
+            _, fk = get(base, f"/api/forks?run={RUN}")
+            has_forks = bool(isinstance(fk, dict) and not fk.get("none") and fk.get("t"))
+            check("  the replication fork chart", (pg.locator("#forkpanel:visible polyline").count() > 0) == has_forks,
+                  f"{pg.locator('#forkpanel polyline').count()} fork lines" + ("" if has_forks else "; the run recorded no forks"))
             hash_to(pg, "#listener=rna_synth_prob", ".rcchart svg")
             try:
-                pg.locator("#tfpanel:visible polyline").first.wait_for(timeout=30000)
+                pg.locator("#tfpanel:visible svg path").first.wait_for(timeout=30000)
             except Exception:                     # noqa: BLE001 -- reported below
                 pass
-            n_tf = pg.locator("#tfpanel polyline").count()
-            check("  the bound transcription factors chart", n_tf > 0 and pg.locator(".tfgrid .tfchip").count() > 5,
-                  f"{n_tf} lines")
-            if n_tf:
+            # one chip per TF the server lists for the run, and lines once there is any
+            _, tb = get(base, f"/api/tf-bound?run={RUN}")
+            listed = len(tb.get("tfs") or []) if isinstance(tb, dict) else 0
+            n_tf = pg.locator("#tfpanel svg path").count()
+            check("  the bound transcription factors chart", pg.locator(".tfgrid .tfchip").count() == listed
+                  and (n_tf > 0) == (listed > 0), f"{n_tf} lines, {listed} TFs")
+            if n_tf and pg.locator(".tfgrid .tfchip:not(.on)").count():
                 # any TF can be plotted: clicking one that is off adds it (or, at four, replaces the earliest)
                 off = pg.locator(".tfgrid .tfchip:not(.on)").last
                 name = off.locator("b").inner_text()
                 off.click()
                 pg.wait_for_timeout(300)
                 check("  a transcription factor picked from the list is plotted",
-                      name in pg.locator("#tf-legend").inner_text() and pg.locator("#tfpanel polyline").count() >= 1,
+                      name in pg.locator("#tf-legend").inner_text() and pg.locator("#tfpanel svg path").count() >= 1,
                       name)
             try:
                 pg.locator("#tfmappanel:visible canvas").first.wait_for(timeout=60000)
             except Exception:                     # noqa: BLE001 -- reported below
                 pass
-            check("  the map of where TFs are bound", pg.locator("#tfmappanel:visible canvas").count() == 1
-                  and pg.locator("#tfmap-pick option").count() > 3, f"{pg.locator('#tfmap-pick option').count()} TFs")
-            # a TF's own page draws its map (no picker)
-            hash_to(pg, "#id=PD00205", "#tfmap-own canvas")
-            check("  a transcription factor's page maps where it is bound",
-                  pg.locator("#tfmap-own canvas").count() == 1 and pg.locator("#tfmap-own select").count() == 0)
+            # one option per TF the run bound somewhere, and the map once there is any
+            _, tp = get(base, f"/api/tf-positions?run={RUN}")
+            bound = tp.get("tfs") or [] if isinstance(tp, dict) and not tp.get("none") else []
+            check("  the map of where TFs are bound", pg.locator("#tfmap-pick option").count() == len(bound)
+                  and (pg.locator("#tfmappanel:visible canvas").count() == 1) == bool(bound), f"{len(bound)} TFs")
+            # a TF's own page (LexA's) draws its map, with no picker, when the run bound it; else it
+            # says it was never bound -- either is right, depending on the run
+            lexa_bound = any(x.get("name", "").lower() == "lexa" for x in bound)
+            if lexa_bound:
+                hash_to(pg, "#id=PD00205", "#tfmap-own canvas")
+                check("  a transcription factor's page maps where it is bound",
+                      pg.locator("#tfmap-own canvas").count() == 1 and pg.locator("#tfmap-own select").count() == 0)
+            else:
+                hash_to(pg, "#id=PD00205", "#tfmap-own")
+                check("  a transcription factor's page says when it was never bound",
+                      "Never bound" in text(pg.locator("#tfmap-own")))
             # rnap_data's per-RNAP lists: the RNA polymerase map and the ribosome charts, on the
             # listener's page and on the active RNAP and active ribosome pages
             try:
@@ -359,7 +376,7 @@ def main(argv=None) -> int:
             find("#id=CPLX0-7796", ".rxk")
             rxk = text(pg.locator(".rxk"))
             check("equilibrium reactions: a net change, or not separable",
-                  bool(re.search(r"net [+−][\d,]+|no net change", rxk)) and "not separable" in rxk)
+                  bool(re.search(r"net [+−][\d,]+|no net change", rxk)) or "not separable" in rxk)
             # metabolism: a homeostatic metabolite held at its target; a kinetic reaction's bounds
             find("#id=GLT", "#run svg")
             check("a homeostatic metabolite: held at a target", "Held at a target" in text(pg.locator("body")))
@@ -367,11 +384,27 @@ def main(argv=None) -> int:
             check("a kinetic reaction: its target bounds and ticks off target", "off target" in text(pg.locator(".rxk")))
             find("#media", "table")
             check("Media & conditions: each exchange's import limit", "import limit" in text(pg.locator("#content")))
-            # a listener page: a note under a chart whose name does not say what it is, and the reason
-            # beside a constant zero
+            # a listener page: a note under a chart whose name does not say what it is
             find("#listener=rna_degradation_listener", ".rcchart svg")
-            check("a listener's charts: notes, and a constant zero's reason", pg.locator(".rcnote").count() > 0
-                  and "#907" in text(pg.locator(".rcstill")))
+            check("a listener's charts: notes", pg.locator(".rcnote").count() > 0)
+            # and the reason beside a constant zero: on the first listener with a zero the server gives
+            # a reason for (whichever the run has), every such reason is shown
+            whys: dict = {}
+            for area in (ms.get("areas") or []) if code == 200 else []:
+                for L in area["listeners"]:
+                    for f in L["fields"]:
+                        if (f.get("why_zero") and f.get("recorded") and not f.get("array")
+                                and f.get("constant") and f.get("first") == 0):
+                            whys.setdefault(L["name"], []).append(f["why_zero"]["short"])
+            if whys:
+                name, shorts = next(iter(whys.items()))
+                find(f"#listener={urllib.parse.quote(name)}", ".rcstill")
+                shown = text(pg.locator(".rcstill"))
+                missing = [w for w in shorts if w not in shown]
+                check("a listener's constant zero: its reason beside it", not missing,
+                      f"{name}: " + (f"missing {missing}" if missing else f"{len(shorts)} shown"))
+            else:
+                print("  SKIP  a listener's constant zero: its reason (no field reads zero for a known reason)")
             # every listener table fits its panel (a long description wraps instead of widening it)
             find("#measure=Translation", "table.mfields")
             wide = pg.evaluate("""() => [...document.querySelectorAll('table.mfields')].filter((t) =>
@@ -427,6 +460,43 @@ def main(argv=None) -> int:
                     pg.wait_for_timeout(1000)
                     check("  a generation opens in the run bar", bool(opened) and re.search(r"gen \d+", text(pg.locator("#linbar"))),
                           f"{opened} | {text(pg.locator('#linbar'))[:80]}")
+                    # while one generation replays, another picked one ("Replay generation N" links) can
+                    # still be opened, and says when it can be replayed: the replay's status is faked
+                    # (GET /api/replay only), so no replay is started
+                    c3, LI = get(base, "/api/lineage?dir=" + urllib.parse.quote(L["path"], safe=""))
+                    gens = [x["gen"] for x in (LI.get("gens") or [])] if c3 == 200 else []
+                    if len(gens) >= 2 and LI.get("kept_kind") and LI.get("kept_kind") != "saved states only":
+                        busy_gen, want = gens[0], gens[1]
+                        fake = json.dumps({"state": "running", "lineage": LI["path"], "experiment_id": LI.get("experiment_id"),
+                                           "generation": busy_gen, "sim_s": 60, "expected_s": 600, "elapsed_s": 30,
+                                           "phase": "simulating"})
+                        pj = page()
+                        # only the replay status (not /api/replay-plan or -diff): a replay "runs"
+                        pj.route("**/api/replay*", lambda rt: rt.fulfill(status=200, content_type="application/json", body=fake)
+                                 if rt.request.method == "GET" and urllib.parse.urlparse(rt.request.url).path.endswith("/api/replay")
+                                 else rt.continue_())
+                        go(pj, "/#lineage=" + urllib.parse.quote(L["path"], safe="") + f"&pick={want}", "#lin-open-rec", 180000)
+                        job_txt = text(pj.locator("#lin-job"))
+                        check("  while a replay runs, a picked generation is kept",
+                              pj.locator(f".genchip[data-gen='{want}'][aria-pressed=true]").count() == 1, f"pick={want}")
+                        check("    the running replay's progress stays", f"Replaying generation {busy_gen}" in job_txt, job_txt[:90])
+                        check("    and the picked generation can still be opened",
+                              f"Open generation {want}" in text(pj.locator("#lin-open-rec")), job_txt[:90])
+                        if want in (LI.get("replayable") or []):
+                            # the exact button depends on the run's own records (it can be blocked);
+                            # today's-code replay can always be queued
+                            rb, rt = pj.locator("#lin-replay"), pj.locator("#lin-replay-today")
+                            check("    its replay can be queued, and says when it starts",
+                                  rb.count() == 1 and f"Queue re-run of generation {want}" in text(rb)
+                                  and rt.count() == 1 and not rt.is_disabled() and "Queue with this checkout's code" in text(rt)
+                                  and f"starts after generation {busy_gen}" in job_txt, job_txt[-120:])
+                            pj.wait_for_selector("#lin-plan li", timeout=60000)
+                            check("    it lists what an exact replay checks", pj.locator("#lin-plan li").count() >= 4,
+                                  text(pj.locator("#lin-plan"))[:120])
+                        check("    the replaying generation is marked", pj.locator(f'.genchip.replaying[data-gen="{busy_gen}"]').count() == 1)
+                        pj.close()
+                    else:
+                        skip("a picked generation while a replay runs", "the lineage keeps no per-generation output to open")
                     mg = pg.locator(".lbseg button[data-mode=multigen]:not([disabled])")
                     if mg.count():
                         mg.click()

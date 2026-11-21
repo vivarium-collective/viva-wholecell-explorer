@@ -2,15 +2,21 @@
 
 The shipped fixture (``models/parca/parca_state.pkl.gz``) is committed and is not regenerated with
 every change to ParCa's inputs, so it can fall behind main (it predated #738's overrides, for one).
-A fresh ParCa is made with the existing commands, into a fixed place the Explorer looks in::
+A fresh ParCa is made as v2ecoli makes one, with its own commands and default folders (ParCa
+writes ``out/sim_data``; the cache it builds replaces ``out/cache``, docs/generate_full_parca.md)::
 
-    v2ecoli-parca --mode full -o out/parca_fresh
-    python scripts/build_cache.py --fixture out/parca_fresh/parca_state.pkl --cache out/cache_fresh
+    v2ecoli-parca --mode full
+    python scripts/build_cache.py --fixture out/sim_data/parca_state.pkl
 
-When ``out/cache_fresh`` exists it is the baseline model (``default_cache``); otherwise the shipped
-fixture's ``out/cache`` is. ``describe`` says which a cache is, for the top bar, from the
-provenance sidecar ``v2ecoli-parca`` writes beside its state (the commit it ran from, whether the
-tree was dirty, when), which ``build_cache.py`` carries into the cache's ``derived_from``.
+The Explorer looks in no folder of its own: its model is ``out/cache``, the cache every v2ecoli
+simulation reads by default, unless ``--cache`` (or the workspace's ``ui.explorer.cache``) names
+another.
+``describe`` says which ParCa a cache is from, for the top bar, from what the cache records: the
+``derived_from`` chain ``build_cache.py`` writes, which carries the provenance sidecar
+``v2ecoli-parca`` writes beside its state (the commit it ran from, whether the tree was dirty,
+when, and the build's options). A build with v2ecoli-parca's default options, in fast mode (its
+default) or full, is a fresh ParCa of the model, wherever it is kept; one with overrides, another manifest, new genes or
+another RNA-seq source is a variant's own build.
 
 Whether a fresh ParCa is due again: ParCa's inputs at the commit it ran from against those of this
 checkout now (on main, main's), fingerprinted with git without reading files -- the tree of ``v2ecoli/processes/parca``
@@ -27,12 +33,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SHIPPED_FIXTURE = REPO / "models" / "parca" / "parca_state.pkl.gz"
-SHIPPED_CACHE = REPO / "out" / "cache"
-FRESH_STATE = REPO / "out" / "parca_fresh" / "parca_state.pkl"
-FRESH_CACHE = REPO / "out" / "cache_fresh"
+DEFAULT_CACHE = REPO / "out" / "cache"          # scripts/build_cache.py's default --cache
 PARCA_DIR = "v2ecoli/processes/parca"
-HOW = ("v2ecoli-parca --mode full -o out/parca_fresh, then scripts/build_cache.py "
-       "--fixture out/parca_fresh/parca_state.pkl --cache out/cache_fresh")
+HOW = "v2ecoli-parca --mode full, then scripts/build_cache.py --fixture out/sim_data/parca_state.pkl"
 
 
 def _git(*args, timeout=20) -> "str | None":
@@ -58,24 +61,41 @@ def inputs(ref: str) -> dict:
     return {"parca_tree": tree, "ecoli_sources": m.group(1) if m else ""}
 
 
-def default_cache() -> Path:
-    """The baseline model's cache: a fresh ParCa's when there is one, else the shipped fixture's."""
-    return FRESH_CACHE if (FRESH_CACHE / "simData.cPickle").exists() else SHIPPED_CACHE
-
-
 @lru_cache(maxsize=None)
 def _fixture_date() -> str:
     return _git("log", "-1", "--format=%cd", "--date=format:%-d %b %Y", "--",
                 str(SHIPPED_FIXTURE.relative_to(REPO))) or ""
 
 
-def _source_of(cache_dir) -> dict:
+def _version_of(cache_dir) -> dict:
     try:
-        cv = json.loads((Path(cache_dir) / "cache_version.json").read_text())
+        return json.loads((Path(cache_dir) / "cache_version.json").read_text())
     except (OSError, ValueError):
         return {}
-    chain = cv.get("derived_from") or []
+
+
+def _source_of(cache_dir) -> dict:
+    chain = _version_of(cache_dir).get("derived_from") or []
     return chain[0] if chain else {}
+
+
+# what build_cache.py records of a cache made with options beyond the ParCa state
+_CACHE_OPTIONS = ("bundle_manifest", "bundle_overrides", "new_genes", "perturbations", "condition", "fixed_media")
+
+
+def _unmodified(cache_dir, src: dict, prov: dict) -> bool:
+    """The cache is the model's own ParCa, with nothing added: one layer (the ParCa run), a
+    v2ecoli-parca build (fast, its default, or full) with its default options, and no option
+    build_cache.py applies on top."""
+    cv = _version_of(cache_dir)
+    if len(cv.get("derived_from") or []) != 1:
+        return False
+    if any((cv.get("build_params") or {}).get(k) for k in _CACHE_OPTIONS):
+        return False
+    b = prov.get("build") or {}
+    return (b.get("mode") in ("fast", "full") and not b.get("bundle_manifest") and not b.get("bundle_overrides")
+            and b.get("new_genes") in (None, "off") and b.get("rnaseq_source") in (None, "reference")
+            and "--no-operons" not in (b.get("argv") or []))
 
 
 def _day(iso: str) -> str:
@@ -97,11 +117,11 @@ def describe(cache_dir) -> dict:
                           f"current ParCa, run {HOW}"}
     prov = src.get("provenance") or {}
     code = ((prov.get("code") or {}).get("v2ecoli") or {}) if isinstance(prov, dict) else {}
-    fresh = bool(path) and Path(path).resolve() == FRESH_STATE.resolve()
+    commit = code.get("commit")
+    fresh = bool(commit) and isinstance(prov, dict) and _unmodified(cache_dir, src, prov)
     # any other build is named by its cache, which says more than its ParCa file (parca_state.pkl)
     out = {"kind": "fresh" if fresh else "other",
            "label": "fresh ParCa" if fresh else Path(cache_dir).name}
-    commit = code.get("commit")
     if not commit:
         out["detail"] = f"{path or cache_dir}; its ParCa run recorded no commit"
         return out
@@ -109,7 +129,8 @@ def describe(cache_dir) -> dict:
     on_main = bool(main) and (commit == main or _git("merge-base", "--is-ancestor", commit, main) is not None)
     out.update(commit=commit, date=_day(prov.get("created_at") or ""), on_main=on_main, stale=False, stale_why="")
     where = "main" if on_main else "a commit not on main"
-    out["detail"] = (f"ParCa run {out['date'] or ''} from {where} at {commit[:9]}"
+    mode = ((prov.get("build") or {}).get("mode") or "") if isinstance(prov, dict) else ""
+    out["detail"] = (f"ParCa run{f' ({mode} mode)' if mode else ''} {out['date'] or ''} from {where} at {commit[:9]}"
                      f"{' with uncommitted changes' if code.get('dirty') else ''}").replace("  ", " ")
     if fresh:
         made, now = inputs(commit), inputs("HEAD")

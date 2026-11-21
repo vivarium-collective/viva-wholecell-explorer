@@ -143,6 +143,11 @@ def _converted_from(d: Path) -> "str | None":
         return None
 
 
+# every read of a lineage's data files goes through integrity.check_parquet: data the Explorer
+# already read for a run is shown only as it was then (integrity.py)
+from v2ecoli.browser.integrity import ChangedOutput, check_parquet  # noqa: E402,F401
+
+
 def _distilled_meta(d: Path) -> "dict | None":
     """A lineage from a distilled.pq alone (no summary): generations, the
     followed cell of each (agent ``"0"*gen`` if present, else the one with

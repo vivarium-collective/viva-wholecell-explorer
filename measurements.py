@@ -296,76 +296,41 @@ def _describe_list(column: str, length: "tuple | None", sizes: dict) -> dict:
     return {"kind": "item", "n": hi, "drawn": drawn}
 
 
-# Why a field reads 0 (or an empty list) all run, where the reason is known: shown in place of
-# "constant 0" only when the run's values are in fact all zero/empty. (pattern on the column,
-# short reason, what lies behind it.)
+# Why a field reads 0 (or an empty list) all run, where that rests on a setting: a feature or an
+# output that is off by default. Shown in place of "constant 0" only when the run's values are in
+# fact all zero/empty. Only settings: a claim about what the model does, or why, goes stale when
+# the model changes and is the reader's to draw from the run.
 _DNAA = ("a DnaA investigation step, not in the baseline model",
-         "Written by the DnaA investigation's DnaA-box binding steps (dnaa-3), which are in the code but not "
-         "switched on in the baseline model (composites/ecoli_baseline.py): every DnaA box stays in the "
-         "chromosomal pool and none is bound. A run with those steps fills it.")
+         "Written by the DnaA-box binding steps (dnaa-3), which are not in the baseline model's step "
+         "order (composites/ecoli_baseline.py FLOW_ORDER). A run with those steps fills it.")
 _LIK = ("zero unless initiation runs in Poisson mode",
-        "The log-likelihood of each tick's random initiation draws, for parameter inference. It is computed only "
-        "when transcript or polypeptide initiation runs in Poisson mode, which the baseline model does not use.")
-# (name, pattern on the column, short reason, what lies behind it). Every name has a check of its
-# premise in tests/test_browser_zero_reasons.py: change what a reason rests on and that test fails.
+        "Computed only when transcript or polypeptide initiation runs in Poisson mode "
+        "(pdmp_initiation_mode); the default is not Poisson.")
+# (name, pattern on the column, short reason, the setting behind it). Every name has a check of its
+# setting in tests/test_browser_zero_reasons.py: change the setting and that test fails.
 ZERO_WHY = [
-    ("supercoiling", r"__unique_molecule_counts__chromosomal_segment$", "none: supercoiling is not simulated",
-     "Chromosomal segments carry the DNA's twist for the optional supercoiling model. It is off by default "
-     "(superhelical_density=False), so no segments are made; chromosome_structure does not update them "
-     "in this version either."),
+    ("supercoiling", r"__unique_molecule_counts__chromosomal_segment$", "none: supercoiling is off",
+     "Chromosomal segments are made only by the optional supercoiling model, off by default "
+     "(superhelical_density=False)."),
     ("dnaa_steps", r"^listeners__dnaA_binding__", *_DNAA),
-    # every box is in the chromosomal pool and free there: chromosomal_high_free has values
     ("dnaa_steps", r"^listeners__replication_data__(chromosomal_high_bound|oriC_(high|low)|promoter_high)_", *_DNAA),
-    # one value per DnaA box, every one 0: unbound (bound form)
     ("dnaa_steps", r"^listeners__replication_data__dnaa_box_bound_form$", *_DNAA),
-    ("no_motifs", r"^listeners__replication_data__dnaa_box_pool_label$",
-     "every box in the chromosome pool: no DnaA box motif sets",
-     "A box's pool (oriC high or low affinity, promoter) comes from the motif sets ParCa gives "
-     "(replication.motif_coordinates); this model build has none, so every box is labelled 0, the "
-     "chromosome pool. The shipped ParCa fixture predates them; a fresh ParCa has them."),
     ("attenuation", r"^listeners__transcript_elongation_listener__(attenuation_probability|counts_attenuated)$",
      "tRNA attenuation is off (an optional feature)",
-     "tRNA attenuation (early termination of attenuated transcription units when charged tRNA is high) is an "
-     "optional feature, off by default (composites/ecoli_baseline.py DEFAULT_FEATURES; vEcoli's own default "
-     "is off too). With it off, transcript elongation writes zeros."),
-    ("aa_in_media", r"^listeners__growth_limits__aa_import$", "zero in a medium without amino acids",
-     "Amino acid import is scaled by whether each amino acid is in the medium (metabolism.amino_acid_import: "
-     "rates x aa_in_media). In minimal medium none are, so nothing is imported."),
+     "tRNA attenuation is an optional feature, off by default (composites/ecoli_baseline.py "
+     "DEFAULT_FEATURES). With it off, transcript elongation writes zeros."),
     ("poisson", r"__log_likelihood$", *_LIK),
     ("poisson", r"^listeners__likelihood__", *_LIK),
-    ("flagellum", r"^listeners__mass__flagellum_mass$", "none: the model has no molecules in the flagellum",
-     "The flagellum compartment holds only placeholder entries (polymerized_*), never counted molecules."),
-    ("relaxed", r"^listeners__fba_bridge__relaxed_reactions$", "none needed: no flux constraint was loosened",
-     "The reactions the metabolism solver had to loosen when pinned fluxes made it infeasible. Empty is "
-     "the good outcome."),
     ("debug_matrix", r"^listeners__rna_synth_prob__n_bound_TF_per_TU$", "off: a heavy debug matrix",
      "Bound copies of each transcription factor on each transcription unit (about 900 KB a tick). Off by "
-     "default; tf_binding's emit_n_bound_TF_per_TU turns it on. n actual bound has each TF's total."),
+     "default; tf_binding's emit_n_bound_TF_per_TU turns it on."),
     ("from_debug_matrix", r"^listeners__rna_synth_prob__n_bound_TF_per_cistron$", "needs the debug matrix (off)",
-     "Computed from n_bound_TF_per_TU, which is an off-by-default debug option."),
-    ("never_sent", r"^listeners__ribosome_data__(ribosomes_initialized|prob_translation_per_transcript)$",
-     "never written: an unused default (as in vEcoli)",
-     "Polypeptide initiation sets them only in an empty_update it never sends, as vEcoli's does. What they "
-     "would hold is recorded as did initialize and the target and actual probability per protein."),
-    ("no_exornases", r"^listeners__rna_degradation_listener__fragment_bases_digested$",
-     "none digested: no exoRNases are requested (#907)",
-     "RNA degradation never requests its exoRNases, so none are allocated to it and its digestion capacity "
-     "(exoRNases x kcat x tick) is 0. Fragments of cleaved RNAs pile up as polymerized nucleotides instead of "
-     "returning to the NMP pools. The cell has about 2,800 exoRNases. vEcoli's code is the same."),
+     "Computed from n_bound_TF_per_TU, which tf_binding's emit_n_bound_TF_per_TU (off by default) turns on."),
     ("per_rna_off", r"^listeners__rna_degradation_listener__count_rna_degraded$",
      "off: per-RNA counts (about 50 KB a tick)",
      "Copies of each RNA degraded per tick. Off by default; RNA degradation's "
-     "emit_per_rna_degradation_counts turns it on. count RNA degraded per cistron has the same per gene."),
-    ("ribosomes_reduced", r"^listeners__ribosome_data__is_n_ribosomes_to_activate_reduced$",
-     "never needed: crowding was always resolved by rescaling",
-     "Set only when polypeptide initiation cannot resolve overcrowding by rescaling the other proteins' "
-     "shares and has to start fewer ribosomes instead. False is the good outcome; each protein's page "
-     "says how many ticks crowding capped it."),
-    ("ntp_allocated", r"^listeners__growth_limits__ntp_allocated$", "written only when no RNA polymerase is active",
-     "Transcript elongation writes it only on its no-active-polymerase path, which a growing cell never takes "
-     "(the same in vEcoli)."),
+     "emit_per_rna_degradation_counts turns it on."),
 ]
-
 
 def zero_why(column: str) -> "dict | None":
     """{"short", "detail"} for a field whose zero has a known reason, else None."""

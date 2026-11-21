@@ -75,7 +75,7 @@ class Sources:
             where = "v2ecoli override"
         if line is None and url:
             url = url.rsplit("#", 1)[0]
-        return {"file": name, "line": line, "url": url, "where": where}
+        return {"file": name, "line": line, "url": url, "where": where, "key": key}
 
 
 def _cell(c: str):
@@ -105,7 +105,7 @@ def _is_float(x):
 def _close(a, b, rel=1e-6):
     if a is None or b is None:
         return False
-    return abs(a - b) <= rel * max(abs(a), abs(b), 1e-300)
+    return bool(abs(a - b) <= rel * max(abs(a), abs(b), 1e-300))
 
 
 # --------------------------------------------------------------------------- #
@@ -250,7 +250,74 @@ def tf_fold(src: Sources, tf_symbol: str, target_symbols: list[str], fitted: flo
             "removed": removed}
 
 
-def ppgpp(src: Sources, symbols: list[str], model_fold: float | None, used: dict) -> dict:
+_EXCLUDED_RNA_TYPES = None
+
+
+def ppgpp_expected(src: Sources, sim_data) -> dict:
+    """Each ppGpp-regulated gene's log2 fold change, rebuilt the way transcription.py
+    ``_build_ppgpp_regulation`` makes it: the direction is the sum of ppgpp_regulation.tsv's
+    ppGpp and DksA-ppGpp columns over the gene's rows (zero: dropped); the value is ppgpp_fc.tsv's
+    '1+2+ 5 min' when its category is A-D and agrees in sign, else a default -- for repressed genes
+    the fold change fitted with ppGpp's Km (``_fit_ppgpp_fc``), for activated ones the mean of the
+    positive values used. ``{cistron id: {value, kind, regulation, data, consistent}}``."""
+    from v2ecoli.processes.parca.reconstruction.ecoli.dataclasses.process.transcription import EXCLUDED_RNA_TYPES
+    tr = sim_data.process.transcription
+    gene_to_rna = {g["symbol"]: g["rna_ids"][0] for g in src.table("genes") if g.get("rna_ids")}
+    rna_type = {r["id"]: r["type"] for r in src.table("rnas")}
+    val = lambda d, k: 0 if d.get(k) in ("", None) else d.get(k)
+    # the rows as the loader merges them: _removed rows (matched on every column they give) dropped,
+    # _added rows appended
+    gone = [{k: v for k, v in r.items() if not k.startswith("_")} for r in src.table("ppgpp_regulation_removed")]
+    merged = [("ppgpp_regulation", r) for r in src.table("ppgpp_regulation")
+              if not any(all(r.get(k) == v for k, v in g.items()) for g in gone)]
+    merged += [("ppgpp_regulation_added", r) for r in src.table("ppgpp_regulation_added")]
+    regulation, reg_rows = {}, {}
+    for key, r in merged:
+        rna = gene_to_rna.get(r["Gene"])
+        if rna is None or rna_type.get(rna) in EXCLUDED_RNA_TYPES:
+            continue
+        if r["Gene"] != r["Curated Gene"]:
+            gene_to_rna[r["Curated Gene"]] = rna
+        regulation[rna] = regulation.get(rna, 0) + val(r, "ppGpp") + val(r, "DksA-ppGpp")
+        reg_rows.setdefault(rna, []).append(src.ref(key, r["_line"]))
+    col = "1+2+ 5 min"
+    fcs = {}
+    for r in src.table("ppgpp_fc"):
+        rna = gene_to_rna.get(r["Gene"])
+        if rna is None or r.get(f"{col} Category") not in {"A", "B", "C", "D"}:
+            continue
+        fcs[rna] = (r[col], src.ref("ppgpp_fc", r["_line"]), r.get(f"{col} Category"))
+    out, pos = {}, []
+    for rna in sorted(regulation):
+        d = regulation[rna]
+        if d == 0:
+            continue
+        fc = fcs.get(rna)
+        v = fc[0] if fc else 0
+        kind = "measured"
+        if fc is None:
+            kind = "no usable measurement"
+        elif d * v < 0:
+            v, kind = 0, "measurement disagrees with the annotated direction"
+        out[rna] = {"value": float(v), "kind": kind, "direction": int(np.sign(d)), "regulation": reg_rows[rna],
+                    "data": {"log2fc": fc[0], "category": fc[2], "source": fc[1]} if fc else None}
+        if v > 0:
+            pos.append(float(v))
+    mean_pos = float(np.mean(pos)) if pos else None
+    fit_neg = float(getattr(tr, "_fit_ppgpp_fc", np.nan))
+    model = dict(zip(map(str, getattr(tr, "ppgpp_regulated_genes", [])), map(float, getattr(tr, "ppgpp_fold_changes", []))))
+    for rna, g in out.items():
+        if g["value"] == 0:
+            if g["direction"] < 0:
+                g["value"], g["default"] = fit_neg, "repressed genes' default: the fold change fitted with ppGpp's Km (_fit_ppgpp_fc)"
+            else:
+                g["value"], g["default"] = mean_pos, "activated genes' default: the mean of the measured positive fold changes"
+        g["model"] = model.get(rna)
+        g["consistent"] = g["model"] is not None and _close(g["value"], g["model"], rel=1e-9)
+    return out
+
+
+def ppgpp(src: Sources, symbols: list[str], model_fold: float | None, used: dict, rebuilt: dict | None = None) -> dict:
     """transcription.py ``_build_ppgpp_regulation``: direction from
     ppgpp_regulation.tsv (ppGpp + DksA-ppGpp), log2 fold change from
     ppgpp_fc.tsv '1+2+ 5 min' when its category is A-D and agrees in sign,
@@ -273,9 +340,14 @@ def ppgpp(src: Sources, symbols: list[str], model_fold: float | None, used: dict
             d = g.get("data") or {}
             g["used_data"] = (isinstance(d.get("log2fc"), (int, float))
                               and _close(float(d["log2fc"]), float(used[sym]), rel=1e-6))
+        rb = (rebuilt or {}).get(sym)
+        if rb is not None:
+            g["rebuilt"] = {k: rb.get(k) for k in ("value", "kind", "default", "consistent", "direction")}
+            g["regulation"] = rb["regulation"]            # including rows from ppgpp_regulation_added
         genes.append(g)
+    checked = [g["rebuilt"]["consistent"] for g in genes if "rebuilt" in g]
     return {"what": "ppGpp response", "model": model_fold, "kind": "fitted by ParCa", "genes": genes,
-            "source": src.ref("ppgpp_regulation")}
+            "source": src.ref("ppgpp_regulation"), "consistent": (all(checked) if checked else None)}
 
 
 def _minutes(q):
@@ -323,8 +395,10 @@ def kinetics(src: Sources, sim_data) -> dict:
         return rid
 
     by_file_id: dict = {}
+    by_enzyme: dict = {}
     for r in src.table("metabolism_kinetics"):
         by_file_id.setdefault(str(r.get("reactionID")), []).append(r)
+        by_enzyme.setdefault(str(r.get("enzymeID")), []).append(r)
     out: dict = {}
     def file_id_of(rid):
         """Longest file reactionID that the model id extends: model ids add a
@@ -366,12 +440,262 @@ def kinetics(src: Sources, sim_data) -> dict:
             "kcat_range": kcats[j].tolist() if j is not None and j < len(kcats) else None,
             "disabled": src.ref("disabled_kinetic_reactions", disabled[rid]) if rid in disabled else None,
         }
+        out[rid].update(what="kinetics", id=rid)
+        if j is not None and j < len(kcats):
+            out[rid]["rebuild"] = _kcat_rebuild(m, rid, by_enzyme, kcats[j], src)
+            out[rid]["consistent"] = out[rid]["rebuild"]["consistent"]
     return out
+
+
+# metabolism.py match_reaction: kinetics ids for members of a molecule class in the reactions file
+_CLASS_METS = {"RED-THIOREDOXIN-MONOMER": "Red-Thioredoxin", "RED-THIOREDOXIN2-MONOMER": "Red-Thioredoxin",
+               "RED-GLUTAREDOXIN": "Red-Glutaredoxins", "GRXB-MONOMER": "Red-Glutaredoxins",
+               "GRXC-MONOMER": "Red-Glutaredoxins", "OX-FLAVODOXIN1": "Oxidized-flavodoxins",
+               "OX-FLAVODOXIN2": "Oxidized-flavodoxins"}
+
+
+def _kcat_rebuild(m, rid, by_enzyme, model_kcats, src) -> dict:
+    """FBA's kcat target for one reaction, rebuilt from metabolism_kinetics.tsv (metabolism.py
+    ``extract_kinetic_constraints``): the rows for the reaction's enzyme whose reaction id is part of
+    the model's and whose substrates (less inhibitors) are all reactants of it, each kcat adjusted
+    to 37 °C (x 2^((37 - T) / 10), T = 25 when not given), then min, mean and max
+    (``_lambdify_constraints``). Rows with a custom rate equation take their kcat from custom
+    parameters, which aren't rebuilt here."""
+    rev = rid.endswith(" (reverse)")
+    core = rid[: -len(" (reverse)")] if rev else rid
+    base = core.split("__")[0]
+    enzymes = [core.split("__", 1)[1]] if "__" in core else \
+        [str(e).rsplit("[", 1)[0] for e in (getattr(m, "reaction_catalysts", {}) or {}).get(rid, [])]
+    reac = {k[:-3] for k, v in ((getattr(m, "reaction_stoich", {}) or {}).get(rid) or {}).items() if v < 0}
+    used, custom = [], False
+    for e in enzymes:
+        for r in by_enzyme.get(e, []):
+            rn = str(r.get("reactionID"))
+            if not (rn == base or rn in base):
+                continue
+            subs = r.get("substrateIDs") or []
+            n_ki = len(r.get("kI (units.umol/units.L)") or [])
+            if not all(_CLASS_METS.get(x, x) in reac for x in subs[: len(subs) - n_ki]):
+                continue
+            if r.get("rateEquationType") == "custom":
+                custom = True
+                continue
+            t = r.get("Temp") if isinstance(r.get("Temp"), (int, float)) else 25
+            used.append({"kcat": list(r.get("kcat (1/units.s)") or []), "temp_c": t,
+                         "kcat_37": [2 ** ((37.0 - t) / 10.0) * k for k in (r.get("kcat (1/units.s)") or [])],
+                         "source": src.ref("metabolism_kinetics", r["_line"])})
+    ks = [k for u in used for k in u["kcat_37"]]
+    rebuilt = [float(min(ks)), float(np.mean(ks)), float(max(ks))] if ks else None
+    ok = rebuilt is not None and all(_close(a, float(b), rel=1e-9) for a, b in zip(rebuilt, model_kcats))
+    return {"rows": used, "rebuilt": rebuilt, "custom": custom,
+            "consistent": True if ok else None,      # not matched row by row here; not a mismatch
+            "note": None if ok else ("its kcat comes from a custom rate equation's parameters" if custom
+                                     else "ParCa's row matching for this reaction isn't reproduced here")}
 
 
 # --------------------------------------------------------------------------- #
 # everything for the regulation table
 # --------------------------------------------------------------------------- #
+
+def rna_expression(src: Sources, sim_data) -> dict:
+    """Each cistron's basal expression, from its RNA-seq row to the model (transcription.py
+    ``resolve_basal_seq_data`` and ``_build_cistron_data``): the gene's TPM in the tier and
+    condition the build recorded (``sim_data.rnaseq_provenance``), divided by the sum over all
+    cistrons -- after ``_apply_rnaseq_correction`` gives short operon mRNAs the data shows at zero a
+    value from their operon. Then, labelled as ParCa's: the transcription units carrying it (step 2
+    multiplies by ``rna_expression_adjustments`` there), the step 3 fit, and the units' basal
+    synthesis probability and the promoter fit's ``basal_prob``.
+
+    ``{cistron id: record}``; ``{}`` when the build's tier isn't the reference wide table (the
+    experimental tier's rows aren't followed here)."""
+    tr = sim_data.process.transcription
+    prov = getattr(sim_data, "rnaseq_provenance", None) or {}
+    if prov.get("source", "reference") != "reference":
+        return {}
+    key = prov.get("canonical_key") or "rna_seq_data__rnaseq_rsem_tpm_mean"
+    cond = prov.get("basal_expression_condition") or "M9 Glucose minus AAs"
+    rows = {r["Gene"]: r for r in src.table(key)}
+    gene_of = {g["rna_ids"][0]: g["id"] for g in src.table("genes") if g.get("rna_ids")}
+    ids = [str(x) for x in tr.cistron_data["id"]]
+    ce = np.asarray(tr.cistron_expression["basal"], dtype=float)
+    tpm = np.array([float(rows[gene_of[c]][cond]) if gene_of.get(c) in rows and _is_num(rows[gene_of[c]][cond]) else 0.0
+                    for c in ids])
+    measured = tpm > 0
+    # one factor for every measured cistron: 1 / (the sum after the operon corrections)
+    k = ce[measured] / tpm[measured]
+    factor = float(np.median(k)) if k.size else None
+    shared = bool(k.size) and float(np.ptp(k)) <= 1e-9 * abs(factor)
+    fit = tr.fit_cistron_expression.get("basal") if isinstance(tr.fit_cistron_expression, dict) else None
+    rna_ids = [str(x) for x in tr.rna_data["id"]]
+    rexp = np.asarray(tr.rna_expression["basal"], dtype=float)
+    synth = np.asarray(tr.rna_synth_prob["basal"], dtype=float)
+    bprob = getattr(sim_data.process.transcription_regulation, "basal_prob", None)
+    adj = {r["name"]: r for r in src.table("adjustments__rna_expression_adjustments")}
+    # how step 3 reshares expression among RNA classes (the data covers mRNAs only)
+    classes = {}
+    for cls in ("is_mRNA", "is_rRNA", "is_tRNA"):
+        m = np.asarray(tr.cistron_data[cls], dtype=bool)
+        classes[cls[3:]] = {"data": float(ce[m].sum()), "fitted": float(fit[m].sum()) if fit is not None else None}
+    out = {}
+    for i, c in enumerate(ids):
+        g = gene_of.get(c)
+        row = rows.get(g)
+        rec = {"what": "RNA expression", "cistron": c, "gene_id": g, "unit": "TPM", "tier": prov.get("source", "reference"),
+               "condition": cond, "model": float(ce[i]), "factor_sum": (1.0 / factor) if factor else None}
+        if row is not None and tpm[i] > 0:
+            rec.update(kind="measured", raw=float(tpm[i]), source=src.ref(key, row["_line"]))
+            rec["consistent"] = bool(shared and _close(tpm[i] * factor, float(ce[i]), rel=1e-9))
+        elif row is not None:
+            rec.update(kind="zero in the data", raw=0.0, source=src.ref(key, row["_line"]))
+            if ce[i] > 0:
+                rec["kind"] = "zero in the data; set from its operon"
+                rec["note"] = ("an mRNA shorter than any gene the RNA-seq detects, covered by the data but at zero: "
+                               "ParCa gives it the expression its operon's other genes imply (_apply_rnaseq_correction)")
+                rec["consistent"] = None          # fitted from the operon, not from this row
+            else:
+                rec["consistent"] = float(ce[i]) == 0.0
+        else:
+            rec.update(kind="not in the RNA-seq data", raw=None, source=src.ref(key),
+                       note="no row for this gene, so ParCa starts it at zero")
+            rec["consistent"] = True if ce[i] == 0 else None
+        if fit is not None:
+            rec["fitted"] = float(fit[i])
+            rec["classes"] = classes
+        tus = []
+        for j in tr.cistron_id_to_rna_indexes(c):
+            j = int(j)
+            tus.append({"id": rna_ids[j].rsplit("[", 1)[0], "expression": float(rexp[j]), "synth_prob": float(synth[j]),
+                        "basal_prob": float(bprob[j]) if bprob is not None else None})
+        rec["tus"] = tus
+        if c in adj:
+            a = adj[c]
+            rec["adjustment"] = {"value": a["value"], "note": a.get("_comments") or None,
+                                 "source": src.ref("adjustments__rna_expression_adjustments", a["_line"])}
+        out[c] = rec
+    return out
+
+
+def _is_num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def complex_stoichiometry(src: Sources, sim_data) -> dict:
+    """Each complexation reaction's stoichiometry, from its rows to the model's matrix
+    (knowledge_base_raw: ``_removed`` rows dropped, ``_added`` rows appended, then ``_modified``
+    rows overwrite the columns they give; complexation.py ``Complexation.__init__``: a miscRNA
+    subunit with its own transcription unit becomes that unit, every molecule gets its compartment
+    tag, and a coefficient given as null becomes -1, flagged unknown).
+
+    ``{reaction id: record}`` for every reaction in the model, with ``consistent`` the rebuilt
+    stoichiometry equal to the model's column."""
+    cx = sim_data.process.complexation
+    getter = sim_data.getter
+    rows: dict = {}
+    for key, status in (("complexation_reactions", "original"), ("complexation_reactions_added", "added")):
+        for r in src.table(key):
+            rows[str(r["id"])] = [{"status": status, "row": r, "source": src.ref(key, r["_line"])}]
+    removed = {str(r["id"]): src.ref("complexation_reactions_removed", r["_line"])
+               for r in src.table("complexation_reactions_removed")}
+    for r in src.table("complexation_reactions_modified"):
+        if str(r["id"]) in rows:
+            rows[str(r["id"])].append({"status": "modified", "row": r, "source": src.ref("complexation_reactions_modified", r["_line"])})
+    singleton = set(getter.get_miscrnas_with_singleton_tus())
+    names = list(cx.molecule_names)
+    S = cx.stoich_matrix()
+    unknown = list(cx.reaction_stoichiometry_unknown)
+    masses = cx.mass_matrix() if hasattr(cx, "mass_matrix") else None
+    out = {}
+    for j, rid in enumerate(cx.ids_reactions):
+        rid = str(rid)
+        rs = rows.get(rid) or []
+        stoich = {}
+        common = None
+        for x in rs:                              # later rows overwrite the columns they give
+            if "stoichiometry" in x["row"]:
+                stoich = dict(x["row"]["stoichiometry"])
+            common = x["row"].get("common_name") or common
+        rebuilt, replaced, null = {}, [], []
+        for mol, coeff in stoich.items():
+            m = mol
+            if m in singleton:
+                m = getter.get_singleton_tu_id(m)
+                replaced.append([mol, m])
+            tagged = f"{m}[{getter.get_compartment(m)[0]}]"
+            if coeff is None:
+                null.append(tagged)
+                coeff = -1
+            rebuilt[tagged] = rebuilt.get(tagged, 0) + int(coeff)
+        col = S[:, j]
+        model = {names[i]: int(col[i]) for i in np.nonzero(col)[0]}
+        rec = {"what": "complex stoichiometry", "id": rid, "name": common, "model": model, "rebuilt": rebuilt,
+               "rows": [{"status": x["status"], "source": x["source"], "note": x["row"].get("_comments") or None} for x in rs],
+               "source": rs[-1]["source"] if rs else None, "replaced": replaced, "unknown": bool(unknown[j]),
+               "null": null, "removed": removed.get(rid)}
+        if masses is not None:
+            rec["mass_balance"] = float(np.sum(col * masses[:, j]))
+        rec["consistent"] = bool(rs) and rebuilt == model
+        out[rid] = rec
+    return out
+
+
+MASS_PARTS = [("protein", "proteinMassFraction"), ("rna", "rnaMassFraction"), ("lipid", "lipidMassFraction"),
+              ("lps", "lpsMassFraction"), ("murein", "mureinMassFraction"), ("glycogen", "glycogenMassFraction"),
+              ("solublePool", "solublePoolMassFraction"), ("inorganicIon", "inorganicIonMassFraction")]
+MASS_LABEL = {"protein": "protein", "rna": "RNA", "dna": "DNA", "lipid": "lipid", "lps": "LPS", "murein": "murein",
+              "glycogen": "glycogen", "solublePool": "soluble pool (metabolites)", "inorganicIon": "inorganic ions"}
+
+
+def mass_fractions(src: Sources, sim_data) -> list:
+    """The dry-mass fractions at the model's doubling time, rebuilt the way growth_rate_dependent_
+    parameters.py ``Mass.get_mass_fractions`` makes them: for each component a spline through
+    dry_mass_composition.tsv's rows against doubling time (``_getFitParameters``), evaluated at the
+    doubling time (clipped to the table's range); DNA from the genome's mass and the C and D periods
+    (``_calculateGrowthRateDependentDnaMass``) over the average dry mass; then every non-DNA fraction
+    divided by the sum of all of them."""
+    from scipy import interpolate
+    mass = sim_data.mass
+    model = getattr(mass, "mass_fractions", None) or {}
+    tau = sim_data.doubling_time
+    tau_min = float(tau.asNumber(__import__("v2ecoli.processes.parca.wholecell.utils.units", fromlist=["units"]).min))
+    rows = src.table("dry_mass_composition")
+    dts = np.array([float(r["doublingTime (units.min)"]) for r in rows])
+    t = float(np.clip(tau_min, dts.min(), dts.max()))
+    raw = {}
+    for k, col in MASS_PARTS:
+        y = np.array([float(r[col]) for r in rows])
+        raw[k] = float(interpolate.splev(t, interpolate.splrep(dts[::-1], y[::-1])))
+    dna = float(model.get("dna")) if "dna" in model else None
+    total = sum(raw.values()) + (dna or 0.0)
+    out = []
+    for k in ["protein", "rna", "dna"] + [k for k, _ in MASS_PARTS[2:]]:
+        rec = {"what": "mass fraction", "id": k, "label": MASS_LABEL[k], "model": float(model[k]) if k in model else None,
+               "doubling_min": tau_min, "source": src.ref("dry_mass_composition"),
+               "table": [{"doubling_min": float(r["doublingTime (units.min)"]),
+                          "value": float(r[dict(MASS_PARTS).get(k)]) if k != "dna" else float(r["dnaMassFraction"]),
+                          "source": src.ref("dry_mass_composition", r["_line"])} for r in rows]}
+        if k == "dna":
+            # chromosome mass x copies the C and D periods imply, over the dry mass from a linear fit of
+            # 1/averageDryMass against doubling time (_build_submasses)
+            from scipy import stats
+            u = __import__("v2ecoli.processes.parca.wholecell.utils.units", fromlist=["units"])
+            C = float(sim_data.constants.c_period.asNumber(u.min))
+            D = float(sim_data.constants.d_period.asNumber(u.min))
+            fit = stats.linregress(dts, 1.0 / np.array([float(r["averageDryMass (units.fg)"]) for r in rows]))
+            dry_fg = 1.0 / (fit.slope * tau_min + fit.intercept)
+            chrom_fg = float(mass.chromosome_sequence_mass.asNumber(u.fg))
+            copies = 1 + sum(m * max(0.0, C + D - m * tau_min) / C for m in (1, 2, 4))
+            rec.update(kind="from the genome's mass and the C and D periods", rebuilt=float(chrom_fg * copies / dry_fg),
+                       dna={"chromosome_fg": chrom_fg, "c_min": C, "d_min": D, "copies": float(copies), "dry_mass_fg": float(dry_fg)},
+                       note="the table's DNA column isn't used: DNA mass is the chromosome's mass times the copies "
+                            "the C and D periods imply at this doubling time, over the average dry mass")
+            rec["consistent"] = rec["model"] is not None and _close(rec["rebuilt"], rec["model"], rel=1e-6)
+        else:
+            rec.update(kind="spline through the table at the doubling time", at_tau=raw[k], sum_before=total,
+                       rebuilt=raw[k] / total)
+            rec["consistent"] = rec["model"] is not None and _close(rec["rebuilt"], rec["model"], rel=1e-9)
+        out.append(rec)
+    return out
+
 
 def build(sim_data, reg: dict) -> dict:
     src = Sources()
@@ -400,6 +724,8 @@ def build(sim_data, reg: dict) -> dict:
         if c["is_mRNA"]:
             cistrons[c["id"]] = {"half_life": mrna_half_life(src, c["gene_id"], c["id"],
                                                             c["half_life_min"], avg_min)}
+    for cid, rec in rna_expression(src, sim_data).items():
+        cistrons.setdefault(cid, {})["expression"] = rec
     # measured TF fold changes ParCa kept (per cistron RNA id), by gene symbol
     tf_used = getattr(sim_data, "tf_to_fold_change", {}) or {}
     cis_sym = {c["id"]: sym_of.get(c["gene_id"]) for c in reg["cistrons"]}
@@ -408,6 +734,7 @@ def build(sim_data, reg: dict) -> dict:
         s = cis_sym.get(str(rna))
         if s:
             ppgpp_used[s] = float(fc)
+    ppgpp_rebuilt = {cis_sym.get(rna): g for rna, g in ppgpp_expected(src, sim_data).items() if cis_sym.get(rna)}
     tus = {}
     for u, t in enumerate(reg["tus"]):
         syms = [cis_sym.get(reg["cistrons"][c]["id"]) for c in t["cistrons"]]
@@ -420,7 +747,7 @@ def build(sim_data, reg: dict) -> dict:
                 used = {cis_sym.get(k): v for k, v in (tf_used.get(tf["id"]) or {}).items() if cis_sym.get(k)}
                 entry["tfs"][tf["id"]] = tf_fold(src, tf["gene"], syms, x["fold_bound"], used)
         if t["ppgpp_fold"] is not None and any(s in ppgpp_used for s in syms):
-            entry["ppgpp"] = ppgpp(src, syms, t["ppgpp_fold"], ppgpp_used)
+            entry["ppgpp"] = ppgpp(src, syms, t["ppgpp_fold"], ppgpp_used, ppgpp_rebuilt)
         if entry:
             tus[str(u)] = entry
     return {"monomers": monomers, "cistrons": cistrons, "tus": tus,
@@ -428,6 +755,8 @@ def build(sim_data, reg: dict) -> dict:
             "reactions": reaction_sources(src, sim_data),
             "parameters": parameters(src, sim_data), "growth_rate": growth_rate_table(src),
             "metabolite_targets": metabolite_targets(src, sim_data),
+            "stoichiometry": complex_stoichiometry(src, sim_data),
+            "mass_fractions": mass_fractions(src, sim_data),
             "amino_acids": amino_acid_supply(src, sim_data),
             "rna_decay": rna_decay_kms(sim_data),
             "sources_commit": src.commit}
@@ -454,17 +783,38 @@ def binding_rates(src: Sources, sim_data) -> dict:
     S = S.toarray() if hasattr(S, "toarray") else np.asarray(S)
     names = [str(x) for x in eq.molecule_names]
     mask = np.asarray(getattr(eq, "integrate_dt_mask", np.zeros(len(eq.rxn_ids), bool)), bool)
+    rev_med = float(np.median([float(r["reverse_rate"]) for r in rows.values()])) if rows else None
+    # step 7 (promoter_fitting.fitLigandConcentrations) refits the reverse rate of each one-component
+    # TF's ligand binding, so the TF is bound as often as the promoter fit needs
+    tr_reg = sim_data.process.transcription_regulation
+    refit_bound = {f"{tr_reg.active_to_bound[tf]}[c]" for tf, kind in (getattr(tr_reg, "tf_to_tf_type", {}) or {}).items()
+                   if kind == "1CS" and tf in (getattr(tr_reg, "active_to_bound", {}) or {})}
     for j, rid in enumerate(map(str, eq.rxn_ids)):
         col = S[:, j]
         reac = [names[i] for i in np.flatnonzero(col < 0)]
         prod = [names[i] for i in np.flatnonzero(col > 0)]
         row = rows.get(rid)
-        out[rid] = _rate_record(float(eq.rates_fwd[j]), float(eq.rates_rev[j]), reac, prod,
+        kf, kr = float(eq.rates_fwd[j]), float(eq.rates_rev[j])
+        out[rid] = _rate_record(kf, kr, reac, prod,
                                 "integrated over each step" if mask[j] else "solved to equilibrium each step")
         out[rid]["source"] = src.ref("equilibrium_reaction_rates", row["_line"] if row else None)
         if row is None:
             out[rid]["note"] = f"not in the file; ParCa uses the median rates (forward {fwd_med:g})"
         out[rid]["integrated"] = bool(mask[j])
+        # rebuilt: the file's rates, else the file's medians; then step 7's refit, if it applies
+        ef = float(row["forward_rate"]) if row else fwd_med
+        er = float(row["reverse_rate"]) if row else rev_med
+        out[rid].update(what="binding rates", id=rid, file_kf=ef, file_kr=er, model=kf)
+        fwd_ok = _close(ef, kf, rel=1e-9)
+        if fwd_ok and _close(er, kr, rel=1e-9):
+            out[rid]["consistent"] = True
+        elif fwd_ok and any(p in refit_bound for p in prod):
+            out[rid]["consistent"] = None
+            out[rid]["refit"] = {"step": 7, "file_K": er / ef if ef else None,
+                                 "why": "step 7 refits a one-component TF's ligand binding (fitLigandConcentrations): "
+                                        "k_rev is set so the TF is bound as often as the fitted promoter data needs"}
+        else:
+            out[rid]["consistent"] = False
     tcs = sim_data.process.two_component_system
     tmpl = src.table("two_component_system_templates")
     St = tcs.stoich_matrix()
@@ -472,8 +822,12 @@ def binding_rates(src: Sources, sim_data) -> dict:
     tnames = [str(x) for x in tcs.molecule_names]
     for j, rid in enumerate(map(str, tcs.rxn_ids)):
         orient, step = rid.split("-", 1)[0], rid.rsplit("-", 1)[-1]
+        # the model names a reaction by filling in its template (two_component_system.get_reaction_name):
+        # HK -> the histidine kinase, LIGAND -> the ligand, so "-BOUND-" marks the ligand-bound template
+        bound = "-BOUND-" in rid
         row = next((r for r in tmpl if str(r.get("id", "")).startswith(orient + "-")
-                    and str(r.get("id", "")).endswith("-" + step)), None)
+                    and str(r.get("id", "")).endswith("-" + step)
+                    and ("-LIGAND-BOUND-" in str(r.get("id", ""))) == bound), None)
         col = St[:, j]
         out[rid] = _rate_record(float(tcs.rates_fwd[j]), float(tcs.rates_rev[j]),
                                 [tnames[i] for i in np.flatnonzero(col < 0)],
@@ -481,6 +835,10 @@ def binding_rates(src: Sources, sim_data) -> dict:
         out[rid]["source"] = src.ref("two_component_system_templates", row["_line"] if row else None)
         if row is not None:
             out[rid]["template"] = row.get("id")
+        out[rid].update(what="binding rates", id=rid, model=float(tcs.rates_fwd[j]),
+                        file_kf=float(row["forward_rate"]) if row else None, file_kr=float(row["reverse_rate"]) if row else None)
+        out[rid]["consistent"] = bool(row) and _close(float(row["forward_rate"]), float(tcs.rates_fwd[j]), rel=1e-9) \
+            and _close(float(row["reverse_rate"]), float(tcs.rates_rev[j]), rel=1e-9)
     return out
 
 
@@ -671,38 +1029,203 @@ def growth_rate_table(src: Sources) -> list:
 
 
 
+_METABOLISM_PY = "v2ecoli/processes/parca/reconstruction/ecoli/dataclasses/process/metabolism.py"
+
+
+def _target_studies() -> tuple[list, dict]:
+    """The studies ParCa averages for a target and the ones it leaves out per metabolite, with the
+    reason the code gives (the comment on each line), read from the ParCa code itself."""
+    import ast
+    import io
+    import tokenize
+    path = _REPO_ROOT / _METABOLISM_PY
+    text = path.read_text(encoding="utf-8")
+    comments = {}
+    for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+        if tok.type == tokenize.COMMENT:
+            comments[tok.start[0]] = tok.string.lstrip("# ").strip()
+    studies, excluded = [], {}
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name == "concentration_sources" and isinstance(node.value, ast.List):
+                studies = [ast.literal_eval(e) for e in node.value.elts]
+            elif name == "excluded" and isinstance(node.value, ast.Dict) and not excluded:
+                for k, v in zip(node.value.keys, node.value.values):
+                    excluded[ast.literal_eval(k)] = {ast.literal_eval(e): comments.get(e.lineno, "")
+                                                     for e in getattr(v, "elts", [])}
+    return studies, excluded
+
+
 def metabolite_targets(src: Sources, sim_data) -> list:
-    """FBA's homeostatic target concentrations (sim_data.process.metabolism
-    .conc_dict, mol/L) with the measurements in metabolite_concentrations.tsv
-    (Bennett, Park, Lempp, Kochanowski, Sander) for the same metabolite, and
-    which of them the model's value equals."""
+    """FBA's homeostatic target concentrations (sim_data.process.metabolism.conc_dict, mol/L, in
+    minimal medium) and the route each one takes there, rebuilt from the data the way ParCa builds
+    it (Metabolism._build_biomass, ConcentrationUpdates.concentrations_based_on_nutrients):
+
+    measured   the mean of the studies in ``concentration_sources`` (less ``excluded``) in
+               metabolite_concentrations.tsv (rows removed / added by the _removed / _added files)
+    rule       CYS and selenocysteine: the smallest measured amino acid; dGTP: the smallest dNTP;
+               H+: from the pH; PPi and Pi: the PPi constant
+    biomass    a biomass component at the doubling time (mass_fractions/*.tsv)
+    then       the medium: a relative change, or an amount set because the medium supplies it;
+               a linked metabolite follows its lead at a fixed ratio
+
+    ``consistent`` says whether that rebuild gives the model's value."""
+    from v2ecoli.processes.parca.wholecell.utils import units as U
     m = sim_data.process.metabolism
+    cu = m.concentration_updates
+    molar = U.mol / U.L
+    studies, excluded = _target_studies()
+    code = code_ref(_METABOLISM_PY, "concentration_sources = [")
+    if code:
+        code["where"] = "v2ecoli ParCa"
+
+    # metabolite_concentrations as ParCa sees it: removed rows dropped, added rows appended
+    removed = {r.get("Metabolite") for r in src.table("metabolite_concentrations_removed")}
     rows = {}
     for key in ("metabolite_concentrations", "metabolite_concentrations_added"):
+        for r in src.table(key):
+            if key == "metabolite_concentrations" and r.get("Metabolite") in removed:
+                continue
+            rows[str(r.get("Metabolite"))] = (key, r)
+
+    def col(study):
+        return f"{study} (units.mol/units.L)"
+
+    def measured_mean(b):
+        hit = rows.get(b)
+        if not hit:
+            return None
+        r = hit[1]
+        used, left = [], []
+        for st in studies:
+            x = r.get(col(st))
+            if not isinstance(x, (int, float)) or x != x:
+                continue
+            name = st.replace(" Concentration", "")
+            if b in excluded.get(st, {}):
+                left.append({"study": name, "value": float(x), "reason": excluded[st][b]})
+            else:
+                used.append({"study": name, "value": float(x)})
+        mean = float(np.mean([u["value"] for u in used])) if used else None
+        return {"mean": mean, "averaged": used, "excluded": left, "source": src.ref(hit[0], r["_line"]),
+                "all": {k.split(" Concentration")[0]: float(v) for k, v in r.items()
+                        if k.endswith("(units.mol/units.L)") and isinstance(v, (int, float)) and v == v}}
+
+    # the biomass components, by group, with their file rows
+    biomass = {}
+    try:
+        bio = sim_data.mass.getBiomassAsConcentrations(sim_data.doubling_time)
+    except Exception:                    # noqa: BLE001 -- no biomass route known: left out
+        bio = {}
+    for group in ("glycogen", "murein", "LPS", "lipid", "ion", "soluble"):
+        key = f"mass_fractions__{group}_fractions"
         try:
             for r in src.table(key):
-                rows[str(r.get("Metabolite"))] = (key, r)
-        except Exception:
+                biomass[str(r.get("metaboliteId"))] = (group, key, r)
+        except Exception:                # noqa: BLE001 -- a group without a file
             continue
+
+    aa = [x for x in sim_data.amino_acid_code_to_id_ordered.values()]
+    dntps = list(sim_data.molecule_groups.dntps)
+    proton, ppi = sim_data.molecule_ids.proton, sim_data.molecule_ids.ppi
+    imports = cu.exchange_fluxes.get("minimal", set())
+    rel = (cu.relative_changes or {}).get("minimal", {})
+
+    def default_route(sp):
+        """The value before the medium, and how ParCa got it."""
+        b = sp.rsplit("[", 1)[0]
+        if sp in bio and sp in biomass:
+            group, key, r = biomass[sp]
+            return float(bio[sp].asNumber(molar)), {
+                "route": "biomass", "label": f"biomass component ({group})",
+                "how": f"{num_txt(r.get('massFraction'))} of the cell's {group} mass at a {sim_data.doubling_time.asNumber(U.min):g} min doubling time, as a concentration",
+                "source": src.ref(key, r["_line"])}
+        if sp == "WATER[c]" and sp in bio:
+            wr = next((r for r in src.table("mass_parameters") if r.get("name") == "cell_water_mass_fraction"), None)
+            return float(bio[sp].asNumber(molar)), {
+                "route": "biomass", "label": "the cell's water content",
+                "how": f"the cell's water ({num_txt((wr or {}).get('value'))} of its mass) at a {sim_data.doubling_time.asNumber(U.min):g} min doubling time, as a concentration",
+                "source": src.ref("mass_parameters", wr["_line"]) if wr else None}
+        if sp in ("CYS[c]", "L-SELENOCYSTEINE[c]") or sp == "DGTP[c]":
+            pool = aa if sp != "DGTP[c]" else dntps
+            vals = {x: measured_mean(x.rsplit("[", 1)[0]) for x in pool if x not in ("CYS[c]", "L-SELENOCYSTEINE[c]", "DGTP[c]")}
+            vals = {x: v["mean"] for x, v in vals.items() if v and v["mean"] is not None}
+            if not vals:
+                return None, {"route": "rule", "label": "set by a rule"}
+            low = min(vals, key=vals.get)
+            what = "amino acid" if sp != "DGTP[c]" else "dNTP"
+            return vals[low], {"route": "rule", "label": f"the smallest measured {what}",
+                               "how": f"set to the smallest measured {what} target, {low}", "from": low, "source": code}
+        if sp == proton:
+            return 10 ** (-float(sim_data.constants.pH)), {"route": "rule", "label": "from the pH",
+                                                           "how": f"10^−pH, pH {sim_data.constants.pH:g}", "source": code}
+        if sp in (ppi, "Pi[c]"):
+            return float(sim_data.constants.ppi_concentration.asNumber(molar)), {
+                "route": "rule", "label": "the PPi constant", "how": "set to the PPi concentration constant (Pi gets the same value)",
+                "source": code}
+        mm = measured_mean(b)
+        if mm and mm["mean"] is not None:
+            names = [u["study"] for u in mm["averaged"]]
+            return mm["mean"], {"route": "measured",
+                                "label": f"mean of {', '.join(names)}" if len(names) > 1 else f"{names[0]}'s measurement",
+                                "how": "the mean of the studies ParCa uses" if len(names) > 1 else "the one study ParCa uses that measured it",
+                                "averaged": mm["averaged"], "excluded": mm["excluded"], "measured": mm["all"],
+                                "source": mm["source"]}
+        return None, {"route": "unknown", "label": "not found in the data"}
+
     out = []
     for sp, v in (getattr(m, "conc_dict", {}) or {}).items():
         try:
-            val = float(v.asNumber()) if hasattr(v, "asNumber") else float(v)
-        except Exception:
+            val = float(v.asNumber(molar)) if hasattr(v, "asNumber") else float(v)
+        except Exception:                # noqa: BLE001 -- not a concentration
             continue
-        b = str(sp).rsplit("[", 1)[0]
-        hit = rows.get(b)
-        meas, match = {}, None
-        if hit:
-            for k, x in hit[1].items():
-                if k.endswith("(units.mol/units.L)") and isinstance(x, (int, float)) and x == x:
-                    study = k.split(" Concentration")[0]
-                    meas[study] = float(x)
-                    if match is None and _close(float(x), val, rel=1e-6):
-                        match = study
-        out.append({"species": str(sp), "id": b, "value": val, "measured": meas, "matches": match,
-                    "source": src.ref(hit[0], hit[1]["_line"]) if hit else None})
+        base, rec = default_route(str(sp))
+        expect, steps = base, []
+        # the medium (concentrations_based_on_nutrients, minimal): a relative change, then set amounts
+        if sp in rel and expect is not None:
+            expect *= float(rel[sp])
+            steps.append(f"× {float(rel[sp]):g} in this medium (relative_metabolite_concentrations)")
+        sf = cu.molecule_scale_factors
+        if sp in cu.molecule_set_amounts and (
+                (sp in imports and (sp[:-3] + "[c]" not in sf or sp == "L-SELENOCYSTEINE[c]"))
+                or (sp in sf and sp[:-3] + "[p]" in imports)):
+            amt = float(cu.molecule_set_amounts[sp].asNumber(molar))
+            if sp in sf:
+                steps.append(f"× {sf[sp]:g} because the medium supplies it")
+                rec.setdefault("source", code)
+            else:
+                steps.append(f"set to {amt * 1e3:g} mM because the medium supplies it")
+                if base is None:
+                    rec = {"route": "medium", "label": "set by the medium", "source": code}
+            expect = amt
+        link = cu.linked_metabolites.get(sp)
+        if link:
+            lead = cu.concentrations_based_on_nutrients("minimal")[link["lead"]].asNumber(molar)
+            expect = float(lead) * float(link["ratio"])
+            lr = next((r for r in src.table("linked_metabolites") if r.get("Linked metabolite") == sp), None)
+            rec["linked"] = {"lead": link["lead"], "ratio": float(link["ratio"]), "note": (lr or {}).get("_notes"),
+                             "source": src.ref("linked_metabolites", lr["_line"]) if lr else None}
+            steps.append(f"kept at {float(link['ratio']):.3g} × {link['lead']} (linked)")
+        rec.update({"what": "metabolite target", "species": str(sp), "id": str(sp).rsplit("[", 1)[0],
+                    "value": val, "model": val, "unit": "M", "default": base, "medium_steps": steps,
+                    "consistent": None if expect is None else _close(expect, val, rel=1e-6)})
+        # what the running cell does with it each tick (Metabolism.update)
+        if rec["route"] == "biomass":
+            rec["run"] = "Each tick, metabolism recomputes the biomass targets from the doubling time (or from the RNA/protein ratio when ppGpp is not a target), so this one moves with growth."
+        elif str(sp) in aa and str(sp) != "L-SELENOCYSTEINE[c]":
+            rec["run"] = "With tRNA charging on (the default), metabolism replaces this target at the first tick with the cell's own count and then moves it each tick by the net amino acid made or used; the value here is the starting point."
+        elif link:
+            rec["run"] = f"Each tick it follows {link['lead']}'s target at the same ratio."
+        out.append(rec)
     return out
+
+
+def num_txt(x) -> str:
+    try:
+        return f"{float(x):.3g}"
+    except (TypeError, ValueError):
+        return str(x)
 
 
 # --------------------------------------------------------------------------- #

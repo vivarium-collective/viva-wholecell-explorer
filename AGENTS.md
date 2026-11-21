@@ -33,9 +33,9 @@ record it:
 - Values ParCa itself fitted or interpolated, labelled as ParCa's (for example the growth-rate
   table at the condition's doubling time).
 - Unit conversions with the unit shown, and sums or differences of recorded values, stated as such.
-- Showing fewer recorded points than exist (for a long lineage), only if the panel says how many
-  of how many are drawn. Every point drawn is a recorded value at a recorded time, and a mean or
-  total quoted beside it is over every recorded tick, not only the drawn ones.
+- Every chart draws every recorded tick, in every view (one generation, Multigen,
+  Multiseed), with no sampling or thinning. Spacing ticks out hides a one-tick spike, and a reader
+  (or a session reading the page) takes the drawn points for the whole series.
 - Means over time slices (the RNA polymerase map), stated on the panel. A slice with no recorded
   tick is null ("no recorded tick"), never 0.
 
@@ -43,6 +43,13 @@ record it:
 
 - `tests/test_browser_no_invented_values.py`: no gap-filling code in the Explorer; a value not
   recorded is `null`, never `0`, and a column not kept comes back empty; every point drawn is a
-  recorded value at a recorded time. A real exception to the code check is added to its list,
+  recorded value at a recorded time, and every recorded tick is drawn. A real exception to the code check is added to its list,
   with the reason.
+- `v2ecoli/browser/integrity.py` (tests: `tests/test_browser_integrity.py`): the first time the
+  Explorer reads a run's output it fingerprints it (parquet files, xarray/zarr stores, sqlite
+  simulations); data already read that is different later is refused on every page, with the
+  reason. Never edit a run's output files to fill a gap: the run is then refused, and rightly.
+  A run that grows, or whose history was cleared, is fine; a deliberate re-run into the same folder
+  is accepted by its own signature where the layout records one (runner summary, an Explorer
+  recording's `meta.json`), otherwise with `python -m v2ecoli.browser.integrity --forget <path>`.
 - `python -m v2ecoli.browser.check_browser` walks the pages in a real browser before a PR.

@@ -100,7 +100,7 @@ _INVESTIGATION: dict = {}          # study folder -> its investigation (study.ya
 def study_runs(ws: Path) -> list:
     """Every run of every study in workspace ``ws`` (memoized per runs.db mtime)."""
     ws = Path(ws).resolve()
-    out = []
+    out, epoch = [], _EPOCH[0]
     for sd in study_dirs(ws):
         db = sd / "runs.db"
         key = (str(db), db.stat().st_mtime if db.exists() else 0, (sd / "study.yaml").exists() and (sd / "study.yaml").stat().st_mtime)
@@ -108,7 +108,7 @@ def study_runs(ws: Path) -> list:
             out += _CACHE[key]
             continue
         title, named = _yaml_runs(sd)
-        rows = []
+        rows, unread = [], False
         if db.exists():
             try:
                 con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
@@ -122,6 +122,7 @@ def study_runs(ws: Path) -> list:
                     con.close()
             except sqlite3.Error:
                 got, sel = [], []
+                unread = True              # a runs.db being written can refuse a moment: not cached
             for row in got:
                 r = dict(zip(sel, row))
                 try:
@@ -172,7 +173,8 @@ def study_runs(ws: Path) -> list:
                 # where the study says its output went (so it reads "not on this machine", not "none")
                 "store_path": next((v for v in (y.get("out_dir"), y.get("parquet"), y.get("emitter"))
                                     if isinstance(v, str) and v and v.lower() != "none"), None)})
-        _CACHE[key] = rows
+        if _EPOCH[0] == epoch and not unread:
+            _CACHE[key] = rows
         out += rows
     return out
 
@@ -272,8 +274,13 @@ _BUSY: set = set()
 STORE_STATUS: dict = {}
 
 
+_EPOCH = [0]      # bumped by forget(): a list read before it must not be cached after it
+
+
 def forget() -> None:
-    """Drop the cached run lists, so they are read again (a store just converted)."""
+    """Drop the cached run lists, so they are read again (a store just converted). A list
+    still being read when this is called is not cached: it was read before the change."""
+    _EPOCH[0] += 1
     _REG.clear()
     _CACHE.clear()
 
@@ -332,6 +339,7 @@ def workspace_runs(ws: Path) -> list:
     key = _reg_key(ws)
     if key in _REG:
         return _REG[key]
+    epoch = _EPOCH[0]
     detail = {r["run_id"]: r for r in study_runs(ws)}
     out, seen = [], set()
     for sim in _sim_rows(ws):
@@ -343,6 +351,23 @@ def workspace_runs(ws: Path) -> list:
         studies = [x.get("name") if isinstance(x, dict) else x for x in (sim.get("studies") or [])]
         study = sim.get("study_slug") or (studies[0] if studies else None)
         d = detail.get(rid)
+        if d is None and study and rid.startswith(study + ":"):
+            # one run under two ids: a study with no runs.db lists its runs in study.yaml by name,
+            # and the workbench ids each "<study>:<name>" (simulations_index._study_run_uid). Keep the
+            # workbench's id (its run buttons use it) and the study's details, and find the output
+            # as for any run the workbench reports
+            y = detail.get(rid[len(study) + 1:])
+            if y is not None and y.get("study") == study:
+                seen.add(y["run_id"])
+                d = dict(y, run_id=rid)
+                if not d.get("lineages"):
+                    outp = _locate(ws, sim.get("store_path")) or _locate(ws, cfg.get("out_dir")) \
+                        or _locate(ws, f"out/{rid.split(':')[-1]}")
+                    if outp:
+                        d.update(out=str(outp), lineages=lineages_at(outp, rid))
+                d["generations"] = d.get("generations") or cfg.get("generations") or cfg.get("n_generations")
+                d["status"] = d.get("status") or sim.get("status")
+                d["started_at"] = d.get("started_at") or sim.get("started_at")
         if d is None:
             outp = _locate(ws, sim.get("store_path")) or _locate(ws, cfg.get("out_dir")) \
                 or _locate(ws, f"out/{rid.split(':')[-1]}")
@@ -380,7 +405,10 @@ def workspace_runs(ws: Path) -> list:
                      "on disk, not readable here" if d.get("out") else
                      "no output recorded" if (d.get("emitter") in ("none", None) and not d.get("store_path")) else
                      "not on this machine")
-    _REG[key] = out
+    # not kept if a store was converted meanwhile (read again next time), or if one is still being
+    # written: nothing marks the moment it settles, so it is looked at again on the next read
+    if _EPOCH[0] == epoch and not any(d.get("data") == "still being written" for d in out):
+        _REG[key] = out
     return out
 
 
@@ -417,9 +445,15 @@ def chains(runs: list) -> dict:
 
 
 def run_for(lineage, runs: list) -> "dict | None":
-    """The workbench run a lineage folder belongs to."""
+    """The workbench run a lineage folder belongs to (its lineages may be listed relative to
+    the Explorer's folder: a store converted under its index folder)."""
     p = str(Path(lineage).resolve())
-    return next((r for r in runs if p == r.get("out") or p in r.get("lineages", [])), None)
+
+    def mine(r):
+        if p == r.get("out"):
+            return True
+        return any(p == str(Path(x["path"] if isinstance(x, dict) else x).resolve()) for x in r.get("lineages") or [])
+    return next((r for r in runs if mine(r)), None)
 
 
 def _variant_key(r: dict):

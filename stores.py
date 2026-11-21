@@ -92,6 +92,9 @@ def _finish(tmp: Path, out: Path, source: Path) -> Path:
     if out.exists():
         shutil.rmtree(out)
     os.replace(tmp, out)                        # never a half-written conversion in place
+    # the Explorer's own conversion was rewritten from a checked source: its parquet is first seen now
+    from v2ecoli.browser.integrity import forget
+    forget(out)
     return out
 
 
@@ -227,6 +230,8 @@ def convert_zarr_lineage(group: Path, dest: Path, field_listener: dict, bulk_ids
     store, lineage = _zarr_target(group, dest)
     if _fresh(lineage, store) and lineage.is_dir():
         return lineage
+    from v2ecoli.browser.integrity import check_zarr
+    check_zarr(group)                 # what was already converted is unchanged, before converting again
     g = zarr.open_group(str(group), mode="r")
     attrs = dict(g.attrs)
     gens = sorted(int(k.split("=", 1)[1]) for k in g.array_keys() if k.startswith("time_gen="))
@@ -320,6 +325,8 @@ def convert_sqlite_simulation(db: Path, sim_id: str, dest: Path) -> Path:
                            (sim_id,)).fetchall()
     finally:
         con.close()
+    from v2ecoli.browser.integrity import check_sqlite
+    check_sqlite(db, sim_id, rows)    # the ticks already read are unchanged, before converting again
     recs = []
     for gt, state in rows:
         try:

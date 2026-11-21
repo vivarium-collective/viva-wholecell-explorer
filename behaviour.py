@@ -90,7 +90,8 @@ def lineage_species_means(lineage) -> dict:
         ids = None
         for g in meta["gens"]:
             total, n = None, 0
-            for f in history_files(lineage, g["gen"], g.get("agent_id")):
+            from v2ecoli.browser.integrity import check_parquet
+            for f in check_parquet(lineage, history_files(lineage, g["gen"], g.get("agent_id"))):
                 cols = ["bulk__count"] + (["bulk__id"] if ids is None else [])
                 t = pq.read_table(f, columns=cols)
                 if ids is None:
@@ -109,9 +110,11 @@ def lineage_species_means(lineage) -> dict:
         return {s: float(m[i]) for i, s in enumerate(ids)}
     if meta["kept"] == "distilled":
         sp = column_species(lineage)
+        from v2ecoli.browser.integrity import check_parquet
         path = Path(lineage) / "distilled.pq"
         if not sp or not path.exists():
             return {}
+        check_parquet(lineage, [path])
         have = set(pq.read_schema(path).names)
         cols = [c for c in sp if c in have]
         t = pq.read_table(path, columns=["generation", "agent_id"] + cols)

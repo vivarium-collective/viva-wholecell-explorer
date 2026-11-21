@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import math
 import sys
@@ -45,6 +46,7 @@ from v2ecoli.browser import stores as stores_mod
 from v2ecoli.browser import workbench_runs as wb_runs
 from v2ecoli.browser import recorded as recorded_mod
 from v2ecoli.browser import replays as replay_jobs
+from v2ecoli.browser import model_flow as model_flow_mod
 from v2ecoli.browser import datachecks as datachecks_mod
 from v2ecoli.browser import baseline as baseline_mod
 from v2ecoli.browser import run_view
@@ -52,6 +54,7 @@ from v2ecoli.browser.run_view import ExchangeFluxes, MetabolismFluxes, ReactionR
 
 STATIC = Path(__file__).parent / "static"
 _ENV_LOCK = threading.Lock()
+REFUSED: dict = {}                     # run name -> why it is not shown (a distilled file changed after its run)
 LINEAGE_ROOTS = [Path("out")]          # where multigen lineages are looked for (--lineages-dir)
 SEEN_LINEAGES: set = set()             # lineages opened by path (e.g. from another worktree's workbench)
 WORKSPACES: list = []                  # workspaces whose studies' runs the Explorer lists (--workspace)
@@ -233,6 +236,34 @@ class Models:
             return m
 
 
+def _cache_media(cache: Path) -> "str | None":
+    """The medium a cache was built for, from its own metadata.json (save_sim_input writes
+    ``media_id``): what is left to say about a run's condition when its model is gone."""
+    try:
+        return json.loads((Path(cache) / "metadata.json").read_text()).get("media_id") or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _folder_bytes(d) -> "int | None":
+    if d is None:
+        return None
+    try:
+        return sum(f.stat().st_size for f in Path(d).rglob("*") if f.is_file())
+    except OSError:
+        return None
+
+
+def _run_gone(r) -> bool:
+    """A run recorded to a folder (a recording or a replay) whose folder is gone, or a
+    generation opened from a lineage whose folder is gone."""
+    lin = getattr(r, "lineage", None)
+    if isinstance(lin, Path):                 # opened from a lineage: its own folder holds derived files only
+        return not lin.exists()
+    d = getattr(r, "dir", None)
+    return isinstance(d, Path) and not (d / "meta.json").exists()
+
+
 class RunRegistry(dict):
     """The recorded runs the Explorer lists, by name. ``refresh()`` picks up
     runs recorded (or replayed) after the server started, so a finished replay
@@ -276,10 +307,14 @@ class RunRegistry(dict):
                         r = recorded_mod.open_recorded(name, [{"name": exp, "path": p}], root)
                         _remember_lineage(Path(p).resolve())
                         break
+        except lineages_mod.ChangedOutput as e:
+            REFUSED[name] = str(e)       # said instead of "not found" (_no_run)
+            return None
         except Exception:              # a lineage that cannot be opened: not found
             traceback.print_exc()
             return None
         if r is not None:
+            REFUSED.pop(name, None)      # the file was put back as the run wrote it
             with self._lock:
                 self._add([r])
         return r
@@ -297,7 +332,16 @@ class RunRegistry(dict):
                         except Exception:     # a run still being written: next time
                             continue
             self._add(new)
+            # and drops runs whose folder is gone (deleted by hand, or from the run page), with
+            # whatever the server cached for them: a new replay of that generation reuses the name
+            for name in [n for n, r in self.items() if _run_gone(r)]:
+                self.forget(name)
         return self
+
+    def forget(self, name: str):
+        """Stop listing a run, and drop every cached reply built from it."""
+        self.pop(name, None)
+        forget_run_caches(name)
 
 
 # run=lineage:<dir>: every generation of a lineage end to end (Handler._lineage_runs)
@@ -438,10 +482,14 @@ def _studies_view(reg: list) -> list:
     page. What can be opened on this machine comes first at every level."""
     chains = wb_runs.chains(reg)
     # worktrees of one repo share its committed run records: one row per (study, run),
-    # the copy whose data is on this machine kept
+    # the copy whose data is on this machine kept. A run is one run whether a checkout's
+    # workbench ids it "<study>:<name>" (a study with no runs.db) or its record names it
+    # plainly, so the key drops that prefix: otherwise another checkout's copy of a run
+    # whose output is here showed as a second row, "not on this machine".
     best: dict = {}
     for r in reg:
-        k = (r["study"], r["run_id"])
+        rid, st = str(r["run_id"]), str(r["study"])
+        k = (r["study"], rid[len(st) + 1:] if rid.startswith(st + ":") else rid)
         if k not in best or (r["lineages"] and not best[k]["lineages"]):
             best[k] = dict(r, workspaces=sorted({*best.get(k, {}).get("workspaces", []), r["workspace"]}))
         else:
@@ -564,7 +612,9 @@ def lineage_info(path, runs: dict) -> dict:
                             "division_error": rp.get("division_error"),
                             "flags": _run_flags(r),
                             "identical": c.get("identical") if c.get("compared") else None,
-                            "check": c})
+                            "check": c, "git_commit": r.meta.get("git_commit"), "code": rp.get("code"),
+                            "mode": (rp.get("config") or {}).get("mode"),
+                            "size_bytes": _folder_bytes(getattr(r, "dir", None))})
     replays.sort(key=lambda x: x["generation"] or 0)
     gflags = anomalies.generation_flags(meta["gens"], meta["max_min"])
     try:
@@ -586,6 +636,25 @@ def lineage_info(path, runs: dict) -> dict:
                           "readable": sm is not None})
     if wrun is not None and not cache and wrun.get("cache_dir"):
         cache = replay_jobs.resolve_cache(wrun["cache_dir"], d, None)
+    # a run the workbench launched: replayable from its own record (from the start: it keeps no
+    # state between generations), every generation it made
+    wbrec = replay_jobs.workbench_record(wrun) if wrun is not None and not runner else None
+    # a v2ecoli-workflow sweep's branch: replayable from the sweep's launch record, every
+    # generation it made (from the start: the sweep keeps no state between generations)
+    wfrec = replay_jobs.workflow_record(d) if not runner and not wbrec else None
+    if wfrec:
+        replayable = [g["gen"] for g in meta["gens"] if g.get("gen") is not None] if wfrec.get("record") else []
+        rcfg = (wfrec.get("record") or {}).get("config") or {}
+        if not cache and rcfg.get("cache_dir"):
+            cache = replay_jobs.resolve_run_path(rcfg["cache_dir"], Path(wfrec["root"]))
+    if wbrec:
+        replayable = [g["gen"] for g in meta["gens"] if g.get("gen")]
+        if not cache:
+            man = wbrec["manifest"]
+            sha = (man.get("code_version") or {}).get("git_sha")
+            cd = (man.get("params") or {}).get("cache_dir") or replay_jobs._generator_default(sha, man["spec_id"], "cache_dir")
+            if cd:
+                cache = Path(cd) if Path(cd).is_absolute() else Path(wbrec["workspace"]) / cd
     return {
         "study": ({k: wrun.get(k) for k in ("study", "study_title", "variant", "note", "status", "run_id", "workspace")}
                   if wrun else None),
@@ -595,6 +664,12 @@ def lineage_info(path, runs: dict) -> dict:
         "seed": meta["seed"], "cache_dir": cfg.get("cache_dir"), "perturbations": meta["perturbations"],
         "generations": cfg.get("generations") or len(meta["gens"]), "history": meta["kept"], "saved_states": states,
         "replayable": replayable, "replays": replays, "is_lineage": True,
+        "workbench": ({k: wrun.get(k) for k in ("workspace", "study", "run_id", "out")} if wbrec else None),
+        "workflow": ({"root": wfrec["root"], "variant": wfrec["variant"], "seed": wfrec["seed"],
+                      "recorded": bool(wfrec.get("record"))} if wfrec else None),
+        # the model settings the run recorded from its environment (run_identity.env), which a
+        # replay sets again; None when the runner recorded none (then a replay uses code defaults)
+        "recorded_env": ((cfg.get("run_identity") or {}).get("env")) if isinstance((cfg.get("run_identity") or {}).get("env"), dict) else None,
         "converted_from": meta.get("converted_from"),
         "start_state_missing": str(resume) if start_missing else None, "start_gen": start,
         "command": f"python scripts/replay_generation.py --run {rel} --generation {{N}}" if runner else None,
@@ -610,6 +685,14 @@ def lineage_info(path, runs: dict) -> dict:
         "cache_check": replay_jobs.cache_check(str(cache)) if cache else None,
         "cache_unknown": cache is None,
     }
+
+
+def forget_run_caches(name: str):
+    """Drop what the handler cached for run ``name``: keys equal to it, or tuples holding it."""
+    for attr, v in list(vars(Handler).items()):
+        if attr.endswith("_cache") and isinstance(v, dict):
+            for k in [k for k in list(v) if k == name or (isinstance(k, tuple) and name in k)]:
+                v.pop(k, None)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -658,6 +741,9 @@ class Handler(BaseHTTPRequestHandler):
             self._route()
         except BrokenPipeError:
             raise
+        except lineages_mod.ChangedOutput as e:
+            # a distilled file changed after its run: refused with the reason, not shown
+            self._json({"error": str(e), "changed_output": True}, 409)
         except Exception as e:
             traceback.print_exc()
             try:
@@ -668,7 +754,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             url = urlparse(self.path)
-            if url.path != "/api/replay":
+            if url.path not in ("/api/replay", "/api/replay-delete", "/api/replay-unqueue"):
                 return self._json({"error": "not found"}, 404)
             n = int(self.headers.get("Content-Length") or 0)
             try:
@@ -677,16 +763,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": "body is not JSON"}, 400)
             if self.jobs is None:
                 return self._json({"error": "this Explorer was started without a runs folder"}, 501)
+            if url.path == "/api/replay-delete":            # one replay's folder and log, from the run page
+                reply, code = self.jobs.delete(str(body.get("name") or ""))
+                if code == 200 and hasattr(self.runs, "forget"):
+                    self.runs.forget(reply["deleted"])
+                return self._json(reply, code)
             try:
                 gen = int(body.get("generation"))
             except (TypeError, ValueError):
                 return self._json({"error": "generation must be a number"}, 400)
+            if url.path == "/api/replay-unqueue":
+                return self._json(*self.jobs.unqueue(str(Path(body.get("dir", "")).resolve()), gen))
             if hasattr(self.runs, "refresh"):
                 self.runs.refresh()
             info = lineage_info(body.get("dir", ""), self.runs)
             if "error" in info:
                 return self._json(info, 404)
-            self._json(*self.jobs.start(info, gen))
+            mode = "exact" if body.get("mode") == "exact" else "today"
+            self._json(*self.jobs.start(info, gen, queue=bool(body.get("queue")), mode=mode))
         except BrokenPipeError:
             raise
         except Exception as e:
@@ -709,9 +803,29 @@ class Handler(BaseHTTPRequestHandler):
             self._use(self.models.for_cache(cache) if ok else self.models.default)
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+        elif url.path == "/api/how":
+            # how the model is made, data files to recorded run (model_flow.py), for the model shown
+            try:
+                cat = self.catalog() if self.catalog else None
+            except Exception:                  # noqa: BLE001 -- the page says the cell's counts are unknown
+                cat = None
+            try:
+                n_runs = len(self.runs)
+            except TypeError:
+                n_runs = None
+            meta = dict(self.index.meta, model_source=_model_source(self.index.meta.get("cache_dir")))
+            self._json(model_flow_mod.model_flow(meta, cat, n_runs))
         elif url.path == "/api/meta":
             # which workspace this Explorer serves, so a launcher can tell it from another one
+            asked = qs.get("run", "")
+            # a run named that cannot be opened: why, so the page says so instead of quietly showing another
+            run_error = None if not asked or asked in self.runs else (
+                REFUSED.get(asked) or f"no run {asked!r} here: it may have been moved or deleted, or its output cleared")
             self._json(dict(self.index.meta, model_source=_model_source(self.index.meta.get("cache_dir")),
+                            organism=_organism(self.index.meta.get("flat_dir")), run_error=run_error,
+                            code=replay_jobs.explorer_code(),           # what a replay here runs with
+                            # the code this process loaded, and its pid: a launcher restarts it when stale
+                            started=STARTED,
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -786,11 +900,16 @@ class Handler(BaseHTTPRequestHandler):
                     now = m.index.meta.get("sim_data_sha256")
                     if now and now != r.meta["sim_data_sha256"]:
                         rebuilt = now
+                mf = self._medium_flag(r, cache) if exists else None
                 out.append(dict(r.summary(), model=cache.name,
                                 model_default=cache == self.models.default.cache,
                                 cache_exists=exists, rebuilt_build=rebuilt,
+                                # the run's own medium when its model is not here (the Explorer then shows
+                                # its own model, whose condition is not the run's); None if not recorded
+                                cache_media=None if exists else _cache_media(cache),
                                 cache_check=replay_jobs.cache_check(str(cache)),
-                                flags=_run_flags(r) + ([anomalies.rebuilt_flag(r.meta, rebuilt, r.name)] if rebuilt else []),
+                                flags=_run_flags(r) + ([anomalies.rebuilt_flag(r.meta, rebuilt, r.name)] if rebuilt else [])
+                                + ([mf] if mf else []),
                                 generation=r.meta.get("generation", 1),
                                 replay=r.meta.get("replay")))
             self._json({"runs": out, "lineages": discover_lineages(LINEAGE_ROOTS, self.runs)})
@@ -804,6 +923,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(*self._tu_structure(qs))
         elif url.path == "/api/made-so-far":
             self._json(*self._made_so_far(qs))
+        elif url.path == "/api/tu-ticks":
+            self._json(*self._tu_ticks(qs))
         elif url.path == "/api/growth":
             self._json(*self._growth(qs))
         elif url.path == "/api/ribosomes":
@@ -911,6 +1032,29 @@ class Handler(BaseHTTPRequestHandler):
                 if self.jobs.status().get("state") == "done" and hasattr(self.runs, "refresh"):
                     self.runs.refresh()
                 self._json(self.jobs.status())
+        elif url.path == "/api/replay-plan":
+            # can this generation be replayed exactly (the run's code, packages, cache, settings)?
+            try:
+                gen = int(qs.get("generation", ""))
+            except ValueError:
+                return self._json({"error": "generation must be a number"}, 400)
+            info = lineage_info(qs.get("dir", ""), self.runs)
+            if "error" in info:
+                return self._json(info, 404)
+            self._json(replay_jobs.exact_plan(info, gen, workbench=replay_jobs.workbench_record(info.get("workbench")),
+                                              workflow=replay_jobs.workflow_record(info["path"]) if info.get("workflow") else None))
+        elif url.path == "/api/replay-diff":
+            # where a replay differs from its original: the columns its check flagged, each
+            # as recorded in both (the whole-cell page's "Where it differs")
+            run = self.runs.get(qs.get("run", ""))
+            rp = (run.meta.get("replay") or {}) if run is not None else {}
+            c = rp.get("check") or {}
+            if not rp or not c.get("compared"):
+                return self._json({"error": "not a replay compared with its original"}, 404)
+            cols = [d["column"] for d in c.get("differences") or [] if d.get("column")]
+            out = replay_jobs.replay_vs_original(run.dir, run.meta, cols)
+            out["differences"] = c.get("differences") or []
+            self._json(out, 404 if "error" in out else 200)
         elif url.path == "/api/lineage-columns":
             d = Path(qs.get("dir", "")).resolve()
             if lineages_mod.lineage_meta(d) is None:
@@ -979,6 +1123,8 @@ class Handler(BaseHTTPRequestHandler):
     def _no_run(self, qs) -> tuple:
         """Why a request about a run has none: the run it names cannot be found, or there is none."""
         name = qs.get("run", "")
+        if name in REFUSED:
+            return {"error": REFUSED[name], "changed_output": True}, 409
         if name:
             return {"error": f"no run {name!r} here: it may have been moved or deleted, or its output cleared"}, 404
         return {"error": "no recorded runs"}, 404
@@ -989,13 +1135,17 @@ class Handler(BaseHTTPRequestHandler):
         run's data under its name (it used to fall back to the first run)."""
         name = qs.get("run", "")
         if not name:
-            return next(iter(self.runs.values()), None)
-        got = self.runs.get(name)
-        if got is None and hasattr(self.runs, "open_recorded"):
-            try:
-                got = self.runs.open_recorded(name)
-            except Exception:                    # noqa: BLE001 -- not openable: not found
-                got = None
+            got = next(iter(self.runs.values()), None)
+        else:
+            got = self.runs.get(name)
+            if got is None and hasattr(self.runs, "open_recorded"):
+                try:
+                    got = self.runs.open_recorded(name)
+                except Exception:                    # noqa: BLE001 -- not openable: not found
+                    got = None
+        if got is not None and hasattr(got, "verify_output"):
+            # a run opened before its files changed: refused now too, not served from memory
+            got.verify_output()
         return got
 
     # ---- which molecules came out differently from the compared run (recorded counts)
@@ -1417,7 +1567,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:                   # noqa: BLE001 -- said, not a 500
             return {"none": True, "note": f"could not read the run: {type(e).__name__}"}, 200
         t = [float(x) for x in run.times]
-        step = max(1, len(t) // 600)             # about 600 points a line is plenty to draw
+        step = 1                                 # every recorded tick (AGENTS.md: draw all of them)
         tfs = []
         for j, tf in enumerate(reg["tfs"]):
             if not tf.get("species"):
@@ -1442,7 +1592,7 @@ class Handler(BaseHTTPRequestHandler):
     LINEAGE_KEY = LINEAGE_KEY
     _lin_cache: dict = {}
     LIN_NB = 600                                  # time slices of a lineage's RNAP map
-    LIN_POINTS = 6000                             # ticks kept per line across a lineage
+    LIN_POINTS = None                             # every recorded tick on every line (AGENTS.md)
 
     def _lineage_runs(self, key):
         """(info, [(generation, run)]) for run=lineage:<dir>, in generation order; None if unknown."""
@@ -1472,7 +1622,7 @@ class Handler(BaseHTTPRequestHandler):
                 return {"none": True, "note": f"generation {g} did not record fork positions"}, 200
             rp = rp or d["replichores"]
             ticks = sorted(set(d["t"]))
-            step = max(1, -(-len(ticks) * len(runs) // self.LIN_POINTS))
+            step = 1 if not self.LIN_POINTS else max(1, -(-len(ticks) * len(runs) // self.LIN_POINTS))
             keep = set(ticks[::step])
             shown, recorded = shown + len(keep), recorded + len(ticks)
             for t, c, dm in zip(d["t"], d["c"], d["d"]):
@@ -1533,7 +1683,7 @@ class Handler(BaseHTTPRequestHandler):
                 np.add.at(accs, j, np.where(np.isnan(s_), 0.0, s_) * wv[:, None])
             np.add.at(wsum, j, wv)
             np.bitwise_or.at(mask, j, np.asarray(h["domains"], np.int64).reshape(nb, ny))
-            step = max(1, -(-len(h["t"]) * len(parts) // self.LIN_POINTS))
+            step = 1 if not self.LIN_POINTS else max(1, -(-len(h["t"]) * len(parts) // self.LIN_POINTS))
             T += [off + t for t in h["t"][::step]]
             shown += len(h["t"][::step])
             N += h["n"][::step]
@@ -1860,6 +2010,12 @@ class Handler(BaseHTTPRequestHandler):
         if obj is not None:
             ok = np.isfinite(obj)
             out["off_target_ticks"], out["of_ticks"] = int((obj[ok] > 0).sum()), int(ok.sum())
+        # where the model's target comes from (provenance.metabolite_targets), for its source panel
+        try:
+            targets = ((self._model_of(run).regulation() or {}).get("sources") or {}).get("metabolite_targets") or []
+            out["source"] = next((t for t in targets if t.get("species") == sid), None)
+        except Exception:                        # noqa: BLE001 -- no record: the panel shows no source
+            out["source"] = None
         return out, 200
 
     def _ribosomes_read(self, run) -> dict:
@@ -1904,9 +2060,12 @@ class Handler(BaseHTTPRequestHandler):
             return out
         out = {"time": [float(T[a]) for a in edges[:-1]], "t_end": float(T[-1]) if len(T) else 0.0,
                "ticks": len(T), "series": {}, "totals": {}, "means": {}}
+        out["raw_time"] = [float(x) for x in T]       # every verified tick: the raw trace under the bins
+        out["raw"] = {}
         for key in ("started", "finished", "removed", "rate", "rate_max", "elongations", "last_tick_aa"):
             if key in F and np.isfinite(F[key]).any():
                 out["series"][key] = binned(F[key])
+                out["raw"][key] = [None if not np.isfinite(x) else float(x) for x in F[key]]
                 out["means"][key] = float(np.nanmean(F[key]))
                 if key in ("started", "finished", "removed", "elongations"):
                     out["totals"][key] = int(np.nansum(F[key]))
@@ -1973,9 +2132,14 @@ class Handler(BaseHTTPRequestHandler):
                 return None
             return v if j is None else (v[:, j] if v.ndim == 2 and j < v.shape[1] else None)
 
+        raw: dict = {}
+
         def series(name, j=None):
             v = col(name, j)
-            return None if v is None or not np.isfinite(v).any() else binned(v)
+            if v is None or not np.isfinite(v).any():
+                return None
+            raw[name] = [None if not np.isfinite(x) else float(x) for x in v]     # every tick
+            return binned(v)
 
         def stats(name, j=None):
             v = col(name, j)
@@ -2019,6 +2183,8 @@ class Handler(BaseHTTPRequestHandler):
                 out["rela"] = [{"aa": named(ids["amino acid"][j]), "series": binned(rs[:, j]),
                                 "share": float(tot[j] / tot.sum())} for j in order]
                 out["series"]["rela_total"] = binned(np.nansum(rs, axis=1))
+                raw["rela_total"] = [float(x) for x in np.nansum(rs, axis=1)]
+        out["raw"], out["raw_time"] = raw, [float(x) for x in T]
         return out, 200
 
     def _growth_read(self, run) -> dict:
@@ -2275,6 +2441,20 @@ class Handler(BaseHTTPRequestHandler):
         got = series.made_so_far(u) if series is not None and u is not None else None
         return (got if got else {"none": True}), 200
 
+    def _tu_ticks(self, qs):
+        """A transcription unit's starts, finishes and fork cut-offs, every tick (the raw trace
+        under the per-minute bins)."""
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        series = self._series_of(run)
+        reg = self.regulation() if self.regulation else None
+        idx = (reg or {}).get("tu_index", {})
+        base = qs.get("id", "").rsplit("[", 1)[0]
+        u = idx.get(base, idx.get(base + "[c]"))
+        got = series.tu_ticks(u) if series is not None and u is not None else None
+        return (got if got else {"none": True}), 200
+
     def _tu_rrna(self, run, sp) -> "dict | None":
         """An rRNA unit's transcripts still being made over the run (rna_counts'
         partial_rRNA_counts). A finished rRNA leaves the unique RNAs at once and becomes the unit's
@@ -2447,6 +2627,8 @@ class Handler(BaseHTTPRequestHandler):
             d = definition_of(rsrc, kind, r["id"], r.get("base"))
             if d:
                 r["definition"] = d
+        if r.get("type") == "complexation" and (srcs.get("stoichiometry") or {}).get(r["id"]):
+            r["stoichiometry_source"] = srcs["stoichiometry"][r["id"]]
         if r.get("type") == "complexation" and rsrc.get("complexation"):
             r["complexation"] = dict(rsrc["complexation"])
             ev = self._complexation_events(run)
@@ -2973,6 +3155,29 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    _medium_cache: dict = {}
+
+    def _medium_flag(self, run, cache: Path) -> "dict | None":
+        """anomalies.medium_flag for a run: the media it recorded against the conditions its own
+        model fitted. Kept per run (a recorded run's output does not change; forget_run_caches drops
+        it). None when either side is not recorded, or the run's output cannot be read now (its own
+        pages then say why)."""
+        if run.name in self._medium_cache:
+            return self._medium_cache[run.name]
+        col = "listeners__fba_results__media_id"
+        try:
+            t = run_view.history_table(run, ["global_time", col])
+            media = sorted({str(m) for m in t[col].to_pylist() if m}) if col in t.column_names else []
+            m = self.models.default if cache == self.models.default.cache else self.models.for_cache(cache)
+            conds = ((m.regulation() or {}).get("media") or {}).get("conditions") or {}
+        except lineages_mod.ChangedOutput:
+            return None                         # refused on the run's own pages; asked again next time
+        except Exception:                       # noqa: BLE001 -- an unreadable run is not flagged
+            media, conds = [], {}
+        flag = anomalies.medium_flag(media, conds, cache.name)
+        self._medium_cache[run.name] = flag
+        return flag
+
     _exch_cache: dict = {}
 
     def _media(self, qs):
@@ -3380,6 +3585,27 @@ def _quiet_warnings() -> None:
 _MODEL_SOURCE: dict = {}
 
 
+def _organism(flat_dir) -> dict | None:
+    """The strain the model is built from, as its genome file names it: the first line of the
+    sequence ParCa reads (">U00096.3 Escherichia coli str. K-12 substr. MG1655, complete genome").
+    None when the file is not there or has no header, so the page shows no strain rather than a guess."""
+    if not flat_dir:
+        return None
+    path = Path(flat_dir) / "sequence.fasta"
+    try:
+        with open(path) as fh:
+            head = fh.readline().strip()
+    except OSError:
+        return None
+    m = re.match(r">(\S+)\s+(.+?)(?:,\s*complete genome)?$", head)
+    if not m:
+        return None
+    acc, name = m.groups()
+    s = re.search(r"str\.\s+(.+?)\s+substr\.\s+(\S+)", name)
+    return {"accession": acc, "name": name, "genus_species": " ".join(name.split()[:2]),
+            "strain": f"{s.group(1)} {s.group(2)}" if s else None, "file": str(path)}
+
+
 def _model_source(cache_dir) -> dict:
     """Which ParCa the model comes from -- shipped fixture or fresh run -- and, for a fresh one,
     whether main's ParCa inputs changed since (v2ecoli.browser.parca_source). Rechecked each minute."""
@@ -3404,11 +3630,17 @@ def no_cache_message(cache) -> str:
             "A recorded run is not needed to open it.")
 
 
+#: set when the server starts: {"fingerprint", "commit", "pid"} (see replays.code_fingerprint)
+STARTED: dict = {}
+
+
 def main(argv=None):
+    STARTED.update(fingerprint=replay_jobs.code_fingerprint(),
+                   commit=(replay_jobs._git("rev-parse", "HEAD") or "").strip() or None, pid=os.getpid())
     p = argparse.ArgumentParser(description="v2ecoli Explorer")
     p.add_argument("--cache", default=None,
-                   help="ParCa cache dir (simData.cPickle + initial_state.json); default: a fresh ParCa's "
-                        "(out/cache_fresh: see v2ecoli/browser/parca_source.py) when there is one, else out/cache")
+                   help="ParCa cache dir (simData.cPickle + initial_state.json); default: out/cache, "
+                        "where scripts/build_cache.py writes one")
     p.add_argument("--index-dir", default="out/browser", help="where the built name index is kept")
     p.add_argument("--flat-dir", default=None, help="vEcoli flat files (default: installed package)")
     p.add_argument("--host", default="127.0.0.1")
@@ -3423,9 +3655,9 @@ def main(argv=None):
     p.add_argument("--lineages-dir", action="append", default=None,
                    help="folder of multigen lineages for the Run menu (default: out; repeatable)")
     a = p.parse_args(argv)
-    if a.cache is None:                   # the baseline model: a fresh ParCa's cache, else the shipped one
+    if a.cache is None:                   # the baseline model: build_cache.py's default cache
         from v2ecoli.browser import parca_source
-        a.cache = str(parca_source.default_cache())
+        a.cache = str(parca_source.DEFAULT_CACHE)
         print(f"Model: {parca_source.describe(a.cache).get('label') or a.cache} ({a.cache})", flush=True)
     if not (Path(a.cache) / "simData.cPickle").exists():
         sys.exit(no_cache_message(a.cache))
@@ -3445,6 +3677,8 @@ def main(argv=None):
     if a.lineages_dir:
         LINEAGE_ROOTS[:] = [Path(d) for d in a.lineages_dir]
     _load_seen_lineages(Path(a.index_dir) / "seen_lineages.json")
+    from v2ecoli.browser import integrity
+    integrity.ROOT = Path(a.index_dir) / "fingerprints"   # what each run's output was when first read
     WORKSPACES[:] = [Path(w) for w in a.workspace]
     wb_runs.warm(known_workspaces())      # the workbench's run list takes a while for a big workspace
     jobs = replay_jobs.ReplayJobs(a.runs_dir, on_done=runs.refresh)

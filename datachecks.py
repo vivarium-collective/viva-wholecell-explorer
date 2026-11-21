@@ -23,14 +23,15 @@ NAMED_PROCESSES = {
     "ecoli-transcript-initiation": "transcription initiations",
 }
 
-# metabolites whose change metabolism makes almost entirely through FBA reactions, so the
-# fluxes must reproduce it (as tests/test_browser_ledger.py does on a fresh recording)
-FLUX_PROBES = ("PYRUVATE[c]", "L-ALPHA-ALANINE[c]", "NADH[c]")
-EXCHANGE_PROBE = "GLC[p]"
-# metabolism moves whole molecules and the fluxes are not whole numbers, so up to about one
-# molecule a tick is rounding (known-good runs: at most 1.019, 5 runs); a wrong order, sign or
-# unit leaves orders of magnitude more
-FLUX_ROUNDING = 2.0
+# The flux check samples this many of the metabolites in the reaction network, spread evenly
+# over them (none named: which metabolites a model has, and what it does with them, is its own
+# business). Each must have its recorded change rebuilt by the fluxes to within rounding
+# (MetabolismFluxes' rounding_tol), but a change metabolism makes outside its FBA reactions
+# (ATP maintenance: ATP, ADP, Pi, H+, water) is a remainder on a few, so a few may miss. A wrong
+# reaction order, sign or unit leaves a remainder on a large share: rolled by one reaction, 22%
+# of 5,032 species (a 40 s recording), against 0.1% when the order is right.
+FLUX_SAMPLE = 200
+FLUX_MAX_MISSING = 0.05
 
 
 def _has_ledger(run) -> bool:
@@ -52,42 +53,56 @@ def check_process_names(run, ctx) -> tuple:
 
 def check_flux_order(run, ctx) -> tuple:
     """The reaction fluxes, read in the model's sorted reaction order, rebuild metabolism's
-    recorded change to a few metabolites within rounding. A wrong order or sign cannot."""
+    recorded change to nearly every metabolite in a sample of the network within rounding.
+    A wrong order, sign or unit cannot."""
+    import numpy as np
     mf = ctx.get("fluxes")
     if mf is None:
         return None, "no flux output for this run"
-    worst = []
-    for sp in FLUX_PROBES:
+    ids = {i: sp for sp, i in mf.run.species_index.items()}
+    in_network = [ids[i] for i in np.unique(mf.s_species) if i in ids]
+    step = max(1, len(in_network) // FLUX_SAMPLE)
+    tested, missing = 0, []
+    for sp in in_network[::step]:
         s = mf.split(sp)
-        if s is None:
+        if s is None or s["remainder"] is None:
             continue
-        worst.append((s["remainder"]["max_abs_per_tick"], sp))
-    if not worst:
-        return None, "none of the probe metabolites is in this run"
-    err, sp = max(worst)
-    if err > FLUX_ROUNDING:
-        return False, (f"the fluxes leave {err:,.0f} molecules a tick of metabolism's change to {sp} "
-                       "unexplained: the reaction order or units may have changed")
-    return True, f"fluxes rebuild metabolism's change to {len(worst)} metabolites within rounding"
+        tested += 1
+        rem = s["remainder"]
+        if rem["max_abs_per_tick"] > rem["rounding_tol"]:
+            missing.append((rem["max_abs_per_tick"], sp))
+    if not tested:
+        return None, "no metabolite with a recorded change to test in this run"
+    if len(missing) > FLUX_MAX_MISSING * tested:
+        err, sp = max(missing)
+        return False, (f"the fluxes leave metabolism's change unexplained for {len(missing)} of {tested} "
+                       f"metabolites (up to {err:,.0f} molecules a tick, {sp}): the reaction order or "
+                       "units may have changed")
+    return True, (f"fluxes rebuild metabolism's change to {tested - len(missing)} of {tested} sampled "
+                  "metabolites within rounding")
 
 
 def check_exchange_order(run, ctx) -> tuple:
-    """Glucose taken up through the exchange fluxes (sorted ids, negative = uptake) balances
-    its transport with nothing left over."""
+    """What the run takes up most through the exchange fluxes (sorted ids, negative = uptake),
+    whatever it is, balances its transport with nothing left over. Read in the wrong order or
+    with the wrong sign, the uptake lands on a molecule whose transport does not match it."""
+    import numpy as np
     mf = ctx.get("fluxes")
     if mf is None:
         return None, "no flux output for this run"
-    s = mf.split(EXCHANGE_PROBE)
-    if s is None or s.get("exchange") is None:
-        return None, f"{EXCHANGE_PROBE} has no exchange in this run's medium"
-    ex, rem = s["exchange"], s["remainder"]
-    if ex["taken_up"] <= 0:
-        return False, (f"no {EXCHANGE_PROBE} uptake decoded from the exchange fluxes: their order "
-                       "or sign may have changed")
+    into = {sp: float(np.clip(mf.ex_t[k], 0, None).sum()) for sp, k in mf.ex_ids.items()
+            if sp in mf.run.species_index}
+    if not into or max(into.values()) <= 0:
+        return None, "nothing taken up through the exchange fluxes in this run"
+    sp = max(into, key=into.get)
+    s = mf.split(sp)
+    if s is None or s["remainder"] is None:
+        return None, f"no recorded change for {sp}, the run's largest uptake"
+    rem = s["remainder"]
     if rem["max_abs_per_tick"] > rem["rounding_tol"]:
-        return False, (f"{EXCHANGE_PROBE} uptake leaves {rem['max_abs_per_tick']:,.0f} molecules a tick "
+        return False, (f"uptake of {sp} leaves {rem['max_abs_per_tick']:,.0f} molecules a tick "
                        "unexplained: the exchange order, sign or units may have changed")
-    return True, f"{EXCHANGE_PROBE} uptake balances its transport"
+    return True, f"uptake of {sp}, the run's largest, balances its transport"
 
 
 TF_MIN_TICKS = 50         # a TF bound on fewer ticks than this says too little to test

@@ -442,7 +442,8 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
         row = {"id": cc["id"], "gene_id": cc["gene_id"], "half_life_min": cc["half_life_min"],
                "is_mRNA": cc["is_mRNA"], "gene_run": series.gene(c) if series is not None else None,
                "units": [tus[u]["id"] for u in cc["tus"]],      # every unit the gene is on
-               "half_life_source": ((src.get("cistrons") or {}).get(cc["id"]) or {}).get("half_life")}
+               "half_life_source": ((src.get("cistrons") or {}).get(cc["id"]) or {}).get("half_life"),
+               "expression_source": ((src.get("cistrons") or {}).get(cc["id"]) or {}).get("expression")}
         if series is not None and cc["mrna_pos"] >= 0:
             row["run"] = series.mrna(cc["mrna_pos"], n_bins)
         if series is not None and cc.get("is_rRNA"):
@@ -802,6 +803,28 @@ class ExpressionSeries:
         s[have] = self.a[key][i, self.rows[have]]
         return s, have
 
+    def tu_ticks(self, u):
+        """A unit's transcription each tick, as recorded: RNA polymerases that started on it, finished
+        it and were knocked off it by a fork (rnap_data / transcript elongation listeners), at the
+        run's own tick times. A tick a field was not recorded in is None, never 0."""
+        p, have = self._series("init", u)
+        out = {"time": self.times[have].tolist(), "started": p[have].astype(int).tolist()}
+        for key, name in (("finished", "finished"), ("cut_short", "cut_short"), ("copies", "copies")):
+            if key in self.a:
+                x, hx = self._series(key, u)
+                out[name] = [int(v) if h else None for v, h in zip(x[have], hx[have])]
+        # ribosomes on its full-length transcripts after each tick (ribosome_data's per-mRNA lists)
+        d = self.run.dir / self.DIR
+        if (d / "polysome_ribo.npy").exists():
+            ribo = np.load(d / "polysome_ribo.npy", mmap_mode="r")
+            valid = np.load(d / "polysome_ribo_valid.npy")
+            hr = self.rows >= 0
+            hr[hr] = valid[self.rows[hr]]
+            vals = np.zeros(len(self.rows))
+            vals[hr] = ribo[u, self.rows[hr]]
+            out["ribosomes"] = [float(v) if h else None for v, h in zip(vals[have], hr[have])]
+        return out
+
     def made_so_far(self, u):
         """A unit's transcripts finished since the start of the run, after each tick (the running
         total of count_rna_synthesized), at the run's own tick times; None without the field."""
@@ -821,7 +844,8 @@ class ExpressionSeries:
             seg = s[a:b][have[a:b]]
             vals.append(None if not seg.size else float(seg.mean() if how == "mean" else seg.sum()))
         t = self.times
-        return {"t0": float(t[0]) if len(t) else 0.0, "t1": float(t[-1]) if len(t) else 0.0,
+        end = min(len(s), len(t))                   # a series can end before the run (a shorter check)
+        return {"t0": float(t[0]) if len(t) else 0.0, "t1": float(t[end - 1]) if end else 0.0,
                 "values": vals, "how": how}
 
     def tu(self, u, atten_pos, n_bins):
@@ -970,11 +994,16 @@ class ExpressionSeries:
         """Every copy of a protein after each tick, and where it is: free, in
         each complex, in active machinery, in promoter-bound TFs."""
         n = len(self.run.times)
+        # unique molecules can be checked over fewer ticks than bulk ones (RunLedger): a total that
+        # adds copies in active machinery covers only the ticks both were checked for
+        if self.reg["machinery"].get(mon):
+            n = min(n, getattr(self.run, "n_unique_ticks", n))
         total = np.zeros(n)
         parts = []
         for sid, k in self.reg["membership"].get(mon, []):
             c = self.run.bulk_counts(sid)
             if c is not None and k:
+                c = c[:n]
                 total += k * c
                 parts.append({"where": sid, "kind": "free" if base_of(sid) == mon else "complex",
                               "n_per": k, "last": float(k * c[-1]) if n else 0.0,
@@ -982,11 +1011,12 @@ class ExpressionSeries:
         for utype, k in (self.reg["machinery"].get(mon) or {}).items():
             c = self.run.unique_counts(utype)
             if c is not None:
+                c = c[:n]
                 total += k * c
                 parts.append({"where": utype, "kind": "machinery", "n_per": k,
                               "last": float(k * c[-1]) if n else 0.0, "mean": float(k * c.mean()) if n else 0.0})
         for j, k in self.reg["tf_parts"].get(mon, []):
-            b = self.bound_per_tick(j)
+            b = self.bound_per_tick(j)[:n]
             total += k * b
             parts.append({"where": self.reg["tfs"][j]["id"], "kind": "bound TF",
                           "n_per": k, "last": float(k * b[-1]) if n else 0.0, "mean": float(k * b.mean()) if n else 0.0})

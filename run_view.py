@@ -17,6 +17,12 @@ from pathlib import Path
 import numpy as np
 
 
+
+def _checked(run, files):
+    """A run's parquet history files, as it wrote them (integrity.check_parquet), or ChangedOutput."""
+    from v2ecoli.browser.integrity import check_parquet
+    return check_parquet(run.meta["parquet_dir"], files)
+
 def _generation_files(files, meta: dict) -> list:
     """The recorded cell's history files: its generation and agent, not the
     daughters written after division. Partition values are matched exactly
@@ -41,7 +47,7 @@ def history_table(run, columns):
         return run.read_history(columns)
     import pyarrow as pa
     import pyarrow.parquet as pq
-    files = _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta)
+    files = _checked(run, _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta))
     return pa.concat_tables([pq.read_table(f, columns=[c for c in columns if c in set(pq.read_schema(f).names)])
                              for f in files], promote_options="permissive").sort_by("global_time")
 
@@ -56,13 +62,45 @@ class RunLedger:
         self.writer = z["writer"]
         self.delta = z["delta"]
         all_times = z["times"]
-        # Serve only what the closure check covered. A checkpoint at time T
-        # covers every tick with time <= T; a run that divided mid-chunk has
-        # ticks after its last checkpoint that nothing verified.
+        # Serve only what a check covered, up to the last tick that passed:
+        # - every tick, where the recorder checked every tick (ledger v4: the cell's bulk and
+        #   unique counts equal the initial counts plus every recorded change, after each tick);
+        # - else, for bulk molecules, every batch: each applied update was checked to equal the
+        #   changes recorded since the one before, so from the initial counts the counts are right
+        #   after every batch -- up to the last batch, when every batch passed and every recorded
+        #   row was in one; for unique molecules, the snapshots (``closure``), every 60 s or so.
+        # A run that divided has a last tick that never finished: the v4 check leaves it out.
         cps = self.meta["closure"]["checkpoints"]
-        self.verified_until = float(cps[-1]["time"]) if cps else 0.0
+        cp_until = float(cps[-1]["time"]) if cps else 0.0
         self.last_recorded = float(all_times[-1]) if len(all_times) else 0.0
+        self.verified_until, self.unique_verified_until = cp_until, cp_until
+        self.checked_every_tick = "tick_check_tick" in z.files and z["tick_check_tick"].size > 0
+        if self.checked_every_tick:
+            tt = z["tick_check_tick"]
+            for kind, ok in (("bulk", z["tick_check_bulk"]), ("unique", z["tick_check_unique"])):
+                bad = np.flatnonzero(ok == 0)
+                if bad.size:                              # the first failure stops the window there
+                    first = int(tt[bad[0]])
+                    t = float(all_times[first - 1]) if first > 0 else 0.0
+                else:
+                    t = max(cp_until, float(all_times[int(tt.max())]))
+                if kind == "bulk":
+                    self.verified_until = t
+                else:
+                    self.unique_verified_until = t
+        # bulk molecules: every applied update checked, up to the last batch -- this also covers the
+        # tick a cell divided in, which never finished, so no tick check covers it
+        tick_failed = self.checked_every_tick and bool((z["tick_check_bulk"] == 0).any())
+        if not tick_failed and "batch_verified" in z.files and z["batch_tick"].size \
+                and (self.meta.get("batches") or {}).get("unassigned_rows", 1) == 0:
+            bv, bt = z["batch_verified"], z["batch_tick"]
+            bad = np.flatnonzero(~bv)
+            last = int(bt.max()) if not bad.size else int(bt[bad[0]]) - 1
+            if last >= 0:
+                self.verified_until = max(self.verified_until, float(all_times[last]))
         self.times = all_times[all_times <= self.verified_until]
+        # unique molecules can be checked over less of the run than bulk ones
+        self.n_unique_ticks = int((all_times <= min(self.unique_verified_until, self.verified_until)).sum())
         self.initial = z["initial"]
         self.bulk_ids = self.meta["bulk_ids"]
         self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
@@ -195,6 +233,8 @@ class RunLedger:
             "seed": m["seed"],
             "simulated_s": m["simulated_s"],
             "verified_until_s": self.verified_until,
+            "unique_verified_until_s": min(self.unique_verified_until, self.verified_until),
+            "checked_every_tick": self.checked_every_tick,
             "last_recorded_s": self.last_recorded,
             "divided": m["divided"],
             "n_ticks": m["n_ticks"],
@@ -225,7 +265,7 @@ class RunLedger:
         if not self.has_unique or utype not in self.unique_types:
             return None
         t_i = self.unique_types.index(utype)
-        n_ticks = len(self.times)
+        n_ticks = self.n_unique_ticks
         m = (self.uniq_type == t_i) & (self.uniq_tick < n_ticks)
         tk, wr = self.uniq_tick[m], self.uniq_writer[m]
         tick = np.concatenate([tk, tk])
@@ -233,7 +273,7 @@ class RunLedger:
         delta = np.concatenate([self.uniq_added[m], -self.uniq_removed[m]])
         keep = delta != 0
         out = self._summarize(f"unique:{utype}", int(self.uniq_initial[t_i]),
-                              tick[keep], writer[keep], delta[keep], n_bins, top)
+                              tick[keep], writer[keep], delta[keep], n_bins, top, n_ticks=n_ticks)
         out["unique"] = True
         return out
 
@@ -265,7 +305,7 @@ class RunLedger:
         if not self.has_unique or utype not in self.unique_types:
             return None
         t_i = self.unique_types.index(utype)
-        n = len(self.times)
+        n = self.n_unique_ticks
         m = (self.uniq_type == t_i) & (self.uniq_tick < n)
         per = np.bincount(self.uniq_tick[m], weights=self.uniq_added[m] - self.uniq_removed[m],
                           minlength=n)
@@ -276,7 +316,7 @@ class RunLedger:
         if not self.has_unique:
             return {}
         if getattr(self, "_wu", None) is None:
-            m = self.uniq_tick < len(self.times)
+            m = self.uniq_tick < self.n_unique_ticks
             out: dict[int, dict[str, list[int]]] = {}
             for w, t, a, r in zip(self.uniq_writer[m].tolist(), self.uniq_type[m].tolist(),
                                   self.uniq_added[m].tolist(), self.uniq_removed[m].tolist()):
@@ -286,13 +326,13 @@ class RunLedger:
             self._wu = out
         return self._wu
 
-    def _summarize(self, species_id, initial, tick, writer, delta, n_bins, top) -> dict:
-        n_ticks = len(self.times)
+    def _summarize(self, species_id, initial, tick, writer, delta, n_bins, top, n_ticks=None) -> dict:
+        n_ticks = len(self.times) if n_ticks is None else n_ticks
 
         # count after each tick = initial + cumulative recorded change
         per_tick = np.bincount(tick, weights=delta, minlength=n_ticks).astype(np.int64)
         counts = initial + np.cumsum(per_tick)
-        t = np.concatenate([[0.0], self.times])
+        t = np.concatenate([[0.0], self.times[:n_ticks]])
         c = np.concatenate([[initial], counts])
 
         # per-writer gross made / used and net
@@ -489,10 +529,12 @@ class MetabolismFluxes:
         inv_c2m = np.zeros(n_ticks)
         inv_c2m[have] = 1.0 / self.c2m[rows[have]]
         per = {}                         # merged reaction id -> per-tick count contribution
+        magnitude = np.abs(exchange)     # per tick: the size of every term, before any cancels
         for j, c in zip(rx.tolist(), co.tolist()):
             series = np.zeros(n_ticks)
             series[have] = self.flux_t[j, rows[have]].astype(np.float64) * c
             series *= inv_c2m             # dt = 1 s per tick
+            magnitude = magnitude + np.abs(series)
             rid = self.rxn_ids[j]
             key = rid[: -len(" (reverse)")] if rid.endswith(" (reverse)") else rid
             per[key] = per.get(key, 0) + series
@@ -515,10 +557,10 @@ class MetabolismFluxes:
                 "net": float(remainder.sum()),
                 "max_abs_per_tick": float(abs_rem.max()) if abs_rem.size else 0.0,
                 "mean_abs_per_tick": float(abs_rem.mean()) if abs_rem.size else 0.0,
-                # fluxes are stored as float32 (~7 digits): a flow of millions per
-                # tick cannot be reproduced to better than ~1e-6 of itself
-                "rounding_tol": 1.0 + 1e-6 * float(
-                    (np.abs(listed) + np.abs(exchange))[have].max() if have.any() else 0.0),
+                # fluxes are stored as float32 (~7 digits): each term carries an error of
+                # ~1e-7 of ITS OWN size, so the tolerance scales with the sum of the terms'
+                # sizes -- not the net, which can be small when large fluxes cancel (protons)
+                "rounding_tol": 1.0 + 1e-6 * float(magnitude[have].max() if have.any() else 0.0),
             }
         return {
             "species": species_id,
@@ -963,7 +1005,11 @@ class CellSeries:
         for name, utype in self.UNIQUE.items():
             c = run.unique_counts(utype)
             if c is not None:
-                self.series[name] = np.asarray(c, dtype=float)[ti]
+                # unique molecules can be checked over fewer ticks than the rest: past them, not
+                # checked (null on the page), never extended
+                full = np.full(len(run.times), np.nan)
+                full[: len(c)] = c
+                self.series[name] = full[ti]
         self.units = {k: u for k, (_, u, _) in self.COLUMNS.items()}
 
     @classmethod
@@ -1100,7 +1146,7 @@ def history_schema(run):
     import pyarrow.parquet as pq
     if hasattr(run, "history_schema"):
         return run.history_schema()
-    files = _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta)
+    files = _checked(run, _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta))
     return pq.read_schema(files[0])
 
 
@@ -1118,7 +1164,7 @@ def vector_lengths(run, columns, n_files: int = 8, nonzero: "set | None" = None)
     if hasattr(run, "_files"):
         files = run._files() if getattr(run, "kept", None) in ("full history", "history") else []
     else:
-        files = _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta)
+        files = _checked(run, _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta))
     if not files:
         return {}
 
@@ -1289,7 +1335,7 @@ def column_links(columns, index, manifest: "dict | None" = None) -> dict:
     return out
 
 
-def recorded_columns(run, max_points: int = 600, index=None) -> dict:
+def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
     """Every scalar numeric column the run kept, grouped by the listener that
     wrote it, downsampled for plotting, with first/last/min/max/mean, and the
     model entities each is about (column_links). Vector columns (per-molecule
@@ -1300,7 +1346,7 @@ def recorded_columns(run, max_points: int = 600, index=None) -> dict:
     links = column_links([c for c in scalars if c in t.column_names], index, manifest)
     time = np.asarray(t["global_time"].to_numpy(), dtype=float)
     n = len(time)
-    step = max(1, -(-n // max_points))
+    step = 1 if not max_points else max(1, -(-n // max_points))    # one generation: every recorded tick
     idx = np.unique(np.concatenate([np.arange(0, n, step), [n - 1]])) if n else np.array([], int)
     groups: dict = {}
     for c in scalars:
@@ -1329,12 +1375,12 @@ def recorded_columns(run, max_points: int = 600, index=None) -> dict:
         o = np.asarray(t[oric].to_numpy(zero_copy_only=False), dtype=float)
         events = [{"kind": "initiation", "t": float(time[k + 1])} for k in np.flatnonzero(np.diff(o) > 0)]
     order = sorted(groups, key=lambda g: (g == OWN_COLUMNS, g))
-    return {"time": time[idx].tolist(), "n_ticks": n, "events": events,
+    return {"time": time[idx].tolist(), "n_ticks": n, "n_drawn": int(len(idx)), "events": events,
             "groups": [{"name": g, "columns": sorted(groups[g], key=lambda x: x["label"])} for g in order],
             "vectors": sorted(vectors), "n_columns": sum(len(v) for v in groups.values())}
 
 
-def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: int = 600) -> "dict | None":
+def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: "int | None" = None) -> "dict | None":
     """What a run recorded about one model entity, from the columns tied to it
     (column_links) -- or to a complex it is part of (reg's membership) --
     grouped by the listener that wrote them: one panel per listener and unit."""
@@ -1352,7 +1398,7 @@ def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: i
     t = history_table(run, ["global_time"] + sorted({c for c, _ in cols}))
     time = np.asarray(t["global_time"].to_numpy(), dtype=float)
     n = len(time)
-    step = max(1, -(-n // max_points))
+    step = 1 if not max_points else max(1, -(-n // max_points))    # one generation: every recorded tick
     idx = np.unique(np.concatenate([np.arange(0, n, step), [n - 1]])) if n else np.array([], int)
     panels: dict = {}
     for c, x in cols:
@@ -1384,7 +1430,9 @@ def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: i
     if oric in set(history_schema(run).names):
         o = np.asarray(history_table(run, ["global_time", oric])[oric].to_numpy(zero_copy_only=False), dtype=float)
         events = [{"kind": "initiation", "t": float(time[k + 1])} for k in np.flatnonzero(np.diff(o) > 0) if k + 1 < n]
-    return {"entity": eid, "time": time[idx].tolist(), "events": events, "panels": out} if out else None
+    # fewer points drawn than recorded: said on the panel (AGENTS.md), so no one reads them as all
+    return {"entity": eid, "time": time[idx].tolist(), "events": events, "panels": out,
+            "n_ticks": int(n), "n_drawn": int(len(idx))} if out else None
 
 
 def recorded_entities(run, index=None) -> dict:
@@ -1429,9 +1477,11 @@ def lineage_columns(lineage) -> list:
     lin = Path(lineage)
     meta = lineage_meta(lin)
     if meta is not None and meta["kept"] == "distilled":
-        schema = pq.read_schema(lin / "distilled.pq")
+        from v2ecoli.browser.integrity import check_parquet
+        schema = pq.read_schema(check_parquet(lin, [lin / "distilled.pq"])[0])
     else:
-        files = history_files(lin)
+        from v2ecoli.browser.integrity import check_parquet
+        files = check_parquet(lin, history_files(lin))
         if not files:
             return []
         schema = pq.read_schema(files[0])
@@ -1444,7 +1494,7 @@ def lineage_columns(lineage) -> list:
     return sorted(out, key=lambda x: (column_group(x[0]) == OWN_COLUMNS, column_group(x[0]), x[1]))
 
 
-def lineage_series(lineage, column: str, max_points_per_gen: int = 240) -> dict:
+def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None) -> dict:
     """One column over a whole lineage, generation after generation.
 
     Each generation's own clock starts at 0 (global_time resets at division),
@@ -1459,6 +1509,9 @@ def lineage_series(lineage, column: str, max_points_per_gen: int = 240) -> dict:
     agent_of = {g.get("gen"): g.get("agent_id") for g in meta["gens"]}
     divided_of = {g.get("gen"): g.get("divided") for g in meta["gens"]}
     distilled = lin / "distilled.pq"
+    if meta["kept"] == "distilled":
+        from v2ecoli.browser.integrity import check_parquet
+        distilled = check_parquet(lin, [distilled])[0]
     per_gen = {}
     src = column
     if column.startswith("bulk:") and meta["kept"] == "distilled":
@@ -1482,7 +1535,8 @@ def lineage_series(lineage, column: str, max_points_per_gen: int = 240) -> dict:
             mine = sub.filter(pc.equal(sub["agent_id"], agent))
             per_gen[int(gen)] = (mine if mine.num_rows else sub).sort_by("global_time")
     else:
-        for f in history_files(lin):
+        from v2ecoli.browser.integrity import check_parquet
+        for f in check_parquet(lin, history_files(lin)):
             parts = {p.split("=", 1)[0]: p.split("=", 1)[1] for p in f.parts if "=" in p}
             if "generation" not in parts:
                 continue
@@ -1505,7 +1559,7 @@ def lineage_series(lineage, column: str, max_points_per_gen: int = 240) -> dict:
         if not len(tt):
             continue
         tt = tt - tt[0]
-        step = max(1, -(-len(tt) // max_points_per_gen))
+        step = 1 if not max_points_per_gen else max(1, -(-len(tt) // max_points_per_gen))   # every tick
         idx = np.unique(np.concatenate([np.arange(0, len(tt), step), [len(tt) - 1]]))
         shown, recorded = shown + len(idx), recorded + len(tt)
         ok = vv[np.isfinite(vv)]
@@ -1531,8 +1585,9 @@ def _bulk_per_gen(lin: Path, species: str, agent_of: dict) -> dict:
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
     from v2ecoli.browser.lineages import history_files
+    from v2ecoli.browser.integrity import check_parquet
     idx, out = None, {}
-    for f in history_files(lin):
+    for f in check_parquet(lin, history_files(lin)):
         parts = {p.split("=", 1)[0]: p.split("=", 1)[1] for p in f.parts if "=" in p}
         if "generation" not in parts:
             continue
@@ -1552,7 +1607,7 @@ def _bulk_per_gen(lin: Path, species: str, agent_of: dict) -> dict:
     return {g: pa.concat_tables(ts).sort_by("global_time") for g, ts in out.items()}
 
 
-def chain_series(dirs, column: str, max_points_per_gen: int = 240) -> dict:
+def chain_series(dirs, column: str, max_points_per_gen: "int | None" = None) -> dict:
     """lineage_series over several segments of one lineage (a run and the runs
     it resumed from / that resumed it), end to end; generations keep their own
     numbers, and where one segment ends and the next begins is marked."""
