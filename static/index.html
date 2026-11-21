@@ -6541,6 +6541,7 @@ async function showAllRuns(focus = null, study = null, jumped = false, refresh =
                  "no output recorded": "The workbench recorded this run without an output store (emitter: " + (r.emitter || "none") + ") -- there is nothing to open.",
                  "converting": "Its output is another emitter's store (xarray or sqlite), being converted once so every page can read it. It opens in a moment: refresh this page.",
                  "still being written": "Its output is still being written by a running simulation; it opens once the run settles.",
+                 "nothing recorded": "Its output folder is here, but no emitter wrote to it: the run stopped before its first write, or ran with an emitter that keeps nothing on disk (null, RAM). Record it again with the parquet, xarray or sqlite emitter to open it.",
                  "on disk, not readable here": r.data_reason ? `Its output is here, but could not be read: ${r.data_reason}.` : "Its output folder is here, but holds no run the Explorer can read."}[r.data] || "";
     const open = r.lineages.length
       ? r.lineages.map((l) => `<a href="#lineage=${encodeURIComponent(l.path)}" title="${esc(l.kept)}">${r.lineages.length > 1 ? esc(l.label.split(" · ").slice(1).join(" · ")) : "open"} →</a>`).join(" · ")

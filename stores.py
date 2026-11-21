@@ -40,6 +40,10 @@ from pathlib import Path
 import numpy as np
 
 _STAMP = ".converted_from"
+# Bumped when a conversion changes what it writes, so copies made by an older converter are made
+# again. 2: sqlite keeps whole numbers as int64 (float64 rounded unique indexes above 2**53) and
+# keeps text (the medium a run recorded each tick).
+CONVERTER_VERSION = 2
 
 
 def _safe(s: str) -> str:
@@ -57,7 +61,8 @@ def _fresh(out: Path, source: Path) -> bool:
     if not st.exists():
         return False
     try:
-        return json.loads(st.read_text()).get("mtime") == _mtime(source)
+        got = json.loads(st.read_text())
+        return got.get("mtime") == _mtime(source) and got.get("version") == CONVERTER_VERSION
     except (OSError, ValueError):
         return False
 
@@ -88,7 +93,8 @@ def still_being_written(source) -> bool:
 
 
 def _finish(tmp: Path, out: Path, source: Path) -> Path:
-    (tmp / _STAMP).write_text(json.dumps({"source": str(Path(source).resolve()), "mtime": _mtime(source)}))
+    (tmp / _STAMP).write_text(json.dumps({"source": str(Path(source).resolve()), "mtime": _mtime(source),
+                                          "version": CONVERTER_VERSION}))
     if out.exists():
         shutil.rmtree(out)
     os.replace(tmp, out)                        # never a half-written conversion in place
@@ -310,6 +316,56 @@ def _flatten(d: dict, pre: str = "") -> dict:
     return out
 
 
+def _sqlite_column(vals: list):
+    """One recorded field, every tick, as an arrow column of the type it was recorded as: whole
+    numbers stay int64 (a unique index is above 2**53, which float64 cannot hold exactly), other
+    numbers float64, text stays text, and lists of numbers likewise. None where a tick did not
+    record it. None (left out) for anything else, which then reads as not recorded."""
+    import pyarrow as pa
+    num = (int, float)
+    present = [v for v in vals if v is not None]
+    if not present:
+        return None
+    if all(isinstance(v, bool) for v in present):
+        return pa.array(vals, type=pa.bool_())
+    if all(isinstance(v, int) and not isinstance(v, bool) for v in present):
+        return pa.array(vals, type=pa.int64())
+    if all(isinstance(v, num) for v in present):
+        return pa.array([None if v is None else float(v) for v in vals], type=pa.float64())
+    if all(isinstance(v, str) for v in present):
+        return pa.array(vals, type=pa.string())
+    if all(isinstance(v, list) for v in present):
+        items = [x for v in present for x in v]
+        if all(isinstance(x, bool) for x in items) and items:
+            return pa.array(vals, type=pa.list_(pa.bool_()))
+        if all(isinstance(x, int) and not isinstance(x, bool) for x in items):
+            return pa.array(vals, type=pa.list_(pa.int64()))
+        if all(isinstance(x, num) for x in items):
+            return pa.array([None if v is None else [float(x) for x in v] for v in vals], type=pa.list_(pa.float64()))
+        if all(isinstance(x, str) for x in items):
+            return pa.array(vals, type=pa.list_(pa.string()))
+    return None
+
+
+def is_emitter_db(path) -> bool:
+    """A sqlite database a sqlite emitter wrote, whatever its file name (``history.db`` by the
+    emitter's default, ``composite-runs.db`` from ``build_composite``, ``runs.db`` from
+    v2ecoli's ``sqlite_emitter()``): it has a ``history`` table of ``simulation_id`` and ``state``.
+    A workbench study's runs.db (``runs_meta`` only) is not one."""
+    path = Path(path)
+    if not (path.is_file() and path.suffix in (".db", ".sqlite", ".sqlite3")):
+        return False
+    try:
+        con = sqlite3.connect(_ro_uri(path), uri=True)
+        try:
+            cols = {r[1] for r in con.execute("PRAGMA table_info(history)")}
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return False
+    return {"simulation_id", "state"} <= cols
+
+
 def convert_sqlite_simulation(db: Path, sim_id: str, dest: Path) -> Path:
     """One simulation of a sqlite emitter database -> a workflow-layout
     parquet lineage (one generation, listeners only). Returns its folder."""
@@ -339,11 +395,9 @@ def convert_sqlite_simulation(db: Path, sim_id: str, dest: Path) -> Path:
     keys = sorted({k for r in recs for k in r})
     cols = {}
     for k in keys:
-        vals = [r.get(k) for r in recs]
-        if all(v is None or isinstance(v, (int, float, bool)) for v in vals):
-            cols[k] = pa.array([None if v is None else float(v) for v in vals], type=pa.float64())
-        elif all(v is None or (isinstance(v, list) and all(isinstance(x, (int, float, bool)) for x in v)) for v in vals):
-            cols[k] = pa.array([None if v is None else [float(x) for x in v] for v in vals], type=pa.list_(pa.float64()))
+        col = _sqlite_column([r.get(k) for r in recs])
+        if col is not None:
+            cols[k] = col
     tmp = Path(tempfile.mkdtemp(dir=dest, prefix=".converting_"))
     try:
         d = tmp / "generation=1" / "agent_id=0"

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import os
 from pathlib import Path
 
 from v2ecoli.browser import lineages as lineages_mod
@@ -254,13 +255,42 @@ def lineages_at(outp, run_id: "str | None" = None) -> list:
         found = []
         for f in [*outp.glob("*.zarr"), *outp.glob("*/*.zarr")] or ([outp] if outp.suffix == ".zarr" else []):
             found += STORE_READER(f, None)
-        for f in [*outp.glob("composite-runs.db"), *outp.glob("*/composite-runs.db")]:
+        from v2ecoli.browser.stores import is_emitter_db
+        dbs = [f for pat in ("*.db", "*/*.db", "*.sqlite", "*/*.sqlite", "*.sqlite3", "*/*.sqlite3")
+               for f in outp.glob(pat) if is_emitter_db(f)]                  # any name: by its tables
+        for f in dbs:
             found += STORE_READER(f, run_id if run_id and run_id in _sqlite_ids(f) else None)
         return [str(p) for p in found]
     except Exception:                       # noqa: BLE001 -- an unreadable store stays "not readable here"
         import traceback
         traceback.print_exc()
         return []
+
+
+def holds_output(folder, depth: int = 6) -> bool:
+    """Whether any emitter wrote into ``folder``: a parquet history file, a zarr store or a sqlite
+    emitter database, up to ``depth`` folders down. A run that stopped before its first write,
+    or ran with an emitter that keeps nothing on disk (null, RAM), leaves at most its saved
+    states (``gen_dills``) and logs: "nothing recorded", not "not readable"."""
+    from v2ecoli.browser.stores import is_emitter_db
+    root = Path(folder)
+    if root.is_file():
+        return root.suffix in (".pq", ".parquet") or is_emitter_db(root)
+    if not root.is_dir():
+        return False
+    base = len(root.parts)
+    for d, dirs, files in os.walk(root):
+        # a parquet run's configuration/ and success/ trees are its settings and a done-marker,
+        # written before (and after) any tick: they are not recorded data
+        dirs[:] = [x for x in dirs if x not in ("configuration", "success")]
+        if any(x.endswith(".zarr") for x in dirs):
+            return True
+        if any(f.endswith((".pq", ".parquet")) or (f.endswith((".db", ".sqlite", ".sqlite3")) and is_emitter_db(Path(d) / f))
+               for f in files):
+            return True
+        if len(Path(d).parts) - base >= depth:
+            dirs[:] = []
+    return False
 
 
 def _sqlite_ids(db) -> set:
@@ -333,7 +363,7 @@ def busy() -> list:
 def workspace_runs(ws: Path) -> list:
     """Every run the workbench lists for ``ws``, each with where its data is and
     whether the Explorer can open it. Rows: the study-runs fields plus
-    ``data`` -- "opens" | "on disk, not readable here" | "not on this machine"
+    ``data`` -- "opens" | "on disk, not readable here" | "nothing recorded" | "not on this machine"
     | "no output recorded" -- and ``store_path`` / ``emitter`` as recorded."""
     ws = Path(ws).resolve()
     key = _reg_key(ws)
@@ -402,7 +432,7 @@ def workspace_runs(ws: Path) -> list:
         if st:
             d["data_reason"] = st                            # why it could not be read
         d["data"] = ("opens" if d.get("lineages") else
-                     "on disk, not readable here" if d.get("out") else
+                     ("on disk, not readable here" if holds_output(d["out"]) else "nothing recorded") if d.get("out") else
                      "no output recorded" if (d.get("emitter") in ("none", None) and not d.get("store_path")) else
                      "not on this machine")
     # not kept if a store was converted meanwhile (read again next time), or if one is still being

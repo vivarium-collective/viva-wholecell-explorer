@@ -432,7 +432,7 @@ def _stores_under(root: Path, depth: int = 5) -> list:
             elif not x.startswith(".") and x != "history" and not x.startswith(("generation=", "agent_id=")):
                 keep.append(x)
         dirs[:] = keep if len(here.parts) - base < depth else []
-        found += [here / f for f in files if f == "composite-runs.db"]
+        found += [here / f for f in files if stores_mod.is_emitter_db(here / f)]   # any name: by its tables
     return found
 
 
