@@ -4,7 +4,7 @@ No runner and no option is named here. In order of strength:
 
 1. **The study's launch recipe.** A study runs its bespoke scripts from
    ``study.yaml canonical_runs[]`` -- ``{name, script, args, env}``, run as
-   ``python <script> <args>`` from the workspace root by ``/viva-study run-script``.
+   ``python <script> <args>`` from the workspace root by ``/viva:study run-script``.
    The entry whose ``--experiment-id`` is the run's is the run's own command line.
    It is a recipe, written by hand, so it is checked against what the run recorded
    (its ``run_config`` and ``run_identity.env``); if they disagree it is not used for
