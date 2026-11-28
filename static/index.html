@@ -1690,11 +1690,12 @@ async function renderLinbar(cur) {
   const nSeeds = (S.seeds || []).length;
   const mg = !!lin, ms = !!lin && nSeeds > 1;
   const single = "This run is one generation on its own, not part of a multigeneration run. Pick a generation of a multigeneration run (All runs) to see it across generations.";
+  const singleSeed = "This run is one seed on its own, not part of a multiseed run. Pick a generation of a run with several seeds (All runs) to compare seeds.";
   mid += runStatusPill(cur);
   mid += `<span class="seg lbseg" role="group" aria-label="What the charts show">
         <button data-mode="gen" aria-pressed="${!lin || VIEW.mode === "gen"}" title="Charts show the open generation, as recorded"><span class="lbl-l">This generation</span><span class="lbl-s">This gen</span></button>
         <button data-mode="multigen" aria-pressed="${mg && VIEW.mode === "multigen"}"${mg ? "" : " disabled"} title="${mg ? "Charts show this seed across all its generations, end to end" : single}"><span class="lbl-l">Multigeneration</span><span class="lbl-s">Multigen</span></button>
-        <button data-mode="multiseed" aria-pressed="${ms && VIEW.mode === "multiseed"}"${ms ? "" : " disabled"} title="${ms ? `Charts show all ${nSeeds} seeds of ${esc(S.variant || "this variant")} across generations, with the mean ± sd across seeds` : lin ? `No other seed of ${esc(S.variant || "this variant")} is known: no run of the same study, variant, model and starting generation, and no lineage beside it that ran the identical setup, has another seed.` : single}">Multiseed${ms ? ` (${nSeeds})` : ""}</button>
+        <button data-mode="multiseed" aria-pressed="${ms && VIEW.mode === "multiseed"}"${ms ? "" : " disabled"} title="${ms ? `Charts show all ${nSeeds} seeds of ${esc(S.variant || "this variant")} across generations, with the mean ± sd across seeds` : lin ? `No other seed of ${esc(S.variant || "this variant")} is known: no run of the same study, variant, model and starting generation, and no lineage beside it that ran the identical setup, has another seed.` : singleSeed}">Multiseed${ms ? ` (${nSeeds})` : ""}</button>
       </span>`;
   const cmpCtl = varCmp
     ? `<span class="lbvs"><button type="button" class="dm-btn${VIEW.vs ? " on" : ""}" id="lb-vs" title="${VIEW.vs ? `Comparing with ${esc(VIEW.vs.label)} (in aqua). Click to change or stop.` : "Another run, drawn in aqua beside this one across generations (all its generations, and its seeds in Multiseed)"}"><span class="dm-cur">${VIEW.vs ? esc(VIEW.vs.label) : "another run…"}</span><span class="dm-caret">▾</span></button>
