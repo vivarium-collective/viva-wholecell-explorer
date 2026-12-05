@@ -36,7 +36,10 @@ MODEL_PATHS = ["v2ecoli", "scripts/run_condition_multigen_parquet.py", "scripts/
 
 def _git(*args) -> "str | None":
     try:
-        p = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, timeout=20)
+        # git writes UTF-8 (a diff of code with an em dash in it); the workbench's worker may run with an
+        # ASCII locale, so decode explicitly rather than by locale
+        p = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=20)
     except (OSError, subprocess.TimeoutExpired):
         return None
     return p.stdout if p.returncode == 0 else None

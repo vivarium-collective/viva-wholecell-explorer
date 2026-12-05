@@ -50,6 +50,7 @@ from v2ecoli.browser import model_flow as model_flow_mod
 from v2ecoli.browser import datachecks as datachecks_mod
 from v2ecoli.browser import baseline as baseline_mod
 from v2ecoli.browser import run_view
+from v2ecoli.browser import ask, ask_routes, mcp
 from v2ecoli.browser.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
 STATIC = Path(__file__).parent / "static"
@@ -754,13 +755,18 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             url = urlparse(self.path)
-            if url.path not in ("/api/replay", "/api/replay-delete", "/api/replay-unqueue"):
+            if url.path == "/mcp":                          # the read-only tools, for an assistant run on its own
+                return mcp.handle(self, self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+            if url.path not in ("/api/replay", "/api/replay-delete", "/api/replay-unqueue",
+                                "/api/ask/focus", "/api/ask/check"):
                 return self._json({"error": "not found"}, 404)
             n = int(self.headers.get("Content-Length") or 0)
             try:
                 body = json.loads(self.rfile.read(n) or b"{}")
             except ValueError:
                 return self._json({"error": "body is not JSON"}, 400)
+            if url.path.startswith("/api/ask/"):           # the page's own: what it shows, check an answer
+                return ask_routes.post(self, url.path, body if isinstance(body, dict) else {})
             if self.jobs is None:
                 return self._json({"error": "this Explorer was started without a runs folder"}, 501)
             if url.path == "/api/replay-delete":            # one replay's folder and log, from the run page
@@ -1116,6 +1122,11 @@ class Handler(BaseHTTPRequestHandler):
             if e:
                 e = dict(e, **self._rna_role(e.get("id") or qs.get("id", "")))
             self._json(e if e else {"error": "unknown id"}, 200 if e else 404)
+        elif url.path == "/mcp":                             # MCP over HTTP: JSON-RPC by POST, no event stream
+            self._json({"error": "POST JSON-RPC to /mcp (MCP Streamable HTTP); this server sends no event stream"}, 405)
+        elif url.path.startswith("/api/ask/"):
+            # small cited answers for a chat (ask.py); the workbench plugin forwards to these
+            ask_routes.get(self, url.path, qs)
         else:
             self._json({"error": "not found"}, 404)
 
@@ -3679,6 +3690,7 @@ def main(argv=None):
     _load_seen_lineages(Path(a.index_dir) / "seen_lineages.json")
     from v2ecoli.browser import integrity
     integrity.ROOT = Path(a.index_dir) / "fingerprints"   # what each run's output was when first read
+    ask_routes.REFS = ask.Refs(Path(a.index_dir) / "ask" / "refs.json")   # cited answers, checkable later
     WORKSPACES[:] = [Path(w) for w in a.workspace]
     wb_runs.warm(known_workspaces())      # the workbench's run list takes a while for a big workspace
     jobs = replay_jobs.ReplayJobs(a.runs_dir, on_done=runs.refresh)

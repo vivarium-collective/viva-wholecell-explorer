@@ -12,17 +12,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f9fafb; --text: #131820; --muted: #687082;
+  --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f9fafb; --text: #131820; --muted: #525a69;   /* secondary text: a step darker (contrast on white ~6.9:1, was ~4.9:1) */
+ 
   --line: #e3e6eb; --line-2: #eef0f3; --accent: #0f766e; --accent-soft: #e5f3f1; --accent-ink: #ffffff;
   --warn: #8a5a00; --warn-soft: #fdf3dc; --mark: #fff0b3; --hover: #f1f3f6;
   --behav: #7c3aed; --behav-soft: #f2ecfe;   /* came out differently (amber: set up differently; teal: recorded) */
   --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
   --shadow-lg: 0 12px 32px rgba(16, 24, 40, .14);
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 2px 6px rgba(16, 24, 40, .06);   /* home cards: a soft lift */
+  --card-shadow-hover: 0 4px 8px rgba(16, 24, 40, .06), 0 10px 22px rgba(16, 24, 40, .10);
   --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s-other: #8f8d86;
   --made: #2a78d6; --used: #e34948; --grid: #eceef1;
-  --run-a: #262c36; --run-b: #1baf7a;   /* this run (ink) and the compared run (aqua): nothing else uses them */
+  /* this run (slate indigo) and the compared run (aqua): nothing else uses them. Every bright hue already
+     means something (made, used, series 1-4, recorded, differentially abundant); slate indigo is the hue
+     furthest from all of them (dataviz validator: dE >= 9 to each, normal and colour-blind vision). Dark mode
+     keeps a light ink: no indigo there clears the dark made-blue and purple. */
+  --run-a: #4d5f9c; --run-b: #1baf7a;
   --top: 64px;
   --lb: 0px;          /* the run bar's height when shown (set by the page; it can wrap) */
   --head: calc(var(--top) + var(--lb));   /* everything pinned to the top: the top bar + the run bar */
@@ -35,6 +42,7 @@
     --warn: #e9b65c; --warn-soft: #33291a; --mark: #5a4b12; --hover: #1e222b;
     --behav: #b794f6; --behav-soft: #2a2140;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3); --shadow-lg: 0 14px 36px rgba(0, 0, 0, .5);
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, .35); --card-shadow-hover: 0 8px 22px rgba(0, 0, 0, .5);
     --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s-other: #77756e;
     --made: #3987e5; --used: #e66767; --grid: #222731;
     --run-a: #d5d9e0; --run-b: #199e70;
@@ -48,7 +56,8 @@ body { margin: 0; background: var(--bg); color: var(--text);
 code, .mono { font-family: var(--mono); }
 
 /* ---------- top bar ---------- */
-.topbar { position: sticky; top: 0; z-index: 30; height: var(--top);
+.topbar { position: sticky; top: 0; z-index: 61;   /* above the chat panel (60), so the model chip's details show over it */
+  height: var(--top);
   display: flex; align-items: center; gap: 24px; padding: 0 24px;
   background: var(--panel); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; cursor: pointer; }
@@ -74,6 +83,25 @@ code, .mono { font-family: var(--mono); }
 .search { min-width: 220px; }
 @media (max-width: 900px) { .modelpill .modeltxt { display: none; } }
 .modelpill b { color: var(--text); font-weight: 600; }
+/* the model chip and its details */
+.modelpill { position: relative; }
+.mchip { display: inline-flex; align-items: center; gap: 5px; height: 26px; max-width: 360px; padding: 0 8px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--panel); color: var(--muted); font: 12px var(--font); cursor: pointer; white-space: nowrap; }
+.mchip:hover, .mchip[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--hover); }
+.mchip .mk { color: var(--muted); }
+.mchip b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mchip .mcond { flex: none; }
+.mchip .mdot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; }
+.mchip .dm-caret { font-size: 10px; }
+.mpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; width: 360px; padding: 10px 12px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-lg); white-space: normal; color: var(--text); font-size: 12.5px;
+  display: flex; flex-direction: column; gap: 8px; }
+.mpop[hidden] { display: none; }
+.mpop .mrow { display: grid; grid-template-columns: 74px 1fr; gap: 8px; }
+.mpop .mrow > span { color: var(--muted); font-size: 11.5px; padding-top: 1px; }
+.mpop .mpath { font: 11px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.mpop .mwarn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.45; }
+@media (max-width: 900px) { .mchip .mk, .mchip .mcond { display: none; } }
 
 .dropdown { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
@@ -89,9 +117,67 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .empty { padding: 14px; color: var(--muted); }
 
 /* ---------- layout ---------- */
-.app { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: calc(100vh - var(--head)); }
+.app { display: grid; grid-template-columns: var(--sidew, 360px) minmax(0, 1fr); min-height: calc(100vh - var(--head)); }
 .app.landing { grid-template-columns: minmax(0, 1fr); }
-.app.browsing { grid-template-columns: 250px minmax(0, 1fr); }
+.app.browsing { grid-template-columns: var(--sidew, 250px) minmax(0, 1fr); }
+.navlink .pcount { font: 600 10.5px var(--font); background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; margin-left: 5px; line-height: 16px; }
+.chdl .addplot.on { color: var(--accent); }
+.askgo button.addplots { font-weight: 600; }
+.plotstack { display: grid; gap: 10px; }
+.plotshead { display: flex; align-items: center; gap: 16px; }
+.plotexp { margin-left: auto; display: flex; align-items: center; gap: 4px; padding-right: 12px; border-right: 1px solid var(--line-2); }
+.plotexp .cat { font-size: 12px; margin-right: 2px; }
+.plotexp button { font: 12px var(--font); border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 7px; padding: 3px 9px; cursor: pointer; }
+.plotexp button:hover { color: var(--accent); border-color: var(--accent); }
+.plotzoom { display: flex; align-items: center; gap: 4px; }
+.axtitle { font-size: 11px; fill: var(--muted); }
+.plotzoom button { font: 13px var(--font); min-width: 28px; border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 7px; padding: 3px 9px; cursor: pointer; }
+.plotzoom button:hover:not(:disabled) { border-color: var(--muted); }
+.plotzoom button:disabled { opacity: .4; cursor: default; }
+.plotzoom button.on { border-color: var(--accent); color: var(--accent); }
+.plotzoom .cat { font-size: 12px; min-width: 26px; text-align: center; }
+.plotstack.compact { gap: 6px; }
+.plotstack.compact .plotpanel { padding: 6px 14px 2px; }
+.plotstack.compact .plotpanel .pph b { font-size: 12.5px; }
+.plotpanel { padding: 12px 16px 8px; }
+.plotpanel .pph { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.plotpanel .pph b { font-size: 13.5px; }
+.plotpanel .pph .acts { margin-left: auto; display: flex; gap: 4px; }
+.plotpanel .pph .acts button { font: 12px var(--font); border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 7px; padding: 2px 8px; cursor: pointer; }
+.plotpanel .pph .acts button:hover { color: var(--text); border-color: var(--muted); }
+.plotpanel .pph .acts button:disabled { opacity: .4; cursor: default; }
+.plotpanel.onebar .chost { padding-top: 0; }
+.plotpanel .pph .acts { position: relative; }
+.ovmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 320px; max-width: 420px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 4px; }
+.ovmenu .ovh { font-size: 11px; color: var(--muted); padding: 6px 8px 4px; }
+.plotpanel .pph .acts .ovmenu button { display: grid; width: 100%; text-align: left; border: 0; border-radius: 7px; padding: 6px 8px; background: none; color: var(--text); font: 12.5px var(--font); gap: 1px; }
+.plotpanel .pph .acts .ovmenu button:hover:not(:disabled) { background: var(--accent-soft); }
+.ovmenu .st { font-size: 11px; color: var(--muted); }
+.ovmenu .warn .st { color: var(--warn); }
+.plotpanel .pph .acts .ovmenu button.off { opacity: .55; cursor: not-allowed; }
+.plotpanel .plsub { margin: 10px 0 -18px; font-size: 12.5px; }
+.plotpanel .acts .chdl { position: static; margin-right: 6px; padding-right: 10px; border-right: 1px solid var(--line-2); }
+.plotlist { list-style: none; margin: 8px 0 0; padding: 0; font-size: 12.5px; }
+.plotlist li { display: flex; gap: 6px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--line-2); }
+.plotlist li .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plotlist li button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; }
+.plotlist li button:hover { color: var(--used); }
+.pbtn { font: 12px var(--font); border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 7px; padding: 3px 10px; cursor: pointer; }
+.pbtn:hover { color: var(--text); border-color: var(--muted); }
+.plotres { margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); max-height: 360px; overflow-y: auto; }
+.plotres button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px 0; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line-2); background: none; padding: 6px 9px; cursor: pointer; font: 12.5px var(--font); color: var(--text); }
+.plotres button:first-child { border-top: 0; }
+.plotres button:hover { background: var(--accent-soft); }
+.plotres .nm { min-width: 0; overflow-wrap: anywhere; }
+.plotres .kd { color: var(--muted); font-size: 11px; }   /* its own line, wrapping: a long note must never squeeze the name */
+.plotres .id { color: var(--muted); font: 11px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plotres p { margin: 6px 9px; font-size: 12px; }
+.plotadd { display: flex; gap: 6px; margin-top: 10px; }
+.plotadd input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: 12.5px var(--font); }
+.sidegrip { position: fixed; top: var(--head); bottom: 0; width: 8px; cursor: col-resize; z-index: 30; }
+.sidegrip:hover, .sidegrip.on { background: linear-gradient(to right, transparent 3px, var(--accent) 3px, var(--accent) 5px, transparent 5px); }
+body.sideresize { cursor: col-resize; user-select: none; }
 .app.browsing .side { padding: 22px 16px 28px; }
 .app.browsing .facts { grid-template-columns: 1fr; }
 .side { position: sticky; top: var(--head); height: calc(100vh - var(--head)); overflow-y: auto;
@@ -164,6 +250,10 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .nmtag.miss { color: color-mix(in srgb, var(--warn) 75%, var(--muted)); border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
   background: transparent; font-weight: 500; }
 .pill.bad { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+/* the run bar's health pill: quiet when the run checks out (a plain chip like the controls beside it), so a warning
+   (.bad: a failed check, a replay that differs, read with care) is what stands out */
+.linbar .pill.lbstat.ok { color: var(--muted); border-color: var(--line); background: var(--panel); }
+.linbar a.pill.lbstat.ok:hover { color: var(--text); border-color: var(--accent); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; background: var(--panel-2); }
 .seg button { font: 12.5px var(--font); border: 0; background: transparent; color: var(--muted);
   padding: 5px 12px; border-radius: 7px; cursor: pointer; }
@@ -224,6 +314,10 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .symtab td.sym { font-family: var(--mono); white-space: nowrap; padding-right: 10px; color: var(--accent); width: 1%; }
 .assume { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 .assume li + li { margin-top: 4px; }
+/* one link colour: the accent, never the browser's blue or visited purple (an author colour applies to visited links
+   too; no a:visited rule, which would outrank a classed link's own colour, e.g. the home cards); a soft underline */
+a { color: var(--accent); text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; }
+a:hover { text-decoration-color: currentColor; }
 a.plink { color: var(--text); text-decoration: none; border-bottom: 1px dotted var(--muted); }
 a.plink:hover { color: var(--accent); border-color: var(--accent); }
 .seq { margin: 4px 0 0; padding-left: 26px; font-size: 13px; columns: 2; column-gap: 28px; }
@@ -241,12 +335,16 @@ h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; col
 .mapgrid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
 @media (max-width: 1350px) { .mapgrid { grid-template-columns: minmax(0, 1fr); } }
 .mlink { transition: opacity .12s; }
-.navlink { display: inline-flex; align-items: center; gap: 7px; font: 500 13px var(--font); color: var(--accent);
-  text-decoration: none; padding: 7px 13px; border-radius: 9px; white-space: nowrap; cursor: pointer;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft);
-  transition: background .15s, color .15s, box-shadow .15s; }
-.navlink:hover { background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow); }
-.navlink.active { background: var(--accent); color: var(--accent-ink); }
+/* the header's page buttons: quiet (text and a muted icon, no fill), so they do not compete with the page;
+   the page you are on keeps a soft teal, so the header still says where you are */
+.navlink { display: inline-flex; align-items: center; gap: 7px; font: 500 13px var(--font); color: var(--text);
+  text-decoration: none; padding: 6px 10px; border-radius: 7px; white-space: nowrap; cursor: pointer;
+  border: 1px solid transparent; background: transparent; transition: background .15s, color .15s; }
+.navlink svg { color: var(--muted); stroke-width: 2; transition: color .15s; }
+.navlink:hover { background: var(--hover); }
+.navlink:hover svg { color: var(--text); }
+.navlink.active, .navlink[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
+.navlink.active svg, .navlink[aria-expanded="true"] svg { color: var(--accent); }
 .navlink:focus-visible, .mapcta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mapcta { display: flex; align-items: center; gap: 16px; margin: 18px auto 0; padding: 16px 18px; max-width: 560px;
   border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--panel);
@@ -265,7 +363,9 @@ h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; col
 /* ---------- landing ---------- */
 /* the front page fits a laptop screen without scrolling (~820px tall and up): a compact header,
    short cards, and the whole block centred in the height there is */
-.hero { max-width: 1180px; margin: auto; text-align: center; padding: 0 16px; }
+.hero { max-width: 1320px; margin: auto;   /* room for six cards' titles beside their icons */
+  width: 100%; box-sizing: border-box;   /* a set width: the card grid sizes to it (a container), so it cannot size the hero */
+  text-align: center; padding: 0 16px; }
 .app.landing .main { display: flex; flex-direction: column; min-height: calc(100vh - var(--head));
   box-sizing: border-box; padding-top: 14px; padding-bottom: 14px; }
 .hero h1 .strain { color: var(--accent); cursor: help; margin-left: .12em; }
@@ -283,7 +383,26 @@ h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; col
 .tryline i.sep { color: var(--line); font-style: normal; }
 /* six columns: the cell's parts fill one row; how-it-works (4) and run (2) share the next */
 .bgroups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; margin: 18px auto 0; text-align: left; }
-.bgroup { grid-column: span var(--span, 6); }
+.bgroup { grid-column: span var(--span, 6); display: flex; flex-direction: column; }
+.bgroup > .bgrid { flex: 1; }   /* groups side by side in one row: their cards stretch to the same height */
+/* narrower than six comfortable cards (the chat panel dragged wide, or a small window): each group takes its own row
+   and its cards wrap into fewer columns (below), never narrower than 180px (the longest title's width) */
+.bgroups { container-type: inline-size; }
+/* column counts that divide each group (6 -> 3 -> 2, 4 -> 2, 2), so no card is left alone on a row; each step keeps
+   cards at least 180px wide. Weighted to win over the wide layout's rules and the Measurements row's inline columns */
+@container (max-width: 1130px) {   /* six cards of 180px and their gaps */
+  .bgroups > .bgroup { grid-column: 1 / -1; }
+  .bgroups > .bgroup > .bgrid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important; }   /* any other count */
+  .bgroups > .bgroup[data-n="6"] > .bgrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .bgroups > .bgroup[data-n="4"] > .bgrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .bgroups > .bgroup[data-n="2"] > .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@container (max-width: 750px) {    /* four of 180px */
+  .bgroups > .bgroup[data-n="4"] > .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@container (max-width: 560px) {    /* three of 180px */
+  .bgroups > .bgroup[data-n="6"] > .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
 .bgroup .bgrid { grid-template-columns: repeat(var(--span, 6), minmax(0, 1fr)); }
 .bgroup h3 { margin: 0 0 7px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -339,13 +458,24 @@ a.bcard.behavc { border-color: var(--behav); }
 .mtag { font-size: 11px; font-weight: 400; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
 .mhead a { color: var(--text); text-decoration: none; }
 @media (max-width: 1100px) { .bgroup { grid-column: span 6; } .bgroup .bgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.bcard { display: flex; flex-direction: column; gap: 2px; height: 104px; box-sizing: border-box; overflow: hidden;
+.bcard { display: flex; flex-direction: column; gap: 2px; min-height: 62px; box-sizing: border-box; overflow: hidden;
   padding: 11px 15px; border: 1px solid var(--line); border-radius: 12px;
-  background: var(--panel); color: var(--text); text-decoration: none; box-shadow: var(--shadow); transition: border-color .15s, transform .15s; }
-.bcard .t { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  background: var(--panel); color: var(--text); text-decoration: none; box-shadow: var(--card-shadow); transition: border-color .15s, transform .15s, box-shadow .15s; }
+/* a card: the title and number top-left, its icon large and faint in the bottom-right corner (a watermark) */
+.bcard { position: relative; min-height: 124px; padding: 15px 16px; }   /* three rows fit a 1440 x 820 laptop screen (check_browser) */
+.bcard .t { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; margin-bottom: 1px; position: relative; z-index: 1; }
+.bcard .t .tt { overflow: hidden; text-overflow: ellipsis; display: block; }
+.bcard .n, .bcard .recn, .bcard .diffn, .bcard .behavn { position: relative; z-index: 1; }
+.bcard .n { font-size: 14px; }
+.bcard .bi { position: absolute; right: 10px; bottom: 8px; width: 68px; height: 68px; color: var(--accent); opacity: .2; stroke-width: 1.15;
+  pointer-events: none; transition: opacity .2s, transform .2s; }
+.bcard:hover .bi { opacity: .3; transform: translate(-2px, -2px); }
+.bcard.dim .bi, .bcard.off .bi { color: var(--muted); opacity: .12; }
+/* the description is on hover (the card's title); a difference or recorded note shown in its place stays */
+.bcard .d { display: none !important; }
 .bcard .n { color: var(--accent); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 1.4em; }
 .bcard .d { color: var(--muted); font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.bcard:hover { border-color: var(--accent); transform: translateY(-1px); }
+.bcard:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--card-shadow-hover); }
 .bcard.off .n { color: var(--muted); font-weight: 500; }
 /* the key to the front page's card colours: only those on screen, nothing when every card is plain */
 @media (max-width: 560px) { .bgroup .bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bcard .d { display: none; }
@@ -456,12 +586,19 @@ tr.dpagerow td { white-space: normal; text-align: left; line-height: 1.8; paddin
 .stage.regs { background: transparent; border-style: dashed; }
 .stage h4 { margin: 0 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
 .stage .big { font-size: 15px; font-weight: 650; letter-spacing: -.005em; overflow-wrap: anywhere; }
-.stage .kv, .gkv .kv, .gone { display: grid; grid-template-columns: minmax(6.5em, 1fr) minmax(0, auto); gap: 4px 10px; font-size: 12.5px; margin-top: 8px; align-items: baseline; }
+.stage .kv, .gkv .kv, .gone { display: grid; grid-template-columns: minmax(6.5em, 1fr) max-content; gap: 4px 10px; font-size: 12.5px; margin-top: 8px; align-items: baseline; }
 .stage .kv dt, .gkv dt, .gone dt { color: var(--muted); min-width: 0; overflow-wrap: break-word; }
 .stage .kv dd, .gkv dd, .gone dd { margin: 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline;
   column-gap: 4px; row-gap: 2px; text-align: right; font-variant-numeric: tabular-nums; padding-right: 2px; }
 .stage .kv dd .srcb { margin-left: 0; }
 .arr { display: grid; place-items: center; color: var(--muted); }
+.stage .mono, .stage code { overflow-wrap: anywhere; }
+#expr { container-type: inline-size; container-name: flow; }
+@container flow (max-width: 960px) {
+  .chain, .lane { grid-template-columns: minmax(0, 1fr); }
+  .arr { transform: rotate(90deg); height: 22px; }
+  .targets { grid-template-columns: minmax(0, 1fr); }
+}
 .reg { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 0 6px; font-size: 12.5px; padding: 6px 0; }
 .reg + .reg { border-top: 1px solid var(--line-2); }
 .reg .g { font-weight: 700; line-height: 1.35; }
@@ -587,9 +724,9 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .agen:hover { border-color: var(--accent); color: var(--accent); }
 .agen.flagged { border-color: color-mix(in srgb, #d97706 55%, var(--line)); color: #b45309; }
 .rch .rcacross { font-size: 11.5px; margin-left: 8px; white-space: nowrap; }
-.chost { position: relative; }
-.chdl { position: absolute; top: 0; right: 0; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
-.chost:hover .chdl, .chdl:focus-within { opacity: 1; }
+/* the chart's tools (+ Plot, CSV, PNG) always shown, on a strip of their own above the chart: never over it */
+.chost { position: relative; padding-top: 26px; }
+.chdl { position: absolute; top: 0; right: 0; display: flex; gap: 4px; }
 .chdl button { font: 11px var(--font); padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); cursor: pointer; }
 .chdl button:hover { color: var(--accent); border-color: var(--accent); }
 .bhead-tools { display: flex; gap: 10px; align-items: center; }
@@ -654,7 +791,10 @@ a.ax-seed:hover { border-color: var(--accent); }
 .linbar .runpick { margin-right: 0; }
 .linbar .lbrun .dm-btn { max-width: 250px; font-weight: 600; }
 .linbar .lb-gen a { color: inherit; text-decoration: none; }
-.linbar .lb-all { font-size: 12px; }
+/* "Pick a run": a button like the run menus beside it (same height, border, radius), not an underlined link */
+.linbar .lb-all { font: 12px var(--font); display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--panel); color: var(--text); text-decoration: none; white-space: nowrap; }
+.linbar .lb-all:hover { border-color: var(--accent); color: var(--accent); }
 .lbseg button:disabled { opacity: .45; cursor: not-allowed; }
 .linbar .lb-gen a:hover { color: var(--accent); }
 .linbar .dm-btn.on { border-color: var(--accent); color: var(--accent); }
@@ -893,8 +1033,9 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
     <kbd>/</kbd>
     <div id="dd" class="dropdown" role="listbox" hidden></div>
   </div>
-  <a class="navlink" id="maplink" href="#map" title="Process map: how processes pass molecules to each other" aria-label="Process map"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 6.5C12 7 14 9 16.8 11.3M7.2 17.5C12 17 14 15 16.8 12.7"/></svg><span class="nltxt">Process map</span></a>
-  <a class="navlink" id="howlink" href="#how" title="How the model works: from the data files through ParCa to the cell" aria-label="How the model works"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="9" width="5" height="6" rx="1"/><rect x="9.5" y="9" width="5" height="6" rx="1"/><rect x="16.5" y="9" width="5" height="6" rx="1"/><path d="M7.5 12h2M14.5 12h2"/></svg><span class="nltxt">How it works</span></a>
+  <a class="navlink" id="maplink" href="#map" title="Process map: how processes pass molecules to each other" aria-label="Process map"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/> <path d="M7 11v4a2 2 0 0 0 2 2h4"/> <rect width="8" height="8" x="13" y="13" rx="2"/></svg><span class="nltxt">Process map</span></a>
+  <a class="navlink" id="howlink" href="#how" title="Model pipeline: how the model works, from the data files through ParCa to the cell" aria-label="Model pipeline"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg><span class="nltxt">Model pipeline</span></a>
+  <a class="navlink" id="plotslink" href="#plots" title="Plots: the fields and molecules you collected with + Plot, stacked on one time axis" aria-label="Plots"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg><span class="nltxt">Plots</span><span class="pcount" hidden></span></a>   <!-- icon: Lucide chart-line (ISC) -->   <!-- icon: Lucide route (ISC) -->
   <div class="modelpill" id="modelpill"></div>
 </header>
 <nav class="linbar" id="linbar" hidden aria-label="The run"></nav>
@@ -1157,6 +1298,52 @@ let runState = {runs: [], lineages: [], run: null, compare: null, data: null, sp
 // quantities are small charts, named by their labels (drawEach), never by a colour. Where made/used
 // already take the colour (What changed it), the compared run is an outlined bar instead of aqua.
 const labelOf = (name) => { const x = runState.runs.find((y) => y.name === name); return x ? runLabel(x) : name; };
+// ---- Plots: the fields and molecules collected with "+ Plot", as panels (a panel may overlay several of one
+// unit). Kept in this browser; the Plots page mirrors the list in its address, so a link opens the same plots.
+const PLOTS = (() => {
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  let panels = read("v2e-plots", []).filter((p) => Array.isArray(p) && p.length);
+  const meta = read("v2e-plot-meta", {});           // column -> {label, unit}, as the chart it came from named it
+  const badge = () => {
+    const b = document.querySelector("#plotslink .pcount"); if (!b) return;
+    const n = panels.reduce((a, p) => a + p.length, 0); b.hidden = !n; b.textContent = n;
+  };
+  const save = () => {
+    try { localStorage.setItem("v2e-plots", JSON.stringify(panels)); localStorage.setItem("v2e-plot-meta", JSON.stringify(meta)); } catch (e) { /* private window */ }
+    badge();
+  };
+  const P = {
+    list: () => panels.map((p) => p.slice()),
+    has: (col) => panels.some((p) => p.includes(col)),
+    meta: (col) => meta[col] || {},
+    label: (col) => (meta[col] || {}).label || (col.startsWith("bulk:") ? col.slice(5) : col.split("__").pop().replace(/_/g, " ")),
+    add(col, label, unit) { if (!P.has(col)) panels.push([col]); if (label) meta[col] = {label, unit: unit || ""}; save(); },
+    removePanel(i) { panels.splice(i, 1); save(); },
+    remove(col) { panels = panels.map((p) => p.filter((c) => c !== col)).filter((p) => p.length); save(); },
+    move(i, d) { const j = i + d; if (j < 0 || j >= panels.length) return; [panels[i], panels[j]] = [panels[j], panels[i]]; save(); },
+    join(i, j) { if (i === j || !panels[i] || !panels[j]) return; panels[i] = panels[i].concat(panels[j]); panels.splice(j, 1); save(); },
+    split(i) { panels.splice(i, 1, ...panels[i].map((c) => [c])); save(); },
+    clear() { panels = []; save(); },
+    addPanels(more, labels = {}) {            // panels from a chat answer or a link: added, never replacing the list
+      let n = 0;
+      for (const p of more || []) {
+        const fresh = p.filter((c) => !P.has(c));
+        if (fresh.length) { panels.push(fresh); n += fresh.length; }
+      }
+      for (const [c, m] of Object.entries(labels || {})) if (!meta[c] && m && m.label) meta[c] = {label: m.label, unit: m.unit || ""};
+      save(); return n;
+    },
+    hash: () => panels.length ? `plots=${encodeURIComponent(panels.map((p) => p.map(encodeURIComponent).join(",")).join(";"))}` : "plots",
+    fromHash() {                 // a link with plots adds them to this browser's list (what is already there stays)
+      const v = hashParams().get("plots");
+      if (!v) return;
+      P.addPanels(v.split(";").map((p) => p.split(",").filter(Boolean).map(decodeURIComponent)).filter((p) => p.length));
+    },
+    badge,
+  };
+  setTimeout(badge);
+  return P;
+})();
 const comparing = () => runState.compare && runState.compare !== runState.run ? runState.compare : null;
 const CMP_CACHE = {};
 async function fetchCompare(path) {        // the same request, for the compared run (cached)
@@ -1493,7 +1680,8 @@ function runStatusPill(x) {
   }
   const dir = runLineageDir(x);
   if (dir) lines.push("Click for the lineage and its other generations.");
-  const body = `${mins(x.verified_until_s)} min${x.divided ? "" : " (did not divide)"} · ${txt}`;
+  // the status alone; the run's length is in its tooltip's first line (and on the home page's "The whole cell" card)
+  const body = `${x.divided ? "" : "did not divide · "}${txt}`;
   const tip = esc(lines.join("\n"));
   return dir ? `<a class="pill lbstat ${cls}" style="text-decoration:none" href="#lineage=${encodeURIComponent(dir)}" title="${tip}">${body}</a>`
     : `<span class="pill lbstat ${cls}" title="${tip}">${body}</span>`;
@@ -1508,9 +1696,19 @@ async function switchRun(name, redraw = true) {
   }
   if (!name || name === runState.run) return;
   if (!runState.runs.find((x) => x.name === name)) {        // opened from a lineage: the server opens it on first use
-    const ok = await fetch(`/api/meta?run=${encodeURIComponent(name)}`).then((x) => x.ok).catch(() => false);
+    const r = await fetch(`/api/meta?run=${encodeURIComponent(name)}`).catch(() => null);
+    const why = r && !r.ok ? await r.json().then((d) => d.error).catch(() => null) : null;
     runState.runs = await loadRuns();
-    if (!ok || !runState.runs.find((x) => x.name === name)) return;     // could not be opened; stay put
+    if (!r || !r.ok || !runState.runs.find((x) => x.name === name)) {     // could not be opened: stay put, and say why
+      const rb = document.getElementById("runbanner");
+      if (rb) {
+        rb.textContent = `Could not open ${labelOf(name)}${why ? `: ${why}` : ""}. Still showing ${runState.run ? labelOf(runState.run) : "the model"}.`
+          + " A replay that is still being written opens once it finishes.";
+        rb.hidden = false;
+      }
+      await loadMeta();                                    // the menu back on the open run
+      return;
+    }
   }
   runState.run = name; runState.data = null; runState.order = null;
   try { localStorage.setItem("v2e-run", name); } catch (e) { /* private window */ }
@@ -1710,7 +1908,7 @@ async function renderLinbar(cur) {
     <a class="lb-all" href="#runs" title="Every run the workbench knows, by investigation and study">Pick a run</a>
     ${mid}
     <span class="lbdiff" id="lb-diff" hidden></span>
-    <span class="lb-acts"><span class="lb-k">Compare with</span>${cmpCtl}</span>`;
+    <span class="lb-acts"><span class="lb-k">Compare<span class="lb-with"> with</span></span>${cmpCtl}</span>`;
   bar.hidden = false;
   renderDiffLine();
   const g = bar.querySelector("#gruns");
@@ -1878,6 +2076,7 @@ function ticksNote(tk) {
 }
 async function lineageChart(host, o) {
   const my = (host._seq = (host._seq || 0) + 1);
+  if (o.column && !host.closest("[data-col]")) host.dataset.col = o.column;      // what + Plot adds
   host.innerHTML = `<div class="lc-note"></div><div class="lc-pick"></div><div class="lc-chart"><p class="cat">Loading across generations…</p></div><div class="lc-ref cat" style="font-size:11.5px;margin:2px 0 4px"></div>${o.strip === false ? "" : `<div class="agens lc-gens"></div>`}<div class="lc-stats"></div>`;
   const [L, mine] = await Promise.all([lineageInfo(o.dir), lineageSeeds(o.dir)]);
   const series = (dir, chain) => fetch(`/api/lineage-series?dir=${encodeURIComponent(dir)}&column=${encodeURIComponent(o.column)}${chain ? "&chain=1" : ""}`)
@@ -1932,6 +2131,8 @@ async function lineageChart(host, o) {
     chart.innerHTML = "";
     if (!lines.length) chart.innerHTML = `<p class="cat">Nothing ticked: tick a seed above to draw it.</p>`;
     else drawLines(chart, d.time, lines, {h: o.h || 220, unit, noLegend: o.noLegend || showPick,
+      int: !!o.wholeNumbers && lines.every((l) => (l.v || []).every((y) => y == null || (Number.isInteger(y) && y >= 0))),
+      ...(o.chartOpt || {}),
       label: `${label} across generations${runB ? `, vs ${other.label}` : ""}`,
       events: (rs.divisions || []).map((t) => ({kind: "division", t})).concat((rs.segments || []).map((t) => ({kind: "segment", t})))});
     const refNote = host.querySelector(".lc-ref");
@@ -2158,8 +2359,37 @@ async function loadMeta() {
       const why = staleCache(cur) ? `\nStale cache: built before code it depends on changed in this checkout (v2ecoli's cache check). It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? `\n${staleFiles(cur.cache_check)}` : ""}` : "";
       return `<span title="${esc(`${ms.label}: ${ms.detail || ""}${why}\n${m.cache_dir}`)}">${esc(name)}${older}</span>`;
     })() : esc(m.cache_dir.split("/").pop());
-  // the top bar says which model; everything about the run is in the run bar below it
-  $("#modelpill").innerHTML = `<span class="modeltxt">Model <b>${model}</b><i title="${esc(conditionOf(m, cur).title)}">&nbsp;· ${esc(conditionOf(m, cur).text)}${runState.runs.length ? "" : " · no recorded runs"}</i></span>${ms.stale ? `<span class="pill warnpill" title="${esc(`${ms.detail}. ${ms.stale_why}.`)}">ParCa due</span>` : ""}`;
+  // the top bar says which model, as one chip: its short name and condition, an amber dot when something about it
+  // needs a look; a click opens the rest (the model, condition, each warning in a sentence, the cache folder).
+  // Everything about the run is in the run bar below it.
+  const shortName = gone ? cur.cache_dir.split("/").pop()
+    : ms.label ? (ms.kind !== "shipped" && ms.commit ? `${ms.on_main ? "main" : "commit"} @ ${ms.commit.slice(0, 9)}` : ms.label)
+    : m.cache_dir.split("/").pop();
+  const cond = conditionOf(m, cur), rebuilt = !!(cur && cur.rebuilt_build && cur.sim_data_sha256);
+  const warns = [
+    gone && `This run's model (${cur.cache_dir}) is not on this machine: names and model details come from the Explorer's own model instead.`,
+    staleCache(cur) && `Stale cache: built before code it depends on changed in this checkout. It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? " " + staleFiles(cur.cache_check) : ""}`,
+    rebuilt && `Rebuilt since this run: the run used an earlier build of this cache (simData ${cur.sim_data_sha256.slice(0, 8)}… then, ${cur.rebuilt_build.slice(0, 8)}… now). Model values shown beside its counts are this build's.`,
+    ms.stale && `ParCa due: ${ms.detail}. ${ms.stale_why}.`,
+    !runState.runs.length && "No recorded runs: pick one under Pick a run, or record one.",
+  ].filter(Boolean);
+  $("#modelpill").innerHTML = `<button type="button" class="mchip${warns.length ? " warn" : ""}" aria-haspopup="dialog" aria-expanded="false"
+      title="The model: click for its details${warns.length ? ` (${warns.length} note${warns.length === 1 ? "" : "s"})` : ""}">
+      <span class="mk">Model</span><b>${esc(shortName)}</b><span class="mcond">· ${esc(cond.text.split(" · ")[0])}</span>${warns.length ? '<span class="mdot" aria-label="needs a look"></span>' : ""}<span class="dm-caret">▾</span></button>
+    <div class="mpop" role="dialog" aria-label="The model" hidden>
+      <div class="mrow"><span>Model</span><div>${model}</div></div>
+      <div class="mrow"><span>Condition</span><div title="${esc(cond.title)}">${esc(cond.text)}</div></div>
+      ${warns.map((w) => `<div class="mwarn">${esc(w)}</div>`).join("")}
+      <div class="mrow"><span>Cache</span><div class="mpath">${esc(m.cache_dir)}</div></div>
+    </div>`;
+  { const chip = $("#modelpill .mchip"), pop = $("#modelpill .mpop");
+    chip.addEventListener("click", (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; chip.setAttribute("aria-expanded", String(!pop.hidden)); });
+    pop.addEventListener("click", (e) => e.stopPropagation());
+    if (!window.__mchipShut) {               // once: a click elsewhere or Escape closes whichever chip is drawn now
+      window.__mchipShut = () => { const p = $("#modelpill .mpop"), c = $("#modelpill .mchip"); if (p) p.hidden = true; if (c) c.setAttribute("aria-expanded", "false"); };
+      document.addEventListener("click", window.__mchipShut);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") window.__mchipShut(); });
+    } }
   $("#modelpill").title = `${m.cache_dir}\nsim_data ${m.sim_data_sha256}${cur && cur.replay ? `\nreplay of ${cur.replay.experiment_id} generation ${cur.replay.generation}` : ""}` +
     (m.code && m.code.commit ? `\nReplays run with: ${codeText(m.code)}\n${m.code.root}` : "");
   renderLinbar(cur);
@@ -2325,7 +2555,7 @@ function renderRunPanel() {
       <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Count over time</h2>
           <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}).</div></div></div>
-        <div class="chart" id="c-count"></div>
+        <div class="chart" id="c-count" data-col="${s.species.startsWith("unique:") ? esc(s.species) : `bulk:${esc(s.species)}`}"></div>
       </section>
       ${quiet ? passThroughPanel(s) : `
       <section class="panel">
@@ -3129,7 +3359,7 @@ function renderRecorded(box, head, run, s) {
       <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Count over time</h2>
           <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}). ${s.from_column ? `From the run's distilled column <span class="mono">${esc(s.from_column)}</span>, counted at the end of each tick.` : "From the run's own output, every tick."}</div></div></div>
-        <div class="chart" id="c-count"></div>
+        <div class="chart" id="c-count" data-col="${s.species.startsWith("unique:") ? esc(s.species) : `bulk:${esc(s.species)}`}"></div>
       </section>
       ${flat && flows ? passThroughPanel(s) : flows ? `<section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Metabolism</h2>
@@ -4406,7 +4636,7 @@ function drawCount(host, s, tail = null) {   // tail: a note at the plot's right
     <text x="${W - m.r}" y="${H - 8}" text-anchor="end">min</text>
     <text x="${m.l}" y="${m.t - 5}" text-anchor="start" class="yunit">count</text>
     ${tail ? `<text x="${W - m.r}" y="${m.t - 5}" text-anchor="end" class="yunit">${esc(tail.text)}<title>${esc(tail.title)}</title></text>` : ""}
-    <path d="${line}" fill="none" stroke="${css("--run-a")}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="${line}" fill="none" stroke="${css("--run-a")}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
     <line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="${css("--muted")}" stroke-width="1" visibility="hidden"/>
     <circle id="xd" r="4" fill="${css("--run-a")}" stroke="${css("--panel")}" stroke-width="2" visibility="hidden"/>
     <rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H - m.b}" fill="transparent" id="hit"/>
@@ -5274,6 +5504,34 @@ const BROWSE_DEFAULT_SORT = {processes: [null, "asc"],     // opens grouped: bio
                              tus: ["initiations", "desc"], unique: ["name", "asc"], parameters: ["name", "asc"]};
 
 let BROWSE_ROW_GEN = 0;             // each drawing of the front-page cards; a marking pass for an older one stops
+// the home cards' icons: Lucide (lucide-static 1.84.0, https://lucide.dev), ISC License,
+// Copyright (c) Lucide Icons and Contributors. One per category; drawn at 17px in the muted grey.
+const CARD_ICON = {
+  "#browse=metabolites": '<circle cx="12" cy="8" r="3"/><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M10.3 10.5 7 15M13.7 10.5 17 15"/>',   // ball-and-stick molecule: not Lucide (it has none), drawn in its style
+  "#browse=proteins": '<path d="m10 16 1.5 1.5"/> <path d="m14 8-1.5-1.5"/> <path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/> <path d="m16.5 10.5 1 1"/> <path d="m17 6-2.891-2.891"/> <path d="M2 15c6.667-6 13.333 0 20-6"/> <path d="m20 9 .891.891"/> <path d="M3.109 14.109 4 15"/> <path d="m6.5 12.5 1 1"/> <path d="m7 18 2.891 2.891"/> <path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>',   // dna
+  "#browse=complexes": '<path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/> <path d="m7 16.5-4.74-2.85"/> <path d="m7 16.5 5-3"/> <path d="M7 16.5v5.17"/> <path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/> <path d="m17 16.5-5-3"/> <path d="m17 16.5 4.74-2.85"/> <path d="M17 16.5v5.17"/> <path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/> <path d="M12 8 7.26 5.15"/> <path d="m12 8 4.74-2.85"/> <path d="M12 13.5V8"/>',   // boxes
+  "#browse=tus": '<path d="M1.0 18.05 L23.0 18.05"/><path d="M2.1 18.05 L2.1 8.15 L4.85 8.15"/><path d="M3.75 5.95 L5.95 8.15 L3.75 10.35"/><path d="M8.7 10.35 L12.55 10.35 L14.75 14.2 L12.55 18.05 L8.7 18.05Z"/><path d="M16.95 10.35 L20.25 10.35 L22.45 14.2 L20.25 18.05 L16.95 18.05Z"/>',   // operon (a promoter, then two genes: polycistronic), 10% larger as it is wide and low: not Lucide, drawn in its style
+  "#browse=tfs": '<path d="M2 19h20"/><ellipse cx="7" cy="15" rx="4.5" ry="3.2"/><path d="M15 19v-9h3.5"/><path d="m17 7.5 2.5 2.5-2.5 2.5"/>',   // a protein (oval) on the DNA upstream of a promoter, pairing with the operon: not Lucide, drawn in its style
+  "#browse=unique": '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/> <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/> <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/> <path d="M2 12a10 10 0 0 1 18-6"/> <path d="M2 16h.01"/> <path d="M21.8 16c.2-2 .131-5.354 0-6"/> <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/> <path d="M8.65 22c.21-.66.45-1.32.57-2"/> <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>',   // fingerprint: each one tracked as an individual, not counted
+  "#browse=reactions": '<path d="M8 3 4 7l4 4"/> <path d="M4 7h16"/> <path d="m16 21 4-4-4-4"/> <path d="M20 17H4"/>',   // arrow-left-right
+  "#browse=processes": '<path d="M11 10.27 7 3.34"/> <path d="m11 13.73-4 6.93"/> <path d="M12 22v-2"/> <path d="M12 2v2"/> <path d="M14 12h8"/> <path d="m17 20.66-1-1.73"/> <path d="m17 3.34-1 1.73"/> <path d="M2 12h2"/> <path d="m20.66 17-1.73-1"/> <path d="m20.66 7-1.73 1"/> <path d="m3.34 17 1.73-1"/> <path d="m3.34 7 1.73 1"/> <circle cx="12" cy="12" r="2"/> <circle cx="12" cy="12" r="8"/>',   // cog
+  "#browse=parameters": '<path d="M10 5H3"/> <path d="M12 19H3"/> <path d="M14 3v4"/> <path d="M16 17v4"/> <path d="M21 12h-9"/> <path d="M21 19h-5"/> <path d="M21 5h-7"/> <path d="M8 10v4"/> <path d="M8 12H3"/>',   // sliders-horizontal
+  "#media": '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/> <path d="M6.453 15h11.094"/> <path d="M8.5 2h7"/>',   // flask-conical
+  "#cell": '<rect x="1.5" y="7" width="16" height="10.5" rx="5.25"/><path d="M5.5 12.25c1-2 2-2 3 0s2 2 3 0 1.5-1.2 2-.3"/><path d="M17.5 12.25c1.2-1.6 2.1-1.6 2.9 0s1.4 1.4 2.1.4"/>',   // a rod-shaped cell with its chromosome and a flagellum: not Lucide, drawn in its style
+  "#map": '<rect width="8" height="8" x="3" y="3" rx="2"/> <path d="M7 11v4a2 2 0 0 0 2 2h4"/> <rect width="8" height="8" x="13" y="13" rx="2"/>',   // workflow
+  "Mass & growth": '<path d="M12 3v18"/> <path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/> <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/> <path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/> <path d="M7 21h10"/>',   // scale
+  "Replication": '<path d="M2 10.5h7M2 13.5h7"/><path d="M9 10.5c3 0 5-5 13-5"/><path d="M9 13.5c3 0 5 5 13 5"/>',   // a replication fork: double-stranded DNA opening into two strands: not Lucide, drawn in its style
+  "Transcription": '<path d="M2 19h20"/><ellipse cx="9" cy="15" rx="5" ry="3.5"/><path d="M13.5 12c1.5-2.5 2.5-2.5 3.5 0s2 2.5 3 0 1.2-1.6 2-1"/>',   // an RNA polymerase on DNA making an RNA strand: not Lucide, drawn in its style
+  "Translation": '<path d="M2 20h20"/><ellipse cx="9" cy="18" rx="4.5" ry="2"/><ellipse cx="9" cy="12" rx="6" ry="4"/><circle cx="16.5" cy="7.5" r="1.4"/><circle cx="19.5" cy="5.5" r="1.4"/><circle cx="21.5" cy="2.8" r="1.2"/>',   // a ribosome on mRNA making a protein chain: not Lucide, drawn in its style
+  "Metabolism": '<circle cx="12" cy="4.5" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><path d="M15 5.8a8.3 8.3 0 0 1 4.5 6.9"/><path d="m18 11.6 1.5 1.3 1.3-1.5"/><path d="M15.6 19.4a8.3 8.3 0 0 1-7.2 0"/><path d="m10 18.1-1.6 1.3 1.6 1.2"/><path d="M4.5 12.7A8.3 8.3 0 0 1 9 5.8"/><path d="m7.3 5.2 1.7.6-.6 1.7"/>',   // a metabolic cycle: three molecules converted in a loop: not Lucide, drawn in its style
+};
+const CARD_ICON_DEFAULT = '<path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/>';     // any other area: chart-column
+function cardIcon(href, title) {
+  const area = href.startsWith("#measure=") ? decodeURIComponent(href.slice(9)) : null;
+  const d = CARD_ICON[href] || (area && CARD_ICON[area]) || (area ? CARD_ICON_DEFAULT : null);
+  // drawn large and faint in the card's bottom-right corner, behind nothing: the title and number sit top-left
+  return d ? `<svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>` : "";
+}
 async function loadBrowseRow() {
   const row = document.getElementById("browse-row");
   if (!row) return;
@@ -5289,21 +5547,24 @@ async function loadBrowseRow() {
     const where = lin ? "kept across generations" : "recorded in this run";
     const cond = conditionOf(META, cur).text.split(" · ")[0];
     const runLen = cur && cur.verified_until_s ? `${mins(cur.verified_until_s)} min run` : "";
-    const card = (href, title, n, desc, help, off) => `<a class="bcard${off ? " off" : ""}" href="${href}" title="${esc(help || desc)}">
-        <span class="t">${esc(title)}</span><span class="n">${n || "&nbsp;"}</span><span class="d">${esc(desc)}</span></a>`;
+    // a card: an icon and its title, the number, and what it holds on hover (the description, then any longer help).
+    // The description stays in the card, hidden, so a difference or recorded note that takes its place still can.
+    const card = (href, title, n, desc, help, off) => `<a class="bcard${off ? " off" : ""}" href="${href}" title="${esc([desc, help && help !== desc ? help : ""].filter(Boolean).join("\n"))}">
+        <span class="t"><span class="tt">${esc(title)}</span></span><span class="n">${n || "&nbsp;"}</span><span class="d">${esc(desc)}</span>${cardIcon(href, title)}</a>`;
     const kind = (k) => {
       const [, label, help] = BROWSE_KINDS.find(([x]) => x === k);
       const n = k === "processes" && c.catalog_unavailable ? "unavailable" : fmt(c[k]);
       return card(`#browse=${k}`, label, n, LANDING_DESC[k], help, n === "unavailable");
     };
-    const group = (title, sub, cards) => `<div class="bgroup" style="--span:${cards.length}"><h3>${title}<span>${sub}</span></h3><div class="bgrid">${cards.join("")}</div></div>`;
+    const group = (title, sub, cards) => `<div class="bgroup" data-n="${cards.length}" style="--span:${cards.length}"><h3>${title}<span>${sub}</span></h3><div class="bgrid">${cards.join("")}</div></div>`;
     // a generation opened from what it kept: the same cards, marked with how much each category it recorded
     const rc = c.recorded;
     const recNote = (k, html) => {
       if (!rc || rc[k] == null) return html;
       const n = rc[k];
+      // marked teal or faded by what it recorded; how many is on hover (and on the category's own page), not a line
       return html.replace('class="bcard', `class="bcard ${n ? "hl" : "dim"}`)
-                 .replace('<span class="d">', `<span class="recn">${n ? `${fmt(n)} ${where}` : `none ${where}`}</span><span class="d">`);
+                 .replace('title="', `title="${n ? `${fmt(n)} ${where}` : `None ${where}`}.&#10;`);
     };
     const kindR = (k) => recNote(k, kind(k));
     const M = await measurementsFor(lin || runState.run);
@@ -5314,21 +5575,24 @@ async function loadBrowseRow() {
       // what the number counts: the quantities that area's listeners record; with a run that kept
       // fewer than declared, both (the side menu's "29 / 30")
       const some = runState.run && a.n_recorded != null && a.n_recorded < a.n_fields;
+      // the number alone ("29", or "8 of 29" when the run kept fewer than declared); what it counts is on hover
       const html = card(`#measure=${encodeURIComponent(a.area)}`, a.area,
-        some ? `${fmt(a.n_recorded)} of ${fmt(a.n_fields)} recorded` : `${fmt(a.n_fields)} measurements`, a.desc, `${a.listeners.map((L) => L.label).join(", ")}`);
-      return !partial ? html : html.replace('class="bcard', `class="bcard ${a.n_recorded ? "hl" : "dim"}`)
-        .replace('<span class="d">', `<span class="recn">${a.n_recorded ? `${fmt(a.n_recorded)} ${where}` : `none ${where}`}</span><span class="d">`);
+        some ? `${fmt(a.n_recorded)} of ${fmt(a.n_fields)}` : `${fmt(a.n_fields)}`, a.desc,
+        `${some ? `${fmt(a.n_recorded)} of ${fmt(a.n_fields)} measurements recorded in this run` : `${fmt(a.n_fields)} measurements`}. From: ${a.listeners.map((L) => L.label).join(", ")}`);
+      // marked teal or faded by what it recorded; its number already says how many ("8 of 29 recorded"), so no second line
+      return !partial ? html : html.replace('class="bcard', `class="bcard ${a.n_recorded ? "hl" : "dim"}`);
     };
     row.innerHTML =
       group("Molecules &amp; genes", "the model's state", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique"].map(kindR)) +
       group("Mechanisms &amp; inputs", "how the state changes, and what it is fitted from", [...["reactions", "processes", "parameters"].map(kindR),
         card("#media", "Media & conditions", esc(cond), "the medium, and what the cell exchanges")]) +
       group("Simulation results", "from a recorded run", isRecorded(cur) ? [
-        card("#cell", "The whole cell", runLen, "mass, growth and replication over time").replace('class="bcard', 'class="bcard hl'),
+        // plain, not teal: teal marks the parts a partial recording kept, and this card is not a recorded category
+        card("#cell", "The whole cell", runLen, "mass, growth and replication over time"),
         card("#map", "Process map", "needs a replay", "how processes pass molecules on", "", true)] : [
         card("#cell", "The whole cell", hasRun ? runLen : "needs a run", "mass, growth and replication over time", "", !hasRun),
         card("#map", "Process map", hasRun ? (isRecorded(cur) ? "needs a replay" : c.catalog_unavailable ? "" : `${fmt(c.processes)} processes`) : "needs a run", "how processes pass molecules on", "", !hasRun)]) +
-      (M.areas.length ? `<div class="bgroup" style="--span:6"><h3>Measurements<span>what the model's listeners record each tick</span></h3><div class="bgrid" style="grid-template-columns:repeat(${Math.min(6, M.areas.length)}, minmax(0, 1fr))">${M.areas.map(mcard).join("")}</div></div>` : "");
+      (M.areas.length ? `<div class="bgroup" data-n="${M.areas.length}" style="--span:6"><h3>Measurements<span>what the model's listeners record each tick</span></h3><div class="bgrid" style="grid-template-columns:repeat(${Math.min(6, M.areas.length)}, minmax(0, 1fr))">${M.areas.map(mcard).join("")}</div></div>` : "");
     showCatalogBanner(c.catalog_unavailable);
     if (gen !== BROWSE_ROW_GEN) return;           // a newer drawing has started
     if (lin && VIEW.mode === "multiseed") seedsKeptNote(row, cur, c, gen);
@@ -5743,17 +6007,45 @@ async function showMedia(medium) {
 // One chart per quantity (one y-axis each), all on the run's time axis, with
 // replication events marked. Values come from the listeners and the ledger.
 // CSV / PNG buttons on a chart (shown on hover). series: [{name, t, v, dash}]
+// a copy of a chart's SVG with its computed colours and fonts written in, and the hover marks taken out: an
+// image made from it looks as the page did
+function bakedSVG(svg) {
+  const clone = svg.cloneNode(true), src = svg.querySelectorAll("*"), dst = clone.querySelectorAll("*");
+  src.forEach((el, i) => { const cs = getComputedStyle(el);
+    dst[i].setAttribute("style", ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "font-size", "font-family", "font-weight"]
+      .map((k) => `${k}:${cs.getPropertyValue(k)}`).join(";")); });
+  clone.querySelectorAll(".hit, .xh, .xd").forEach((x) => x.remove());
+  return clone;
+}
+function saveBlob(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
 function chartTools(host, series, title, unit = "") {
+  host._series = series; host._title = title; host._unit = unit;      // for an export of several charts (the Plots page)
   const svg = host.querySelector("svg");
   if (!svg) return;
   host.classList.add("chost");
-  host.insertAdjacentHTML("beforeend", `<div class="chdl"><button data-a="csv" title="Download the data as CSV">CSV</button><button data-a="png" title="Download the chart as PNG">PNG</button></div>`);
+  const col = !host.closest(".plotstack") && ((host.closest("[data-col]") || {}).dataset || {}).col;
+  host.insertAdjacentHTML("beforeend", `<div class="chdl">${col ? `<button data-a="plot" class="addplot"></button>` : ""}<button data-a="csv" title="Download the data as CSV">CSV</button><button data-a="png" title="Download the chart as PNG">PNG</button></div>`);
+  const pb = host.querySelector(".addplot");
+  const paint = () => { if (!pb) return; const on = PLOTS.has(col);
+    pb.textContent = on ? "✓ In Plots" : "+ Plot"; pb.classList.toggle("on", on);
+    pb.title = on ? "On the Plots page: click to open it" : "Add this to the Plots page, to see it stacked with others on one time axis"; };
+  paint();
   const run = labelOf(runState.run || "") || "model";
   const fname = `${title || "chart"} - ${run}`.replace(/[^\w.+ -]+/g, "_").slice(0, 120);
   const save = (blob, ext) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${fname}.${ext}`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
   host.querySelector(".chdl").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.a === "plot") {
+      if (PLOTS.has(col)) { location.hash = "plots"; return; }
+      const here = hashParams().get("id"), h1 = document.querySelector("#side h1");
+      const name = col.startsWith("bulk:") && h1 && here && col.slice(5).replace(/\[[a-z]{1,3}\]$/, "") === here
+        ? `${h1.textContent.trim()}${/\[([a-z]{1,3})\]$/.test(col) && !/\[c\]$/.test(col) ? " " + col.match(/\[[a-z]{1,3}\]$/)[0] : ""}` : title;
+      PLOTS.add(col, name, unit); paint(); return;
+    }
     if (b.dataset.a === "csv") {
       const q = (x) => /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x);
       const lines = [["series", "time_s", unit ? `value (${unit})` : "value"].join(",")];
@@ -5768,11 +6060,7 @@ function chartTools(host, series, title, unit = "") {
     items.forEach((it) => { if (lx + it.w > W - 8 && lx > 12) { lx = 12; ly += 16; } placed.push({...it, x: lx, y: ly}); lx += it.w + 10; });
     const head = items.length ? ly + 12 : 40;
     const fit = (txt, px) => txt.length * 7 > px ? txt.slice(0, Math.max(8, Math.floor(px / 7) - 1)) + "…" : txt;
-    const clone = svg.cloneNode(true), src = svg.querySelectorAll("*"), dst = clone.querySelectorAll("*");
-    src.forEach((el, i) => { const cs = getComputedStyle(el);
-      dst[i].setAttribute("style", ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "font-size", "font-family", "font-weight"]
-        .map((k) => `${k}:${cs.getPropertyValue(k)}`).join(";")); });
-    clone.querySelectorAll(".hit, .xh, .xd").forEach((x) => x.remove());
+    const clone = bakedSVG(svg);
     const ns = "http://www.w3.org/2000/svg", g = document.createElementNS(ns, "g");
     g.setAttribute("transform", `translate(0,${head})`);
     while (clone.firstChild) g.appendChild(clone.firstChild);
@@ -5792,6 +6080,306 @@ function chartTools(host, series, title, unit = "") {
   });
 }
 
+// ---- the Plots page: each collected field or molecule in its own panel, stacked on one time axis, every
+// panel following the pointer. This generation as recorded, or across generations in the lineage views.
+// Every point is a recorded value: a molecule's count comes from the run's own record (a replay's ledger,
+// or the generation's slice of its lineage), never from a similar run.
+const PLOT_LIN = {};
+async function plotRec(compared) {           // the run's recorded columns, by column
+  const d = compared ? await fetchCompare("/api/recorded") : await fetch("/api/recorded").then((x) => x.ok ? x.json() : null).catch(() => null);
+  if (!d || !d.groups) return null;
+  const cols = {};
+  d.groups.forEach((g) => g.columns.forEach((c) => { cols[c.column] = c; }));
+  return {time: d.time, cols, events: d.events || []};
+}
+async function plotSeries(r, col, rec) {     // one field or molecule over run r's generation: {t, v, unit} or null
+  const c = rec && rec.cols[col];
+  if (c) return {t: rec.time, v: c.values, unit: c.unit};
+  if (!r) return null;
+  if (col.startsWith("reaction:")) {          // a metabolic reaction's rate (reactions/s), from the run's FBA fluxes
+    const d = await fetch(`/api/reaction?id=${encodeURIComponent(col.slice(9))}&run=${encodeURIComponent(r.name)}`).then((x) => x.ok ? x.json() : null).catch(() => null);
+    return d && d.series && d.series.time ? {t: d.series.time, v: d.series.rate, unit: "reactions/s"} : null;
+  }
+  if (col.startsWith("unique:")) {            // active entries of a unique-molecule type: a replay's own record
+    const d = await fetch(`/api/run-molecule?id=${encodeURIComponent(col)}&run=${encodeURIComponent(r.name)}`).then((x) => x.ok ? x.json() : null).catch(() => null);
+    const m = d && (d.species || [])[0];
+    return m && m.time ? {t: m.time, v: m.count, unit: "count"} : null;
+  }
+  if (!col.startsWith("bulk:")) return null;
+  const sp = col.slice(5);
+  if (isRecorded(r)) {                       // a generation of a lineage: its slice of the lineage's series
+    const dir = r.recorded.lineage, g = r.recorded.generation, key = dir + "\n" + col;
+    PLOT_LIN[key] = PLOT_LIN[key] || fetch(`/api/lineage-series?dir=${encodeURIComponent(dir)}&column=${encodeURIComponent(col)}`)
+      .then((x) => x.ok ? x.json() : null).catch(() => null);
+    const d = await PLOT_LIN[key], G = d && (d.generations || []).find((x) => x.gen === g);
+    if (!G) return null;
+    const t = [], v = [];
+    d.time.forEach((tt, i) => { if (tt >= G.start_t && tt <= G.end_t) { t.push(tt - G.start_t); v.push(d.values[i]); } });
+    return t.length ? {t, v, unit: d.unit || "count"} : null;
+  }
+  // a replay or recording: its own record of every tick
+  const d = await fetch(`/api/run-molecule?id=${encodeURIComponent(sp.replace(/\[[a-z]{1,3}\]$/, ""))}&run=${encodeURIComponent(r.name)}`)
+    .then((x) => x.ok ? x.json() : null).catch(() => null);
+  const m = d && (d.species || []).find((x) => x.species === sp);
+  return m ? {t: m.time, v: m.count, unit: "count"} : null;
+}
+// every panel of the Plots page in one file: an image (PNG, SVG) stacked as shown, with a heading saying which
+// run and view, each panel's title and legend; or one table (CSV) of every series drawn, as plotted
+function exportPlots(kind) {
+  const els = [...content.querySelectorAll(".plotpanel")];
+  const run = labelOf(runState.run || ""), view = VIEW.mode === "gen" || !lineageView() ? "this generation" : VIEW.mode === "multiseed" ? "every seed, across generations" : "across generations";
+  const name = `Plots - ${run}`.replace(/[^\w.+ -]+/g, "_").slice(0, 120);
+  const q = (x) => /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x);
+  if (kind === "csv") {
+    const lines = [["panel", "series", "time_s", "value", "unit"].join(",")];
+    els.forEach((el) => el.querySelectorAll(".chost").forEach((h) => (h._series || []).forEach((sr) => (sr.v || []).forEach((v, i) => {
+      if (v != null) lines.push([q(h.closest(".plotsubwrap") ? h._title : el.querySelector(".pph b").textContent), q(sr.name), sr.t[i], v, q(h._unit || "")].join(","));
+    }))));
+    return saveBlob(new Blob([lines.join("\n") + "\n"], {type: "text/csv"}), `${name}.csv`);
+  }
+  const ns = "http://www.w3.org/2000/svg", ink = css("--text") || "#111", muted = css("--muted") || "#666", bg = css("--panel") || "#fff";
+  const svgs = els.flatMap((el) => [...el.querySelectorAll(".pchart svg")]);
+  const W = Math.max(600, ...svgs.map((x) => x.viewBox.baseVal.width));
+  const out = document.createElementNS(ns, "svg"), parts = [];
+  const txt = (x, y, s, style) => `<text x="${x}" y="${y}" style="${style}">${esc(s)}</text>`;
+  parts.push(txt(16, 24, "v2ecoli Explorer: Plots", `font:600 15px system-ui,sans-serif;fill:${ink}`),
+             txt(16, 42, `${run} · ${view}${comparing() && !lineageView() ? ` · vs ${labelOf(comparing())}` : VIEW.vs && lineageView() ? ` · vs ${VIEW.vs.label}` : ""}`, `font:11px system-ui,sans-serif;fill:${muted}`));
+  let y = 60;
+  const body = [];
+  els.forEach((el) => {
+    const title = el.querySelector(".pph b").textContent, unit = el.querySelector(".punit").textContent;
+    body.push({y, title: `${title} ${unit}`.trim()}); y += 20;
+    if (!el.querySelector(".pchart svg")) {          // nothing drawn: say why, as the page does
+      body.push({y, note: (el.querySelector(".pchart").innerText || "").trim().split("\n")[0]}); y += 18;
+    }
+    el.querySelectorAll(".pchart.chost, .pchart .chost").forEach((h) => {       // the panel's chart, or each of its charts
+      const sv = h.querySelector("svg"); if (!sv) return;
+      const ser = (h._series || []).filter((s) => !s.noLegend && s.v);
+      if (ser.length > 1) {                // the legend, wrapping (about 6.2 px a character at 11 px)
+        let lx = 16; const row = [];
+        ser.forEach((sr) => { const w = 28 + Math.min(48, sr.name.length) * 6.2; if (lx + w > W - 8 && lx > 16) { body.push({legend: row.splice(0), y}); y += 15; lx = 16; } row.push({sr, x: lx}); lx += w + 10; });
+        body.push({legend: row, y}); y += 17;
+      }
+      body.push({svg: sv, y}); y += sv.viewBox.baseVal.height + 4;
+    });
+    y += 14;
+  });
+  out.setAttribute("xmlns", ns); out.setAttribute("viewBox", `0 0 ${W} ${y}`); out.setAttribute("width", W); out.setAttribute("height", y);
+  out.innerHTML = `<rect width="${W}" height="${y}" fill="${bg}"/>` + parts.join("") + body.map((b) => b.title != null
+    ? txt(16, b.y + 13, b.title, `font:600 13px system-ui,sans-serif;fill:${ink}`)
+    : b.note != null ? txt(16, b.y + 12, b.note, `font:italic 11.5px system-ui,sans-serif;fill:${muted}`)
+    : b.legend ? b.legend.map(({sr, x}) => `<g transform="translate(${x},${b.y + 10})"><line x1="0" x2="16" y1="-4" y2="-4" stroke="${sr.color}" stroke-width="2"${sr.dash ? ' stroke-dasharray="5 3"' : ""}/>${txt(20, 0, sr.name.length > 48 ? sr.name.slice(0, 47) + "…" : sr.name, `font:11px system-ui,sans-serif;fill:${muted}`)}</g>`).join("") : "").join("");
+  body.filter((b) => b.svg).forEach((b) => {
+    const c = bakedSVG(b.svg), g = document.createElementNS(ns, "g");
+    g.setAttribute("transform", `translate(0,${b.y})`);
+    while (c.firstChild) g.appendChild(c.firstChild);
+    out.appendChild(g);
+  });
+  const xml = new XMLSerializer().serializeToString(out);
+  if (kind === "svg") return saveBlob(new Blob([xml], {type: "image/svg+xml"}), `${name}.svg`);
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = W * 2; c.height = y * 2;
+    const cx = c.getContext("2d"); cx.scale(2, 2); cx.drawImage(img, 0, 0);
+    c.toBlob((blob) => blob && saveBlob(blob, `${name}.png`), "image/png");
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+}
+async function showPlots(fromLink = false) {      // fromLink: arrived by the address (a link, back, the header)
+  $("#app").classList.remove("landing", "browsing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  if (document.activeElement !== input) input.value = "";
+  if (fromLink) PLOTS.fromHash();
+  const want = "#" + PLOTS.hash();
+  if (location.hash !== want) history.replaceState(null, "", location.pathname + location.search + want);
+  if (!runState.runs.length) runState.runs = await loadRuns();
+  const r = curRun(), panels = PLOTS.list(), lin = lineageView(), dir = runLineageDir(r);
+  const all = panels.flat();
+  side.innerHTML = `<span class="kind">plots</span><h1>Plots</h1>
+    <p class="cat" style="margin-top:4px">What you collected with <b>+ Plot</b> on a chart, stacked on one time axis: hover a panel and every panel shows its value at that moment. Kept in this browser.</p>
+    ${all.length ? `<ul class="plotlist">${all.map((c) => `<li><span class="nm">${esc(PLOTS.label(c))}<br><span class="cat mono" style="font-size:11px">${esc(c)}</span></span><button data-rm="${esc(c)}" title="Remove ${esc(PLOTS.label(c))}">×</button></li>`).join("")}</ul>
+      <div style="display:flex;gap:6px;margin-top:10px"><button class="pbtn" id="plotclear">Clear all</button></div>` : ""}
+    <div class="plotadd"><input id="plotq" type="search" placeholder="Add a molecule, reaction or field…" autocomplete="off" aria-label="Add a molecule, reaction or recorded field"></div>
+    <div class="plotres" id="plotres" hidden></div>`;
+  side.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { PLOTS.remove(b.dataset.rm); showPlots(); }));
+  side.querySelector("#plotclear")?.addEventListener("click", () => { PLOTS.clear(); showPlots(); });
+  const rec = await plotRec(false);
+  // anything in the model with a time series in a run: the run's recorded fields (by name), and from the Explorer's
+  // search every molecule, complex, RNA or unit (a count in each compartment), metabolic reaction (its rate) and
+  // unique molecule (its count). A process is not one quantity, so it is not offered. A field that stayed at one value is
+  // offered too (a flat line can be the answer: it never fired), after the ones that change, with its value said.
+  const q = side.querySelector("#plotq"), resBox = side.querySelector("#plotres");
+  let seq = 0, timer = null;
+  const find = async () => {
+    const text = q.value.trim(), my = ++seq;
+    if (text.length < 2) { resBox.hidden = true; return; }
+    const low = text.toLowerCase(), out = [], seen = new Set();
+    const push = (o) => { if (!seen.has(o.col) && !PLOTS.has(o.col)) { seen.add(o.col); out.push(o); } };
+    const field = (c) => push({col: c.column, label: c.label, unit: c.unit, kind: "recorded field",
+      note: c.constant ? `constant at ${+(+c.first).toPrecision(4)}${c.unit ? " " + c.unit : ""} this generation` : ""});
+    if (rec) Object.values(rec.cols).filter((c) => c.label.toLowerCase().includes(low) || c.column.toLowerCase().includes(low))
+      .sort((a, b) => a.constant - b.constant).slice(0, 8).forEach(field);
+    const d = await fetch(`/api/search?q=${encodeURIComponent(text)}&limit=25`).then((x) => x.ok ? x.json() : []).catch(() => []);
+    if (my !== seq) return;
+    const across = lin ? "This gen only" : "";
+    (Array.isArray(d) ? d : d.results || []).forEach((x) => {
+      if (x.in_model === false) return;
+      const name = x.short || x.name || x.id, comps = x.compartments || [];
+      if (x.kind === "recorded column") { const c = rec && rec.cols[x.id.slice(4)]; if (c) field(c); }
+      else if (x.kind === "reaction") { if (/metabolic/.test(x.reaction_type || "")) push({col: x.id, label: x.rid || x.id.slice(9), sub: name, unit: "reactions/s", kind: "reaction rate", note: across}); }
+      else if (x.kind === "unique molecule") push({col: x.id, label: name, unit: "count", kind: "unique molecule", note: isRecorded(r) ? "recorded in replays only" : across});
+      else comps.forEach((c) => {
+        const tag = (String(c.species).match(/\[([a-z]{1,3})\]$/) || [])[1];
+        push({col: `bulk:${c.species}`, label: name + (tag && (tag !== "c" || comps.length > 1) ? ` [${tag}]` : ""), unit: "count", kind: x.kind});
+      });
+    });
+    resBox.innerHTML = out.length ? out.slice(0, 14).map((o, k) => `<button type="button" data-k="${k}"><span class="nm">${esc(o.label)}</span>
+        <span class="kd">${esc(o.kind)}${o.note ? ` · ${esc(o.note)}` : ""}</span><span class="id">${esc(o.sub || o.col)}</span></button>`).join("")
+      : `<p class="cat">Nothing with a time series matches “${esc(text)}”.</p>`;
+    resBox.hidden = false;
+    resBox.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { const o = out[+b.dataset.k]; PLOTS.add(o.col, o.label, o.unit); showPlots(); }));
+  };
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(find, 200); });
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); resBox.querySelector("button")?.click(); }
+    if (e.key === "Escape") { q.value = ""; resBox.hidden = true; }
+  });
+  if (!panels.length) {
+    content.innerHTML = `<section class="panel"><h2 class="ptitle">Nothing plotted yet</h2>
+      <p class="cat">Use <b>+ Plot</b> in the corner of a chart about one field or molecule (a molecule's <i>Count over time</i>, a recorded field, a chart across generations), or search for a molecule, reaction or recorded field on the left. Each gets its own panel here, all on one time axis.</p></section>`;
+    return;
+  }
+  const cmp = !lin && comparing() ? runState.runs.find((x) => x.name === comparing()) : null;
+  // the panels' size: one of five chart heights, or "fit" (every panel on screen at once); kept in this browser
+  const SIZES = [70, 100, 150, 220, 300];
+  let size = "150"; try { size = localStorage.getItem("v2e-plot-h") || "150"; } catch (e) { /* private window */ }
+  const fitH = () => {                       // the chart height that puts every panel on screen
+    const top = document.getElementById("app").getBoundingClientRect().top + 150 + (lin ? 50 : 0);   // bars, heading and note above the panels
+    const per = 62;                          // a panel's header, padding and gap around its chart
+    return Math.max(SIZES[0], Math.min(SIZES[SIZES.length - 1], Math.floor((window.innerHeight - top) / panels.length - per)));
+  };
+  const H = size === "fit" ? fitH() : (SIZES.includes(+size) ? +size : 150);
+  const setSize = (v) => { try { localStorage.setItem("v2e-plot-h", String(v)); } catch (e) { /* private window */ } showPlots(); };
+  const step = (d) => { const k = SIZES.findIndex((x) => x >= H); setSize(SIZES[Math.max(0, Math.min(SIZES.length - 1, (k < 0 ? SIZES.length - 1 : k) + d))]); };
+  content.innerHTML = `<div class="runhead plotshead"><h2>Plots</h2>
+      <div class="plotexp" role="group" aria-label="Export every panel"><span class="cat">Export all</span>
+        <button data-x="png" title="Every panel, stacked as shown, as one image">PNG</button><button data-x="svg" title="Every panel, stacked as shown, as one vector image (for editing or print)">SVG</button><button data-x="csv" title="Every series of every panel, in one table">CSV</button></div>
+      <div class="plotzoom" role="group" aria-label="Panel size">
+        <button data-z="-" title="Smaller panels: more of them on screen"${size !== "fit" && H <= SIZES[0] ? " disabled" : ""}>−</button>
+        <span class="cat">${size === "fit" ? "fit" : `${SIZES.indexOf(H) + 1}/${SIZES.length}`}</span>
+        <button data-z="+" title="Larger panels"${size !== "fit" && H >= SIZES[SIZES.length - 1] ? " disabled" : ""}>+</button>
+        <button data-z="fit" class="${size === "fit" ? "on" : ""}" title="Size the panels so every one is on screen at once">Fit all</button></div></div>
+    <p class="cat" style="margin:-6px 0 12px">${lin ? viewNote().replace(/ Click a generation below the chart[^.]*\.$/, "").replace(", with the mean ± sd across seeds below", "") + " Hover any panel: every panel shows its value at that moment." : `${esc(r ? runLabel(r) : "")}: this generation, as recorded${cmp ? `, compared with ${esc(labelOf(cmp.name))} (aqua; dashed where several are overlaid)` : ""}. Hover any panel: every panel shows its value at that moment.`}</p>
+    ${lin ? `<div class="lc-pick lc-pick-page" id="plot-pick" hidden></div>` : ""}
+    <div class="plotstack" data-xsync>${panels.map((p, i) => `<section class="panel plotpanel" data-i="${i}">
+      <div class="pph"><b>${p.map((c) => esc(PLOTS.label(c))).join(" · ")}</b><span class="cat punit"></span>
+        <span class="acts"><button data-a="up"${i ? "" : " disabled"} title="Move up">↑</button><button data-a="down"${i < panels.length - 1 ? "" : " disabled"} title="Move down">↓</button>
+          ${panels.length > 1 ? `<button data-a="ov" aria-haspopup="true" title="Draw another panel's field on this one">Overlay with…</button><div class="ovmenu" role="menu" hidden></div>` : ""}
+          ${p.length > 1 ? `<button data-a="split" title="Give each its own panel">Separate</button>` : ""}
+          <button data-a="rm" title="Remove this panel">Remove</button></span></div>
+      <div class="pchart"><p class="cat">Loading…</p></div></section>`).join("")}</div>`;
+  content.querySelector(".plotexp").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) exportPlots(b.dataset.x); });
+  content.querySelector(".plotzoom").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.z === "fit") setSize(size === "fit" ? H : "fit"); else step(b.dataset.z === "+" ? 1 : -1);
+  });
+  content.querySelector(".plotstack").classList.toggle("compact", H <= 100);
+  content.querySelectorAll(".plotpanel").forEach((el) => el.querySelector(".acts").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    const i = +el.dataset.i, a = b.dataset.a;
+    if (a === "ov") { const m = el.querySelector(".ovmenu"); content.querySelectorAll(".ovmenu").forEach((x) => { if (x !== m) x.hidden = true; }); m.hidden = !m.hidden; return; }
+    if (b.dataset.j != null) PLOTS.join(i, +b.dataset.j);
+    else if (a === "up") PLOTS.move(i, -1); else if (a === "down") PLOTS.move(i, 1);
+    else if (a === "split") PLOTS.split(i); else if (a === "rm") PLOTS.removePanel(i);
+    else return;
+    showPlots();
+  }));
+  const units = [], vals = [];             // per panel: its unit, and the open run's values it drew
+  const crec = cmp ? await plotRec(true) : null;
+  const tone = (k) => css(`--s${(k % 4) + 1}`);
+  const lc = {wholeNumbers: true, noLegend: true, pickHost: document.getElementById("plot-pick"), strip: false, stats: false};   // every lineage chart here
+  // counts are read as whole numbers (0, not 0.000): every value drawn is a whole number
+  const whole = (ser) => ser.some((x) => x.v) && ser.every((x) => !x.v || x.v.every((y) => y == null || (Number.isInteger(y) && y >= 0)));
+  await Promise.all(panels.map(async (p, i) => {
+    const host = content.querySelector(`.plotpanel[data-i="${i}"] .pchart`), label = p.map((c) => PLOTS.label(c)).join(", ");
+    // labelled axes on every panel: the quantity (and unit) up the side, time along the bottom (the last panel may draw nothing)
+    const ax = (unit, name = label) => ({axes: true, yTitle: unit ? `${name} (${unit})` : name, xTitle: "time (min)"});
+    if (!lin) {                                // this generation
+      const [got, cgot] = await Promise.all([Promise.all(p.map((c) => plotSeries(r, c, rec))), cmp ? Promise.all(p.map((c) => plotSeries(cmp, c, crec))) : []]);
+      const one = p.length === 1, ser = [];
+      p.forEach((c, k) => {
+        const nm = PLOTS.label(c);
+        ser.push(got[k] ? {name: one ? labelOf(runState.run) : nm, v: got[k].v, t: got[k].t, color: one ? css("--run-a") : tone(k)} : {name: nm, v: null});
+        if (cmp) ser.push(cgot[k] ? {name: one ? labelOf(cmp.name) : `${nm} · ${labelOf(cmp.name)}`, v: cgot[k].v, t: cgot[k].t, color: one ? css("--run-b") : tone(k), dash: !one}
+                                  : {name: `${nm} in ${labelOf(cmp.name)}`, v: null});
+      });
+      const first = got.find(Boolean);
+      units[i] = first ? first.unit || "" : ""; vals[i] = got.filter(Boolean).map((g) => g.v);
+      drawLines(host, first ? first.t : [], ser, {...ax(units[i]), h: H, unit: units[i], label, events: rec ? rec.events : [], noLegend: ser.filter((x) => x.v).length < 2, int: whole(ser)});
+      return;
+    }
+    if (p.length === 1) {                      // across generations: the lineage chart, with seeds and the compared lineage
+      const d = await lineageChart(host, {...viewOpts(dir), ...lc, column: p[0], label, unit: PLOTS.meta(p[0]).unit, h: H, chartOpt: ax(PLOTS.meta(p[0]).unit),
+        notKept: /^(reaction|unique):/.test(p[0]) ? "Across generations only recorded fields and molecule counts are drawn: switch to This gen to see it." : undefined});
+      units[i] = d ? d.unit || "" : ""; vals[i] = d && d.values ? [d.values] : [];
+      return;
+    }
+    if (VIEW.mode === "multigen" && !VIEW.vs) {          // overlaid, end to end; dashed lines: divisions
+      const ds = await Promise.all(p.map((c) => fetch(`/api/lineage-series?dir=${encodeURIComponent(dir)}&column=${encodeURIComponent(c)}${VIEW.chain ? "&chain=1" : ""}`)
+        .then((x) => x.ok ? x.json() : null).catch(() => null)));
+      const has = (d) => d && d.time && d.time.length, first = ds.find(has);
+      units[i] = first ? first.unit || "" : ""; vals[i] = ds.filter(has).map((d) => d.values);
+      const ser = p.map((c, k) => ({name: PLOTS.label(c), v: has(ds[k]) ? ds[k].values : null, t: has(ds[k]) ? ds[k].time : null, color: tone(k)}));
+      drawLines(host, first ? first.time : [], ser, {...ax(units[i]), h: H, unit: units[i], label, int: whole(ser), events: first ? (first.divisions || []).map((t) => ({kind: "division", t})) : []});
+      return;
+    }
+    // seeds, or a compared lineage: each chart already carries several runs, so the fields go one under another
+    host.innerHTML = `<p class="cat" style="font-size:12px">${VIEW.vs ? "While comparing lineages" : "With every seed shown"}, overlaid fields are drawn one under another: each chart already carries several runs.</p>`
+      + p.map((c, k) => `<div class="plsub"><b>${esc(PLOTS.label(c))}</b></div><div id="pl-${i}-${k}"></div>`).join("");
+    const ds = await Promise.all(p.map((c, k) => lineageChart(document.getElementById(`pl-${i}-${k}`), {...viewOpts(dir), ...lc, column: c, label: PLOTS.label(c), h: Math.max(70, Math.round(H * .8)),
+      chartOpt: ax(PLOTS.meta(c).unit, PLOTS.label(c))})));
+    units[i] = (ds.find(Boolean) || {}).unit || ""; vals[i] = ds.filter((d) => d && d.values).map((d) => d.values);
+  }));
+  // what overlaying two panels would mean: one axis needs one kind of quantity (a field with no unit whose
+  // values are all whole numbers is a count), and ranges far apart flatten the smaller line
+  const KIND = {molecules: "count", copies: "count"};
+  const info = panels.map((p, i) => {
+    let n = 0, peak = 0, int = true;
+    for (const v of vals[i] || []) for (const y of v || []) {
+      if (y == null || !isFinite(y)) continue;
+      n++; const a = Math.abs(y); if (a > peak) peak = a; if (int && !Number.isInteger(y)) int = false;
+    }
+    const u = KIND[units[i]] || units[i] || (n && int ? "count" : "");
+    return {kind: u, peak, has: n > 0};
+  });
+  const fit = (i, j) => {
+    const a = info[i], b = info[j];
+    if (!a.has || !b.has) return {off: true, say: "not drawn here"};
+    if (!a.kind || !b.kind || a.kind !== b.kind) return {off: true, say: `different units: ${a.kind || "no unit"} and ${b.kind || "no unit"}`};
+    const lo = Math.min(a.peak, b.peak), hi = Math.max(a.peak, b.peak);
+    if (lo > 0 && hi / lo > 10) return {warn: true, say: `same unit, ranges ~${compact(Math.round(hi / lo))}× apart: the smaller will look flat`};
+    return {say: "same unit, similar range"};
+  };
+  // the seeds (and compared lineage) are ticked once for the page, in one row pinned above the panels
+  if (!document._ovClose) { document._ovClose = true;
+    document.addEventListener("click", (e) => { if (!e.target.closest(".acts")) document.querySelectorAll(".ovmenu").forEach((m) => { m.hidden = true; }); }); }
+  const pk = document.getElementById("plot-pick");
+  if (pk && pk.innerHTML.trim()) pk.hidden = false;
+  content.querySelectorAll(".plotpanel").forEach((el) => {
+    const i = +el.dataset.i;
+    // one row of buttons per panel: its chart's CSV and PNG join the panel's own (a panel of several charts keeps each chart's)
+    const tools = el.querySelectorAll(".pchart .chdl");
+    if (tools.length === 1) { el.querySelector(".acts").prepend(tools[0]); el.classList.add("onebar"); }
+    el.querySelector(".punit").textContent = units[i] ? `(${units[i]})` : "";
+    const menu = el.querySelector(".ovmenu");
+    if (menu) menu.innerHTML = `<div class="ovh">Draw on this panel:</div>` + panels.map((q, j) => j === i ? "" : (() => {
+      const f = fit(i, j);
+      return `<button type="button" role="menuitem" data-j="${j}"${f.off ? " disabled" : ""} class="${f.off ? "off" : f.warn ? "warn" : "ok"}">
+        <span class="nm">${esc(q.map((c) => PLOTS.label(c)).join(" · "))}</span><span class="st">${f.off ? "" : f.warn ? "⚠ " : "✓ "}${esc(f.say)}</span></button>`;
+    })()).join("");
+  });
+}
+
 function drawLines(host, t, series, opt = {}) {
   // a series the run did not record (no values) is left out, and named under the chart
   const missing = series.filter((s) => s && !Array.isArray(s.v)).map((s) => s.name);
@@ -5808,6 +6396,8 @@ function drawLines(host, t, series, opt = {}) {
   // against its own line
   const rightS = series.filter((s) => s.right), leftS = series.filter((s) => !s.right);
   const W = Math.max(300, host.clientWidth), H = opt.h || 200, m = {l: 54, r: rightS.length || opt.rightAxisSpace ? 40 : 12, t: 16, b: 26};   // rightAxisSpace: line up with charts that have one
+  if (opt.yTitle) m.l += 16;               // a titled axis (the Plots page): room for the title beside the values
+  if (opt.xTitle) m.b += 14;
   // a series may have its own times (another run, compared): s.t; drawn dashed with s.dash
   const tOf = (s) => s.t || t;
   const tmax = Math.max(t[t.length - 1] || 0, ...series.map((s) => s.t && s.t.length ? s.t[s.t.length - 1] : 0)) || 1;
@@ -5818,7 +6408,8 @@ function drawLines(host, t, series, opt = {}) {
   const pad = (hi - lo) * 0.06; hi += pad; if (!opt.zero) lo -= pad;
   if (opt.int) lo = Math.max(0, lo);
   const X = (v) => m.l + (v / tmax) * (W - m.l - m.r), Y = (v) => H - m.b - ((v - lo) / (hi - lo)) * (H - m.t - m.b);
-  let yt = niceTicks(lo, hi); if (opt.int) yt = yt.filter(Number.isInteger);
+  // as many value labels as fit (one per ~24 px of plot, 2 to 4): a short chart's labels must not collide
+  let yt = niceTicks(lo, hi, Math.max(2, Math.min(4, Math.floor((H - m.t - m.b) / 24)))); if (opt.int) yt = yt.filter(Number.isInteger);
   // the right axis: from 0, whole numbers (counts)
   const rAll = rightS.flatMap((s) => s.v.filter((x) => x != null));
   const rhi = rAll.length ? maxOf(rAll, 1) * 1.06 : 1;
@@ -5848,22 +6439,34 @@ function drawLines(host, t, series, opt = {}) {
   const legend = named.length > 1 && !opt.noLegend ? `<div class="clegend">${named.map((s) => `<span>${sw(s)}${esc(s.name)}</span>`).join("")}</div>` : "";
   host.innerHTML = `${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || series.map((s) => s.name).join(", "))} over the run">
     ${yt.map((v) => `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 3.5}" text-anchor="end">${tickTxt(v)}</text>`).join("")}
-    ${xt.filter((v) => X(v * 60) < W - m.r - 30).map((v) => `<text x="${X(v * 60)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join("")}
-    <text x="${W - m.r}" y="${H - 8}" text-anchor="end">min</text>
-    ${opt.unit && !opt.pct ? `<text x="${m.l}" y="${m.t - 5}" text-anchor="start" class="yunit">${esc(opt.unit)}</text>` : ""}
+    ${xt.filter((v) => X(v * 60) < W - m.r - 30).map((v) => `<text x="${X(v * 60)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`).join("")}
+    ${opt.xTitle ? `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" class="axtitle">${esc(opt.xTitle)}</text>`
+                 : `<text x="${W - m.r}" y="${H - m.b + 18}" text-anchor="end">min</text>`}
+    ${opt.yTitle ? (() => {                 // the quantity and unit along the axis; just the unit when the chart is too short for both
+      const room = (H - m.t - m.b) / 6.2, full = opt.yTitle, short = opt.unit || full;
+      const txt = full.length <= room ? full : short.length <= room ? short : short.slice(0, Math.max(3, Math.floor(room) - 1)) + "…";
+      return `<text transform="translate(13,${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle" class="axtitle"><title>${esc(full)}</title>${esc(txt)}</text>`;
+    })() : opt.unit && !opt.pct ? `<text x="${m.l}" y="${m.t - 5}" text-anchor="start" class="yunit">${esc(opt.unit)}</text>` : ""}
+    ${opt.axes ? `<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="${css("--muted")}" stroke-width="1"/><line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="${css("--muted")}" stroke-width="1"/>` : ""}
     ${rightS.length ? yt2.map((v) => `<text x="${W - m.r + 6}" y="${Y2(v) + 3.5}" text-anchor="start" style="fill:${rightS[0].axisColor || css("--muted")}">${v}</text>`).join("")
       + `<text x="${W}" y="${m.t - 5}" text-anchor="end" class="yunit" style="fill:${rightS[0].axisColor || css("--muted")}">${esc(rightS[0].unit || "")}</text>` : ""}
+    ${opt.band ? (() => {           // a window to point at (a chat answer's cited t0-t1): shaded, its ends marked
+      const [b0, b1] = [Math.max(0, Math.min(opt.band[0], tmax)), Math.max(0, Math.min(opt.band[1], tmax))];
+      const x0 = X(Math.min(b0, b1)), x1 = Math.max(X(Math.max(b0, b1)), x0 + 2);
+      return `<rect class="band" x="${x0}" y="${m.t}" width="${x1 - x0}" height="${H - m.t - m.b}" fill="${css("--accent")}" opacity=".10"><title>${esc(opt.bandLabel || "window")}: ${clock(b0)}–${clock(b1)}</title></rect>`
+        + [x0, x1].map((x) => `<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}" stroke="${css("--accent")}" stroke-width="1.5" opacity=".7"/>`).join("")
+        + (opt.bandLabel ? `<text x="${x0 + 4}" y="${m.t + 10}" style="font-size:10px;fill:${css("--accent")}">${esc(opt.bandLabel)}</text>` : "");
+    })() : ""}
     ${ev}
-    ${series.map((s) => `<path d="${path(s.v, tOf(s), YOf(s))}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" stroke-linejoin="round"${s.dash ? ' stroke-dasharray="6 4"' : ""} opacity="${s.op != null ? s.op : s.dash ? .85 : 1}"${s.key ? ` data-key="${esc(s.key)}"` : ""}/>`).join("")}
+    ${series.map((s) => `<path d="${path(s.v, tOf(s), YOf(s))}" fill="none" stroke="${s.color}" stroke-width="${s.w || 1.75}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="6 4"' : ""} opacity="${s.op != null ? s.op : s.dash ? .85 : 1}"${s.key ? ` data-key="${esc(s.key)}"` : ""}/>`).join("")}
     <line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="${css("--muted")}" stroke-width="1" visibility="hidden"/>
     ${series.map((s, k) => `<circle class="xd" data-k="${k}" r="4" fill="${s.color}" stroke="${css("--panel")}" stroke-width="2" visibility="hidden"/>`).join("")}
     <rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H - m.b}" fill="transparent" class="hit"/>
   </svg>`;
   const svg = host.querySelector("svg"), tip = tooltip(host), xh = svg.querySelector(".xh"), dots = svg.querySelectorAll(".xd");
   const show = (v) => v == null ? "—" : opt.pct ? (v * 100).toFixed(1) + "%" : opt.int ? fmt(v) : (+v).toPrecision(4);
-  svg.querySelector(".hit").addEventListener("mousemove", (e) => {
-    const box = svg.getBoundingClientRect(), sx = (e.clientX - box.left) * (W / box.width);
-    const tv = ((sx - m.l) / (W - m.l - m.r)) * tmax;
+  const hoverAt = (tv) => {
+    const box = svg.getBoundingClientRect();
     const at = (tt) => {          // the index in tt nearest tv (each series has its own times)
       let a = 0, b = tt.length - 1;
       while (a <= b) { const mid = (a + b) >> 1; if (tt[mid] < tv) a = mid + 1; else b = mid - 1; }
@@ -5882,8 +6485,17 @@ function drawLines(host, t, series, opt = {}) {
     tip.show(series.map((s, k) => `${series.length > 1 ? `<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:5px${s.dash || s.op != null ? ";opacity:.55" : ""}"></i>${esc(s.name)} ` : ""}<b>${s.right ? (vAt(k) == null ? "—" : fmt(vAt(k))) : show(vAt(k))}</b>${s.right ? (s.unit ? " " + esc(s.unit) : "") : opt.unit ? " " + esc(opt.unit) : ""}`).join("<br>")
              + `<br><span style="color:var(--muted)">t = ${clock(tv < 0 ? 0 : tv)}</span>`,
              X(t[i]) * box.width / W, Y(top.length ? maxOf(top) : lo) * box.height / H);
+  };
+  const hoverOff = () => { tip.hide(); xh.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); };
+  // charts stacked on one time axis ([data-xsync], the Plots page) follow the pointer together
+  host._hoverAt = hoverAt; host._hoverOff = hoverOff;
+  const peers = () => [...(host.closest("[data-xsync]") || {querySelectorAll: () => []}).querySelectorAll(".chost")].filter((h) => h !== host && h._hoverAt);
+  svg.querySelector(".hit").addEventListener("mousemove", (e) => {
+    const box = svg.getBoundingClientRect(), sx = (e.clientX - box.left) * (W / box.width);
+    const tv = ((sx - m.l) / (W - m.l - m.r)) * tmax;
+    hoverAt(tv); peers().forEach((h) => h._hoverAt(tv));
   });
-  svg.querySelector(".hit").addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); });
+  svg.querySelector(".hit").addEventListener("mouseleave", () => { hoverOff(); peers().forEach((h) => h._hoverOff()); });
   chartTools(host, series.map((sr) => ({name: sr.name, t: tOf(sr), v: sr.v, color: sr.color, dash: sr.dash})), opt.label, opt.unit);
 }
 
@@ -6489,7 +7101,10 @@ async function showRecorded(focus = null, only = null) {
     const host = document.getElementById(`rc-${i}-${k}`);
     if (!host) return;
     const ser = comparing() ? runPair(c.values, null, other[c.column], cd && cd.time) : [{name: c.label, v: c.values, color: css("--run-a")}];
-    drawLines(host, t, ser, {h: 130, unit: c.unit, label: c.label, events: E, noLegend: true});
+    // a chat answer's citation opens here with its window (#recorded=<col>&win=t0,t1): shade it on that chart
+    const win = (hashParams().get("win") || "").split(",").map(Number);
+    const band = c.column === focus && win.length === 2 && win.every(Number.isFinite) ? win : null;
+    drawLines(host, t, ser, {h: 130, unit: c.unit, label: c.label, events: E, noLegend: true, band, bandLabel: band ? "cited window" : null});
   }));
   draw();
   REC_REDRAW = draw;
@@ -6980,7 +7595,7 @@ async function showReaction(rid) {
       ${s && ran ? `<section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Rate over the run</h2>
           <div class="psub">Reactions per second in each tick (FBA flux ÷ counts-to-molar)${s.reversible ? "; forward minus reverse, so below zero it ran in reverse" : ""}.</div></div></div>
-        <div class="chart" id="c-rate"></div></section>` : ""}
+        <div class="chart" id="c-rate" data-col="reaction:${esc(rid)}"></div></section>` : ""}
       <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Molecules</h2>
           <div class="psub">Counts over the run${s ? ". Share: this reaction's flux of each molecule against all FBA reactions making or using it, summed over the run" : ""}.</div></div></div>
@@ -7044,6 +7659,8 @@ function drawRate(host, s) {
     tip.show(`<b>${perS(c[i])}</b> /s<br><span style="color:var(--muted)">t = ${clock(t[i])}</span>`, X(t[i]) * box.width / W, Y(c[i]) * box.height / H);
   });
   svg.querySelector("#hit").addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); xd.setAttribute("visibility", "hidden"); });
+  // + Plot, CSV, PNG like every other chart (named by its reaction id, as the Plots search names it)
+  chartTools(host, [{name: "rate", t, v: c, color: css("--run-a")}], (host.dataset.col || "").replace(/^reaction:/, "") || "rate", "reactions/s");
 }
 
 // ---------------------------------------------------------------- process pages
@@ -7792,6 +8409,8 @@ function fromHash() {
   if (location.hash === "#map") return showMap();
   $("#howlink")?.classList.toggle("active", location.hash === "#how");
   if (location.hash === "#how") return showHow();
+  $("#plotslink")?.classList.toggle("active", /^#plots\b/.test(location.hash));
+  if (/^#plots\b/.test(location.hash)) return showPlots(true);
   const p = hashParams();
   if (location.hash === "#media" || p.has("medium")) return showMedia(p.get("medium"));
   if (location.hash === "#cell") return showCell();
@@ -7837,21 +8456,72 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// charts follow the window size
+// charts follow the page's width: the window's, or a side panel dragged wider or narrower
+function redrawPage() {
+  const id = hashParams().get("id") || "";
+  if (location.hash === "#map") drawMap();
+  else if (/^#plots\b/.test(location.hash)) showPlots();
+  else if (location.hash === "#cell") { if (CELL_REDRAW) CELL_REDRAW(); }
+  else if (location.hash.startsWith("#recorded") || location.hash.startsWith("#listener")) { if (REC_REDRAW) REC_REDRAW(); }
+  else if (id.startsWith("process:")) showProcess(id.slice(8));
+  else if (id.startsWith("reaction:")) showReaction(id.slice(9)); else renderRun();
+}
 let resizeTimer = null, lastW = window.innerWidth;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     if (window.innerWidth === lastW) return;
     lastW = window.innerWidth;
-    const id = hashParams().get("id") || "";
-    if (location.hash === "#map") drawMap();
-    else if (location.hash === "#cell") { if (CELL_REDRAW) CELL_REDRAW(); }
-    else if (location.hash.startsWith("#recorded") || location.hash.startsWith("#listener")) { if (REC_REDRAW) REC_REDRAW(); }
-    else if (id.startsWith("process:")) showProcess(id.slice(8));
-    else if (id.startsWith("reaction:")) showReaction(id.slice(9)); else renderRun();
+    redrawPage();
   }, 150);
 });
+
+// the side panel's width: drag its right edge (double-click resets), kept for the next visit
+(function sideResize() {
+  const app = document.getElementById("app"), side = document.getElementById("side");
+  const MIN = 290, PAGE_LEFT = 420;   // narrower clips the side's own tables; the page keeps at least PAGE_LEFT beside it
+  const g = document.createElement("div");
+  g.className = "sidegrip"; g.title = "Drag to resize the side panel; double-click to reset";
+  g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical");
+  document.body.appendChild(g);
+  const max = () => Math.max(MIN, Math.min(720, app.getBoundingClientRect().right - PAGE_LEFT));
+  const place = () => {
+    const show = !side.hidden && !app.classList.contains("landing") && getComputedStyle(side).position === "sticky";
+    g.hidden = !show;
+    if (show) g.style.left = `${side.getBoundingClientRect().right - 4}px`;
+  };
+  const set = (w, keep) => {
+    w = Math.round(Math.min(Math.max(w, MIN), max()));
+    document.documentElement.style.setProperty("--sidew", w + "px");
+    if (keep) try { localStorage.setItem("v2e-side-w", String(w)); } catch (e) { /* private window */ }
+    place();
+  };
+  try { const w = +localStorage.getItem("v2e-side-w"); if (w) document.documentElement.style.setProperty("--sidew", w + "px"); } catch (e) { /* private window */ }
+  g.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add("on"); document.body.classList.add("sideresize");
+    const left = side.getBoundingClientRect().left;
+    const move = (m) => set(m.clientX - left, false);
+    const up = (u) => {
+      g.releasePointerCapture(u.pointerId); g.classList.remove("on"); document.body.classList.remove("sideresize");
+      g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", up);
+      set(u.clientX - left, true); redrawPage();
+    };
+    g.addEventListener("pointermove", move); g.addEventListener("pointerup", up);
+  });
+  g.addEventListener("dblclick", () => {
+    document.documentElement.style.removeProperty("--sidew");
+    try { localStorage.removeItem("v2e-side-w"); } catch (e) { /* private window */ }
+    place(); redrawPage();
+  });
+  new ResizeObserver(place).observe(side);
+  new MutationObserver(place).observe(app, {attributes: true, attributeFilter: ["class"]});
+  new MutationObserver(place).observe(side, {attributes: true, attributeFilter: ["hidden"]});
+  window.addEventListener("resize", () => {
+    const w = parseInt(document.documentElement.style.getPropertyValue("--sidew"));
+    if (w) set(w, false); else place();
+  });
+  place();
+})();
 
 // landing: examples + what the browser is describing
 const LANDING_TRY = [["glucose", "GLC"], ["DnaA", "PD03831"], ["ATP synthase", "reaction:ATPSYN-RXN"], ["30S ribosome", "CPLX0-3953"],
@@ -7913,6 +8583,772 @@ $("#examples").addEventListener("click", (e) => {
   new ResizeObserver(fit).observe(bar);
   new MutationObserver(fit).observe(bar, {attributes: true, attributeFilter: ["hidden"]});
   fit();
+})();
+</script>
+<!-- Ask: a chat about what this page shows, inside the Explorer. When the workbench serves the Explorer
+     (opened from its Explore tab), the chat runs on the workbench's own chat (its provider, its Ask mode,
+     the v2ecoli plugin's read-only tools: v2ecoli/workbench_plugin.py). Each question carries the view it
+     was asked from; each answer's numbers are checked against the data they cite (ask.py) and its
+     [ref:…] open in place. Opened on its own, the Explorer has no chat: the panel says how to get one. -->
+<style>
+.askdock { position: fixed; top: 0; right: 0; bottom: 0; width: var(--askw, 440px); z-index: 60; display: flex;
+  flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg);
+  font: 13px/1.55 var(--font); }
+/* the panel runs the window's full height (as the workbench's chat does); everything beside it makes room,
+   the header and run bar included, so nothing ends up under it */
+body.askopen .app, body.askopen .topbar, body.askopen .linbar, body.askopen .catbanner { margin-right: var(--askw, 440px); }
+.askgrip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 1; }
+.askgrip:hover, .askgrip.on { background: linear-gradient(to right, transparent 3px, var(--accent, #3b82f6) 3px, var(--accent, #3b82f6) 5px, transparent 5px); }
+body.askresize { cursor: col-resize; user-select: none; }
+/* with the panel open the run bar is narrower: tighter gaps, no "Run" label (the menu says it on hover and to
+   screen readers) and "Compare" for "Compare with", so it stays on one line and the run's name keeps its room */
+body.askopen .linbar { column-gap: 8px; padding-left: 16px; padding-right: 16px; }
+body.askopen .topbar { padding-right: 16px; overflow-x: clip; }   /* never drawn sideways over the panel */
+body.askopen .topbar.tight { gap: 10px; }
+body.askopen .topbar.tight .nltxt, body.askopen .topbar.tight .mchip .mk, body.askopen .topbar.tight .mchip .mcond { display: none; }
+body.askopen .topbar.tight .search { min-width: 120px; }
+body.askopen .linbar.lbwrap { flex-wrap: wrap; }     /* too narrow for one line: wrap rather than slide under the panel */         /* the model chip's right edge stays over the compare chip's */
+body.askopen .linbar > .lb-k:first-child, body.askopen .linbar .lb-with { display: none; }
+body.askopen .linbar { flex-wrap: nowrap; }         /* one line: the run menu gives up width first (its name ends in …) */
+body.askopen .linbar > * { flex-shrink: 0; white-space: nowrap; }
+body.askopen .linbar .lb-acts { display: inline-flex; align-items: center; gap: 6px; }
+body.askopen .linbar .lbrun { flex: 0 1 auto; min-width: 72px; }
+body.askopen .linbar .lbrun .dm-btn { max-width: 140px; width: 100%; }
+body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
+@media (max-width: 900px) { .askdock { width: 100vw; } body.askopen .app, body.askopen .topbar, body.askopen .linbar, body.askopen .catbanner { margin-right: 0; } .askgrip { display: none; } }
+/* the look follows the workbench's own chat (vivarium-workbench static/chat.css): neutral surfaces, one accent,
+   the question in a light box, the answer as plain text, tool calls as small chips that open, one composer box */
+.askdock header { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line-2); }
+.askdock header h3 { margin: 0; font: 600 13px var(--font); flex: 1; display: flex; align-items: center; gap: 7px; }
+.askdock header h3 svg { width: 15px; height: 15px; color: var(--accent); }
+.askib { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer; }
+.askib:hover { background: var(--hover); color: var(--text); }
+.askib svg { width: 15px; height: 15px; }
+.askctx { padding: 8px 14px 0; color: var(--muted); font-size: 12px; }
+.askctx b { display: inline-block; max-width: 100%; vertical-align: bottom; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text); font: 500 11.5px var(--mono); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 6px; }
+.asklog { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.askmsg.user { width: 100%; box-sizing: border-box; padding: 7px 10px; background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 6px; font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.askmsg.bot { max-width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.askmsg.bot .txt { overflow-wrap: anywhere; }
+.askmsg.bot .txt:empty { display: none; }
+.askmsg.bot .txt.live { white-space: pre-wrap; }
+.askmsg.bot .txt p { margin: 0 0 8px; } .askmsg.bot .txt p:last-child { margin-bottom: 0; }
+.askmsg.bot .txt ul, .askmsg.bot .txt ol { margin: 0 0 8px; padding-left: 20px; }
+.askmsg.bot .txt li { margin: 2px 0; } .askh { font-weight: 600; margin: 10px 0 4px; }
+.askmsg pre { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 10px; overflow: auto; font: 11.5px var(--mono); }
+.asktable { overflow-x: auto; margin: 2px 0 10px; border: 1px solid var(--line); border-radius: 6px; }
+.asktable table { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+.asktable th, .asktable td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+.asktable th { background: var(--panel-2); font-weight: 600; white-space: nowrap; color: var(--muted); font-size: 11.5px; }
+.asktable tr:last-child td { border-bottom: 0; }
+.askmsg.bot code { font: 11.5px var(--mono); background: var(--panel-2); padding: 1px 4px; border-radius: 4px; }
+.asktools:empty { display: none; }
+.asktool > summary { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px;
+  cursor: pointer; list-style: none; background: var(--panel-2); color: var(--muted); max-width: 100%; }
+.asktool > summary::-webkit-details-marker { display: none; }
+.asktool > summary:hover { background: var(--hover); color: var(--text); }
+.asktool > summary svg { width: 12px; height: 12px; flex: 0 0 12px; }
+.asktool .chev { transition: transform .15s; }
+.asktool[open] .chev { transform: rotate(180deg); }
+.asktool .spin { animation: askrot .9s linear infinite; }
+@keyframes askrot { to { transform: rotate(360deg); } }
+.asksteps > summary { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px;
+  cursor: pointer; list-style: none; background: var(--panel-2); color: var(--muted); max-width: 100%; }
+.asksteps > summary::-webkit-details-marker { display: none; }
+.asksteps > summary:hover { background: var(--hover); color: var(--text); }
+.asksteps svg { width: 12px; height: 12px; flex: 0 0 12px; }
+.asksteps .chev { transition: transform .15s; }
+.asksteps[open] .chev { transform: rotate(180deg); }
+.asksteps .spin, .stool .spin { animation: askrot .9s linear infinite; }
+.asksteps .st { margin: 6px 0 0 6px; padding-left: 10px; border-left: 2px solid var(--line-2); display: flex; flex-direction: column; gap: 5px; }
+.snote { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.snote.think { font-style: italic; }
+.snote code, .stool code { font: 11px var(--mono); }
+.stool { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; }
+.stool svg { width: 12px; height: 12px; flex: 0 0 12px; opacity: .8; }
+.asktool .tb { margin: 6px 0 0 4px; padding-left: 10px; border-left: 2px solid var(--line-2); color: var(--muted); font-size: 11.5px;
+  display: flex; flex-direction: column; gap: 2px; }
+.asktool .tb code { font: 11px var(--mono); }
+.askmsg .n { border-radius: 3px; padding: 0 1px; }
+.askmsg .n.ok { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.askmsg .n.bad { background: var(--warn-soft); color: var(--warn); text-decoration: underline wavy; }
+.askmsg a.ref { font: 600 10px var(--font); color: var(--accent); text-decoration: none; vertical-align: super; line-height: 0;
+  padding: 0 1px; margin-left: 1px; }   /* a footnote number */
+.askmsg a.ref:hover { text-decoration: underline; }
+.askgo { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.askgo > span { font-size: 11px; color: var(--muted); margin-right: 2px; }
+.askgo button { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--text); font: 11.5px var(--font); cursor: pointer; max-width: 100%; }
+.askgo button span, .askgo button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.askgo button svg { width: 12px; height: 12px; flex: 0 0 12px; color: var(--accent); }
+.askgo button:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--hover); }
+.askcheck { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 2px 8px; border-radius: 4px; }
+.askcheck svg { width: 12px; height: 12px; flex: 0 0 12px; }
+.askcheck.ok { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); }
+.askcheck.bad { background: var(--warn-soft); color: var(--warn); }
+.askcheck.none { color: var(--muted); padding-left: 0; }
+.askerr { color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 7px 10px; font-size: 12.5px; }
+.askempty { margin: auto 0; color: var(--muted); font-size: 12.5px; display: flex; flex-direction: column; gap: 12px; }
+.askempty p { margin: 0; }
+.askhello { display: flex; gap: 12px; align-items: flex-start; }
+.askhello > svg { width: 34px; height: 34px; flex: 0 0 34px; padding: 7px; box-sizing: border-box; border-radius: 8px; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.askhello b { display: block; color: var(--text); font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.askex { display: flex; flex-direction: column; gap: 6px; }
+.askvia { font-size: 11.5px; }
+.asksetup { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--panel-2); display: flex; flex-direction: column; gap: 6px; }
+.asksetup > b { color: var(--text); font-size: 12.5px; }
+.asksetup pre { margin: 0; font: 11.5px var(--mono); background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); user-select: all; }
+.asksetup .why { font-size: 11px; }
+.asksetup a { color: var(--accent); font-weight: 500; }
+.askempty button { text-align: left; font: 12.5px var(--font); color: var(--text); background: none; border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.askempty button:hover { background: var(--hover); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.askcompose { padding: 10px 12px 12px; }
+.askbox { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); transition: border-color .15s, box-shadow .15s; }
+.askbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.askbox textarea { display: block; width: 100%; box-sizing: border-box; min-height: 48px; max-height: 200px; resize: none; border: 0; outline: 0;
+  background: transparent; color: var(--text); font: 12.5px/1.5 var(--mono); padding: 10px 12px 4px; }
+.askbar { display: flex; align-items: center; gap: 6px; padding: 4px 6px 6px 8px; }
+.askmode { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px;
+  font-size: 11.5px; color: var(--muted); white-space: nowrap; cursor: default; }
+.askmode svg { width: 12px; height: 12px; }
+.askbar .hint { flex: 1; min-width: 0; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asksend { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; border: 0;
+  background: var(--accent); color: var(--accent-ink, #fff); cursor: pointer; flex: 0 0 26px; }
+.asksend svg { width: 14px; height: 14px; }
+.asksend:disabled { opacity: .4; cursor: default; }
+.askoff { padding: 16px 14px; color: var(--muted); }
+.askoff p { margin: 0 0 10px; }
+
+/* --- the panel's look, matched to the workbench's chat: plain text at one size, quiet chips, minimal chrome --- */
+.askdock { font: 13px/1.5 var(--font); }
+.askdock header { padding: 6px 6px 6px 14px; }
+.askdock header h3 { font: 600 13px var(--font); }
+.askdock header h3 svg { display: none; }
+.asklog { padding: 12px 14px; gap: 10px; }
+.askmsg.bot .txt p { margin: 0 0 6px; }
+.askmsg.bot { gap: 6px; }
+/* steps: one quiet chip per tool call, notes as plain text */
+.asksteps { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.stool { display: inline-flex; align-items: center; gap: 5px; height: 24px; max-width: 100%; padding: 0 8px; border-radius: 4px;
+  background: var(--panel-2); color: var(--text); font-size: 12px; }
+.stool > svg { width: 13px; height: 13px; flex: 0 0 13px; color: #15803d; opacity: 1; }
+.stool.run > svg { color: var(--muted); }
+.stool span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stool code { font: 11.5px var(--mono); background: none; padding: 0; }
+.snote { color: var(--text); font-size: 13px; }
+/* numbers: no tint when they check out; only a failed one is marked */
+.askmsg .n.ok { background: none; }
+/* the check and the links: one muted line each, no badges or buttons */
+.askcheck { padding: 0; background: none !important; font-size: 12px; gap: 5px; }
+.askcheck.ok { color: var(--muted); }
+.askcheck.ok svg { color: #15803d; }
+.askcheck.bad { color: var(--warn); }
+.askgo { display: block; font-size: 12px; color: var(--muted); }
+.askgo button { display: inline; height: auto; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.askgo button:hover { text-decoration: underline; background: none; }
+.askgo .sep { margin: 0 6px; color: var(--line); }
+/* the run it is asking about: a muted line above the text box, not chips under the title */
+.askctx { order: 2; padding: 6px 14px 0; border-top: 1px solid var(--line-2); font-size: 11.5px; }
+.askctx b { background: none; border: 0; padding: 0; font: 500 11.5px var(--mono); color: var(--muted); }
+.asklog { order: 1; } .askcompose { order: 3; }
+/* the compose area: a borderless box over a slim toolbar, as the workbench's */
+.askcompose { padding: 0 8px 8px; }
+.askbox, .askbox:focus-within { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.askbox textarea { padding: 8px 6px 4px; min-height: 44px; }
+.askbar { padding: 2px 0 0; }
+.askmode { height: 24px; border-radius: 6px; color: var(--text); }
+.asksend { margin-left: auto; width: 28px; height: 28px; background: transparent; color: var(--accent); }
+.asksend:hover:not(:disabled) { background: var(--hover); }
+.asksend:disabled { color: var(--muted); opacity: .6; }
+</style>
+<script>
+(() => {
+  const how = document.getElementById("howlink");
+  if (!how) return;
+  // the workbench's address when it serves this page (…/api/analysis-viewer/<id>/app/<key>/), else null
+  const WB = location.pathname.includes("/api/analysis-viewer/") ? location.pathname.split("/api/analysis-viewer/")[0] : null;
+  const btn = document.createElement("button");
+  btn.className = "navlink"; btn.id = "asklink"; btn.type = "button";
+  btn.title = "Chat about what this page shows"; btn.setAttribute("aria-expanded", "false");
+  btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="nltxt">Chat</span>';   // as the workbench names it
+  how.after(btn);
+
+  let dock = null, transcript = [], busy = false;
+  const saved = (() => { try { return JSON.parse(sessionStorage.getItem("v2e-ask") || "null"); } catch (e) { return null; } })();
+  if (saved && Array.isArray(saved.messages)) transcript = saved.messages;
+  const shown = saved && Array.isArray(saved.shown) ? saved.shown : [];      // what the panel showed: [{who, html}]
+  const persist = () => { try { sessionStorage.setItem("v2e-ask", JSON.stringify({messages: transcript, shown})); } catch (e) { /* full */ } };
+
+  // what the page shows now
+  const view = () => {
+    const p = hashParams(), run = runState.run || null;
+    const field = p.get("recorded") || p.get("col") || null;
+    const m = run && /^recorded:(.*):(\d+)$/.exec(run);
+    return {run, lineage: m ? m[1] : null, generation: m ? +m[2] : null, field, page: location.hash || "#"};
+  };
+  const ctxHTML = () => {
+    const v = view();
+    return v.run ? `Asking about <b>${esc(v.lineage || v.run)}</b>${v.generation ? ` · gen <b>${v.generation}</b>` : ""}`
+      + (v.field ? ` · <b>${esc(v.field.replace(/^listeners__/, "").replace(/__/g, " › "))}</b>` : "") : "No run picked: pick one to ask about its data.";
+  };
+  // what each highlight on the page means, as the code that draws it says (the landing cards' teal and faded
+  // look, the amber "differs from the baseline" and purple "differentially abundant" borders). The chat explains
+  // colours only from this: a highlight not listed here is not explained.
+  const LEGEND = [
+    [".bcard.hl", "teal border and background", "this run recorded something in this category; the card's own line says how many (\"N recorded in this run\", or \"kept across generations\" on a lineage). \"The whole cell\" is always teal for a recorded run"],
+    [".bcard.dim", "faded", "this run recorded nothing in this category (\"none recorded in this run\")"],
+    [".bcard.off", "grey number", "not available here; the card says why (\"needs a replay\", \"needs a run\", \"unavailable\")"],
+    ["a.bcard.diffc", "amber border", "differs from the compared baseline model (shown while \"Show the differences\" is on); the amber line says what differs, e.g. \"1 missing\""],
+    ["a.bcard.behavc", "purple border", "differentially abundant against the compared run: mean count over the run at least 2-fold and 10 molecules apart"],
+    [".arstudy.focus", "outlined study", "the study opened from the workbench card or a link"],
+  ];
+  const visible = (el) => { const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+  const label = (el) => ((el.querySelector(".t") || el.querySelector(".ptitle") || el).textContent || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  // what the page shows on screen now: headings, the visible items each highlight marks, and the visible text
+  function screen() {
+    const app = document.querySelector(".app") || document.body;
+    const headings = [...app.querySelectorAll("h1, h2, h3")].filter(visible).map(label).filter(Boolean).slice(0, 20);
+    const marked = LEGEND.map(([sel, look, meaning]) => ({look, meaning,
+      items: [...app.querySelectorAll(sel)].filter(visible).map(label).filter(Boolean).slice(0, 30)})).filter((m) => m.items.length);
+    const parts = [], walk = document.createTreeWalker(app, NodeFilter.SHOW_TEXT, {acceptNode: (n) =>
+      !n.nodeValue.trim() || n.parentElement.closest("script, style, .askdock") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+    let size = 0;
+    for (let n = walk.nextNode(); n && size < 4000; n = walk.nextNode()) {
+      if (!visible(n.parentElement) || getComputedStyle(n.parentElement).visibility === "hidden") continue;
+      const t = n.nodeValue.replace(/\s+/g, " ").trim(); parts.push(t); size += t.length + 1;
+    }
+    return {title: (headings[0] || document.title || "").slice(0, 200), headings, marked, text: parts.join(" ").slice(0, 4000)};
+  }
+  // tell the Explorer what this page shows, so the chat's focus tool can answer "this" and "here"
+  async function postFocus() {
+    const v = view();
+    let s = null; try { s = screen(); } catch (e) { /* describe nothing rather than fail the question */ }
+    await fetch("/api/ask/focus", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({run: v.run, lineage: v.lineage, generation: v.generation, fields: v.field ? [v.field] : [],
+        page: v.page, screen: s})}).catch(() => {});
+  }
+  let AI_STATUS;                // the workbench's chat status, read once per page load
+  // the chat can answer: its extra installed and on, and a model connected (a selection alone can outlive its key)
+  const aiReady = (st) => !!(st && st.available && st.selected && (st.providers || []).some((p) => p.configured));
+  const PROVIDER_NAMES = {"claude-code": "Claude Code", anthropic: "Anthropic", openai: "OpenAI", google: "Google",
+    bedrock: "Bedrock", ollama: "Ollama", opencode: "OpenCode", "openai-compatible": "an OpenAI-compatible server"};
+  const EXAMPLES = ["What does this page show?", "How did the cell's dry mass change over this generation?", "Did any data checks fail for this run?"];
+  const wrap = (q) => {
+    const v = view();
+    return [`[You are the v2ecoli Explorer's assistant, in the chat panel beside the Explorer (the workbench's chat, reading the`
+      + " Explorer's data); when greeted or asked who you are, introduce yourself as the v2ecoli Explorer assistant.",
+      `The user is looking at the v2ecoli Explorer: run ${v.run || "(none)"}`
+      + (v.field ? `, field ${v.field}` : "") + `, page ${v.page}.`,
+      "Answer from the v2ecoli Explorer tools only (list_operations with query \"v2ecoli\"; they are read-only),"
+      + " following their RULES: quote only numbers they return, each followed by its [ref:…] exactly. Be brief."
+      + " For anything about what is on the page (a card, a colour, a highlight), call the focus tool: it returns the"
+      + " page's visible text and what each highlight means. Explain the page only from that; never guess."
+      + " Before answering with numbers, run your draft through check_answer and fix what it flags.]",
+      "", q].join("\n");
+  };
+
+  const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {plus: svg('<path d="M12 5v14M5 12h14"/>'), x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+    up: svg('<path d="M12 19V5M5 12l7-7 7 7"/>'), chev: svg('<path d="m6 9 6 6 6-6"/>'), ok: svg('<path d="M20 6 9 17l-5-5"/>'),
+    warn: svg('<path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'),
+    eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    bot: svg('<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>'),  // the workbench's Chat icon (vivarium-workbench mobile-panels.js)
+    chart: svg('<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>'),
+    spin: svg('<path d="M21 12a9 9 0 1 1-6.2-8.6"/>'), read: svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>')};
+  // the chat's working, in order: its notes between tool calls ("Need the dry mass field.") and each tool it
+  // called. Shown open, as it happens; the answer itself is drawn below, and only the answer is checked.
+  // the chat's working, as the workbench's chat shows it: one quiet chip per tool call (a green tick when done, a
+  // spinner on the one running) and the chat's own notes in between as plain text. The answer is drawn below.
+  function stepsHTML(steps, live) {
+    if (!steps.length) return live ? `<div class="asksteps"><div class="stool run">${IC.spin.replace("<svg", '<svg class="spin"')}<span>Starting…</span></div></div>` : "";
+    const lastTool = steps.map((x) => x.k).lastIndexOf("tool");
+    return `<div class="asksteps">` + steps.map((x, i) => x.k === "tool"
+      ? `<div class="stool${live && i === lastTool ? " run" : ""}">${live && i === lastTool ? IC.spin.replace("<svg", '<svg class="spin"') : IC.ok}<span>${x.t}</span></div>`
+      : `<div class="snote${x.k === "think" ? " think" : ""}">${inline(esc(x.t.trim()))}</div>`).join("") + "</div>";
+  }
+  // split a reply's stream into its working and its answer: the answer is what it wrote after its last tool
+  // call, or, if it wrote nothing after it (a draft checked last), its last note
+  function splitReply(segs) {
+    let at = -1;
+    for (let i = segs.length - 1; i >= 0; i--) if (segs[i].k === "note" && segs[i].t.trim()) { at = i; break; }
+    return {answer: at < 0 ? "" : segs[at].t, steps: segs.filter((x, i) => i !== at && (x.k === "tool" || x.t.trim()))};
+  }
+  // what a tool call read, in a few words: "summarize run, field". Arguments may be objects or JSON text
+  // (list_operations' query is plain text); anything unexpected is shown by the tool's name alone.
+  // a step in plain words: "Summarized dry mass", "Read how to use summarize". The chat reaches the tools through
+  // the workbench's list_operations / describe_operation / call_operation, so the operation is in the arguments.
+  const OP_SAYS = {runs: "Listed the runs", focus: "Looked at this page", signals: "Searched the run's fields",
+    summarize: "Summarized", compare: "Compared", source: "Looked up where it comes from", checks: "Read the data checks",
+    check_answer: "Checked the numbers in its draft", changed_by: "Looked up which processes changed",
+    regulated_by: "Looked up the model's regulation of", plot: "Checked what can be plotted"};
+  const shortField = (x) => String(x).replace(/^listeners__/, "").replace(/__/g, " › ").replace(/_/g, " ");
+  function toolLabel(f) {
+    try {
+      let a = f.args || {};
+      if (typeof a === "string") { try { a = JSON.parse(a); } catch (e) { a = {}; } }
+      const tool = String(f.tool_name || "").replace(/^mcp__\w+?__/, "");
+      const op = String(a.operation_id || "").replace(/^mcp__\w+?__/, "").split("_api_")[0].replace(/^.*_explorer_/, "");
+      if (/list_operations/.test(tool)) return "Found the Explorer's tools";
+      if (/describe_operation/.test(tool)) return `Read how to use <code>${esc(op || "a tool")}</code>`;
+      if (/wait_seconds/.test(tool)) return "Waited";
+      let q = a.query;
+      if (typeof q === "string") { try { q = JSON.parse(q); } catch (e) { /* plain text */ } }
+      q = q && typeof q === "object" ? q : {};
+      const name = op || tool || "tool";
+      const runOf = (r) => r && r !== runState.run ? ` in <code>${esc(String(r).replace(/^recorded:/, ""))}</code>` : "";
+      const what = q.field ? ` <code>${esc(shortField(q.field))}</code>` : q.molecule ? ` <code>${esc(String(q.molecule).replace(/^bulk:/, ""))}</code>`
+        : q.query ? ` for <code>${esc(q.query)}</code>` : "";
+      const win = q.t0 != null || q.t1 != null ? ` (${esc(String(q.t0 ?? "start"))}–${esc(String(q.t1 ?? "end"))} s)` : "";
+      const pair = q.run_a && q.run_b ? ` <code>${esc(String(q.run_a).replace(/^recorded:/, ""))}</code> with <code>${esc(String(q.run_b).replace(/^recorded:/, ""))}</code>` : "";
+      return (OP_SAYS[name] ? esc(OP_SAYS[name]) : `Called <code>${esc(name)}</code>`) + what + pair + win + runOf(q.run);
+    } catch (e) { return esc(String(f.tool_name || "tool")); }
+  }
+
+
+  // the reply's text: escaped, `code` and **bold**, refs as links, cited numbers marked by the check
+  // a reply's markdown, rendered: paragraphs, lists, headings, tables, `code`, **bold**, *italic*. The text is
+  // escaped first, so nothing a reply says becomes markup; refs become links to what they cite.
+  function inline(t) {
+    return t.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, "$1<i>$2</i>")
+      .replace(/\[ref:(r[0-9a-f]{8})\]/g, '<a class="ref" href="#ask-ref=$1" title="Show what this cites">ref</a>');
+  }
+  function md(text) {
+    const lines = esc(text).split("\n"), out = [];
+    const cells = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+    let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (/^```/.test(l)) {                                               // a code block
+        const code = []; i++;
+        while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
+        out.push(`<pre><code>${code.join("\n")}</code></pre>`); i++; continue;
+      }
+      if (/^\s*\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {   // a table
+        const head = cells(l); i += 2;
+        const rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]));
+        out.push(`<div class="asktable"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>`
+          + rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("") + "</tbody></table></div>");
+        continue;
+      }
+      const h = /^(#{1,4})\s+(.*)$/.exec(l);
+      if (h) { out.push(`<div class="askh">${inline(h[2])}</div>`); i++; continue; }
+      const li = /^\s*([-*]|\d+\.)\s+/;
+      if (li.test(l)) {                                                    // a list
+        const ordered = /^\s*\d+\./.test(l), items = [];
+        while (i < lines.length && li.test(lines[i])) items.push(inline(lines[i++].replace(li, "")));
+        out.push(`<${ordered ? "ol" : "ul"}>${items.map((x) => `<li>${x}</li>`).join("")}</${ordered ? "ol" : "ul"}>`);
+        continue;
+      }
+      if (!l.trim()) { i++; continue; }
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !/^```|^\s*\||^#{1,4}\s/.test(lines[i]) && !li.test(lines[i])) para.push(inline(lines[i++]));
+      out.push(`<p>${para.join("<br>")}</p>`);
+    }
+    return out.join("");
+  }
+  // mark each number the check read, in order, in the rendered text: never inside code, a link or a name
+  // with digits in it (MONOMER0-160[c]) -- the same things the check itself skips
+  const IDENT = /\brecorded:[A-Za-z0-9_.\-]+(?::\d+)?|\b(?:[A-Za-z][A-Za-z0-9_]*\d[A-Za-z0-9_]*|[A-Za-z]+-\d[A-Za-z0-9_]*)(?:-[A-Za-z0-9_]+)*(?:\[[A-Za-z]{1,3}\])?/g;   // as ask.py's _IDENT
+  function mark(root, checked) {
+    const items = (checked && checked.sentences || []).flatMap((s) => s.numbers || []);
+    if (!items.length) return;
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: (n) =>
+      n.parentElement.closest("code, a, pre") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+    const nodes = []; for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n);
+    let k = 0;
+    for (const node of nodes) {
+      if (k >= items.length) break;
+      const t = node.nodeValue, names = [...t.matchAll(IDENT)].map((m) => [m.index, m.index + m[0].length]);
+      const parts = []; let at = 0;
+      while (k < items.length) {
+        const it = items[k], num = it.number.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(`(?<![\\w.])${num}(?![\\d])`, "g"); re.lastIndex = at;
+        let m;
+        while ((m = re.exec(t)) && names.some(([a, b]) => m.index >= a && m.index < b)) { /* inside a name: next */ }
+        if (!m) break;
+        parts.push(document.createTextNode(t.slice(at, m.index)));
+        const span = document.createElement("span");
+        span.className = "n " + (it.status.startsWith("matches") ? "ok" : "bad"); span.title = it.status; span.textContent = m[0];
+        parts.push(span); at = m.index + m[0].length; k++;
+      }
+      if (parts.length) { parts.push(document.createTextNode(t.slice(at))); node.replaceWith(...parts); }
+    }
+  }
+  function body(text, checked) {
+    const d = document.createElement("div");
+    d.innerHTML = md(String(text || "").replace(/[ \t]+(\[ref:r[0-9a-f]{8}\])/g, "$1"));   // a footnote sits against its number
+    // citations as footnote numbers (1, 2, 3 in order of first use; the same source keeps its number), not "ref" tags
+    const seen = {};
+    d.querySelectorAll("a.ref").forEach((a) => {
+      const id = a.getAttribute("href").slice("#ask-ref=".length);
+      seen[id] = seen[id] || Object.keys(seen).length + 1;
+      a.textContent = seen[id];
+      a.title = `Source ${seen[id]}: show what this number was read from`;
+    });
+    if (checked) mark(d, checked);
+    return d.innerHTML;
+  }
+  function verdict(c) {
+    if (!c) return "";
+    const n = c.matched + c.mismatches + c.uncited;
+    if (!n && !(c.unknown_refs || []).length) return "";
+    if (c.ok) return `<div class="askcheck ok" title="Each number was re-read from the data its footnote cites">${IC.ok}${n === 1 ? "1 number" : `${n} numbers`} checked against the data</div>`;
+    const bits = [c.mismatches ? `${c.mismatches} ${c.mismatches === 1 ? "does" : "do"} not match the cited data` : "",
+      c.uncited ? `${c.uncited} ${c.uncited === 1 ? "has" : "have"} no citation` : "",
+      (c.unknown_refs || []).length ? `${c.unknown_refs.length} unknown ref${c.unknown_refs.length === 1 ? "" : "s"}` : ""].filter(Boolean);
+    return `<div class="askcheck bad">${IC.warn}${esc(bits.join("; "))} (underlined): treat as unverified</div>`;
+  }
+
+  // "Show in Explorer": one button per place an answer cites (a field over a window, a molecule's count), built
+  // from its [ref:...] -- so it offers only places the answer used. A click opens the citation (openRef).
+  async function placesOf(text) {
+    const ids = [...new Set([...String(text || "").matchAll(/\[ref:(r[0-9a-f]{8})\]/g)].map((m) => m[1]))].slice(0, 20);
+    const recs = await Promise.all(ids.map((id) => fetch(`/api/ask/ref?id=${id}`).then((x) => x.json()).then((r) => [id, r.ref]).catch(() => [id, null])));
+    const seen = new Set(), out = [], here = runState.run;
+    for (const [id, r] of recs) {
+      if (r && r.kind === "plot") {                  // panels the chat checked: added only when the user clicks
+        const n = ((r.data || {}).plot_panels || []).flat().length;
+        if (n && !seen.has(id)) { seen.add(id); out.push({id, label: `Add to Plots (${n})`, plot: true}); }
+        continue;
+      }
+      if (!r || !r.column || (r.kind && !["summary", "writers", "regulation"].includes(r.kind))) continue;   // the page itself, data checks, listings: no place to go
+      const key = `${r.kind} ${r.run} ${r.column} ${r.t0} ${r.t1}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const [, lin, gen] = /^recorded:(.*):(\d+)$/.exec(r.run) || [null, r.run, null];
+      const what = r.kind === "writers" ? `What changed ${r.column.replace(/^bulk:/, "")}`
+        : r.kind === "regulation" ? `Regulation of ${r.column.replace(/^regulation:/, "")}`
+        : r.column.startsWith("bulk:") ? `${r.column.slice(5)} count` : shortField(r.column);
+      const where = (here && here.split(":").slice(0, -1).join(":") !== `recorded:${lin}` ? ` · ${lin}` : "") + (gen ? ` · gen ${gen}` : "");
+      out.push({id, label: what + where});
+    }
+    return out.slice(0, 8);
+  }
+  const placesHTML = (ps) => ps && ps.length ? `<div class="askgo">Open in Explorer: ${ps.map((x) =>
+    `<button type="button" data-ref="${esc(x.id)}"${x.plot ? ' class="addplots" title="Add these panels to your Plots page and open it"' : ' title="Open where this was read, with its window shaded"'}>${esc(x.label)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
+  function wirePlaces(el) {
+    el.querySelectorAll(".askgo button").forEach((b) => b.onclick = () => { location.hash = "ask-ref=" + b.dataset.ref; });
+  }
+  function render() {
+    if (!dock) return;
+    dock.querySelector(".askctx").innerHTML = ctxHTML();
+  }
+  function add(who, html) {
+    const log = dock.querySelector(".asklog");
+    const el = document.createElement("div");
+    el.className = "askmsg " + who; el.innerHTML = html;
+    log.appendChild(el); log.scrollTop = log.scrollHeight;
+    return el;
+  }
+
+  async function send() {
+    const box = dock.querySelector("textarea"), q = box.value.trim();
+    if (!q || busy) return;
+    if (AI_STATUS !== undefined && !aiReady(AI_STATUS)) return;   // the welcome says what to set up
+    if (!runState.run) { add("bot", '<div class="askerr">Pick a run first: the chat answers about a run\'s data.</div>'); return; }
+    busy = true; box.value = ""; box.style.height = ""; dock.querySelector(".askcompose button").disabled = true;
+    shown.push({who: "user", html: esc(q)}); add("user", esc(q));
+    dock.querySelectorAll(".askempty").forEach((x) => x.remove());
+    const el = add("bot", `<div class="asktools">${stepsHTML([], true)}</div><div class="txt"></div>`);
+    const tools = el.querySelector(".asktools"), txt = el.querySelector(".txt"), segs = [];
+    let done = null;
+    // while streaming: everything before the trailing note is working; the trailing note may be the answer
+    const live = () => {
+      const last = segs[segs.length - 1], trailing = last && last.k === "note" ? last : null;
+      tools.innerHTML = stepsHTML(trailing ? segs.slice(0, -1).filter((x) => x.k !== "note" || x.t.trim()) : segs, true);
+      txt.classList.add("live"); txt.textContent = trailing ? trailing.t : "";
+    };
+    const say = (k, t) => { const last = segs[segs.length - 1]; if (last && last.k === k) last.t += t; else segs.push({k, t}); live(); };
+    try {
+      await postFocus();
+      const r = await _fetch(`${WB}/api/chat/turn`, {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({messages: transcript, prompt: wrap(q), mode: "ask", include_manifest: false})});
+      if (!r.ok) {
+        const e = await r.json().catch(() => ({}));
+        throw new Error(r.status === 409 ? `${e.error || "no chat provider"}. Pick one in the workbench's chat settings, then ask again.`
+          : (e.error || `the workbench answered ${r.status}`));
+      }
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const {value, done: end} = await rd.read();
+        if (end) break;
+        buf += dec.decode(value, {stream: true});
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line) continue;
+          const f = JSON.parse(line);
+          if (f.type === "text-delta") say("note", f.text || "");
+          else if (f.type === "reasoning-delta") say("think", f.text || f.delta || "");
+          else if (f.type === "tool-call") {          // a label only: never stops the reply. One call can be announced
+            const id = f.tool_call_id, had = id && segs.find((x) => x.k === "tool" && x.id === id);   // twice: first bare,
+            if (had) had.t = toolLabel(f); else segs.push({k: "tool", t: toolLabel(f), id});          // then with arguments
+            live();
+          }
+          else if (f.type === "approval-required") {
+            throw new Error("the chat tried to change something; this panel only reads");
+          } else if (f.type === "error") { throw new Error(f.error || "the chat failed"); }
+          else if (f.type === "done") { done = f; }
+        }
+        dock.querySelector(".asklog").scrollTop = 1e9;
+      }
+      if (done && Array.isArray(done.messages)) transcript = done.messages;
+      const {answer: text, steps} = splitReply(segs);
+      tools.innerHTML = stepsHTML(steps, false);
+      txt.classList.remove("live"); txt.innerHTML = body(text);
+      // check every number against what it cites, re-read now
+      const c = await fetch("/api/ask/check", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text})}).then((x) => x.json()).catch(() => null);
+      txt.innerHTML = body(text, c);
+      el.insertAdjacentHTML("beforeend", verdict(c));
+      const places = await placesOf(text).catch(() => []);
+      el.insertAdjacentHTML("beforeend", placesHTML(places)); wirePlaces(el);
+      shown.push({who: "bot", text, steps, check: c, places});
+    } catch (e) {
+      tools.innerHTML = stepsHTML(splitReply(segs).steps, false);
+      txt.innerHTML = `<div class="askerr">${esc(e.message || e)}</div>`;
+      shown.push({who: "bot", html: el.innerHTML});
+    } finally {
+      busy = false; persist();
+      dock.querySelector(".askcompose button").disabled = false; box.focus();
+    }
+  }
+
+  function open() {
+    dock = document.createElement("aside");
+    dock.className = "askdock"; dock.setAttribute("aria-label", "Ask about this view");
+    if (WB === null) {          // "" is the workbench served at its root: hosted
+      // on its own the Explorer has no chat of its own: the user's assistant connects to its tools over MCP
+      // (v2ecoli/browser/mcp.py), and the box here checks the numbers in an answer pasted back
+      const mcpUrl = `${location.origin}/mcp`;
+      dock.innerHTML = `<header><h3>Chat</h3><button type="button" class="x askib" aria-label="Close" title="Close">${IC.x}</button></header>
+        <div class="askctx"></div><div class="asklog" aria-live="polite"><div class="askempty"><div class="askhello">${IC.bot}<div><b>Ask with your own assistant</b><span>This Explorer is running without the workbench, so it has no chat of its own. Connect an assistant you already use to its read-only tools: it gets the same answers, citations and rules as the workbench chat.</span></div></div>
+        <div class="asksetup"><b>Claude Code</b><pre>claude mcp add --transport http v2ecoli-explorer ${esc(mcpUrl)}</pre>
+        <b>Other MCP clients (Claude Desktop, …)</b><p>Add a server of type <b>http</b> at:</p><pre>${esc(mcpUrl)}</pre>
+        <p>Then ask it about this run: it can see what this page shows. Paste its answer below to check every number against the data it cites.</p></div>
+        <p class="askvia">Or open the Explorer from the workbench (Explore › v2ecoli Explorer › Open) to chat here.</p></div></div>
+        <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="An answer to check" placeholder="Paste an answer to check its numbers…"></textarea>
+        <div class="askbar"><span class="askmode" title="Checks only: nothing is sent to a model">${IC.ok}Check</span><span class="hint">Re-reads each cited number from the data</span><button type="button" class="asksend" aria-label="Check" title="Check (Enter)">${IC.up}</button></div></div></div>`;
+      const box = dock.querySelector("textarea");
+      const checkPasted = async () => {
+        const text = box.value.trim();
+        if (!text) return;
+        box.value = ""; box.style.height = "";
+        dock.querySelectorAll(".askempty").forEach((x) => x.remove());
+        add("user", esc(text.length > 400 ? text.slice(0, 400) + "…" : text));
+        const c = await fetch("/api/ask/check", {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text})}).then((x) => x.json()).catch(() => null);
+        const n = c ? c.matched + c.mismatches + c.uncited : 0;
+        add("bot", `<div class="txt">${body(text, c)}</div>` + (c && (n || (c.unknown_refs || []).length) ? verdict(c)
+          : '<div class="askcheck none">No numbers to check in this answer.</div>'));
+      };
+      box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 200) + "px"; });
+      box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); checkPasted(); } });
+      dock.querySelector(".asksend").onclick = checkPasted;
+      setTimeout(() => box.focus(), 0);
+    } else {
+      dock.innerHTML = `<header><h3>Chat</h3><button type="button" class="new askib" aria-label="New chat" title="New chat">${IC.plus}</button><button type="button" class="x askib" aria-label="Close" title="Close">${IC.x}</button></header>
+        <div class="askctx"></div><div class="asklog" aria-live="polite"></div>
+        <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="Your question" placeholder="Ask about this run or this page…"></textarea>
+        <div class="askbar"><span class="askmode" title="The chat only reads: it cannot change a run or a file">${IC.eye}Read-only</span><button type="button" class="asksend" aria-label="Ask" title="Ask (Enter)">${IC.up}</button></div></div></div>`;
+      for (const s of shown) {                 // a reply is kept as its text and check, and drawn now
+        if (s.who !== "bot" || s.text == null) { add(s.who, s.html); continue; }
+        const tl = s.tools || "";
+        const work = Array.isArray(s.steps) ? stepsHTML(s.steps, false)           // replies kept before steps: their tool list
+          : !tl || tl.startsWith("<details") ? tl : `<details class="asktool"><summary>${IC.read}<span>Read the data</span>${IC.chev.replace("<svg", '<svg class="chev"')}</summary><div class="tb">${tl}</div></details>`;
+        const el = add("bot", `<div class="asktools">${work}</div><div class="txt"></div>`);
+        const draw = (c) => { el.querySelector(".txt").innerHTML = body(s.text, c);
+          el.querySelectorAll(".askcheck, .askgo").forEach((x) => x.remove()); el.insertAdjacentHTML("beforeend", verdict(c) + placesHTML(s.places)); wirePlaces(el); };
+        draw(s.check);
+        if (!s.check) fetch("/api/ask/check", {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text: s.text})}).then((x) => x.json()).then((c) => { s.check = c; persist(); draw(c); }).catch(() => {});
+      }
+      const box = dock.querySelector("textarea");
+      // the welcome: what the chat does, and -- read from the workbench (GET /api/ai/status) -- whether it can answer
+      // yet: the chat extra installed, a model connected. Until it can, the card says what to do, not an error later.
+      let ready = null;
+      const empty = () => {
+        if (shown.length) return;
+        dock.querySelectorAll(".askempty").forEach((x) => x.remove());
+        const st = AI_STATUS, intro = `<div class="askhello">${IC.bot}<div><b>Ask about this run</b><span>Answers quote only the recorded data, each number linked to where it came from and checked against it.</span></div></div>`;
+        let html;
+        if (st === undefined) html = intro + `<p class="asksetup">Checking the workbench's chat…</p>`;
+        else if (!st || (!st.available && /not installed/.test(st.reason || ""))) html = intro + `<div class="asksetup"><b>Chat is not set up in this workbench</b>
+          <p>The workbench's chat is an optional extra. Install it where the workbench runs, then restart the workbench:</p>
+          <pre>uv pip install 'vivarium-workbench[chat]'</pre>
+          <p>Everything else in the Explorer works without it.</p></div>`;
+        else if (!st.available) html = intro + `<div class="asksetup"><b>Chat is turned off in this workbench</b>
+          <p>${esc(st.reason || "The workbench's chat is off.")}</p><p>Everything else in the Explorer works without it.</p></div>`;
+        else if (!aiReady(st)) html = intro + `<div class="asksetup"><b>Connect a model to start</b>
+          <p>The chat needs a model to answer with. In the workbench, open <b>Chat</b> and click the gear to add a key (Anthropic, OpenAI, Google, Bedrock, or a local Ollama), or sign in to Claude Code on this computer.</p>
+          <a href="${esc(WB || "")}/" target="_blank" rel="noopener">Open the workbench</a></div>`;
+        else html = intro + `<div class="askex">${EXAMPLES.map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`
+          + `<p class="askvia">Using ${esc(PROVIDER_NAMES[st.selected.provider] || st.selected.provider)}${st.selected.model ? ` · ${esc(st.selected.model)}` : ""}, set in the workbench's chat</p>`;
+        ready = aiReady(st);
+        const d = add("bot", html);
+        d.className = "askempty";
+        d.querySelectorAll(".askex button").forEach((b) => b.onclick = () => { box.value = b.textContent; send(); });
+        const sendBtn = dock.querySelector(".asksend");
+        if (sendBtn && st !== undefined) { sendBtn.disabled = !ready; box.placeholder = ready ? "Ask about this run or this page…" : "Set up the chat first (see above)"; }
+      };
+      empty();
+      if (AI_STATUS === undefined) _fetch(`${WB}/api/ai/status`).then((r) => r.ok ? r.json() : null).catch(() => null)
+        .then((st) => { AI_STATUS = st; if (dock) empty(); });
+      box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 200) + "px"; });
+      box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+      dock.querySelector(".askcompose button").onclick = send;
+      dock.querySelector(".new").onclick = () => { transcript = []; shown.length = 0; persist(); dock.querySelector(".asklog").innerHTML = ""; empty(); box.focus(); };
+      setTimeout(() => box.focus(), 0);
+    }
+    dock.querySelector(".x").onclick = close;
+    grip(dock);
+    document.body.appendChild(dock); document.body.classList.add("askopen"); requestAnimationFrame(fitBars);
+    btn.setAttribute("aria-expanded", "true"); render();
+    try { sessionStorage.setItem("v2e-ask-open", "1"); } catch (e) { /* private window */ }
+  }
+  // drag the panel's left edge to widen it (wide tables); double-click puts it back. Kept per browser.
+  const ASKW_MIN = 320, ASKW_DEFAULT = 440;
+  const PAGE_MIN = 560;          // the page beside the panel never gets narrower than this
+  const askwMax = () => Math.max(ASKW_MIN, Math.min(1000, window.innerWidth - PAGE_MIN));
+  // a bar beside the panel that runs out of room adapts rather than spilling under or over the panel: the
+  // header drops its button labels (icons stay, names on hover), the run bar may wrap onto a second line
+  function fitBars() {
+    const top = document.querySelector(".topbar"), lb = document.getElementById("linbar");
+    for (const [el, cls] of [[top, "tight"], [lb, "lbwrap"]]) {
+      if (!el) continue;
+      el.classList.remove(cls);
+      if (document.body.classList.contains("askopen") && el.scrollWidth > el.clientWidth + 1) el.classList.add(cls);
+    }
+  }
+  window.addEventListener("resize", () => { setWidth(parseInt(getComputedStyle(document.documentElement).getPropertyValue("--askw")) || ASKW_DEFAULT, false); });
+  { const lb = document.getElementById("linbar");       // the run bar is redrawn on every run and page change
+    if (lb) new MutationObserver(() => requestAnimationFrame(fitBars)).observe(lb, {childList: true}); }
+  function setWidth(w, keep) {
+    w = Math.round(Math.min(Math.max(w, ASKW_MIN), askwMax()));
+    document.documentElement.style.setProperty("--askw", w + "px");
+    if (keep) try { localStorage.setItem("v2e-ask-w", String(w)); } catch (e) { /* private window */ }
+    requestAnimationFrame(fitBars);
+  }
+  try { const w = +localStorage.getItem("v2e-ask-w"); if (w) setWidth(w, false); } catch (e) { /* private window */ }
+  function grip(d) {
+    const g = document.createElement("div");
+    g.className = "askgrip"; g.title = "Drag to resize; double-click to reset";
+    g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical");
+    g.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add("on"); document.body.classList.add("askresize");
+      const move = (m) => setWidth(window.innerWidth - m.clientX, false);
+      const up = (u) => { g.releasePointerCapture(u.pointerId); g.classList.remove("on"); document.body.classList.remove("askresize");
+        g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", up);
+        setWidth(window.innerWidth - u.clientX, true); };
+      g.addEventListener("pointermove", move); g.addEventListener("pointerup", up);
+    });
+    g.addEventListener("dblclick", () => { setWidth(ASKW_DEFAULT, false); try { localStorage.removeItem("v2e-ask-w"); } catch (e) { /* private window */ } });
+    d.appendChild(g);
+  }
+  // say what the page shows as the reader moves around, not only when they ask here: an assistant connected
+  // to the Explorer's tools on its own (MCP) asks the focus tool too
+  let focusTimer = null;
+  const focusSoon = () => { clearTimeout(focusTimer); focusTimer = setTimeout(postFocus, 1500); };
+  let focusKey = null;               // the run and page last said; a run switch changes no hash, so look
+  setInterval(() => { const k = `${runState.run} ${location.hash}`; if (k !== focusKey && !document.hidden) { focusKey = k; focusSoon(); } }, 2000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) focusSoon(); });
+  function close() {
+    if (dock) dock.remove(); dock = null; document.body.classList.remove("askopen"); fitBars();
+    btn.setAttribute("aria-expanded", "false");
+    try { sessionStorage.removeItem("v2e-ask-open"); } catch (e) { /* private window */ }
+  }
+  btn.onclick = () => (dock ? close() : open());
+  window.addEventListener("hashchange", render);
+  setInterval(() => { if (dock && dock.dataset.run !== String(runState.run)) { dock.dataset.run = String(runState.run); render(); } }, 700);
+
+  // a citation: open the cited run at the cited field, beside the chat; the window is said, since charts show the whole generation
+  // where the page's sticky bars end once stuck (the Jump to bar's own top + its height; else the header)
+  const stuckBottom = () => {
+    const j = document.getElementById("jumpnav");
+    const at = j && !j.hidden ? parseFloat(getComputedStyle(j).top) : NaN;
+    return j && !j.hidden ? (Number.isFinite(at) ? at : 0) + j.offsetHeight : 64;
+  };
+  // scroll to a molecule page's section once it has drawn (the page builds its panels after loading the run)
+  function jumpTo(sec) {
+    const find = () => sec === "writers" ? document.getElementById("c-writers")?.closest("section")
+      : (document.getElementById("expr")?.children.length ? document.getElementById("expr") : null);
+    let tries = 0;
+    const go = () => {
+      const el = find();
+      if (el) {
+        el.style.scrollMarginTop = `${stuckBottom() + 12}px`;
+        el.scrollIntoView({behavior: "smooth", block: "start"});
+        el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200);
+        // panels above it may still be drawing and move it: line it up again once they have, unless the reader scrolled
+        let moved = false; const mine = () => { moved = true; };
+        setTimeout(() => { addEventListener("wheel", mine, {once: true}); addEventListener("keydown", mine, {once: true}); addEventListener("touchmove", mine, {once: true}); }, 50);
+        setTimeout(() => {
+          removeEventListener("wheel", mine); removeEventListener("keydown", mine); removeEventListener("touchmove", mine);
+          if (!moved && Math.abs(el.getBoundingClientRect().top - stuckBottom() - 12) > 4) el.scrollIntoView({block: "start"});
+        }, 1500);
+      }
+      else if (++tries < 60) setTimeout(go, 300);
+    };
+    setTimeout(go, 300);
+  }
+  async function openRef() {
+    if (!location.hash.startsWith("#ask-ref=")) return;
+    const id = decodeURIComponent(location.hash.slice(9));
+    const r = await fetch(`/api/ask/ref?id=${encodeURIComponent(id)}`).then((x) => x.json()).catch(() => ({}));
+    // a note about what was just opened: gone when the reader moves on (the next page), or after a few
+    // seconds when it only confirms something done (brief)
+    const say = (msg, brief = false) => {
+      const b = document.getElementById("runbanner"); if (!b) return;
+      b.textContent = msg; b.hidden = false;
+      const mine = (b._say = b._say ? b._say + 1 : 1), hide = () => { if (b._say === mine) b.hidden = true; };
+      if (brief) setTimeout(hide, 4000);
+      setTimeout(() => window.addEventListener("hashchange", hide, {once: true}), 400);   // after this navigation settles
+    };
+    if (!r.ref) { say(`Unknown citation ${id}: it was not made by this Explorer.`); return; }
+    if (r.ref.kind === "plot") {       // the chat's panels: add them (never replacing the list) and show the Plots page
+      await switchRun(r.ref.run, false);
+      const d = r.ref.data || {}, n = PLOTS.addPanels(d.plot_panels, d.labels);
+      location.hash = "plots";
+      say(n ? `Added ${n === 1 ? "1 item" : `${n} items`} from the chat to Plots.` : "These were already on your Plots page.", true);
+      return;
+    }
+    if (r.ref.kind === "screen") {     // read off the page, not from the data: say which page, and when
+      const d = r.ref.data || {};
+      say(`Cited: read from the Explorer page${d.title ? ` "${d.title}"` : ""}${d.page && d.page !== "#" ? ` (${d.page})` : ""} as it was shown at ${d.at || "an earlier time"}.`);
+      return;
+    }
+    await switchRun(r.ref.run, false);
+    if (runState.run !== r.ref.run) { say(`The cited run ${r.ref.run} cannot be opened here.`); return; }
+    const col = r.ref.column || "", gen = r.ref.run.split(":").pop();
+    const win = r.ref.t0 != null && r.ref.t1 != null ? `&win=${r.ref.t0},${r.ref.t1}` : "";
+    if (r.ref.kind === "writers" || r.ref.kind === "regulation") {   // a molecule's page, at "What changed it" or its regulation
+      const m = /^(?:bulk:|regulation:)?(.*?)(?:\[([a-z]{1,3})\])?$/.exec(col);
+      const sec = r.ref.kind === "writers" ? "writers" : "expr";
+      location.hash = `id=${encodeURIComponent(m[1])}${m[2] ? `&c=${m[2]}` : ""}&sec=${sec}`;
+      jumpTo(sec);
+      say(r.ref.kind === "writers"
+        ? `Cited: what changed ${m[1]}${r.ref.t0 != null ? `, ${r.ref.t0}–${r.ref.t1} s of` : " over"} ${runState.run} (the panel shows the whole run).`
+        : `Cited: the model's regulation of ${m[1]} (how much of it is made: units, transcription factors, ppGpp).`);
+      return;
+    }
+    if (col.startsWith("bulk:")) {     // a molecule's count: its own page (id, and compartment when the id has one)
+      const m = /^bulk:(.*?)(?:\[([a-z]{1,3})\])?$/.exec(col);
+      location.hash = `id=${encodeURIComponent(m[1])}${m[2] ? `&c=${m[2]}` : ""}`;
+    } else location.hash = col ? `recorded=${encodeURIComponent(col)}${win}` : "";
+    if (r.ref.t0 != null) say(`Cited: ${col.startsWith("bulk:") ? "the count of " + col.slice(5) : shortField(col) || "the run"}, ${r.ref.t0}–${r.ref.t1} s of generation ${gen}${col && !col.startsWith("bulk:") ? " (shaded on its chart; the rest of the generation is shown for context)" : ""}.`);
+  }
+  window.addEventListener("hashchange", openRef);
+  openRef();
+  try { if (sessionStorage.getItem("v2e-ask-open")) open(); } catch (e) { /* private window */ }
 })();
 </script>
 </body>

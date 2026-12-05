@@ -19,9 +19,13 @@ records a short run while it is open, and walks the pages in Chrome (headless), 
 5. the run's data checks pass ("data checks N/N");
 6. a recording has nothing new or missing compared with the local main branch (no amber line,
    no chip) when the checkout is main; on a branch, what the branch changes is reported, not failed;
-7. with ``--workspace``: the first page appears promptly after start-up, a lineage opens, a
+7. the side panel resizes; chart tools show without hovering; + Plot and the Plots page (search,
+   one pointer for every panel, Overlay with..., Fit all, Export all); a cited answer's links open
+   What changed it, a protein's regulation, or add its panels to Plots; the regulation flow on a
+   narrow page; the chat's tools over MCP;
+8. with ``--workspace``: the first page appears promptly after start-up, a lineage opens, a
    generation opens, and Multigeneration, Multiseed and Compare with a variant where they apply;
-8. no page error anywhere.
+9. no page error anywhere.
 
 Exit status 1 if anything failed; what cannot be checked here (no workspace run, say) is a SKIP.
 Needs Playwright. ``--browser`` picks the engine: ``chrome`` (the installed Chrome, the default),
@@ -41,6 +45,7 @@ import sys
 import tempfile
 import time
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
@@ -418,6 +423,180 @@ def main(argv=None) -> int:
                 w = pg.evaluate("document.documentElement.scrollWidth")
                 check(f"a phone (420 px): {h or 'the front page'} fits the width", w <= 420, f"{w} px wide")
             pg.close()
+
+            print("\n4c. The side panel, Plots, and links from the chat's answers")
+            pg = page()
+            # the side panel: dragged wider, kept, and reset by a double-click
+            find("#id=PD03831", "#run svg")
+            grip = pg.locator(".sidegrip")
+            w0 = pg.evaluate("Math.round(document.getElementById('side').getBoundingClientRect().width)")
+            if grip.count() and grip.is_visible():
+                b = grip.bounding_box()
+                pg.mouse.move(b["x"] + 4, b["y"] + 200)
+                pg.mouse.down()
+                pg.mouse.move(b["x"] + 84, b["y"] + 200, steps=6)
+                pg.mouse.up()
+                pg.wait_for_timeout(800)
+                w1 = pg.evaluate("Math.round(document.getElementById('side').getBoundingClientRect().width)")
+                kept = pg.evaluate("localStorage.getItem('v2e-side-w')")
+                check("the side panel resizes by dragging its edge, and keeps its width", w1 > w0 + 40 and kept == str(w1),
+                      f"{w0} -> {w1} px, kept {kept}")
+                grip.dblclick()
+                pg.wait_for_timeout(800)
+                w2 = pg.evaluate("Math.round(document.getElementById('side').getBoundingClientRect().width)")
+                check("  a double-click resets it", w2 == w0 and pg.evaluate("localStorage.getItem('v2e-side-w')") is None,
+                      f"{w2} px")
+            else:
+                check("the side panel has a resize edge", False, "no visible .sidegrip")
+            # a chart's tools show without hovering; + Plot adds the chart to the Plots page
+            cnt = pg.locator("#c-count")
+            check("a chart's tools show without hovering (+ Plot, CSV, PNG)",
+                  cnt.locator(".chdl").count() == 1 and cnt.locator(".chdl").is_visible()
+                  and [x.strip() for x in cnt.locator(".chdl button").all_inner_texts()] == ["+ Plot", "CSV", "PNG"],
+                  ", ".join(cnt.locator(".chdl button").all_inner_texts()))
+            cnt.locator(".addplot").click()
+            pg.wait_for_timeout(400)
+            check("  + Plot adds it: the button says so and the header counts it",
+                  "In Plots" in cnt.locator(".addplot").inner_text() and text(pg.locator("#plotslink .pcount")) == "1",
+                  f"{cnt.locator('.addplot').inner_text()} | {text(pg.locator('#plotslink .pcount'))}")
+
+            # the Plots page
+            hash_to(pg, "#plots", ".plotpanel svg")
+            check("the Plots page draws the panel, with labelled axes",
+                  pg.locator(".plotpanel").count() == 1 and "time (min)" in " ".join(pg.locator(".plotpanel .axtitle").all_text_contents()),   # SVG text: no innerText
+                  text(pg.locator(".plotpanel .pph b")))
+
+            def add_from_search(query, col):
+                pg.locator("#plotq").fill(query)
+                try:
+                    pg.locator(f"#plotres button:has(.id:text-is('{col}'))").first.wait_for(timeout=30000)
+                except Exception:                     # noqa: BLE001 -- reported by the caller's check
+                    return False
+                pg.locator(f"#plotres button:has(.id:text-is('{col}'))").first.click()
+                pg.locator(".plotpanel svg").nth(pg.locator(".plotpanel").count() - 1).wait_for(timeout=60000)
+                pg.wait_for_timeout(800)
+                return True
+            oric = "listeners__replication_data__number_of_oric"
+            ok = add_from_search("number of oric", oric) and add_from_search("cell mass", "listeners__mass__cell_mass")
+            check("  its search adds recorded fields as panels", ok and pg.locator(".plotpanel").count() == 3,
+                  f"{pg.locator('.plotpanel').count()} panels")
+            # one pointer, every panel
+            first = pg.locator(".plotpanel svg .hit").first.bounding_box()
+            pg.mouse.move(first["x"] + first["width"] * .5, first["y"] + first["height"] * .5)
+            pg.wait_for_timeout(300)
+            shown = pg.evaluate("[...document.querySelectorAll('.plotpanel svg .xh')].filter((l) => l.getAttribute('visibility') === 'visible').length")
+            check("  hovering one panel shows the moment in every panel", shown == 3, f"{shown} of 3")
+            pg.mouse.move(5, 5)
+            # Overlay with...: a same-unit panel can join; different units cannot
+            pg.locator(".plotpanel").first.locator("[data-a=ov]").click()
+            menu = pg.locator(".plotpanel").first.locator(".ovmenu")
+            verdicts = {text(b.locator(".nm")): b.get_attribute("class") for b in menu.locator("button").all()}
+            # both counts: allowed (ok, or warn when this run's ranges are far apart); fg: refused
+            check("  Overlay with...: the oriC count can share DnaA-ATP's axis, cell mass cannot",
+                  verdicts.get("number of oric") in ("ok", "warn") and verdicts.get("cell mass") == "off", json.dumps(verdicts))
+            try:
+                menu.locator("button:not(.off)", has=pg.locator(".nm", has_text="number of oric")).first.click(timeout=10000)
+                pg.locator(".plotpanel [data-a=split]").first.wait_for(timeout=60000)
+            except Exception:                         # noqa: BLE001 -- reported by the check that follows
+                pass
+            pg.wait_for_timeout(800)
+            check("  and overlaying draws both on one panel", pg.locator(".plotpanel").count() == 2
+                  and " · " in text(pg.locator(".plotpanel .pph b").first), text(pg.locator(".plotpanel .pph b").first))
+            if pg.locator(".plotpanel [data-a=split]").count():
+                pg.locator(".plotpanel [data-a=split]").first.click()
+            pg.wait_for_timeout(2500)
+            check("  Separate splits them again", pg.locator(".plotpanel").count() == 3)
+            # Fit all: every panel on screen
+            pg.locator(".plotzoom [data-z=fit]").click()
+            pg.wait_for_timeout(2500)
+            bottom = pg.evaluate("Math.round(Math.max(...[...document.querySelectorAll('.plotpanel')].map((p) => p.getBoundingClientRect().bottom)))")
+            check("  Fit all puts every panel on screen", bottom <= 900, f"last panel ends at {bottom} px of 900")
+            # Export all: one table of every series, and one image
+            with pg.expect_download() as dl:
+                pg.locator(".plotexp [data-x=csv]").click()
+            rows = Path(dl.value.path()).read_text().splitlines()
+            series = {tuple(r.split(",")[:2]) for r in rows[1:]}
+            check("  Export all: a CSV of every series", rows[:1] == ["panel,series,time_s,value,unit"] and len(series) == 3,
+                  f"{len(rows) - 1} rows, {len(series)} series")
+            with pg.expect_download() as dl:
+                pg.locator(".plotexp [data-x=png]").click()
+            png = Path(dl.value.path()).read_bytes()
+            check("  Export all: a PNG of the panels", png[:8] == b"\x89PNG\r\n\x1a\n" and len(png) > 5000, f"{len(png)} bytes")
+            pg.close()
+
+            # links from an answer: each citation opens where it was read. Made with the chat's own tools
+            # (no assistant needed), then followed as a reader clicks one
+            pg = page()
+            find("", "#linbar")
+
+            def follow(tool, qs):
+                code, r = get(base, f"/api/ask/{tool}?run={RUN}&" + urllib.parse.urlencode(qs), timeout=180)
+                ref = ((r or {}).get("cite") or {}).get("ref", "") if code == 200 else ""
+                if ref:
+                    pg.evaluate(f"location.hash = {('ask-ref=' + ref[5:-1])!r}")
+                return code, r, ref
+            code, r, ref = follow("changed_by", {"molecule": "MONOMER0-160[c]"})
+            try:
+                pg.locator("#c-writers svg").first.wait_for(timeout=120000)
+            except Exception:                         # noqa: BLE001 -- reported below
+                pass
+            pg.wait_for_timeout(2500)
+            top = pg.evaluate("(() => { const s = document.getElementById('c-writers'); return s ? Math.round(s.closest('section').getBoundingClientRect().top) : null; })()")
+            check("a cited 'what changed it' opens that panel, in view", bool(ref) and top is not None and 0 <= top < 450,
+                  f"{len((r or {}).get('processes') or [])} processes; panel top at {top} px")
+            code, r, ref = follow("regulated_by", {"molecule": "PD03831"})
+            try:
+                pg.locator("#expr > *").first.wait_for(timeout=120000)
+            except Exception:                         # noqa: BLE001 -- reported below
+                pass
+            pg.wait_for_timeout(2500)
+            top = pg.evaluate("Math.round(document.getElementById('expr')?.getBoundingClientRect().top ?? -1)")
+            check("a cited regulation opens the protein's regulation section, in view", bool(ref) and 0 <= top < 450,
+                  f"{len((r or {}).get('units') or [])} units; section top at {top} px")
+            pg.evaluate("PLOTS.clear()")
+            code, r, ref = follow("plot", {"panels": f"bulk:MONOMER0-160[c],{oric};listeners__mass__cell_mass;unique:not_a_type"})
+            try:
+                pg.locator(".plotpanel svg").first.wait_for(timeout=120000)
+            except Exception:                         # noqa: BLE001 -- reported below
+                pass
+            pg.wait_for_timeout(1500)
+            check("an answer's Add to Plots adds its panels and opens Plots",
+                  bool(ref) and pg.locator(".plotpanel").count() == 2 and "Added 3 items" in text(pg.locator("#runbanner")),
+                  f"{pg.locator('.plotpanel').count()} panels | {text(pg.locator('#runbanner'))[:60]}")
+            check("  the plot tool refuses what the run does not have, by name",
+                  [x.get("item") for x in (r or {}).get("not_plotted") or []] == ["unique:not_a_type"])
+            pg.wait_for_timeout(4500)
+            check("  its note goes away by itself", pg.locator("#runbanner").is_hidden())
+            pg.close()
+
+            # the regulation flow beside a narrow page (a chat or a wide side panel): its cards stack, and
+            # no number runs under its label or out of its card
+            pg = page(1000, 900)
+            find("#id=PD03831", "#expr .stage .kv")
+            pg.wait_for_timeout(2500)
+            cols = pg.evaluate("getComputedStyle(document.querySelector('#expr .lane')).gridTemplateColumns.split(' ').length")
+            spill = pg.evaluate("""() => [...document.querySelectorAll('#expr .stage .kv dd, #expr .stage .cat')].filter((d) => {
+                const s = d.closest('.stage').getBoundingClientRect(), r = d.getBoundingClientRect();
+                return r.right > s.right + 1 || r.left < s.left - 1; }).length""")
+            check("the regulation flow stacks on a narrow page, nothing outside its card", cols == 1 and spill == 0,
+                  f"{cols} column(s), {spill} spilling")
+            pg.close()
+
+            # the same tools for an assistant the user already runs (MCP, plain JSON over HTTP)
+            def mcp(method, params=None):
+                body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode()
+                req = urllib.request.Request(base + "/mcp", data=body, headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=180) as resp:
+                    return json.loads(resp.read())["result"]
+            try:
+                names = {t["name"] for t in mcp("tools/list")["tools"]}
+                res = mcp("tools/call", {"name": "plot", "arguments": {"run": RUN, "panels": "listeners__mass__cell_mass"}})
+                ok_mcp = {"changed_by", "regulated_by", "plot", "check_answer"} <= names and not res.get("isError") \
+                    and res["structuredContent"]["panels"][0]["items"][0]["id"] == "listeners__mass__cell_mass"
+                detail = f"{len(names)} tools"
+            except Exception as e:                    # noqa: BLE001 -- reported below
+                ok_mcp, detail = False, str(e)[:120]
+            check("MCP: the new tools are listed, and plot answers", ok_mcp, detail)
 
             print("\n5. Workbench runs")
             if not a.workspace:
