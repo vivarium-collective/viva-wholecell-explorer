@@ -12,6 +12,12 @@ in the cell's ``process`` store, and is resolved from there.
 
 Built once per (sim_data, code) from a composite constructed with the null
 emitter (so building it writes nothing), and saved as JSON.
+
+It is built by the model's own code. For a cache that lies in another checkout and is current
+there (an investigation branch's), this file is run inside that checkout, with that checkout's own
+Python and its v2ecoli (``build_in_checkout``): the catalog then lists the branch's processes, not
+this Explorer's. So at module level this file imports nothing from v2ecoli, and the model is
+reached only through ``v2ecoli.build_composite``, which every branch has.
 """
 from __future__ import annotations
 
@@ -19,10 +25,10 @@ import inspect
 import json
 import os
 import re
+import sys
 import tempfile
+import threading
 from pathlib import Path
-
-from v2ecoli.browser.name_index import file_sha256
 
 CATALOG_VERSION = 4
 GITHUB_BLOB = "https://github.com/vivarium-collective/v2ecoli/blob/main/{path}#L{line}"
@@ -65,15 +71,42 @@ def _contract(cls) -> dict | None:
     return {f: _jsonable(getattr(c, f, None)) for f in fields}
 
 
-def _source(cls) -> dict:
+def _file_sha256(path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _find_cell(state: dict):
+    """The cell's (agent id, agent state): the first agent with a bulk store (as ledger._find_cell;
+    kept here so the builder needs nothing from the checkout it runs in but build_composite)."""
+    for aid, s in (state.get("agents") or {}).items():
+        if isinstance(s, dict) and "bulk" in s:
+            return aid, s
+    return None, None
+
+
+def _walk_instances(node, path=()):
+    if isinstance(node, dict):
+        if "instance" in node and ("address" in node or "_type" in node):
+            yield path, node["instance"], node
+            return
+        for k, v in node.items():
+            yield from _walk_instances(v, path + (str(k),))
+
+
+def _source(cls, repo_root=None, ref="main") -> dict:
     try:
         f = Path(inspect.getsourcefile(cls)).resolve()
         line = inspect.getsourcelines(cls)[1]
     except (TypeError, OSError):
         return {"file": None, "line": None, "url": None}
     try:
-        rel = f.relative_to(_REPO_ROOT).as_posix()
-        url = GITHUB_BLOB.format(path=rel, line=line)
+        rel = f.relative_to(Path(repo_root or _REPO_ROOT).resolve()).as_posix()
+        url = GITHUB_BLOB.replace("/main/", f"/{ref}/").format(path=rel, line=line) if ref else None
     except ValueError:                       # installed outside the repo
         rel, url = f.as_posix(), None
     return {"file": rel, "line": line, "url": url}
@@ -189,22 +222,24 @@ def _writes_fields(inst) -> dict:
     return out
 
 
-def _model_code_hash() -> str:
+def _model_code_hash(repo_root=None) -> str:
     """The model's process and step code, hashed: what a step declares it writes comes from it,
     so a schema change there must rebuild the catalog (it used to be keyed on simData and this
     file only, and kept listing the asking half of partitioned processes as writing nothing)."""
     import hashlib
     h = hashlib.sha256()
+    root = Path(repo_root or _REPO_ROOT)
     for d in ("processes", "steps"):
-        for f in sorted((_REPO_ROOT / "v2ecoli" / d).rglob("*.py")):
-            h.update(str(f.relative_to(_REPO_ROOT)).encode())
+        for f in sorted((root / "v2ecoli" / d).rglob("*.py")):
+            h.update(str(f.relative_to(root)).encode())
             h.update(f.read_bytes())
     return h.hexdigest()
 
 
-def build_catalog(cache_dir) -> dict:
+def build_catalog(cache_dir, repo_root=None, ref="main") -> dict:
+    """``repo_root`` / ``ref``: the checkout whose v2ecoli is imported and the git ref its source
+    links point at (None: no links, for code not on GitHub)."""
     from v2ecoli import build_composite
-    from v2ecoli.browser.ledger import _find_cell, _walk_instances
 
     comp = build_composite("ecoli_baseline", cache_dir=str(cache_dir), seed=0, emitter="null")
     aid, cell = _find_cell(comp.state)
@@ -251,7 +286,7 @@ def build_catalog(cache_dir) -> dict:
             "process_class": f"{described.__module__}.{described.__qualname__}",
             "partitioned_as": kind if inner else None,
             "base": name.rsplit("_", 1)[0] if inner else None,
-            "source": _source(described),
+            "source": _source(described, repo_root, ref),
             "contract": _contract(described),
             "doc": (inspect.getdoc(described) or "").strip()[:1500] or None,
             "inputs": _wiring(node.get("inputs")),
@@ -264,14 +299,15 @@ def build_catalog(cache_dir) -> dict:
             "listener_fields": _listener_fields(cell.get("listeners") or {})}
 
 
-def load_or_build(cache_dir, index_dir="out/browser") -> dict:
-    cache_dir = Path(cache_dir)
-    key = (file_sha256(cache_dir / "simData.cPickle")[:16] + "_" +
-           file_sha256(Path(__file__))[:8] + "_" + _model_code_hash()[:8])
-    path = Path(index_dir) / f"process_catalog_{key}_v{CATALOG_VERSION}.json"
-    if path.exists():
-        return json.loads(path.read_text())
-    cat = build_catalog(cache_dir)
+def catalog_path(cache_dir, index_dir="out/browser", repo_root=None) -> Path:
+    """Where the catalog of this cache, built by ``repo_root``'s code (default: this checkout's),
+    is kept: keyed on the model build, this builder and that code, so each is built once."""
+    key = (_file_sha256(Path(cache_dir) / "simData.cPickle")[:16] + "_" +
+           _file_sha256(Path(__file__))[:8] + "_" + _model_code_hash(repo_root)[:8])
+    return Path(index_dir) / f"process_catalog_{key}_v{CATALOG_VERSION}.json"
+
+
+def _write(cat: dict, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
     with os.fdopen(fd, "w") as fh:
@@ -279,7 +315,107 @@ def load_or_build(cache_dir, index_dir="out/browser") -> dict:
     json.loads(Path(tmp).read_text())
     os.chmod(tmp, 0o644)
     os.replace(tmp, path)
+
+
+def load_or_build(cache_dir, index_dir="out/browser") -> dict:
+    path = catalog_path(cache_dir, index_dir)
+    if path.exists():
+        return json.loads(path.read_text())
+    cat = build_catalog(Path(cache_dir))
+    _write(cat, path)
     return cat
+
+
+# --- built by another checkout's code --------------------------------------------------------------
+
+BUILD_TIMEOUT_S = 1800
+_JOBS_LOCK = threading.Lock()
+_ONE_AT_A_TIME = threading.Lock()   # a build loads the whole model (1-2 GB): never two at once
+_JOBS: dict = {}                    # catalog path -> {"state": "building" | "failed", "message", "log"}
+
+_RUN_HERE = ("import runpy, sys; sys.argv = [sys.argv[1]] + sys.argv[2:]; "
+             "runpy.run_path(sys.argv[0], run_name='__main__')")
+
+
+def _checkout_python(checkout: Path) -> "Path | None":
+    for p in (checkout / ".venv" / "bin" / "python", checkout / ".venv" / "Scripts" / "python.exe"):
+        if p.exists():
+            return p
+    return None
+
+
+def _source_ref(checkout: Path) -> "str | None":
+    """The commit source links point at: the checkout's HEAD when a remote branch holds it (else
+    GitHub has no such file to link to)."""
+    import subprocess
+    try:
+        head = subprocess.run(["git", "-C", str(checkout), "rev-parse", "HEAD"], capture_output=True,
+                              text=True, timeout=30).stdout.strip()
+        held = subprocess.run(["git", "-C", str(checkout), "branch", "-r", "--contains", head],
+                              capture_output=True, text=True, timeout=60).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return head if head and held else None
+
+
+def builder_command(cache_dir, checkout, out) -> tuple[list, dict]:
+    """The command that builds this cache's catalog inside ``checkout``: its own Python, with its
+    v2ecoli first on the path, running this file. The checkout's environment is used as it is --
+    never synced or installed into (an install can undo a checkout's patched packages)."""
+    checkout = Path(checkout).resolve()
+    py = _checkout_python(checkout)
+    if py is None:
+        raise FileNotFoundError(f"{checkout.name} has no .venv to build with")
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "V2ECOLI_SKIP_CACHE_VERIFY",
+                                                            "VIRTUAL_ENV", "PYTHONHOME")}
+    env.update(PYTHONPATH=str(checkout), PYTHONUNBUFFERED="1")
+    ref = _source_ref(checkout)
+    cmd = [str(py), "-c", _RUN_HERE, str(Path(__file__).resolve()), "--cache", str(Path(cache_dir).resolve()),
+           "--repo", str(checkout), "--out", str(out)] + (["--ref", ref] if ref else ["--no-links"])
+    return cmd, env
+
+
+def built_by(cache_dir, checkout, index_dir="out/browser") -> dict:
+    """The catalog of ``cache_dir`` as ``checkout``'s code builds it, without blocking: ``{"state":
+    "ready", "catalog"}`` when built, else ``"building"`` (started now if it was not) or ``"failed"``
+    with why."""
+    import subprocess
+    checkout = Path(checkout).resolve()
+    path = catalog_path(cache_dir, index_dir, repo_root=checkout)
+    if path.exists():
+        try:
+            return {"state": "ready", "catalog": json.loads(path.read_text())}
+        except ValueError:
+            pass
+    with _JOBS_LOCK:
+        job = _JOBS.get(str(path))
+        if job is not None:
+            return dict(job)
+        try:
+            cmd, env = builder_command(cache_dir, checkout, path)
+        except FileNotFoundError as e:
+            job = _JOBS[str(path)] = {"state": "failed", "message": str(e)}
+            return dict(job)
+        _JOBS[str(path)] = {"state": "building", "message": None}
+
+    def go():
+        with _ONE_AT_A_TIME:
+            try:
+                p = subprocess.run(cmd, env=env, cwd=str(checkout), capture_output=True, text=True,
+                                   timeout=BUILD_TIMEOUT_S)
+                ok, log = p.returncode == 0 and path.exists(), (p.stdout + p.stderr)
+            except (OSError, subprocess.SubprocessError) as e:
+                ok, log = False, f"{type(e).__name__}: {e}"
+        with _JOBS_LOCK:
+            if ok:
+                _JOBS.pop(str(path), None)
+            else:
+                lines = [ln for ln in log.strip().splitlines() if ln.strip()]
+                _JOBS[str(path)] = {"state": "failed", "message": lines[-1] if lines else "the build stopped",
+                                    "log": "\n".join(lines[-40:])}
+
+    threading.Thread(target=go, daemon=True, name=f"catalog-{checkout.name}").start()
+    return {"state": "building", "message": None}
 
 
 def search(catalog: dict, q: str, limit: int = 4) -> list[dict]:
@@ -300,3 +436,28 @@ def search(catalog: dict, q: str, limit: int = 4) -> list[dict]:
             hits.append((0 if exact else 1, len(p["label"]), p))
     hits.sort(key=lambda h: h[:2])
     return [h[2] for h in hits[:limit]]
+
+
+def _main(argv=None) -> int:
+    """Build one catalog with the v2ecoli on the path: ``--repo`` is the checkout it comes from."""
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--cache", required=True)
+    ap.add_argument("--repo", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--ref", default=None)
+    ap.add_argument("--no-links", action="store_true")
+    a = ap.parse_args(argv)
+    import v2ecoli
+    got = Path(v2ecoli.__file__).resolve().parents[1]
+    if got != Path(a.repo).resolve():          # the wrong code would list the wrong processes
+        print(f"refusing: v2ecoli comes from {got}, not {a.repo}", file=sys.stderr)
+        return 2
+    cat = build_catalog(Path(a.cache), repo_root=a.repo, ref=None if a.no_links else (a.ref or "main"))
+    cat["built_with"] = {"checkout": str(Path(a.repo).resolve()), "ref": a.ref}
+    _write(cat, Path(a.out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(_main())

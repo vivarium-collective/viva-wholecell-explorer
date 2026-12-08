@@ -178,6 +178,18 @@ class Model:
         if self._catalog_fn is not None:
             return self._catalog_fn()
         with self._lock:
+            if self._cat is None and (own := self._own_code()) is not None:
+                # the cache belongs to another checkout's code: that code lists its processes
+                got = process_catalog.built_by(self.cache, own["checkout"], index_dir=self.index_dir)
+                if got["state"] == "ready":
+                    self.catalog_error = None
+                    self._cat = dict(got["catalog"], built_by=own)
+                    return self._cat
+                self.catalog_error = {                # not kept: asked again until it is built
+                    "kind": "building" if got["state"] == "building" else "other_code_failed",
+                    "message": got.get("message") or f"building with {own['name']}'s code",
+                    "own_code": own, "fix": None, "cache": str(self.cache), "log": got.get("log")}
+                return {"processes": {}, "flags": {}, "unavailable": self.catalog_error}
             if self._cat is None:
                 try:
                     if self.allow_stale:
@@ -201,6 +213,25 @@ class Model:
                         "cache": str(self.cache)}
                     self._cat = {"processes": {}, "flags": {}, "unavailable": self.catalog_error}
             return self._cat
+
+    _own = False                            # not looked up yet
+
+    def _own_code(self) -> "dict | None":
+        """The other checkout whose code this model's catalog is built with, or None for this
+        Explorer's own. A run's model (``allow_stale``) goes to the checkout its cache lies in
+        whenever the cache is current there: that is the code the run was made with, whatever
+        this Explorer runs. The Explorer's own model only when this code rejects its cache."""
+        if self._own is False:
+            own = None
+            try:
+                if self.allow_stale:
+                    own = replay_jobs.own_code_check(self.cache)
+                else:
+                    own = replay_jobs.cache_check(str(self.cache)).get("own_code")
+            except Exception:                 # noqa: BLE001 -- cannot tell: this Explorer's code, as before
+                traceback.print_exc()
+            self._own = own if own and own.get("current") else None
+        return self._own
 
     def regulation(self):
         if self._regulation_fn is not None:

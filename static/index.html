@@ -1514,7 +1514,7 @@ const staleCache = (x) => x && x.cache_check && x.cache_check.fresh === false &&
 // a cache this Explorer's code rejects, but current for the checkout it lies in: built for other code
 // (an investigation branch's), not out of date
 const otherCode = (x) => { const o = x && x.cache_check && x.cache_check.own_code; return o && o.current ? o : null; };
-const otherCodeText = (o) => `built for ${o.name}'s code${o.branch ? ` (branch ${o.branch})` : ""}, where it is current: this Explorer runs other code`;
+const otherCodeText = (o) => `built for ${o.name}'s code${o.branch ? ` (branch ${o.branch})` : ""}, where it is current (this Explorer runs other code)`;
 // one-line explanations for the model's jargon, shown on hover
 const GLOSSARY = {
   process: "a model process: changes molecule counts each tick (e.g. complexation, metabolism)",
@@ -2482,7 +2482,7 @@ async function loadMeta() {
         : staleCache(cur) ? ` <span class="cat">· stale cache</span>` : "") +
         // the cache at the run's path is a later build than the one the run used (simData differs)
         (cur && cur.rebuilt_build && cur.sim_data_sha256 ? ` <span class="cat" title="${esc(`Rebuilt since this run: the run was made with an earlier build of this cache (simData ${cur.sim_data_sha256.slice(0, 8)}… then, ${cur.rebuilt_build.slice(0, 8)}… now). Its counts are its own, but model values shown beside them (half-lives, parameters, regulation) are this build's, and its per-gene records are hidden: they are stored by position in the earlier build's lists.`)}">· rebuilt since this run</span>` : "");
-      const why = otherCode(cur) ? `\nThis run's cache is ${otherCodeText(otherCode(cur))}. Its counts and recorded data show here; its process pages need that checkout's Explorer (open the run from ${otherCode(cur).name}'s workbench).`
+      const why = otherCode(cur) ? `\nThis run's cache is ${otherCodeText(otherCode(cur))}. Its processes are built with that code, so its process pages match the run.`
         : staleCache(cur) ? `\nStale cache: built before code it depends on changed in this checkout (v2ecoli's cache check). It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? `\n${staleFiles(cur.cache_check)}` : ""}` : "";
       return `<span title="${esc(`${ms.label}: ${ms.detail || ""}${why}\n${m.cache_dir}`)}">${esc(name)}${older}</span>`;
     })() : esc(m.cache_dir.split("/").pop());
@@ -2493,7 +2493,7 @@ async function loadMeta() {
   const cond = conditionOf(m, cur), rebuilt = !!(cur && cur.rebuilt_build && cur.sim_data_sha256);
   const warns = [
     gone && `This run's model (${cur.cache_dir}) is not on this machine: names and model details come from the Explorer's own model instead.`,
-    otherCode(cur) ? `This run's cache is ${otherCodeText(otherCode(cur))}. Its counts and recorded data show here; for its process pages, open the run from ${otherCode(cur).name}'s workbench. Not stale: don't rebuild it.`
+    otherCode(cur) ? `This run's cache is ${otherCodeText(otherCode(cur))}. Its processes are built with that code, so its process pages match the run. Not stale: don't rebuild it.`
       : staleCache(cur) && `Stale cache: built before code it depends on changed in this checkout. It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? " " + staleFiles(cur.cache_check) : ""}`,
     rebuilt && `Rebuilt since this run: the run used an earlier build of this cache (simData ${cur.sim_data_sha256.slice(0, 8)}… then, ${cur.rebuilt_build.slice(0, 8)}… now). Model values shown beside its counts are this build's.`,
     ms.stale && `ParCa due: ${ms.detail}. ${ms.stale_why}.`,
@@ -8084,6 +8084,10 @@ function catalogAffected() {
     || (h.startsWith("#browse=parameters") && /(^|&)sub=settings/.test(h.slice(1))) || h.startsWith("#measure");
 }
 function catalogNote(u) {
+  if (u.kind === "building" && u.own_code)
+    return `Building this model's process list with ${u.own_code.name}'s code, the code its cache is built for (first time only, under a minute): process pages, settings and the list of Measurements follow.`;
+  if (u.kind === "other_code_failed" && u.own_code)
+    return `This model's processes could not be built with ${u.own_code.name}'s code: ${u.message}. Process pages, settings and the list of Measurements are unavailable.`;
   if (u.kind === "other_code" && u.own_code)
     return `This model's cache is built for ${u.own_code.name}'s code${u.own_code.branch ? ` (branch ${u.own_code.branch})` : ""}, where it is current: process pages, the process list, process settings and the model's list of Measurements need that checkout's Explorer.`;
   return u.kind === "stale_cache"
@@ -8092,7 +8096,13 @@ function catalogNote(u) {
 }
 function catalogProblemHTML(u) {
   if (!u) return "";
-  const head = u.kind === "other_code" && u.own_code
+  const head = u.kind === "building" && u.own_code
+    ? `<b>Building this model's processes with ${esc(u.own_code.name)}'s code</b>, the code its cache is built for
+       (first time only, usually under a minute). This page fills in when it is done.`
+    : u.kind === "other_code_failed" && u.own_code
+    ? `<b>This model's processes could not be built with ${esc(u.own_code.name)}'s code.</b> Its counts and recorded data
+       still show.${u.log ? `<details class="cb"><summary>Its output</summary><pre class="cb-msg">${esc(u.log)}</pre></details>` : ""}`
+    : u.kind === "other_code" && u.own_code
     ? `<b>This page needs the model's processes, which this Explorer can't build from this cache:</b> it is
        built for ${esc(u.own_code.name)}'s code${u.own_code.branch ? ` (branch ${esc(u.own_code.branch)})` : ""}, where it is
        current, and this Explorer runs other code. Open the run from ${esc(u.own_code.name)}'s workbench for its process pages.
@@ -8123,8 +8133,12 @@ function noteCatalogOnChip() {
   const n = pop.querySelectorAll(".mwarn").length;
   chip.title = `The model: click for its details (${n} note${n === 1 ? "" : "s"})`;
 }
+let CAT_POLL = null;
 function showCatalogBanner(u) {
   CAT_PROBLEM = u || null;
+  clearTimeout(CAT_POLL);
+  if (CAT_PROBLEM && CAT_PROBLEM.kind === "building")   // ask again; a finished build re-renders the page
+    CAT_POLL = setTimeout(() => window.dispatchEvent(new HashChangeEvent("hashchange")), 8000);
   const b = document.getElementById("catbanner");
   if (b) {
     b.hidden = !(CAT_PROBLEM && catalogAffected());     // only on the pages that need the catalog
