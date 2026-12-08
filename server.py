@@ -190,10 +190,14 @@ class Model:
                     traceback.print_exc()
                     msg = str(e).strip().splitlines()[0] if str(e).strip() else type(e).__name__
                     stale = type(e).__name__ == "StaleCacheError"
+                    # not out of date when it is current for the checkout it lies in: built for other code
+                    own = replay_jobs.cache_check(str(self.cache)).get("own_code") if stale else None
+                    other = bool(own and own.get("current"))
                     self.catalog_error = {
-                        "kind": "stale_cache" if stale else "build_failed",
+                        "kind": "other_code" if other else "stale_cache" if stale else "build_failed",
                         "message": f"{type(e).__name__}: {msg}",
-                        "fix": f"{_python_hint()} scripts/build_cache.py" if stale else None,
+                        "fix": f"{_python_hint()} scripts/build_cache.py" if stale and not other else None,
+                        "own_code": own if other else None,
                         "cache": str(self.cache)}
                     self._cat = {"processes": {}, "flags": {}, "unavailable": self.catalog_error}
             return self._cat
@@ -515,12 +519,18 @@ def _studies_view(reg: list) -> list:
             "investigation": r.get("investigation"), "config": r.get("config") or {},
             "chain": len(chains.get(r["out"], [])) if r.get("out") else 0, "started_at": r.get("started_at")})
     here = lambda x: 0 if x["lineages"] else 1                      # noqa: E731 -- on this machine first
+    # within a study, newest first: a study reads as a log of its runs. Runs with no recorded start
+    # follow, in the order they had (on this machine first, then seed, start, name)
+    newest = lambda x: (x["started_at"] is None, -(x["started_at"] or 0),             # noqa: E731
+                        here(x), str(x["seed"]), x["start_gen"] or 0, x["run_id"])
+    latest = lambda rs: max((x["started_at"] for x in rs if x["started_at"] is not None), default=None)  # noqa: E731
     out = []
     for st in studies.values():
         vs = [{"variant": v, "n_readable": sum(1 for x in rs if x["lineages"]),
-               "runs": sorted(rs, key=lambda x: (here(x), str(x["seed"]), x["start_gen"] or 0, x["run_id"]))}
+               "runs": sorted(rs, key=newest), "latest": latest(rs)}
               for v, rs in st["variants"].items()]
-        vs.sort(key=lambda x: (x["n_readable"] == 0, x["variant"]))
+        # the variant with the most recent run first; undated variants after, readable ones first
+        vs.sort(key=lambda x: (x["latest"] is None, -(x["latest"] or 0), x["n_readable"] == 0, x["variant"]))
         out.append(dict(st, variants=vs, n_runs=sum(len(v["runs"]) for v in vs),
                         n_readable=sum(v["n_readable"] for v in vs),
                         investigation=st["investigation"] or "(no investigation)"))
@@ -757,7 +767,7 @@ class Handler(BaseHTTPRequestHandler):
             url = urlparse(self.path)
             if url.path == "/mcp":                          # the read-only tools, for an assistant run on its own
                 return mcp.handle(self, self.rfile.read(int(self.headers.get("Content-Length") or 0)))
-            if url.path not in ("/api/replay", "/api/replay-delete", "/api/replay-unqueue",
+            if url.path not in ("/api/replay", "/api/replay-delete", "/api/replay-unqueue", "/api/record",
                                 "/api/ask/focus", "/api/ask/check"):
                 return self._json({"error": "not found"}, 404)
             n = int(self.headers.get("Content-Length") or 0)
@@ -769,6 +779,14 @@ class Handler(BaseHTTPRequestHandler):
                 return ask_routes.post(self, url.path, body if isinstance(body, dict) else {})
             if self.jobs is None:
                 return self._json({"error": "this Explorer was started without a runs folder"}, 501)
+            if url.path == "/api/record":                   # a new run of this Explorer's model, recorded
+                try:
+                    seed = int(body.get("seed") or 0)       # an empty seed field: seed 0
+                except (TypeError, ValueError):
+                    return self._json({"error": "seed must be a whole number"}, 400)
+                # one generation: until the cell divides (the recorder stops there), capped in case it never does
+                return self._json(*self.jobs.record(self.index.meta.get("cache_dir"), str(body.get("name") or ""),
+                                                    seed=seed, duration_s=replay_jobs.RECORD_CAP_S))
             if url.path == "/api/replay-delete":            # one replay's folder and log, from the run page
                 reply, code = self.jobs.delete(str(body.get("name") or ""))
                 if code == 200 and hasattr(self.runs, "forget"):
@@ -1141,12 +1159,13 @@ class Handler(BaseHTTPRequestHandler):
         return {"error": "no recorded runs"}, 404
 
     def _run(self, qs):
-        """The run a request names (opened by name if it is a generation not opened yet), or the
-        default run when it names none. A named run that cannot be found is None -- never another
-        run's data under its name (it used to fall back to the first run)."""
+        """The run a request names (opened by name if it is a generation not opened yet); None when it
+        names none -- the model's own values, never a recording nobody asked for (the first one may be
+        weeks old, of another model) -- or when the named run cannot be found (never another run's
+        data under its name)."""
         name = qs.get("run", "")
         if not name:
-            got = next(iter(self.runs.values()), None)
+            got = None
         else:
             got = self.runs.get(name)
             if got is None and hasattr(self.runs, "open_recorded"):

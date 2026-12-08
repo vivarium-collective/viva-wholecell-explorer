@@ -754,6 +754,38 @@ SKIP_VERIFY = "V2ECOLI_SKIP_CACHE_VERIFY"      # core.load_cache_bundle: "for de
 _CACHE_CHECKS: dict = {}
 
 
+def checkout_of(path) -> "Path | None":
+    """The v2ecoli checkout a path lies in (a folder with ``.git`` and a ``v2ecoli`` package), or None."""
+    try:
+        p = Path(path).resolve()
+    except OSError:
+        return None
+    for d in [p] + list(p.parents):
+        if (d / ".git").exists() and (d / "v2ecoli" / "__init__.py").exists():
+            return d
+    return None
+
+
+def own_code_check(cache: Path) -> "dict | None":
+    """For a cache this checkout's code rejects: is it current for the code of the checkout it lies in
+    (another worktree's, e.g. an investigation branch's)? Then it is not out of date -- it was built
+    for other code, and an Explorer started from that checkout reads it fully. None when the cache
+    lies in no other checkout."""
+    owner = checkout_of(cache)
+    if owner is None or owner == REPO.resolve():
+        return None
+    from v2ecoli.library.cache_version import StaleCacheError, verify_cache_version
+    try:
+        verify_cache_version(str(cache), repo_root=str(owner))
+        current = True
+    except StaleCacheError:
+        current = False
+    except Exception:                       # noqa: BLE001 -- cannot tell; say nothing rather than guess
+        return None
+    return {"checkout": str(owner), "name": owner.name,
+            "branch": (_git_at(owner, "branch", "--show-current") or "").strip() or None, "current": current}
+
+
 def cache_check(cache_dir: "str | None", fresh_only=False) -> dict:
     """Does this checkout's code match what a cache was built from?
 
@@ -799,6 +831,9 @@ def cache_check(cache_dir: "str | None", fresh_only=False) -> dict:
                     for f, v in sorted((d.get("files") or {}).items())]
                 out["other"] = [k for k in ("context_fold_affecting", "build_params") if d.get(k)] + \
                     (["derived_from"] if d.get("derived_from_changed") else [])
+            own = own_code_check(p)
+            if own is not None:
+                out["own_code"] = own
     except Exception as e:                  # cannot tell; say so rather than guess
         out["reason"] = f"{type(e).__name__}: {e}"
     _CACHE_CHECKS[key] = out
@@ -830,6 +865,16 @@ def replay_settings(lineage, code_root, workbench: "dict | None" = None,
     read = env_names_read(code_root, [script] if script else [])
     drop = sorted(k for k in os.environ if is_model_setting(k, read) and k not in rec)
     return rec, drop
+
+
+# A recording is one generation: the recorder stops when the cell divides. This only caps a cell that
+# never does (basal cycles are ~45-65 min of simulated time; a slow condition can take a few hours).
+RECORD_CAP_S = 3 * 3600.0
+
+
+def name_line(job: dict) -> str:
+    return (f"recording {job['name']}: one generation, seed {job.get('seed', 0)} "
+            f"(until division; stops at {job['expected_s'] / 60:.0f} min if it has not divided)")
 
 
 class ReplayJobs:
@@ -921,6 +966,61 @@ class ReplayJobs:
             threading.Thread(target=self._launch, args=(self.job, lineage, generation, out, cc, plan), daemon=True).start()
         return {"job": self.status()}, 202
 
+    RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
+
+    def record(self, cache: "str | None", name: str, seed: int = 0, duration_s: float = RECORD_CAP_S) -> "tuple[dict, int]":
+        """Record a new run of the Explorer's model: one cell from the cache's initial state, with the
+        per-tick recorder (``ledger.record_run``, as ``python -m v2ecoli.browser.ledger``), into the
+        runs folder as ``<name>``. It takes the replays' one job slot (a recording and a replay at once
+        would both simulate on this machine), so one is refused while the other runs. Returns (reply,
+        HTTP status); the job then shows in ``status()`` like a replay, as ``kind: "record"``."""
+        name = str(name or "").strip()
+        if not self.RECORD_NAME.match(name) or name.startswith("."):
+            return {"error": "a name of letters, digits, '_', '-' or '.', up to 80 characters"}, 400
+        if not (60 <= float(duration_s) <= 4 * 3600):
+            return {"error": "length must be between 1 minute and 4 hours of simulated time"}, 400
+        cc = cache_check(cache)
+        if not cache or cc.get("missing"):
+            return {"error": f"this Explorer's model cache is not on disk ({cache}), so a cell cannot be built"}, 409
+        out = Path(self.runs_dir) / name
+        if out.exists():
+            if (out / "meta.json").exists() or out.resolve().parent != Path(self.runs_dir).resolve():
+                return {"error": f"a run named {name} already exists; pick another name"}, 409
+            import shutil                  # an unfinished recording (stopped, or crashed): start over
+            shutil.rmtree(out)
+        with self._lock:
+            if self.job and self.job["state"] == "running":
+                j = self.job
+                what = (f"recording {j['name']}" if j.get("kind") == "record"
+                        else f"a replay of {j.get('experiment_id')} generation {j.get('generation')}")
+                return {"error": f"{what} is running; record when it has finished", "job": self.status()}, 409
+            log_dir = Path(self.runs_dir) / LOG_DIR
+            log_dir.mkdir(parents=True, exist_ok=True)
+            log = log_dir / f"{name}.log"
+            open(log, "w").close()
+            self.job = {"state": "running", "kind": "record", "lineage": None, "experiment_id": name,
+                        "generation": 1, "name": name, "log": str(log), "pid": None, "started": time.time(),
+                        "expected_s": float(duration_s), "original_wall_s": None, "cache_check": cc,
+                        "mode": "record", "preparing": None, "seed": int(seed)}
+            threading.Thread(target=self._launch_record, args=(self.job, Path(cache), out, int(seed),
+                                                                float(duration_s), cc), daemon=True).start()
+        return {"job": self.status()}, 202
+
+    def _launch_record(self, job, cache: Path, out: Path, seed: int, duration_s: float, cc: dict):
+        cmd = [sys.executable, "-m", "v2ecoli.browser.ledger", "--cache", str(cache.resolve()),
+               "--out", str(out.resolve()), "--duration", str(duration_s), "--seed", str(seed)]
+        env = {**os.environ, "PYTHONUNBUFFERED": "1"}   # unbuffered: t=...s lines reach the log as they happen
+        if cc.get("fresh") is False:
+            env[SKIP_VERIFY] = "1"   # this checkout's code on a stale cache: load it anyway, as a replay "today" does
+        with open(job["log"], "a") as fh:
+            fh.write(f"[record] {name_line(job)}\n")
+            fh.flush()
+            proc = subprocess.Popen(cmd, cwd=str(REPO), stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                    start_new_session=True, env=env)
+        with self._lock:
+            job.update(pid=proc.pid)
+        self._wait(proc, job)
+
     def _launch(self, job, lineage, generation, out, cc, plan):
         """Start the replay: for an exact one, first the run's code folder and environment
         (a checkout, maybe a uv sync: minutes the first time), then the script with them."""
@@ -992,7 +1092,7 @@ class ReplayJobs:
             job["ended"] = time.time()
             meta_path = Path(self.runs_dir) / job["name"] / "meta.json"
             done = meta_path.exists() and rc == 0
-            if done:                       # record what the cache was, next to the replay's own check
+            if done and job.get("kind") != "record":   # a replay: what the cache was, next to its own check
                 try:
                     from v2ecoli.browser.ledger import _atomic_write_json
                     meta = json.loads(meta_path.read_text())
@@ -1082,8 +1182,8 @@ class ReplayJobs:
         j = self.job
         if j is None:
             return {"state": "idle"}
-        out = {k: j[k] for k in ("state", "lineage", "experiment_id", "generation", "name",
-                                 "expected_s", "original_wall_s", "returncode") if k in j}
+        out = {k: j[k] for k in ("state", "kind", "lineage", "experiment_id", "generation", "name",
+                                 "expected_s", "original_wall_s", "returncode", "seed") if k in j}
         out["elapsed_s"] = round((j.get("ended") or time.time()) - j["started"], 1)
         try:
             text = Path(j["log"]).read_text(errors="replace")
@@ -1098,7 +1198,7 @@ class ReplayJobs:
         elif j["state"] == "running":
             # the recorder logs t=...s per chunk; after the cell divides the script
             # compares the replay with the original and prints that, then exits
-            near_end = out["expected_s"] and out["sim_s"] >= out["expected_s"] - 90
+            near_end = out["expected_s"] and out["sim_s"] >= out["expected_s"] - 90 and j.get("kind") != "record"
             out["phase"] = ("checking against the original" if near_end
                             else "simulating" if ts else "building the cell")
         if j["state"] == "failed":

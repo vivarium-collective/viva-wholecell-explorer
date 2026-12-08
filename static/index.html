@@ -97,10 +97,10 @@ code, .mono { font-family: var(--mono); }
   border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-lg); white-space: normal; color: var(--text); font-size: 12.5px;
   display: flex; flex-direction: column; gap: 8px; }
 .mpop[hidden] { display: none; }
-.mpop .mrow { display: grid; grid-template-columns: 74px 1fr; gap: 8px; }
-.mpop .mrow > span { color: var(--muted); font-size: 11.5px; padding-top: 1px; }
-.mpop .mpath { font: 11px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
-.mpop .mwarn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.45; }
+.mpop .mrow, .rec-model .mrow { display: grid; grid-template-columns: 74px 1fr; gap: 8px; }
+.mpop .mrow > span, .rec-model .mrow > span { color: var(--muted); font-size: 11.5px; padding-top: 1px; }
+.mpop .mpath, .rec-model .mpath { font: 11px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.mpop .mwarn, .rec-model .mwarn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.45; }
 @media (max-width: 900px) { .mchip .mk, .mchip .mcond { display: none; } }
 
 .dropdown { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40;
@@ -491,6 +491,9 @@ a.bcard.behavc { border-color: var(--behav); }
 .catbanner { margin: 10px clamp(12px, 2vw, 28px) 0; padding: 10px 14px; border-left: 3px solid var(--warn); background: var(--warn-soft);
   color: var(--warn); border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.5; }
 .catbanner code { background: var(--panel); color: var(--text); padding: 1px 6px; border-radius: 5px; }
+.catbanner details.cb { margin-top: 4px; }
+.catbanner details.cb > summary { cursor: pointer; font-size: 12px; opacity: .85; }
+.catbanner .cb-msg { margin-top: 6px; font-size: 12px; opacity: .8; overflow-wrap: anywhere; }
 .clegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 0 0 4px; }
 .clegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; text-align: left; box-shadow: var(--shadow); }
@@ -586,11 +589,19 @@ tr.dpagerow td { white-space: normal; text-align: left; line-height: 1.8; paddin
 .stage.regs { background: transparent; border-style: dashed; }
 .stage h4 { margin: 0 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
 .stage .big { font-size: 15px; font-weight: 650; letter-spacing: -.005em; overflow-wrap: anywhere; }
-.stage .kv, .gkv .kv, .gone { display: grid; grid-template-columns: minmax(6.5em, 1fr) max-content; gap: 4px 10px; font-size: 12.5px; margin-top: 8px; align-items: baseline; }
+.stage .kv, .gkv .kv, .gone { display: grid; grid-template-columns: minmax(6.5em, 1fr) minmax(0, max-content); gap: 4px 10px; font-size: 12.5px; margin-top: 8px; align-items: baseline; }
+/* the value column may shrink below its natural width in a narrow card: the value's pill then wraps
+   under it (its dd wraps) instead of running past the card's edge */
 .stage .kv dt, .gkv dt, .gone dt { color: var(--muted); min-width: 0; overflow-wrap: break-word; }
 .stage .kv dd, .gkv dd, .gone dd { margin: 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline;
   column-gap: 4px; row-gap: 2px; text-align: right; font-variant-numeric: tabular-nums; padding-right: 2px; }
 .stage .kv dd .srcb { margin-left: 0; }
+/* a per-gene list shown in full (basal expression of several genes) is wider than the value column
+   beside its label: it takes the card's full width under the label instead of overflowing the card.
+   A folded one (the half-lives' "▶ lo–hi min") stays beside its label */
+.stage .kv dd.wide, .gkv dd.wide { grid-column: 1 / -1; display: block; }
+.stage .kv dd.wide .parts { margin-top: 2px; }
+.stage .kv dd.wide .srcb { margin-left: 5px; }   /* a block, not the value column's flex gap: the pill's own spacing */
 .arr { display: grid; place-items: center; color: var(--muted); }
 .stage .mono, .stage code { overflow-wrap: anywhere; }
 #expr { container-type: inline-size; container-name: flow; }
@@ -795,7 +806,22 @@ a.ax-seed:hover { border-color: var(--accent); }
 .linbar .lb-all { font: 12px var(--font); display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid var(--line);
   border-radius: 7px; background: var(--panel); color: var(--text); text-decoration: none; white-space: nowrap; }
 .linbar .lb-all:hover { border-color: var(--accent); color: var(--accent); }
-.lbseg button:disabled { opacity: .45; cursor: not-allowed; }
+/* with no run open, recording one is the next step: shown, in the accent, beside Pick a run */
+#ar-recs { margin-bottom: 28px; }   /* the Explorer's recordings, set apart from All runs (the studies) below */
+.linbar .lb-rec { cursor: pointer; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.lbseg button:disabled, .linbar .dm-btn:disabled { opacity: .45; cursor: not-allowed; }
+.rec-dlg { border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(460px, 92vw); background: var(--panel, #fff); color: inherit; }
+.rec-dlg::backdrop { background: rgba(0, 0, 0, .25); }
+.rec-form { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.rec-form h3 { margin: 0; font-size: 15px; }
+.rec-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.rec-form input { font: inherit; color: var(--text); padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2, #fff); }
+.rec-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.rec-model { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+
+.rec-bar { height: 6px; border-radius: 3px; background: var(--panel-2, #eee); overflow: hidden; }
+.rec-bar span { display: block; height: 100%; background: var(--accent); }
+.rec-log { max-height: 220px; overflow: auto; font-size: 11px; background: var(--panel-2, #f6f6f6); padding: 8px; border-radius: 8px; white-space: pre-wrap; }
 .linbar .lb-gen a:hover { color: var(--accent); }
 .linbar .dm-btn.on { border-color: var(--accent); color: var(--accent); }
 .linbar .lb-btn { font-size: 12.5px; padding: 3px 10px; border: 1px solid var(--accent); border-radius: 7px; color: var(--accent); text-decoration: none; background: var(--panel); }
@@ -1485,6 +1511,10 @@ function noSeriesNote(name, what) {
 // generations of one lineage together (in generation order), then plain recordings
 // "older" = the run's cache was built from code this checkout has since changed
 const staleCache = (x) => x && x.cache_check && x.cache_check.fresh === false && !x.cache_check.missing;
+// a cache this Explorer's code rejects, but current for the checkout it lies in: built for other code
+// (an investigation branch's), not out of date
+const otherCode = (x) => { const o = x && x.cache_check && x.cache_check.own_code; return o && o.current ? o : null; };
+const otherCodeText = (o) => `built for ${o.name}'s code${o.branch ? ` (branch ${o.branch})` : ""}, where it is current: this Explorer runs other code`;
 // one-line explanations for the model's jargon, shown on hover
 const GLOSSARY = {
   process: "a model process: changes molecule counts each tick (e.g. complexation, metabolism)",
@@ -1591,7 +1621,7 @@ function runOptions(selected, label = runLabel) {
   }
   // lineages with nothing opened yet are not listed here: "Browse all runs…" has every one (a native
   // menu with every lineage grew taller than the window)
-  const opt = (x) => `<option value="${esc(x.name)}" title="${esc(x.model)}${staleCache(x) ? ` — stale cache: built before code it depends on changed in this checkout${staleFiles(x.cache_check) ? `; ${staleFiles(x.cache_check)}` : ""}` : ""}${warnFlags(x.flags).map((f) => "\n⚠ " + f.text).join("")}" ${x.name === selected ? "selected" : ""}>${warnFlags(x.flags).length ? "⚠ " : ""}${esc(label(x))}</option>`;
+  const opt = (x) => `<option value="${esc(x.name)}" title="${esc(x.model)}${otherCode(x) ? ` — ${otherCodeText(otherCode(x))}` : staleCache(x) ? ` — stale cache: built before code it depends on changed in this checkout${staleFiles(x.cache_check) ? `; ${staleFiles(x.cache_check)}` : ""}` : ""}${warnFlags(x.flags).map((f) => "\n⚠ " + f.text).join("")}" ${x.name === selected ? "selected" : ""}>${warnFlags(x.flags).length ? "⚠ " : ""}${esc(label(x))}</option>`;
   const keys = [...groups.keys()].filter((k) => k).sort();
   const out = keys.map((k) => {
     const gen = (x) => x.recorded ? x.recorded.generation : (x.generation || 0);
@@ -1843,10 +1873,89 @@ function pageLineageDir() {
   const d = new URLSearchParams(location.hash.slice(1)).get("lineage");
   return d || null;
 }
+// ---------------------------------------------------------------- record a run of this model
+// One cell from the model's initial state, with the per-tick recorder (POST /api/record, the
+// replays' job slot): the Explorer then has a run of its own model to show what changed each molecule.
+let REC_TIMER = null;
+function recordDialog() {
+  let d = document.getElementById("rec-dlg");
+  if (d) return d;
+  d = document.createElement("dialog");
+  d.id = "rec-dlg";
+  d.className = "rec-dlg";
+  document.body.appendChild(d);
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });     // a click outside closes it
+  return d;
+}
+async function openRecordDialog() {
+  const d = recordDialog();
+  const job = await fetch("/api/replay").then((x) => x.json()).catch(() => ({}));
+  if (job.state === "running" && job.kind === "record") { recordProgress(d, job); if (!d.open) d.showModal(); return pollRecord(d, job.name); }
+  const busy = job.state === "running"
+    ? `<p class="callout warn" style="margin:0 0 10px">A replay is running (${esc(job.experiment_id || "")} generation ${esc(String(job.generation ?? ""))}): a recording can start when it has finished.</p>` : "";
+  const taken = new Set((runState.runs || []).map((r) => r.name));
+  let n = 0; while (taken.has(`model_s${n}`)) n++;
+  const m = META || {}, ms = m.model_source || {}, cond = conditionOf(m, null).text;
+  const open = curRun(), other = open && open.cache_dir && m.cache_dir
+    && String(open.cache_dir).replace(/\/+$/, "") !== String(m.cache_dir).replace(/\/+$/, "");
+  const modelBox = `<div class="rec-model">
+      <div class="mrow"><span>Model</span><div><b>${esc(modelShortName(m))}</b>${cond ? ` · ${esc(cond)}` : ""}</div></div>
+      <div class="mrow"><span>Cache</span><div class="mpath">${esc(m.cache_dir || "")}</div></div>
+      ${ms.stale ? `<div class="mwarn">ParCa due: ${esc(ms.detail || "")}. ${esc(ms.stale_why || "")}.</div>` : ""}
+      ${other ? `<div class="mwarn">The run open now, ${esc(open.name)}, has another model (${esc(String(open.cache_dir).split("/").pop())}): the recording uses this one.</div>` : ""}
+    </div>`;
+  d.innerHTML = `<form method="dialog" class="rec-form">
+      <h3>Record a run of this model</h3>
+      ${modelBox}
+      <p class="cat">One generation: a cell from the model's initial state, simulated until it divides, with the
+        per-tick recorder, so every molecule's page shows what made and used it, and when. For runs across
+        generations, run a study.</p>
+      ${busy}
+      <label>Name <input name="name" value="model_s${n}" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,79}" spellcheck="false"></label>
+      <label>Seed <input name="seed" type="number" value="${n}" min="0" step="1"></label>
+      <p class="rec-err callout warn" hidden></p>
+      <div class="rec-acts"><button type="button" class="secondary" value="cancel">Cancel</button>
+        <button type="submit" class="primary"${busy ? " disabled" : ""}>Record</button></div>
+    </form>`;
+  d.querySelector('button[value="cancel"]').addEventListener("click", () => d.close());
+  d.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target), err = d.querySelector(".rec-err");
+    const body = {name: String(f.get("name") || "").trim(), seed: f.get("seed")};   // the server reads the number
+    const r = await fetch("/api/record", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
+      .then(async (x) => ({ok: x.ok, b: await x.json().catch(() => ({}))})).catch((x) => ({ok: false, b: {error: String(x)}}));
+    if (!r.ok) { err.textContent = r.b.error || "Could not start the recording."; err.hidden = false; return; }
+    recordProgress(d, r.b.job || {state: "running", name: body.name});
+    pollRecord(d, body.name);
+  });
+  if (!d.open) d.showModal();
+}
+function recordProgress(d, job) {
+  d.innerHTML = `<div class="rec-form"><h3>Recording ${esc(job.name || "")}</h3>
+      ${job.state === "failed" ? `<p class="callout warn">The recording failed.</p><pre class="rec-log">${esc(job.log_tail || "")}</pre>`
+      : job.state === "done" ? `<p>Recorded. Opening it…</p>`
+      : `<p>${esc(job.phase || "starting")}${job.sim_s ? ` · ${Math.round(job.sim_s / 60)} min of the cell cycle simulated` : ""}${job.elapsed_s != null ? ` · ${Math.round(job.elapsed_s)} s` : ""}</p>
+         <p class="cat">It runs in the background: close this and keep exploring. It appears in the run menu when it is done.</p>`}
+      <div class="rec-acts"><button type="button" class="secondary">Close</button></div></div>`;
+  d.querySelector(".rec-acts button").addEventListener("click", () => d.close());
+}
+function pollRecord(d, name) {
+  clearTimeout(REC_TIMER);
+  REC_TIMER = setTimeout(async () => {
+    const job = await fetch("/api/replay").then((x) => x.json()).catch(() => null);
+    if (!job || job.name !== name) return pollRecord(d, name);
+    if (job.state === "running") { if (d.open) recordProgress(d, job); return pollRecord(d, name); }
+    if (d.open) recordProgress(d, job);
+    if (job.state === "done") {
+      await refreshRunMenu();
+      if (d.open) { await switchRun(name); d.close(); }
+    }
+  }, 2500);
+}
+
 async function renderLinbar(cur) {
   const bar = document.getElementById("linbar");
   if (!bar) return;
-  if (!runState.runs.length) { bar.hidden = true; return; }
   const dir = runLineageDir(cur);
   const pageDir = pageLineageDir();
   if (pageDir && pageDir.replace(/\/+$/, "") !== String(dir || "").replace(/\/+$/, "")) {
@@ -1862,6 +1971,9 @@ async function renderLinbar(cur) {
     bar.hidden = false;
     return;
   }
+  // no run open (the Explorer opened with no run picked): the same bar, its run controls off until
+  // one is opened from "Pick a run"
+  const none = !cur, off = "Open a run first: Pick a run";
   const gen = cur && (cur.replay ? cur.replay.generation : cur.recorded ? cur.recorded.generation : null);
   const [L, S] = dir && gen != null ? await Promise.all([lineageInfo(dir), lineageSeeds(dir)]) : [null, {seeds: []}];
   if (cur && runState.run !== cur.name) return;                     // moved on while loading
@@ -1891,7 +2003,7 @@ async function renderLinbar(cur) {
   const singleSeed = "This run is one seed on its own, not part of a multiseed run. Pick a generation of a run with several seeds (All runs) to compare seeds.";
   mid += runStatusPill(cur);
   mid += `<span class="seg lbseg" role="group" aria-label="What the charts show">
-        <button data-mode="gen" aria-pressed="${!lin || VIEW.mode === "gen"}" title="Charts show the open generation, as recorded"><span class="lbl-l">This generation</span><span class="lbl-s">This gen</span></button>
+        <button data-mode="gen" aria-pressed="${!lin || VIEW.mode === "gen"}"${none ? " disabled" : ""} title="${none ? off : "Charts show the open generation, as recorded"}"><span class="lbl-l">This generation</span><span class="lbl-s">This gen</span></button>
         <button data-mode="multigen" aria-pressed="${mg && VIEW.mode === "multigen"}"${mg ? "" : " disabled"} title="${mg ? "Charts show this seed across all its generations, end to end" : single}"><span class="lbl-l">Multigeneration</span><span class="lbl-s">Multigen</span></button>
         <button data-mode="multiseed" aria-pressed="${ms && VIEW.mode === "multiseed"}"${ms ? "" : " disabled"} title="${ms ? `Charts show all ${nSeeds} seeds of ${esc(S.variant || "this variant")} across generations, with the mean ± sd across seeds` : lin ? `No other seed of ${esc(S.variant || "this variant")} is known: no run of the same study, variant, model and starting generation, and no lineage beside it that ran the identical setup, has another seed.` : singleSeed}">Multiseed${ms ? ` (${nSeeds})` : ""}</button>
       </span>`;
@@ -1904,8 +2016,9 @@ async function renderLinbar(cur) {
       + (comparing() ? `<button type="button" class="lbswap" id="lb-swap" title="Swap: open ${esc(labelOf(comparing()))} and compare it with ${esc(labelOf(runState.run))}, so every panel shows it" aria-label="Swap the two runs">⇄</button>`
         + `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(labelOf(comparing()))}" aria-label="Stop comparing">✕</button>` : "");
   bar.innerHTML = `<span class="lb-k">Run</span>
-    <label class="runpick lbrun"><select id="gruns" aria-label="Recorded run (sets the model)">${runOptions(runState.run)}</select></label>
+    <label class="runpick lbrun"><select id="gruns" aria-label="Recorded run (sets the model)">${none ? `<option value="">no run open</option>` : runOptions(runState.run)}</select></label>
     <a class="lb-all" href="#runs" title="Every run the workbench knows, by investigation and study">Pick a run</a>
+    ${none ? `<button type="button" class="lb-all lb-rec" title="Record one generation of this model, every molecule tick by tick">Record a run</button>` : ""}
     ${mid}
     <span class="lbdiff" id="lb-diff" hidden></span>
     <span class="lb-acts"><span class="lb-k">Compare<span class="lb-with"> with</span></span>${cmpCtl}</span>`;
@@ -1913,11 +2026,15 @@ async function renderLinbar(cur) {
   renderDiffLine();
   const g = bar.querySelector("#gruns");
   g.addEventListener("change", () => switchRun(g.value));
-  dropMenu(g);
+  dropMenu(g, {more: "Record a run of this model…", go: openRecordDialog});
+  bar.querySelector(".lb-rec")?.addEventListener("click", openRecordDialog);
+  const offMenu = (sel) => { const b = sel && sel.nextElementSibling && sel.nextElementSibling.querySelector(".dm-btn");
+    if (b) { b.disabled = true; b.title = off; } };
   const curEl = bar.querySelector(".lbrun .dm-cur");
   if (curEl && cur && lin) { curEl.title = curEl.textContent; curEl.textContent = runLabel(cur).split(" · ")[0]; }
   const gc = bar.querySelector("#gcmp");
-  if (gc) { if (!comparing()) gc.value = ""; gc.addEventListener("change", () => setCompare(gc.value)); dropMenu(gc, {more: "Browse all runs (every study and lineage)…", go: startComparePick}); }
+  if (gc) { if (!comparing()) gc.value = ""; gc.addEventListener("change", () => setCompare(gc.value)); dropMenu(gc, {more: "Browse all runs (every study and lineage)…", go: startComparePick});
+    if (none) offMenu(gc); }
   const sw = bar.querySelector("#lb-swap");
   if (sw) sw.addEventListener("click", async () => { const a = runState.run, b = comparing();
     const ad = runLineageDir(curRun()), L = ad ? await lineageInfo(ad) : null, v = L && L.study && L.study.variant;
@@ -2331,6 +2448,14 @@ function checkNote(area) {
   return failed.length ? `<div class="note">⚠ Can't be trusted for this run: ${failed.map((c) => esc(c.detail)).join("; ")}.</div>` : "";
 }
 
+// the model's short name, as the model chip shows it: the shipped ParCa, a fresh one by its commit,
+// else its cache folder (one rule for the chip and the record dialog)
+function modelShortName(m) {
+  const ms = (m && m.model_source) || {};
+  return ms.label ? (ms.kind !== "shipped" && ms.commit ? `${ms.on_main ? "main" : "commit"} @ ${ms.commit.slice(0, 9)}` : ms.label)
+    : String((m && m.cache_dir) || "").split("/").pop();
+}
+
 async function loadMeta() {
   const m = await fetch("/api/meta").then((r) => r.json());
   META = m;
@@ -2353,22 +2478,23 @@ async function loadMeta() {
       // named by the code its ParCa ran from ("main @ 9d1460093"); the shipped fixture keeps its name,
       // and a build that recorded no commit its folder's. "older": built from code this checkout has changed
       const name = ms.kind !== "shipped" && ms.commit ? `${ms.on_main ? "main" : "commit"} @ ${ms.commit.slice(0, 9)}` : ms.label;
-      const older = (staleCache(cur) ? ` <span class="cat">· stale cache</span>` : "") +
+      const older = (otherCode(cur) ? ` <span class="cat">· ${esc(otherCode(cur).name)}'s code</span>`
+        : staleCache(cur) ? ` <span class="cat">· stale cache</span>` : "") +
         // the cache at the run's path is a later build than the one the run used (simData differs)
         (cur && cur.rebuilt_build && cur.sim_data_sha256 ? ` <span class="cat" title="${esc(`Rebuilt since this run: the run was made with an earlier build of this cache (simData ${cur.sim_data_sha256.slice(0, 8)}… then, ${cur.rebuilt_build.slice(0, 8)}… now). Its counts are its own, but model values shown beside them (half-lives, parameters, regulation) are this build's, and its per-gene records are hidden: they are stored by position in the earlier build's lists.`)}">· rebuilt since this run</span>` : "");
-      const why = staleCache(cur) ? `\nStale cache: built before code it depends on changed in this checkout (v2ecoli's cache check). It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? `\n${staleFiles(cur.cache_check)}` : ""}` : "";
+      const why = otherCode(cur) ? `\nThis run's cache is ${otherCodeText(otherCode(cur))}. Its counts and recorded data show here; its process pages need that checkout's Explorer (open the run from ${otherCode(cur).name}'s workbench).`
+        : staleCache(cur) ? `\nStale cache: built before code it depends on changed in this checkout (v2ecoli's cache check). It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? `\n${staleFiles(cur.cache_check)}` : ""}` : "";
       return `<span title="${esc(`${ms.label}: ${ms.detail || ""}${why}\n${m.cache_dir}`)}">${esc(name)}${older}</span>`;
     })() : esc(m.cache_dir.split("/").pop());
   // the top bar says which model, as one chip: its short name and condition, an amber dot when something about it
   // needs a look; a click opens the rest (the model, condition, each warning in a sentence, the cache folder).
   // Everything about the run is in the run bar below it.
-  const shortName = gone ? cur.cache_dir.split("/").pop()
-    : ms.label ? (ms.kind !== "shipped" && ms.commit ? `${ms.on_main ? "main" : "commit"} @ ${ms.commit.slice(0, 9)}` : ms.label)
-    : m.cache_dir.split("/").pop();
+  const shortName = gone ? cur.cache_dir.split("/").pop() : modelShortName(m);
   const cond = conditionOf(m, cur), rebuilt = !!(cur && cur.rebuilt_build && cur.sim_data_sha256);
   const warns = [
     gone && `This run's model (${cur.cache_dir}) is not on this machine: names and model details come from the Explorer's own model instead.`,
-    staleCache(cur) && `Stale cache: built before code it depends on changed in this checkout. It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? " " + staleFiles(cur.cache_check) : ""}`,
+    otherCode(cur) ? `This run's cache is ${otherCodeText(otherCode(cur))}. Its counts and recorded data show here; for its process pages, open the run from ${otherCode(cur).name}'s workbench. Not stale: don't rebuild it.`
+      : staleCache(cur) && `Stale cache: built before code it depends on changed in this checkout. It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? " " + staleFiles(cur.cache_check) : ""}`,
     rebuilt && `Rebuilt since this run: the run used an earlier build of this cache (simData ${cur.sim_data_sha256.slice(0, 8)}… then, ${cur.rebuilt_build.slice(0, 8)}… now). Model values shown beside its counts are this build's.`,
     ms.stale && `ParCa due: ${ms.detail}. ${ms.stale_why}.`,
     !runState.runs.length && "No recorded runs: pick one under Pick a run, or record one.",
@@ -2382,6 +2508,7 @@ async function loadMeta() {
       ${warns.map((w) => `<div class="mwarn">${esc(w)}</div>`).join("")}
       <div class="mrow"><span>Cache</span><div class="mpath">${esc(m.cache_dir)}</div></div>
     </div>`;
+  noteCatalogOnChip();          // a catalog problem found before this redraw stays one of its notes
   { const chip = $("#modelpill .mchip"), pop = $("#modelpill .mpop");
     chip.addEventListener("click", (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; chip.setAttribute("aria-expanded", String(!pop.hidden)); });
     pop.addEventListener("click", (e) => e.stopPropagation());
@@ -2410,10 +2537,19 @@ async function loadRun(e, comp) {
   if (!box) return;
   if (!runState.runs.length) runState.runs = await loadRuns();
   if (!runState.runs.length) {
-    box.innerHTML = `<p class="cat">No recorded runs yet. Record one with<br><code>python -m v2ecoli.browser.ledger --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</code></p>`;
+    box.innerHTML = `<p class="cat">No recorded runs yet. <button type="button" class="secondary rec-open">Record a run of this model</button>
+      or, from a terminal, <code>python -m v2ecoli.browser.ledger --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</code></p>`;
+    box.querySelector(".rec-open").addEventListener("click", openRecordDialog);
     return;
   }
-  runState.run = runState.run || runState.runs[0].name;
+  if (!runState.run) {
+    box.innerHTML = `<p class="cat">No run open. <a href="#runs">Pick a run</a> to see what made and used it, and when, or
+      <button type="button" class="secondary rec-open">Record a run of this model</button></p>
+      ${e.tu ? `<div class="grid"><section class="panel span-2" id="tu-schematic"><p class="cat">Loading the unit…</p></section></div>` : ""}`;
+    box.querySelector(".rec-open").addEventListener("click", openRecordDialog);
+    if (e.tu) drawTuSchematic(e.id);        // the unit on the chromosome is the model's, not a run's: shown either way
+    return;
+  }
   const r = await fetch(`/api/run-molecule?id=${encodeURIComponent(e.id)}&run=${encodeURIComponent(runState.run)}`).then((x) => x.json());
   runState.data = r; runState.entity = e;
   // default species: the requested compartment, else the busiest one
@@ -4039,7 +4175,7 @@ async function loadExpression(e) {
   const box = document.getElementById("expr");
   if (!box) return;
   if (!runState.runs.length) runState.runs = await loadRuns();
-  const run = runState.run || (runState.runs[0] && runState.runs[0].name);
+  const run = runState.run || null;                // no run open: the model's values
   const v = await expressionOf(e, run);
   if (!v || v.none) { box.innerHTML = ""; return; }
   // each panel on its own, so each can be switched to the compared run
@@ -4204,8 +4340,8 @@ function chainPanel(v, e) {
     const xs = ms.filter((c) => c.expression_source);
     if (!xs.length) return "";
     const one = (c) => `${c.expression_source.raw != null ? `${num(c.expression_source.raw)} TPM` : "—"}${srcBtn(c.expression_source)}`;
-    return `<dt title="The gene's RNA-seq expression (TPM) that ParCa starts basal expression from">basal expression</dt><dd>${xs.length === 1 ? one(xs[0])
-      : `<ul class="parts">${xs.map((c) => `<li><span><i>${esc(c.gene.symbol)}</i></span><span>${one(c)}</span></li>`).join("")}</ul>`}</dd>`;
+    return `<dt title="The gene's RNA-seq expression (TPM) that ParCa starts basal expression from">basal expression</dt>${xs.length === 1 ? `<dd>${one(xs[0])}</dd>`
+      : `<dd class="wide"><ul class="parts">${xs.map((c) => `<li><span><i>${esc(c.gene.symbol)}</i></span><span>${one(c)}</span></li>`).join("")}</ul></dd>`}`;
   };
   const mrnaKV = (ms) => {
     const ru = ms[0].run;
@@ -5100,7 +5236,7 @@ const rxRun = () => rx.showOther && rx.other ? rx.other.run : rx.run;
 
 async function loadReactions(id) {
   if (!runState.runs.length) runState.runs = await loadRuns();
-  const run = runState.run || (runState.runs[0] && runState.runs[0].name);
+  const run = runState.run || null;                // no run open: the model's reactions
   const r = await fetch(`/api/reactions?id=${encodeURIComponent(id)}${run ? `&run=${encodeURIComponent(run)}` : ""}`).then((x) => x.json());
   rx = {all: r.reactions || [], role: null, type: null, kin: null, sort: null, text: "", shown: 30, self: id, run: r.run, kw: r.kinetic_objective_weight, removed: r.removed || []};
   // while comparing: the compared run's rates too, for the Network and Reactions switches
@@ -5538,8 +5674,8 @@ async function loadBrowseRow() {
   const gen = ++BROWSE_ROW_GEN;
   try {
     if (!runState.runs.length) runState.runs = await loadRuns();
-    const hasRun = runState.runs.length > 0;
-    const cur = runState.runs.find((x) => x.name === runState.run) || runState.runs[0];
+    const cur = runState.runs.find((x) => x.name === runState.run) || null;   // no run open: the model's cards
+    const hasRun = !!cur;
     // across generations the charts read the lineage's own output, not the open generation: the
     // cards are then marked by what the lineage kept (the open seed's lineage)
     const lin = lineageView() ? lineageRecName(cur) : null;
@@ -7126,6 +7262,37 @@ function studyNote(study, st, reading) {
   return `<div class="note" id="ar-from" style="margin:8px 0 4px">Opened from the workbench at this study (${esc(st.investigation)}). Every other run is still listed, above and below. <a href="#runs" id="ar-top">Show all runs from the top</a></div>`;
 }
 
+// The runs page's first section: runs recorded in the Explorer (one generation of its model, with the
+// per-tick recorder). Not a study's runs, so /api/studies does not list them; replays of a study's
+// runs stay under their study.
+function runDay(t) {
+  const d = new Date(t * 1000), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function explorerRecordingsSection() {
+  const recs = (runState.runs || []).filter((x) => !x.replay && !x.recorded);
+  const when = (t) => t ? String(t).replace("T", " ").slice(0, 16) : "—";
+  const row = (x) => `<tr data-run="${esc(x.name)}">
+      <td class="bname"><a href="#" class="rec-open-run" data-run="${esc(x.name)}" title="Open this recording">${esc(x.name)}</a></td>
+      <td>${x.model_default ? `<span title="${esc(x.cache_dir || "")}">this model</span>` : `<span class="cat" title="${esc(`Recorded on another model build: ${x.cache_dir || ""}`)}">${esc(x.model || "")}</span>`}</td>
+      <td class="num">${x.simulated_s != null ? `${mins(x.simulated_s)} min` : "—"}${x.divided ? ` <span class="cat">· divided</span>` : ` <span class="cat">· did not divide</span>`}</td>
+      <td class="num">${x.seed ?? "—"}</td>
+      <td style="white-space:nowrap">${esc(when(x.created))}</td></tr>`;
+  return `<section class="panel span-2" id="ar-recs"><div class="phead"><div><h2 class="ptitle">Recorded in the Explorer</h2>
+      <div class="psub">${recs.length ? `${recs.length} recording${recs.length === 1 ? "" : "s"}: one generation of a model, every molecule recorded tick by tick` : "No recordings yet: record one generation of this model, every molecule tick by tick"}</div></div>
+      <button type="button" class="secondary rec-open" style="margin-left:auto">Record a run of this model</button></div>
+      ${recs.length ? `<div class="tablewrap"><table class="btab"><thead><tr><th>Recording</th><th>Model</th><th class="num">Simulated</th><th class="num">Seed</th><th>Recorded</th></tr></thead>
+        <tbody>${recs.map(row).join("")}</tbody></table></div>` : ""}</section>`;
+}
+function bindExplorerRecordings(root) {
+  root.querySelector("#ar-recs .rec-open")?.addEventListener("click", openRecordDialog);
+  root.querySelectorAll("#ar-recs .rec-open-run").forEach((b) => b.addEventListener("click", async (e) => {
+    e.preventDefault();
+    await switchRun(b.dataset.run);
+    location.hash = "";                      // the model's front page, with the recording open
+  }));
+}
+
 async function showAllRuns(focus = null, study = null, jumped = false, refresh = false) {   // jumped: already scrolled to the study; refresh: the redraw while reading
   $("#app").classList.remove("landing", "browsing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
@@ -7148,13 +7315,18 @@ async function showAllRuns(focus = null, study = null, jumped = false, refresh =
     <div class="reclist">${(d.investigations || []).map((g, i) => `<a href="#runs" data-inv="${i}" class="${g.n_readable ? "hasrec" : ""}">${esc(g.investigation)} <span class="cat">${g.n_readable ? `${fmt(g.n_readable)} here · ` : ""}${fmt(g.n_runs)}</span></a>`).join("")}</div>
     <div class="provenance" style="margin-top:14px">From each study's <span class="mono">runs.db</span> and <span class="mono">study.yaml</span> in ${d.workspaces.map((w) => `<b>${esc(wsName(w))}</b>`).join(", ") || "no workspace"} (read-only). Variants are as the study names them, else by what the run perturbed. Start the Explorer with <span class="mono">--workspace &lt;path&gt;</span> to add another workspace.</div>`;
   if (!studies.length) {
-    content.innerHTML = `<section class="panel"><p class="cat">No studies with runs in ${d.workspaces.map(esc).join(", ") || "any known workspace"}. Opened from a workspace's workbench, the Explorer lists that workspace's runs.</p></section>`;
+    if (!runState.runs.length) runState.runs = await loadRuns();
+    content.innerHTML = `${explorerRecordingsSection()}<section class="panel"><p class="cat">No studies with runs in ${d.workspaces.map(esc).join(", ") || "any known workspace"}. Opened from a workspace's workbench, the Explorer lists that workspace's runs.</p></section>`;
+    bindExplorerRecordings(content);
     return;
   }
   const runRow = (r) => {
     const gens = r.start_gen != null && r.generations ? `gen ${r.start_gen}–${r.start_gen + r.generations - 1}` : r.generations ? `${r.generations} gen` : "";
-    const why = {"not on this machine": `The workbench recorded this run, but its data is not on this machine${r.store_path ? ` (recorded at ${r.store_path})` : ""}. It may have been run elsewhere, or its output moved or deleted.`,
-                 "no output recorded": "The workbench recorded this run without an output store (emitter: " + (r.emitter || "none") + ") -- there is nothing to open.",
+    const at = r.store_path || r.recorded_at;
+    const why = {"not on this machine": `The workbench recorded this run, but its data is not on this machine${at ? ` (recorded at ${at})` : ""}. It may have been run elsewhere, or its output moved or deleted.`,
+                 "no output recorded": r.emitter ? "The workbench recorded this run without an output store (emitter: " + r.emitter + ") -- there is nothing to open."
+                   : "Nothing is recorded about this run's output (no emitter, no location), so there is nothing to open from here. If it did write output, record where: launch with run_condition_multigen_parquet.py --study-dir, or add out_dir: <folder> to its entry in the study's study.yaml.",
+                 "no location recorded": `This run is recorded${r.emitter ? ` (emitter: ${r.emitter})` : ""}, but not where its output went, so the Explorer cannot find it. If its output is on this machine, record the location: launch with run_condition_multigen_parquet.py --study-dir (docs/conventions/run-provenance.md), or add out_dir: <folder> to its entry in the study's study.yaml.`,
                  "converting": "Its output is another emitter's store (xarray or sqlite), being converted once so every page can read it. It opens in a moment: refresh this page.",
                  "still being written": "Its output is still being written by a running simulation; it opens once the run settles.",
                  "nothing recorded": "Its output folder is here, but no emitter wrote to it: the run stopped before its first write, or ran with an emitter that keeps nothing on disk (null, RAM). Record it again with the parquet, xarray or sqlite emitter to open it.",
@@ -7163,14 +7335,20 @@ async function showAllRuns(focus = null, study = null, jumped = false, refresh =
       ? r.lineages.map((l) => `<a href="#lineage=${encodeURIComponent(l.path)}" title="${esc(l.kept)}">${r.lineages.length > 1 ? esc(l.label.split(" · ").slice(1).join(" · ")) : "open"} →</a>`).join(" · ")
       : `<span class="cat term" title="${esc(why)}">${esc(r.data || "no output")}</span>`;
     const conf = Object.entries(r.config || {}).filter(([, v]) => v != null && v !== "").slice(0, 8).map(([k, v]) => `${k}=${Array.isArray(v) ? v.join("/") : v}`).join(", ");
-    return `<tr class="${r.lineages.length ? "" : "norec"}" data-run="${esc(r.run_id)}" data-hay="${esc((r.run_id + " " + (r.note || "") + " " + conf).toLowerCase())}">
+    return `<tr class="${r.lineages.length ? "" : "norec"}" data-run="${esc(r.run_id)}" data-t="${r.started_at != null ? r.started_at : ""}" data-hay="${esc((r.run_id + " " + (r.note || "") + " " + conf).toLowerCase())}">
       <td class="bname">${esc(r.run_id)}${r.note ? `<div class="cat bsub">${esc(r.note)}</div>` : ""}${!r.lineages.length && conf ? `<div class="cat bsub mono" style="font-size:11px">${esc(conf)}</div>` : ""}</td>
+      <td style="white-space:nowrap" title="${r.started_at != null ? esc(new Date(r.started_at * 1000).toString()) : "no start time recorded"}">${r.started_at != null ? esc(runDay(r.started_at)) : "—"}</td>
       <td class="num">${r.seed ?? "—"}</td><td style="white-space:nowrap">${esc(gens)}${r.chain > 1 ? ` <span class="cat" title="part of a lineage run in ${r.chain} segments">· ${r.chain} segments</span>` : ""}</td>
       <td style="white-space:nowrap">${esc(r.status || "")}</td><td style="white-space:nowrap">${open}</td></tr>`;
   };
+  if (!runState.runs.length) runState.runs = await loadRuns();
   content.innerHTML = `${pickBanner()}
     ${study && !studies.some((x) => x.study === study) ? studyNote(study, null, (d.reading || []).length) : ""}
-    <div class="runhead"><h2>All runs</h2><input id="ar-q" class="bsearch" type="search" placeholder="Filter by run, note, variant…" style="margin-left:auto;max-width:320px"></div>
+    ${explorerRecordingsSection()}
+    <div class="runhead"><h2>All runs</h2><input id="ar-q" class="bsearch" type="search" placeholder="Filter by run, note, variant…" style="margin-left:auto;max-width:320px">
+      <select id="ar-when" class="bsearch" aria-label="Started" style="max-width:160px"><option value="">Any time</option>
+        <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">This year</option></select>
+      <span class="cat" id="ar-when-note" hidden></span></div>
     ${(d.investigations || []).map((g, gi) => `<div class="arinv" id="arinv-${gi}">
       <h2 class="arinvh">${esc(g.investigation)} <span class="cat">${fmt(g.n_runs)} run${g.n_runs === 1 ? "" : "s"} in ${g.studies.length} stud${g.studies.length === 1 ? "y" : "ies"}${g.n_readable ? ` · <b class="herecount">${fmt(g.n_readable)} on this machine</b>` : " · none on this machine"}</span></h2>
     <div class="grid">${g.studies.map((st) => `<section class="panel span-2 arstudy${st.n_readable ? "" : " nohere"}${st.study === study ? " focus" : ""}" data-study="${esc(st.study)}">
@@ -7178,21 +7356,38 @@ async function showAllRuns(focus = null, study = null, jumped = false, refresh =
         <div class="psub">${st.title && st.title !== st.study ? `${esc(st.title)} · ` : ""}${fmt(st.n_runs)} run${st.n_runs === 1 ? "" : "s"}, ${fmt(st.n_readable)} with output on this machine</div></div></div>
       ${st.study === study ? studyNote(study, st) : ""}
       ${st.variants.map((v) => `<details class="arvar" ${st.variants.length <= 3 && (v.n_readable || !st.n_readable) ? "open" : ""}><summary><b>${esc(v.variant)}</b> <span class="cat">${v.runs.length} run${v.runs.length === 1 ? "" : "s"}${v.n_readable ? ` · ${v.n_readable} on this machine` : ""}</span></summary>
-        <div class="tablewrap"><table class="btab"><thead><tr><th>Run</th><th class="num">Seed</th><th>Generations</th><th>Status</th><th>Open</th></tr></thead>
+        <div class="tablewrap"><table class="btab"><thead><tr><th>Run</th><th>Started</th><th class="num">Seed</th><th>Generations</th><th>Status</th><th>Open</th></tr></thead>
         <tbody>${v.runs.map(runRow).join("")}</tbody></table></div></details>`).join("")}
     </section>`).join("")}</div></div>`).join("")}`;
   side.querySelectorAll("[data-inv]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); document.getElementById(`arinv-${a.dataset.inv}`).scrollIntoView({behavior: "smooth"}); }));
-  $("#ar-q").addEventListener("input", (e) => {
-    const q = e.target.value.trim().toLowerCase();
+  bindExplorerRecordings(content);
+  // the text filter and the date filter, applied together; a run with no recorded start is hidden
+  // while a date filter is on, and the page says how many
+  const applyRunFilters = () => {
+    const q = $("#ar-q").value.trim().toLowerCase(), w = $("#ar-when").value;
+    const since = !w ? null : w === "year" ? new Date(new Date().getFullYear(), 0, 1).getTime() / 1000
+      : Date.now() / 1000 - Number(w) * 86400;
+    let undated = 0;
     content.querySelectorAll(".arvar").forEach((det) => {
       const vname = det.querySelector("summary b").innerText.toLowerCase();
       let any = false;
-      det.querySelectorAll("tbody tr").forEach((tr) => { const ok = !q || tr.dataset.hay.includes(q) || vname.includes(q); tr.hidden = !ok; any = any || ok; });
-      det.hidden = !any; if (q && any) det.open = true;
+      det.querySelectorAll("tbody tr").forEach((tr) => {
+        const t = tr.dataset.t === "" ? null : Number(tr.dataset.t);
+        const textOk = !q || tr.dataset.hay.includes(q) || vname.includes(q);
+        if (since != null && t == null && textOk) undated++;
+        const ok = textOk && (since == null || (t != null && t >= since));
+        tr.hidden = !ok; any = any || ok;
+      });
+      det.hidden = !any; if ((q || since != null) && any) det.open = true;
     });
     content.querySelectorAll(".arstudy").forEach((sec) => { sec.hidden = ![...sec.querySelectorAll(".arvar")].some((x) => !x.hidden); });
     content.querySelectorAll(".arinv").forEach((g) => { g.hidden = ![...g.querySelectorAll(".arstudy")].some((x) => !x.hidden); });
-  });
+    const note = $("#ar-when-note");
+    note.hidden = !(since != null && undated);
+    note.textContent = undated ? `${fmt(undated)} run${undated === 1 ? "" : "s"} with no recorded start not shown` : "";
+  };
+  $("#ar-q").addEventListener("input", applyRunFilters);
+  $("#ar-when").addEventListener("change", applyRunFilters);
   const sec = study && [...content.querySelectorAll(".arstudy")].find((x) => x.dataset.study === study);
   if (sec && !focus) {                // from the workbench card: that study, highlighted, every run still listed
     sec.querySelectorAll("details.arvar").forEach((det) => { det.open = true; });
@@ -7319,8 +7514,8 @@ async function showLineage(dir, pick = null, col = null) {
         body: JSON.stringify({name})}).then(async (x) => [x.ok, await x.json().catch(() => ({}))]).catch((e) => [false, {error: String(e)}]);
       if (!r[0]) { ev.target.disabled = false; cell.querySelector(".lin-del-err").textContent = r[1].error || "could not delete it"; return; }
       runState.runs = await loadRuns();
-      if (runState.run === name && runState.runs.length) await switchRun(runState.runs[0].name, false);
-      else await loadMeta();                               // the run menu without it
+      if (runState.run === name) { runState.run = null; runState.data = null; }   // it was open: no run now
+      await loadMeta();                                    // the run menu without it
       showLineage(L.path, LIN_PICK);
     });
   }));
@@ -7529,7 +7724,7 @@ async function showReaction(rid) {
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   side.innerHTML = `<p class="cat">Loading reaction…</p>`; content.innerHTML = "";
   if (!runState.runs.length) runState.runs = await loadRuns();
-  const run = runState.run || (runState.runs[0] && runState.runs[0].name);
+  const run = runState.run || null;                // no run open: the model's reaction
   const res = await fetch(`/api/reaction?id=${encodeURIComponent(rid)}${run ? `&run=${encodeURIComponent(run)}` : ""}`);
   if (!res.ok) { side.innerHTML = `<p>Unknown reaction <code>${esc(rid)}</code>.</p>`; return; }
   const d = await res.json(), r = d.reaction;
@@ -7680,7 +7875,6 @@ async function showProcess(path) {
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   side.innerHTML = `<p class="cat">Loading process…</p>`; content.innerHTML = "";
   if (!runState.runs.length) runState.runs = await loadRuns();
-  runState.run = runState.run || (runState.runs[0] && runState.runs[0].name);
   const res = await fetch(`/api/process?path=${encodeURIComponent(path)}${runState.run ? `&run=${encodeURIComponent(runState.run)}` : ""}`);
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
@@ -7880,19 +8074,63 @@ fetch("/api/processes").then((r) => r.json()).then((d) => {
   showCatalogBanner(d.unavailable);
 }).catch(() => {});
 
-// the process catalog needs a cache the current code accepts; when it cannot build,
-// the rest of the Explorer still works and this says why processes are missing
+// the process catalog needs a cache the current code accepts; when it cannot build, the rest of the
+// Explorer still works. Said where it matters: on the pages that need the catalog (their data is what is
+// missing), above the page; everywhere else only as a note on the model chip, whose dot then shows.
+let CAT_PROBLEM = null;
+function catalogAffected() {
+  const h = location.hash || "";
+  return h.startsWith("#id=process:") || h === "#map" || h.startsWith("#map&") || h.startsWith("#browse=processes")
+    || (h.startsWith("#browse=parameters") && /(^|&)sub=settings/.test(h.slice(1))) || h.startsWith("#measure");
+}
+function catalogNote(u) {
+  if (u.kind === "other_code" && u.own_code)
+    return `This model's cache is built for ${u.own_code.name}'s code${u.own_code.branch ? ` (branch ${u.own_code.branch})` : ""}, where it is current: process pages, the process list, process settings and the model's list of Measurements need that checkout's Explorer.`;
+  return u.kind === "stale_cache"
+    ? `Stale cache: process pages, the process list, process settings and the model's list of Measurements are unavailable until it is rebuilt (${u.fix}), then the Explorer restarted.`
+    : "No process catalog: process pages, the process list, process settings and the model's list of Measurements are unavailable (the server log says why).";
+}
 function catalogProblemHTML(u) {
   if (!u) return "";
-  return u.kind === "stale_cache"
-    ? `This cache is stale (built before code it depends on changed), so process pages, the process list, process settings and the model's list of Measurements are unavailable (everything else works; a run's recorded measurements still show). Rebuild it (a few seconds) and restart the Explorer: <code>${esc(u.fix)}</code> <span class="cat" style="color:inherit;opacity:.75">· ${esc(u.message)}</span>`
-    : `The process catalog could not be built, so process pages, the process list, process settings and the model's list of Measurements are unavailable (everything else works): ${esc(u.message)}. The server log has the details.`;
+  const head = u.kind === "other_code" && u.own_code
+    ? `<b>This page needs the model's processes, which this Explorer can't build from this cache:</b> it is
+       built for ${esc(u.own_code.name)}'s code${u.own_code.branch ? ` (branch ${esc(u.own_code.branch)})` : ""}, where it is
+       current, and this Explorer runs other code. Open the run from ${esc(u.own_code.name)}'s workbench for its process pages.
+       Not stale: don't rebuild it.`
+    : u.kind === "stale_cache"
+    ? `<b>This page needs the model's processes, which this cache can't give:</b> it is stale (built before code it depends on
+       changed). Rebuild it (a few seconds) and restart the Explorer: <code>${esc(u.fix)}</code>`
+    : `<b>This page needs the model's processes, which could not be built.</b> The server log has the details.`;
+  return `${head}<details class="cb"><summary>Details</summary>
+      <div>Everything else in the Explorer works${u.kind === "stale_cache" ? "; a run's recorded measurements still show" : ""}.</div>
+      <div class="cb-msg">${esc(u.message)}</div></details>`;
+}
+// the model chip (top right): the same problem as one of its notes, with its dot, on every page
+function noteCatalogOnChip() {
+  const chip = document.querySelector("#modelpill .mchip"), pop = document.querySelector("#modelpill .mpop");
+  if (!CAT_PROBLEM || !chip || !pop || pop.querySelector(".mwarn-cat")) return;
+  const w = document.createElement("div");
+  w.className = "mwarn mwarn-cat";
+  w.textContent = catalogNote(CAT_PROBLEM);
+  const cacheRow = [...pop.querySelectorAll(".mrow")].pop();
+  pop.insertBefore(w, cacheRow || null);
+  if (!chip.classList.contains("warn")) {
+    chip.classList.add("warn");
+    const dot = document.createElement("span");
+    dot.className = "mdot"; dot.setAttribute("aria-label", "needs a look");
+    chip.appendChild(dot);
+  }
+  const n = pop.querySelectorAll(".mwarn").length;
+  chip.title = `The model: click for its details (${n} note${n === 1 ? "" : "s"})`;
 }
 function showCatalogBanner(u) {
+  CAT_PROBLEM = u || null;
   const b = document.getElementById("catbanner");
-  if (!b) return;
-  b.hidden = !u;
-  b.innerHTML = catalogProblemHTML(u);
+  if (b) {
+    b.hidden = !(CAT_PROBLEM && catalogAffected());     // only on the pages that need the catalog
+    b.innerHTML = catalogProblemHTML(CAT_PROBLEM);
+  }
+  noteCatalogOnChip();
 }
 
 
@@ -8268,8 +8506,12 @@ async function showMap() {
   $("#landing").hidden = true; side.hidden = true; content.hidden = false;
   if (document.activeElement !== input) input.value = "";
   if (!runState.runs.length) runState.runs = await loadRuns();
-  if (!runState.runs.length) { content.innerHTML = `<section class="panel"><p class="cat">The process map needs a recorded run.</p></section>`; return; }
-  runState.run = runState.run || runState.runs[0].name;
+  if (!runState.run) {
+    content.innerHTML = `<section class="panel"><p class="cat">The process map draws a run: <a href="#runs">pick one</a>, or
+      <button type="button" class="secondary rec-open">record a run of this model</button>.</p></section>`;
+    content.querySelector(".rec-open").addEventListener("click", openRecordDialog);
+    return;
+  }
   content.innerHTML = `
     <div class="mapwrap">
       <div class="runhead">
@@ -8446,6 +8688,7 @@ window.addEventListener("hashchange", () => {
   if (side) side.scrollTop = 0;
   fromHash(); window.scrollTo({top: 0});
   renderLinbar(curRun());        // a run's page names its run in the bar; leaving it gives the open run back
+  if (CAT_PROBLEM) showCatalogBanner(CAT_PROBLEM);   // the catalog warning: open on the pages that need it
 });
 $("#home").addEventListener("click", () => { location.hash = ""; showLanding(); input.focus(); });
 
@@ -8548,8 +8791,10 @@ $("#examples").addEventListener("click", (e) => {
   try { saved = localStorage.getItem("v2e-run"); } catch (e) { /* private window */ }
   // a link may name the run (?run=<name>, e.g. from the workbench); it wins
   const asked = new URLSearchParams(location.search).get("run");
-  const pick = r.runs.find((x) => x.name === asked) || r.runs.find((x) => x.name === saved)
-            || r.runs.find((x) => x.model_default) || r.runs[0];
+  // only a run the link names opens (the workbench's run buttons do); otherwise no run is open, and
+  // the pages show the model's values until one is picked or recorded. Never a recording on its own:
+  // the first one may be weeks old, of another model.
+  const pick = r.runs.find((x) => x.name === asked) || null;
   if (asked && pick && pick.name === asked) { try { localStorage.setItem("v2e-run", asked); } catch (e) { /* private */ } }
   runState.run = pick ? pick.name : null;
   // never another run's data in silence: say which run the link asked for, why it is not shown,

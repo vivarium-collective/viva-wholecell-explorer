@@ -65,8 +65,33 @@ def _yaml_runs(study: Path) -> tuple:
                                                            "cache_dir", "out_dir", "parquet", "start_gen",
                                                            "perturbations")},
                                   note=r.get("note") or r.get("description"),
-                                  emitter=em.get("path") if isinstance(em, dict) else em)
+                                  emitter=em.get("path") if isinstance(em, dict) else em,
+                                  started_at=next((t for t in (_when(r.get(k)) for k in
+                                                   ("started_at", "started_at_iso", "meta_started_at")) if t), None))
     return doc.get("title") or doc.get("name") or study.name, runs
+
+
+def _when(v) -> "float | None":
+    """A run's start as study.yaml records it -- epoch seconds, or an ISO date or date-time (often
+    quoted: '2026-06-11') -- as epoch seconds; None when it records none or it can't be read."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return float(v)
+    if isinstance(v, str) and v.strip():
+        t = v.strip()
+        try:
+            return float(t)
+        except ValueError:
+            pass
+        import datetime as _dt
+        try:
+            return _dt.datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+    if hasattr(v, "isoformat"):                       # yaml reads an unquoted date as a date object
+        import datetime as _dt
+        d = v if isinstance(v, _dt.datetime) else _dt.datetime(v.year, v.month, v.day)
+        return d.timestamp()
+    return None
 
 
 def _resolve_out(ws: Path, db: Path, run_id: str, params: dict, emitter: "str | None") -> "Path | None":
@@ -143,8 +168,10 @@ def study_runs(ws: Path) -> list:
                     "generations": params.get("generations") or y.get("generations"),
                     "perturbations": params.get("perturbations") or {},
                     "out": str(outp) if outp else None, "lineages": lins,
+                    # where the run said its output went, whether or not it is here
+                    "recorded_at": params.get("out_dir") or r.get("emitter_path"),
                     "resumes": str(_segment_of(ws, params.get("resume_dill"))) if params.get("resume_dill") else None,
-                    "started_at": r.get("started_at"),
+                    "started_at": r.get("started_at") or y.get("started_at"),
                 })
         # runs the study.yaml records that no runs.db has: a clean clone has no runs.db (it is not
         # committed), so these are the study's runs there -- listed, and opened if their output is here
@@ -170,7 +197,7 @@ def study_runs(ws: Path) -> list:
                 "note": y.get("note"), "status": y.get("status"), "cache_dir": y.get("cache_dir"),
                 "start_gen": y.get("start_gen"), "generations": y.get("generations"),
                 "perturbations": y.get("perturbations") or {}, "out": str(outp) if outp else None,
-                "lineages": lins, "resumes": None, "started_at": None, "source": "study.yaml",
+                "lineages": lins, "resumes": None, "started_at": y.get("started_at"), "source": "study.yaml",
                 # where the study says its output went (so it reads "not on this machine", not "none")
                 "store_path": next((v for v in (y.get("out_dir"), y.get("parquet"), y.get("emitter"))
                                     if isinstance(v, str) and v and v.lower() != "none"), None)})
@@ -315,6 +342,21 @@ def forget() -> None:
     _CACHE.clear()
 
 
+_STORE_SUFFIXES = (".db", ".sqlite", ".sqlite3", ".zarr", ".parquet", ".pq")
+
+
+def is_location(value) -> bool:
+    """Whether a recorded store value says WHERE a run's output went (a path, a store file, a
+    remote uri), not only which KIND of emitter wrote it: study.yaml runs often carry
+    ``emitter: parquet`` or ``emitter: sqlite`` and nothing else. Such a run has output
+    somewhere but no recorded location ("no location recorded"), which is not the same as
+    output recorded at a path that is not on this machine ("not on this machine")."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    v = value.strip().split(" (")[0]          # 'path (a note)' as some records write it
+    return "/" in v or "\\" in v or "://" in v or v.lower().endswith(_STORE_SUFFIXES)
+
+
 def store_state(path) -> "str | None":
     """The conversion state of a run's output (a store, or a folder holding stores)."""
     if not path:
@@ -433,8 +475,9 @@ def workspace_runs(ws: Path) -> list:
             d["data_reason"] = st                            # why it could not be read
         d["data"] = ("opens" if d.get("lineages") else
                      ("on disk, not readable here" if holds_output(d["out"]) else "nothing recorded") if d.get("out") else
+                     "not on this machine" if (is_location(d.get("store_path")) or is_location(d.get("recorded_at"))) else
                      "no output recorded" if (d.get("emitter") in ("none", None) and not d.get("store_path")) else
-                     "not on this machine")
+                     "no location recorded")
     # not kept if a store was converted meanwhile (read again next time), or if one is still being
     # written: nothing marks the moment it settles, so it is looked at again on the next read
     if _EPOCH[0] == epoch and not any(d.get("data") == "still being written" for d in out):

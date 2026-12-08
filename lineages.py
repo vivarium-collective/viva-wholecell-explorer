@@ -251,10 +251,26 @@ def kept(d: Path, layout: "str | None" = None) -> str:
     return "full history" if "bulk__count" in pq.read_schema(files[0]).names else "history"
 
 
+def _has_output(d: Path, meta: dict) -> bool:
+    """Whether a lineage folder holds something to open: recorded history, a distilled table, or
+    saved states to replay from. A runner folder whose history was deleted after distilling
+    elsewhere keeps only its summary: listed, it would open onto nothing."""
+    return (meta.get("kept") != "saved states only") or any(d.glob("gen_dills/*.dill"))
+
+
 def container_lineages(folder: Path) -> list:
-    """For a folder that is not itself a lineage: the lineages inside it."""
+    """For a folder that is not itself a lineage: the lineages inside it. The workflow lineages
+    under it (``workflow_lineages_in``), and its direct subfolders that are lineages of any other
+    layout with something to open: a runner's ``<id>_summary.json`` folder, or a distilled
+    ``distilled.pq`` folder. So a study's ``out_dir`` can name a folder of a group's runs."""
     folder = Path(folder)
     if lineage_meta(folder) is not None:
         return []
+    found = {str(p): p for p in workflow_lineages_in(folder)}
+    if folder.is_dir():
+        for d in sorted(x for x in folder.iterdir() if x.is_dir()):
+            meta = lineage_meta(d)
+            if meta is not None and meta.get("layout") != "workflow" and _has_output(d, meta):
+                found.setdefault(str(d.resolve()), d.resolve())
     return [{"path": str(p), "label": (lineage_meta(p) or {}).get("label", p.name)}
-            for p in workflow_lineages_in(folder)]
+            for p in sorted(found.values())]
