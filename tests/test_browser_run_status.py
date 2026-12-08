@@ -56,14 +56,6 @@ def test_each_unopenable_run_says_what_is_missing(rows):
     assert {rid: rows[rid]["data"] for rid in CASES} == {rid: want for rid, (_, want) in CASES.items()}
 
 
-def test_the_picker_says_it_in_a_few_words(rows, monkeypatch):
-    from v2ecoli import workbench_viewers as wv
-    monkeypatch.setattr(workbench_runs, "workspace_runs", lambda ws: list(rows.values()))
-    detail = {r["run"]: r["detail"] for r in wv._explorer_run_rows("unused")}
-    for rid, (_, want) in CASES.items():
-        status = detail[rid].split(" · ")[-1]
-        assert status == want and len(status.split()) <= 4, (rid, detail[rid])
-
 
 # --- a study's out_dir may name a FOLDER of a group's runs, in any layout the Explorer opens ---------
 

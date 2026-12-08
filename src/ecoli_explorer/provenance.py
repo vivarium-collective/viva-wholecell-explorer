@@ -13,6 +13,8 @@ commit, v2ecoli overrides at ``main``.
 """
 from __future__ import annotations
 
+from ecoli_explorer.checkout import lazy
+
 import csv
 import json
 from pathlib import Path
@@ -21,7 +23,7 @@ import numpy as np
 
 V2ECOLI_BLOB = "https://github.com/vivarium-collective/v2ecoli/blob/main/{path}#L{line}"
 SOURCES_BLOB = "https://github.com/vivarium-collective/ecoli-sources/blob/{commit}/{path}#L{line}"
-_REPO_ROOT = Path(__file__).resolve().parents[2]
+_REPO_ROOT = lazy()           # the model's checkout (checkout.py)
 
 
 # --------------------------------------------------------------------------- #

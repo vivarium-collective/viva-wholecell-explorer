@@ -1,6 +1,6 @@
 """Walk the v2ecoli Explorer in a real browser, the way a person clicks through it.
 
-``scripts/check_explorer.py`` checks the Explorer's server answers; this checks what a person
+``ecoli_explorer.check_server`` checks the Explorer's server answers; this checks what a person
 sees: it starts the Explorer as a new user's would be (no runs, a fresh index, a free port),
 records a short run while it is open, and walks the pages in Chrome (headless), checking each:
 
@@ -48,8 +48,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from check_explorer import RESULTS, check, free_port, get  # noqa: E402  (scripts/check_explorer.py)
+from ecoli_explorer.check_server import RESULTS, check, free_port, get
 
 
 def skip(name, why):

@@ -9,6 +9,7 @@ import json
 import sqlite3
 from pathlib import Path
 
+from ecoli_explorer import checkout
 from ecoli_explorer import replays
 from ecoli_explorer.server import lineage_info
 
@@ -95,23 +96,6 @@ def test_an_unfinished_replay_folder_does_not_block_a_retry(tmp_path, monkeypatc
     assert status == 202, body
     assert not (partial / "parquet").exists()
 
-
-def test_card_lists_the_study_not_each_replay(tmp_path):
-    # replays are opened from their run's page in the Explorer (and its run menu),
-    # not listed on the card: the card has one row per study
-    from v2ecoli.workbench_viewers import _explorer_targets
-    lin = _lineage(tmp_path)
-    _replay(tmp_path, lin, 2)
-    _replay(tmp_path, lin, 1, identical=False)
-    db = tmp_path / "workspace" / "studies" / "s1" / "runs.db"
-    db.parent.mkdir(parents=True)
-    con = sqlite3.connect(db)
-    con.execute("CREATE TABLE runs_meta (run_id TEXT, params_json TEXT)")
-    con.execute("INSERT INTO runs_meta VALUES (?, ?)", ("lin_s0", json.dumps({"out_dir": "out/lin_s0"})))
-    con.commit()
-    con.close()
-    rows = _explorer_targets(tmp_path)
-    assert rows == [{"study": "s1", "label": "s1", "detail": "1 run · 1 on this machine"}]
 
 
 def test_a_stale_cache_is_replayed_with_its_difference_recorded(tmp_path, monkeypatch):
@@ -378,7 +362,7 @@ def test_a_runs_medium_is_read_from_its_cache_when_its_model_is_gone(tmp_path):
 
 def _replay_script():
     import importlib.util
-    spec = importlib.util.spec_from_file_location("_replay_generation", Path(__file__).parents[1] / "scripts" / "replay_generation.py")
+    spec = importlib.util.spec_from_file_location("_replay_generation", checkout.default() / "scripts" / "replay_generation.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

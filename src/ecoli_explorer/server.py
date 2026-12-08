@@ -3696,9 +3696,10 @@ STARTED: dict = {}
 
 
 def main(argv=None):
-    STARTED.update(fingerprint=replay_jobs.code_fingerprint(),
-                   commit=(replay_jobs._git("rev-parse", "HEAD") or "").strip() or None, pid=os.getpid())
-    p = argparse.ArgumentParser(description="v2ecoli Explorer")
+    p = argparse.ArgumentParser(description="ecoli-explorer: explore a whole-cell E. coli model and its runs")
+    p.add_argument("--model-repo", default=None,
+                   help="the model's checkout (a v2ecoli git checkout), whose code and files describe "
+                        "the model; default: the checkout the cache lies in, else the current folder's")
     p.add_argument("--cache", default=None,
                    help="ParCa cache dir (simData.cPickle + initial_state.json); default: out/cache, "
                         "where scripts/build_cache.py writes one")
@@ -3716,6 +3717,17 @@ def main(argv=None):
     p.add_argument("--lineages-dir", action="append", default=None,
                    help="folder of multigen lineages for the Run menu (default: out; repeatable)")
     a = p.parse_args(argv)
+    from ecoli_explorer import checkout
+    repo = a.model_repo or (a.cache and checkout.find(a.cache)) or checkout.find(Path.cwd())
+    if not repo:
+        sys.exit(f"No model checkout: pass --model-repo <a {checkout.PACKAGE} checkout>, set "
+                 f"{checkout.ENV}, or start the Explorer inside one.")
+    try:
+        print(f"Model code: {checkout.set_default(repo)}", flush=True)
+    except checkout.NoCheckout as e:
+        sys.exit(str(e))
+    STARTED.update(fingerprint=replay_jobs.code_fingerprint(),
+                   commit=(replay_jobs._git("rev-parse", "HEAD") or "").strip() or None, pid=os.getpid())
     if a.cache is None:                   # the baseline model: build_cache.py's default cache
         from ecoli_explorer import parca_source
         a.cache = str(parca_source.DEFAULT_CACHE)

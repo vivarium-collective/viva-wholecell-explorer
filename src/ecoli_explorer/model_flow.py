@@ -12,13 +12,15 @@ catalog.
 """
 from __future__ import annotations
 
+from ecoli_explorer.checkout import lazy
+
 import ast
 import importlib.metadata as md
 import json
 from pathlib import Path
 
-STEPS_DIR = Path(__file__).resolve().parents[1] / "processes" / "parca" / "steps"
-OVERRIDES_DIR = Path(__file__).resolve().parents[1] / "processes" / "parca" / "reconstruction" / "ecoli" / "flat_overrides"
+STEPS_DIR = lazy("v2ecoli", "processes", "parca", "steps")
+OVERRIDES_DIR = lazy("v2ecoli", "processes", "parca", "reconstruction", "ecoli", "flat_overrides")
 # ports that only pass the pipeline along (each step's tick) or are lookup helpers, not data
 _PLUMBING = {"getter", "relation", "molecule_ids", "molecule_groups"}
 # the files of the model build, in the order the cell uses them
@@ -114,7 +116,7 @@ def parca_steps() -> list:
     return out
 
 
-SIM_DATA_PY = Path(__file__).resolve().parents[1] / "library" / "sim_data.py"
+SIM_DATA_PY = lazy("v2ecoli", "library", "sim_data.py")
 # what each part of sim_data is, in a line (the classes' own docstrings say only "SimulationData for X")
 PART_DESC = {
     "complexation": "How protein subunits assemble into complexes: every complexation reaction and its stoichiometry.",

@@ -32,7 +32,15 @@ from pathlib import Path
 
 CATALOG_VERSION = 4
 GITHUB_BLOB = "https://github.com/vivarium-collective/v2ecoli/blob/main/{path}#L{line}"
-_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _root(repo_root=None) -> Path:
+    """The checkout the catalog's code comes from: ``repo_root`` when given (``--repo`` inside a
+    checkout), else wherever the imported v2ecoli lives -- the code it is built with."""
+    if repo_root:
+        return Path(repo_root).resolve()
+    import v2ecoli
+    return Path(v2ecoli.__file__).resolve().parents[1]
 
 
 def _kind(name: str) -> str:
@@ -105,7 +113,7 @@ def _source(cls, repo_root=None, ref="main") -> dict:
     except (TypeError, OSError):
         return {"file": None, "line": None, "url": None}
     try:
-        rel = f.relative_to(Path(repo_root or _REPO_ROOT).resolve()).as_posix()
+        rel = f.relative_to(_root(repo_root)).as_posix()
         url = GITHUB_BLOB.replace("/main/", f"/{ref}/").format(path=rel, line=line) if ref else None
     except ValueError:                       # installed outside the repo
         rel, url = f.as_posix(), None
@@ -228,7 +236,7 @@ def _model_code_hash(repo_root=None) -> str:
     file only, and kept listing the asking half of partitioned processes as writing nothing)."""
     import hashlib
     h = hashlib.sha256()
-    root = Path(repo_root or _REPO_ROOT)
+    root = _root(repo_root)
     for d in ("processes", "steps"):
         for f in sorted((root / "v2ecoli" / d).rglob("*.py")):
             h.update(str(f.relative_to(root)).encode())

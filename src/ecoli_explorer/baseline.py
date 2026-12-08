@@ -19,6 +19,8 @@ with no network. Without a local main branch it falls back to this checkout, and
 """
 from __future__ import annotations
 
+from ecoli_explorer.checkout import lazy
+
 import hashlib
 import json
 import os
@@ -35,7 +37,7 @@ _BUSY: set = set()
 _FAILED: dict = {}           # reference path -> why it could not be made
 
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = lazy()                 # the model's checkout (checkout.py)
 
 
 def _git(*args, timeout=20) -> bytes:

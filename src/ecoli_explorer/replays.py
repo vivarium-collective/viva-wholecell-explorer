@@ -12,6 +12,8 @@ bans pickle/dill in the package's save-state paths) -- nothing here opens one.
 """
 from __future__ import annotations
 
+from ecoli_explorer.checkout import lazy
+
 import json
 import os
 import re
@@ -23,7 +25,7 @@ from pathlib import Path
 
 from ecoli_explorer.integrity import check_parquet
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = lazy()                 # the model's checkout (checkout.py)
 SCRIPT = REPO / "scripts" / "replay_generation.py"
 LOG_DIR = ".replay_logs"                     # inside the runs dir; not a run (no meta.json)
 _T = re.compile(r"\bt=\s*(\d+)s\b")
@@ -167,17 +169,32 @@ def _own_module(rel: str, name: str):
     return mod
 
 
-_rp = _own_module("v2ecoli/library/run_provenance.py", "_explorer_run_provenance")
-INFRA_ENV, MODEL_CODE, MODEL_ENV_PREFIXES = _rp.INFRA_ENV, _rp.MODEL_CODE, _rp.MODEL_ENV_PREFIXES
-env_names_in, env_names_read, is_infra_env, is_secret_env = (_rp.env_names_in, _rp.env_names_read,
-                                                             _rp.is_infra_env, _rp.is_secret_env)
+def _rp():
+    """The model checkout's run-provenance rules (standard library only), loaded on first use."""
+    return _own_module("v2ecoli/library/run_provenance.py", "_explorer_run_provenance")
+
+
+def env_names_in(*a, **k):
+    return _rp().env_names_in(*a, **k)
+
+
+def env_names_read(*a, **k):
+    return _rp().env_names_read(*a, **k)
+
+
+def is_infra_env(name) -> bool:
+    return _rp().is_infra_env(name)
+
+
+def is_secret_env(name) -> bool:
+    return _rp().is_secret_env(name)
 CODE_DIR = ".replay_code"            # inside the runs dir: one worktree per run code (not a run)
 
 
 def is_model_setting(name: str, read=()) -> bool:
     """A simulation setting: read by the simulation code (``read``) or with a model prefix, and
     neither a secret nor infrastructure."""
-    return ((name in read or name.startswith(MODEL_ENV_PREFIXES))
+    return ((name in read or name.startswith(_rp().MODEL_ENV_PREFIXES))
             and not is_secret_env(name) and not is_infra_env(name))
 
 
@@ -291,7 +308,7 @@ def settings_read_at(commit: str) -> list:
     """The settings the simulation code at ``commit`` reads from the environment
     (run_provenance.MODEL_CODE, scanned as model_env scans it), so a run that recorded none can
     be judged. Secrets and infrastructure are left out."""
-    out = _git("grep", "-h", "-E", r"environ|getenv|ENV[A-Z0-9_]*\s*=", commit, "--", *MODEL_CODE) or ""
+    out = _git("grep", "-h", "-E", r"environ|getenv|ENV[A-Z0-9_]*\s*=", commit, "--", *_rp().MODEL_CODE) or ""
     return sorted(n for n in env_names_in(out) if is_model_setting(n, read=(n,)))
 
 

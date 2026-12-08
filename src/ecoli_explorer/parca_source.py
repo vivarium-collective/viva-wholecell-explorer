@@ -24,6 +24,8 @@ checkout now (on main, main's), fingerprinted with git without reading files -- 
 """
 from __future__ import annotations
 
+from ecoli_explorer.checkout import lazy
+
 import json
 import re
 import subprocess
@@ -31,7 +33,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = lazy()                 # the model's checkout (checkout.py)
 SHIPPED_FIXTURE = REPO / "models" / "parca" / "parca_state.pkl.gz"
 DEFAULT_CACHE = REPO / "out" / "cache"          # scripts/build_cache.py's default --cache
 PARCA_DIR = "v2ecoli/processes/parca"

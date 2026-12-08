@@ -17,15 +17,17 @@ A file this cannot place says so ("not read by any code"), with the reason when 
 """
 from __future__ import annotations
 
+from ecoli_explorer.checkout import lazy
+
 import ast
 from pathlib import Path
 
-PARCA = Path(__file__).resolve().parents[1] / "processes" / "parca"
+PARCA = lazy("v2ecoli", "processes", "parca")
 RECON = PARCA / "reconstruction" / "ecoli"
 KB_PY = RECON / "knowledge_base_raw.py"
 SIM_DATA_ROOT = "SimulationDataEcoli"
-STEP1_PY = Path(__file__).resolve().parents[1] / "processes" / "parca" / "steps" / "step_01_initialize.py"
-REPO = Path(__file__).resolve().parents[2]
+STEP1_PY = lazy("v2ecoli", "processes", "parca", "steps", "step_01_initialize.py")
+REPO = lazy()                 # the model's checkout (checkout.py)
 # tables the loader puts somewhere other than <folder>.<file stem>: the genome sequence and the
 # RNA-seq TPM tiers (``self.genome_sequence = self._load_sequence(...)``,
 # ``self.rnaseq_tpm_tables[key] = ...`` in knowledge_base_raw.py; the tests check both lines exist)
@@ -149,7 +151,7 @@ def process_docs() -> dict:
     from ecoli_explorer.model_flow import SIM_DATA_PY
     reg = dict(re.findall(r'"([\w\-]+)": self\.get_(\w+)_config', SIM_DATA_PY.read_text()))
     found: dict = {}
-    root = Path(__file__).resolve().parents[1]
+    root = lazy("v2ecoli").path()
     for p in root.rglob("*.py"):
         if "parca" in p.parts or "browser" in p.parts:
             continue
