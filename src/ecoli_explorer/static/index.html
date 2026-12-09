@@ -2727,7 +2727,7 @@ function renderRunPanel() {
   drawCount(document.getElementById("c-count"), s, tail);
   overlayCount(document.getElementById("c-count"), s, tail);
   freeCopiesNote(box, run.name, s);
-  if (!quiet) { drawWriters(document.getElementById("c-writers"), s); drawBins(document.getElementById("c-bins"), s); writerReports(document.getElementById("c-writers"), s); }
+  if (!quiet) { drawWriters(document.getElementById("c-writers"), s); drawBins(document.getElementById("c-bins"), s); }
   if (run.has_order) loadOrder(run, s);
   if (comparing() && !quiet) comparePanels(run, s);
   if (comparing() && quiet && document.getElementById("c-writers-other")) fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`).then((d) => {
@@ -5186,30 +5186,6 @@ function drawWriters(host, s, c = null) {
     });
     tr.addEventListener("mouseleave", () => tip.hide());
   });
-}
-
-// Under each process that changed the molecule: what that process reports about its own work (the
-// listener fields it declares), summed over the run. Its own words: the Explorer does not know which
-// reported count is a change of this molecule, so it says what each field is called and how much it held.
-async function writerReports(host, s) {
-  const run = runState.run;
-  if (!host || !run || !(s.writers || []).length) return;
-  const paths = s.writers.map((w) => w.path);
-  const d = await fetch(`/api/process-reports?run=${encodeURIComponent(run)}&paths=${encodeURIComponent(paths.join(","))}`)
-    .then((r) => r.ok ? r.json() : null).catch(() => null);
-  if (!d || !host.isConnected || run !== runState.run) return;
-  const rows = host.querySelectorAll("tbody tr");
-  let any = false;
-  s.writers.forEach((w, i) => {
-    const rep = ((d.reports || {})[w.path] || []).filter((f) => f.sum !== 0);
-    if (!rep.length || !rows[i]) return;
-    any = true;
-    const shown = rep.slice(0, 6);
-    const item = (f) => `<span title="${esc(`${f.column}\nsum ${fmt(f.sum)} over ${fmt(f.n_ticks)} ticks · mean ${f.mean.toPrecision(3)} · min ${fmt(f.min)} · max ${fmt(f.max)} · non-zero in ${fmt(f.nonzero_ticks)} ticks`)}" style="cursor:help;border-bottom:1px dotted var(--line)">${esc(f.label)}</span> <b>${fmt(f.sum)}</b>`;
-    rows[i].insertAdjacentHTML("afterend", `<tr class="wrep"><td colspan="4" class="cat" style="font-size:12px;padding-top:0;padding-left:18px">
-      it reports, summed over the run: ${shown.map(item).join(" · ")}${rep.length > shown.length ? ` · <a href="#id=${encodeURIComponent("process:" + w.path)}">+${rep.length - shown.length} more</a>` : ""}</td></tr>`);
-  });
-  if (any) host.insertAdjacentHTML("beforeend", `<p class="cat" style="font-size:12px;margin-top:6px">“It reports” lines are the fields each process declares it writes about its own work, summed over the run's ticks (hover for mean and range). The Explorer shows them as the process names them: it does not know which of them changed this molecule.</p>`);
 }
 
 function drawBins(host, s) {
