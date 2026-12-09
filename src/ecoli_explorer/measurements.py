@@ -187,13 +187,12 @@ NOT_DRAWN_WHY = {
                                   "per full-length mRNA, the mass (fg) its ribosomes' growing proteins have "
                                   "added so far (the translation deriver); the Explorer draws the ribosomes on "
                                   "each mRNA instead"),
-    # where each DnaA box is: with the DnaA binding steps off (the baseline model), the boxes bind
-    # nothing, so their positions show only where the motif is
-    **{k: ("where each box is; none binds in the baseline model",
-           "each DnaA box's place on the chromosome (and on which copy). The DnaA binding steps are off in "
-           "the baseline model, so no box binds anything and their positions show only where the motif "
-           "sits; the DnaA box page charts how many there are") for k in ("dnaa_box_coordinates",
-                                                                         "dnaa_box_domain_index")},
+    # where each DnaA box is: what it says, not whether boxes bind (that depends on the model and
+    # the run's settings: the DnaA box page says it, from the run's own data)
+    **{k: ("where each DnaA box is",
+           "each DnaA box's place on the chromosome (and on which copy): where the motif sits; the DnaA box "
+           "page charts how many there are, and by pool") for k in ("dnaa_box_coordinates",
+                                                                     "dnaa_box_domain_index")},
     # a full column name, where the field's own name is too general
     "bulk__id": ("the ids the counts are listed by",
                  "every bulk molecule's id, in the order bulk count lists them: names, not a measurement. Each "

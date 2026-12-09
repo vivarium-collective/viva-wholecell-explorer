@@ -515,7 +515,7 @@ def test_bulk_ids_and_dnaa_box_positions_say_why_they_are_not_drawn():
     assert "not_drawn_short" not in describe_list("listeners__x__id", (5, 5), sizes)   # only bulk's
     for leaf in ("dnaa_box_coordinates", "dnaa_box_domain_index"):
         d = describe_list(f"listeners__replication_data__{leaf}", (458, 826), sizes)
-        assert "none binds" in d["not_drawn_short"], leaf
-    # what "none binds" rests on: the DnaA binding steps are not in the baseline model
-    from v2ecoli.composites.ecoli_baseline import FLOW_ORDER
-    assert not [x for x in FLOW_ORDER if "dnaa" in x.lower()], "DnaA steps are in the baseline model now"
+        # it says where each box is, and no more: whether boxes bind depends on the model and the run's
+        # settings, and the DnaA box page says it from the run's own data
+        assert d["not_drawn_short"] == "where each DnaA box is", leaf
+        assert "bind" not in d["not_drawn_why"], leaf
