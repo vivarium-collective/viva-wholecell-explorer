@@ -7,7 +7,7 @@ import threading
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from ecoli_explorer import parquet_guard
+from viva_ecoli_explorer import parquet_guard
 
 
 def test_guarded_reads_still_read_from_many_threads(tmp_path):

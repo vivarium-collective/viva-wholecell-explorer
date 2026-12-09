@@ -1,8 +1,8 @@
 """Every model's process catalog is built by the code its cache belongs to.
 
-The builder (``ecoli_explorer_builders``) runs inside the model's checkout -- its own Python, its
+The builder (``viva_ecoli_explorer_builders``) runs inside the model's checkout -- its own Python, its
 own model package, and a staged copy of the builders on the path, nothing of the Explorer's
-(``ecoli_explorer.builders``). A run's cache that lies in another checkout and is current there
+(``viva_ecoli_explorer.builders``). A run's cache that lies in another checkout and is current there
 (an investigation branch's) is read by that checkout; any other model by the Explorer's model
 checkout. The Explorer's own code would list its own processes and listener fields instead."""
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from types import SimpleNamespace
 
-from ecoli_explorer import builders, housekeeping, server
+from viva_ecoli_explorer import builders, housekeeping, server
 
 # a checkout's own model package, as small as the builder allows: one process whose name, doc
 # and listener are this checkout's, so the catalog shows whose code built it
@@ -76,7 +76,7 @@ def test_the_catalog_is_built_by_the_checkouts_own_code(tmp_path):
     got = _wait("process_catalog", cache, co, idx)
     assert got["state"] == "ready", got
     v = got["view"]
-    from ecoli_explorer_builders import VIEWS
+    from viva_ecoli_explorer_builders import VIEWS
     assert (v["view"], v["family"], v["schema"]) == ("process_catalog", "v2ecoli", VIEWS["process_catalog"][1])
     # a model whose code has none of v2ecoli's settings gives no reason a field reads zero, and says why
     zr = v["zero_reasons"]
@@ -120,12 +120,12 @@ def test_the_command_uses_the_checkouts_python_and_nothing_of_the_explorers(tmp_
     monkeypatch.setenv("V2ECOLI_SKIP_CACHE_VERIFY", "1")
     monkeypatch.setenv("PYTHONPATH", "/somewhere/else")
     cmd, env = builders.command("process_catalog", co / "out" / "cache", co, tmp_path / "o.json", tmp_path / "i")
-    assert cmd[:4] == [str(co.resolve() / ".venv" / "bin" / "python"), "-m", "ecoli_explorer_builders",
+    assert cmd[:4] == [str(co.resolve() / ".venv" / "bin" / "python"), "-m", "viva_ecoli_explorer_builders",
                        "process_catalog"]
     path = env["PYTHONPATH"].split(os.pathsep)
     assert path[0] == str(co.resolve())                         # the checkout's model first ...
-    assert len(path) == 2 and (Path(path[1]) / "ecoli_explorer_builders" / "__init__.py").exists()
-    assert not (Path(path[1]) / "ecoli_explorer").exists()      # ... and no viewer code at all
+    assert len(path) == 2 and (Path(path[1]) / "viva_ecoli_explorer_builders" / "__init__.py").exists()
+    assert not (Path(path[1]) / "viva_ecoli_explorer").exists()      # ... and no viewer code at all
     assert "V2ECOLI_SKIP_CACHE_VERIFY" not in env               # its own code checks its own cache
     _, env = builders.command("process_catalog", co / "out" / "cache", co, tmp_path / "o.json",
                               tmp_path / "i", skip_verify=True)
@@ -133,7 +133,7 @@ def test_the_command_uses_the_checkouts_python_and_nothing_of_the_explorers(tmp_
 
 
 def test_the_builder_refuses_another_checkouts_model(tmp_path):
-    from ecoli_explorer_builders.__main__ import main
+    from viva_ecoli_explorer_builders.__main__ import main
     co = _checkout(tmp_path)
     rc = main(["process_catalog", "--cache", str(co / "out" / "cache"), "--repo", str(co),
                "--out", str(tmp_path / "x.json")])
@@ -153,7 +153,7 @@ def test_old_views_and_builder_copies_are_tidied(tmp_path, monkeypatch):
     other.write_text("{}")
     for i, h in enumerate(("old", "new")):
         d = tmp_path / "builders" / h
-        (d / "ecoli_explorer_builders").mkdir(parents=True)
+        (d / "viva_ecoli_explorer_builders").mkdir(parents=True)
         os.utime(d, (1000 + i, 1000 + i))
     housekeeping.tidy(tmp_path)
     assert sorted(f.name for f in views.iterdir()) == [
@@ -307,7 +307,7 @@ def test_two_runs_of_one_build_with_different_settings_get_their_own_models(tmp_
 
 
 def test_a_recorded_run_carries_the_model_settings_it_ran_with():
-    from ecoli_explorer.recorded import _settings_of
+    from viva_ecoli_explorer.recorded import _settings_of
     cfg = {"run_identity": {"env": {"V2ECOLI_DNAA_WIRING": "1", "RIDA_RATE_PER_MIN": 20.0,
                                     "V2ECOLI_EMITTER_OUT_DIR": "/out"}}}     # infrastructure: not a setting
     assert _settings_of(cfg) == {"RIDA_RATE_PER_MIN": "20.0", "V2ECOLI_DNAA_WIRING": "1"}
@@ -325,7 +325,7 @@ def test_a_replay_is_read_with_the_settings_it_ran_with():
 def test_a_job_is_told_the_explorers_model_checkout(tmp_path, monkeypatch):
     """A job runs from the run's code folder, itself a checkout: it is told the Explorer's model
     checkout, so it resolves a run's recorded paths as the Explorer does."""
-    from ecoli_explorer import checkout
+    from viva_ecoli_explorer import checkout
     co = _checkout(tmp_path)
     monkeypatch.setattr(checkout, "default", lambda: Path("/w/v2ecoli-main"))
     env = builders.job_env(co, tmp_path / "stage")

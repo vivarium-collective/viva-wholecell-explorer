@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from ecoli_explorer import ask, measurements as measurements_mod, run_view, stores
-from ecoli_explorer.recorded import RecordedRun
+from viva_ecoli_explorer import ask, measurements as measurements_mod, run_view, stores
+from viva_ecoli_explorer.recorded import RecordedRun
 from test_browser_stores import _emitter_db, _zarr_lineage            # noqa: E402 -- the emitters' layouts
 from test_browser_ask import GAPS, expected                             # noqa: E402 -- synthetic series
 
@@ -47,7 +47,7 @@ def test_a_zarr_run_s_molecule_count_is_summarized_and_cited_as_xarray(tmp_path)
 def test_nothing_recorded_is_not_an_empty_answer(tmp_path):
     """null / RAM emitters leave saved states and logs only: the Explorer cannot open a generation,
     so the chat is told the run cannot be opened (never handed zeros)."""
-    from ecoli_explorer.workbench_runs import holds_output
+    from viva_ecoli_explorer.workbench_runs import holds_output
     d = tmp_path / "ram_run"
     (d / "gen_dills").mkdir(parents=True)
     (d / "run.log").write_text("done\n")

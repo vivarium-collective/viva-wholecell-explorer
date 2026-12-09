@@ -23,7 +23,7 @@ class _Index:
 
 @pytest.fixture
 def explorer(tmp_path, monkeypatch):
-    from ecoli_explorer import ask, ask_routes, server
+    from viva_ecoli_explorer import ask, ask_routes, server
     (tmp_path / "lins").mkdir()
     _lineage(tmp_path / "lins", "lin")
     monkeypatch.setattr(server, "LINEAGE_ROOTS", [tmp_path / "lins"])
@@ -97,7 +97,7 @@ def test_focus_round_trips_and_says_when_unset(explorer):
 def test_focus_carries_what_is_on_screen_capped_and_text_only(explorer):
     """The page says what it drew (visible text, and the items each highlight marks with its meaning) so the
     chat can explain the screen without guessing; only strings are kept, each capped."""
-    from ecoli_explorer import ask_routes
+    from viva_ecoli_explorer import ask_routes
     get, post = explorer
     meaning, items = "made-up highlight meaning", ["CARD-A", "CARD-B"]
     screen = {"title": "PAGE-TITLE", "headings": ["PAGE-TITLE", 3],

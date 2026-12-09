@@ -20,15 +20,15 @@ def _need_cache():
 @pytest.fixture(scope="module")
 def catalog(tmp_path_factory):
     _need_cache()
-    from ecoli_explorer.process_catalog import load_or_build
+    from viva_ecoli_explorer.process_catalog import load_or_build
     return load_or_build(CACHE, index_dir=tmp_path_factory.mktemp("cat"))
 
 
 @pytest.fixture(scope="module")
 def run(tmp_path_factory):
     _need_cache()
-    from ecoli_explorer.ledger import record_run
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.ledger import record_run
+    from viva_ecoli_explorer.run_view import RunLedger
     out = tmp_path_factory.mktemp("proc") / "run"
     record_run(CACHE, out, duration=30, chunk=15, parquet=False, log=lambda *_: None)
     return RunLedger(out)
@@ -72,7 +72,7 @@ def test_the_catalog_is_rebuilt_when_the_model_code_changes(tmp_path, monkeypatc
     """What a step declares it writes comes from the model's code, so a kept catalog is keyed on
     it: changed model code is a new catalog, not the old one read back."""
     _need_cache()
-    from ecoli_explorer import builders, checkout
+    from viva_ecoli_explorer import builders, checkout
     repo = checkout.default()
     first = builders.view_path("process_catalog", CACHE, repo, tmp_path)
     assert builders.view_path("process_catalog", CACHE, repo, tmp_path) == first      # same code: same file
@@ -84,7 +84,7 @@ def test_catalog_build_writes_no_emitter_output(tmp_path, monkeypatch):
     """Building the catalog constructs a composite; with the null emitter it
     must not leave parquet output in the model's checkout."""
     _need_cache()
-    from ecoli_explorer.process_catalog import load_or_build
+    from viva_ecoli_explorer.process_catalog import load_or_build
     runs = Path(".pbg/parquet-runs")
     before = {p for p in runs.rglob("*")} if runs.exists() else set()
     load_or_build(CACHE, index_dir=tmp_path)
@@ -93,21 +93,21 @@ def test_catalog_build_writes_no_emitter_output(tmp_path, monkeypatch):
 
 
 def test_process_search(catalog):
-    from ecoli_explorer.process_catalog import search
+    from viva_ecoli_explorer.process_catalog import search
     labels = [p["label"] for p in search(catalog, "polypeptide elongation")]
     assert labels and labels[0] == "polypeptide elongation"
     assert not search(catalog, "unique update")       # plumbing is not offered
 
 
 def test_shared_stores_match_parent_and_child_stores(catalog):
-    from ecoli_explorer.server import _shared_stores
+    from viva_ecoli_explorer.server import _shared_stores
     ch = {r["store"]: r for r in _shared_stores(catalog, EVOLVER)["channels"]}
     # the allocator is wired to "allocate"; the evolver to "allocate/<process>"
     alloc = ch["allocate/ecoli-polypeptide-elongation"]
     assert any(w.startswith("allocator") for w in alloc["other_writers"])
     # the lists are symmetric: a process named as another reader or writer of a store lists this
     # one in turn on its own page (whichever processes those are is the model's wiring)
-    from ecoli_explorer.server import _overlap
+    from viva_ecoli_explorer.server import _overlap
     procs = catalog["processes"]
     me = procs[EVOLVER]
     by_label = {}
@@ -198,7 +198,7 @@ def test_runs_get_the_model_of_their_own_cache(tmp_path):
     """The server answers a request about a run from the model of the cache
     that run was recorded with; the same cache (however spelled) is one model."""
     _need_cache()
-    from ecoli_explorer.server import Model, Models
+    from viva_ecoli_explorer.server import Model, Models
     default = Model(CACHE, index_dir=tmp_path)
     models = Models(default)
     assert models.for_cache(str(CACHE)) is default
@@ -209,7 +209,7 @@ def test_runs_get_the_model_of_their_own_cache(tmp_path):
 
 
 def test_generation_files_match_exactly():
-    from ecoli_explorer.run_view import _generation_files
+    from viva_ecoli_explorer.run_view import _generation_files
     fs = ["x/generation=1/agent_id=1/a.pq", "x/generation=14/agent_id=00000000000000/b.pq",
           "x/generation=2/agent_id=10/c.pq"]
     assert _generation_files(fs, {"generation": 1, "parquet_agent_id": "1"}) == [fs[0]]
@@ -221,10 +221,10 @@ def test_stale_cache_leaves_out_processes_not_the_explorer(tmp_path, monkeypatch
     Explorer must say why (and how to fix it) and keep the rest working: the
     stand-in catalog has no processes and no flags, and everything that only
     borrows from the catalog -- parameter counts, settings -- still runs."""
-    from ecoli_explorer import catalog as catalog_mod
-    from ecoli_explorer.server import Model
+    from viva_ecoli_explorer import catalog as catalog_mod
+    from viva_ecoli_explorer.server import Model
 
-    from ecoli_explorer import builders, checkout
+    from viva_ecoli_explorer import builders, checkout
     log = ("Traceback (most recent call last):\n  File \"x.py\", line 1, in <module>\n"
            "v2ecoli.library.cache_version.StaleCacheError: Cache at 'x' is stale or unversioned: "
            "schema_version mismatch\n\nRebuild it:\n    python scripts/build_cache.py\n")

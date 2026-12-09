@@ -20,22 +20,22 @@ def _need_cache():
 @pytest.fixture(scope="module")
 def sim_data():
     _need_cache()
-    from ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
+    from viva_ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     return load_sim_data(CACHE / "simData.cPickle")
 
 
 @pytest.fixture(scope="module")
 def reg(tmp_path_factory):
     _need_cache()
-    from ecoli_explorer.regulation import load_or_build
+    from viva_ecoli_explorer.regulation import load_or_build
     return load_or_build(CACHE, index_dir=tmp_path_factory.mktemp("reg"))
 
 
 @pytest.fixture(scope="module")
 def run(tmp_path_factory):
     _need_cache()
-    from ecoli_explorer.ledger import record_run
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.ledger import record_run
+    from viva_ecoli_explorer.run_view import RunLedger
     out = tmp_path_factory.mktemp("regrun") / "run"
     record_run(CACHE, out, duration=30, chunk=15, parquet=True, log=lambda *_: None)
     return RunLedger(out)
@@ -46,8 +46,8 @@ def run_breakdown(tmp_path_factory):
     """A short run with the breakdown option on (it is off by default, Explorer recordings too)."""
     _need_cache()
     from v2ecoli import build_composite
-    from ecoli_explorer.ledger import record_run
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.ledger import record_run
+    from viva_ecoli_explorer.run_view import RunLedger
     out = tmp_path_factory.mktemp("regrun_bd") / "run"
     record_run(CACHE, out, duration=30, chunk=15, parquet=True, log=lambda *_: None,
                build=lambda: build_composite(
@@ -103,7 +103,7 @@ def test_a_proteins_page_shows_its_units_and_their_tfs(reg):
     regulate it with their effect, as the regulation table has them. Checked on a spread of
     proteins and on every protein of one regulated unit (which units and TFs a gene has is the
     model's business)."""
-    from ecoli_explorer.regulation import expression_view
+    from viva_ecoli_explorer.regulation import expression_view
     mons = sorted(reg["monomers"])
     regulated = next(u for u, t in enumerate(reg["tus"]) if t["tfs"] and t["is_mRNA"])
     picks = mons[::200] + [m for m in mons if reg["monomers"][m]["cistron"] in reg["tus"][regulated]["cistrons"]]
@@ -129,7 +129,7 @@ def test_protein_totals_match_the_listener(reg, run):
     """Ledger bulk counts unpacked through complexes, plus subunits in active
     machinery and promoter-bound TFs, equal ``monomer_counts`` every tick --
     except proteins the listener over-counts through a multi-product reaction."""
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     L = np.array(_listener(run, "listeners__monomer_counts"), dtype=float)
     skewed = set()
@@ -165,7 +165,7 @@ def test_listener_orderings_match_sim_data(reg, run, sim_data):
 
 
 def test_expression_view_with_run(reg, run):
-    from ecoli_explorer.regulation import ExpressionSeries, expression_view
+    from viva_ecoli_explorer.regulation import ExpressionSeries, expression_view
     s = ExpressionSeries(run, reg)
     v = expression_view(reg, "PD03831", "dnaA", series=s)
     init = sum(int(x) for t in v["tus"] for x in s._series("init", t["index"])[0])
@@ -232,8 +232,8 @@ def test_every_fba_kinetic_target_has_its_models_kcats(reg):
 def test_kinetic_listener_order_is_the_fba_order(run, tmp_path_factory):
     """enzyme_kinetics.actual_fluxes, read in the catalog's
     kinetics_constrained_reactions order, equals each reaction's FBA flux."""
-    from ecoli_explorer.process_catalog import load_or_build
-    from ecoli_explorer.run_view import MetabolismFluxes, ReactionRates
+    from viva_ecoli_explorer.process_catalog import load_or_build
+    from viva_ecoli_explorer.run_view import MetabolismFluxes, ReactionRates
     order = load_or_build(CACHE, index_dir=tmp_path_factory.mktemp("cat2"))["flags"]["kinetic_reactions"]
     rr = ReactionRates(run, order)
     mf = MetabolismFluxes(run)
@@ -277,7 +277,7 @@ def test_binding_rates_are_the_models(reg, sim_data):
 
 
 def test_every_complexation_and_equilibrium_reaction_has_a_source(reg, sim_data):
-    from ecoli_explorer.provenance import definition_of
+    from viva_ecoli_explorer.provenance import definition_of
     rs = reg["sources"]["reactions"]
     for rid in map(str, sim_data.process.complexation.ids_reactions):
         assert definition_of(rs, "complexation", rid), rid
@@ -290,7 +290,7 @@ def test_every_complexation_and_equilibrium_reaction_has_a_source(reg, sim_data)
 def test_reverse_only_reaction_rate_follows_the_shown_direction(run):
     """A reaction that exists only as '<id> (reverse)' is shown in its real
     direction, so its rate there is the '(reverse)' flux with a plus sign."""
-    from ecoli_explorer.run_view import MetabolismFluxes, ReactionRates
+    from viva_ecoli_explorer.run_view import MetabolismFluxes, ReactionRates
     rr = ReactionRates(run)
     mf = MetabolismFluxes(run)
     only_rev = [r[: -len(" (reverse)")] for r in mf.rxn_ids
@@ -307,9 +307,9 @@ def test_protein_catalog_matches_the_expression_series(reg, run):
     """'Never transcribed' means every unit carrying the gene had zero
     initiations in the run; copies come from the same ledger totals as the
     protein page."""
-    from ecoli_explorer import catalog
-    from ecoli_explorer.name_index import load_or_build
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer import catalog
+    from viva_ecoli_explorer.name_index import load_or_build
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     idx = load_or_build(CACHE, index_dir=run.dir.parent / "idx")
     s = ExpressionSeries(run, reg)
     cols, rows, filters, summary = catalog.proteins(idx, reg, run, s)
@@ -330,7 +330,7 @@ def test_protein_catalog_matches_the_expression_series(reg, run):
 
 
 def test_catalog_query_sorts_filters_and_pages():
-    from ecoli_explorer.catalog import query
+    from viva_ecoli_explorer.catalog import query
     rows = [{"name": "b", "net": -5, "n_regulators": 1}, {"name": "a", "net": 3, "n_regulators": 0},
             {"name": "c", "net": None, "n_regulators": 2}]
     assert [r["name"] for r in query(rows, sort="net", desc=True)[1]] == ["b", "a", "c"]   # by size, blanks last
@@ -344,9 +344,9 @@ def test_complex_tf_and_process_catalogs(reg, run):
     """Complexes only include things a reaction forms (not Pi / H+ from DnaA-ATP
     hydrolysis); TF target counts are the regulation table's; process totals
     add up to the ledger."""
-    from ecoli_explorer import catalog
-    from ecoli_explorer.name_index import load_or_build
-    from ecoli_explorer.process_catalog import load_or_build as cat_build
+    from viva_ecoli_explorer import catalog
+    from viva_ecoli_explorer.name_index import load_or_build
+    from viva_ecoli_explorer.process_catalog import load_or_build as cat_build
     idx = load_or_build(CACHE, index_dir=run.dir.parent / "idx")
     _, rows, _, summary = catalog.complexes(idx, reg, run)
     assert rows and summary["total"] == len(rows)
@@ -375,9 +375,9 @@ def test_complex_tf_and_process_catalogs(reg, run):
 
 
 def test_tu_catalog_counts_the_runs_initiations(reg, run):
-    from ecoli_explorer import catalog
-    from ecoli_explorer.name_index import load_or_build
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer import catalog
+    from viva_ecoli_explorer.name_index import load_or_build
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     idx = load_or_build(CACHE, index_dir=run.dir.parent / "idx")
     s = ExpressionSeries(run, reg)
     _, rows, _, summary = catalog.tus(idx, reg, s)
@@ -401,7 +401,7 @@ def test_a_units_actual_share_is_its_target_after_the_crowding_cap(reg, run):
     """A unit's page draws its target share (after regulation) and actual share (after the
     overcrowding cap, what initiation samples), and counts the ticks the cap cut it."""
     import numpy as np
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     rows = [s.tu(u, None, 4) for u in range(reg["n_tu"])]
     r = max(rows, key=lambda x: x["initiations_total"])      # the unit the run started most
@@ -418,7 +418,7 @@ def test_transcripts_cut_short_are_the_recorded_counts(reg, run):
     incomplete_transcription_event summed over the run: every unit's total adds up to the
     listener's, and to the collisions (one RNAP, one transcript)."""
     import numpy as np
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     rows = [s.tu(u, None, 4) for u in range(reg["n_tu"])]
     assert all("cut_short_total" in r and 0 <= r["cut_short_ticks"] <= r["ticks"] for r in rows)
@@ -433,7 +433,7 @@ def test_started_finished_and_cut_short_account_for_the_rrna_being_made(reg, run
     once, and nothing else removes an unfinished one. Also: the finished transcripts of all units
     are rnap_data's did_terminate, every tick."""
     import numpy as np
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     A = lambda k: np.asarray(s.a[k])[:, s.rows].astype(np.int64)      # noqa: E731
     init, fin, cut = A("init"), A("finished"), A("cut_short")
@@ -450,7 +450,7 @@ def test_an_mrnas_full_and_unfinished_counts_add_up(reg, run):
     tick. (Unlike rRNA, mRNA has no exact balance with initiations: RNA degradation can cleave an
     unfinished mRNA, which marks it untranslatable, and rna_counts counts translatable mRNAs only.)"""
     import numpy as np
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     A = lambda k: np.asarray(s.a[k])[:, s.rows].astype(np.int64)      # noqa: E731
     assert np.array_equal(A("mrna_tu_full") + A("mrna_tu_partial"), A("mrna_tu"))
@@ -459,7 +459,7 @@ def test_an_mrnas_full_and_unfinished_counts_add_up(reg, run):
 
 def test_a_default_recording_has_no_breakdown(reg, run):
     """An Explorer recording uses the model defaults: no breakdown fields, so none is shown."""
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     assert not any("breakdown" in s.tu(u, None, 4) for u in range(reg["n_tu"]))
 
@@ -468,7 +468,7 @@ def test_a_units_breakdown_is_read_from_the_recording(reg, run_breakdown):
     """basal used and after-TF probability per unit are the recorded run means, not rebuilt; over
     all units, after-TF divided by the recorded normaliser gives the target share."""
     import numpy as np
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run_breakdown, reg)
     rows = [s.tu(u, None, 4) for u in range(reg["n_tu"])]
     assert all("breakdown" in r for r in rows)
@@ -493,7 +493,7 @@ def test_how_often_a_tf_is_bound_to_a_unit_is_read_from_the_recording(reg, run):
     """From the listener's bound_TF_TUs / bound_TF_indexes: a share of ticks, copies bound no more
     than the unit's copies, and a TF is only ever bound to units it targets (tf_binding binds a TF
     only to the units in its delta-prob row)."""
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     bp = s.bound_pairs()
     assert bp is not None
@@ -516,7 +516,7 @@ def test_a_genes_and_a_tfs_own_figures_are_read_from_the_recording(reg, run):
     copies it can bind, binding probability, promoters bound; per unit: ticks capped by crowding,
     from the recorded flag. Each is the recorded listener's own number, read here straight from the
     run's parquet, for the gene the run transcribed most and the TF it bound most."""
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     init = _matrix(run, "listeners__rnap_data__rna_init_event_per_cistron")
     c = int(init.sum(axis=0).argmax())
@@ -549,7 +549,7 @@ def test_exchange_fluxes_are_decoded_in_sorted_order(reg, run, sim_data):
     """external_exchange_fluxes is indexed by the SORTED exchange molecules (not ParCa's native
     order), with uptake negative. The direction check below decodes independently, so a wrong
     order shows up there whatever molecules the model exchanges."""
-    from ecoli_explorer.run_view import ExchangeFluxes
+    from viva_ecoli_explorer.run_view import ExchangeFluxes
     md = reg["media"]
     ids = md["exchange_ids"]
     native = [str(m) for m in sim_data.external_state.all_external_exchange_molecules]
@@ -559,7 +559,7 @@ def test_exchange_fluxes_are_decoded_in_sorted_order(reg, run, sim_data):
     mean = dict(zip(ex.ids, ex.mean))
     # uptake is negative: the exchange page and the metabolism split (its own decoding, positive
     # = into the cell) agree on the direction of what the run takes up and releases most
-    from ecoli_explorer.run_view import MetabolismFluxes
+    from viva_ecoli_explorer.run_view import MetabolismFluxes
     mf = MetabolismFluxes(run)
     net = {sp: float(mf.ex_t[k].sum()) for sp, k in mf.ex_ids.items()}
     most_in, most_out = max(net, key=net.get), min(net, key=net.get)
@@ -591,7 +591,7 @@ def test_parameters_match_the_model(reg, sim_data):
 
 def test_process_settings_are_scalars(tmp_path):
     _need_cache()
-    from ecoli_explorer.process_catalog import load_or_build
+    from viva_ecoli_explorer.process_catalog import load_or_build
     cat = load_or_build(CACHE, index_dir=tmp_path)
     # every process's settings are scalars: arrays (transcript initiation's basal_prob, say) are left out
     for p in cat["processes"].values():
@@ -608,9 +608,9 @@ def test_parameter_subcategories_cover_the_model(reg, sim_data, tmp_path):
     number of values in that table; every FBA target concentration appears
     (none dropped by a failed unit conversion) at the model's value; the
     kinetics rows are exactly the FBA-constrained reactions."""
-    from ecoli_explorer import catalog
-    from ecoli_explorer.name_index import load_or_build
-    from ecoli_explorer.process_catalog import load_or_build as cat_build
+    from viva_ecoli_explorer import catalog
+    from viva_ecoli_explorer.name_index import load_or_build
+    from viva_ecoli_explorer.process_catalog import load_or_build as cat_build
     idx = load_or_build(CACHE, index_dir=tmp_path / "idx")
     cat = cat_build(CACHE, index_dir=tmp_path / "cat")
     counts = catalog.param_counts(reg, cat, idx)
@@ -644,7 +644,7 @@ def test_parameter_subcategories_cover_the_model(reg, sim_data, tmp_path):
 def test_process_search_matches_word_starts(tmp_path):
     """'lexA' is inside 'compLEXAtion'; a process must match at a word start (of its label, name or
     CamelCase class), an exact label start ranks first, and plumbing is not offered."""
-    from ecoli_explorer.process_catalog import search
+    from viva_ecoli_explorer.process_catalog import search
 
     def proc(label, cls, kind="process"):
         return {"label": label, "name": "ecoli-" + label.replace(" ", "-"), "process_class": "m." + cls, "kind": kind}
@@ -658,7 +658,7 @@ def test_process_search_matches_word_starts(tmp_path):
     assert [p["label"] for p in search(cat, "steady state")] == ["polypeptide elongation"]   # by its class
     assert search(cat, "unique update") == []
     _need_cache()                                   # and the model's own catalog answers at all
-    from ecoli_explorer.process_catalog import load_or_build
+    from viva_ecoli_explorer.process_catalog import load_or_build
     real = load_or_build(CACHE, index_dir=tmp_path)
     first = next(p for p in real["processes"].values() if p["kind"] not in ("unique update", "infrastructure"))
     assert first in search(real, first["label"], limit=50)
@@ -686,10 +686,10 @@ def test_amino_acid_and_rna_decay_parameters_are_the_models(reg, sim_data):
 
 
 def test_unique_catalog_and_cell_series_match_the_run(run, tmp_path):
-    from ecoli_explorer import catalog
-    from ecoli_explorer.name_index import load_or_build
-    from ecoli_explorer.process_catalog import load_or_build as cat_build
-    from ecoli_explorer.run_view import CellSeries
+    from viva_ecoli_explorer import catalog
+    from viva_ecoli_explorer.name_index import load_or_build
+    from viva_ecoli_explorer.process_catalog import load_or_build as cat_build
+    from viva_ecoli_explorer.run_view import CellSeries
     idx = load_or_build(CACHE, index_dir=tmp_path / "idx")
     _, rows, _, _ = catalog.unique(idx, cat_build(CACHE, index_dir=tmp_path / "cat"), run)
     by = {r["full"]: r for r in rows}
@@ -723,7 +723,7 @@ def test_no_mrna_unit_ever_has_a_bulk_count(reg, run):
 
 
 def test_an_mrna_units_series_is_the_listener_tick_by_tick(reg, run):
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     col = _listener(run, "listeners__rna_counts__mRNA_counts")
     full_col = _listener(run, "listeners__rna_counts__full_mRNA_counts")
@@ -740,7 +740,7 @@ def test_an_mrna_units_series_is_the_listener_tick_by_tick(reg, run):
 
 def test_the_page_uses_the_listener_for_an_mrna_unit_and_the_bulk_count_otherwise(reg, run):
     from types import SimpleNamespace
-    from ecoli_explorer.server import Handler
+    from viva_ecoli_explorer.server import Handler
     me = SimpleNamespace(regulation=lambda: reg, _expr_cache={},
                          index=SimpleNamespace(meta={"sim_data_sha256": run.meta["sim_data_sha256"]}))
     mrna = next(t for t in reg["tus"] if t["is_mRNA"] and t["mrna_pos"] >= 0)
@@ -760,7 +760,7 @@ def _unit_with_mixed_genes(reg):
 def test_each_gene_names_every_unit_it_is_on(reg):
     """A gene's figures add up every unit it is on, so a unit's page names, for each of its genes,
     every unit that gene is on (whichever unit and genes those are)."""
-    from ecoli_explorer.regulation import expression_view
+    from viva_ecoli_explorer.regulation import expression_view
     t = _unit_with_mixed_genes(reg)
     v = expression_view(reg, t["id"].split("[")[0])
     assert [c["id"] for c in v["cistrons"]] == [reg["cistrons"][c]["id"] for c in t["cistrons"]]
@@ -771,7 +771,7 @@ def test_each_gene_names_every_unit_it_is_on(reg):
 
 def test_a_units_page_lists_each_genes_protein(reg):
     """The flow on a transcription unit's page ends at the proteins its genes make."""
-    from ecoli_explorer.regulation import expression_view
+    from viva_ecoli_explorer.regulation import expression_view
     t = _unit_with_mixed_genes(reg)
     v = expression_view(reg, t["id"].split("[")[0])
     want = {(reg["cistrons"][m["cistron"]]["id"], mid) for mid, m in reg["monomers"].items() if m["cistron"] in t["cistrons"]}
@@ -784,7 +784,7 @@ def test_a_units_transcription_over_time_adds_up_to_its_totals(reg, run):
     """The "How often it is transcribed" chart: started, finished and cut short per time bin sum
     to the unit's totals over the run; its copies on the chromosome are whole numbers each tick,
     and each bin shows their mean (a unit that replicates mid-bin averages between copy numbers)."""
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     for u in range(0, reg["n_tu"], 97):
         r = s.tu(u, None, 6)
@@ -804,7 +804,7 @@ def test_a_units_transcription_over_time_adds_up_to_its_totals(reg, run):
 def test_made_so_far_is_the_running_total_of_finished_transcripts(reg, run):
     """Every tick, never falling, ending at the unit's finished total."""
     import numpy as np
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     for u in range(0, reg["n_tu"], 211):
         m, r = s.made_so_far(u), s.tu(u, None, 6)
@@ -820,8 +820,8 @@ def test_each_proteins_translation_adds_up_to_the_listeners_totals(reg, run):
     the cap did not bite; ribosomes per protein add up to the active ribosomes, and those on
     unfinished mRNA are among them."""
     import numpy as np
-    from ecoli_explorer.regulation import ExpressionSeries
-    from ecoli_explorer.run_view import history_table
+    from viva_ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.run_view import history_table
     s = ExpressionSeries(run, reg)
     if "p_init" not in s.a:
         pytest.skip("this run did not record the per-protein translation lists")
@@ -853,8 +853,8 @@ def test_a_units_ribosomes_add_up_to_the_per_mrna_lists(reg, run):
     lists hold only those that can still be translated (RNA degradation marks a cleaved one as
     not, before it removes it), and over all units the counts are exactly the lists' entries."""
     import numpy as np
-    from ecoli_explorer.regulation import ExpressionSeries
-    from ecoli_explorer.run_view import history_table
+    from viva_ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.run_view import history_table
     s = ExpressionSeries(run, reg)
     d = run.dir / s.DIR
     if not (d / "polysome_hist.npy").exists():
@@ -888,8 +888,8 @@ def test_metabolisms_counts_are_recorded_unwrapped(run, tmp_path_factory):
     ledger's, before its change), at its own place in metabolism's order -- water's included,
     which is past int32 and which the emitter used to wrap (the list started as an empty int32
     array; #904)."""
-    from ecoli_explorer.process_catalog import load_or_build as catalog
-    from ecoli_explorer.run_view import history_table
+    from viva_ecoli_explorer.process_catalog import load_or_build as catalog
+    from viva_ecoli_explorer.run_view import history_table
     E = "listeners__enzyme_kinetics__"
     t = history_table(run, ["global_time", E + "metabolite_counts_init", E + "metabolite_counts_final",
                             "listeners__fba_results__delta_metabolites"])
@@ -912,7 +912,7 @@ def test_a_genes_degraded_copies_match_the_ledger(reg, run):
     """count_RNA_degraded_per_cistron (rna_degradation_listener), drawn on each gene's page, against
     the ledger: for every stable RNA gene with a bulk species of its own, the copies the listener
     says were degraded are the copies RNA degradation removed."""
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     ev = next(i for i, w in enumerate(run.writers) if w["path"].endswith("rna-degradation_evolver"))
     n, checked = len(run.times), 0
@@ -932,7 +932,7 @@ def test_maturation_counts_match_the_ledger(reg, run):
     copies removed, and each mature RNA's copies added. A variant rRNA is made, then folded into
     its main rRNA: the main's change is its own matured copies plus what its variants folded in
     (each variant's matured copies minus its own change)."""
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     mat = next(i for i, w in enumerate(run.writers) if w["path"].endswith("rna-maturation"))
     n = len(run.times)
@@ -966,7 +966,7 @@ def test_complexation_events_match_the_ledger(run, sim_data):
     """complexation_events (complexation_listener), shown on each complexation reaction's line, in
     the model's reaction order: the stoichiometry times each reaction's events over the run is
     every molecule's change by complexation in the ledger."""
-    from ecoli_explorer.run_view import history_table
+    from viva_ecoli_explorer.run_view import history_table
     cx = sim_data.process.complexation
     S = np.asarray(cx.stoich_matrix())
     col = "listeners__complexation_listener__complexation_events"
@@ -987,7 +987,7 @@ def test_equilibrium_rates_are_per_product_molecule(run, sim_data):
     """reaction_rates (equilibrium_listener) has one value per product molecule -- every molecule an
     equilibrium reaction makes, in molecule order -- not one per reaction: rate x tick length,
     summed over the run, is each such molecule's change by equilibrium in the ledger."""
-    from ecoli_explorer.run_view import history_table
+    from viva_ecoli_explorer.run_view import history_table
     eq = sim_data.process.equilibrium
     S = np.asarray(eq.stoich_matrix())
     rows = np.flatnonzero(np.any(S > 0, axis=1))
@@ -1015,7 +1015,7 @@ def test_an_optional_list_empty_on_every_row_is_skipped(reg, run, tmp_path, monk
     import types
 
     import pyarrow as pa
-    from ecoli_explorer import regulation, run_view
+    from viva_ecoli_explorer import regulation, run_view
     real = run_view.history_table
     col = "listeners__rna_synth_prob__promoter_copy_number"
 
@@ -1036,7 +1036,7 @@ def test_rna_expression_rebuilds_from_the_rnaseq_rows(sim_data):
     """Every measured gene's basal expression is its RNA-seq TPM times one factor all genes share
     (1 / the sum after the operon corrections), and genes the data doesn't cover start at zero."""
     from collections import Counter
-    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
+    from viva_ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     recs = pv.rna_expression(pv.Sources(), sim_data)
     assert len(recs) == len(sim_data.process.transcription.cistron_data)
     kinds = Counter(r["kind"] for r in recs.values())
@@ -1057,7 +1057,7 @@ def test_rna_expression_rebuilds_from_the_rnaseq_rows(sim_data):
 def test_complex_stoichiometry_rebuilds_from_the_rows(sim_data):
     """Every complexation reaction's column in the model is rebuilt from its rows: the merges, the
     miscRNA-to-unit renaming, compartment tags, and null counts read as one."""
-    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
+    from viva_ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     recs = pv.complex_stoichiometry(pv.Sources(), sim_data)
     cx = sim_data.process.complexation
     assert len(recs) == len(cx.ids_reactions)
@@ -1071,7 +1071,7 @@ def test_complex_stoichiometry_rebuilds_from_the_rows(sim_data):
 def test_binding_rates_rebuild_or_are_step_7_refits(sim_data):
     """Every binding rate is the file's (or the file's median), except the reverse rates step 7
     refits for one-component TFs' ligands; two-component reactions take their own template's rates."""
-    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
+    from viva_ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     b = pv.binding_rates(pv.Sources(), sim_data)
     assert all(r["consistent"] is not False for r in b.values())
     refit = [k for k, r in b.items() if r["consistent"] is None]
@@ -1082,7 +1082,7 @@ def test_binding_rates_rebuild_or_are_step_7_refits(sim_data):
 
 
 def test_kcat_targets_rebuild_from_the_matched_rows(sim_data):
-    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
+    from viva_ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     k = [r for r in pv.kinetics(pv.Sources(), sim_data).values() if r.get("used_in_fba")]
     ok = [r for r in k if r["consistent"]]
     assert len(ok) >= 0.9 * len(k)
@@ -1090,14 +1090,14 @@ def test_kcat_targets_rebuild_from_the_matched_rows(sim_data):
 
 
 def test_ppgpp_fold_changes_rebuild_for_every_gene(sim_data):
-    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
+    from viva_ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     e = pv.ppgpp_expected(pv.Sources(), sim_data)
     assert len(e) == len(sim_data.process.transcription.ppgpp_regulated_genes)
     assert all(g["consistent"] for g in e.values())
 
 
 def test_mass_fractions_rebuild_at_the_doubling_time(sim_data):
-    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
+    from viva_ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     f = pv.mass_fractions(pv.Sources(), sim_data)
     assert {x["id"] for x in f} == set(sim_data.mass.mass_fractions)
     assert all(x["consistent"] for x in f)
@@ -1106,7 +1106,7 @@ def test_mass_fractions_rebuild_at_the_doubling_time(sim_data):
 def test_a_units_ticks_add_up_to_its_bins(reg, run):
     """The raw trace under a unit's per-minute charts (/api/tu-ticks) is the same data, every tick:
     its starts and finishes add up to the totals the binned charts report, one value per tick."""
-    from ecoli_explorer.regulation import ExpressionSeries
+    from viva_ecoli_explorer.regulation import ExpressionSeries
     s = ExpressionSeries(run, reg)
     busy = max(range(len(reg["tus"])), key=lambda u: s.tu(u, None, 10)["initiations_total"])
     binned, ticks = s.tu(busy, None, 10), s.tu_ticks(busy)

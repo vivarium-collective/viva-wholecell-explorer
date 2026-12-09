@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from ecoli_explorer.ledger import writer_label
+from viva_ecoli_explorer.ledger import writer_label
 
 CACHE = Path(os.environ.get("V2ECOLI_CACHE_DIR", "out/cache"))
 
@@ -25,7 +25,7 @@ def test_writer_label():
 def run_dir(tmp_path_factory):
     if not (CACHE / "simData.cPickle").exists():
         pytest.skip(f"no ParCa cache at {CACHE} (set V2ECOLI_CACHE_DIR)")
-    from ecoli_explorer.ledger import record_run
+    from viva_ecoli_explorer.ledger import record_run
     out = tmp_path_factory.mktemp("ledger") / "run"
     record_run(CACHE, out, duration=40, chunk=20, parquet=True, log=lambda *_: None)
     return out
@@ -49,7 +49,7 @@ def test_writers_are_named_by_path_not_class(run_dir):
 
 
 def test_served_series_end_on_the_verified_state(run_dir):
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     r = RunLedger(run_dir)
     last = np.load(run_dir / "ledger.npz")["checkpoint_counts"][-1]
     for sp in ("ATP[c]", "APORNAP-CPLX[c]", "PD03831[c]"):
@@ -65,7 +65,7 @@ def test_each_writer_is_split_into_made_and_used(run_dir):
     """A species' change per writer is reported gross (made, used), not only net, and the writers
     account for the whole change. Checked on the species the most processes write in this run
     (which processes make or use it is the model's business)."""
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     r = RunLedger(run_dir)
     writers_of = {sp: len(np.unique(r.writer[int(r.offsets[i]):int(r.offsets[i + 1])]))
                   for sp, i in r.species_index.items()}
@@ -89,7 +89,7 @@ def test_every_update_batch_matches_the_recorded_deltas(run_dir):
 
 
 def test_partition_order_is_request_then_allocate_then_use(run_dir):
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     steps = [s["path"].rsplit("/", 1)[-1] for s in RunLedger(run_dir).order()["steps"]]
     for proc in ("ecoli-polypeptide-elongation", "ecoli-transcript-elongation"):
         req, evo = steps.index(proc + "_requester"), steps.index(proc + "_evolver")
@@ -101,7 +101,7 @@ def test_partition_totals_are_the_ticks_and_the_writers(run_dir):
     """Requested, granted and used per partitioned process, for the species requested most often
     in this run, agree with the tick-by-tick trace and with the species' own writer rows. (How
     much the allocator grants against a request is the model's business, not checked here.)"""
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     r = RunLedger(run_dir)
     i = int(np.diff(r.req_offsets).argmax())
     sp = next(s for s, k in r.species_index.items() if k == i)
@@ -126,7 +126,7 @@ def test_partition_totals_are_the_ticks_and_the_writers(run_dir):
 
 
 def test_tick_trace_steps_add_up(run_dir):
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     r = RunLedger(run_dir)
     v = r.species("ATP[c]")
     for tick in (1, 10, 25):
@@ -146,7 +146,7 @@ def test_metabolism_split_accounts_for_the_recorded_change(run_dir):
     ADP + Pi + H+), which carry it in that reaction's proportions. The page reports it; a wrong
     reaction order, sign or unit leaves one on other species."""
     import pickle
-    from ecoli_explorer.run_view import MetabolismFluxes, RunLedger
+    from viva_ecoli_explorer.run_view import MetabolismFluxes, RunLedger
     with open(CACHE / "simData.cPickle", "rb") as fh:
         maintenance = dict(pickle.load(fh).process.metabolism.maintenance_reaction)
     mf = MetabolismFluxes(RunLedger(run_dir))
@@ -178,7 +178,7 @@ def test_exchange_is_split_into_uptake_and_release(run_dir):
     Checked on every molecule the run exchanges, and the direction on whatever it exchanges most each
     way, never on named molecules: what the cell takes up or releases is the model's business (a model
     change moves it), and this tests only that the Explorer reads and splits it right."""
-    from ecoli_explorer.run_view import MetabolismFluxes, RunLedger
+    from viva_ecoli_explorer.run_view import MetabolismFluxes, RunLedger
     mf = MetabolismFluxes(RunLedger(run_dir))
     into = {sp: float(mf.ex_t[k][mf.ex_t[k] > 0].sum()) for sp, k in mf.ex_ids.items()}
     out = {sp: float(-mf.ex_t[k][mf.ex_t[k] < 0].sum()) for sp, k in mf.ex_ids.items()}
@@ -211,7 +211,7 @@ def test_a_remainder_is_reported_not_apportioned(run_dir):
     """What the FBA reactions do not explain is reported as a remainder, not spread over the
     reactions: the reaction rows (shown and folded into "others") add up to the listed net alone.
     Checked on the species with the largest remainder in this run."""
-    from ecoli_explorer.run_view import MetabolismFluxes, RunLedger
+    from viva_ecoli_explorer.run_view import MetabolismFluxes, RunLedger
     mf = MetabolismFluxes(RunLedger(run_dir))
     splits = [s for s in (mf.split(sp) for sp in mf.run.species_index) if s and s["remainder"]]
     s = max(splits, key=lambda x: x["remainder"]["made"] + x["remainder"]["used"])
@@ -237,7 +237,7 @@ def test_unique_records_reproduce_every_checkpoint(run_dir):
 
 
 def test_unique_series_ends_on_the_checkpoint(run_dir):
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     r = RunLedger(run_dir)
     last = np.load(run_dir / "ledger.npz")["uniq_checkpoint_counts"][-1]
     for t in ("active_ribosome", "active_RNAP", "RNA"):
@@ -248,7 +248,7 @@ def test_unique_series_ends_on_the_checkpoint(run_dir):
 
 def test_unique_and_bulk_ledgers_agree(run_dir):
     """Each active RNAP / ribosome created consumes one bulk core / 30S subunit."""
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     r = RunLedger(run_dir)
     for bulk_sp, utype, creator in (("APORNAP-CPLX[c]", "active_RNAP", "transcript initiation"),
                                     ("CPLX0-3953[c]", "active_ribosome", "polypeptide initiation")):
@@ -260,7 +260,7 @@ def test_unique_and_bulk_ledgers_agree(run_dir):
 def test_every_tick_is_checked(run_dir):
     """Ledger v4: after every tick the cell's bulk and unique counts equal the initial counts plus
     every recorded change; the served window is every tick that passed."""
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     meta = json.loads((run_dir / "meta.json").read_text())
     tc = meta["tick_checks"]
     assert meta["ledger_version"] >= 4
@@ -273,7 +273,7 @@ def test_a_failed_tick_stops_the_window_before_it(run_dir, tmp_path):
     """A tick that fails its check ends what is served at the tick before, even when a later
     snapshot passed."""
     import shutil
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     bad = tmp_path / "run"
     shutil.copytree(run_dir, bad)
     z = dict(np.load(bad / "ledger.npz"))
@@ -290,7 +290,7 @@ def test_a_shorter_unique_window_keeps_the_cell_series_aligned(run_dir, tmp_path
     """Unique molecules checked over fewer ticks than bulk ones: the whole-cell series stay one
     length, with the unique ones not checked (NaN, null on the page) past their window."""
     import shutil
-    from ecoli_explorer.run_view import CellSeries, RunLedger
+    from viva_ecoli_explorer.run_view import CellSeries, RunLedger
     short = tmp_path / "run"
     shutil.copytree(run_dir, short)
     z = dict(np.load(short / "ledger.npz"))

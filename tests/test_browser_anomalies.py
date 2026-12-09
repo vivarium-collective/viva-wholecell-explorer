@@ -1,5 +1,5 @@
 """What the Explorer flags as unusual: built only from recorded fields and log lines."""
-from ecoli_explorer import anomalies
+from viva_ecoli_explorer import anomalies
 
 # the shape of the log from replaying gen 3 of a lineage with a stale cache
 STALE_LOG = """replaying my_lineage_s0 generation 3 (from gen2.dill) -> out/browser/runs/x
@@ -73,7 +73,7 @@ def test_rebuilt_flag_names_both_builds_and_how_to_see_everything():
 def test_a_failed_ledger_check_says_where_it_first_failed():
     """"Not verified" alone gave nothing to go on; the recorder stores, per checkpoint, how many
     molecules missed and the first of them. The flag names the first failing checkpoint."""
-    from ecoli_explorer import anomalies
+    from viva_ecoli_explorer import anomalies
     meta = {"divided": True,
             "closure": {"verified": False, "checkpoints": [
                 {"time": 60.0, "mismatched_species": 0, "examples": []},
@@ -118,7 +118,7 @@ def test_nothing_recorded_is_not_flagged():
 def test_a_replay_with_the_runs_own_code_names_the_likely_reason():
     """An exact replay (the run's own commit) that differs rules out the code: the flag says the usual
     reason is random draws the seed doesn't fix, not "the code it was replayed with"."""
-    from ecoli_explorer.anomalies import run_flags
+    from viva_ecoli_explorer.anomalies import run_flags
     check = {"compared": True, "identical": False, "first_difference_time": 0.0,
              "differences": [{"column": "listeners__mass__dry_mass", "first_time": 0.0, "max_rel": 0.06}]}
     own = {"replay": {"check": check, "source_commit": "425a3bad867d", "code": {"commit": "425a3bad867d"}}}

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ecoli_explorer import ask, regulation
+from viva_ecoli_explorer import ask, regulation
 
 SPECIES = "SPECIES-A[c]"                       # made up
 INITIAL = 10

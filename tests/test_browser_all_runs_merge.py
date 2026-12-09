@@ -3,10 +3,10 @@
 Worktrees of one repo share committed run records. A checkout whose study has no runs.db gets
 its runs from the workbench as "<study>:<name>", while another checkout's record of the same
 run names it plainly; the page must treat them as one run and keep the copy whose output is
-on this machine (ecoli_explorer.server._studies_view)."""
+on this machine (viva_ecoli_explorer.server._studies_view)."""
 from __future__ import annotations
 
-from ecoli_explorer import server
+from viva_ecoli_explorer import server
 
 
 def _row(ws, study, run_id, lineages=(), data="not on this machine"):

@@ -1,4 +1,4 @@
-"""Which ParCa the Explorer's model comes from (ecoli_explorer.parca_source): the shipped fixture,
+"""Which ParCa the Explorer's model comes from (viva_ecoli_explorer.parca_source): the shipped fixture,
 or a fresh ParCa run (a full v2ecoli-parca build with its default options, kept in any folder), and
 whether main's ParCa inputs have moved on since. Read from what the cache records: build_cache.py's
 cache_version.json and the provenance sidecar v2ecoli-parca writes."""
@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from ecoli_explorer import parca_source as ps
+from viva_ecoli_explorer import parca_source as ps
 
 
 def _cache(root, path, provenance=None, name="cache", build_params=None):

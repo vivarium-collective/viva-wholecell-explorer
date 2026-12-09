@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ecoli_explorer import replays
+from viva_ecoli_explorer import replays
 
 
 def _checkout(root: Path, name: str) -> Path:

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ecoli_explorer import workbench_runs
+from viva_ecoli_explorer import workbench_runs
 
 
 @pytest.mark.parametrize("value, is_loc", [
@@ -92,13 +92,13 @@ def group(tmp_path):
 
 
 def test_a_group_folder_lists_its_runs_that_hold_something(group):
-    from ecoli_explorer import lineages
+    from viva_ecoli_explorer import lineages
     got = {Path(x["path"]).name for x in lineages.container_lineages(group)}
     assert got == {"k35_s21", "k10_s22", "k5_s23"}
 
 
 def test_a_distilled_run_in_a_group_keeps_its_generations(group):
-    from ecoli_explorer import lineages
+    from viva_ecoli_explorer import lineages
     by_name = {Path(x["path"]).name: x["path"] for x in lineages.container_lineages(group)}
     for name, gens in (("k35_s21", [1, 2, 3]), ("k10_s22", [2, 3])):
         meta = lineages.lineage_meta(by_name[name])
@@ -117,7 +117,7 @@ def test_a_study_run_whose_out_dir_is_a_group_folder_opens(group, tmp_path, monk
 
 
 def test_a_summary_only_folder_is_not_counted_as_opening(tmp_path):
-    from ecoli_explorer import lineages
+    from viva_ecoli_explorer import lineages
     g = tmp_path / "only_summaries"
     _runner(g / "a_s0", saved_states=False)
     _runner(g / "b_s1", saved_states=False)
@@ -174,7 +174,7 @@ def _study_row(run_id, started_at, variant=None, lineages=()):
 
 
 def _studies(monkeypatch, reg):
-    from ecoli_explorer import server
+    from viva_ecoli_explorer import server
     monkeypatch.setattr(server.lineages_mod, "lineage_meta",
                         lambda p: {"label": "L", "kept": "distilled", "name": "n", "gens": [{"gen": 1}]})
     monkeypatch.setattr(server.wb_runs, "chains", lambda reg: {})

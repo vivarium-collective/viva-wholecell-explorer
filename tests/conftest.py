@@ -1,6 +1,6 @@
 """The Explorer's tests read a real model where they need one: a v2ecoli checkout and its cache.
 
-``ECOLI_EXPLORER_MODEL_REPO`` names the checkout; without it, the checkout holding
+``VIVA_ECOLI_EXPLORER_MODEL_REPO`` names the checkout; without it, the checkout holding
 ``V2ECOLI_CACHE_DIR`` is used. The cache defaults to ``<checkout>/out/cache``. Tests that need a
 model skip without one; the rest run on synthetic data.
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from ecoli_explorer import checkout
+from viva_ecoli_explorer import checkout
 
 _cache = os.environ.get("V2ECOLI_CACHE_DIR")
 MODEL_REPO = os.environ.get(checkout.ENV) or (_cache and checkout.find(_cache)) or None
@@ -38,7 +38,7 @@ def _replay_queues_end_with_their_test(monkeypatch):
     """Every replay/recording queue a test makes is closed when the test ends: the launches it
     started (threads, and the stand-in processes they wait on) end with it, so nothing one test
     started can run during the next."""
-    from ecoli_explorer import replays
+    from viva_ecoli_explorer import replays
     made = []
     init = replays.ReplayJobs.__init__
 

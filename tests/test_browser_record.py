@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from ecoli_explorer import replays
+from viva_ecoli_explorer import replays
 
 
 class FakeProc:
@@ -38,7 +38,7 @@ def jobs(tmp_path, monkeypatch):
     monkeypatch.setattr(replays, "cache_check", lambda c, *a, **k: {"cache": str(c), "fresh": True})
     # the model's code and environment a recording runs with (the model checkout's Python, the
     # model's code then a copy of the Explorer on the path), stood in for
-    from ecoli_explorer import builders
+    from viva_ecoli_explorer import builders
     monkeypatch.setattr(replays, "code_for", lambda c: tmp_path)
     monkeypatch.setattr(replays, "model_python", lambda repo=None: "/model/.venv/bin/python")
     monkeypatch.setattr(builders, "job_env", lambda code, stage, base=None: {"PYTHONPATH": f"{code}:staged"})
@@ -89,7 +89,7 @@ def test_a_recording_runs_the_recorder_on_the_model_and_lands_in_the_runs_folder
     assert code == 202 and reply["job"]["kind"] == "record"
     status = _settle(jobs["q"])
     cmd = jobs["launched"][0]["cmd"]
-    assert cmd[:3] == ["/model/.venv/bin/python", "-m", "ecoli_explorer.ledger"]    # the model's Python
+    assert cmd[:3] == ["/model/.venv/bin/python", "-m", "viva_ecoli_explorer.ledger"]    # the model's Python
     assert jobs["launched"][0]["env"]["PYTHONPATH"].startswith(str(jobs["runs"].parent))  # its code first
     assert cmd[cmd.index("--cache") + 1] == str(Path(jobs["cache"]).resolve())
     assert Path(cmd[cmd.index("--out") + 1]) == (jobs["runs"] / "basal_s3").resolve()
