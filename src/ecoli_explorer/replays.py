@@ -190,17 +190,29 @@ def _own_module(rel: str, name: str):
     import importlib.util
     path = Path(REPO / rel).resolve()
     key = f"{name}_{hashlib.sha256(str(path).encode()).hexdigest()[:10]}"
-    if key in sys.modules:
-        return sys.modules[key]
-    spec = importlib.util.spec_from_file_location(key, path)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[key] = mod                  # dataclasses and the like look their module up while it loads
-    try:
-        spec.loader.exec_module(mod)
-    except BaseException:
-        sys.modules.pop(key, None)
-        raise
-    return mod
+    mod = _LOADED.get(key)
+    if mod is not None:
+        return mod
+    # the server answers on many threads: one loads the file, the others wait for it. A module is
+    # in sys.modules while it loads (dataclasses look it up), so that is no sign it has loaded
+    with _LOAD_LOCK:
+        mod = _LOADED.get(key)
+        if mod is not None:
+            return mod
+        spec = importlib.util.spec_from_file_location(key, path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[key] = mod
+        try:
+            spec.loader.exec_module(mod)
+        except BaseException:
+            sys.modules.pop(key, None)
+            raise
+        _LOADED[key] = mod
+        return mod
+
+
+_LOADED: dict = {}                          # fully loaded model-checkout modules, by key
+_LOAD_LOCK = threading.RLock()
 
 
 def _rp():

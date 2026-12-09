@@ -790,3 +790,32 @@ def test_a_relative_path_is_found_in_the_one_checkout_that_has_it(tmp_path, monk
     assert replays.resolve_cache("out/cache_branch", elsewhere) == (branch / "out/cache_branch").resolve()
     assert replays.resolve_run_path("out/cache", elsewhere) == Path("out/cache")          # three have it
     assert replays.resolve_run_path("out/nowhere", elsewhere) == Path("out/nowhere")
+
+
+def test_a_model_module_is_never_handed_out_half_loaded(tmp_path, monkeypatch):
+    """The server answers on many threads. While one loads a model-checkout file, the others wait
+    and get the whole module: none sees it with its later names still missing."""
+    import threading
+    import time
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "slow.py").write_text(
+        "import time\nFIRST = 1\ntime.sleep(0.3)\nLATER = ('a', 'b')\n")
+    monkeypatch.setattr(replays, "REPO", tmp_path)
+    n = 8
+    gate = threading.Barrier(n)
+    seen, errors = [], []
+
+    def ask(delay):
+        gate.wait()
+        time.sleep(delay)                       # the rest ask while the first is still loading
+        try:
+            seen.append(replays._own_module("pkg/slow.py", f"_test_slow_{tmp_path.name}").LATER)
+        except Exception as e:                  # noqa: BLE001 -- what the test is about
+            errors.append(e)
+    threads = [threading.Thread(target=ask, args=(0.05 * (i > 0),)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors
+    assert len(seen) == n and len({id(x) for x in seen}) == 1
