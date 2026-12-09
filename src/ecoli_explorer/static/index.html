@@ -6911,7 +6911,7 @@ async function showDiffs() {
     if (parts.length) {
       const nm = (xs) => xs.slice(0, 12).map((c) => esc(c.replace(/^listeners__/, "").replace(/__/g, " · "))).join(", ") + (xs.length > 12 ? ` … ${fmt(xs.length - 12)} more` : "");
       content.innerHTML = `<section class="panel"><div class="phead"><div><h2 class="ptitle">New and missing in this run's code</h2>
-        <div class="psub">Compared with what a ${code.reference_seconds || 3}-second recording of ${esc(code.ref_label || "the baseline model")} writes. Its model build is not on this machine, so molecules, reactions and parameters cannot be compared.</div></div></div>
+        <div class="psub">Compared with ${esc(code.compared_with)}. Its model build is not on this machine, so molecules, reactions and parameters cannot be compared.</div></div></div>
         <div class="tablewrap"><table class="mtab"><thead><tr><th>Category</th><th>New in this run</th><th>Missing from it</th></tr></thead><tbody>${parts.map(([l, v]) =>
         `<tr><td>${esc(l)}</td><td>${v.new.length ? `<b>${fmt(v.new.length)}</b> <span class="cat">${nm(v.new)}</span>` : `<span class="cat">—</span>`}</td><td>${v.missing.length ? `<b>${fmt(v.missing.length)}</b> <span class="cat">${nm(v.missing)}</span>` : `<span class="cat">—</span>`}</td></tr>`).join("")}</tbody></table></div></section>`;
     }
@@ -6961,10 +6961,10 @@ async function showDiffs() {
                           ? [["Measurements (listener fields)", "#measure", {new: toRows(code.listeners.new), missing: toRows(code.listeners.missing)}]] : []),
                       ...(code.processes && (code.processes.new.length || code.processes.missing.length)
                           ? [["Processes", "#browse=processes&nm=1", {new: toRows(code.processes.new), missing: toRows(code.processes.missing)}]] : [])];
-        // processes and listeners come from the code a run was made with: compared with what a short
-        // recording of the baseline model writes (made once, in the background)
+        // processes and listeners come from the code a run was made with: compared with the other run's
+        // output (its own code), or with what a short recording of the baseline model writes (made once)
         const codeNote = code.status === "ready"
-          ? `Processes and measurements are compared with what a ${code.reference_seconds || 3}-second recording of ${esc((code.ref_label || "the baseline model").replace(/^the baseline model/, "the baseline model"))} writes${code.listeners && code.listeners.kept === "part" ? "; this run kept only some of its output, so nothing of it counts as missing" : ""}.`
+          ? `Processes and measurements are compared with ${esc(code.compared_with)}${code.listeners && code.listeners.kept === "part" ? "; a run that kept only some of its output cannot say what the other lacks, so that side is not counted" : ""}.`
           : code.status ? `Processes and measurements: the baseline reference is ${esc(code.status)} (about 15 s, once); reopen this page shortly.` : "";
         if (!rows.length) return `<p class="cat">Nothing new or missing: the same molecules, reactions, parameters${code.status === "ready" ? ", processes and measurements" : ""}.${codeNote && code.status !== "ready" ? " " + codeNote : ""}</p>`;
         return `<p class="cat" style="margin:-4px 0 8px">What this run's model and code have that ${esc(D.ref_label)} does not, and the reverse. ${codeNote}</p>

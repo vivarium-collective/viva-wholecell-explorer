@@ -1334,7 +1334,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "cannot be compared", "no_model": True,
                         # an answer the page shows (the chip says why), not an error: a 404 is logged in the
                         # browser on every page of such a run
-                        "code": self._code_diff(run) if ref_run is None else None}, 200
+                        "code": self._code_diff(run, ref_run)}, 200
         ma, mb = self._model_of(run), (self._model_of(ref_run) if ref_run is not None else self.models.default)
         same_model = Path(ma.cache).resolve() == Path(mb.cache).resolve()
         key = (str(Path(ma.cache).resolve()), str(Path(mb.cache).resolve()))
@@ -1382,7 +1382,7 @@ class Handler(BaseHTTPRequestHandler):
                "tfs": sum(1 for e in ents if e in tfs),
                "reactions": sum(1 for e in ents if e in ma.index.reactions)}
         label = "the baseline model" if ref_run is None else ref_run.name
-        code = self._code_diff(run) if ref_run is None else None
+        code = self._code_diff(run, ref_run)
         # which ParCa built each model: when both are main's ParCa (the shipped fixture, a fresh run)
         # and nothing was perturbed, the models differ only by which ParCa built them -- not a variant
         from ecoli_explorer.parca_source import only_parca_differs
@@ -2945,9 +2945,19 @@ class Handler(BaseHTTPRequestHandler):
 
     _code_cmp: dict = {}
 
-    def _code_diff(self, run) -> dict:
-        """The run's listeners and processes against what the baseline model's code writes
-        (baseline.py): {"status": ready|being made|not made, "listeners": {...}, "processes": {...}}."""
+    def _code_diff(self, run, ref_run=None) -> dict:
+        """The run's listeners and processes against a reference, each described by its own code:
+        another run (what that run's output shows), else what the baseline model's code writes
+        (baseline.py, a short recording). {"status": ready|being made|not made, "listeners",
+        "processes", "compared_with": what the reference is, in words}."""
+        if ref_run is not None:
+            key = (run.name, "run:" + ref_run.name)
+            hit = self._code_cmp.get(key)
+            if hit is None:
+                hit = self._code_cmp[key] = dict(baseline_mod.compare_runs(run, ref_run), status="ready",
+                                                 source={"kind": "run", "label": ref_run.name}, ref_label=ref_run.name,
+                                                 compared_with=f"what {ref_run.name} recorded")
+            return hit
         mb = self.models.default
         ref = baseline_mod.load(mb.cache, mb.index_dir)
         if ref is None:
@@ -2961,8 +2971,11 @@ class Handler(BaseHTTPRequestHandler):
             src = ref.get("source") or {}
             label = "the baseline model" + (f" ({src['label']}{', ' + src['when'] if src.get('when') else ''})"
                                             if src.get("label") else "")
+            secs = ref.get("seconds")
             hit = self._code_cmp[key] = dict(baseline_mod.compare(run, ref), status="ready",
-                                             reference_seconds=ref.get("seconds"), source=src, ref_label=label)
+                                             reference_seconds=secs, source=src, ref_label=label,
+                                             compared_with=(f"what a {secs:g}-second recording of {label} writes"
+                                                            if secs else f"what {label} writes"))
         return hit
 
     def _measure_new_missing(self, run, meas) -> "dict | None":

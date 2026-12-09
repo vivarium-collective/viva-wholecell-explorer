@@ -108,6 +108,23 @@ def run_processes(run) -> "set | None":
     return {w["path"].rsplit("/", 1)[-1] for w in writers}
 
 
+def compare_runs(run, ref_run) -> dict:
+    """One run against another, each described by its own code: the listener columns and processes
+    each run's output shows. A side that kept only part of its columns (distilled) cannot say what
+    the other lacks: that half is left empty and ``kept`` says "part"."""
+    out = {}
+    a, b = run_columns(run), run_columns(ref_run)
+    if a is not None and b is not None:
+        part_a = getattr(run, "kept", None) == "distilled"
+        part_b = getattr(ref_run, "kept", None) == "distilled"
+        out["listeners"] = {"new": [] if part_b else sorted(a - b), "missing": [] if part_a else sorted(b - a),
+                            "kept": "part" if part_a or part_b else "all"}
+    pa, pb = run_processes(run), run_processes(ref_run)
+    if pa is not None and pb is not None:
+        out["processes"] = {"new": sorted(pa - pb), "missing": sorted(pb - pa)}
+    return out
+
+
 _RECORD = """
 import sys, v2ecoli
 from pathlib import Path
