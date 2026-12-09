@@ -179,7 +179,7 @@ class NameIndex:
             coverage = len(k) / max(len(key(text)), 1)
             return (not e["in_model"], not strong, rank[0] >= 3,
                     0 if strong else -round(coverage, 1),
-                    not e["in_medium"], e["total_count"] <= 0,
+                    not e["in_medium"], (e["total_count"] or 0) <= 0,     # None: the model build keeps no starting state
                     -e["n_reactions"], rank[1], len(e["name"]))
 
         out = []

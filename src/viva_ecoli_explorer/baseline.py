@@ -229,6 +229,11 @@ def warm(cache_dir, index_dir, log=None, checkout: bool = False) -> None:
     src = checkout_source() if checkout else None
     if checkout and src is None:
         return
+    family = checkout_mod.family_of(checkout_mod.default())
+    if family != "v2ecoli":                 # the run recorder hooks v2ecoli's processes; other models later
+        if log:
+            log(f"[explorer] no baseline reference: recording {family or 'this model'}'s runs is not supported yet")
+        return
     p = str(_path(cache_dir, index_dir, src))
     with _LOCK:
         if p in _BUSY or p in _FAILED or Path(p).exists():
