@@ -2480,7 +2480,7 @@ async function loadMeta() {
       // named by the code its ParCa ran from ("main @ 9d1460093"); the shipped fixture keeps its name,
       // and a build that recorded no commit its folder's. "older": built from code this checkout has changed
       const name = ms.kind !== "shipped" && ms.commit ? `${ms.on_main ? "main" : "commit"} @ ${ms.commit.slice(0, 9)}` : ms.label;
-      const older = (otherCode(cur) ? ` <span class="cat">· ${esc(otherCode(cur).name)}'s code</span>`
+      const older = (otherCode(cur) ? ""                 // the Code row says whose code reads it
         : staleCache(cur) ? ` <span class="cat">· stale cache</span>` : "") +
         // the cache at the run's path is a later build than the one the run used (simData differs)
         (cur && cur.rebuilt_build && cur.sim_data_sha256 ? ` <span class="cat" title="${esc(`Rebuilt since this run: the run was made with an earlier build of this cache (simData ${cur.sim_data_sha256.slice(0, 8)}… then, ${cur.rebuilt_build.slice(0, 8)}… now). Its counts are its own, but model values shown beside them (half-lives, parameters, regulation) are this build's, and its per-gene records are hidden: they are stored by position in the earlier build's lists.`)}">· rebuilt since this run</span>` : "");
@@ -2503,8 +2503,7 @@ async function loadMeta() {
   const cond = conditionOf(m, cur), rebuilt = !!(cur && cur.rebuilt_build && cur.sim_data_sha256);
   const warns = [
     gone && `This run's model (${cur.cache_dir}) is not on this machine: names and model details come from the Explorer's own model instead.`,
-    otherCode(cur) ? `This run's cache is ${otherCodeText(otherCode(cur))}. Its processes are built with that code, so its process pages match the run. Not stale: don't rebuild it.`
-      : staleCache(cur) && `Stale cache: built before code it depends on changed in this checkout. It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? " " + staleFiles(cur.cache_check) : ""}`,
+    !otherCode(cur) && staleCache(cur) && `Stale cache: built before code it depends on changed in this checkout. It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? " " + staleFiles(cur.cache_check) : ""}`,
     rebuilt && `Rebuilt since this run: the run used an earlier build of this cache (simData ${cur.sim_data_sha256.slice(0, 8)}… then, ${cur.rebuilt_build.slice(0, 8)}… now). Model values shown beside its counts are this build's.`,
     ms.stale && `ParCa due: ${ms.detail}. ${ms.stale_why}.`,
     !runState.runs.length && "No recorded runs: pick one under Pick a run, or record one.",
