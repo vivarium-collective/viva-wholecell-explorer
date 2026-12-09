@@ -8580,7 +8580,7 @@ async function showMap() {
       <div class="runhead">
         <h2>Process map</h2>
       </div>
-      <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Who feeds whom. A link A → B means process A makes molecules that process B uses. Molecules mix in shared pools, so each molecule's production is split among its users in proportion to their use: <span class="mono">made<sub>A</sub> × used<sub>B</sub> ÷ max(total made, total used)</span>. These are estimates through pools, not traced molecules. Processes run top to bottom each tick: links on the right run down the tick, links on the left feed the next tick.</p>
+      <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Who feeds whom. A link A → B means process A makes molecules that process B uses. Molecules mix in shared pools, so each molecule's production is split among its users in proportion to their use: <span class="mono">made<sub>A</sub> × used<sub>B</sub> ÷ max(total made, total used)</span>. These are estimates through pools, not traced molecules. Processes run top to bottom each tick: links on the right run down the tick, links on the left feed the next tick. Drawn: the processes that changed molecules in this run (steps that read, record or keep the books are left out), the strongest links, and each process's own strongest link in and out.</p>
       <div class="mapctl">
         <div class="seg" role="group" aria-label="Molecules">
           <button id="m-all" aria-pressed="${!MAP.only}">All molecules</button>
@@ -8636,12 +8636,19 @@ function linkTotal(l) { return l.per_tick + l.unique.reduce((a, u) => a + u.per_
 function drawMap() {
   const host = document.getElementById("maphost"), list = document.getElementById("maplist");
   if (!host) return;
-  const d = MAP.data, links = d.links.slice(0, MAP.top);
+  const d = MAP.data;
+  // the processes that changed molecules (the biology: not listeners, bookkeeping or requesters), in the
+  // order they run; following one molecule, those that changed it
+  const drawn = d.nodes.filter((n) => MAP.only ? n.touches : (n.changes ?? true));
+  // the strongest links, and each drawn process's own strongest link in and out however small, so
+  // none looks unconnected when something does feed it (links come strongest first)
+  const strongest = new Set(d.links.slice(0, MAP.top)), pick = new Set(strongest);
+  drawn.forEach((n) => [d.links.find((l) => l.from === n.writer), d.links.find((l) => l.to === n.writer)]
+    .forEach((l) => { if (l) pick.add(l); }));
+  const links = d.links.filter((l) => pick.has(l)), own = (l) => !strongest.has(l);
   if (!links.length) { host.innerHTML = `<p class="cat">No process makes something another process uses${MAP.only ? " for this molecule" : ""}.</p>`; list.innerHTML = ""; return; }
   const used = new Set(links.flatMap((l) => [l.from, l.to]));
-  // every process in the order it runs (the map's subject); following one molecule, those that changed it.
-  // A process none of the links shown touches stays in its place, faded: the slider limits links, not processes
-  const nodes = d.nodes.filter((n) => used.has(n.writer) || (MAP.only ? n.touches : true));
+  const nodes = d.nodes.filter((n) => used.has(n.writer) || drawn.includes(n));
   const W = Math.max(640, host.clientWidth), BW = 200, BH = 30, GAP = 16, top = 24;
   const cx = W / 2, xl = cx - BW / 2, xr = cx + BW / 2;
   const y = {}; nodes.forEach((n, i) => { y[n.writer] = top + i * (BH + GAP) + BH / 2; });
@@ -8674,7 +8681,7 @@ function drawMap() {
   host.innerHTML = `<div class="legend" style="margin-bottom:8px"><span><i style="background:${C.down}"></i>later in the tick</span><span><i style="background:${C.up}"></i>into the next tick</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>unique records only</span><span class="cat">thickness ∝ amount per tick</span><span><i style="background:transparent;border:1.5px dashed var(--muted);border-radius:3px"></i>no link shown</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Process map">${g}</svg>`;
   const svg = host.querySelector("svg"), tip = tooltip(host);
-  const desc = (l) => `<b>${esc(label[l.from])} → ${esc(label[l.to])}</b><br>${l.per_tick ? `${amountTxt(l.per_tick)} molecules per tick` : ""}
+  const desc = (l) => `<b>${esc(label[l.from])} → ${esc(label[l.to])}</b><br>${l.per_tick ? `${amountTxt(l.per_tick)} molecules per tick` : ""}${own(l) ? `<br><span style="color:var(--muted)">below the links shown: drawn as the strongest link of a process at one of its ends</span>` : ""}
     ${l.species.slice(0, 5).map((s) => `<br><span style="color:var(--muted)">${esc(s.name)}</span> <b style="float:right;margin-left:12px">${amountTxt(s.per_tick)}</b>`).join("")}
     ${l.unique.map((u) => `<br><span style="color:var(--muted)">${esc(u.type.replace(/_/g, " "))} records</span> <b style="float:right;margin-left:12px">${amountTxt(u.per_tick)}</b>`).join("")}`;
   const focus = (pred) => svg.querySelectorAll(".mlink, .mhead").forEach((el) => {
@@ -8693,8 +8700,7 @@ function drawMap() {
       const b = host.getBoundingClientRect(); focus((l) => l.from === w || l.to === w);
       const outs = links.filter((l) => l.from === w).length, ins = links.filter((l) => l.to === w).length;
       const why = used.has(w) ? `feeds ${outs} · fed by ${ins} (of the links shown)`
-        : !n.linked ? (n.made || n.used ? "changes molecules no other process here uses, or uses only what none makes"
-                                         : "changed no molecule counts (it reads, records or decides)")
+        : !n.linked ? "changes molecules no other process uses, or uses only what none makes"
         : "its links are smaller than those shown: raise the number of links, or follow one molecule";
       tip.show(`<b>${esc(n.label)}</b>${n.position != null ? ` <span style="color:var(--muted)">· step ${n.position + 1}</span>` : ""}<br>${why}<br><span style="color:var(--muted)">click to open the process</span>`, ev.clientX - b.left, ev.clientY - b.top);
     });

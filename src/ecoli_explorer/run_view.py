@@ -953,8 +953,12 @@ def _process_map(run: RunLedger, exclude=(), only=None, unique=True, top_species
     # every process the run called, in the order they run in a tick (what the map is about), not
     # only those with a link: "linked" says which have one, "touches" which changed these molecules
     shown = set(order_pos) | involved
+    changers = set(np.nonzero(made.any(1) | used.any(1))[0].tolist())
+    if run.has_unique:
+        changers |= {int(w) for w, types in run.writer_unique().items() if any(a or r for a, r in types.values())}
     nodes = [{"writer": w, "path": run.writers[w]["path"], "label": run.writers[w]["label"],
               "position": order_pos.get(w), "linked": w in involved,
+              "changes": w in changers,      # changed any molecule count or unique record: a biological step
               "touches": bool(made[w, cols].any() or used[w, cols].any()),
               "made": float(made[w, cols].sum()) / n_t, "used": float(used[w, cols].sum()) / n_t}
              for w in sorted(shown, key=lambda w: (order_pos.get(w, 1e9), w))]

@@ -258,6 +258,19 @@ def test_process_map_shows_every_called_process_in_running_order(run):
     assert any(not n["linked"] for n in m["nodes"])      # a short run has steps that pass nothing on
 
 
+def test_the_map_marks_which_processes_changed_molecules(run):
+    """"changes" marks exactly the processes that changed a molecule count or a unique record over the
+    whole run (whatever molecules are hidden): the ones the map draws; listeners and bookkeeping are not."""
+    m = run.process_map(exclude={"WATER", "PROTON"})
+    made, used = run.process_map.__globals__["_flow_matrices"](run)
+    want = {int(w) for w in range(len(run.writers)) if made[w].any() or used[w].any()}
+    want |= {int(w) for w, types in run.writer_unique().items() if any(a or r for a, r in types.values())}
+    got = {n["writer"] for n in m["nodes"] if n["changes"]}
+    assert got == want & {n["writer"] for n in m["nodes"]}
+    assert {n["writer"] for n in m["nodes"] if n["linked"]} <= got
+    assert any(not n["changes"] for n in m["nodes"])     # listeners are called and change nothing
+
+
 def test_following_one_molecule_marks_the_processes_that_changed_it(run):
     """Following one molecule, "touches" marks exactly the processes that made or used it."""
     m = run.process_map(only={"ATP"})
