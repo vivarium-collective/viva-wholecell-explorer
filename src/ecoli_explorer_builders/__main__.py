@@ -1,0 +1,43 @@
+"""Build one view: ``python -m ecoli_explorer_builders <view> --cache C --repo R --out F``.
+
+Run by the Explorer inside the model's checkout ``R``. Refuses to build with any other code: a
+view built by the wrong code would describe the wrong model.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib
+import sys
+from pathlib import Path
+
+from ecoli_explorer_builders import FAMILIES, VIEWS
+from ecoli_explorer_builders._common import write_json
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m ecoli_explorer_builders", description=__doc__.splitlines()[0])
+    ap.add_argument("view", choices=sorted(VIEWS))
+    ap.add_argument("--cache", required=True, help="the model build (ParCa cache folder)")
+    ap.add_argument("--repo", required=True, help="the model's checkout, whose code builds the view")
+    ap.add_argument("--out", required=True, help="the view file to write")
+    ap.add_argument("--family", default="v2ecoli", choices=sorted(FAMILIES))
+    ap.add_argument("--ref", default=None, help="git ref source links point at")
+    ap.add_argument("--no-links", action="store_true", help="no source links (code not on GitHub)")
+    a = ap.parse_args(argv)
+    package = importlib.import_module(FAMILIES[a.family])
+    got = Path(package.__file__).resolve().parents[1]
+    if got != Path(a.repo).resolve():
+        print(f"refusing: {FAMILIES[a.family]} comes from {got}, not {a.repo}", file=sys.stderr)
+        return 2
+    module, schema = VIEWS[a.view]
+    view = importlib.import_module(module).build(Path(a.cache), repo_root=a.repo,
+                                                 ref=None if a.no_links else (a.ref or "main"))
+    view.update(view=a.view, schema=schema, family=a.family,
+                built_with={"checkout": str(Path(a.repo).resolve()), "ref": a.ref})
+    view.setdefault("version", schema)          # the catalog's own version field, kept for readers
+    write_json(view, a.out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -26,6 +26,8 @@ from ecoli_explorer.recorded import LEGACY_BULK_FILES, SOURCE_FILE
 from ecoli_explorer.stores import _STAMP
 
 STALE_TEMP_S = 6 * 3600          # a ".converting_" folder this old is a crash leftover
+KEEP_VIEWS = 12                  # per view and model build: one per model code it was built with
+KEEP_BUILDERS = 3                # staged copies of the builders (one per Explorer version)
 
 
 def _size(p: Path) -> int:
@@ -89,6 +91,22 @@ def tidy(index_dir) -> list:
         if sd in newest:
             _remove(newest[sd], removed)
         newest[sd] = f
+    # views (builders.py) are kept per model code, so every edit to a checkout makes a new one:
+    # keep the newest few per view and model build; and the newest few staged builders
+    views: dict = {}
+    for f in sorted((root / "views").glob("*_v*.json"), key=lambda x: x.stat().st_mtime, reverse=True):
+        key = f.name.rsplit("_", 3)[0]                  # "<view>_<model build>"
+        views.setdefault(key, []).append(f)
+    for fs in views.values():
+        for f in fs[KEEP_VIEWS:]:
+            _remove(f, removed)
+    for f in (root / "views").glob("*.tmp"):
+        if now - f.stat().st_mtime > STALE_TEMP_S:
+            _remove(f, removed)
+    staged = sorted((d for d in (root / "builders").glob("*") if d.is_dir()),
+                    key=lambda x: x.stat().st_mtime, reverse=True)
+    for d in staged[KEEP_BUILDERS:]:
+        _remove(d, removed)
     means = root / "means"
     if means.is_dir():
         for f in means.glob("*.json"):

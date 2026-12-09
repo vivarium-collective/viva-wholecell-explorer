@@ -1,0 +1,228 @@
+"""Run a builder inside a model's checkout and keep what it wrote.
+
+Everything the Explorer knows about a model -- its processes, names, regulation, where values come
+from -- is built by the model's own code: ``ecoli_explorer_builders`` is run with the checkout's own
+Python, with only that checkout and a copy of the builders on the path, and writes one view file.
+The viewer reads the file; it never imports the model.
+
+A view is kept per (view, model build, builders, model code), so each is built once:
+
+* the model build is ``simData.cPickle``'s hash;
+* the builders are this package's copy of ``ecoli_explorer_builders`` (hashed);
+* the model code is the checkout's model package, hashed file by file (a dirty checkout too).
+
+The checkout's environment is used as it is: never synced or installed into (an install can undo a
+checkout's patched packages). One build at a time: a build loads the whole model (1-2 GB).
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+from ecoli_explorer import checkout as checkout_mod
+
+BUILD_TIMEOUT_S = 1800
+_JOBS_LOCK = threading.Lock()
+_ONE_AT_A_TIME = threading.Lock()
+_JOBS: dict = {}                # view path -> {"state": "building" | "failed", "message", "log"}
+_HASHES: dict = {}              # (what, key) -> (time, digest): code hashes, kept 30 s
+
+
+class BuildFailed(RuntimeError):
+    def __init__(self, message, log=None, stale=False):
+        super().__init__(message)
+        self.log, self.stale = log, stale
+
+
+def _views() -> dict:
+    from ecoli_explorer_builders import VIEWS        # plain data: imports no model code
+    return VIEWS
+
+
+def _source_dir() -> Path:
+    return Path(importlib.util.find_spec("ecoli_explorer_builders").origin).parent
+
+
+def _hash_files(root: Path, pattern="*.py") -> str:
+    h = hashlib.sha256()
+    for f in sorted(root.rglob(pattern)):
+        if "__pycache__" in f.parts:
+            continue
+        h.update(str(f.relative_to(root)).encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def _memo(what, key, fn):
+    now = time.monotonic()
+    hit = _HASHES.get((what, key))
+    if hit and now - hit[0] < 30:
+        return hit[1]
+    v = fn()
+    _HASHES[(what, key)] = (now, v)
+    return v
+
+
+def builders_hash() -> str:
+    return _memo("builders", "", lambda: _hash_files(_source_dir()))
+
+
+def model_code_hash(repo) -> str:
+    repo = Path(repo).resolve()
+    return _memo("code", str(repo), lambda: _hash_files(repo / checkout_mod.PACKAGE))
+
+
+def _file_sha256(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def view_path(view, cache, repo, index_dir) -> Path:
+    schema = _views()[view][1]
+    key = (_file_sha256(Path(cache) / "simData.cPickle")[:16] + "_" + builders_hash()[:8] + "_" +
+           model_code_hash(repo)[:8])
+    return Path(index_dir) / "views" / f"{view}_{key}_v{schema}.json"
+
+
+def staged(index_dir) -> Path:
+    """A copy of the builders, alone in its folder, to put on the checkout's path (the Explorer's
+    own site-packages must not be: the checkout's packages are the ones a build uses)."""
+    dest = Path(index_dir).resolve() / "builders" / builders_hash()[:12]
+    if not (dest / "ecoli_explorer_builders" / "__init__.py").exists():
+        tmp = dest.with_name(dest.name + f".tmp{os.getpid()}")
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.copytree(_source_dir(), tmp / "ecoli_explorer_builders",
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        try:
+            tmp.rename(dest)
+        except OSError:                    # another thread staged it first
+            shutil.rmtree(tmp, ignore_errors=True)
+    return dest
+
+
+def checkout_python(repo) -> "Path | None":
+    repo = Path(repo)
+    for p in (repo / ".venv" / "bin" / "python", repo / ".venv" / "Scripts" / "python.exe"):
+        if p.exists():
+            return p
+    return None
+
+
+def source_ref(repo) -> "str | None":
+    """The commit source links point at: the checkout's HEAD when a remote branch holds it."""
+    try:
+        head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True,
+                              text=True, timeout=30).stdout.strip()
+        held = subprocess.run(["git", "-C", str(repo), "branch", "-r", "--contains", head],
+                              capture_output=True, text=True, timeout=60).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return head if head and held else None
+
+
+def command(view, cache, repo, out, index_dir, skip_verify=False) -> tuple[list, dict]:
+    repo = Path(repo).resolve()
+    py = checkout_python(repo)
+    if py is None:
+        raise FileNotFoundError(f"{repo.name} has no .venv to build with")
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("PYTHONPATH", "V2ECOLI_SKIP_CACHE_VERIFY", "VIRTUAL_ENV", "PYTHONHOME")}
+    env.update(PYTHONPATH=os.pathsep.join([str(repo), str(staged(index_dir))]), PYTHONUNBUFFERED="1")
+    if skip_verify:                         # a run's model shown although its cache is stale
+        env["V2ECOLI_SKIP_CACHE_VERIFY"] = "1"
+    ref = source_ref(repo)
+    cmd = [str(py), "-m", "ecoli_explorer_builders", view, "--cache", str(Path(cache).resolve()),
+           "--repo", str(repo), "--out", str(out)] + (["--ref", ref] if ref else ["--no-links"])
+    return cmd, env
+
+
+_EXC_LINE = re.compile(r"^(?:[A-Za-z_][\w.]*\.)?([A-Za-z_]\w*(?:Error|Exception|Exit))(?::\s*(.*))?$")
+
+
+def _failure(log: str) -> dict:
+    """Why a build failed, in one line: the exception's (without its module path), else the last line."""
+    lines = [ln for ln in (log or "").strip().splitlines() if ln.strip()]
+    msg = None
+    for ln in reversed(lines):
+        m = _EXC_LINE.match(ln.strip()) if not ln.startswith(" ") else None
+        if m:
+            msg = f"{m.group(1)}: {m.group(2)}" if m.group(2) else m.group(1)
+            break
+    msg = msg or (lines[-1] if lines else "the build stopped")
+    return {"state": "failed", "message": msg.strip(), "log": "\n".join(lines[-40:]),
+            "stale": "StaleCacheError" in (log or "")}
+
+
+def _run(cmd, env, repo, path) -> "dict | None":
+    """None when it wrote the view, else the failure."""
+    with _ONE_AT_A_TIME:
+        try:
+            p = subprocess.run(cmd, env=env, cwd=str(repo), capture_output=True, text=True,
+                               timeout=BUILD_TIMEOUT_S)
+            ok, log = p.returncode == 0 and Path(path).exists(), p.stdout + p.stderr
+        except (OSError, subprocess.SubprocessError) as e:
+            ok, log = False, f"{type(e).__name__}: {e}"
+    return None if ok else _failure(log)
+
+
+def _read(path):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def get(view, cache, repo, index_dir, skip_verify=False) -> dict:
+    """The view, without blocking: ``{"state": "ready", "view"}``; else ``"building"`` (started now
+    if it was not) or ``"failed"`` with ``message`` / ``log`` / ``stale``."""
+    repo = Path(repo).resolve()
+    path = view_path(view, cache, repo, index_dir)
+    got = _read(path)
+    if got is not None:
+        return {"state": "ready", "view": got}
+    with _JOBS_LOCK:
+        job = _JOBS.get(str(path))
+        if job is not None:
+            return dict(job)
+        try:
+            cmd, env = command(view, cache, repo, path, index_dir, skip_verify)
+        except FileNotFoundError as e:
+            job = _JOBS[str(path)] = {"state": "failed", "message": str(e), "log": None, "stale": False}
+            return dict(job)
+        _JOBS[str(path)] = {"state": "building", "message": None}
+
+    def go():
+        failed = _run(cmd, env, repo, path)
+        with _JOBS_LOCK:
+            if failed is None:
+                _JOBS.pop(str(path), None)
+            else:
+                _JOBS[str(path)] = failed
+
+    threading.Thread(target=go, daemon=True, name=f"build-{view}-{repo.name}").start()
+    return {"state": "building", "message": None}
+
+
+def build_now(view, cache, repo=None, index_dir="out/browser", skip_verify=False) -> dict:
+    """The view, built now if it is not kept (blocks; raises BuildFailed)."""
+    repo = Path(repo or checkout_mod.default()).resolve()
+    path = view_path(view, cache, repo, index_dir)
+    got = _read(path)
+    if got is not None:
+        return got
+    cmd, env = command(view, cache, repo, path, index_dir, skip_verify)
+    failed = _run(cmd, env, repo, path)
+    if failed is not None:
+        raise BuildFailed(failed["message"], failed["log"], failed["stale"])
+    return _read(path)

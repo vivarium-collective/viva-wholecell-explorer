@@ -35,7 +35,8 @@ import numpy as np
 
 from ecoli_explorer.name_index import REACTION_TYPES, NameIndex, load_or_build
 from ecoli_explorer import catalog as catalog_mod
-from ecoli_explorer import process_catalog
+from ecoli_explorer import builders, process_catalog
+from ecoli_explorer import checkout as checkout_mod
 from ecoli_explorer import regulation as regulation_mod
 from ecoli_explorer import anomalies
 from ecoli_explorer import lineages as lineages_mod
@@ -61,16 +62,17 @@ SEEN_LINEAGES: set = set()             # lineages opened by path (e.g. from anot
 WORKSPACES: list = []                  # workspaces whose studies' runs the Explorer lists (--workspace)
 
 
-def _python_hint() -> str:
-    """How to name this Python in a hint: the project's .venv when that is what runs, else the
-    interpreter itself (conda, uv run, a system Python)."""
-    venv = Path.cwd() / ".venv" / "bin" / "python"
+def _python_hint(repo=None) -> str:
+    """How to run the model checkout's Python in a hint (a rebuild is the model's job, done with its
+    own environment): ``.venv/bin/python`` when the hint is read in that checkout, else its full path."""
+    repo = Path(repo) if repo else checkout_mod.default()
+    venv = repo / ".venv" / "bin" / "python"
+    if not venv.exists():
+        return "python"
     try:
-        if venv.exists() and Path(sys.executable).resolve() == venv.resolve():
-            return ".venv/bin/python"
+        return ".venv/bin/python" if Path.cwd().resolve() == repo.resolve() else str(venv)
     except OSError:
-        pass
-    return sys.executable or "python"
+        return str(venv)
 
 
 def known_workspaces() -> list:
@@ -170,68 +172,55 @@ class Model:
     catalog_error = None
 
     def catalog(self):
-        """The process catalog. It builds the baseline composite, so a cache the
-        current code rejects (StaleCacheError after main moved on) cannot give
-        one; then an empty stand-in is returned and ``catalog_error`` says why,
-        so everything that only borrows from the catalog (flags, settings,
-        counts) keeps working and the pages can say what to do."""
+        """The process catalog, built by the model's own code (``ecoli_explorer.builders``), in
+        the background. While it builds, or when it cannot be built, an empty stand-in is
+        returned and ``catalog_error`` says why, so everything that only borrows from the
+        catalog (flags, settings, counts) keeps working and the pages can say what to do."""
         if self._catalog_fn is not None:
             return self._catalog_fn()
         with self._lock:
-            if self._cat is None and (own := self._own_code()) is not None:
-                # the cache belongs to another checkout's code: that code lists its processes
-                got = process_catalog.built_by(self.cache, own["checkout"], index_dir=self.index_dir)
-                if got["state"] == "ready":
-                    self.catalog_error = None
-                    self._cat = dict(got["catalog"], built_by=own)
-                    return self._cat
-                self.catalog_error = {                # not kept: asked again until it is built
-                    "kind": "building" if got["state"] == "building" else "other_code_failed",
-                    "message": got.get("message") or f"building with {own['name']}'s code",
-                    "own_code": own, "fix": None, "cache": str(self.cache), "log": got.get("log")}
+            if self._cat is not None:
+                return self._cat
+            code = self.code()
+            got = builders.get("process_catalog", self.cache, code["checkout"], self.index_dir,
+                               skip_verify=self.allow_stale and not code["other"])
+            if got["state"] == "ready":
+                self.catalog_error = None
+                self._cat = dict(got["view"], built_by=code if code["other"] else None)
+                return self._cat
+            if got["state"] == "building":           # not kept: asked again until it is built
+                self.catalog_error = {"kind": "building", "message": f"building with {code['name']}'s code",
+                                      "own_code": code, "fix": None, "cache": str(self.cache), "log": None}
                 return {"processes": {}, "flags": {}, "unavailable": self.catalog_error}
-            if self._cat is None:
-                try:
-                    if self.allow_stale:
-                        with _skip_cache_verify():
-                            self._cat = process_catalog.load_or_build(self.cache, index_dir=self.index_dir)
-                    else:                      # never while a run's model has the switch on
-                        with _ENV_LOCK:
-                            self._cat = process_catalog.load_or_build(self.cache, index_dir=self.index_dir)
-                except Exception as e:            # noqa: BLE001 -- any build failure degrades the same way
-                    traceback.print_exc()
-                    msg = str(e).strip().splitlines()[0] if str(e).strip() else type(e).__name__
-                    stale = type(e).__name__ == "StaleCacheError"
-                    # not out of date when it is current for the checkout it lies in: built for other code
-                    own = replay_jobs.cache_check(str(self.cache)).get("own_code") if stale else None
-                    other = bool(own and own.get("current"))
-                    self.catalog_error = {
-                        "kind": "other_code" if other else "stale_cache" if stale else "build_failed",
-                        "message": f"{type(e).__name__}: {msg}",
-                        "fix": f"{_python_hint()} scripts/build_cache.py" if stale and not other else None,
-                        "own_code": own if other else None,
-                        "cache": str(self.cache)}
-                    self._cat = {"processes": {}, "flags": {}, "unavailable": self.catalog_error}
+            stale = bool(got.get("stale")) and not code["other"]
+            print(f"  process catalog of {self.cache.name}: {got.get('message')}", flush=True)
+            self.catalog_error = {
+                "kind": "stale_cache" if stale else "other_code_failed" if code["other"] else "build_failed",
+                "message": got.get("message") or "the build failed",
+                "fix": f"{_python_hint(code['checkout'])} scripts/build_cache.py" if stale else None,
+                "own_code": code, "cache": str(self.cache), "log": got.get("log")}
+            self._cat = {"processes": {}, "flags": {}, "unavailable": self.catalog_error}
             return self._cat
 
-    _own = False                            # not looked up yet
+    _code = None
 
-    def _own_code(self) -> "dict | None":
-        """The other checkout whose code this model's catalog is built with, or None for this
-        Explorer's own. A run's model (``allow_stale``) goes to the checkout its cache lies in
-        whenever the cache is current there: that is the code the run was made with, whatever
-        this Explorer runs. The Explorer's own model only when this code rejects its cache."""
-        if self._own is False:
+    def code(self) -> dict:
+        """The checkout whose code reads this model: the one its cache lies in when the cache is
+        current there (an investigation branch's), else the Explorer's model checkout.
+        ``other`` says it is not the latter."""
+        if self._code is None:
             own = None
             try:
-                if self.allow_stale:
-                    own = replay_jobs.own_code_check(self.cache)
-                else:
-                    own = replay_jobs.cache_check(str(self.cache)).get("own_code")
-            except Exception:                 # noqa: BLE001 -- cannot tell: this Explorer's code, as before
+                own = replay_jobs.own_code_check(self.cache)
+            except Exception:                 # noqa: BLE001 -- cannot tell: the model checkout
                 traceback.print_exc()
-            self._own = own if own and own.get("current") else None
-        return self._own
+            if own and own.get("current"):
+                self._code = dict(own, other=True)
+            else:
+                repo = checkout_mod.default()
+                self._code = {"checkout": str(repo), "name": repo.name, "other": False,
+                              "branch": (replay_jobs._git_at(repo, "branch", "--show-current") or "").strip() or None}
+        return self._code
 
     def regulation(self):
         if self._regulation_fn is not None:
@@ -408,7 +397,7 @@ def install_store_reader(models: "Models") -> None:
             fields = cat.get("listener_fields")
             if not fields:                       # the model cannot be built (a stale cache): the newest
                 import glob                      # catalog this Explorer saved; field names rarely change
-                for f in sorted(glob.glob(str(Path(models.default.index_dir) / "process_catalog_*_v*.json")),
+                for f in sorted(glob.glob(str(Path(models.default.index_dir) / "views" / "process_catalog_*_v*.json")),
                                 key=os.path.getmtime, reverse=True):
                     try:
                         fields = json.loads(Path(f).read_text()).get("listener_fields")

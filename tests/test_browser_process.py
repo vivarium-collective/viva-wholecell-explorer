@@ -69,28 +69,25 @@ def test_both_halves_of_a_partitioned_process_name_what_it_records(catalog):
 
 
 def test_the_catalog_is_rebuilt_when_the_model_code_changes(tmp_path, monkeypatch):
-    """What a step declares it writes comes from the model's code, so the cached catalog is keyed
-    on it: a changed process file is a new catalog, not the old one read back."""
+    """What a step declares it writes comes from the model's code, so a kept catalog is keyed on
+    it: changed model code is a new catalog, not the old one read back."""
     _need_cache()
-    from ecoli_explorer import process_catalog
-    built = []
-    monkeypatch.setattr(process_catalog, "build_catalog", lambda c: built.append(1) or {"processes": {}})
-    process_catalog.load_or_build(CACHE, index_dir=tmp_path)
-    process_catalog.load_or_build(CACHE, index_dir=tmp_path)
-    assert len(built) == 1                            # the same code: read back
-    monkeypatch.setattr(process_catalog, "_model_code_hash", lambda repo_root=None: "changed")
-    process_catalog.load_or_build(CACHE, index_dir=tmp_path)
-    assert len(built) == 2
+    from ecoli_explorer import builders, checkout
+    repo = checkout.default()
+    first = builders.view_path("process_catalog", CACHE, repo, tmp_path)
+    assert builders.view_path("process_catalog", CACHE, repo, tmp_path) == first      # same code: same file
+    monkeypatch.setattr(builders, "model_code_hash", lambda r: "changed" * 4)
+    assert builders.view_path("process_catalog", CACHE, repo, tmp_path) != first
 
 
 def test_catalog_build_writes_no_emitter_output(tmp_path, monkeypatch):
     """Building the catalog constructs a composite; with the null emitter it
-    must not leave parquet output in the workspace."""
+    must not leave parquet output in the model's checkout."""
     _need_cache()
-    from ecoli_explorer.process_catalog import build_catalog
+    from ecoli_explorer.process_catalog import load_or_build
     runs = Path(".pbg/parquet-runs")
     before = {p for p in runs.rglob("*")} if runs.exists() else set()
-    build_catalog(CACHE)
+    load_or_build(CACHE, index_dir=tmp_path)
     after = {p for p in runs.rglob("*")} if runs.exists() else set()
     assert after == before
 
@@ -225,21 +222,21 @@ def test_stale_cache_leaves_out_processes_not_the_explorer(tmp_path, monkeypatch
     stand-in catalog has no processes and no flags, and everything that only
     borrows from the catalog -- parameter counts, settings -- still runs."""
     from ecoli_explorer import catalog as catalog_mod
-    from ecoli_explorer import process_catalog
     from ecoli_explorer.server import Model
 
-    class StaleCacheError(RuntimeError):
-        pass
-
-    def stale(*a, **k):
-        raise StaleCacheError("Cache at 'x' is stale or unversioned: schema_version mismatch\nRebuild it: ...")
-
-    monkeypatch.setattr(process_catalog, "load_or_build", stale)
+    from ecoli_explorer import builders, checkout
+    log = ("Traceback (most recent call last):\n  File \"x.py\", line 1, in <module>\n"
+           "v2ecoli.library.cache_version.StaleCacheError: Cache at 'x' is stale or unversioned: "
+           "schema_version mismatch\n\nRebuild it:\n    python scripts/build_cache.py\n")
+    monkeypatch.setattr(builders, "get", lambda *a, **k: builders._failure(log))
+    monkeypatch.setattr(Model, "code", lambda self: {"checkout": str(checkout.default()),
+                                                      "name": "m", "other": False})
     m = Model(tmp_path, index_dir=tmp_path)
     cat = m.catalog()
     assert cat["processes"] == {} and cat["flags"] == {}
     u = cat["unavailable"]
-    assert u["kind"] == "stale_cache" and u["fix"] == ".venv/bin/python scripts/build_cache.py"
+    assert u["kind"] == "stale_cache"
+    assert u["fix"].endswith("python scripts/build_cache.py")     # with the model checkout's Python
     assert u["message"] == "StaleCacheError: Cache at 'x' is stale or unversioned: schema_version mismatch"
     assert m.catalog() is cat                                  # built once, not retried per request
     reg = {"sources": {}, "tus": [], "monomers": {}}

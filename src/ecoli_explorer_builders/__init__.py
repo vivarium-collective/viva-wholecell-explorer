@@ -1,0 +1,17 @@
+"""Builders: what the Explorer shows about a model, built by the model's own code.
+
+This package runs inside the model's checkout, with the checkout's own Python and its model package
+first on the path (the Explorer's runner, ``ecoli_explorer.builders``, sets that up). It imports
+only the standard library, numpy and the model -- never ``ecoli_explorer`` -- so it reads any
+branch, including ones made before it existed.
+
+A builder writes one view file: JSON with a header (``view``, ``schema``, ``family``,
+``built_with``) and the view's own keys. Builders are grouped by model family; v2ecoli's are in
+``ecoli_explorer_builders.v2ecoli``.
+"""
+
+#: view name -> (family module, schema). The schema rises whenever a view's content changes shape.
+VIEWS = {
+    "process_catalog": ("ecoli_explorer_builders.v2ecoli.process_catalog", 4),
+}
+FAMILIES = {"v2ecoli": "v2ecoli"}        # family -> the model package it reads

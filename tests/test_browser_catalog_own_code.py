@@ -1,12 +1,12 @@
-"""A model's process catalog is built by the code its cache belongs to.
+"""Every model's process catalog is built by the code its cache belongs to.
 
-For a run whose cache lies in another checkout and is current there (an investigation branch's),
-the catalog is built inside that checkout -- its own Python, its own v2ecoli -- by running this
-Explorer's builder there (process_catalog.built_by / builder_command / _main). The Explorer's own
-code would list its own processes and listener fields instead of the branch's."""
+The builder (``ecoli_explorer_builders``) runs inside the model's checkout -- its own Python, its
+own model package, and a staged copy of the builders on the path, nothing of the Explorer's
+(``ecoli_explorer.builders``). A run's cache that lies in another checkout and is current there
+(an investigation branch's) is read by that checkout; any other model by the Explorer's model
+checkout. The Explorer's own code would list its own processes and listener fields instead."""
 from __future__ import annotations
 
-import json
 import os
 import sys
 import textwrap
@@ -15,12 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from ecoli_explorer import process_catalog as pc
-from ecoli_explorer import server
+from ecoli_explorer import builders, housekeeping, server
 
-# a checkout's own v2ecoli, as small as the builder allows: one process whose name, doc and
-# listener are this checkout's, so the catalog shows whose code built it
-_FAKE_V2ECOLI = textwrap.dedent('''
+# a checkout's own model package, as small as the builder allows: one process whose name, doc
+# and listener are this checkout's, so the catalog shows whose code built it
+_FAKE_MODEL = textwrap.dedent('''
     class BranchOnlyStep:
         """Made by the branch's code."""
         parameters = {"rate": 3}
@@ -39,11 +38,11 @@ _FAKE_V2ECOLI = textwrap.dedent('''
 ''')
 
 
-def _checkout(root: Path, name="v2ecoli-branch") -> Path:
+def _checkout(root: Path, name="v2ecoli-branch", model=_FAKE_MODEL) -> Path:
     d = root / name
     (d / ".git").mkdir(parents=True)
     (d / "v2ecoli").mkdir()
-    (d / "v2ecoli" / "__init__.py").write_text(_FAKE_V2ECOLI)
+    (d / "v2ecoli" / "__init__.py").write_text(model)
     (d / ".venv" / "bin").mkdir(parents=True)
     os.symlink(sys.executable, d / ".venv" / "bin" / "python")     # stands in for the checkout's own
     cache = d / "out" / "cache"
@@ -52,10 +51,10 @@ def _checkout(root: Path, name="v2ecoli-branch") -> Path:
     return d
 
 
-def _wait(cache, checkout, index_dir, until=60):
+def _wait(view, cache, repo, index_dir, until=60):
     end = time.monotonic() + until
     while time.monotonic() < end:
-        got = pc.built_by(cache, checkout, index_dir=index_dir)
+        got = builders.get(view, cache, repo, index_dir)
         if got["state"] != "building":
             return got
         time.sleep(0.2)
@@ -63,104 +62,152 @@ def _wait(cache, checkout, index_dir, until=60):
 
 
 @pytest.fixture(autouse=True)
-def _fresh_jobs(monkeypatch):
-    monkeypatch.setattr(pc, "_JOBS", {})
-    monkeypatch.setattr(pc, "_source_ref", lambda checkout: None)     # no git remote in a temp folder
+def _fresh(monkeypatch):
+    monkeypatch.setattr(builders, "_JOBS", {})
+    monkeypatch.setattr(builders, "_HASHES", {})
+    monkeypatch.setattr(builders, "source_ref", lambda repo: None)     # no git remote in a temp folder
 
 
 def test_the_catalog_is_built_by_the_checkouts_own_code(tmp_path):
     co = _checkout(tmp_path)
     cache, idx = co / "out" / "cache", tmp_path / "index"
-    first = pc.built_by(cache, co, index_dir=idx)
-    assert first["state"] in ("building", "ready")
-    got = _wait(cache, co, idx)
+    assert builders.get("process_catalog", cache, co, idx)["state"] in ("building", "ready")
+    got = _wait("process_catalog", cache, co, idx)
     assert got["state"] == "ready", got
-    cat = got["catalog"]
-    (proc,) = cat["processes"].values()
-    assert proc["name"] == "branch-only-step"
-    assert proc["doc"] == "Made by the branch's code."
-    assert proc["source"]["url"] is None                      # no remote holds it: no link
-    assert cat["agent_id"] == "7"
-    assert cat["built_with"]["checkout"] == str(co.resolve())
-    # kept: asked again, it is read, not rebuilt
-    assert pc.catalog_path(cache, idx, repo_root=co).exists()
-    assert pc.built_by(cache, co, index_dir=idx)["state"] == "ready"
+    v = got["view"]
+    assert (v["view"], v["family"], v["schema"]) == ("process_catalog", "v2ecoli", 4)
+    assert v["built_with"]["checkout"] == str(co.resolve())
+    (proc,) = v["processes"].values()
+    assert proc["name"] == "branch-only-step" and proc["doc"] == "Made by the branch's code."
+    assert proc["source"]["url"] is None                       # no remote holds it: no link
+    assert v["agent_id"] == "7"
+    # kept: asked again it is read, and the blocking form reads the same file
+    assert builders.view_path("process_catalog", cache, co, idx).exists()
+    assert builders.build_now("process_catalog", cache, co, idx) == v
 
 
 def test_a_failed_build_says_why_and_is_not_retried_in_a_loop(tmp_path):
-    co = _checkout(tmp_path)
-    (co / "v2ecoli" / "__init__.py").write_text("raise ImportError('the branch is broken here')\n")
-    got = _wait(co / "out" / "cache", co, tmp_path / "index")
-    assert got["state"] == "failed"
-    assert "the branch is broken here" in got["message"]
-    assert "the branch is broken here" in got["log"]
-    assert pc.built_by(co / "out" / "cache", co, index_dir=tmp_path / "index")["state"] == "failed"
+    co = _checkout(tmp_path, model="raise ImportError('the branch is broken here')\n")
+    got = _wait("process_catalog", co / "out" / "cache", co, tmp_path / "index")
+    assert got["state"] == "failed" and "the branch is broken here" in got["message"]
+    assert "the branch is broken here" in got["log"] and got["stale"] is False
+    assert builders.get("process_catalog", co / "out" / "cache", co, tmp_path / "index")["state"] == "failed"
+    with pytest.raises(builders.BuildFailed, match="the branch is broken here"):
+        builders.build_now("process_catalog", co / "out" / "cache", co, tmp_path / "index2")
+
+
+def test_a_stale_cache_is_told_apart(tmp_path):
+    co = _checkout(tmp_path, model="class StaleCacheError(Exception): pass\n"
+                                   "raise StaleCacheError('inputs_hash mismatch')\n")
+    got = _wait("process_catalog", co / "out" / "cache", co, tmp_path / "index")
+    assert got["state"] == "failed" and got["stale"] is True
 
 
 def test_a_checkout_without_an_environment_is_not_built(tmp_path):
     co = _checkout(tmp_path)
     (co / ".venv" / "bin" / "python").unlink()
-    got = pc.built_by(co / "out" / "cache", co, index_dir=tmp_path / "index")
+    got = builders.get("process_catalog", co / "out" / "cache", co, tmp_path / "index")
     assert got["state"] == "failed" and ".venv" in got["message"]
 
 
-def test_the_command_runs_in_the_checkout_with_its_python_as_it_is(tmp_path, monkeypatch):
+def test_the_command_uses_the_checkouts_python_and_nothing_of_the_explorers(tmp_path, monkeypatch):
     co = _checkout(tmp_path)
     monkeypatch.setenv("V2ECOLI_SKIP_CACHE_VERIFY", "1")
     monkeypatch.setenv("PYTHONPATH", "/somewhere/else")
-    cmd, env = pc.builder_command(co / "out" / "cache", co, tmp_path / "out.json")
-    assert cmd[0] == str(co.resolve() / ".venv" / "bin" / "python")
-    assert cmd[3] == str(Path(pc.__file__).resolve())         # this Explorer's builder ...
-    assert env["PYTHONPATH"] == str(co.resolve())             # ... with the checkout's v2ecoli
-    assert "V2ECOLI_SKIP_CACHE_VERIFY" not in env             # its own code checks its own cache
-    assert "--no-links" in cmd
+    cmd, env = builders.command("process_catalog", co / "out" / "cache", co, tmp_path / "o.json", tmp_path / "i")
+    assert cmd[:4] == [str(co.resolve() / ".venv" / "bin" / "python"), "-m", "ecoli_explorer_builders",
+                       "process_catalog"]
+    path = env["PYTHONPATH"].split(os.pathsep)
+    assert path[0] == str(co.resolve())                         # the checkout's model first ...
+    assert len(path) == 2 and (Path(path[1]) / "ecoli_explorer_builders" / "__init__.py").exists()
+    assert not (Path(path[1]) / "ecoli_explorer").exists()      # ... and no viewer code at all
+    assert "V2ECOLI_SKIP_CACHE_VERIFY" not in env               # its own code checks its own cache
+    _, env = builders.command("process_catalog", co / "out" / "cache", co, tmp_path / "o.json",
+                              tmp_path / "i", skip_verify=True)
+    assert env["V2ECOLI_SKIP_CACHE_VERIFY"] == "1"
 
 
-def test_the_builder_refuses_another_checkouts_v2ecoli(tmp_path):
+def test_the_builder_refuses_another_checkouts_model(tmp_path):
+    from ecoli_explorer_builders.__main__ import main
     co = _checkout(tmp_path)
-    rc = pc._main(["--cache", str(co / "out" / "cache"), "--repo", str(co), "--out", str(tmp_path / "x.json")])
+    rc = main(["process_catalog", "--cache", str(co / "out" / "cache"), "--repo", str(co),
+               "--out", str(tmp_path / "x.json")])
     assert rc == 2 and not (tmp_path / "x.json").exists()
 
 
-# --- the server asks for it ------------------------------------------------------------------------
+def test_old_views_and_builder_copies_are_tidied(tmp_path, monkeypatch):
+    monkeypatch.setattr(housekeeping, "KEEP_VIEWS", 2)
+    monkeypatch.setattr(housekeeping, "KEEP_BUILDERS", 1)
+    views = tmp_path / "views"
+    views.mkdir()
+    for i, code in enumerate(("aaaa", "bbbb", "cccc")):         # three model codes, one model build
+        f = views / f"process_catalog_simsha_bldr_{code}_v4.json"
+        f.write_text("{}")
+        os.utime(f, (1000 + i, 1000 + i))
+    other = views / "name_index_simsha_bldr_aaaa_v1.json"        # another view: counted on its own
+    other.write_text("{}")
+    for i, h in enumerate(("old", "new")):
+        d = tmp_path / "builders" / h
+        (d / "ecoli_explorer_builders").mkdir(parents=True)
+        os.utime(d, (1000 + i, 1000 + i))
+    housekeeping.tidy(tmp_path)
+    assert sorted(f.name for f in views.iterdir()) == [
+        "name_index_simsha_bldr_aaaa_v1.json",
+        "process_catalog_simsha_bldr_bbbb_v4.json", "process_catalog_simsha_bldr_cccc_v4.json"]
+    assert [d.name for d in (tmp_path / "builders").iterdir()] == ["new"]
+
+
+# --- which code a model is read by ---------------------------------------------------------------
 
 OWN = {"checkout": "/w/v2ecoli-branch", "name": "v2ecoli-branch", "branch": "feat/x", "current": True}
 
 
-def _model(tmp_path, monkeypatch, allow_stale, own, states):
+def _model(tmp_path, monkeypatch, allow_stale, own, states, asked=None):
     monkeypatch.setattr(server.replay_jobs, "own_code_check", lambda cache: own)
-    monkeypatch.setattr(server.replay_jobs, "cache_check", lambda cache, **kw: {"fresh": True})
+    monkeypatch.setattr(server.replay_jobs, "_git_at", lambda *a: "main\n")
+    monkeypatch.setattr(server.checkout_mod, "default", lambda: Path("/w/v2ecoli-main"))
     seq = iter(states)
-    monkeypatch.setattr(server.process_catalog, "built_by", lambda cache, checkout, index_dir: next(seq))
-    monkeypatch.setattr(server.process_catalog, "load_or_build",
-                        lambda cache, index_dir: {"processes": {"mine": {}}, "flags": {}})
+
+    def get(view, cache, repo, index_dir, skip_verify=False):
+        if asked is not None:
+            asked.append((str(repo), skip_verify))
+        return next(seq)
+    monkeypatch.setattr(server.builders, "get", get)
     return server.Model(tmp_path, index_dir=str(tmp_path / "idx"), allow_stale=allow_stale)
 
 
-def test_a_runs_model_waits_for_its_own_codes_catalog(tmp_path, monkeypatch):
+def test_a_branchs_run_is_read_by_the_branch_and_waits_for_it(tmp_path, monkeypatch):
     cat = {"processes": {"branch": {}}, "flags": {"x": 1}}
+    asked = []
     m = _model(tmp_path, monkeypatch, True, OWN,
-               [{"state": "building", "message": None}, {"state": "ready", "catalog": cat}])
+               [{"state": "building"}, {"state": "ready", "view": cat}], asked)
     first = m.catalog()
     assert first["processes"] == {} and first["unavailable"]["kind"] == "building"
     assert first["unavailable"]["own_code"]["name"] == "v2ecoli-branch"
-    second = m.catalog()                                       # asked again: now built, and kept
-    assert second["processes"] == {"branch": {}} and second["built_by"] == OWN
+    second = m.catalog()                                        # asked again: built, and kept
+    assert second["processes"] == {"branch": {}} and second["built_by"]["name"] == "v2ecoli-branch"
     assert m.catalog_error is None and m.catalog() is second
+    assert asked == [("/w/v2ecoli-branch", False)] * 2          # its own code checks its own cache
 
 
-def test_a_failed_own_code_build_is_reported(tmp_path, monkeypatch):
-    m = _model(tmp_path, monkeypatch, True, OWN, [{"state": "failed", "message": "ImportError: x", "log": "..."}])
+def test_any_other_model_is_read_by_the_model_checkout(tmp_path, monkeypatch):
+    for own in (None, dict(OWN, current=False)):
+        asked = []
+        m = _model(tmp_path, monkeypatch, True, own, [{"state": "ready", "view": {"processes": {"p": {}}}}], asked)
+        cat = m.catalog()
+        assert cat["processes"] == {"p": {}} and cat["built_by"] is None
+        assert asked == [("/w/v2ecoli-main", True)]             # a run's model: shown though stale
+
+
+def test_the_explorers_own_stale_model_says_how_to_rebuild(tmp_path, monkeypatch):
+    m = _model(tmp_path, monkeypatch, False, None,
+               [{"state": "failed", "message": "StaleCacheError: x", "log": "...", "stale": True}])
+    u = m.catalog()["unavailable"]
+    assert u["kind"] == "stale_cache" and "build_cache.py" in u["fix"]
+
+
+def test_a_failed_branch_build_is_reported_without_a_rebuild_hint(tmp_path, monkeypatch):
+    m = _model(tmp_path, monkeypatch, True, OWN,
+               [{"state": "failed", "message": "ImportError: x", "log": "...", "stale": False}])
     u = m.catalog()["unavailable"]
     assert u["kind"] == "other_code_failed" and u["message"] == "ImportError: x" and u["fix"] is None
-
-
-def test_without_another_checkout_the_explorers_own_code_builds_it(tmp_path, monkeypatch):
-    for own in (None, dict(OWN, current=False)):
-        m = _model(tmp_path, monkeypatch, True, own, [])
-        assert m.catalog()["processes"] == {"mine": {}}
-
-
-def test_the_explorers_own_model_keeps_its_code_while_its_cache_is_current(tmp_path, monkeypatch):
-    m = _model(tmp_path, monkeypatch, False, OWN, [])         # own_code_check is not asked for it
-    assert m.catalog()["processes"] == {"mine": {}}
