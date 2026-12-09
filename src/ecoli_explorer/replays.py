@@ -43,7 +43,10 @@ def model_python(repo=None) -> str:
 def code_for(cache) -> Path:
     """The code a model build is run with: the checkout it lies in when it is current there,
     else the model checkout (as the views are built: Model.code)."""
-    own = own_code_check(Path(cache))
+    try:
+        own = own_code_check(Path(cache))
+    except CannotTell:                      # its own checkout could not check it: the model checkout's code
+        own = None
     return Path(own["checkout"]) if own and own.get("current") else REPO.resolve()
 LOG_DIR = ".replay_logs"                     # inside the runs dir; not a run (no meta.json)
 _T = re.compile(r"\bt=\s*(\d+)s\b")
@@ -417,7 +420,7 @@ def _workflow_branch(config: dict, variant: int, seed: int) -> "dict | None":
     (a builder, ``workflow_branch``)."""
     from ecoli_explorer import builders
     try:
-        return builders.build_now("workflow_branch", None, REPO.resolve(), INDEX_DIR, opts={
+        return builders.build_now("workflow_branch", None, REPO.resolve(), None, opts={
             "config": json.dumps(config, sort_keys=True, default=str), "variant": str(variant),
             "seed": str(seed)}).get("branch")
     except Exception:                       # noqa: BLE001 -- a config this code can't expand
@@ -819,16 +822,17 @@ def checkout_of(path) -> "Path | None":
     return None
 
 
-INDEX_DIR = "out/browser"           # where views are kept; the server sets its own
-
-
 def _check_view(p: Path, repo) -> dict:
     """The cache check of ``p`` run with ``repo``'s code (``ecoli_explorer_builders.v2ecoli.cache_check``),
     kept per cache, code and cache_version.json time."""
     from ecoli_explorer import builders
     marker = p / "cache_version.json"
-    return builders.build_now("cache_check", p, repo, INDEX_DIR,
+    return builders.build_now("cache_check", p, repo, None,
                               opts={"marker": str(marker.stat().st_mtime) if marker.exists() else "none"})
+
+
+class CannotTell(RuntimeError):
+    """A cache's own checkout could not check it (its build failed): not an answer, so not kept."""
 
 
 def own_code_check(cache: Path) -> "dict | None":
@@ -840,8 +844,10 @@ def own_code_check(cache: Path) -> "dict | None":
         return None
     try:
         current = _check_view(Path(cache).resolve(), owner).get("fresh") is True
-    except Exception:                       # noqa: BLE001 -- cannot tell; say nothing rather than guess
-        return None
+    except Exception as e:                  # noqa: BLE001 -- cannot tell: say so, and let a later ask retry
+        print(f"  could not check {Path(cache).name} against {owner.name}'s code: {type(e).__name__}: {e}"[:400],
+              flush=True)
+        raise CannotTell(str(e)) from e
     return {"checkout": str(owner), "name": owner.name,
             "branch": (_git_at(owner, "branch", "--show-current") or "").strip() or None, "current": current}
 
@@ -873,6 +879,8 @@ def cache_check(cache_dir: "str | None", fresh_only=False) -> dict:
             own = own_code_check(p)
             if own is not None:
                 out["own_code"] = own
+    except CannotTell as e:                 # asked again next time, not kept
+        return dict(out, reason=f"could not check it against its own checkout's code: {e}"[:300])
     except Exception as e:                  # cannot tell; say so rather than guess
         out["reason"] = f"{type(e).__name__}: {e}"
     _CACHE_CHECKS[key] = out

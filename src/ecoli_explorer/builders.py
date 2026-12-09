@@ -30,6 +30,13 @@ from pathlib import Path
 from ecoli_explorer import checkout as checkout_mod
 
 BUILD_TIMEOUT_S = 1800
+#: where views are kept when a caller names no folder: the Explorer's index folder, which the server
+#: sets (--index-dir); never "out/browser" under whatever folder the Explorer was started from
+INDEX_DIR = "out/browser"
+
+
+def index_dir(given=None):
+    return given if given is not None else INDEX_DIR
 _JOBS_LOCK = threading.Lock()
 _ONE_AT_A_TIME = threading.Lock()
 _JOBS: dict = {}                # view path -> {"state": "building" | "failed", "message", "log"}
@@ -265,10 +272,11 @@ def get(view, cache, repo, index_dir, skip_verify=False, opts=None) -> dict:
     return {"state": "building", "message": None}
 
 
-def build_now(view, cache, repo=None, index_dir="out/browser", skip_verify=False, opts=None) -> dict:
+def build_now(view, cache, repo=None, index_dir=None, skip_verify=False, opts=None) -> dict:
     """The view, built now if it is not kept (blocks; raises BuildFailed). Waits for a build of
     the same view already under way rather than starting a second."""
     repo = Path(repo or checkout_mod.default()).resolve()
+    index_dir = globals()["index_dir"](index_dir)
     path = view_path(view, cache, repo, index_dir, opts)
     while True:
         got = _read(path)

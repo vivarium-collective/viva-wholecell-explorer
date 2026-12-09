@@ -235,3 +235,31 @@ def test_a_view_of_the_code_alone_needs_no_model_build(tmp_path):
     assert p.name.startswith("parca_sources_code_")
     cmd, _ = builders.command("parca_sources", None, co, p, tmp_path)
     assert cmd[cmd.index("--cache") + 1] == "-"
+
+
+def test_a_view_built_without_a_folder_goes_to_the_explorers_index_folder(tmp_path, monkeypatch):
+    """Never "out/browser" under whatever folder the Explorer was started from (a user's checkout)."""
+    co = _checkout(tmp_path)
+    idx = tmp_path / "explorer-index"
+    monkeypatch.setattr(builders, "INDEX_DIR", str(idx))
+    monkeypatch.chdir(co)                                        # started from inside a checkout
+    builders.build_now("process_catalog", co / "out" / "cache", co)
+    assert list((idx / "views").glob("process_catalog_*.json"))
+    assert not (co / "out" / "browser").exists()
+
+
+def test_an_ownership_check_that_could_not_run_is_asked_again(tmp_path, monkeypatch):
+    calls = []
+
+    def check(cache):
+        calls.append(1)
+        if len(calls) == 1:
+            raise server.replay_jobs.CannotTell("its build failed")
+        return OWN
+    monkeypatch.setattr(server.replay_jobs, "own_code_check", check)
+    monkeypatch.setattr(server.replay_jobs, "_git_at", lambda *a: "main\n")
+    monkeypatch.setattr(server.checkout_mod, "default", lambda: Path("/w/v2ecoli-main"))
+    m = server.Model(tmp_path, index_dir=str(tmp_path / "idx"), allow_stale=True)
+    assert m.code()["name"] == "v2ecoli-main"                   # for now, the model checkout ...
+    assert m.code()["name"] == "v2ecoli-branch"                 # ... and asked again: its own
+    assert m.code()["name"] == "v2ecoli-branch" and len(calls) == 2    # then kept

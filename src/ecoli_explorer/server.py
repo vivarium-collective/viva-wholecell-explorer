@@ -212,17 +212,23 @@ class Model:
         current there (an investigation branch's), else the Explorer's model checkout.
         ``other`` says it is not the latter."""
         if self._code is None:
-            own = None
+            own, tell = None, True
             try:
                 own = replay_jobs.own_code_check(self.cache)
+            except replay_jobs.CannotTell:    # the model checkout for now; asked again next time
+                tell = False
             except Exception:                 # noqa: BLE001 -- cannot tell: the model checkout
                 traceback.print_exc()
+                tell = False
             if own and own.get("current"):
-                self._code = dict(own, other=True)
+                code = dict(own, other=True)
             else:
                 repo = checkout_mod.default()
-                self._code = {"checkout": str(repo), "name": repo.name, "other": False,
-                              "branch": (replay_jobs._git_at(repo, "branch", "--show-current") or "").strip() or None}
+                code = {"checkout": str(repo), "name": repo.name, "other": False,
+                        "branch": (replay_jobs._git_at(repo, "branch", "--show-current") or "").strip() or None}
+            if not tell:
+                return code                   # not kept: a later ask checks again
+            self._code = code
         return self._code
 
     def regulation(self):
@@ -3698,7 +3704,11 @@ def main(argv=None):
     default.warm()
     models = Models(default)
     install_store_reader(models)
-    run_view_mod.MODEL_FACTS = lambda cache: models.for_cache(cache).facts()
+    builders.INDEX_DIR = a.index_dir      # every view this Explorer builds is kept in its index folder
+    # a run's model facts, from its model as every page has it: its cache's model when that is on
+    # this machine, else the Explorer's own (as Handler._model_of)
+    run_view_mod.MODEL_FACTS = lambda cache: (
+        models.for_cache(cache) if cache and (Path(cache) / "simData.cPickle").exists() else models.default).facts()
     from ecoli_explorer.housekeeping import tidy_in_background
     tidy_in_background(a.index_dir)       # derived copies of runs that are gone; never blocks start-up
     baseline_mod.warm(a.cache, a.index_dir)  # what local main's code writes (~20 s, own process)

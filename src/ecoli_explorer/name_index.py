@@ -467,6 +467,6 @@ def load_or_build(cache_dir, index_dir=None, flat_dir=None, repo=None, skip_veri
     built once per model build and code (blocks while it builds; raises ``builders.BuildFailed``)."""
     if skip_verify is None:
         skip_verify = os.environ.get("V2ECOLI_SKIP_CACHE_VERIFY") == "1"
-    view = builders.build_now("name_index", cache_dir, repo, index_dir or "out/browser", skip_verify,
+    view = builders.build_now("name_index", cache_dir, repo, index_dir, skip_verify,
                               opts={"flat_dir": str(flat_dir)} if flat_dir else None)
     return NameIndex(entries=view["entries"], meta=view["meta"], reactions=view.get("reactions", {}))

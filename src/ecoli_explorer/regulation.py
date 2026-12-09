@@ -39,7 +39,7 @@ from ecoli_explorer_builders.v2ecoli.regulation import TF_TYPE_LABEL  # noqa: F4
 REGULATION_VERSION = 5
 
 
-def load_or_build(cache_dir, index_dir="out/browser", repo=None, skip_verify=None) -> dict:
+def load_or_build(cache_dir, index_dir=None, repo=None, skip_verify=None) -> dict:
     """The regulation table, with where each value comes from under ``sources``, as ``repo``'s code
     builds it (default: the model's checkout; ``ecoli_explorer_builders.v2ecoli.regulation``).
     Blocks while it builds; raises ``builders.BuildFailed``."""

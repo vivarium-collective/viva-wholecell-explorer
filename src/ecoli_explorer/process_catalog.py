@@ -13,7 +13,7 @@ from ecoli_explorer import builders
 CATALOG_VERSION = 5
 
 
-def load_or_build(cache_dir, index_dir="out/browser", repo=None, skip_verify=None) -> dict:
+def load_or_build(cache_dir, index_dir=None, repo=None, skip_verify=None) -> dict:
     """The catalog of ``cache_dir`` built by ``repo``'s code (default: the model's checkout); blocks
     while it builds, raises ``builders.BuildFailed``. ``skip_verify`` defaults to the
     ``V2ECOLI_SKIP_CACHE_VERIFY`` the Explorer set (a stale cache shown anyway)."""
