@@ -124,30 +124,16 @@ class VivariumCoreRecorder(LedgerRecorder):
         return found
 
 
-def record_run(repo, cache_dir, out_dir, duration=300.0, seed=0, chunk=60.0, log=print) -> dict:
-    """Build vEcoli's cell (its default config, this model build), run it ``duration`` seconds in
-    ``chunk`` stretches with the recorder on (stopping at division), and write the recording."""
-    from ecoli.experiments.ecoli_master_sim import CONFIG_DIR_PATH, EcoliSim
+def _record(sim, out_dir: Path, cache_dir: Path, seed: int, generation: int, chunk: float, log,
+            extra_meta: dict) -> dict:
+    """Run a built EcoliSim with the recorder on: its own run(), whose experiment loop is replaced by
+    stretches of ``chunk`` seconds with a check after each, stopping at division."""
     from ecoli.processes.cell_division import DivisionDetected
-
-    out_dir = Path(out_dir).resolve()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    os.chdir(out_dir)                         # vEcoli writes division files into the working folder
-    sim = EcoliSim.from_file(CONFIG_DIR_PATH + "default.json")
-    sim_data = str(Path(cache_dir).resolve() / "simData.cPickle")
-    sim.sim_data_path = sim.config["sim_data_path"] = sim_data
-    sim.seed = sim.config["seed"] = int(seed)
-    sim.max_duration = sim.config["max_duration"] = float(duration)
-    sim.emitter = sim.config["emitter"] = "parquet"
-    sim.emitter_arg = sim.config["emitter_arg"] = {"out_dir": str(out_dir / "parquet")}
-    sim.experiment_id = sim.config["experiment_id"] = out_dir.name
-    sim.build_ecoli()
     result: dict = {}
 
     def recorded(time_to_update: float = 0.0):
         engine = sim.ecoli_experiment
-        view = EngineView(engine)
-        rec = Recording(view, log=log, recorder=VivariumCoreRecorder)
+        rec = Recording(EngineView(engine), log=log, recorder=VivariumCoreRecorder)
         done = 0.0
         with rec:
             while done < time_to_update:
@@ -165,27 +151,178 @@ def record_run(repo, cache_dir, out_dir, duration=300.0, seed=0, chunk=60.0, log
             engine.emitter.finalize()
         except Exception:                    # noqa: BLE001 -- an emitter without these: nothing to close
             pass
-        result.update(rec.finish(out_dir, cache_dir=Path(cache_dir), seed=seed, generation=1,
-                                 agent_id=rec.rec.agent_id, duration=done,
-                                 parquet_dir=out_dir / "parquet",
-                                 extra_meta={"model": "vecoli", "repo": str(Path(repo).resolve())}))
+        result.update(rec.finish(out_dir, cache_dir=cache_dir, seed=seed, generation=generation,
+                                 agent_id=rec.rec.agent_id, duration=done, parquet_dir=out_dir / "parquet",
+                                 extra_meta=extra_meta))
 
     sim.update_experiment = recorded
     sim.run()
     return result
 
 
+def _redirect(sim, out_dir: Path) -> None:
+    """Send everything the run writes into ``out_dir``, under its own experiment id: never into the
+    original run's folders (a run's config names its output folder and experiment)."""
+    sim.emitter = sim.config["emitter"] = "parquet"
+    sim.emitter_arg = sim.config["emitter_arg"] = {"out_dir": str(out_dir / "parquet")}
+    sim.experiment_id = sim.config["experiment_id"] = out_dir.name
+    sim.daughter_outdir = sim.config["daughter_outdir"] = str(out_dir / "daughters")
+
+
+def record_run(repo, cache_dir, out_dir, duration=300.0, seed=0, chunk=60.0, log=print) -> dict:
+    """Build vEcoli's cell (its default config, this model build), run it ``duration`` seconds in
+    ``chunk`` stretches with the recorder on (stopping at division), and write the recording."""
+    from ecoli.experiments.ecoli_master_sim import CONFIG_DIR_PATH, EcoliSim
+
+    out_dir = Path(out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    os.chdir(out_dir)                         # vEcoli writes division files into the working folder
+    sim = EcoliSim.from_file(CONFIG_DIR_PATH + "default.json")
+    sim_data = str(Path(cache_dir).resolve() / "simData.cPickle")
+    sim.sim_data_path = sim.config["sim_data_path"] = sim_data
+    sim.seed = sim.config["seed"] = int(seed)
+    sim.max_duration = sim.config["max_duration"] = float(duration)
+    _redirect(sim, out_dir)
+    sim.build_ecoli()
+    return _record(sim, out_dir, Path(cache_dir), seed, 1, chunk, log,
+                   {"model": "vecoli", "repo": str(Path(repo).resolve())})
+
+
+# --------------------------------------------------------------------------- #
+# replaying a generation of a vEcoli run
+# --------------------------------------------------------------------------- #
+
+def run_root(lineage) -> Path:
+    """The run's folder for a lineage folder (``<run>/history/experiment_id=../variant=../lineage_seed=..``)."""
+    p = Path(lineage).resolve()
+    return p.parents[3] if len(p.parents) > 3 and p.parents[2].name == "history" else p
+
+
+def _commands(root: Path) -> list:
+    """Every simulation command Nextflow ran for the run: its arguments, as {option: value}."""
+    import shlex
+    out = []
+    for f in sorted((root / "nextflow").rglob(".command.sh")):
+        text = f.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
+        line = next((ln for ln in text.splitlines() if "ecoli_master_sim.py" in ln), None)
+        if line is None:
+            continue
+        toks = shlex.split(line)
+        args = toks[toks.index(next(t for t in toks if t.endswith("ecoli_master_sim.py"))) + 1:]
+        opts, key = {}, None
+        for t in args:
+            if t.startswith("--"):
+                key = t[2:]
+                opts[key] = True
+            elif key is not None:
+                opts[key] = t
+                key = None
+        out.append(opts)
+    return out
+
+
+def generation_command(lineage, generation: int, agent_id=None) -> dict:
+    """The options vEcoli's runner was given for ``generation`` of a lineage (variant and lineage
+    seed from its folder; the agent followed, when given): from the run's own Nextflow task."""
+    p = Path(lineage).resolve()
+    parts = dict(x.split("=", 1) for x in p.parts if "=" in x)
+    found = []
+    for o in _commands(run_root(p)):
+        if str(o.get("variant")) != parts.get("variant") or str(o.get("lineage_seed")) != parts.get("lineage_seed"):
+            continue
+        out = str(o.get("daughter_outdir", ""))
+        if f"generation={generation}" not in Path(out).parts:
+            continue
+        if agent_id is not None and str(o.get("agent_id")) != str(agent_id):
+            continue
+        found.append(o)
+    if len(found) != 1:
+        raise LookupError(f"{len(found)} simulation commands for generation {generation} of {p} in its Nextflow tasks")
+    return found[0]
+
+
+def _argv(opts: dict) -> list:
+    argv = []
+    for k, v in opts.items():
+        argv += [f"--{k}"] if v is True else [f"--{k}", str(v)]
+    return argv
+
+
+def compare_with_original(lineage, generation: int, agent_id, replay_parquet: Path) -> dict:
+    """The replay against the original generation, tick by tick (replay_generation.compare_with)."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from viva_ecoli_explorer import parquet_guard
+    from viva_ecoli_explorer.lineages import history_files
+    from viva_ecoli_explorer.replay_generation import compare_with
+    parquet_guard.install()                  # vEcoli's time column, read as global_time
+    orig_files = history_files(Path(lineage), generation, agent_id)
+    if not orig_files:
+        return {"compared": False, "reason": "the original run kept no history for this generation"}
+    # only what the comparison uses: the time and every single-valued numeric column (vEcoli's list
+    # columns are not all readable whole -- some rows' lists differ in length)
+    def numeric(f):
+        sch = pq.read_schema(f)
+        return [x.name for x in sch if x.name == "global_time" or pa.types.is_integer(x.type)
+                or pa.types.is_floating(x.type) or pa.types.is_boolean(x.type)]
+    orig = pa.concat_tables([pq.read_table(f, columns=numeric(f)) for f in orig_files],
+                            promote_options="permissive").sort_by("global_time")
+    files = sorted(Path(replay_parquet).glob(f"**/history/**/generation={generation}/**/*.pq"))
+    return compare_with(orig, "full history", files)
+
+
+def replay_generation(repo, lineage, generation: int, out_dir, chunk=60.0, log=print) -> dict:
+    """Run ``generation`` of a vEcoli lineage again with the command its run gave it (same config,
+    model build, starting state, seed, lineage seed, agent and start time), the recorder on and its
+    output sent to ``out_dir``; then compare it with the original, tick by tick."""
+    import json
+    import sys as _sys
+    from ecoli.experiments.ecoli_master_sim import EcoliSim
+    from viva_ecoli_explorer import parquet_guard
+    from viva_ecoli_explorer.lineages import lineage_meta
+
+    parquet_guard.install()                   # read the original's history as the Explorer does (vEcoli's names)
+    lineage = Path(lineage).resolve()
+    meta = lineage_meta(lineage) or {}
+    agent = next((g.get("agent_id") for g in meta.get("gens") or [] if g.get("gen") == generation), None)
+    opts = generation_command(lineage, generation, agent)
+    out_dir = Path(out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    os.chdir(out_dir)
+    _sys.argv = ["ecoli_master_sim.py"] + _argv(opts)
+    sim = EcoliSim.from_cli()
+    _redirect(sim, out_dir)
+    sim.build_ecoli()
+    root = run_root(lineage)
+    cache = root / "parca" / "kb"
+    rp = {"source_run": str(lineage), "experiment_id": meta.get("name"), "generation": generation,
+          "agent_id": agent, "config": {"runner": "ecoli_master_sim.py", "options": opts},
+          "model": "vecoli"}
+    _record(sim, out_dir, cache, int(opts.get("seed", 0)), generation, chunk, log,
+            {"model": "vecoli", "repo": str(Path(repo).resolve()), "replay": rp})
+    check = compare_with_original(lineage, generation, agent, out_dir / "parquet")
+    m = json.loads((out_dir / "meta.json").read_text(encoding="utf-8"))
+    m.setdefault("replay", rp)["check"] = check
+    (out_dir / "meta.json").write_text(json.dumps(m, indent=1), encoding="utf-8")
+    return check
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--repo", required=True, help="the vEcoli checkout (its code runs the cell)")
-    ap.add_argument("--cache", required=True, help="the model build (out/kb)")
+    ap.add_argument("--cache", help="the model build (out/kb), for a new recording")
     ap.add_argument("--out", required=True, help="the recording's folder (in the Explorer's runs folder)")
     ap.add_argument("--duration", type=float, default=300.0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--chunk", type=float, default=60.0)
+    ap.add_argument("--replay", help="a lineage folder: replay its --generation instead of recording a new run")
+    ap.add_argument("--generation", type=int, default=1)
     a = ap.parse_args(argv)
-    out = record_run(a.repo, a.cache, a.out, duration=a.duration, seed=a.seed, chunk=a.chunk)
-    print({k: out.get(k) for k in ("closed", "divided", "rows") if isinstance(out, dict)})
+    if a.replay:
+        check = replay_generation(a.repo, a.replay, a.generation, a.out, chunk=a.chunk)
+        print({k: check.get(k) for k in ("compared", "ticks", "identical", "first_difference_time")})
+        return 0
+    record_run(a.repo, a.cache, a.out, duration=a.duration, seed=a.seed, chunk=a.chunk)
     return 0
 
 

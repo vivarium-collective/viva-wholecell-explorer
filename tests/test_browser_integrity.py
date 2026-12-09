@@ -186,10 +186,11 @@ def test_every_reader_of_a_runs_files_goes_through_the_check():
                 continue
             # listing a lineage (generations, lengths) is not showing its data
             ctx = "\n".join(lines[max(0, n - 3):n + 1])
-            # replay_generation runs in the replay's own process: it compares the replay it just made with
-            # the original (that comparison is what says a replay matched), it does not show data
+            # replay_generation (v2ecoli) and ledger_vecoli (vEcoli) run in the replay's own process: they
+            # compare the replay just made with the original (that comparison is what says a replay
+            # matched), they do not show data
             if "check_parquet" in ctx or "_checked(" in ctx or f.name in ("lineages.py", "integrity.py",
-                                                                           "replay_generation.py"):
+                                                                           "replay_generation.py", "ledger_vecoli.py"):
                 continue
             if any(x in code for x in (".exists()", "is_file()", "distilled = lin /", "path = Path(lineage) /",
                                        "dist = Path(run_dir) /", 'return t.take(')):    # a label, not a read

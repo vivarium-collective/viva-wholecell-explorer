@@ -83,3 +83,32 @@ def test_vivarium_core_changes_are_attributed_and_every_tick_checks():
     assert (rec.initial + r.net_since_start(r.n_rows) == engine.bulk["count"]).all()
     checks = r.tick_checks.arrays()
     assert len(checks["bulk"]) >= ticks - 1 and checks["bulk"].all()
+
+
+def _task(root, name, opts):
+    d = root / "nextflow" / "nextflow_workdirs" / name
+    d.mkdir(parents=True)
+    lines = ["PYTHONUNBUFFERED=1 python /x/ecoli/experiments/ecoli_master_sim.py \\"]
+    lines += [f"    --{k} {v!r} \\" if not isinstance(v, bool) else f"    --{k} \\" for k, v in opts.items()]
+    lines[-1] = lines[-1].rstrip(" \\")
+    (d / ".command.sh").write_text("\n".join(lines) + "\nexport other=$(cat x.txt)\n", encoding="utf-8")
+
+
+def test_a_generations_own_command_is_found_in_the_runs_nextflow_tasks(tmp_path):
+    """A vEcoli generation is replayed with the command its run gave it: found among the run's
+    Nextflow tasks by its variant, lineage seed, generation (its daughters' folder) and agent."""
+    from viva_ecoli_explorer.ledger_vecoli import generation_command, run_root
+    run = tmp_path / "out" / "exp"
+    lineage = run / "history" / "experiment_id=exp" / "variant=1" / "lineage_seed=0"
+    lineage.mkdir(parents=True)
+    want = {}
+    for g, seed, agent in ((3, 7, "000"), (1, 5, "0"), (2, 6, "00")):          # out of order
+        opts = {"config": "/c.json", "variant": "1", "seed": str(seed), "lineage_seed": "0", "agent_id": agent,
+                "daughter_outdir": f"{run}/daughter_states/variant=1/seed=0/generation={g}/agent_id={agent}"}
+        _task(run, f"t{g}", opts)
+        want[g] = opts
+    _task(run, "other_lineage", dict(want[2], lineage_seed="1"))             # another lineage's generation 2
+    assert run_root(lineage) == run.resolve()
+    for g, opts in want.items():
+        got = generation_command(lineage, g, opts["agent_id"])
+        assert got["seed"] == opts["seed"] and got["agent_id"] == opts["agent_id"]
