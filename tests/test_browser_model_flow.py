@@ -95,3 +95,19 @@ def test_each_followed_value_goes_where_the_code_takes_it():
     prov = (mf.Path(fam.__file__).parent / "provenance.py").read_text()
     for what in mf.FOLLOW:
         assert f'"{what}"' in prov or what == "TF effect" and '"TF effect"' in prov, what
+
+
+def test_a_part_is_described_in_its_own_classs_words_when_it_says_something(tmp_path):
+    """A part whose ParCa class's docstring describes it is described in those words (a model adding
+    a part documents it in its code, not in the Explorer); a docstring that says nothing ("Foo",
+    "SimulationData for X", none) is passed over, for the Explorer's own line where it has one."""
+    d = tmp_path / "dataclasses"
+    (d / "process").mkdir(parents=True)
+    said = "Reactions that turn one form of a protein into another, with their rates."
+    (d / "process" / "new_part.py").write_text(f'"""module text"""\n\nclass NewPart:\n    """{said}\n\n    More detail.\n    """\n')
+    (d / "process" / "terse.py").write_text('class Terse:\n    """Terse"""\n')
+    (d / "boiler.py").write_text('class Boiler:\n    """SimulationData for the Boiler process"""\n')
+    (d / "bare.py").write_text("class Bare:\n    pass\n")
+    assert mf.part_doc("new_part", [d]) == said
+    for name in ("terse", "boiler", "bare", "absent"):
+        assert mf.part_doc(name, [d]) == "", name
