@@ -13,5 +13,8 @@ A builder writes one view file: JSON with a header (``view``, ``schema``, ``fami
 #: view name -> (family module, schema). The schema rises whenever a view's content changes shape.
 VIEWS = {
     "process_catalog": ("ecoli_explorer_builders.v2ecoli.process_catalog", 4),
+    "name_index": ("ecoli_explorer_builders.v2ecoli.name_index", 3),
+    "regulation": ("ecoli_explorer_builders.v2ecoli.regulation", 4),
+    "model_facts": ("ecoli_explorer_builders.v2ecoli.model_facts", 1),
 }
 FAMILIES = {"v2ecoli": "v2ecoli"}        # family -> the model package it reads

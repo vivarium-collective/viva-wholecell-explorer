@@ -23,6 +23,8 @@ def main(argv=None) -> int:
     ap.add_argument("--family", default="v2ecoli", choices=sorted(FAMILIES))
     ap.add_argument("--ref", default=None, help="git ref source links point at")
     ap.add_argument("--no-links", action="store_true", help="no source links (code not on GitHub)")
+    ap.add_argument("--opt", action="append", default=[], metavar="KEY=VALUE",
+                    help="a builder option (e.g. flat_dir=...); repeatable")
     a = ap.parse_args(argv)
     package = importlib.import_module(FAMILIES[a.family])
     got = Path(package.__file__).resolve().parents[1]
@@ -30,8 +32,9 @@ def main(argv=None) -> int:
         print(f"refusing: {FAMILIES[a.family]} comes from {got}, not {a.repo}", file=sys.stderr)
         return 2
     module, schema = VIEWS[a.view]
+    opts = dict(o.split("=", 1) for o in a.opt)
     view = importlib.import_module(module).build(Path(a.cache), repo_root=a.repo,
-                                                 ref=None if a.no_links else (a.ref or "main"))
+                                                 ref=None if a.no_links else (a.ref or "main"), **opts)
     view.update(view=a.view, schema=schema, family=a.family,
                 built_with={"checkout": str(Path(a.repo).resolve()), "ref": a.ref})
     view.setdefault("version", schema)          # the catalog's own version field, kept for readers

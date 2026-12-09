@@ -402,6 +402,18 @@ def discover_runs(root) -> list[RunLedger]:
 # metabolism, split into its reactions
 # --------------------------------------------------------------------------- #
 
+
+#: cache dir -> the model-facts view of that model, built by its own code. The server sets it
+#: (each run's model, read by the right checkout); alone, the model checkout builds it.
+MODEL_FACTS = None
+
+
+def model_facts(cache_dir) -> dict:
+    if MODEL_FACTS is not None:
+        return MODEL_FACTS(cache_dir)
+    from ecoli_explorer import builders
+    return builders.build_now("model_facts", cache_dir)
+
 class MetabolismFluxes:
     """Per-tick FBA reaction fluxes for a run, from its parquet output.
 
@@ -461,9 +473,10 @@ class MetabolismFluxes:
         n = max(len(x) for x in raw)
         flux = np.stack([np.asarray(x, np.float32) if len(x) == n else np.zeros(n, np.float32)
                          for x in raw])
-        from ecoli_explorer.name_index import load_sim_data
-        sd = load_sim_data(Path(self.run.meta["cache_dir"]) / "simData.cPickle")
-        rs = sd.process.metabolism.reaction_stoich
+        met = model_facts(self.run.meta["cache_dir"]).get("metabolism")
+        if not met:
+            raise ValueError("the model's metabolism (its model-facts view) is not available")
+        rs = met["reaction_stoich"]
         rxn_ids = sorted(rs)            # the listener's order (verified against the ledger)
         if len(rxn_ids) != n:
             raise ValueError(f"{n} fluxes per row but {len(rxn_ids)} reactions in reaction_stoich")
@@ -471,18 +484,14 @@ class MetabolismFluxes:
         # exchange: mmol/gDCW/h x coefficient (g*s/L) / 3600 = mmol/L per tick;
         # / counts_to_molar = molecules. FBA's sign is negative for uptake, so
         # flip it: positive = into the cell. Ids are SORTED (see _shims.py).
-        ex_ids = sorted(str(m) for m in sd.external_state.all_external_exchange_molecules)
+        ex_ids = list(met["exchange_molecules"])
         raw_ex = t["listeners__fba_results__external_exchange_fluxes"].to_numpy(zero_copy_only=False)
         ex = np.stack([np.asarray(x, np.float64) if len(x) == len(ex_ids)
                        else np.zeros(len(ex_ids)) for x in raw_ex])
         coef = t["listeners__fba_results__coefficient"].to_numpy().astype(np.float64)
         ex_counts = -ex * (coef / 3600.0 / c2m)[:, None]
         media = [m for m in t["listeners__fba_results__media_id"].to_pylist() if m]
-        try:
-            targets = sorted(sd.process.metabolism.concentration_updates
-                             .concentrations_based_on_nutrients(media_id=media[0] if media else "minimal"))
-        except Exception:
-            targets = []
+        targets = (met.get("homeostatic_targets") or {}).get(media[0] if media else "minimal") or []
         sp_index = self.run.species_index
         rows = [(sp_index[sp], j, float(c)) for j, rid in enumerate(rxn_ids)
                 for sp, c in rs[rid].items() if sp in sp_index]

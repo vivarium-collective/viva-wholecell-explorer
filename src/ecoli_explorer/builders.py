@@ -88,10 +88,14 @@ def _file_sha256(path) -> str:
     return h.hexdigest()
 
 
-def view_path(view, cache, repo, index_dir) -> Path:
+def _opts_key(opts) -> str:
+    return hashlib.sha256(json.dumps(sorted((opts or {}).items())).encode()).hexdigest()[:6] if opts else ""
+
+
+def view_path(view, cache, repo, index_dir, opts=None) -> Path:
     schema = _views()[view][1]
     key = (_file_sha256(Path(cache) / "simData.cPickle")[:16] + "_" + builders_hash()[:8] + "_" +
-           model_code_hash(repo)[:8])
+           model_code_hash(repo)[:8] + _opts_key(opts))
     return Path(index_dir) / "views" / f"{view}_{key}_v{schema}.json"
 
 
@@ -131,7 +135,7 @@ def source_ref(repo) -> "str | None":
     return head if head and held else None
 
 
-def command(view, cache, repo, out, index_dir, skip_verify=False) -> tuple[list, dict]:
+def command(view, cache, repo, out, index_dir, skip_verify=False, opts=None) -> tuple[list, dict]:
     repo = Path(repo).resolve()
     py = checkout_python(repo)
     if py is None:
@@ -144,6 +148,8 @@ def command(view, cache, repo, out, index_dir, skip_verify=False) -> tuple[list,
     ref = source_ref(repo)
     cmd = [str(py), "-m", "ecoli_explorer_builders", view, "--cache", str(Path(cache).resolve()),
            "--repo", str(repo), "--out", str(out)] + (["--ref", ref] if ref else ["--no-links"])
+    for k, v in sorted((opts or {}).items()):
+        cmd += ["--opt", f"{k}={v}"]
     return cmd, env
 
 
@@ -183,11 +189,11 @@ def _read(path):
         return None
 
 
-def get(view, cache, repo, index_dir, skip_verify=False) -> dict:
+def get(view, cache, repo, index_dir, skip_verify=False, opts=None) -> dict:
     """The view, without blocking: ``{"state": "ready", "view"}``; else ``"building"`` (started now
     if it was not) or ``"failed"`` with ``message`` / ``log`` / ``stale``."""
     repo = Path(repo).resolve()
-    path = view_path(view, cache, repo, index_dir)
+    path = view_path(view, cache, repo, index_dir, opts)
     got = _read(path)
     if got is not None:
         return {"state": "ready", "view": got}
@@ -196,7 +202,7 @@ def get(view, cache, repo, index_dir, skip_verify=False) -> dict:
         if job is not None:
             return dict(job)
         try:
-            cmd, env = command(view, cache, repo, path, index_dir, skip_verify)
+            cmd, env = command(view, cache, repo, path, index_dir, skip_verify, opts)
         except FileNotFoundError as e:
             job = _JOBS[str(path)] = {"state": "failed", "message": str(e), "log": None, "stale": False}
             return dict(job)
@@ -214,14 +220,26 @@ def get(view, cache, repo, index_dir, skip_verify=False) -> dict:
     return {"state": "building", "message": None}
 
 
-def build_now(view, cache, repo=None, index_dir="out/browser", skip_verify=False) -> dict:
-    """The view, built now if it is not kept (blocks; raises BuildFailed)."""
+def build_now(view, cache, repo=None, index_dir="out/browser", skip_verify=False, opts=None) -> dict:
+    """The view, built now if it is not kept (blocks; raises BuildFailed). Waits for a build of
+    the same view already under way rather than starting a second."""
     repo = Path(repo or checkout_mod.default()).resolve()
-    path = view_path(view, cache, repo, index_dir)
-    got = _read(path)
-    if got is not None:
-        return got
-    cmd, env = command(view, cache, repo, path, index_dir, skip_verify)
+    path = view_path(view, cache, repo, index_dir, opts)
+    while True:
+        got = _read(path)
+        if got is not None:
+            return got
+        with _JOBS_LOCK:
+            job = _JOBS.get(str(path))
+        if not job or job.get("state") != "building":
+            break
+        time.sleep(0.5)
+    if job and job.get("state") == "failed":
+        raise BuildFailed(job["message"], job.get("log"), job.get("stale", False))
+    try:
+        cmd, env = command(view, cache, repo, path, index_dir, skip_verify, opts)
+    except FileNotFoundError as e:
+        raise BuildFailed(str(e)) from None
     failed = _run(cmd, env, repo, path)
     if failed is not None:
         raise BuildFailed(failed["message"], failed["log"], failed["stale"])

@@ -211,3 +211,14 @@ def test_a_failed_branch_build_is_reported_without_a_rebuild_hint(tmp_path, monk
                [{"state": "failed", "message": "ImportError: x", "log": "...", "stale": False}])
     u = m.catalog()["unavailable"]
     assert u["kind"] == "other_code_failed" and u["message"] == "ImportError: x" and u["fix"] is None
+
+
+def test_builder_options_are_passed_and_keep_their_own_view(tmp_path):
+    """A builder option (the name index's flat_dir) reaches the builder and keys its own view."""
+    co = _checkout(tmp_path)
+    cache = co / "out" / "cache"
+    plain = builders.view_path("name_index", cache, co, tmp_path)
+    flat = builders.view_path("name_index", cache, co, tmp_path, {"flat_dir": "/x"})
+    assert plain != flat and builders.view_path("name_index", cache, co, tmp_path, {"flat_dir": "/x"}) == flat
+    cmd, _ = builders.command("name_index", cache, co, flat, tmp_path, opts={"flat_dir": "/x"})
+    assert cmd[-2:] == ["--opt", "flat_dir=/x"]

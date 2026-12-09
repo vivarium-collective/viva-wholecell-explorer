@@ -20,7 +20,7 @@ def _need_cache():
 @pytest.fixture(scope="module")
 def sim_data():
     _need_cache()
-    from ecoli_explorer.name_index import load_sim_data
+    from ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     return load_sim_data(CACHE / "simData.cPickle")
 
 

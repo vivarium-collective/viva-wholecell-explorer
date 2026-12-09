@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from ecoli_explorer.name_index import (
-    NameIndex, base_of, build_name_index, clean, compartment_of, key, loose_key, stem,
+    NameIndex, base_of, clean, compartment_of, key, loose_key, stem,
 )
 
 CACHE = Path(os.environ.get("V2ECOLI_CACHE_DIR", "out/cache"))
@@ -51,10 +51,11 @@ def test_species_id_parts():
 # --------------------------------------------------------------------------- #
 
 @pytest.fixture(scope="module")
-def index():
+def index(tmp_path_factory):
     if not (CACHE / "simData.cPickle").exists() or not (CACHE / "initial_state.json").exists():
         pytest.skip(f"no ParCa cache at {CACHE} (set V2ECOLI_CACHE_DIR)")
-    return build_name_index(CACHE)
+    from ecoli_explorer.name_index import load_or_build      # built by the model's code, as the Explorer does
+    return load_or_build(CACHE, index_dir=tmp_path_factory.mktemp("names"))
 
 
 def top(index, q):
@@ -174,7 +175,7 @@ def test_reaction_directions_are_the_models(index):
     """A reaction the model has only as "X (reverse)" keeps the direction it runs (not flipped
     back, not marked reversible); a forward / reverse pair is one reversible reaction. For every
     metabolic reaction in the model (which ones run which way is its own business)."""
-    from ecoli_explorer.name_index import load_sim_data
+    from ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     sd = load_sim_data(CACHE / "simData.cPickle")
     stoich = sd.process.metabolism.reaction_stoich
     ids = set(map(str, stoich))
@@ -307,7 +308,7 @@ def test_transport_is_the_models_list_and_crossings_are_separate(index):
     folded); a reaction that converts the molecule as it crosses (PTS, an ABC releasing another
     sugar form) is the Explorer's separate 'crosses' class; an enzyme working at a membrane is
     neither. Each crossing's molecules are as its stoichiometry has them."""
-    from ecoli_explorer.name_index import load_sim_data
+    from ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     sd = load_sim_data(CACHE / "simData.cPickle")
     model = {str(r)[: -len(" (reverse)")] if str(r).endswith(" (reverse)") else str(r)
              for r in sd.process.metabolism.transport_reactions}

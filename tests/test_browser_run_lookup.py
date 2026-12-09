@@ -230,7 +230,7 @@ def recorded(tmp_path_factory):
     if not (_CACHE / "simData.cPickle").exists():
         pytest.skip(f"no ParCa cache at {_CACHE} (set V2ECOLI_CACHE_DIR)")
     from ecoli_explorer.ledger import record_run
-    from ecoli_explorer.name_index import load_sim_data
+    from ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     from ecoli_explorer.run_view import RunLedger
     out = tmp_path_factory.mktemp("lookup") / "run"
     record_run(_CACHE, out, duration=20, chunk=20, parquet=True, log=lambda *_: None)
@@ -405,7 +405,7 @@ def test_a_units_type_and_what_it_makes_come_from_the_model():
     and mature RNA in the model (which those are is its own business)."""
     if not (_CACHE / "simData.cPickle").exists():
         pytest.skip("no ParCa cache")
-    from ecoli_explorer.name_index import load_sim_data
+    from ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     me = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(cache=str(_CACHE))), _rna_roles_cache={},
                          index=SimpleNamespace(entries={}))
     me._rna_roles = lambda: Handler._rna_roles(me)

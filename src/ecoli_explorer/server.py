@@ -36,6 +36,7 @@ import numpy as np
 from ecoli_explorer.name_index import REACTION_TYPES, NameIndex, load_or_build
 from ecoli_explorer import catalog as catalog_mod
 from ecoli_explorer import builders, process_catalog
+from ecoli_explorer import run_view as run_view_mod
 from ecoli_explorer import checkout as checkout_mod
 from ecoli_explorer import regulation as regulation_mod
 from ecoli_explorer import anomalies
@@ -166,7 +167,9 @@ class Model:
     def index(self) -> NameIndex:
         with self._lock:
             if self._index is None:
-                self._index = load_or_build(self.cache, index_dir=self.index_dir, flat_dir=self.flat_dir)
+                code = self.code()
+                self._index = load_or_build(self.cache, index_dir=self.index_dir, flat_dir=self.flat_dir,
+                                            repo=code["checkout"], skip_verify=self._skip(code))
             return self._index
 
     catalog_error = None
@@ -183,7 +186,7 @@ class Model:
                 return self._cat
             code = self.code()
             got = builders.get("process_catalog", self.cache, code["checkout"], self.index_dir,
-                               skip_verify=self.allow_stale and not code["other"])
+                               skip_verify=self._skip(code))
             if got["state"] == "ready":
                 self.catalog_error = None
                 self._cat = dict(got["view"], built_by=code if code["other"] else None)
@@ -227,8 +230,31 @@ class Model:
             return self._regulation_fn()
         with self._lock:
             if self._reg is None:
-                self._reg = regulation_mod.load_or_build(self.cache, index_dir=self.index_dir)
+                code = self.code()
+                self._reg = regulation_mod.load_or_build(self.cache, index_dir=self.index_dir,
+                                                         repo=code["checkout"], skip_verify=self._skip(code))
             return self._reg
+
+    _facts = None
+
+    def facts(self) -> dict:
+        """What the model's lists are made of (``ecoli_explorer_builders.v2ecoli.model_facts``):
+        built once, by the model's own code; {} when it cannot be (the pages then go without)."""
+        with self._lock:
+            if self._facts is None:
+                code = self.code()
+                try:
+                    self._facts = builders.build_now("model_facts", self.cache, code["checkout"], self.index_dir,
+                                                     self._skip(code))
+                except builders.BuildFailed as e:
+                    print(f"  model facts of {self.cache.name}: {e}", flush=True)
+                    self._facts = {}
+            return self._facts
+
+    def _skip(self, code) -> bool:
+        """A run's model is shown although its cache is stale for the model checkout (and says so);
+        never when it is read by the checkout it belongs to, whose code checks its own cache."""
+        return bool(self.allow_stale and not code["other"])
 
     def warm(self):
         """Build everything in the background so the first page is fast."""
@@ -1474,77 +1500,28 @@ class Handler(BaseHTTPRequestHandler):
     _facts_cache: dict = {}
 
     def _model_facts(self, run) -> dict:
-        """What the run's model is made of, read once per model (~3 s): the two replichore lengths
-        (where the terminus is) and how many of each entity it has (what a list's length means)."""
+        """What the run's model is made of, read once per model: the two replichore lengths (where
+        the terminus is), the order of the lists listeners write, and how many of each entity it
+        has (what a list's length means). From the model-facts view, built by the model's code."""
         cache = str(Path(self._model_of(run).cache).resolve())
         if cache not in self._facts_cache:
-            facts: dict = {"replichores": None, "sizes": {}}
+            m = self._model_of(run)
+            f = m.facts()
+            facts: dict = {"replichores": f.get("replichores"), "sizes": dict(f.get("sizes") or {})}
+            if "ids" in f:
+                facts["ids"], facts["trna_aa"] = f["ids"], f.get("trna_aa")
+            sz = facts["sizes"]
             try:
-                from ecoli_explorer.name_index import load_sim_data
-                sd = load_sim_data(Path(cache) / "simData.cPickle")
-                facts["replichores"] = [int(x) for x in sd.process.replication.replichore_lengths]
-                # what growth_limits' lists are indexed by, as the processes are configured (sim_data.py):
-                # polypeptide elongation's amino_acids and uncharged_trna_names, transcript
-                # elongation's ntp_ids; and which amino acid each tRNA carries (aa_from_trna)
-                import numpy as _np
-                tx_ = sd.process.transcription
-                facts["ids"] = {"amino acid": [str(x) for x in sd.molecule_groups.amino_acids],
-                                "tRNA": [str(x) for x in tx_.uncharged_trna_names],
-                                "NTP": ["ATP[c]", "CTP[c]", "GTP[c]", "UTP[c]"],
-                                "ppGpp": str(sd.molecule_ids.ppGpp),
-                                # growth_limits' aa_importers / aa_exporters: each one's count, in this order
-                                "amino acid importer": [str(x) for x in sd.process.metabolism.aa_importer_names],
-                                "amino acid exporter": [str(x) for x in sd.process.metabolism.aa_exporter_names],
-                                # rna_maturation_listener's lists, in this order
-                                "unprocessed RNA": [str(x) for x in tx_.rna_data["id"][tx_.rna_data["is_unprocessed"]]],
-                                "mature RNA": [str(x) for x in tx_.mature_rna_data["id"]],
-                                "RNA maturation enzyme": [str(x) for x in tx_.rna_maturation_enzymes],
-                                # complexation_listener's complexation_events: one per reaction, in this order
-                                "complexation reaction": [str(x) for x in sd.process.complexation.ids_reactions],
-                                # equilibrium_listener's reaction_rates: one per product molecule (every
-                                # molecule some equilibrium reaction makes, in molecule order), not per reaction
-                                "equilibrium product molecule": [str(x) for x in _np.asarray(sd.process.equilibrium.molecule_names)[
-                                    _np.any(_np.asarray(sd.process.equilibrium.stoich_matrix()) > 0, axis=1)]],
-                                # fba_results' import-constraint lists: in this (native) order, not
-                                # the sorted order of external_exchange_fluxes
-                                "exchange (native)": [str(x) for x in sd.external_state.all_external_exchange_molecules]}
-                facts["trna_aa"] = [int(i) for i in _np.argmax(_np.asarray(tx_.aa_from_trna), axis=0)]
-                tx, tl, met = sd.process.transcription, sd.process.translation, sd.process.metabolism
-                rna, cis = tx.rna_data, tx.cistron_data
-                sz = {"transcription unit": len(rna["id"]), "mRNA transcription unit": int(rna["is_mRNA"].sum()),
-                      "rRNA transcription unit": int(rna["is_rRNA"].sum()), "gene": len(cis["id"]),
-                      "mRNA gene": int(cis["is_mRNA"].sum()), "rRNA gene": int(cis["is_rRNA"].sum()),
-                      "protein": len(tl.monomer_data["id"]), "metabolic reaction": len(met.reaction_stoich),
-                      "exchange molecule": len(sd.external_state.all_external_exchange_molecules),
-                      "transcription factor": len(sd.process.transcription_regulation.tf_ids),
-                      "amino acid": len(sd.molecule_groups.amino_acids), "NTP": len(sd.molecule_groups.ntps),
-                      "tRNA": len(getattr(tx, "charged_trna_names", []) or []),
-                      "bulk molecule": len(sd.internal_state.bulk_molecules.bulk_data["id"]),
-                      "amino acid importer": len(met.aa_importer_names),
-                      "amino acid exporter": len(met.aa_exporter_names),
-                      "unprocessed RNA": int(rna["is_unprocessed"].sum()), "mature RNA": len(tx.mature_rna_data["id"]),
-                      "RNA maturation enzyme": len(tx.rna_maturation_enzymes),
-                      "complexation reaction": len(sd.process.complexation.ids_reactions),
-                      "equilibrium product molecule": int(_np.any(_np.asarray(sd.process.equilibrium.stoich_matrix()) > 0, axis=1).sum())}
-                for name, attr in (("kinetically constrained reaction", "kinetic_constraint_reactions"),
-                                   ("enzyme with kinetics", "kinetic_constraint_enzymes"),
-                                   ("homeostatic metabolite", "conc_dict")):
-                    try:
-                        sz[name] = len(getattr(met, attr))
-                    except Exception:            # noqa: BLE001 -- that count is not known: left out
-                        pass
-                try:
-                    sz["attenuated transcription unit"] = len(self._model_of(run).regulation().get("attenuated") or [])
-                except Exception:                # noqa: BLE001
-                    pass
-                try:                             # the kinetic reactions metabolism uses (one fewer than the model's list)
-                    kin = (self._model_of(run).catalog().get("flags") or {}).get("kinetic_reactions") or []
-                    if kin:
-                        sz["kinetically constrained reaction"] = len(kin)
-                except Exception:                # noqa: BLE001
-                    pass
-                facts["sizes"] = {k: v for k, v in sz.items() if v}
-            except Exception:                    # noqa: BLE001 -- drawn and labelled without them
+                n = len(m.regulation().get("attenuated") or [])
+                if n:
+                    sz["attenuated transcription unit"] = n
+            except Exception:                    # noqa: BLE001
+                pass
+            try:                                 # the kinetic reactions metabolism uses (one fewer than the model's list)
+                kin = (m.catalog().get("flags") or {}).get("kinetic_reactions") or []
+                if kin:
+                    sz["kinetically constrained reaction"] = len(kin)
+            except Exception:                    # noqa: BLE001
                 pass
             self._facts_cache[cache] = facts
         return self._facts_cache[cache]
@@ -2639,28 +2616,21 @@ class Handler(BaseHTTPRequestHandler):
             out = None
             try:
                 import numpy as np
-                from ecoli_explorer.name_index import load_sim_data
                 from ecoli_explorer.run_view import history_table
-                eq = load_sim_data(Path(self._model_of(run).cache) / "simData.cPickle").process.equilibrium
-                S = np.asarray(eq.stoich_matrix())
-                names = [str(x) for x in eq.molecule_names]
-                rxns = [str(x) for x in eq.rxn_ids]
-                rows = np.flatnonzero(np.any(S > 0, axis=1))       # the listener's order
+                eq = self._model_of(run).facts().get("equilibrium") or {}
                 col = "listeners__equilibrium_listener__reaction_rates"
                 t = history_table(run, ["global_time", col])
                 tt = np.asarray(t["global_time"], float)
                 keep = np.isin(tt, run.times)
                 R = np.asarray([x for x, k in zip(t[col].to_pylist(), keep) if k], dtype=float)
-                if R.ndim == 2 and R.shape[1] == len(rows):
+                if eq and R.ndim == 2 and R.shape[1] == eq["n_listener"]:
                     dt = np.diff(np.append(tt[keep], tt[keep][-1] + 1.0))   # rate x tick length = change
                     net = (R * dt[:, None]).sum(axis=0)
                     out = {}
-                    for j, rid in enumerate(rxns):
-                        p = int(np.flatnonzero(S[:, j] > 0)[0])
-                        k = int(np.flatnonzero(rows == p)[0])
-                        others = [rxns[i] for i in np.flatnonzero(S[p]) if i != j]
-                        out[rid] = ({"product": names[p], "shared_with": others} if others else
-                                    {"product": names[p], "net": int(round(net[k])), "minutes": len(R) / 60.0})
+                    for rid, e in eq["reactions"].items():
+                        out[rid] = ({"product": e["product"], "shared_with": e["shared_with"]} if e["shared_with"] else
+                                    {"product": e["product"], "net": int(round(net[e["listener_index"]])),
+                                     "minutes": len(R) / 60.0})
             except Exception:
                 out = None
             self._eq_cache[run.name] = out
@@ -2893,40 +2863,9 @@ class Handler(BaseHTTPRequestHandler):
         mature RNAs x unprocessed units). Keyed by id without compartment."""
         cache = str(Path(self.models.default.cache).resolve())
         if cache not in self._rna_roles_cache:
-            out: dict = {"tu": {}, "made_from": {}}
-            try:
-                import numpy as np
-                from ecoli_explorer.name_index import load_sim_data
-                tx = load_sim_data(Path(cache) / "simData.cPickle").process.transcription
-                r = tx.rna_data
-                ids = [str(x).rsplit("[", 1)[0] for x in r["id"]]
-                mids = [str(x).rsplit("[", 1)[0] for x in tx.mature_rna_data["id"]]
-                M = tx.rna_maturation_stoich_matrix
-                M = M.toarray() if hasattr(M, "toarray") else np.asarray(M)
-                unp = [i for i in range(len(ids)) if r["is_unprocessed"][i]]
-                for i, tid in enumerate(ids):
-                    kind = next((k for k, f in (("rRNA", "is_rRNA"), ("tRNA", "is_tRNA"), ("mRNA", "is_mRNA"),
-                                                ("miscRNA", "is_miscRNA")) if r[f][i]), None)
-                    out["tu"][tid] = {"type": kind, "unprocessed": bool(r["is_unprocessed"][i]), "makes": []}
-                # each gene's place and kind, for a unit's schematic: its 5' start (replication
-                # coordinate) and length, running in its direction
-                c = tx.cistron_data
-                ln = lambda v: int(v.asNumber()) if hasattr(v, "asNumber") else int(v)        # noqa: E731
-                out["cistrons"] = {}
-                for j, cid in enumerate(c["id"]):
-                    kind = ("16S rRNA" if c["is_16S_rRNA"][j] else "23S rRNA" if c["is_23S_rRNA"][j] else
-                            "5S rRNA" if c["is_5S_rRNA"][j] else "tRNA" if c["is_tRNA"][j] else
-                            "mRNA" if c["is_mRNA"][j] else "miscRNA" if c["is_miscRNA"][j] else "RNA")
-                    out["cistrons"][str(cid)] = {"start": int(c["replication_coordinate"][j]), "length": ln(c["length"][j]),
-                                                 "forward": bool(c["is_forward"][j]), "kind": kind,
-                                                 "ribosomal_protein": bool(c["is_ribosomal_protein"][j])}
-                out["mature"] = set(mids)
-                for k, i in enumerate(unp):
-                    for j in np.nonzero(M[:, k])[0]:
-                        out["tu"][ids[i]]["makes"].append(mids[j])
-                        out["made_from"].setdefault(mids[j], []).append(ids[i])
-            except Exception:                    # noqa: BLE001 -- without the model: no roles shown
-                out = {"tu": {}, "made_from": {}, "cistrons": {}, "mature": set()}
+            roles = self.models.default.facts().get("rna_roles")
+            out = (dict(roles, mature=set(roles.get("mature") or ())) if roles else      # without it: no roles shown
+                   {"tu": {}, "made_from": {}, "cistrons": {}, "mature": set()})
             self._rna_roles_cache[cache] = out
         return self._rna_roles_cache[cache]
 
@@ -2946,20 +2885,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _met_groups(self) -> dict:
         cache = str(Path(self.models.default.cache).resolve())
-        if cache not in self._met_groups_cache:
-            groups: dict = {}
-            try:
-                from ecoli_explorer.name_index import load_sim_data
-                sd = load_sim_data(Path(cache) / "simData.cPickle")
-                mg = sd.molecule_groups
-                b = lambda xs: {str(x).rsplit("[", 1)[0] for x in xs}          # noqa: E731
-                groups = {"amino_acids": b(mg.amino_acids), "nucleotides": b(mg.ntps) | b(mg.dntps) | b(mg.nmps),
-                          "polyamines": b(mg.polyamines), "lipids": b(mg.lipids),
-                          "homeostatic": b(sd.process.metabolism.conc_dict),
-                          "exchanged": b(sd.external_state.all_external_exchange_molecules)}
-            except Exception:                    # noqa: BLE001 -- without the model's groups: "All" only
-                groups = {}
-            self._met_groups_cache[cache] = groups
+        if cache not in self._met_groups_cache:          # without the model's groups: "All" only
+            g = self.models.default.facts().get("metabolite_groups") or {}
+            self._met_groups_cache[cache] = {k: set(v) for k, v in g.items()}
         return self._met_groups_cache[cache]
 
     def _met_sub(self, built, qs, run_name):
@@ -3731,6 +3659,7 @@ def main(argv=None):
     default.warm()
     models = Models(default)
     install_store_reader(models)
+    run_view_mod.MODEL_FACTS = lambda cache: models.for_cache(cache).facts()
     from ecoli_explorer.housekeeping import tidy_in_background
     tidy_in_background(a.index_dir)       # derived copies of runs that are gone; never blocks start-up
     baseline_mod.warm(a.cache, a.index_dir)  # what local main's code writes (~20 s, own process)
