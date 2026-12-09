@@ -154,16 +154,20 @@ def replay_vs_original(replay_dir, meta: dict, columns) -> dict:
                                          for c in cols]}
 
 
-def code_fingerprint() -> "str | None":
-    """This worktree's code as a process would load it now: HEAD plus any uncommitted
-    edits under v2ecoli/ and scripts/ (the Explorer's own code included). Taken when an
-    Explorer starts and compared later, it tells a launcher the Explorer runs older code."""
+def code_fingerprint(repo=None) -> "str | None":
+    """The code an Explorer serving this model would run now: the model checkout's (``repo``,
+    default the model checkout: HEAD plus any uncommitted edits under v2ecoli/ and scripts/) and the
+    Explorer's own (its package, hashed). Taken when an Explorer starts and compared later, it tells
+    a launcher the Explorer runs older code -- after a pull, a branch switch, an edit, or an upgrade
+    of the Explorer."""
     import hashlib
-    head = (_git("rev-parse", "HEAD") or "").strip()
-    diff = _git("diff", "HEAD", "--", "v2ecoli", "scripts")
+    from ecoli_explorer import builders
+    root = Path(repo).resolve() if repo else REPO.resolve()
+    head = (_git_at(root, "rev-parse", "HEAD") or "").strip()
+    diff = _git_at(root, "diff", "HEAD", "--", "v2ecoli", "scripts")
     if not head or diff is None:
         return None
-    return hashlib.sha256((head + "\n" + diff).encode()).hexdigest()[:16]
+    return hashlib.sha256((head + "\n" + diff + "\n" + builders.explorer_hash()).encode()).hexdigest()[:16]
 
 
 # --------------------------------------------------------------------------- #
@@ -242,7 +246,9 @@ def run_config_of(lineage) -> dict:
 
 def _git_at(path, *args) -> "str | None":
     try:
-        p = subprocess.run(["git", "-C", str(path), *args], capture_output=True, text=True, timeout=60)
+        # UTF-8 whatever the locale (the workbench's worker may run with an ASCII one), as _git
+        p = subprocess.run(["git", "-C", str(path), *args], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=60)
     except (OSError, subprocess.TimeoutExpired):
         return None
     return p.stdout if p.returncode == 0 else None
