@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ecoli_explorer import ask, regulation
+from viva_ecoli_explorer import ask, regulation
 
 SPECIES = "SPECIES-A[c]"                       # made up
 INITIAL = 10
@@ -84,7 +84,7 @@ def test_a_changed_by_answer_is_checked_against_the_record():
 def _model():
     """A made-up regulation table: one gene on one unit, an activator and a repressor acting on it."""
     up, down = 2.5, 0.4                                    # made-up folds, one above 1 and one below
-    tus = [{"id": "TU-X", "cistrons": [0], "basal_prob": 0.01, "ppgpp_fold": 0.5, "dnaa_autoreg": False,
+    tus = [{"id": "TU-X", "cistrons": [0], "basal_prob": 0.01, "ppgpp_fold": 0.5, "autoreg": None,
             "tfs": [{"tf": 0, "delta": 0.0, "fold_bound": up}, {"tf": 1, "delta": 0.0, "fold_bound": down}]}]
     return {"monomers": {"PROT-X": {"cistron": 0}}, "tu_index": {"TU-X": 0}, "cistron_index": {"RNA-X": 0},
             "complexes": {}, "cistrons": [{"id": "RNA-X", "gene_id": "geneX", "tus": [0]}], "tus": tus,

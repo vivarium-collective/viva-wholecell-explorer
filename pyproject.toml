@@ -1,13 +1,13 @@
 [project]
-name = "ecoli-explorer"
+name = "viva-ecoli-explorer"
 version = "0.1.0"
 description = "Explore whole-cell E. coli models and their runs; each model is read by its own code"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 dependencies = [
     # the viewer: no model code. What it reads of a model comes from builders run in the model's
-    # own checkout (ecoli_explorer_builders), with that checkout's Python.
+    # own checkout (viva_ecoli_explorer_builders), with that checkout's Python.
     "numpy",
     "pyarrow",
     "pyyaml",
@@ -17,17 +17,14 @@ dependencies = [
 test = ["pytest"]
 
 [project.scripts]
-ecoli-explorer = "ecoli_explorer.server:main"
+viva-ecoli-explorer = "viva_ecoli_explorer.server:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ecoli_explorer"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"src/ecoli_explorer/static" = "ecoli_explorer/static"
+packages = ["src/viva_ecoli_explorer", "src/viva_ecoli_explorer_builders"]   # the builders run in each model's own environment, copied from here
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

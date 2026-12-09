@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import ast
 
-from ecoli_explorer import model_flow as mf
+from viva_ecoli_explorer import model_flow as mf
 
 
 def test_parca_steps_are_read_from_the_steps_in_order():
@@ -74,7 +74,8 @@ def test_each_followed_value_goes_where_the_code_takes_it():
     steps = {s["n"]: s for s in mf.parca_steps()}
     users = mf.part_users()
     cfg = mf.SIM_DATA_PY.read_text()
-    reg_src = (mf.Path(mf.__file__).parent / "regulation.py").read_text()
+    import viva_ecoli_explorer_builders.v2ecoli as fam          # the regulation and provenance builders
+    reg_src = (mf.Path(fam.__file__).parent / "regulation.py").read_text()
     for what, f in mf.FOLLOW.items():
         part, field = f["part"], f["field"].split("[")[0]
         for n, _ in f["steps"]:
@@ -91,6 +92,6 @@ def test_each_followed_value_goes_where_the_code_takes_it():
             assert f'"{f["config"]}"' in body and field in body or field in reg_src, (what, field)
         assert re.search(rf'["\']{f["config"]}["\']', body), (what, f["config"])
     # and the four kinds are the ones the source panels label so
-    prov = (mf.Path(mf.__file__).parent / "provenance.py").read_text()
+    prov = (mf.Path(fam.__file__).parent / "provenance.py").read_text()
     for what in mf.FOLLOW:
         assert f'"{what}"' in prov or what == "TF effect" and '"TF effect"' in prov, what

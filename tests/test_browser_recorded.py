@@ -7,7 +7,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from ecoli_explorer import anomalies, recorded, run_view
+from viva_ecoli_explorer import anomalies, recorded, run_view
 
 IDS = ["A[c]", "B[c]"]
 
@@ -97,7 +97,7 @@ def test_a_lineage_with_no_output_cannot_be_opened(tmp_path):
 def test_a_relative_cache_is_found_in_the_lineage_s_own_checkout(tmp_path):
     """A lineage from another worktree records ``out/<cache>`` relative to THAT
     checkout; the Explorer must not look for it in its own."""
-    from ecoli_explorer.replays import resolve_cache
+    from viva_ecoli_explorer.replays import resolve_cache
     other = tmp_path / "other-worktree"
     lin = other / "out" / "lin_s0"
     lin.mkdir(parents=True)
@@ -119,7 +119,7 @@ def test_browse_tables_take_counts_from_the_run_s_own_output(tmp_path):
     """The browse tables read start/end counts from the ledger; an opened
     generation answers from its output, or with nothing when it kept no counts
     (a distilled run must not show zeros)."""
-    from ecoli_explorer.catalog import bulk_change
+    from viva_ecoli_explorer.catalog import bulk_change
     full = recorded.RecordedRun(_full(tmp_path), 2, tmp_path / "d1")
     assert bulk_change(full) == {"A[c]": (20.0, 22.0), "B[c]": (5.0, 5.0)}
     assert bulk_change(recorded.RecordedRun(_distilled(tmp_path), 2, tmp_path / "d2")) is None
@@ -154,7 +154,7 @@ def test_columns_are_grouped_by_listener_and_tied_to_molecules_generally(tmp_pat
     """No study-specific layout: a column's group is its listener, its label its
     field; it is tied to a molecule by the run's manifest, or by a gene symbol /
     unique type / metabolite written in its name -- never by a plain word."""
-    from ecoli_explorer.run_view import OWN_COLUMNS, column_links, recorded_columns
+    from viva_ecoli_explorer.run_view import OWN_COLUMNS, column_links, recorded_columns
     r = _distilled_with(tmp_path, {
         "listeners__mass__dry_mass": [300.0, 301.0, 302.0],
         "listeners__abcX_binding__free_AbcX_ATP_nM": [1.0, 2.0, 3.0],      # gene symbol / protein form
@@ -191,7 +191,7 @@ def test_columns_are_grouped_by_listener_and_tied_to_molecules_generally(tmp_pat
 
 
 def test_a_molecule_page_shows_what_the_run_recorded_about_it(tmp_path):
-    from ecoli_explorer.run_view import entity_series
+    from viva_ecoli_explorer.run_view import entity_series
     r = _distilled_with(tmp_path, {"listeners__abcX_binding__free_AbcX_ATP_nM": [1.0, 2.0, 3.0],
                                    "listeners__abcX_binding__n_bound": [0.0, 0.0, 0.0],
                                    "abcx_atp": [3, 4, 5], "listeners__mass__dry_mass": [1.0, 2.0, 3.0]},
@@ -209,7 +209,7 @@ def test_the_entitys_own_count_is_marked_so_its_page_does_not_repeat_it(tmp_path
     """A series is "self" when it is the entity's own count -- the run's own column for it, or its
     unique type's count: the quantity the page's count chart draws. A complex's count on a protein's
     page, and any named listener column, are not."""
-    from ecoli_explorer.run_view import entity_series
+    from viva_ecoli_explorer.run_view import entity_series
     r = _distilled_with(tmp_path, {"abcx_atp": [3, 4, 5], "listeners__unique_molecule_counts__oriC": [1, 2, 2],
                                    "listeners__replication_data__number_of_oric": [1, 2, 2],
                                    "listeners__abcX_binding__free_AbcX_ATP_nM": [1.0, 2.0, 3.0]},
@@ -238,8 +238,8 @@ def test_a_distilled_column_answers_for_its_molecule(tmp_path):
 def test_browse_tables_mark_what_a_distilled_run_recorded(tmp_path):
     """Every row stays (the model's breadth); what the run recorded is marked,
     carries its start/end when it is a count, and comes first whatever the sort."""
-    from ecoli_explorer.catalog import col, overlay_recorded, query
-    from ecoli_explorer.run_view import recorded_entities
+    from viva_ecoli_explorer.catalog import col, overlay_recorded, query
+    from viva_ecoli_explorer.run_view import recorded_entities
     r = _distilled_with(tmp_path, {"abcx_atp": [3, 4, 5], "listeners__replication_data__number_of_oric": [1, 2, 2],
                                    "listeners__abcX_binding__free_AbcX_ATP_nM": [1.0, 2.0, 3.0]},
                         manifest={"abcx_atp": "CPLX-A[c]"})
@@ -260,7 +260,7 @@ def test_browse_tables_mark_what_a_distilled_run_recorded(tmp_path):
 def test_a_column_across_generations_is_laid_end_to_end(tmp_path):
     """Each generation's clock restarts at 0; the lineage axis lays them end to
     end, keeps only the followed cell, and drops the stub after the last division."""
-    from ecoli_explorer.run_view import lineage_columns, lineage_series
+    from viva_ecoli_explorer.run_view import lineage_columns, lineage_series
     d = tmp_path / "ac_lin"
     d.mkdir()
     pq.write_table(pa.table({

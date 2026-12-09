@@ -44,7 +44,7 @@ def recorded(tmp_path_factory):
     import pyarrow as pa
     import pyarrow.parquet as pq
     from v2ecoli import build_composite
-    from ecoli_explorer.ledger import record_run
+    from viva_ecoli_explorer.ledger import record_run
     out = tmp_path_factory.mktemp("replace") / "run"
     record_run(CACHE, out, duration=40, chunk=20, parquet=True, log=lambda *_: None,
                build=lambda: build_composite(
@@ -66,7 +66,7 @@ def recorded(tmp_path_factory):
 def test_initiations_are_this_ticks_not_a_running_total(recorded):
     """Each tick's count is the RNA polymerases transcript initiation started that tick (the run's
     ledger), not a running total (which reached 143,165)."""
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     run = RunLedger(recorded["_dir"])
     w = next(k for k, x in enumerate(run.writers) if x["path"].rsplit("/", 1)[-1] == "ecoli-transcript-initiation")
     n = run.n_unique_ticks
@@ -82,8 +82,8 @@ def test_initiations_are_this_ticks_not_a_running_total(recorded):
 def test_bound_transcription_factors_are_this_ticks(recorded, tmp_path_factory):
     """Per TF, each tick: the TFs tf_binding bound that tick, which it took from the cell (its own
     change to the TF's count in the ledger), not a running total (which reached 3.2 million)."""
-    from ecoli_explorer.regulation import load_or_build
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.regulation import load_or_build
+    from viva_ecoli_explorer.run_view import RunLedger
     run = RunLedger(recorded["_dir"])
     reg = load_or_build(CACHE, index_dir=tmp_path_factory.mktemp("reg_bound"))
     n = 0
@@ -99,7 +99,7 @@ def test_bound_transcription_factors_are_this_ticks(recorded, tmp_path_factory):
 def test_atp_requests_do_not_build_up(recorded):
     """Each tick's ATP requests are what each partitioned process asked the allocator for that tick
     (the run's ledger), not a running total."""
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.run_view import RunLedger
     if "atp_requested" not in recorded:
         pytest.skip("this run did not record the ATP listener")
     run = RunLedger(recorded["_dir"])
@@ -124,7 +124,7 @@ def test_every_listener_field_a_step_writes_is_declared_to_replace():
     _need_cache()
     import tempfile
     from v2ecoli import build_composite
-    from ecoli_explorer.ledger import _find_cell, _walk_instances
+    from viva_ecoli_explorer.ledger import _find_cell, _walk_instances
     comp = build_composite("ecoli_baseline", cache_dir=str(CACHE), seed=0, emitter="parquet",
                            out_dir=tempfile.mkdtemp())
     aid, cell = _find_cell(comp.state)
@@ -154,8 +154,8 @@ def test_every_listener_field_a_step_writes_is_declared_to_replace():
 def test_rna_synthesis_listener_fills_without_the_debug_matrix(recorded, tmp_path_factory):
     """The step waited for n_bound_TF_per_TU, which tf_binding fills only with a heavy debug option
     on (off by default), so all of these were empty in every default run."""
-    from ecoli_explorer.regulation import load_or_build
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.regulation import load_or_build
+    from viva_ecoli_explorer.run_view import RunLedger
     for c in RNA_SYNTH_FILLED:
         assert c in recorded, f"{c} not recorded"
         later = [x for x in recorded[c][2:] if x is not None]
@@ -221,7 +221,7 @@ def test_every_listener_field_a_step_sends_reaches_the_state():
     import collections
     import tempfile
     from v2ecoli import build_composite
-    from ecoli_explorer.ledger import _find_cell, _walk_instances
+    from viva_ecoli_explorer.ledger import _find_cell, _walk_instances
     comp = build_composite("ecoli_baseline", cache_dir=str(CACHE), seed=0, emitter="parquet",
                            out_dir=tempfile.mkdtemp())
     aid, cell = _find_cell(comp.state)
@@ -263,7 +263,7 @@ def test_the_breakdown_is_recorded_only_when_asked_for():
     _need_cache()
     import tempfile
     from v2ecoli import build_composite
-    from ecoli_explorer.ledger import _find_cell
+    from viva_ecoli_explorer.ledger import _find_cell
     on_ = {"ecoli-transcript-initiation.emit_synth_prob_breakdown": True}
     for kw, on in (({}, False), ({"config_overrides": on_}, True)):
         comp = build_composite("ecoli_baseline", cache_dir=str(CACHE), seed=0, emitter="parquet",

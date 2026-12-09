@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from ecoli_explorer import datachecks
+from viva_ecoli_explorer import datachecks
 
 CACHE = Path(os.environ.get("V2ECOLI_CACHE_DIR", "out/cache"))
 
@@ -20,16 +20,16 @@ CACHE = Path(os.environ.get("V2ECOLI_CACHE_DIR", "out/cache"))
 def recorded(tmp_path_factory):
     if not (CACHE / "simData.cPickle").exists():
         pytest.skip(f"no ParCa cache at {CACHE} (set V2ECOLI_CACHE_DIR)")
-    from ecoli_explorer.ledger import record_run
-    from ecoli_explorer.regulation import load_or_build
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.ledger import record_run
+    from viva_ecoli_explorer.regulation import load_or_build
+    from viva_ecoli_explorer.run_view import RunLedger
     out = tmp_path_factory.mktemp("checks") / "run"
     record_run(CACHE, out, duration=90, chunk=30, parquet=True, log=lambda *_: None)
     return RunLedger(out), load_or_build(CACHE, index_dir=tmp_path_factory.mktemp("reg"))
 
 
 def _ctx(run, reg):
-    from ecoli_explorer.run_view import MetabolismFluxes
+    from viva_ecoli_explorer.run_view import MetabolismFluxes
     return {"fluxes": MetabolismFluxes(run), "regulation": reg}
 
 

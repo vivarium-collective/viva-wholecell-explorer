@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ecoli_explorer import replays
+from viva_ecoli_explorer import replays
 
 
 def _checkout(root: Path, name: str) -> Path:
@@ -21,25 +21,25 @@ def _checkout(root: Path, name: str) -> Path:
 
 @pytest.fixture
 def checkouts(tmp_path, monkeypatch):
-    """Two worktrees beside this Explorer's; the stub cache check accepts a cache only against the
-    code of the checkout named as its own (what verify_cache_version does with repo_root)."""
-    from v2ecoli.library import cache_version
+    """Two worktrees beside the model checkout; the stub cache check (the view a builder makes
+    with a checkout's code) accepts a cache only against the checkout named as its own."""
     mine, other = _checkout(tmp_path, "v2ecoli-mine"), _checkout(tmp_path, "v2ecoli-dnaa-x")
     monkeypatch.setattr(replays, "REPO", mine)
     accepts = {}
+    asked = []
 
-    def verify(cache, repo_root=None, **kw):
-        if accepts.get(str(Path(cache).resolve())) != repo_root:
-            raise cache_version.StaleCacheError("inputs_hash mismatch")
+    def check_view(cache, repo):
+        asked.append((str(cache), str(repo)))
+        return {"fresh": accepts.get(str(Path(cache).resolve())) == str(Path(repo).resolve())}
 
-    monkeypatch.setattr(cache_version, "verify_cache_version", verify)
+    monkeypatch.setattr(replays, "_check_view", check_view)
     monkeypatch.setattr(replays, "_git_at", lambda path, *a: "investigation/x\n")
-    return {"mine": mine, "other": other, "accepts": accepts}
+    return {"mine": mine, "other": other, "accepts": accepts, "asked": asked}
 
 
 def test_a_cache_current_for_its_own_checkout_is_built_for_other_code(checkouts):
     cache = checkouts["other"] / "out" / "cache"
-    checkouts["accepts"][str(cache.resolve())] = str(checkouts["other"])
+    checkouts["accepts"][str(cache.resolve())] = str(checkouts["other"].resolve())
     own = replays.own_code_check(cache)
     assert own == {"checkout": str(checkouts["other"]), "name": "v2ecoli-dnaa-x",
                    "branch": "investigation/x", "current": True}

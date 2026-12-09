@@ -9,7 +9,7 @@ import urllib.request
 
 import pytest
 
-from ecoli_explorer import ask
+from viva_ecoli_explorer import ask
 from test_browser_ask import OUT, SERIES, TIME, expected, _fmt          # noqa: E402 -- synthetic series
 from test_browser_ask_routes import RUN, explorer                      # noqa: E402,F401 -- the fixture
 

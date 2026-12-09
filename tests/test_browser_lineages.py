@@ -7,9 +7,9 @@ import sqlite3
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from ecoli_explorer import lineages, workbench_runs
-from ecoli_explorer.recorded import RecordedRun
-from ecoli_explorer.run_view import lineage_series
+from viva_ecoli_explorer import lineages, workbench_runs
+from viva_ecoli_explorer.recorded import RecordedRun
+from viva_ecoli_explorer.run_view import lineage_series
 
 
 def _workflow(root, exp="sweep", variants=(0, 1), seeds=(0, 1), gens=3):
@@ -98,7 +98,7 @@ def test_the_workbench_runs_become_labelled_lineages_and_chains(tmp_path):
     ch = workbench_runs.chains(list(runs.values()))
     assert ch[str(b.resolve())] == [str(a.resolve()), str(b.resolve())]
     assert workbench_runs.run_for(a, list(runs.values()))["run_id"] == "seg_a"
-    from ecoli_explorer.run_view import chain_series
+    from viva_ecoli_explorer.run_view import chain_series
     s = chain_series([a, b], "listeners__mass__dry_mass")
     assert [g["gen"] for g in s["generations"]] == [1, 2, 3, 4] and len(s["segments"]) == 1
 
@@ -254,9 +254,9 @@ def test_a_clean_clones_runs_come_from_study_yaml(tmp_path, monkeypatch):
 def test_a_chain_keeps_a_run_that_numbers_its_generations_again(monkeypatch):
     """chain_series stitches a lineage's runs end to end. A run resumed from a saved state may
     re-record the generation it resumed from (numbering continues: that one is dropped); a run that
-    numbers its own generations from 1 again (dnaa1r continuing dnaa0r) is kept whole -- it was
+    numbers its own generations from 1 again (one study continuing another) is kept whole -- it was
     dropped entirely before, so 'whole lineage' showed only the earlier run."""
-    from ecoli_explorer import run_view
+    from viva_ecoli_explorer import run_view
 
     def fake(gens):
         g = [{"gen": n, "start_t": 60.0 * k, "end_t": 60.0 * k + 59, "lineage": "x"} for k, n in enumerate(gens)]

@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
-from ecoli_explorer import replays
-from ecoli_explorer.server import lineage_info
+from viva_ecoli_explorer import replays
+from viva_ecoli_explorer.server import lineage_info
+
 
 
 def _lineage(root: Path, name="lin_s0", gens=3) -> Path:
@@ -57,7 +59,7 @@ def test_code_check_ignores_the_explorer_itself():
     head = replays._git("rev-parse", "HEAD").strip()
     c = replays.code_check(head)
     assert c["explorer_commit"] == head
-    assert not any(n.startswith("ecoli_explorer/") for n in c["changed"])
+    assert not any(n.startswith("viva_ecoli_explorer/") for n in c["changed"])
 
 
 def test_replay_refuses_what_it_cannot_do(tmp_path):
@@ -90,28 +92,11 @@ def test_an_unfinished_replay_folder_does_not_block_a_retry(tmp_path, monkeypatc
             return 1
     monkeypatch.setattr(replays.subprocess, "Popen",
                         lambda cmd, **kw: _Proc() if "--generation" in cmd else real_popen(cmd, **kw))
-    monkeypatch.setattr(replays, "SCRIPT", __import__("pathlib").Path(__file__))
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: sys.executable)
     body, status = jobs.start(lineage_info(lin, {}), 3)
     assert status == 202, body
     assert not (partial / "parquet").exists()
 
-
-def test_card_lists_the_study_not_each_replay(tmp_path):
-    # replays are opened from their run's page in the Explorer (and its run menu),
-    # not listed on the card: the card has one row per study
-    from v2ecoli.workbench_viewers import _explorer_targets
-    lin = _lineage(tmp_path)
-    _replay(tmp_path, lin, 2)
-    _replay(tmp_path, lin, 1, identical=False)
-    db = tmp_path / "workspace" / "studies" / "s1" / "runs.db"
-    db.parent.mkdir(parents=True)
-    con = sqlite3.connect(db)
-    con.execute("CREATE TABLE runs_meta (run_id TEXT, params_json TEXT)")
-    con.execute("INSERT INTO runs_meta VALUES (?, ?)", ("lin_s0", json.dumps({"out_dir": "out/lin_s0"})))
-    con.commit()
-    con.close()
-    rows = _explorer_targets(tmp_path)
-    assert rows == [{"study": "s1", "label": "s1", "detail": "1 run · 1 on this machine"}]
 
 
 def test_a_stale_cache_is_replayed_with_its_difference_recorded(tmp_path, monkeypatch):
@@ -137,7 +122,7 @@ def test_a_stale_cache_is_replayed_with_its_difference_recorded(tmp_path, monkey
         seen["env"], seen["cmd"] = kw["env"], cmd
         return _Proc()
     monkeypatch.setattr(replays.subprocess, "Popen", fake_popen)
-    monkeypatch.setattr(replays, "SCRIPT", Path(__file__))          # any existing file
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: sys.executable)
     info = lineage_info(lin, {})
     # the launch runs on a thread once start() returns; here, by hand
     launches = []
@@ -168,8 +153,8 @@ def test_a_missing_cache_is_refused(tmp_path):
 
 
 def test_the_run_menu_lists_lineages(tmp_path, monkeypatch):
-    from ecoli_explorer import server
-    from ecoli_explorer.server import discover_lineages
+    from viva_ecoli_explorer import server
+    from viva_ecoli_explorer.server import discover_lineages
     monkeypatch.setattr(server, "SEEN_LINEAGES", set())     # lineages other tests opened by path
     lin = _lineage(tmp_path)
     done = _replay(tmp_path, lin, 2)
@@ -179,7 +164,7 @@ def test_the_run_menu_lists_lineages(tmp_path, monkeypatch):
 
 def test_a_runs_relative_paths_resolve_in_its_own_workspace(tmp_path, monkeypatch):
     # the runner wrote out/... relative to its workspace; the Explorer may run in another one
-    from ecoli_explorer.replays import resolve_run_path
+    from viva_ecoli_explorer.replays import resolve_run_path
     ws = tmp_path / "their_workspace"
     run = ws / "out" / "run_b"
     (ws / "out" / "run_a" / "gen_dills").mkdir(parents=True)
@@ -193,7 +178,7 @@ def test_a_runs_relative_paths_resolve_in_its_own_workspace(tmp_path, monkeypatc
 
 def test_a_resumed_runs_first_generation_needs_its_starting_state(tmp_path, monkeypatch):
     import json as _json
-    from ecoli_explorer import server
+    from viva_ecoli_explorer import server
     monkeypatch.setattr(server, "run_registry", lambda wait=True: [])
     d = tmp_path / "out" / "resumed"
     (d / "gen_dills").mkdir(parents=True)
@@ -210,7 +195,7 @@ def test_a_resumed_runs_first_generation_needs_its_starting_state(tmp_path, monk
 
 
 def test_relative_paths_stop_at_the_runs_own_workspace(tmp_path, monkeypatch):
-    from ecoli_explorer.replays import resolve_run_path
+    from viva_ecoli_explorer.replays import resolve_run_path
     (tmp_path / "out" / "cache").mkdir(parents=True)                # someone else's, above the workspace
     ws = tmp_path / "projects" / "mine"
     (ws / "out" / "run").mkdir(parents=True)
@@ -253,8 +238,8 @@ def test_deleting_a_replay_removes_its_folder_and_log_and_nothing_else(tmp_path)
 def test_a_run_whose_folder_is_gone_leaves_the_list_and_its_caches(tmp_path):
     """The run list only used to add runs: one deleted by hand stayed listed (and
     its cached replies served) until a restart."""
-    from ecoli_explorer.server import Handler, RunRegistry
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.server import Handler, RunRegistry
+    from viva_ecoli_explorer.run_view import RunLedger
 
     class _Ledger:                                  # stands in for a RunLedger on disk
         version = 3
@@ -297,7 +282,7 @@ def test_replays_asked_for_while_one_runs_wait_in_a_queue(tmp_path, monkeypatch)
         def wait(self):
             return 1
     info = lineage_info(lin, {})
-    monkeypatch.setattr(replays, "SCRIPT", Path(__file__))
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: sys.executable)
     monkeypatch.setattr(replays.subprocess, "Popen",
                         lambda cmd, **kw: started.append(int(cmd[cmd.index("--generation") + 1])) or _Proc(started[-1]))
     # each launch is run by hand once start() returns (it runs on a thread); the replay then
@@ -368,7 +353,7 @@ def test_a_missing_cache_is_named_in_the_lineages_own_workspace(tmp_path):
 def test_a_runs_medium_is_read_from_its_cache_when_its_model_is_gone(tmp_path):
     """The Explorer shows its own model for a run whose model is missing; the run's condition is
     then not the model's. Its cache's metadata.json (save_sim_input) may still say its medium."""
-    from ecoli_explorer.server import _cache_media
+    from viva_ecoli_explorer.server import _cache_media
     c = tmp_path / "cache-succinate"
     assert _cache_media(c) is None                                  # nothing left: unknown
     c.mkdir()
@@ -377,17 +362,20 @@ def test_a_runs_medium_is_read_from_its_cache_when_its_model_is_gone(tmp_path):
 
 
 def _replay_script():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("_replay_generation", Path(__file__).parents[1] / "scripts" / "replay_generation.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    """The replay job, as the Explorer runs it (in the model's environment): the package's own module."""
+    from viva_ecoli_explorer import replay_generation
+    return replay_generation
 
 
 def test_a_replay_sets_the_runs_recorded_settings_and_nothing_else(monkeypatch):
     """Settings read from the environment define an arm (RIDA, DnaA, DARS...). A replay sets
     exactly the ones the run recorded, and drops any the Explorer's own environment carries."""
+    import os
     m = _replay_script()
+    # start from no model settings at all, so a developer's shell (e.g. V2ECOLI_CACHE_DIR) can't add to
+    # what the replay drops: the test then controls exactly which settings are present
+    for k in [k for k in os.environ if replays.is_model_setting(k)]:
+        monkeypatch.delenv(k)
     monkeypatch.setenv("RIDA_RATE_MULTIPLIER", "9")          # left over in the Explorer's environment
     monkeypatch.setenv("V2E_VECOLI_DIR", "/keep/me")         # not an experiment setting: kept
     monkeypatch.delenv("DNAA_AUTOREG_STRENGTH", raising=False)
@@ -427,7 +415,7 @@ def test_the_run_page_lists_the_settings_a_run_recorded(tmp_path):
     assert lineage_info(lin, {})["recorded_env"] is None                 # none recorded
     d["run_config"]["run_identity"]["env"] = {"RIDA_RATE_PER_MIN": "20.0"}
     summ.write_text(json.dumps(d))
-    from ecoli_explorer import lineages
+    from viva_ecoli_explorer import lineages
     lineages._META_CACHE.clear()
     assert lineage_info(lin, {})["recorded_env"] == {"RIDA_RATE_PER_MIN": "20.0"}
 
@@ -528,7 +516,7 @@ def _workspace_with_recipe(tmp_path, args, env=None, name="lin_s0"):
 
 
 def test_a_runs_launch_recipe_is_found_in_its_study(tmp_path):
-    from ecoli_explorer import launch
+    from viva_ecoli_explorer import launch
     lin = _workspace_with_recipe(tmp_path, ["--cache-dir", "out/c", "--experiment-id", "lin_s0", "--seed", "0"],
                                  env={"V2ECOLI_DNAA_WIRING": "0"})
     r = launch.launch_recipe(lin, "lin_s0")
@@ -539,7 +527,7 @@ def test_a_runs_launch_recipe_is_found_in_its_study(tmp_path):
 def test_a_recipe_that_disagrees_with_the_runs_record_is_named(tmp_path):
     """A recipe is written by hand and can be edited after the run: every option the run
     recorded must match it, and its settings must be the ones the run recorded."""
-    from ecoli_explorer import launch
+    from viva_ecoli_explorer import launch
     (tmp_path / "out" / "c").mkdir(parents=True)
     args = ["--cache-dir", "out/c", "--experiment-id", "lin_s0", "--seed", "1", "--max-min", "200",
             "--perturbation", "TU00259[c]=0.5e-3", "--media", "minimal_succinate", "--study-dir", "x"]
@@ -557,7 +545,7 @@ def test_a_recipe_that_disagrees_with_the_runs_record_is_named(tmp_path):
 def test_a_replay_from_a_recipe_passes_its_args_through(tmp_path):
     """The recipe is the whole command: options the run's record lacks (here --media) are passed,
     the ones a replay sets are replaced, and the study filing is left out."""
-    from ecoli_explorer import launch
+    from viva_ecoli_explorer import launch
     (tmp_path / "out" / "c").mkdir(parents=True)
     args = ["--cache-dir", "out/c", "--out-dir", "out/lin_s0", "--experiment-id", "lin_s0", "--generations", "8",
             "--seed", "1", "--media", "minimal_succinate", "--fast", "--study-dir", "workspace/studies/s1"]
@@ -573,7 +561,7 @@ def test_a_replay_from_a_recipe_passes_its_args_through(tmp_path):
 
 
 def test_the_runner_is_identified_from_the_runs_record_when_no_recipe_names_it():
-    from ecoli_explorer import launch
+    from viva_ecoli_explorer import launch
     other = RUNNER_SRC.replace('ap.add_argument("--seed", type=int, default=0)', "")   # can't take a seed
     scripts = {"scripts/runner.py": RUNNER_SRC + "\n# writes f'{x}_summary.json' with run_config",
                "scripts/other.py": other + "\n# _summary.json run_config",
@@ -624,7 +612,7 @@ def test_a_composites_default_is_read_by_its_registered_name(monkeypatch):
 
 
 def test_a_lineage_listed_by_a_relative_path_still_finds_its_run(tmp_path, monkeypatch):
-    from ecoli_explorer import workbench_runs as wb
+    from viva_ecoli_explorer import workbench_runs as wb
     monkeypatch.chdir(tmp_path)
     (tmp_path / "out" / "lin").mkdir(parents=True)
     runs = [{"run_id": "r1", "out": "/elsewhere.zarr", "lineages": ["out/lin"]},
@@ -636,7 +624,7 @@ def test_a_lineage_listed_by_a_relative_path_still_finds_its_run(tmp_path, monke
 def test_a_run_list_read_before_a_conversion_is_not_kept_after_it(tmp_path, monkeypatch):
     """A store converted while the run list is being read: that read is stale, so it must not be
     cached over the conversion's forget(), or the run reads "not readable" until runs.db changes."""
-    from ecoli_explorer import workbench_runs as wb
+    from viva_ecoli_explorer import workbench_runs as wb
     wb.forget()
     monkeypatch.setattr(wb, "_sim_rows", lambda ws: (wb.forget(), [])[1])     # a conversion finishes mid-read
     monkeypatch.setattr(wb, "study_runs", lambda ws: [])
@@ -648,7 +636,7 @@ def test_a_run_list_read_before_a_conversion_is_not_kept_after_it(tmp_path, monk
 
 
 def test_a_store_still_being_written_is_looked_at_again(tmp_path, monkeypatch):
-    from ecoli_explorer import workbench_runs as wb
+    from viva_ecoli_explorer import workbench_runs as wb
     wb.forget()
     monkeypatch.setattr(wb, "_sim_rows", lambda ws: [])
     monkeypatch.setattr(wb, "study_runs", lambda ws: [{"run_id": "r", "out": str(tmp_path), "lineages": []}])
@@ -725,19 +713,109 @@ def test_a_workflow_replay_starts_with_the_sweeps_settings(tmp_path):
     assert sets == {"V2E_D_PERIOD_CV": "0.1"}
 
 
-def test_a_sweep_records_how_it_was_launched(tmp_path, monkeypatch):
-    from v2ecoli.workflow import run as wrun
-    monkeypatch.setattr("v2ecoli.library.run_provenance.snapshot_code", lambda repo, out: {})
-    path = wrun.record_launch({"experiment_id": "sw", "out_dir": str(tmp_path / "p"), "generations": 3})
-    rec = json.loads(Path(path).read_text())
-    assert rec["config"]["generations"] == 3 and isinstance(rec["argv"], list) and rec["code_snapshot"] == {}
-    assert wrun.record_launch({"out_dir": "s3://bucket/x"}) is None
-
 
 def test_a_replay_that_outruns_its_originals_record_says_so():
     """Every tick both kept agrees, but the original stopped writing early (a sweep's lost last
     batch): that is said as such, not as a replay that differs."""
-    from ecoli_explorer.anomalies import run_flags
+    from viva_ecoli_explorer.anomalies import run_flags
     f = run_flags({"replay": {"check": {"compared": True, "identical": False, "differences": [],
                                         "original_end": 2867.0, "replay_end": 3088.0}}})
     assert [x["code"] for x in f] == ["replay_length"] and "missing its end" in f[0]["text"]
+
+
+def test_an_exact_replay_runs_in_the_runs_own_checkouts_environment(tmp_path, monkeypatch):
+    """When the run's own checkout is on this machine with the same uv.lock as the run's commit, the
+    replay runs with that checkout's Python: the environment the run ran in (patched packages too)."""
+    from viva_ecoli_explorer import builders
+    own = tmp_path / "v2ecoli-branch"
+    (own / ".git").mkdir(parents=True)
+    (own / "v2ecoli").mkdir()
+    (own / "v2ecoli" / "__init__.py").write_text("")
+    (own / "uv.lock").write_text("the run's lock")
+    (own / ".venv" / "bin").mkdir(parents=True)
+    (own / ".venv" / "bin" / "python").write_text("")
+    lin = own / "out" / "run_s0"
+    lin.mkdir(parents=True)
+    monkeypatch.setattr(replays, "_git", lambda *a, **k: "the run's lock" if a and a[0] == "show" else "")
+    how = {"code": {"commit": "abc123", "worktree": str(own)}}
+    # the part of exact_plan that picks the environment, as it is written
+    then = replays._git("show", "abc123:uv.lock")
+    assert replays.checkout_of(lin) == own.resolve()
+    assert (own / "uv.lock").read_text() == then and builders.checkout_python(own) is not None
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: "/model/python")
+    folder, python = replays.prepare_code(tmp_path / "runs", dict(how, python=str(own / ".venv" / "bin" / "python")),
+                                          lambda m: None)
+    assert python == str(own / ".venv" / "bin" / "python") and folder == own.resolve()
+    _, python = replays.prepare_code(tmp_path / "runs", how, lambda m: None)
+    assert python == "/model/python"                             # none found: the model checkout's
+
+
+def test_a_replay_passes_the_medium_its_starting_state_had():
+    """A run that did not record --media ran on its starting state's medium; the replay passes it
+    (the runner's default could be another). A recorded medium, or a start from the cache, is left."""
+    from viva_ecoli_explorer.replay_generation import with_saved_media
+    what = {"started_from": "/runs/a/gen22.dill", "unrecorded": ["--media", "--clamp-ppgpp-um"], "passed": {}}
+    argv = with_saved_media(["--seed", "2"], what, lambda p: "minimal_succinate")
+    assert argv == ["--seed", "2", "--media", "minimal_succinate"]
+    assert what["unrecorded"] == ["--clamp-ppgpp-um"] and what["passed"]["--media"] == "minimal_succinate"
+    for what in ({"started_from": "cache", "unrecorded": ["--media"]},                  # first generation
+                 {"started_from": "/x.dill", "unrecorded": []},                       # recorded
+                 {"started_from": "/x.dill", "unrecorded": ["--media"]}):             # state says nothing
+        assert with_saved_media(["--seed", "2"], what, lambda p: None) == ["--seed", "2"]
+
+
+def test_a_relative_path_is_found_in_the_one_checkout_that_has_it(tmp_path, monkeypatch):
+    """A run whose output lies outside the checkout it was launched from records "out/..." paths: they
+    are found in the one checkout beside the model checkout that has them -- never guessed when
+    several do (a plain "out/cache" every checkout has)."""
+    def co(name):
+        d = tmp_path / name
+        (d / ".git").mkdir(parents=True)
+        (d / "v2ecoli").mkdir()
+        (d / "v2ecoli" / "__init__.py").write_text("")
+        return d
+    main, branch, other = co("v2ecoli-main"), co("v2ecoli-branch"), co("v2ecoli-other")
+    for d in (main, branch, other):
+        (d / "out" / "cache").mkdir(parents=True)
+        (d / "out" / "cache" / "simData.cPickle").write_bytes(b"x")
+    (branch / "out" / "cache_branch").mkdir()
+    (branch / "out" / "cache_branch" / "simData.cPickle").write_bytes(b"x")
+    (branch / "out" / "a" / "gen_dills").mkdir(parents=True)
+    (branch / "out" / "a" / "gen_dills" / "gen22.dill").write_bytes(b"x")
+    monkeypatch.setattr(replays, "REPO", main)
+    elsewhere = tmp_path / "scratch" / "run_h0"
+    elsewhere.mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    assert replays.resolve_run_path("out/a/gen_dills/gen22.dill", elsewhere) == (branch / "out/a/gen_dills/gen22.dill").resolve()
+    assert replays.resolve_cache("out/cache_branch", elsewhere) == (branch / "out/cache_branch").resolve()
+    assert replays.resolve_run_path("out/cache", elsewhere) == Path("out/cache")          # three have it
+    assert replays.resolve_run_path("out/nowhere", elsewhere) == Path("out/nowhere")
+
+
+def test_a_model_module_is_never_handed_out_half_loaded(tmp_path, monkeypatch):
+    """The server answers on many threads. While one loads a model-checkout file, the others wait
+    and get the whole module: none sees it with its later names still missing."""
+    import threading
+    import time
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "slow.py").write_text(
+        "import time\nFIRST = 1\ntime.sleep(0.3)\nLATER = ('a', 'b')\n")
+    monkeypatch.setattr(replays, "REPO", tmp_path)
+    n = 8
+    gate = threading.Barrier(n)
+    seen, errors = [], []
+
+    def ask(delay):
+        gate.wait()
+        time.sleep(delay)                       # the rest ask while the first is still loading
+        try:
+            seen.append(replays._own_module("pkg/slow.py", f"_test_slow_{tmp_path.name}").LATER)
+        except Exception as e:                  # noqa: BLE001 -- what the test is about
+            errors.append(e)
+    threads = [threading.Thread(target=ask, args=(0.05 * (i > 0),)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors
+    assert len(seen) == n and len({id(x) for x in seen}) == 1

@@ -1,14 +1,14 @@
 """What the Explorer flags as unusual: built only from recorded fields and log lines."""
-from ecoli_explorer import anomalies
+from viva_ecoli_explorer import anomalies
 
 # the shape of the log from replaying gen 3 of a lineage with a stale cache
-STALE_LOG = """replaying main_prednaa_21gen_s0 generation 3 (from gen2.dill) -> out/browser/runs/x
+STALE_LOG = """replaying my_lineage_s0 generation 3 (from gen2.dill) -> out/browser/runs/x
 Traceback (most recent call last):
   File "v2ecoli/steps/division.py", line 464, in next_update
     d1_doc = _build_daughter_doc(d1_data, d1_seed, d1_id)
   File "v2ecoli/core.py", line 314, in load_cache_bundle
     verify_cache_version(cache_dir)
-v2ecoli.library.cache_version.StaleCacheError: Cache at 'out/cache_prednaa_minimal' is stale or unversioned: inputs_hash mismatch
+v2ecoli.library.cache_version.StaleCacheError: Cache at 'out/cache_other' is stale or unversioned: inputs_hash mismatch
 
 Rebuild it:
     python scripts/build_cache.py
@@ -73,7 +73,7 @@ def test_rebuilt_flag_names_both_builds_and_how_to_see_everything():
 def test_a_failed_ledger_check_says_where_it_first_failed():
     """"Not verified" alone gave nothing to go on; the recorder stores, per checkpoint, how many
     molecules missed and the first of them. The flag names the first failing checkpoint."""
-    from ecoli_explorer import anomalies
+    from viva_ecoli_explorer import anomalies
     meta = {"divided": True,
             "closure": {"verified": False, "checkpoints": [
                 {"time": 60.0, "mismatched_species": 0, "examples": []},
@@ -113,3 +113,16 @@ def test_nothing_recorded_is_not_flagged():
     assert anomalies.medium_flag([], _CONDS, "cache") is None
     assert anomalies.medium_flag(None, _CONDS, "cache") is None
     assert anomalies.medium_flag(["my_custom_medium"], {}, "cache") is None
+
+
+def test_a_replay_with_the_runs_own_code_names_the_likely_reason():
+    """An exact replay (the run's own commit) that differs rules out the code: the flag says the usual
+    reason is random draws the seed doesn't fix, not "the code it was replayed with"."""
+    from viva_ecoli_explorer.anomalies import run_flags
+    check = {"compared": True, "identical": False, "first_difference_time": 0.0,
+             "differences": [{"column": "listeners__mass__dry_mass", "first_time": 0.0, "max_rel": 0.06}]}
+    own = {"replay": {"check": check, "source_commit": "425a3bad867d", "code": {"commit": "425a3bad867d"}}}
+    other = {"replay": {"check": check, "source_commit": "425a3bad867d", "code": {"commit": "57a5cffc9aaa", "branch": "main"}}}
+    text = lambda meta: next(f["text"] if "text" in f else f.get("detail", "") for f in run_flags(meta) if f["code"] == "replay_differs")  # noqa: E731
+    assert "run's own code" in text(own) and "seed doesn't fix" in text(own)
+    assert "not what the original run did" in text(other) and "main @ 57a5cffc9" in text(other)

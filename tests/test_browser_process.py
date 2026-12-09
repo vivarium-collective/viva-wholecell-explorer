@@ -20,15 +20,15 @@ def _need_cache():
 @pytest.fixture(scope="module")
 def catalog(tmp_path_factory):
     _need_cache()
-    from ecoli_explorer.process_catalog import load_or_build
+    from viva_ecoli_explorer.process_catalog import load_or_build
     return load_or_build(CACHE, index_dir=tmp_path_factory.mktemp("cat"))
 
 
 @pytest.fixture(scope="module")
 def run(tmp_path_factory):
     _need_cache()
-    from ecoli_explorer.ledger import record_run
-    from ecoli_explorer.run_view import RunLedger
+    from viva_ecoli_explorer.ledger import record_run
+    from viva_ecoli_explorer.run_view import RunLedger
     out = tmp_path_factory.mktemp("proc") / "run"
     record_run(CACHE, out, duration=30, chunk=15, parquet=False, log=lambda *_: None)
     return RunLedger(out)
@@ -69,48 +69,45 @@ def test_both_halves_of_a_partitioned_process_name_what_it_records(catalog):
 
 
 def test_the_catalog_is_rebuilt_when_the_model_code_changes(tmp_path, monkeypatch):
-    """What a step declares it writes comes from the model's code, so the cached catalog is keyed
-    on it: a changed process file is a new catalog, not the old one read back."""
+    """What a step declares it writes comes from the model's code, so a kept catalog is keyed on
+    it: changed model code is a new catalog, not the old one read back."""
     _need_cache()
-    from ecoli_explorer import process_catalog
-    built = []
-    monkeypatch.setattr(process_catalog, "build_catalog", lambda c: built.append(1) or {"processes": {}})
-    process_catalog.load_or_build(CACHE, index_dir=tmp_path)
-    process_catalog.load_or_build(CACHE, index_dir=tmp_path)
-    assert len(built) == 1                            # the same code: read back
-    monkeypatch.setattr(process_catalog, "_model_code_hash", lambda repo_root=None: "changed")
-    process_catalog.load_or_build(CACHE, index_dir=tmp_path)
-    assert len(built) == 2
+    from viva_ecoli_explorer import builders, checkout
+    repo = checkout.default()
+    first = builders.view_path("process_catalog", CACHE, repo, tmp_path)
+    assert builders.view_path("process_catalog", CACHE, repo, tmp_path) == first      # same code: same file
+    monkeypatch.setattr(builders, "model_code_hash", lambda r: "changed" * 4)
+    assert builders.view_path("process_catalog", CACHE, repo, tmp_path) != first
 
 
 def test_catalog_build_writes_no_emitter_output(tmp_path, monkeypatch):
     """Building the catalog constructs a composite; with the null emitter it
-    must not leave parquet output in the workspace."""
+    must not leave parquet output in the model's checkout."""
     _need_cache()
-    from ecoli_explorer.process_catalog import build_catalog
+    from viva_ecoli_explorer.process_catalog import load_or_build
     runs = Path(".pbg/parquet-runs")
     before = {p for p in runs.rglob("*")} if runs.exists() else set()
-    build_catalog(CACHE)
+    load_or_build(CACHE, index_dir=tmp_path)
     after = {p for p in runs.rglob("*")} if runs.exists() else set()
     assert after == before
 
 
 def test_process_search(catalog):
-    from ecoli_explorer.process_catalog import search
+    from viva_ecoli_explorer.process_catalog import search
     labels = [p["label"] for p in search(catalog, "polypeptide elongation")]
     assert labels and labels[0] == "polypeptide elongation"
     assert not search(catalog, "unique update")       # plumbing is not offered
 
 
 def test_shared_stores_match_parent_and_child_stores(catalog):
-    from ecoli_explorer.server import _shared_stores
+    from viva_ecoli_explorer.server import _shared_stores
     ch = {r["store"]: r for r in _shared_stores(catalog, EVOLVER)["channels"]}
     # the allocator is wired to "allocate"; the evolver to "allocate/<process>"
     alloc = ch["allocate/ecoli-polypeptide-elongation"]
     assert any(w.startswith("allocator") for w in alloc["other_writers"])
     # the lists are symmetric: a process named as another reader or writer of a store lists this
     # one in turn on its own page (whichever processes those are is the model's wiring)
-    from ecoli_explorer.server import _overlap
+    from viva_ecoli_explorer.server import _overlap
     procs = catalog["processes"]
     me = procs[EVOLVER]
     by_label = {}
@@ -201,7 +198,7 @@ def test_runs_get_the_model_of_their_own_cache(tmp_path):
     """The server answers a request about a run from the model of the cache
     that run was recorded with; the same cache (however spelled) is one model."""
     _need_cache()
-    from ecoli_explorer.server import Model, Models
+    from viva_ecoli_explorer.server import Model, Models
     default = Model(CACHE, index_dir=tmp_path)
     models = Models(default)
     assert models.for_cache(str(CACHE)) is default
@@ -212,7 +209,7 @@ def test_runs_get_the_model_of_their_own_cache(tmp_path):
 
 
 def test_generation_files_match_exactly():
-    from ecoli_explorer.run_view import _generation_files
+    from viva_ecoli_explorer.run_view import _generation_files
     fs = ["x/generation=1/agent_id=1/a.pq", "x/generation=14/agent_id=00000000000000/b.pq",
           "x/generation=2/agent_id=10/c.pq"]
     assert _generation_files(fs, {"generation": 1, "parquet_agent_id": "1"}) == [fs[0]]
@@ -224,24 +221,59 @@ def test_stale_cache_leaves_out_processes_not_the_explorer(tmp_path, monkeypatch
     Explorer must say why (and how to fix it) and keep the rest working: the
     stand-in catalog has no processes and no flags, and everything that only
     borrows from the catalog -- parameter counts, settings -- still runs."""
-    from ecoli_explorer import catalog as catalog_mod
-    from ecoli_explorer import process_catalog
-    from ecoli_explorer.server import Model
+    from viva_ecoli_explorer import catalog as catalog_mod
+    from viva_ecoli_explorer.server import Model
 
-    class StaleCacheError(RuntimeError):
-        pass
-
-    def stale(*a, **k):
-        raise StaleCacheError("Cache at 'x' is stale or unversioned: schema_version mismatch\nRebuild it: ...")
-
-    monkeypatch.setattr(process_catalog, "load_or_build", stale)
+    from viva_ecoli_explorer import builders, checkout
+    log = ("Traceback (most recent call last):\n  File \"x.py\", line 1, in <module>\n"
+           "v2ecoli.library.cache_version.StaleCacheError: Cache at 'x' is stale or unversioned: "
+           "schema_version mismatch\n\nRebuild it:\n    python scripts/build_cache.py\n")
+    monkeypatch.setattr(builders, "get", lambda *a, **k: builders._failure(log))
+    monkeypatch.setattr(Model, "code", lambda self: {"checkout": str(checkout.default()),
+                                                      "name": "m", "other": False})
     m = Model(tmp_path, index_dir=tmp_path)
     cat = m.catalog()
     assert cat["processes"] == {} and cat["flags"] == {}
     u = cat["unavailable"]
-    assert u["kind"] == "stale_cache" and u["fix"] == ".venv/bin/python scripts/build_cache.py"
+    assert u["kind"] == "stale_cache"
+    assert u["fix"].endswith("python scripts/build_cache.py")     # with the model checkout's Python
     assert u["message"] == "StaleCacheError: Cache at 'x' is stale or unversioned: schema_version mismatch"
     assert m.catalog() is cat                                  # built once, not retried per request
     reg = {"sources": {}, "tus": [], "monomers": {}}
     counts = catalog_mod.param_counts(reg, cat)
     assert counts["settings"] == 0
+
+
+def test_process_map_shows_every_called_process_in_running_order(run):
+    """The map is about the order a tick runs in: every process the run called is a node, in that
+    order, whether or not one of its links is among the largest; "linked" says which have a link."""
+    m = run.process_map(exclude={"WATER", "PROTON"})
+    steps = [s["writer"] for s in run.order()["steps"]]
+    nodes = [n["writer"] for n in m["nodes"]]
+    assert set(steps) <= set(nodes)
+    pos = [n["position"] for n in m["nodes"] if n["position"] is not None]
+    assert pos == sorted(pos)
+    ends = {l["from"] for l in m["links"]} | {l["to"] for l in m["links"]}
+    assert {n["writer"] for n in m["nodes"] if n["linked"]} == ends
+    assert any(not n["linked"] for n in m["nodes"])      # a short run has steps that pass nothing on
+
+
+def test_the_map_marks_which_processes_changed_molecules(run):
+    """"changes" marks exactly the processes that changed a molecule count or a unique record over the
+    whole run (whatever molecules are hidden): the ones the map draws; listeners and bookkeeping are not."""
+    m = run.process_map(exclude={"WATER", "PROTON"})
+    made, used = run.process_map.__globals__["_flow_matrices"](run)
+    want = {int(w) for w in range(len(run.writers)) if made[w].any() or used[w].any()}
+    want |= {int(w) for w, types in run.writer_unique().items() if any(a or r for a, r in types.values())}
+    got = {n["writer"] for n in m["nodes"] if n["changes"]}
+    assert got == want & {n["writer"] for n in m["nodes"]}
+    assert {n["writer"] for n in m["nodes"] if n["linked"]} <= got
+    assert any(not n["changes"] for n in m["nodes"])     # listeners are called and change nothing
+
+
+def test_following_one_molecule_marks_the_processes_that_changed_it(run):
+    """Following one molecule, "touches" marks exactly the processes that made or used it."""
+    m = run.process_map(only={"ATP"})
+    v = run.species("ATP[c]")
+    changed = {x["writer"] for x in v["writers"] if x["made"] or x["used"]}
+    assert {n["writer"] for n in m["nodes"] if n["touches"]} == changed
