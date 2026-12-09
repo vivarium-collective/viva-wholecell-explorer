@@ -31,3 +31,33 @@ def _isolate_emitter_outputs(monkeypatch, tmp_path_factory):
     monkeypatch.setenv("V2ECOLI_EMITTER_OUT_DIR", str(out_dir))
     monkeypatch.setenv("V2ECOLI_EMITTER_EXPERIMENT_ID",
                        f"test-{os.environ.get('PYTEST_XDIST_WORKER', 'main')}-{uuid.uuid4().hex[:8]}")
+
+
+@pytest.fixture(autouse=True)
+def _replay_queues_end_with_their_test(monkeypatch):
+    """Every replay/recording queue a test makes is closed when the test ends: the launches it
+    started (threads, and the stand-in processes they wait on) end with it, so nothing one test
+    started can run during the next."""
+    from ecoli_explorer import replays
+    made = []
+    init = replays.ReplayJobs.__init__
+
+    def tracked(self, *a, **k):
+        init(self, *a, **k)
+        made.append(self)
+    monkeypatch.setattr(replays.ReplayJobs, "__init__", tracked)
+    yield
+    for q in made:
+        q.close(timeout=30)
+
+
+@pytest.fixture(autouse=True)
+def _environment_ends_with_its_test():
+    """The process environment is put back as it was when each test ends. Some code under test sets
+    it on purpose (a replay puts the run's settings in place, ``apply_recorded_env``): run in a test,
+    that must not change what later tests see."""
+    before = dict(os.environ)
+    yield
+    if dict(os.environ) != before:
+        os.environ.clear()
+        os.environ.update(before)

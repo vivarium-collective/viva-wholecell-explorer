@@ -399,6 +399,12 @@ def test_metabolites_have_the_models_groups_as_tabs():
     assert sub == "all" and len(got) == 4
 
 
+def _facts():
+    """The model-facts view, built by the model's code as the Explorer builds it."""
+    from ecoli_explorer import builders
+    return builders.build_now("model_facts", _CACHE)
+
+
 def test_a_units_type_and_what_it_makes_come_from_the_model():
     """rna_data's flags give each unit's type; rna_maturation_stoich_matrix what RNA maturation
     makes from an unprocessed unit, and back from each mature RNA to its units -- for every unit
@@ -406,7 +412,7 @@ def test_a_units_type_and_what_it_makes_come_from_the_model():
     if not (_CACHE / "simData.cPickle").exists():
         pytest.skip("no ParCa cache")
     from ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
-    me = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(cache=str(_CACHE))), _rna_roles_cache={},
+    me = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(cache=str(_CACHE), facts=_facts)), _rna_roles_cache={},
                          index=SimpleNamespace(entries={}))
     me._rna_roles = lambda: Handler._rna_roles(me)
     roles = Handler._rna_roles(me)
@@ -442,7 +448,7 @@ def test_a_units_schematic_is_the_model_placement(tmp_path):
     # the table built from THIS cache (it used to glob a stale on-disk version, so it always skipped)
     from ecoli_explorer.regulation import load_or_build
     reg = load_or_build(_CACHE, index_dir=tmp_path)
-    me = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(cache=str(_CACHE))), _rna_roles_cache={},
+    me = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(cache=str(_CACHE), facts=_facts)), _rna_roles_cache={},
                          index=SimpleNamespace(entries={}), regulation=lambda: reg, runs={},
                          _genes=lambda: {})
     me._rna_roles = lambda: Handler._rna_roles(me)

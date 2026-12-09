@@ -177,13 +177,22 @@ def code_fingerprint() -> "str | None":
 # Loaded from this Explorer's own file, not imported: an exact replay imports ``v2ecoli`` from the
 # run's code, whose run_provenance may predate these helpers.
 def _own_module(rel: str, name: str):
+    """The model checkout's file ``rel``, loaded as a module (by path: standard library only). Kept per
+    file, and only once it loaded: a checkout without it, or a failed load, leaves nothing behind."""
+    import hashlib
     import importlib.util
-    if name in sys.modules:
-        return sys.modules[name]
-    spec = importlib.util.spec_from_file_location(name, REPO / rel)
+    path = Path(REPO / rel).resolve()
+    key = f"{name}_{hashlib.sha256(str(path).encode()).hexdigest()[:10]}"
+    if key in sys.modules:
+        return sys.modules[key]
+    spec = importlib.util.spec_from_file_location(key, path)
     mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
+    sys.modules[key] = mod                  # dataclasses and the like look their module up while it loads
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        sys.modules.pop(key, None)
+        raise
     return mod
 
 
@@ -912,6 +921,29 @@ class ReplayJobs:
         self.job: "dict | None" = None
         self.queue: list = []                  # [{"info", "generation", "lineage", "experiment_id"}]
         self.queue_error: "dict | None" = None  # the last queued replay that could not start, and why
+        self._threads: list = []               # every launch started, so close() can wait for them
+        self._threads_lock = threading.Lock()  # its own: a launch is started while self._lock is held
+        self._closed = False
+
+    def _spawn(self, target, args) -> None:
+        """Start a launch on its own thread (preparing code and waiting for the process must not
+        hold up a page), kept so it can be waited for."""
+        t = threading.Thread(target=target, args=args, daemon=True)
+        with self._threads_lock:
+            self._threads = [x for x in self._threads if getattr(x, "is_alive", lambda: False)()] + [t]
+        t.start()
+
+    def close(self, timeout: "float | None" = None) -> None:
+        """Start nothing more, and wait for the launches already started (and the processes they
+        wait on) to end. For a clean stop -- and so nothing one test started runs in the next."""
+        with self._lock:
+            self._closed = True
+            self.queue = []
+        with self._threads_lock:
+            threads = list(self._threads)
+        for t in threads:
+            if hasattr(t, "join"):           # a launch a test runs by hand has none
+                t.join(timeout)
 
     def out_dir(self, lineage: Path, generation: int, workbench: "dict | None" = None,
                 workflow: "dict | None" = None) -> Path:
@@ -930,6 +962,8 @@ class ReplayJobs:
         replay asked for while another runs waits its turn instead of being refused.
         ``mode``: "exact" replays with the run's own code, packages and settings, after
         exact_plan's checks (refused, with them, if any blocks); "today" with this Explorer's."""
+        if self._closed:
+            return {"error": "the Explorer is stopping: no new job starts"}, 503
         try:
             model_python()
         except FileNotFoundError as e:
@@ -989,7 +1023,7 @@ class ReplayJobs:
                         "preparing": "preparing the run's code" if plan else None}
             self.job["workbench"] = wb
             self.job["workflow"] = wf
-            threading.Thread(target=self._launch, args=(self.job, lineage, generation, out, cc, plan), daemon=True).start()
+            self._spawn(self._launch, (self.job, lineage, generation, out, cc, plan))
         return {"job": self.status()}, 202
 
     RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
@@ -1000,6 +1034,8 @@ class ReplayJobs:
         runs folder as ``<name>``. It takes the replays' one job slot (a recording and a replay at once
         would both simulate on this machine), so one is refused while the other runs. Returns (reply,
         HTTP status); the job then shows in ``status()`` like a replay, as ``kind: "record"``."""
+        if self._closed:
+            return {"error": "the Explorer is stopping: no new job starts"}, 503
         name = str(name or "").strip()
         if not self.RECORD_NAME.match(name) or name.startswith("."):
             return {"error": "a name of letters, digits, '_', '-' or '.', up to 80 characters"}, 400
@@ -1028,8 +1064,8 @@ class ReplayJobs:
                         "generation": 1, "name": name, "log": str(log), "pid": None, "started": time.time(),
                         "expected_s": float(duration_s), "original_wall_s": None, "cache_check": cc,
                         "mode": "record", "preparing": None, "seed": int(seed)}
-            threading.Thread(target=self._launch_record, args=(self.job, Path(cache), out, int(seed),
-                                                                float(duration_s), cc), daemon=True).start()
+            self._spawn(self._launch_record, (self.job, Path(cache), out, int(seed),
+                                                                float(duration_s), cc))
         return {"job": self.status()}, 202
 
     def _launch_record(self, job, cache: Path, out: Path, seed: int, duration_s: float, cc: dict):
@@ -1167,7 +1203,7 @@ class ReplayJobs:
         its cache went) is dropped, and the reason kept for the page."""
         while True:
             with self._lock:
-                if not self.queue or (self.job and self.job["state"] == "running"):
+                if self._closed or not self.queue or (self.job and self.job["state"] == "running"):
                     return
                 q = self.queue.pop(0)
             body, code = self.start(q["info"], q["generation"], mode=q.get("mode", "today"))

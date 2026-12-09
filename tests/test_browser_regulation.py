@@ -1036,7 +1036,7 @@ def test_rna_expression_rebuilds_from_the_rnaseq_rows(sim_data):
     """Every measured gene's basal expression is its RNA-seq TPM times one factor all genes share
     (1 / the sum after the operon corrections), and genes the data doesn't cover start at zero."""
     from collections import Counter
-    from ecoli_explorer import provenance as pv
+    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     recs = pv.rna_expression(pv.Sources(), sim_data)
     assert len(recs) == len(sim_data.process.transcription.cistron_data)
     kinds = Counter(r["kind"] for r in recs.values())
@@ -1057,7 +1057,7 @@ def test_rna_expression_rebuilds_from_the_rnaseq_rows(sim_data):
 def test_complex_stoichiometry_rebuilds_from_the_rows(sim_data):
     """Every complexation reaction's column in the model is rebuilt from its rows: the merges, the
     miscRNA-to-unit renaming, compartment tags, and null counts read as one."""
-    from ecoli_explorer import provenance as pv
+    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     recs = pv.complex_stoichiometry(pv.Sources(), sim_data)
     cx = sim_data.process.complexation
     assert len(recs) == len(cx.ids_reactions)
@@ -1071,7 +1071,7 @@ def test_complex_stoichiometry_rebuilds_from_the_rows(sim_data):
 def test_binding_rates_rebuild_or_are_step_7_refits(sim_data):
     """Every binding rate is the file's (or the file's median), except the reverse rates step 7
     refits for one-component TFs' ligands; two-component reactions take their own template's rates."""
-    from ecoli_explorer import provenance as pv
+    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     b = pv.binding_rates(pv.Sources(), sim_data)
     assert all(r["consistent"] is not False for r in b.values())
     refit = [k for k, r in b.items() if r["consistent"] is None]
@@ -1082,7 +1082,7 @@ def test_binding_rates_rebuild_or_are_step_7_refits(sim_data):
 
 
 def test_kcat_targets_rebuild_from_the_matched_rows(sim_data):
-    from ecoli_explorer import provenance as pv
+    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     k = [r for r in pv.kinetics(pv.Sources(), sim_data).values() if r.get("used_in_fba")]
     ok = [r for r in k if r["consistent"]]
     assert len(ok) >= 0.9 * len(k)
@@ -1090,14 +1090,14 @@ def test_kcat_targets_rebuild_from_the_matched_rows(sim_data):
 
 
 def test_ppgpp_fold_changes_rebuild_for_every_gene(sim_data):
-    from ecoli_explorer import provenance as pv
+    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     e = pv.ppgpp_expected(pv.Sources(), sim_data)
     assert len(e) == len(sim_data.process.transcription.ppgpp_regulated_genes)
     assert all(g["consistent"] for g in e.values())
 
 
 def test_mass_fractions_rebuild_at_the_doubling_time(sim_data):
-    from ecoli_explorer import provenance as pv
+    from ecoli_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     f = pv.mass_fractions(pv.Sources(), sim_data)
     assert {x["id"] for x in f} == set(sim_data.mass.mass_fractions)
     assert all(x["consistent"] for x in f)

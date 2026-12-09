@@ -215,13 +215,16 @@ def test_reaction_count_matches_the_list(index):
 
 
 def test_saved_index_is_keyed_on_cache_and_code(index, tmp_path):
+    """Built once per model build and model code (builders.view_path), and read back after."""
+    from ecoli_explorer import builders, checkout
     from ecoli_explorer.name_index import load_or_build
     a = load_or_build(CACHE, index_dir=tmp_path)
-    assert a.meta["code_sha256"] and a.meta["sim_data_sha256"]
-    (saved,) = tmp_path.glob("name_index_*.json")
-    assert a.meta["code_sha256"][:8] in saved.name
+    assert a.meta["sim_data_sha256"]
+    (saved,) = (tmp_path / "views").glob("name_index_*.json")
+    assert saved.name.startswith("name_index_" + a.meta["sim_data_sha256"][:16])
+    assert builders.model_code_hash(checkout.default())[:8] in saved.name
     b = load_or_build(CACHE, index_dir=tmp_path)      # reuses, does not rebuild
-    assert b.meta == a.meta and len(list(tmp_path.glob("name_index_*.json"))) == 1
+    assert b.meta == a.meta and len(list((tmp_path / "views").glob("name_index_*.json"))) == 1
 
 
 # --------------------------------------------------------------------------- #
@@ -268,7 +271,7 @@ def test_rna_and_transcription_unit_search(index):
     """Kind words narrow the results; a gene's RNA id and symbol reach the
     transcription units that carry it; an RNA gene's symbol finds its RNA."""
     # the units that carry dnaG, as the index has them (which units those are is the model's)
-    units = {eid for eid, e in index.entries.items() if e["kind"] == "transcription unit" and ("carries", "dnaG") in e["texts"]}
+    units = {eid for eid, e in index.entries.items() if e["kind"] == "transcription unit" and ["carries", "dnaG"] in e["texts"]}   # as saved (JSON)
     assert units
     hits = index.search("dnaG mRNA")
     assert hits and all(h["kind"] in ("mRNA", "transcription unit") for h in hits)

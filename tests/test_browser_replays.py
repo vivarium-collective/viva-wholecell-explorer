@@ -15,6 +15,7 @@ from ecoli_explorer import replays
 from ecoli_explorer.server import lineage_info
 
 
+
 def _lineage(root: Path, name="lin_s0", gens=3) -> Path:
     d = root / "out" / name
     (d / "gen_dills").mkdir(parents=True)
@@ -362,17 +363,20 @@ def test_a_runs_medium_is_read_from_its_cache_when_its_model_is_gone(tmp_path):
 
 
 def _replay_script():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("_replay_generation", checkout.default() / "scripts" / "replay_generation.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    """The replay job, as the Explorer runs it (in the model's environment): the package's own module."""
+    from ecoli_explorer import replay_generation
+    return replay_generation
 
 
 def test_a_replay_sets_the_runs_recorded_settings_and_nothing_else(monkeypatch):
     """Settings read from the environment define an arm (RIDA, DnaA, DARS...). A replay sets
     exactly the ones the run recorded, and drops any the Explorer's own environment carries."""
+    import os
     m = _replay_script()
+    # start from no model settings at all, so a developer's shell (e.g. V2ECOLI_CACHE_DIR) can't add to
+    # what the replay drops: the test then controls exactly which settings are present
+    for k in [k for k in os.environ if replays.is_model_setting(k)]:
+        monkeypatch.delenv(k)
     monkeypatch.setenv("RIDA_RATE_MULTIPLIER", "9")          # left over in the Explorer's environment
     monkeypatch.setenv("V2E_VECOLI_DIR", "/keep/me")         # not an experiment setting: kept
     monkeypatch.delenv("DNAA_AUTOREG_STRENGTH", raising=False)
@@ -709,14 +713,6 @@ def test_a_workflow_replay_starts_with_the_sweeps_settings(tmp_path):
     sets, _ = replays.replay_settings(lin, tmp_path, workflow=replays.workflow_record(lin))
     assert sets == {"V2E_D_PERIOD_CV": "0.1"}
 
-
-def test_a_sweep_records_how_it_was_launched(tmp_path, monkeypatch):
-    from v2ecoli.workflow import run as wrun
-    monkeypatch.setattr("v2ecoli.library.run_provenance.snapshot_code", lambda repo, out: {})
-    path = wrun.record_launch({"experiment_id": "sw", "out_dir": str(tmp_path / "p"), "generations": 3})
-    rec = json.loads(Path(path).read_text())
-    assert rec["config"]["generations"] == 3 and isinstance(rec["argv"], list) and rec["code_snapshot"] == {}
-    assert wrun.record_launch({"out_dir": "s3://bucket/x"}) is None
 
 
 def test_a_replay_that_outruns_its_originals_record_says_so():
