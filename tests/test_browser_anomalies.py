@@ -2,13 +2,13 @@
 from ecoli_explorer import anomalies
 
 # the shape of the log from replaying gen 3 of a lineage with a stale cache
-STALE_LOG = """replaying main_prednaa_21gen_s0 generation 3 (from gen2.dill) -> out/browser/runs/x
+STALE_LOG = """replaying my_lineage_s0 generation 3 (from gen2.dill) -> out/browser/runs/x
 Traceback (most recent call last):
   File "v2ecoli/steps/division.py", line 464, in next_update
     d1_doc = _build_daughter_doc(d1_data, d1_seed, d1_id)
   File "v2ecoli/core.py", line 314, in load_cache_bundle
     verify_cache_version(cache_dir)
-v2ecoli.library.cache_version.StaleCacheError: Cache at 'out/cache_prednaa_minimal' is stale or unversioned: inputs_hash mismatch
+v2ecoli.library.cache_version.StaleCacheError: Cache at 'out/cache_other' is stale or unversioned: inputs_hash mismatch
 
 Rebuild it:
     python scripts/build_cache.py

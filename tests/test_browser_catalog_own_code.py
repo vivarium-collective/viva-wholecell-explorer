@@ -75,7 +75,11 @@ def test_the_catalog_is_built_by_the_checkouts_own_code(tmp_path):
     got = _wait("process_catalog", cache, co, idx)
     assert got["state"] == "ready", got
     v = got["view"]
-    assert (v["view"], v["family"], v["schema"]) == ("process_catalog", "v2ecoli", 4)
+    from ecoli_explorer_builders import VIEWS
+    assert (v["view"], v["family"], v["schema"]) == ("process_catalog", "v2ecoli", VIEWS["process_catalog"][1])
+    # a model whose code has none of v2ecoli's settings gives no reason a field reads zero, and says why
+    zr = v["zero_reasons"]
+    assert zr["reasons"] == [] and zr["not_given"] and all(zr["not_given"].values())
     assert v["built_with"]["checkout"] == str(co.resolve())
     (proc,) = v["processes"].values()
     assert proc["name"] == "branch-only-step" and proc["doc"] == "Made by the branch's code."

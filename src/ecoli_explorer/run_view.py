@@ -1635,7 +1635,7 @@ def chain_series(dirs, column: str, max_points_per_gen: "int | None" = None) -> 
             continue
         # a run resumed from a saved state may record the generation it resumed from again: drop a
         # number already seen when the numbering continues; a run that numbers its own generations
-        # from 1 again (dnaa1r continuing dnaa0r) is kept whole
+        # from 1 again (one study continuing another) is kept whole
         restarts = bool(seen) and bool(s["generations"]) and min(g["gen"] for g in s["generations"]) == 1
         gens = [g for g in s["generations"] if restarts or g["gen"] not in seen]
         if not gens:

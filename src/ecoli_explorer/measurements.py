@@ -296,48 +296,13 @@ def _describe_list(column: str, length: "tuple | None", sizes: dict) -> dict:
     return {"kind": "item", "n": hi, "drawn": drawn}
 
 
-# Why a field reads 0 (or an empty list) all run, where that rests on a setting: a feature or an
-# output that is off by default. Shown in place of "constant 0" only when the run's values are in
-# fact all zero/empty. Only settings: a claim about what the model does, or why, goes stale when
-# the model changes and is the reader's to draw from the run.
-_DNAA = ("a DnaA investigation step, not in the baseline model",
-         "Written by the DnaA-box binding steps (dnaa-3), which are not in the baseline model's step "
-         "order (composites/ecoli_baseline.py FLOW_ORDER). A run with those steps fills it.")
-_LIK = ("zero unless initiation runs in Poisson mode",
-        "Computed only when transcript or polypeptide initiation runs in Poisson mode "
-        "(pdmp_initiation_mode); the default is not Poisson.")
-# (name, pattern on the column, short reason, the setting behind it). Every name has a check of its
-# setting in tests/test_browser_zero_reasons.py: change the setting and that test fails.
-ZERO_WHY = [
-    ("supercoiling", r"__unique_molecule_counts__chromosomal_segment$", "none: supercoiling is off",
-     "Chromosomal segments are made only by the optional supercoiling model, off by default "
-     "(superhelical_density=False)."),
-    ("dnaa_steps", r"^listeners__dnaA_binding__", *_DNAA),
-    ("dnaa_steps", r"^listeners__replication_data__(chromosomal_high_bound|oriC_(high|low)|promoter_high)_", *_DNAA),
-    ("dnaa_steps", r"^listeners__replication_data__dnaa_box_bound_form$", *_DNAA),
-    ("attenuation", r"^listeners__transcript_elongation_listener__(attenuation_probability|counts_attenuated)$",
-     "tRNA attenuation is off (an optional feature)",
-     "tRNA attenuation is an optional feature, off by default (composites/ecoli_baseline.py "
-     "DEFAULT_FEATURES). With it off, transcript elongation writes zeros."),
-    ("poisson", r"__log_likelihood$", *_LIK),
-    ("poisson", r"^listeners__likelihood__", *_LIK),
-    ("debug_matrix", r"^listeners__rna_synth_prob__n_bound_TF_per_TU$", "off: a heavy debug matrix",
-     "Bound copies of each transcription factor on each transcription unit (about 900 KB a tick). Off by "
-     "default; tf_binding's emit_n_bound_TF_per_TU turns it on."),
-    ("from_debug_matrix", r"^listeners__rna_synth_prob__n_bound_TF_per_cistron$", "needs the debug matrix (off)",
-     "Computed from n_bound_TF_per_TU, which tf_binding's emit_n_bound_TF_per_TU (off by default) turns on."),
-    ("per_rna_off", r"^listeners__rna_degradation_listener__count_rna_degraded$",
-     "off: per-RNA counts (about 50 KB a tick)",
-     "Copies of each RNA degraded per tick. Off by default; RNA degradation's "
-     "emit_per_rna_degradation_counts turns it on."),
-]
-
-def zero_why(column: str) -> "dict | None":
-    """{"short", "detail"} for a field whose zero has a known reason, else None."""
+def zero_why(column: str, reasons=()) -> "dict | None":
+    """{"name", "short", "detail"} for a field whose zero has a known reason, else None. The reasons
+    are the model's own (the process catalog's ``zero_reasons``, built and checked with its code)."""
     import re
-    for name, pat, short, detail in ZERO_WHY:
-        if re.search(pat, str(column)):
-            return {"name": name, "short": short, "detail": detail}
+    for r in reasons:
+        if re.search(r["pattern"], str(column)):
+            return {"name": r["name"], "short": r["short"], "detail": r["detail"]}
     return None
 
 
@@ -417,6 +382,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
     "declared": bool}; each listener {name, label, area, writers, fields:
     [{column, label, unit, array, recorded, first, last, constant, links}]}."""
     from ecoli_explorer.run_view import _column_label, _column_unit
+    reasons = ((catalog or {}).get("zero_reasons") or {}).get("reasons") or []   # the model's own
     listeners: dict = {}
 
     def lst(name):
@@ -470,7 +436,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
             f.update(recorded=True, array=True)
     for L0 in listeners.values():
         for f in L0["fields"].values():
-            w = zero_why(f["column"])
+            w = zero_why(f["column"], reasons)
             if w:
                 f["why_zero"] = w
     order = {name: i for i, (name, _, _) in enumerate(AREAS)}

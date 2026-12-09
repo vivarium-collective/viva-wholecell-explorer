@@ -25,6 +25,11 @@ def _rec():
             "vectors": ["listeners__rna_counts__mRNA_counts"]}
 
 
+# the v2ecoli builder's reasons, every one given (as when each setting holds, e.g. on main)
+from ecoli_explorer_builders.v2ecoli.zero_reasons import ZERO_WHY as _ZW  # noqa: E402
+REASONS = [{"name": n, "pattern": p, "short": s, "detail": d} for n, p, s, d in _ZW]
+
+
 def test_every_declared_measurement_is_listed_with_what_the_run_recorded_first():
     m = measurements(_cat(), _rec())
     by = {a["area"]: a for a in m["areas"]}
@@ -136,18 +141,18 @@ def test_fields_that_read_zero_for_a_known_reason_say_why():
     from ecoli_explorer.measurements import zero_why
     cases = {
         "listeners__unique_molecule_counts__chromosomal_segment": "supercoiling",
-        "listeners__dnaA_binding__free_DnaA_ATP_nM": "DnaA investigation",
-        "listeners__replication_data__oriC_high_bound_atp": "DnaA investigation",
+        "listeners__dnaA_binding__free_DnaA_ATP_nM": "steps not in this model",
+        "listeners__replication_data__oriC_high_bound_atp": "steps not in this model",
         "listeners__rnap_data__log_likelihood": "Poisson",
         "listeners__likelihood__total": "Poisson",
         "listeners__rna_synth_prob__n_bound_TF_per_TU": "heavy debug matrix",
         "listeners__rna_synth_prob__n_bound_TF_per_cistron": "debug matrix",
-        "listeners__replication_data__dnaa_box_bound_form": "DnaA investigation",
+        "listeners__replication_data__dnaa_box_bound_form": "steps not in this model",
         "listeners__transcript_elongation_listener__counts_attenuated": "attenuation is off",
         "listeners__rna_degradation_listener__count_rna_degraded": "per-RNA counts",
     }
     for column, words in cases.items():
-        assert words in zero_why(column)["short"], column
+        assert words in zero_why(column, REASONS)["short"], column
     # fields with values, or a zero not owed to a setting (a claim about the model is not given), get none
     for column in ("listeners__replication_data__chromosomal_high_free", "listeners__mass__cell_mass",
                    "listeners__mass__flagellum_mass", "listeners__fba_bridge__relaxed_reactions",
@@ -155,7 +160,7 @@ def test_fields_that_read_zero_for_a_known_reason_say_why():
                    "listeners__rna_degradation_listener__fragment_bases_digested",
                    "listeners__rna_synth_prob__n_actual_bound", "listeners__growth_limits__ntp_used",
                    "listeners__rna_synth_prob__gene_copy_number"):        # filled since the guard fix
-        assert zero_why(column) is None, column
+        assert zero_why(column, REASONS) is None, column
 
 
 def test_a_list_of_zeros_is_told_from_a_list_with_values(tmp_path):

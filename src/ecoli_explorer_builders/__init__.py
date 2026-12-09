@@ -12,10 +12,10 @@ A builder writes one view file: JSON with a header (``view``, ``schema``, ``fami
 
 #: view name -> (family module, schema). The schema rises whenever a view's content changes shape.
 VIEWS = {
-    "process_catalog": ("ecoli_explorer_builders.v2ecoli.process_catalog", 4),
+    "process_catalog": ("ecoli_explorer_builders.v2ecoli.process_catalog", 5),
     "name_index": ("ecoli_explorer_builders.v2ecoli.name_index", 3),
-    "regulation": ("ecoli_explorer_builders.v2ecoli.regulation", 4),
-    "model_facts": ("ecoli_explorer_builders.v2ecoli.model_facts", 1),
+    "regulation": ("ecoli_explorer_builders.v2ecoli.regulation", 5),
+    "model_facts": ("ecoli_explorer_builders.v2ecoli.model_facts", 2),
     "parca_sources": ("ecoli_explorer_builders.v2ecoli.parca_sources", 1),
     "cache_check": ("ecoli_explorer_builders.v2ecoli.cache_check", 1),
     "workflow_branch": ("ecoli_explorer_builders.v2ecoli.workflow_branch", 1),

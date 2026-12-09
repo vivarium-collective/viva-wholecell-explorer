@@ -10,7 +10,6 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from ecoli_explorer import checkout
 from ecoli_explorer import replays
 from ecoli_explorer.server import lineage_info
 

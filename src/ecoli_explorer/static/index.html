@@ -2922,16 +2922,19 @@ async function panelCompare() {
 const UNIQUE_LIST_CHARTS = {"unique:active_RNAP": [(el, run) => drawRnapMapPanel(el, run), (el, run) => drawRnapRibosomePanel(el, run)],
                             "unique:active_ribosome": [(el, run) => drawRiboTurnover(el, run), (el, run) => drawRiboElongation(el, run),
                                                        (el, run) => drawPolysomes(el, run), (el, run) => drawRnapRibosomePanel(el, run, true)],
-                            "unique:DnaA_box": [(el, run) => drawDnaaPools(el, run)]};
+                            };
 
-// DnaA boxes by binding pool (server: _dnaa_pools, from replication_data's dnaa_box_pool_label)
-async function drawDnaaPools(sec, run) {
-  const d = await fetch(`/api/dnaa_pools?run=${encodeURIComponent(run)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+// a unique molecule the model sorts into pools (server: _unique_pools; which ones, their names and
+// what to say about them come from the model's own facts -- DnaA boxes by where they sit, in v2ecoli)
+async function drawUniquePools(sec, run, uid) {
+  const d = await fetch(`/api/unique_pools?run=${encodeURIComponent(run)}&id=${encodeURIComponent(uid)}`)
+    .then((r) => r.ok ? r.json() : null).catch(() => null);
   if (!d || d.none || !document.body.contains(sec)) return;
   const labelled = d.first.slice(1).some((x) => x) || d.last.slice(1).some((x) => x);
+  const note = labelled ? d.note_labelled : d.note_unlabelled;
   sec.hidden = false;
-  sec.innerHTML = `<div class="phead"><div><h2 class="ptitle">DnaA boxes by binding pool</h2>
-      <div class="psub">Each box's pool, from where it sits (replication_data's dnaa_box_pool_label), at the first and last recorded tick (${clock(d.t0)} and ${clock(d.t1)}). ${labelled ? "In the baseline model no box binds DnaA (the binding steps are off), so the pools change nothing in the simulation yet." : "Every box is in the chromosome pool: this model build has no DnaA box motif sets (the shipped ParCa fixture predates them)."}</div></div></div>
+  sec.innerHTML = `<div class="phead"><div><h2 class="ptitle">${esc(d.title)}</h2>
+      <div class="psub">${esc(d.source ? d.source[0].toUpperCase() + d.source.slice(1) : "")}, at the first and last recorded tick (${clock(d.t0)} and ${clock(d.t1)}).${note ? " " + esc(note) : ""}</div></div></div>
     <div class="tablewrap"><table class="mtab"><thead><tr><th>Pool</th><th class="num">${esc(clock(d.t0))}</th><th class="num">${esc(clock(d.t1))}</th></tr></thead>
       <tbody>${d.pools.map((p, k) => `<tr><td>${esc(p)}</td><td class="num">${fmt(d.first[k])}</td><td class="num">${fmt(d.last[k])}</td></tr>`).join("")}</tbody></table></div>`;
 }
@@ -2995,7 +2998,10 @@ async function drawPolysomes(sec, run) {
     what: (k, c) => `${fmt(c)} mRNA-ticks (${(100 * c / n).toFixed(2)}%) with ${k}${d.polysomes.capped && k === h.length - 1 ? " or more" : ""} ribosome${k === 1 ? "" : "s"}`});
 }
 function uniqueListPanels(box, run) {
-  const draws = UNIQUE_LIST_CHARTS[runState.entity && runState.entity.id] || [];
+  const uid = runState.entity && runState.entity.id;
+  // the list charts this molecule has, and its pools when the model sorts it into some (the server
+  // answers "none" otherwise)
+  const draws = [...(UNIQUE_LIST_CHARTS[uid] || []), ...(uid && uid.startsWith("unique:") ? [(el, run) => drawUniquePools(el, run, uid)] : [])];
   const grid = box.querySelector(".grid");
   if (!grid) return;
   draws.forEach((draw, k) => {
@@ -4245,10 +4251,11 @@ function regLines(t, v) {
       <div class="what">tRNA attenuation</div>
       <div class="sub">${on ? "elongation can stop early when charged tRNA is low" : "initiation is raised to offset attenuation, but attenuation in elongation is off in this model"}</div></div></div>`);
   }
-  if (t.dnaa_autoreg) {
-    L.push(`<div class="reg ${t.dnaa_autoreg_active ? "" : "off"}"><span class="g ${t.dnaa_autoreg_active ? "down" : "na"}">${t.dnaa_autoreg_active ? "▼" : "·"}</span><div>
-      <div class="what">DnaA-box autoregulation</div>
-      <div class="sub">${t.dnaa_autoreg_active ? "scales initiation by (1 − s·f), f = bound fraction of DnaA boxes" : "wired into initiation, but nothing in this model writes its input, so the factor is 1"}</div></div></div>`);
+  if (t.autoreg) {                      // the model's own description of it
+    const on = t.autoreg_active;
+    L.push(`<div class="reg ${on ? "" : "off"}"><span class="g ${on ? "down" : "na"}">${on ? "▼" : "·"}</span><div>
+      <div class="what">${esc(t.autoreg.label)}</div>
+      <div class="sub">${esc(on ? t.autoreg.active : t.autoreg.idle)}</div></div></div>`);
   }
   if (!t.tfs.length) L.unshift(`<div class="reg off"><span class="g na">·</span><div><div class="what">No transcription factor</div><div class="sub">none acts on this unit in the model</div></div></div>`);
   return L.join("");
@@ -4395,7 +4402,6 @@ function chainPanel(v, e) {
     : isRecorded(cr) ? "This generation has not been replayed, so these are the model's values only (see below)."
     : cr && cr.rebuilt_build ? "This run's records cannot be matched to the current model build, so these are the model's values only (see below)."
     : "No recorded run of this model: the model's values only.";
-  const p0 = v.tus.find((t) => t.dnaa_autoreg);
   return `<section class="panel" style="margin-top:20px">
     <div class="phead"><div><h2 class="ptitle">From regulation to protein</h2>
       <div class="psub">From gene to protein: what controls transcription of each unit this gene is on, then the mRNA and the protein. ${runNote}${has ? " Protein copies include those in complexes, active machinery and promoter-bound TFs, counted from the verified ledger." : ""}</div></div></div>
@@ -7030,7 +7036,7 @@ async function showMeasure(area) {
     ${siteNav({measure: area})}
     <div class="provenance" style="margin-top:14px">A listener is a step that writes a summary of the cell every tick (<span class="mono">listeners__&lt;listener&gt;__&lt;field&gt;</span> in a run's output). ${M.declared ? "The full set is what this run's model declares" : "The model's catalog could not be read, so only what this run recorded is listed"}; a run keeps all of it (full history) or a few (distilled).</div>`;
   // a list field: what one value of it is (server: measurements.describe_list), and where it is drawn
-  // a field that reads 0 / empty all run, and why, where that is known (server: measurements.ZERO_WHY)
+  // a field that reads 0 / empty all run, and why, where that is known (server: the model's zero_reasons, built by its code)
   const whyOf = {};
   M.areas.forEach((a) => a.listeners.forEach((L) => (L.fields || []).forEach((f) => { if (f.why_zero) whyOf[f.column] = f.why_zero; })));
   const whyTxt = (w, zero) => `<span class="cat zwhy" title="${esc(w.detail)}">${zero} · ${esc(w.short)}</span>`;
@@ -7169,7 +7175,7 @@ async function showRecorded(focus = null, only = null) {
   const linDir = isRecorded(x) ? x.recorded.lineage : (x && x.replay && x.replay.source_run) || null;
   const t = d.time, E = d.events || [];
   const moving = (g) => g.columns.filter((c) => !c.constant), still = (g) => g.columns.filter((c) => c.constant);
-  // what a scalar means, where its name does not say; and why a constant zero is zero (measurements.ZERO_WHY)
+  // what a scalar means, where its name does not say; and why a constant zero is zero (the model's zero_reasons, built by its code)
   const note = (c) => COL_NOTES[c.column] || COL_NOTES[c.column.split("__").pop()];
   const whyOf = {};
   if (only) ((await measurementsFor()).areas || []).forEach((a) => a.listeners.forEach((L) => (L.fields || []).forEach((f) => { if (f.why_zero) whyOf[f.column] = f.why_zero; })));

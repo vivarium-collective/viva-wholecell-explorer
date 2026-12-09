@@ -254,7 +254,7 @@ def test_a_clean_clones_runs_come_from_study_yaml(tmp_path, monkeypatch):
 def test_a_chain_keeps_a_run_that_numbers_its_generations_again(monkeypatch):
     """chain_series stitches a lineage's runs end to end. A run resumed from a saved state may
     re-record the generation it resumed from (numbering continues: that one is dropped); a run that
-    numbers its own generations from 1 again (dnaa1r continuing dnaa0r) is kept whole -- it was
+    numbers its own generations from 1 again (one study continuing another) is kept whole -- it was
     dropped entirely before, so 'whole lineage' showed only the earlier run."""
     from ecoli_explorer import run_view
 

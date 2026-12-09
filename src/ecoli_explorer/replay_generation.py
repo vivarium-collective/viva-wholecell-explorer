@@ -2,7 +2,7 @@
 ledger recorder, so the Explorer can show everything for it -- including
 which process changed each molecule and the order within a tick.
 
-    python -m ecoli_explorer.replay_generation --run out/main_prednaa_21gen_s1 --generation 14
+    python -m ecoli_explorer.replay_generation --run out/my_lineage_s1 --generation 14
 
 The generation is run by the lineage's own runner
 (``scripts/run_condition_multigen_parquet.py``, from the run's code with

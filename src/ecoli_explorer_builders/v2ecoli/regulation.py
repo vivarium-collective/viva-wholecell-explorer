@@ -42,6 +42,11 @@ TF_TYPE_LABEL = {
 # (the input of the dnaA autoregulation factor in TranscriptInitiation). In a
 # composite without it the factor is 1.
 DNAA_AUTOREG_WRITER = "DnaaBoxBinding"
+# how a TU's autoregulation reads on its page: in v2ecoli the dnaA unit's initiation is scaled by
+# the bound fraction of DnaA boxes, once a step writes it (the catalog's autoreg_wired)
+DNAA_AUTOREG = {"label": "DnaA-box autoregulation",
+                "active": "scales initiation by (1 − s·f), f = bound fraction of DnaA boxes",
+                "idle": "wired into initiation, but nothing in this model writes its input, so the factor is 1"}
 
 
 def _struct(x):
@@ -133,7 +138,7 @@ def build_regulation(sim_data) -> dict:
             "tfs": tu_tfs[u],
             "attenuation_adj": attenuated.get(u),
             "attenuation_pos": (list(attenuated).index(u) if u in attenuated else None),
-            "dnaa_autoreg": u == DNAA_TU_IDX,
+            "autoreg": DNAA_AUTOREG if u == DNAA_TU_IDX else None,
             "mrna_pos": int(mrna_tu_pos[u]),
             "rrna_pos": int(rrna_tu_pos[u]),
             "unproc_pos": int(unproc_pos[u]),

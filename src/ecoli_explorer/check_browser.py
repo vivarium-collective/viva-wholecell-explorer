@@ -312,7 +312,7 @@ def main(argv=None) -> int:
             except Exception:                     # noqa: BLE001 -- reported below
                 pass
             check("  an rRNA operon's rRNA still being made", pg.locator("#c-rrna svg").count() == 1)
-            # a field that reads zero all run with no reason given (measurements.ZERO_WHY) is listed,
+            # a field that reads zero all run with no reason given (the model's zero_reasons, built by its code) is listed,
             # not failed: a short run can leave a field at zero for no deeper reason. A new one that
             # is zero for good is worth a reason; see tests/test_browser_zero_reasons.py.
             code, ms = get(base, "/api/measurements?lists=1", timeout=180)

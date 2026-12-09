@@ -16,7 +16,7 @@ from pathlib import Path
 
 from ecoli_explorer_builders._common import find_cell as _find_cell, walk_instances as _walk_instances
 
-SCHEMA = 4
+SCHEMA = 5          # 5: zero_reasons
 GITHUB_BLOB = "https://github.com/vivarium-collective/v2ecoli/blob/main/{path}#L{line}"
 
 
@@ -208,7 +208,7 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
     procs = {}
     flags = {"ppgpp_regulation": None, "trna_attenuation_initiation": None,
              "attenuation_enabled": bool((cell.get("attenuation_config") or {}).get("enabled", False)),
-             "dnaa_autoreg_wired": False}
+             "autoreg_wired": False}
     for path, inst, node in _walk_instances(cell, ("agents", aid)):
         name = path[-1]
         params = getattr(inst, "parameters", None) or {}
@@ -226,7 +226,7 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
         if name == "ppgpp-initiation":
             flags["trna_attenuation_initiation"] = bool(params.get("trna_attenuation", False))
         if type(inst).__name__ == "DnaaBoxBinding":
-            flags["dnaa_autoreg_wired"] = True
+            flags["autoreg_wired"] = True      # something writes the dnaA unit's autoregulation input
         kind = _kind(name)
         cls = type(inst)
         inner = None
@@ -256,6 +256,8 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
             "writes_fields": _writes_fields(inst),
             "settings": _settings(params, inst, inner, process_store, name),
         }
+    from ecoli_explorer_builders.v2ecoli import zero_reasons
     return {"version": SCHEMA, "agent_id": aid, "processes": procs, "flags": flags,
+            "zero_reasons": zero_reasons.applicable(),
             "listener_fields": _listener_fields(cell.get("listeners") or {})}
 

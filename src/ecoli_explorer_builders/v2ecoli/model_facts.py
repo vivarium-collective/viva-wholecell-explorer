@@ -13,6 +13,8 @@ model's checkout, so the viewer never loads the model:
 * ``rna_roles``: each transcription unit's type and the mature RNAs made from it; each gene's
   place, length, direction and kind;
 * ``metabolite_groups``: amino acids, nucleotides, polyamines, lipids, homeostatic, exchanged;
+* ``unique_pools``: unique molecules a listener sorts into pools (DnaA boxes, by where they sit),
+  with the pools' names, the column and what to say about them;
 * ``metabolism``: the reaction stoichiometry (fba_results.reaction_fluxes is in its sorted order),
   the exchange molecules, and the homeostatic targets in each medium.
 """
@@ -128,6 +130,41 @@ def _metabolite_groups(sd) -> dict:
             "exchanged": b(sd.external_state.all_external_exchange_molecules)}
 
 
+# DnaA boxes by binding pool: initial_conditions labels a box 1, 2 or 3 when its coordinate is in
+# one of these motif sets of the model build, else 0 (the chromosome pool)
+_DNAA_BOX_SETS = (("DnaA_box_oric_high_aff", "oriC, high affinity"), ("DnaA_box_oric_low_aff", "oriC, low affinity"),
+                  ("DnaA_box_promoter_high_aff", "promoter, high affinity"))
+
+
+def _binding_steps_run() -> "bool | None":
+    """Whether this model's step order has DnaA-box binding steps (None: cannot tell)."""
+    try:
+        from v2ecoli.composites.ecoli_baseline import FLOW_ORDER
+    except Exception:                        # noqa: BLE001
+        return None
+    return any("dnaa" in str(x).lower() for x in FLOW_ORDER)
+
+
+def _unique_pools(sd) -> dict:
+    motif = getattr(sd.process.replication, "motif_coordinates", None)
+    motif = motif if motif is not None else {}
+    has_sets = [k for k, _ in _DNAA_BOX_SETS if motif.get(k) is not None and len(motif.get(k)) > 0]
+    binding = _binding_steps_run()
+    return {"DnaA_box": {
+        "title": "DnaA boxes by binding pool",
+        "column": "listeners__replication_data__dnaa_box_pool_label",
+        "pools": ["chromosome"] + [lab for _, lab in _DNAA_BOX_SETS],
+        "source": "each box's pool, from where it sits (replication_data's dnaa_box_pool_label)",
+        # true of this model as it runs by default; a run with its binding steps switched on (a setting,
+        # V2ECOLI_DNAA_WIRING) records binding, and the viewer then leaves this out (note_labelled_unless)
+        "note_labelled": (None if binding is not False else
+                          "By default this model's DnaA-box binding steps are off (not in its step order) and "
+                          "this run recorded no binding, so no box binds DnaA and the pools change nothing yet."),
+        "note_labelled_unless": r"^listeners__dnaA_binding__",
+        "note_unlabelled": ("Every box is in the chromosome pool: this model build has no DnaA box motif sets."
+                            if not has_sets else None)}}
+
+
 def _metabolism(sd) -> dict:
     met = sd.process.metabolism
     rs = met.reaction_stoich
@@ -147,7 +184,8 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
     sd = load_sim_data(Path(cache_dir) / "simData.cPickle")
     out: dict = {}
     for key, part in (("facts", _ids_and_sizes), ("equilibrium", _equilibrium), ("rna_roles", _rna_roles),
-                      ("metabolite_groups", _metabolite_groups), ("metabolism", _metabolism)):
+                      ("metabolite_groups", _metabolite_groups), ("metabolism", _metabolism),
+                      ("unique_pools", _unique_pools)):
         try:
             got = part(sd)
         except Exception as e:               # noqa: BLE001 -- one part missing: the rest still shown

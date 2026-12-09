@@ -5,7 +5,7 @@ Two halves:
 * :func:`build_regulation` -- what the *model* says controls each gene's
   expression, read from ``sim_data``: the transcription units (TUs) a gene is
   on, the transcription factors (TFs) acting on each TU and by how much, the
-  ppGpp response of each TU, tRNA attenuation, the DnaA autoregulation hook,
+  ppGpp response of each TU, tRNA attenuation, any autoregulation the model has,
   and the downstream rates (mRNA and protein half-lives, translation
   efficiency). Saved as JSON keyed by (sim_data, code).
 * :class:`ExpressionSeries` -- what happened in a recorded *run*: per-tick
@@ -34,9 +34,9 @@ import numpy as np
 
 from ecoli_explorer import builders
 from ecoli_explorer_builders.v2ecoli.names import base_of  # noqa: F401
-from ecoli_explorer_builders.v2ecoli.regulation import DNAA_AUTOREG_WRITER, TF_TYPE_LABEL  # noqa: F401
+from ecoli_explorer_builders.v2ecoli.regulation import TF_TYPE_LABEL  # noqa: F401
 
-REGULATION_VERSION = 4
+REGULATION_VERSION = 5
 
 
 def load_or_build(cache_dir, index_dir="out/browser", repo=None, skip_verify=None) -> dict:
@@ -99,8 +99,8 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
                     for x in sorted(t["tfs"], key=lambda x: -abs(np.log(max(x["fold_bound"], 1e-3))))],
             "ppgpp_source": tsrc.get("ppgpp"),
             "attenuated": t["attenuation_adj"] is not None,
-            "dnaa_autoreg": t["dnaa_autoreg"],
-            "dnaa_autoreg_active": t["dnaa_autoreg"] and autoreg_wired,
+            "autoreg": t.get("autoreg"),           # the model's own description, or None
+            "autoreg_active": bool(t.get("autoreg")) and autoreg_wired,
         }
         if series is not None:
             row["run"] = series.tu(u, t["attenuation_pos"], n_bins)

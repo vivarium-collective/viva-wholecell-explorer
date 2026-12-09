@@ -557,7 +557,7 @@ def regulated_by(run, refs: Refs, reg: "dict | None", molecule: str, resolve, se
                 "effect": "activates" if x["fold_bound"] > 1 else "represses" if x["fold_bound"] < 1 else "no change",
                 "tf_active": TF_EFFECT.get(tfs[x["tf"]].get("type"), tfs[x["tf"]].get("type"))}
                 for x in acting[:MAX_ITEMS]],
-            **({"dnaa_autoregulation": True} if t.get("dnaa_autoreg") else {})})
+            **({"autoregulation": t["autoreg"]["label"]} if t.get("autoreg") else {})})
     return {"molecule": eid, "units": units,
             "how_to_read": "this is the model's regulation (what it was built with), not what a run did: fold_when_bound"
                            " multiplies the unit's initiation probability while that factor is bound to it; ppgpp_fold "

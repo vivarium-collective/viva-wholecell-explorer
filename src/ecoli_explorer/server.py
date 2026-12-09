@@ -1003,8 +1003,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(*self._baseline_run(qs))
         elif url.path == "/api/behaviour-counts":
             self._json(*self._behaviour_counts(qs))
-        elif url.path == "/api/dnaa_pools":
-            self._json(*self._dnaa_pools(qs))
+        elif url.path == "/api/unique_pools":
+            self._json(*self._unique_pools(qs))
         elif url.path == "/api/homeostatic":
             self._json(*self._homeostatic(qs))
         elif url.path == "/api/rnap-positions":
@@ -1943,34 +1943,59 @@ class Handler(BaseHTTPRequestHandler):
                 "metabolites": sum(kind_of(e) in catalog_mod.METABOLITE_KINDS for e in ents)}, 200
 
     _pools_cache: dict = {}
-    # replication_data.dnaa_box_pool_label: each DnaA box's binding pool (initial_conditions labels a
-    # box from the motif sets ParCa gives; a model without them labels every box 0)
-    DNAA_POOLS = ["chromosome", "oriC, high affinity", "oriC, low affinity", "promoter, high affinity"]
 
-    def _dnaa_pools(self, qs):
-        """The DnaA boxes in each binding pool at the first and last recorded tick, from
-        replication_data's dnaa_box_pool_label; {"none": True} when the run did not record it."""
+    def _unique_pools(self, qs):
+        """How many of a unique molecule are in each pool at the first and last recorded tick, for
+        a molecule the model sorts into pools (its model facts' ``unique_pools``: DnaA boxes by where
+        they sit, in v2ecoli); {"none": True} when the model has no pools for it or the run did not
+        record them."""
         run = self._run(qs)
         if run is None:
             return self._no_run(qs)
-        if run.name not in self._pools_cache:
+        uid = str(qs.get("id") or "").split(":", 1)[-1]
+        key = (run.name, uid)
+        if key not in self._pools_cache:
+            spec = (self._model_of(run).facts().get("unique_pools") or {}).get(uid)
             out = {"none": True}
-            try:
-                from ecoli_explorer.run_view import history_table
-                col = "listeners__replication_data__dnaa_box_pool_label"
-                t = history_table(run, ["global_time", col])
-                rows = [(tm, x) for tm, x in zip(np.asarray(t["global_time"], float), t[col].to_pylist()) if x]
-                if rows:
-                    n = len(self.DNAA_POOLS)
-                    first, last = rows[0], rows[-1]
-                    count = lambda x: np.bincount(np.asarray(x, int), minlength=n)[:n].tolist()  # noqa: E731
-                    out = {"pools": self.DNAA_POOLS, "t0": first[0], "t1": last[0],
-                           "first": count(first[1]), "last": count(last[1])}
-            except Exception as e:                # noqa: BLE001 -- said, not hidden
-                out = {"none": True, "error": f"{type(e).__name__}: {e}"}
-            self._pools_cache[run.name] = out
-        hit = self._pools_cache[run.name]
+            # a run that did not keep the pools' column (a distilled run keeps some) has no pools to show
+            if spec and spec["column"] in (baseline_mod.run_columns(run) or ()):
+                try:
+                    from ecoli_explorer.run_view import history_table
+                    col = spec["column"]
+                    t = history_table(run, ["global_time", col])
+                    rows = [(tm, x) for tm, x in zip(np.asarray(t["global_time"], float), t[col].to_pylist()) if x]
+                    if rows:
+                        n = len(spec["pools"])
+                        first, last = rows[0], rows[-1]
+                        count = lambda x: np.bincount(np.asarray(x, int), minlength=n)[:n].tolist()  # noqa: E731
+                        out = {"pools": spec["pools"], "t0": first[0], "t1": last[0],
+                               "first": count(first[1]), "last": count(last[1]),
+                               **{k: spec.get(k) for k in ("title", "source", "note_labelled", "note_unlabelled")}}
+                        # a note true only of runs that recorded nothing in some columns (in v2ecoli: no
+                        # DnaA binding): left out when this run recorded something there
+                        unless = spec.get("note_labelled_unless")
+                        if out.get("note_labelled") and unless and self._recorded_nonzero(run, unless):
+                            out["note_labelled"] = None
+                except Exception as e:            # noqa: BLE001 -- said, not hidden
+                    out = {"none": True, "error": f"{type(e).__name__}: {e}"}
+            self._pools_cache[key] = out
+        hit = self._pools_cache[key]
         return ({"run": run.name, **hit} if not hit.get("none") else hit), 200
+
+    def _recorded_nonzero(self, run, pattern: str) -> bool:
+        """Whether the run recorded any non-zero value in a column matching ``pattern``."""
+        import re
+        cols = sorted(c for c in (baseline_mod.run_columns(run) or ()) if re.search(pattern, c))
+        if not cols:
+            return False
+        from ecoli_explorer.run_view import history_table
+        t = history_table(run, cols)
+        for c in cols:
+            for x in t[c].to_pylist():
+                vals = x if isinstance(x, (list, tuple)) else [x]
+                if any(v not in (None, 0, 0.0, False) for v in vals):
+                    return True
+        return False
 
     _homeo_cache: dict = {}
     HOMEO_COLS = {"target": "listeners__fba_results__target_concentrations",
@@ -3399,7 +3424,7 @@ class Handler(BaseHTTPRequestHandler):
                     flags = dict(flags, series_error=f"{type(exc).__name__}: {exc}")
         symbol = (e.get("gene") or {}).get("symbol")
         v = regulation_mod.expression_view(reg, eid, symbol, series=series,
-                                           autoreg_wired=bool(flags.get("dnaa_autoreg_wired")))
+                                           autoreg_wired=bool(flags.get("autoreg_wired")))
         if v is None:
             return {"id": eid, "none": True}, 200
         genes = self._genes()

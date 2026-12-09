@@ -10,7 +10,7 @@ import re
 
 from ecoli_explorer import builders
 
-CATALOG_VERSION = 4
+CATALOG_VERSION = 5
 
 
 def load_or_build(cache_dir, index_dir="out/browser", repo=None, skip_verify=None) -> dict:
