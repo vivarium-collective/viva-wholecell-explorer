@@ -19,6 +19,11 @@ test = ["pytest"]
 [project.scripts]
 viva-ecoli-explorer = "viva_ecoli_explorer.server:main"
 
+# The Explorer's read-only tools for the vivarium workbench's chat (viva_ecoli_explorer/workbench_plugin.py).
+# Off unless a workspace turns it on: `plugins: [viva-ecoli-explorer]` in workspace.yaml.
+[project.entry-points."vivarium_workbench.plugins"]
+viva-ecoli-explorer = "viva_ecoli_explorer.workbench_plugin:ExplorerPlugin"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
