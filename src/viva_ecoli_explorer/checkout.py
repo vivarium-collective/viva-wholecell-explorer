@@ -20,6 +20,16 @@ ENV = "VIVA_ECOLI_EXPLORER_MODEL_REPO"
 PACKAGE = "v2ecoli"                    # the default family's package (messages, and checkouts of it)
 # each model family the builders read -> its package, the folder that marks a checkout of it
 FAMILY_PACKAGES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli"}
+FAMILY_NAMES = {"v2ecoli": "v2ecoli", "vecoli": "vEcoli"}      # how each model calls itself
+
+
+def model_name(path=None) -> str:
+    """The model's own name for a checkout (the default one): what the Explorer calls itself after."""
+    try:
+        fam = family_of(path if path is not None else default())
+    except NoCheckout:
+        fam = None
+    return FAMILY_NAMES.get(fam or "", PACKAGE)
 _DEFAULT: "Path | None" = None
 
 

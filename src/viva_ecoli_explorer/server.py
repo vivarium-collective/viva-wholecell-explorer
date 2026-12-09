@@ -941,6 +941,8 @@ class Handler(BaseHTTPRequestHandler):
                             code=replay_jobs.explorer_code(),           # what a replay here runs with
                             # the code this process loaded, and its pid: a launcher restarts it when stale
                             started=STARTED,
+                            # the model this Explorer reads, by its own name: the page calls itself after it
+                            model_name=checkout_mod.model_name(),
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -3804,7 +3806,7 @@ def main(argv=None):
                      daemon=True).start()
     srv = make_server(host=a.host, port=a.port, runs=runs, models=models, jobs=jobs)
     url = f"http://{a.host}:{a.port}/"
-    print(f"v2ecoli Explorer: {url}  ({index.meta['n_entries']:,} entries, "
+    print(f"{checkout_mod.model_name()} Explorer: {url}  ({index.meta['n_entries']:,} entries, "
           f"sim_data {index.meta['sim_data_sha256'][:12]}; {len(runs)} recorded run(s))")
     if a.open:
         threading.Timer(0.5, webbrowser.open, (url,)).start()

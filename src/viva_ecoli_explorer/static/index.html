@@ -1051,7 +1051,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 </head>
 <body>
 <header class="topbar">
-  <div class="brand" id="home" title="Back to start"><div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.6" y="6" width="20.8" height="12" rx="6" stroke="#fff" stroke-width="1.5"/><path d="M7 14.2 12 9.6l5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="17" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b>v2ecoli</b> <span>Explorer</span></div></div>
+  <div class="brand" id="home" title="Back to start"><div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.6" y="6" width="20.8" height="12" rx="6" stroke="#fff" stroke-width="1.5"/><path d="M7 14.2 12 9.6l5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="17" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b id="modelname">v2ecoli</b> <span>Explorer</span></div></div>
   <div class="search">
     <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" autofocus
@@ -2461,6 +2461,11 @@ async function loadMeta() {
   // the open run's model (its code, cache and settings), else the Explorer's own
   const m = await fetch(runState.run ? `/api/meta?run=${encodeURIComponent(runState.run)}` : "/api/meta").then((r) => r.json());
   META = m;
+  // the Explorer is named after the model it reads (v2ecoli, vEcoli, ...)
+  const mname = m.model_name || "v2ecoli";
+  const nameEl = document.getElementById("modelname");
+  if (nameEl) nameEl.textContent = mname;
+  document.title = `${mname} Explorer`;
   // the strain, as the genome file ParCa reads names it (server.py _organism); nothing if unread
   const st = document.getElementById("strain"), org = m.organism;
   if (st && org && org.strain) {
@@ -6294,7 +6299,7 @@ function exportPlots(kind) {
   const W = Math.max(600, ...svgs.map((x) => x.viewBox.baseVal.width));
   const out = document.createElementNS(ns, "svg"), parts = [];
   const txt = (x, y, s, style) => `<text x="${x}" y="${y}" style="${style}">${esc(s)}</text>`;
-  parts.push(txt(16, 24, "v2ecoli Explorer: Plots", `font:600 15px system-ui,sans-serif;fill:${ink}`),
+  parts.push(txt(16, 24, `${(META && META.model_name) || "v2ecoli"} Explorer: Plots`, `font:600 15px system-ui,sans-serif;fill:${ink}`),
              txt(16, 42, `${run} · ${view}${comparing() && !lineageView() ? ` · vs ${labelOf(comparing())}` : VIEW.vs && lineageView() ? ` · vs ${VIEW.vs.label}` : ""}`, `font:11px system-ui,sans-serif;fill:${muted}`));
   let y = 60;
   const body = [];
@@ -9146,11 +9151,12 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   const EXAMPLES = ["What does this page show?", "How did the cell's dry mass change over this generation?", "Did any data checks fail for this run?"];
   const wrap = (q) => {
     const v = view();
-    return [`[You are the v2ecoli Explorer's assistant, in the chat panel beside the Explorer (the workbench's chat, reading the`
-      + " Explorer's data); when greeted or asked who you are, introduce yourself as the v2ecoli Explorer assistant.",
-      `The user is looking at the v2ecoli Explorer: run ${v.run || "(none)"}`
+    const mn = (META && META.model_name) || "v2ecoli";
+    return [`[You are the ${mn} Explorer's assistant, in the chat panel beside the Explorer (the workbench's chat, reading the`
+      + ` Explorer's data); when greeted or asked who you are, introduce yourself as the ${mn} Explorer assistant.`,
+      `The user is looking at the ${mn} Explorer: run ${v.run || "(none)"}`
       + (v.field ? `, field ${v.field}` : "") + `, page ${v.page}.`,
-      "Answer from the v2ecoli Explorer tools only (list_operations with query \"v2ecoli\"; they are read-only),"
+      `Answer from the ${mn} Explorer tools only (list_operations with query "v2ecoli"; they are read-only),`
       + " following their RULES: quote only numbers they return, each followed by its [ref:…] exactly. Be brief."
       + " For anything about what is on the page (a card, a colour, a highlight), call the focus tool: it returns the"
       + " page's visible text and what each highlight means. Explain the page only from that; never guess."

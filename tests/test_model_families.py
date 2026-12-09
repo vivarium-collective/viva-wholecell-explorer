@@ -53,3 +53,10 @@ def test_search_works_when_starting_counts_are_unknown():
                              "C": _entry("thing gamma", 0)})
     got = [r["id"] for r in idx.search("thing", 10)]
     assert set(got) == {"A", "B", "C"} and got[0] == "B"
+
+
+def test_the_explorer_is_named_after_the_model_it_reads(tmp_path, monkeypatch):
+    for fam, pkg in checkout.FAMILY_PACKAGES.items():
+        d = _repo(tmp_path, pkg)
+        assert checkout.model_name(d) == checkout.FAMILY_NAMES[fam]
+    assert checkout.model_name(_repo(tmp_path, "something_else")) == checkout.PACKAGE   # no family: the default
