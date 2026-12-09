@@ -8834,10 +8834,15 @@ window.addEventListener("resize", () => {
 // landing: examples + what the browser is describing
 const LANDING_TRY = [["glucose", "GLC"], ["DnaA", "PD03831"], ["ATP synthase", "reaction:ATPSYN-RXN"], ["30S ribosome", "CPLX0-3953"],
                      ["ppGpp", "GUANOSINE-5DP-3DP"], ["metabolism", "process:agents/0/ecoli-metabolism"]];
-const EXAMPLES = [["glucose", "GLC"], ["ATP", "ATP"], ["DnaA", "PD03831"], ["30S ribosome", "CPLX0-3953"],
-                  ["RNA polymerase", "APORNAP-CPLX"], ["active ribosomes", "unique:active_ribosome"], ["ppGpp", "GUANOSINE-5DP-3DP"], ["L-alanine", "L-ALPHA-ALANINE"],
-                  ["⚙ metabolism", "process:agents/0/ecoli-metabolism"], ["⚙ polypeptide elongation", "process:agents/0/ecoli-polypeptide-elongation_evolver"]];
-$("#examples").innerHTML = `<b>Try</b>` + LANDING_TRY.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep">·</i>`);
+// only the examples this model has: a model that lacks one (another model, another build) gets no dead button
+const exampleOpens = (id) => fetch(id.startsWith("process:") ? `api/process?path=${encodeURIComponent(id.slice(8))}`
+  : id.startsWith("reaction:") ? `api/reaction?id=${encodeURIComponent(id.slice(9))}`
+  : `api/entity?id=${encodeURIComponent(id)}`).then((r) => r.ok, () => false);
+(async () => {
+  const have = await Promise.all(LANDING_TRY.map(([, id]) => exampleOpens(id)));
+  const shown = LANDING_TRY.filter((_, i) => have[i]);
+  $("#examples").innerHTML = shown.length ? `<b>Try</b>` + shown.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep">·</i>`) : "";
+})();
 $("#examples").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-id]");
   if (b) location.hash = `id=${encodeURIComponent(b.dataset.id)}`;
