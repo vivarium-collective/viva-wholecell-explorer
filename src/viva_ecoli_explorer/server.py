@@ -737,7 +737,13 @@ def lineage_info(path, runs: dict) -> dict:
     wbrec = replay_jobs.workbench_record(wrun) if wrun is not None and not runner else None
     # a v2ecoli-workflow sweep's branch: replayable from the sweep's launch record, every
     # generation it made (from the start: the sweep keeps no state between generations)
-    wfrec = replay_jobs.workflow_record(d) if not runner and not wbrec else None
+    # a vEcoli run (its Nextflow tasks ran vEcoli's runner): each generation replays with its own command
+    vrec = replay_jobs.vecoli_record(d) if not runner and not wbrec else None
+    if vrec:
+        replayable = sorted(vrec["gens"])
+        if not cache:
+            cache = Path(vrec["cache"])
+    wfrec = replay_jobs.workflow_record(d) if not runner and not wbrec and not vrec else None
     if wfrec:
         replayable = [g["gen"] for g in meta["gens"] if g.get("gen") is not None] if wfrec.get("record") else []
         rcfg = (wfrec.get("record") or {}).get("config") or {}
@@ -761,6 +767,7 @@ def lineage_info(path, runs: dict) -> dict:
         "generations": cfg.get("generations") or len(meta["gens"]), "history": meta["kept"], "saved_states": states,
         "replayable": replayable, "replays": replays, "is_lineage": True,
         "workbench": ({k: wrun.get(k) for k in ("workspace", "study", "run_id", "out")} if wbrec else None),
+        "vecoli": bool(vrec),
         "workflow": ({"root": wfrec["root"], "variant": wfrec["variant"], "seed": wfrec["seed"],
                       "recorded": bool(wfrec.get("record"))} if wfrec else None),
         # the model settings the run recorded from its environment (run_identity.env), which a

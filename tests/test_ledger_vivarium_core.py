@@ -112,3 +112,36 @@ def test_a_generations_own_command_is_found_in_the_runs_nextflow_tasks(tmp_path)
     for g, opts in want.items():
         got = generation_command(lineage, g, opts["agent_id"])
         assert got["seed"] == opts["seed"] and got["agent_id"] == opts["agent_id"]
+
+
+def test_a_vecoli_generations_replay_plan_checks_its_command_state_and_build(tmp_path):
+    """The Replay button's plan for a vEcoli lineage: blocked when the generation's starting state is
+    gone, ok when its command, state and build are on disk; the code is never more than unverified
+    (vEcoli does not record its commit)."""
+    from viva_ecoli_explorer.replays import vecoli_plan
+    run = tmp_path / "out" / "exp"
+    lineage = run / "history" / "experiment_id=exp" / "variant=1" / "lineage_seed=0" / "generation=2" / "agent_id=00"
+    lineage.mkdir(parents=True)
+    (lineage / "1.pq").write_bytes(b"")
+    lineage = lineage.parents[1]
+    build = run / "variant_sim_data" / "1.cPickle"
+    build.parent.mkdir(parents=True)
+    build.write_bytes(b"x")
+    state = run / "daughter_states" / "variant=1" / "seed=0" / "generation=1" / "agent_id=0" / "daughter_state_0.json"
+    state.parent.mkdir(parents=True)
+    state.write_text("{}", encoding="utf-8")
+    _task(run, "t2", {"config": "/c.json", "sim_data_path": str(build), "initial_state_file": str(state),
+                      "variant": "1", "seed": "1", "lineage_seed": "0", "agent_id": "00",
+                      "daughter_outdir": f"{run}/daughter_states/variant=1/seed=0/generation=2/agent_id=00"})
+    import viva_ecoli_explorer.lineages as lin
+    orig = lin.lineage_meta
+    lin.lineage_meta = lambda p: {"gens": [{"gen": 2, "agent_id": "00"}]}
+    try:
+        states = {c["label"]: c["state"] for c in vecoli_plan({"path": str(lineage)}, 2)["checks"]}
+        assert states["Command"] == states["Starting state"] == states["Model build"] == "ok"
+        assert states["Code"] != "ok"
+        state.unlink()
+        plan = vecoli_plan({"path": str(lineage)}, 2)
+        assert not plan["exact"] and {c["label"]: c["state"] for c in plan["checks"]}["Starting state"] == "blocked"
+    finally:
+        lin.lineage_meta = orig

@@ -465,6 +465,69 @@ def _generator_default(commit: str, spec_id: str, arg: str):
     return None
 
 
+def vecoli_record(lineage) -> "dict | None":
+    """A vEcoli lineage (its run's Nextflow tasks ran vEcoli's runner): the run's folder, the vEcoli
+    checkout it lies in, its model build, and the command each generation was given. None otherwise."""
+    from viva_ecoli_explorer import checkout as checkout_mod
+    from viva_ecoli_explorer import ledger_vecoli as lv
+    from viva_ecoli_explorer.lineages import lineage_meta
+    lineage = Path(lineage).resolve()
+    root = lv.run_root(lineage)
+    if not (root / "nextflow").is_dir():
+        return None
+    try:
+        if not lv._commands(root):
+            return None
+    except OSError:
+        return None
+    repo = checkout_mod.find(root)
+    meta = lineage_meta(lineage) or {}
+    gens = {}
+    for g in meta.get("gens") or []:
+        try:
+            gens[g["gen"]] = lv.generation_command(lineage, g["gen"], g.get("agent_id"))
+        except (LookupError, StopIteration):
+            continue
+    return {"root": str(root), "repo": str(repo) if repo else None,
+            "family": checkout_mod.family_of(repo) if repo else None,
+            "cache": str(root / "parca" / "kb"), "gens": gens}
+
+
+def vecoli_plan(info: dict, generation: int) -> dict:
+    """Can generation ``generation`` of a vEcoli lineage be replayed with the command its run gave it?
+    Its command found, its starting state and model build on disk, a vEcoli checkout to run it."""
+    rec = vecoli_record(info["path"]) or {}
+    opts = (rec.get("gens") or {}).get(generation)
+    checks = []
+
+    def check(label, ok, detail, unverified=False):
+        checks.append({"label": label, "state": "ok" if ok else ("unverified" if unverified else "blocked"),
+                       "detail": detail})
+    check("Command", opts is not None,
+          (f"The run's own command for generation {generation} (seed {opts.get('seed')}, agent "
+           f"{opts.get('agent_id')}, from its Nextflow task), run again through vEcoli's runner."
+           if opts else f"No Nextflow task of this run ran generation {generation}."))
+    if opts:
+        start = opts.get("initial_state_file")
+        check("Starting state", start is None or Path(start).exists(),
+              "A new cell, as the run began." if start is None else
+              (f"{Path(start).name} (the previous generation's daughter), on disk." if Path(start).exists()
+               else f"{start} is not on disk."))
+        sd = opts.get("sim_data_path")
+        check("Model build", bool(sd) and Path(sd).exists(),
+              f"{Path(sd).name if sd else 'sim_data'}{' , on disk' if sd and Path(sd).exists() else ' is not on disk'}.".replace(" ,", ","))
+    repo = rec.get("repo")
+    check("Code", False,                       # the run did not record its commit: unverified at best
+          (f"The vEcoli checkout the run lies in ({Path(repo).name}), as it is now: the run did not "
+           "record its commit, so the tick-by-tick check says whether this is the same code."
+           if repo else "The run is not inside a vEcoli checkout to run it with."),
+          unverified=bool(repo) and rec.get("family") == "vecoli")
+    exact = all(c["state"] != "blocked" for c in checks)
+    return {"exact": exact, "checks": checks,
+            "how": {"runner": "vEcoli ecoli_master_sim.py", "repo": repo,
+                    "python": str(Path(repo) / ".venv" / "bin" / "python") if repo else None}}
+
+
 def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
                workflow: "dict | None" = None) -> dict:
     """Can generation ``generation`` be replayed exactly -- the same code, packages, cache,
@@ -473,6 +536,8 @@ def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
     simulation, so it does not start). Also says how: which code folder, which environment.
     ``workbench``: the workbench's record of a run it launched (workbench_record)."""
     lineage = Path(info["path"])
+    if info.get("vecoli"):
+        return vecoli_plan(info, generation)
     if workbench:
         man = workbench["manifest"]
         params = man.get("params") or {}
@@ -1034,7 +1099,9 @@ class ReplayJobs:
                 t.join(timeout)
 
     def out_dir(self, lineage: Path, generation: int, workbench: "dict | None" = None,
-                workflow: "dict | None" = None) -> Path:
+                workflow: "dict | None" = None, vecoli_name: "str | None" = None) -> Path:
+        if vecoli_name:                   # a vEcoli lineage: its experiment, variant and seed
+            return self.runs_dir / f"{vecoli_name.replace('/', '_')}_g{generation}"
         # the script's own default name, so a replay made by hand is found too; a workbench run's
         # lineage folder is a converted store's (lineage_seed=0), so it is named by its study and run
         if workflow:                     # a sweep's lineage folder is lineage_seed=S
@@ -1062,6 +1129,8 @@ class ReplayJobs:
             return {"error": f"generation {generation} cannot be replayed (no saved state before it)"}, 400
         if any(r.get("generation") == generation for r in info.get("replays", [])):
             return {"error": f"generation {generation} is already replayed"}, 409
+        if info.get("vecoli"):            # a vEcoli lineage: its own command, through vEcoli's runner
+            return self._start_vecoli(info, generation)
         cc = info.get("cache_check") or cache_check(info.get("cache_dir"))
         if cc.get("missing"):
             return {"error": f"this run's cache is not on disk ({cc.get('cache')}), so the cell cannot be "
@@ -1155,6 +1224,57 @@ class ReplayJobs:
             self._spawn(self._launch_record, (self.job, Path(cache), out, int(seed),
                                                                 float(duration_s), cc))
         return {"job": self.status()}, 202
+
+    def _start_vecoli(self, info: dict, generation: int) -> "tuple[dict, int]":
+        plan = vecoli_plan(info, generation)
+        if not plan["exact"]:
+            why = "; ".join(c["detail"] for c in plan["checks"] if c["state"] == "blocked")
+            return {"error": f"generation {generation} can't be replayed: {why}", "plan": plan}, 409
+        lineage = Path(info["path"])
+        out = self.out_dir(lineage, generation, vecoli_name=info.get("run_name"))
+        if out.exists():
+            if (out / "meta.json").exists():
+                return {"error": f"{out} already exists; remove it to replay again"}, 409
+            import shutil
+            shutil.rmtree(out)
+        repo = Path(plan["how"]["repo"])
+        with self._lock:
+            if self.job and self.job["state"] == "running":
+                return {"error": "a replay or recording is running; replay when it has finished",
+                        "job": self.status()}, 409
+            log_dir = Path(self.runs_dir) / LOG_DIR
+            log_dir.mkdir(parents=True, exist_ok=True)
+            log = log_dir / f"{out.name}.log"
+            open(log, "w", encoding="utf-8").close()
+            self.job = {"state": "running", "kind": "replay", "lineage": str(lineage),
+                        "experiment_id": info.get("experiment_id") or info.get("run_name"), "generation": generation,
+                        "name": out.name, "log": str(log), "pid": None, "started": time.time(),
+                        "expected_s": None, "original_wall_s": None, "cache_check": {}, "mode": "exact",
+                        "preparing": None, "plan": plan}
+            self._spawn(self._launch_vecoli, (self.job, repo, lineage, generation, out))
+        return {"job": self.status()}, 202
+
+    def _launch_vecoli(self, job, repo: Path, lineage: Path, generation: int, out: Path):
+        from viva_ecoli_explorer import builders
+        with open(job["log"], "a", encoding="utf-8") as fh:
+            fh.write(f"[replay] vEcoli: generation {generation} of {lineage}, with its own command\n")
+            fh.flush()
+            try:
+                cmd = [model_python(repo), "-m", "viva_ecoli_explorer.ledger_vecoli", "--repo", str(repo),
+                       "--replay", str(lineage), "--generation", str(generation), "--out", str(out)]
+            except FileNotFoundError as e:
+                fh.write(f"[replay] {e}\n")
+                with self._lock:
+                    job.update(state="failed", returncode=-1, ended=time.time())
+                self._next()
+                return
+            env = builders.job_env(repo, self.runs_dir / STAGE_DIR)
+            env["POLARS_MAX_THREADS"] = env.get("POLARS_MAX_THREADS", "1")      # as vEcoli's workflow runs it
+            proc = subprocess.Popen(cmd, cwd=str(repo), stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                    start_new_session=True, env=env)
+        with self._lock:
+            job.update(pid=proc.pid)
+        self._wait(proc, job)
 
     def _launch_record(self, job, cache: Path, out: Path, seed: int, duration_s: float, cc: dict):
         from viva_ecoli_explorer import builders
