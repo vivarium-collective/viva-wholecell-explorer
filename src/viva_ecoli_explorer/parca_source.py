@@ -71,7 +71,7 @@ def _fixture_date() -> str:
 
 def _version_of(cache_dir) -> dict:
     try:
-        return json.loads((Path(cache_dir) / "cache_version.json").read_text())
+        return json.loads((Path(cache_dir) / "cache_version.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 

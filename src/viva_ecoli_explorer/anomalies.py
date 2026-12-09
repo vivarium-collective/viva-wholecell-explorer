@@ -249,5 +249,5 @@ def replay_log(runs_dir, name: str) -> "str | None":
         return None
     key = (str(p), st)
     if key not in _LOGS:
-        _LOGS[key] = p.read_text(errors="replace")
+        _LOGS[key] = p.read_text(errors="replace", encoding="utf-8")
     return _LOGS[key]

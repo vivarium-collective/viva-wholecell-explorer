@@ -114,7 +114,7 @@ def workspace_of(path) -> "tuple[Path, Path] | None":
     except Exception:                       # noqa: BLE001 -- not installed, or an older layout
         import yaml
         try:
-            y = yaml.safe_load((root / "workspace.yaml").read_text()) or {}
+            y = yaml.safe_load((root / "workspace.yaml").read_text(encoding="utf-8")) or {}
         except (OSError, yaml.YAMLError):
             y = {}
         return root, root / (((y.get("layout") or {}).get("studies")) or "studies")
@@ -131,7 +131,7 @@ def _recipes_in(study_yaml: Path) -> list:
     except OSError:
         return []
     if key not in _RECIPES:
-        text = study_yaml.read_text(errors="replace")
+        text = study_yaml.read_text(errors="replace", encoding="utf-8")
         entries = []
         if "canonical_runs:" in text:
             try:

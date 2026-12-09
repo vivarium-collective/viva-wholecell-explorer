@@ -38,7 +38,7 @@ def _size(p: Path) -> int:
 
 def _source(stamp: Path, key: str) -> "Path | None":
     try:
-        v = json.loads(stamp.read_text()).get(key)
+        v = json.loads(stamp.read_text(encoding="utf-8")).get(key)
     except (OSError, ValueError, AttributeError):
         return None
     return Path(v) if v else None

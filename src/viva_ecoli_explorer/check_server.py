@@ -91,7 +91,7 @@ def main(argv=None) -> int:
             if get(base, "/api/meta", timeout=2)[0] == 200:
                 break
             if srv.poll() is not None:
-                print((tmp / "explorer.log").read_text()[-3000:])
+                print((tmp / "explorer.log").read_text(encoding="utf-8")[-3000:])
                 return check("the Explorer starts", False, "it exited") and 1
             time.sleep(0.5)
         if not check("the Explorer starts", get(base, "/api/meta")[0] == 200):

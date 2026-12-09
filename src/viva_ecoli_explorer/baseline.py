@@ -212,7 +212,7 @@ def load(cache_dir, index_dir, src: "dict | None" = None) -> "dict | None":
     reference's code (checkout_source()), else the baseline's."""
     p = _path(cache_dir, index_dir, src)
     try:
-        return json.loads(p.read_text())
+        return json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 

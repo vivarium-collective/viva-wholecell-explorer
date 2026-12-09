@@ -208,7 +208,7 @@ class RecordedRun:
             (self.dir / old).unlink(missing_ok=True)
         stamp = self._source_stamp()
         try:
-            same_source = json.loads(src_path.read_text()) == stamp
+            same_source = json.loads(src_path.read_text(encoding="utf-8")) == stamp
         except (OSError, ValueError):
             same_source = False
         if not (same_source and path.exists() and ids_path.exists()):
@@ -226,10 +226,10 @@ class RecordedRun:
             os.replace(tmp, path)
             fd, tmp = tempfile.mkstemp(dir=self.dir, suffix=".tmp.json")
             os.close(fd)
-            Path(tmp).write_text(json.dumps(ids))
+            Path(tmp).write_text(json.dumps(ids), encoding="utf-8")
             os.replace(tmp, ids_path)
-            src_path.write_text(json.dumps(stamp))
-        self.bulk_ids = json.loads(ids_path.read_text())
+            src_path.write_text(json.dumps(stamp), encoding="utf-8")
+        self.bulk_ids = json.loads(ids_path.read_text(encoding="utf-8"))
         self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
         self._bulk = np.load(path, mmap_mode="r")
 

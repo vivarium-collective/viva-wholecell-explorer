@@ -114,7 +114,7 @@ def _remember_lineage(d: Path):
     try:                                   # temp-write then move: never truncate the live file
         SEEN_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp = SEEN_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(sorted(str(x) for x in SEEN_LINEAGES), indent=1))
+        tmp.write_text(json.dumps(sorted(str(x) for x in SEEN_LINEAGES), indent=1), encoding="utf-8")
         tmp.replace(SEEN_FILE)
     except OSError:
         pass
@@ -124,7 +124,7 @@ def _load_seen_lineages(path: Path):
     global SEEN_FILE
     SEEN_FILE = path
     try:
-        for x in json.loads(path.read_text()):
+        for x in json.loads(path.read_text(encoding="utf-8")):
             if Path(x).is_dir():
                 SEEN_LINEAGES.add(Path(x))
     except (OSError, ValueError):
@@ -330,7 +330,7 @@ def _cache_media(cache: Path) -> "str | None":
     """The medium a cache was built for, from its own metadata.json (save_sim_input writes
     ``media_id``): what is left to say about a run's condition when its model is gone."""
     try:
-        return json.loads((Path(cache) / "metadata.json").read_text()).get("media_id") or None
+        return json.loads((Path(cache) / "metadata.json").read_text(encoding="utf-8")).get("media_id") or None
     except (OSError, ValueError, AttributeError):
         return None
 
@@ -465,7 +465,7 @@ def install_store_reader(models: "Models") -> None:
                 for f in sorted(glob.glob(str(Path(models.default.index_dir) / "views" / "process_catalog_*_v*.json")),
                                 key=os.path.getmtime, reverse=True):
                     try:
-                        fields = json.loads(Path(f).read_text()).get("listener_fields")
+                        fields = json.loads(Path(f).read_text(encoding="utf-8")).get("listener_fields")
                     except (OSError, ValueError):
                         fields = None
                     if fields:
@@ -3692,7 +3692,7 @@ def _organism(flat_dir) -> dict | None:
         return None
     path = Path(flat_dir) / "sequence.fasta"
     try:
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             head = fh.readline().strip()
     except OSError:
         return None

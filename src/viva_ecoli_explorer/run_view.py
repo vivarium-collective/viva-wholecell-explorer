@@ -55,7 +55,7 @@ def history_table(run, columns):
 class RunLedger:
     def __init__(self, run_dir):
         self.dir = Path(run_dir)
-        self.meta = json.loads((self.dir / "meta.json").read_text())
+        self.meta = json.loads((self.dir / "meta.json").read_text(encoding="utf-8"))
         z = np.load(self.dir / "ledger.npz")
         self.offsets = z["offsets"]
         self.tick = z["tick"]
@@ -1237,7 +1237,7 @@ def column_species(lineage) -> dict:
     m = Path(lineage) / "distilled_manifest.json" if lineage else None
     if m is not None and m.exists():
         try:
-            got = json.loads(m.read_text()).get("bulk_species_extracted")
+            got = json.loads(m.read_text(encoding="utf-8")).get("bulk_species_extracted")
             if isinstance(got, dict):
                 return {str(k): str(v) for k, v in got.items()}
         except (OSError, ValueError):

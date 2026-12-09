@@ -93,7 +93,7 @@ def parca_steps() -> list:
     """ParCa's steps, in order: number, name, what it does (its docstring), what it reads and writes."""
     out = []
     for f in sorted(STEPS_DIR.glob("step_*.py")):
-        tree = ast.parse(f.read_text())
+        tree = ast.parse(f.read_text(encoding="utf-8"))
         doc = (ast.get_docstring(tree) or "").strip()
         head, _, rest = doc.partition("\n\n")
         # "Step 6 — promoter_binding.  Fit TF binding probabilities and recruitment."
@@ -144,7 +144,7 @@ def part_users(path: Path = SIM_DATA_PY) -> dict:
     fields: ``{part: {process: [field, ...]}}``, from the ``get_<process>_config`` methods that
     build them (``self.sim_data.process.transcription.rna_data``, or a local alias of a part)."""
     use: dict = {}
-    for cls in (n for n in ast.parse(path.read_text()).body if isinstance(n, ast.ClassDef)):
+    for cls in (n for n in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(n, ast.ClassDef)):
         for m in cls.body:
             if not (isinstance(m, ast.FunctionDef) and m.name.startswith("get_") and m.name.endswith("_config")):
                 continue
@@ -197,7 +197,7 @@ def part_doc(name: str, dirs=None) -> str:
     for d in (dirs if dirs is not None else _dataclass_dirs()):
         for f in sorted(Path(d).rglob(f"{name}.py")):
             try:
-                tree = ast.parse(f.read_text())
+                tree = ast.parse(f.read_text(encoding="utf-8"))
             except (OSError, SyntaxError, UnicodeDecodeError):
                 continue
             cls = next((n for n in tree.body if isinstance(n, ast.ClassDef)), None)

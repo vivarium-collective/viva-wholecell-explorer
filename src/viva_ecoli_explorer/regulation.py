@@ -280,7 +280,7 @@ class ExpressionSeries:
         self.reg = reg
         d = run.dir / self.DIR
         try:
-            built = json.loads((d / "done.json").read_text()).get("expression_version")
+            built = json.loads((d / "done.json").read_text(encoding="utf-8")).get("expression_version")
         except (OSError, ValueError):
             built = None
         if built != self.VERSION:
@@ -347,7 +347,7 @@ class ExpressionSeries:
             os.replace(f, d / f.name)
         tmpdir.rmdir()
         (d / "done.json").write_text(json.dumps({"rows": t.num_rows, "version": REGULATION_VERSION,
-                                                 "expression_version": self.VERSION}))
+                                                 "expression_version": self.VERSION}), encoding="utf-8")
 
     BOUND = ("listeners__rna_synth_prob__bound_TF_TUs", "listeners__rna_synth_prob__bound_TF_indexes",
              "listeners__rna_synth_prob__promoter_copy_number")

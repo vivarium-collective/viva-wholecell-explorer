@@ -258,7 +258,7 @@ def _run(cmd, env, repo, path) -> "dict | None":
 
 def _read(path):
     try:
-        return json.loads(Path(path).read_text())
+        return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 

@@ -149,14 +149,14 @@ def process_docs() -> dict:
     ``name`` (or module ``NAME``) it is."""
     import re
     from viva_ecoli_explorer.model_flow import SIM_DATA_PY
-    reg = dict(re.findall(r'"([\w\-]+)": self\.get_(\w+)_config', SIM_DATA_PY.read_text()))
+    reg = dict(re.findall(r'"([\w\-]+)": self\.get_(\w+)_config', SIM_DATA_PY.read_text(encoding="utf-8")))
     found: dict = {}
     root = lazy("v2ecoli").path()
     for p in root.rglob("*.py"):
         if "parca" in p.parts or "browser" in p.parts:
             continue
         try:
-            tree = ast.parse(p.read_text())
+            tree = ast.parse(p.read_text(encoding="utf-8"))
         except (SyntaxError, UnicodeDecodeError):
             continue
         consts = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
@@ -225,7 +225,7 @@ def config_columns() -> dict:
     ``model_flow.part_users`` reads the configuration code, one level deeper."""
     from viva_ecoli_explorer.model_flow import SIM_DATA_PY
     use: dict = {}
-    for cls in (n for n in ast.parse(SIM_DATA_PY.read_text()).body if isinstance(n, ast.ClassDef)):
+    for cls in (n for n in ast.parse(SIM_DATA_PY.read_text(encoding="utf-8")).body if isinstance(n, ast.ClassDef)):
         for m in cls.body:
             if not (isinstance(m, ast.FunctionDef) and m.name.startswith("get_") and m.name.endswith("_config")):
                 continue
@@ -263,7 +263,7 @@ def config_columns() -> dict:
 def step1_options() -> dict:
     """The keyword arguments step 1 passes ``KnowledgeBaseEcoli`` (literals only; a variable
     argument, like ``new_genes_option=new_genes``, comes back as its name)."""
-    tree = ast.parse(STEP1_PY.read_text())
+    tree = ast.parse(STEP1_PY.read_text(encoding="utf-8"))
     for n in ast.walk(tree):
         if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "KnowledgeBaseEcoli":
             out = {}
@@ -281,7 +281,7 @@ def _option_guards() -> dict:
     """``{"rrna_options.remove_rrff.genes_removed": ("remove_rrff", "remove_rrff"), ...}``: tables
     (or, ending in ".", prefixes of tables) the loader only loads or merges inside an ``if`` on one
     of its options -- the option's name and the test as written."""
-    tree = ast.parse(KB_PY.read_text())
+    tree = ast.parse(KB_PY.read_text(encoding="utf-8"))
     out: dict = {}
 
     def visit(node, guard):
@@ -550,7 +550,7 @@ def _scan_all() -> list:
         if p == KB_PY:
             continue
         s = _Scan(p)
-        s.visit(ast.parse(p.read_text()))
+        s.visit(ast.parse(p.read_text(encoding="utf-8")))
         out.append(s)
     return out
 
@@ -641,7 +641,7 @@ def readers() -> dict:
 def step1_ports() -> dict:
     """``{"process.transcription": "transcription", "internal_state.bulk_molecules": "bulk_molecules", ...}``
     from step 1's ``out = {port: sim_data.<attr>, ...}``."""
-    tree = ast.parse(STEP1_PY.read_text())
+    tree = ast.parse(STEP1_PY.read_text(encoding="utf-8"))
     for n in ast.walk(tree):
         if isinstance(n, ast.Assign) and any(getattr(t, "id", None) == "out" for t in n.targets) and isinstance(n.value, ast.Dict):
             res = {}

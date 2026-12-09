@@ -157,7 +157,7 @@ def lineage_species_means_saved(lineage, changed: float, store_dir) -> dict:
     f = _means_file(lineage, store_dir)
     src = str(Path(lineage).resolve())
     try:
-        d = json.loads(f.read_text())
+        d = json.loads(f.read_text(encoding="utf-8"))
         if d.get("source") == src and d.get("changed") == changed:
             return dict(zip(d["ids"], d["means"]))
     except (OSError, ValueError, KeyError, TypeError):

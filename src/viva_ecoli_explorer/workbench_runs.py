@@ -51,7 +51,7 @@ def _yaml_runs(study: Path) -> tuple:
         return study.name, {}
     try:
         import yaml
-        doc = yaml.safe_load(y.read_text()) or {}
+        doc = yaml.safe_load(y.read_text(encoding="utf-8")) or {}
     except Exception:            # an unreadable study.yaml: the runs still show, unlabelled
         return study.name, {}
     if doc.get("investigation"):
@@ -548,7 +548,7 @@ def _runner_setup(d: Path):
     if summ is None:
         return None
     try:
-        cfg = json.loads(summ.read_text()).get("run_config") or {}
+        cfg = json.loads(summ.read_text(encoding="utf-8")).get("run_config") or {}
     except (OSError, ValueError):
         return None
     code = ((cfg.get("run_identity") or {}).get("code") or {})

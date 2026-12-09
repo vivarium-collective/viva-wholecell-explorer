@@ -478,7 +478,7 @@ def _atomic_write_json(path: Path, obj):
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
     with os.fdopen(fd, "w") as fh:
         json.dump(obj, fh, indent=1)
-    with open(tmp) as fh:
+    with open(tmp, encoding="utf-8") as fh:
         json.load(fh)
     os.replace(tmp, path)
 

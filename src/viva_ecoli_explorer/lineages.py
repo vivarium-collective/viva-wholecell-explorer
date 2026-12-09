@@ -109,7 +109,7 @@ def lineage_meta(d) -> "dict | None":
     summ = summary_of(d)
     if summ is not None:
         try:
-            sj = json.loads(summ.read_text())
+            sj = json.loads(summ.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             sj = {}
         cfg = sj.get("run_config") or {}
@@ -142,7 +142,7 @@ def lineage_meta(d) -> "dict | None":
 
 def _converted_from(d: Path) -> "str | None":
     try:
-        return json.loads((Path(d) / ".converted_from").read_text()).get("source")
+        return json.loads((Path(d) / ".converted_from").read_text(encoding="utf-8")).get("source")
     except (OSError, ValueError):
         return None
 
@@ -192,7 +192,7 @@ def _distilled_meta(d: Path) -> "dict | None":
                      "divided": True if (g + 1) in present else None,
                      "final_dry_mass_fg": mass, "wall_seconds": None})
     try:
-        man = json.loads((d / "distilled_manifest.json").read_text())
+        man = json.loads((d / "distilled_manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         man = {}
     name = d.name

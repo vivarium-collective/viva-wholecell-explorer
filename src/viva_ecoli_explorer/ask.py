@@ -144,7 +144,7 @@ class Refs:
         if self.path is None or not self.path.exists():
             return dict(self._mem)
         try:
-            return json.loads(self.path.read_text())
+            return json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return dict(self._mem)
 
@@ -169,7 +169,7 @@ class Refs:
                 if self.path is not None:
                     self.path.parent.mkdir(parents=True, exist_ok=True)
                     tmp = self.path.with_suffix(".tmp")
-                    tmp.write_text(json.dumps(have, indent=1))
+                    tmp.write_text(json.dumps(have, indent=1), encoding="utf-8")
                     tmp.replace(self.path)
         return rid
 

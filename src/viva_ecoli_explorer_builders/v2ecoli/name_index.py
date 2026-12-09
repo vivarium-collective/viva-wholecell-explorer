@@ -25,7 +25,7 @@ from viva_ecoli_explorer_builders.v2ecoli.names import (  # noqa: F401
 from viva_ecoli_explorer_builders.v2ecoli.simdata import default_flat_dir, file_sha256, load_sim_data
 
 def _read_tsv(path: Path) -> list[dict]:
-    rows = [line.rstrip("\n").split("\t") for line in open(path) if not line.startswith("#")]
+    rows = [line.rstrip("\n").split("\t") for line in open(path, encoding="utf-8") if not line.startswith("#")]
     header = [h.strip('"') for h in rows[0]]
     return [dict(zip(header, r)) for r in rows[1:]]
 
@@ -75,7 +75,7 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
     # the cell's starting state, where the model build keeps one (v2ecoli's caches do; vEcoli makes it
     # when a run starts): starting counts are then unknown, and the unique types come from sim_data
     init_path = cache_dir / "initial_state.json"
-    init = json.loads(init_path.read_text()) if init_path.exists() else None
+    init = json.loads(init_path.read_text(encoding="utf-8")) if init_path.exists() else None
 
     bulk_ids = [str(i) for i in sd.internal_state.bulk_molecules.bulk_data["id"]]
     counts0 = {str(r[0]): int(r[1]) for r in _decode_structured(init.get("bulk", {}))} if init else {}

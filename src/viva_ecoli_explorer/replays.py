@@ -254,7 +254,7 @@ def run_config_of(lineage) -> dict:
     """The run_config a multigen runner wrote into its *_summary.json ({} if none)."""
     summ = next(Path(lineage).glob("*_summary.json"), None)
     try:
-        return (json.loads(summ.read_text()).get("run_config") or {}) if summ else {}
+        return (json.loads(summ.read_text(encoding="utf-8")).get("run_config") or {}) if summ else {}
     except (OSError, ValueError):
         return {}
 
@@ -315,7 +315,7 @@ def _scripts_in(root) -> dict:
     out = {}
     for f in sorted((Path(root) / "scripts").glob("*.py")):
         try:
-            src = f.read_text(errors="replace")
+            src = f.read_text(errors="replace", encoding="utf-8")
         except OSError:
             continue
         if "_summary.json" in src:
@@ -332,7 +332,7 @@ def launch_of(lineage, cfg: dict, *, commit: "str | None" = None, root=None) -> 
         if commit:
             return _git("show", f"{commit}:{path}")
         f = Path(root) / path
-        return f.read_text(errors="replace") if f.is_file() else None
+        return f.read_text(errors="replace", encoding="utf-8") if f.is_file() else None
     recipe = launch_recipe(lineage, cfg.get("experiment_id") or Path(lineage).name)
     if recipe and "ambiguous" in recipe:
         return {"error": "several studies' launch recipes name this run, differently: " + "; ".join(recipe["ambiguous"])}
@@ -412,11 +412,11 @@ def workflow_record(lineage) -> "dict | None":
         return None
     rec = rid = None
     try:
-        rec = json.loads((root / WORKFLOW_RECORD).read_text()) if (root / WORKFLOW_RECORD).exists() else None
+        rec = json.loads((root / WORKFLOW_RECORD).read_text(encoding="utf-8")) if (root / WORKFLOW_RECORD).exists() else None
     except ValueError:
         rec = None
     try:
-        rid = json.loads((root / "run_identity.json").read_text()) if (root / "run_identity.json").exists() else {}
+        rid = json.loads((root / "run_identity.json").read_text(encoding="utf-8")) if (root / "run_identity.json").exists() else {}
     except ValueError:
         rid = {}
     try:
@@ -549,7 +549,7 @@ def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
     # --- packages ----------------------------------------------------------
     if commit and "code" in how:
         then = _git("show", f"{commit}:uv.lock")
-        now = (REPO / "uv.lock").read_text() if (REPO / "uv.lock").exists() else None
+        now = (REPO / "uv.lock").read_text(encoding="utf-8") if (REPO / "uv.lock").exists() else None
         # the environment the run ran in: its own checkout's, when that is on this machine with the
         # same uv.lock as the run's commit (its packages, including any patched in place there)
         own = checkout_of(lineage)
@@ -559,7 +559,7 @@ def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
         own_py = None
         if own is not None and own.resolve() != REPO.resolve() and then is not None:
             lock = own / "uv.lock"
-            if lock.exists() and lock.read_text() == then:
+            if lock.exists() and lock.read_text(encoding="utf-8") == then:
                 from viva_ecoli_explorer import builders
                 own_py = builders.checkout_python(own)
         if own_py is not None:
@@ -1091,7 +1091,7 @@ class ReplayJobs:
             log = log_dir / f"{out.name}.log"
             expected = next((g.get("duration_min") for g in info.get("gens", []) if g.get("gen") == generation), None)
             wall = next((g.get("wall_seconds") for g in info.get("gens", []) if g.get("gen") == generation), None)
-            open(log, "w").close()
+            open(log, "w", encoding="utf-8").close()
             self.job = {"state": "running", "lineage": str(lineage), "experiment_id": info.get("experiment_id"),
                         "generation": generation, "name": out.name, "log": str(log), "pid": None,
                         "started": time.time(), "expected_s": expected * 60 if expected else None,
@@ -1135,7 +1135,7 @@ class ReplayJobs:
             log_dir = Path(self.runs_dir) / LOG_DIR
             log_dir.mkdir(parents=True, exist_ok=True)
             log = log_dir / f"{name}.log"
-            open(log, "w").close()
+            open(log, "w", encoding="utf-8").close()
             self.job = {"state": "running", "kind": "record", "lineage": None, "experiment_id": name,
                         "generation": 1, "name": name, "log": str(log), "pid": None, "started": time.time(),
                         "expected_s": float(duration_s), "original_wall_s": None, "cache_check": cc,
@@ -1147,7 +1147,7 @@ class ReplayJobs:
     def _launch_record(self, job, cache: Path, out: Path, seed: int, duration_s: float, cc: dict):
         from viva_ecoli_explorer import builders
         code = code_for(cache)               # recorded by the code the model belongs to
-        with open(job["log"], "a") as fh:
+        with open(job["log"], "a", encoding="utf-8") as fh:
             fh.write(f"[record] {name_line(job)}\n")
             fh.flush()
             try:
@@ -1174,7 +1174,7 @@ class ReplayJobs:
     def _launch(self, job, lineage, generation, out, cc, plan):
         """Start the replay: for an exact one, first the run's code folder and environment
         (a checkout, maybe a uv sync: minutes the first time), then the script with them."""
-        with open(job["log"], "a") as fh:
+        with open(job["log"], "a", encoding="utf-8") as fh:
             say = lambda m: (fh.write(f"[replay] {m}\n"), fh.flush())
             code = None
             try:
@@ -1255,10 +1255,10 @@ class ReplayJobs:
             if done and job.get("kind") != "record":   # a replay: what the cache was, next to its own check
                 try:
                     from viva_ecoli_explorer.ledger import _atomic_write_json
-                    meta = json.loads(meta_path.read_text())
+                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
                     meta.setdefault("replay", {})["cache_check"] = job.get("cache_check")
                     try:
-                        err = division_error(Path(job["log"]).read_text(errors="replace"))
+                        err = division_error(Path(job["log"]).read_text(errors="replace", encoding="utf-8"))
                     except OSError:
                         err = None
                     if err:
@@ -1312,7 +1312,7 @@ class ReplayJobs:
                 out.resolve().parent != self.runs_dir.resolve():
             return {"error": "not a run in this Explorer's runs folder"}, 400
         try:
-            meta = json.loads((out / "meta.json").read_text())
+            meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {"error": f"{name} is not a finished run here"}, 404
         if not meta.get("replay"):
@@ -1346,7 +1346,7 @@ class ReplayJobs:
                                  "expected_s", "original_wall_s", "returncode", "seed") if k in j}
         out["elapsed_s"] = round((j.get("ended") or time.time()) - j["started"], 1)
         try:
-            text = Path(j["log"]).read_text(errors="replace")
+            text = Path(j["log"]).read_text(errors="replace", encoding="utf-8")
         except OSError:
             text = ""
         ts = _T.findall(text)
@@ -1366,7 +1366,7 @@ class ReplayJobs:
             out["log"] = j["log"]
         if j["state"] == "done":
             try:
-                meta = json.loads((self.runs_dir / j["name"] / "meta.json").read_text())
+                meta = json.loads((self.runs_dir / j["name"] / "meta.json").read_text(encoding="utf-8"))
                 out["check"] = (meta.get("replay") or {}).get("check")
             except (OSError, ValueError):
                 pass
