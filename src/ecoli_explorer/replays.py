@@ -541,6 +541,9 @@ def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
         # the environment the run ran in: its own checkout's, when that is on this machine with the
         # same uv.lock as the run's commit (its packages, including any patched in place there)
         own = checkout_of(lineage)
+        if own is None and cfg.get("cache_dir"):     # output outside its checkout: where its cache is
+            rc = resolve_cache(cfg["cache_dir"], lineage, cfg.get("out_dir"))
+            own = checkout_of(rc) if rc is not None and Path(rc).exists() else None
         own_py = None
         if own is not None and own.resolve() != REPO.resolve() and then is not None:
             lock = own / "uv.lock"
@@ -775,6 +778,26 @@ def explorer_code() -> dict:
             "dirty": None if status is None else bool(status.strip())}
 
 
+def _sibling_checkouts() -> list:
+    """The model checkouts beside the Explorer's model checkout (~/Documents/code/v2ecoli-*): where a
+    run whose output was moved, or written elsewhere, was launched from."""
+    from ecoli_explorer import checkout as checkout_mod
+    try:
+        parent = REPO.resolve().parent
+        return sorted(d for d in parent.iterdir() if d.is_dir() and checkout_mod.is_checkout(d))
+    except OSError:
+        return []
+
+
+def in_one_checkout(rel, marker=None) -> "Path | None":
+    """A relative path a run recorded, found in exactly one checkout beside the model checkout (its
+    launch folder when the run's output is somewhere else). None when no checkout has it, or more
+    than one does: then which was meant is not known, and it is not guessed."""
+    rel = Path(rel)
+    hits = [d / rel for d in _sibling_checkouts() if (d / rel / marker if marker else d / rel).exists()]
+    return hits[0].resolve() if len(hits) == 1 else None
+
+
 def resolve_run_path(p, run_dir) -> Path:
     """A path a run's config records. Relative ones were written relative to
     wherever the runner ran -- the run's own workspace, which is not where the
@@ -794,7 +817,8 @@ def resolve_run_path(p, run_dir) -> Path:
     for base in (*bases, Path.cwd()):
         if (base / p).exists():
             return base / p
-    return p
+    # the run's output lies outside the folder it was launched from: the one checkout that has it
+    return in_one_checkout(p) or p
 
 
 def resolve_cache(cache_dir: "str | None", lineage=None, out_dir: "str | None" = None) -> "Path | None":
@@ -821,6 +845,9 @@ def resolve_cache(cache_dir: "str | None", lineage=None, out_dir: "str | None" =
     for r in roots:
         if (r / c / "simData.cPickle").exists():
             return (r / c).resolve()
+    found = in_one_checkout(c, "simData.cPickle")   # launched from another checkout than it lies in
+    if found is not None:
+        return found
     # not on disk anywhere: name it in the lineage's own checkout -- the one its out_dir names, else
     # the first folder above it that is a workspace -- not the folder right above the lineage (that
     # gave ".../out/out/cache-x" for "out/cache-x"), and never this checkout instead

@@ -762,3 +762,31 @@ def test_a_replay_passes_the_medium_its_starting_state_had():
                  {"started_from": "/x.dill", "unrecorded": []},                       # recorded
                  {"started_from": "/x.dill", "unrecorded": ["--media"]}):             # state says nothing
         assert with_saved_media(["--seed", "2"], what, lambda p: None) == ["--seed", "2"]
+
+
+def test_a_relative_path_is_found_in_the_one_checkout_that_has_it(tmp_path, monkeypatch):
+    """A run whose output lies outside the checkout it was launched from records "out/..." paths: they
+    are found in the one checkout beside the model checkout that has them -- never guessed when
+    several do (a plain "out/cache" every checkout has)."""
+    def co(name):
+        d = tmp_path / name
+        (d / ".git").mkdir(parents=True)
+        (d / "v2ecoli").mkdir()
+        (d / "v2ecoli" / "__init__.py").write_text("")
+        return d
+    main, branch, other = co("v2ecoli-main"), co("v2ecoli-branch"), co("v2ecoli-other")
+    for d in (main, branch, other):
+        (d / "out" / "cache").mkdir(parents=True)
+        (d / "out" / "cache" / "simData.cPickle").write_bytes(b"x")
+    (branch / "out" / "cache_branch").mkdir()
+    (branch / "out" / "cache_branch" / "simData.cPickle").write_bytes(b"x")
+    (branch / "out" / "a" / "gen_dills").mkdir(parents=True)
+    (branch / "out" / "a" / "gen_dills" / "gen22.dill").write_bytes(b"x")
+    monkeypatch.setattr(replays, "REPO", main)
+    elsewhere = tmp_path / "scratch" / "run_h0"
+    elsewhere.mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    assert replays.resolve_run_path("out/a/gen_dills/gen22.dill", elsewhere) == (branch / "out/a/gen_dills/gen22.dill").resolve()
+    assert replays.resolve_cache("out/cache_branch", elsewhere) == (branch / "out/cache_branch").resolve()
+    assert replays.resolve_run_path("out/cache", elsewhere) == Path("out/cache")          # three have it
+    assert replays.resolve_run_path("out/nowhere", elsewhere) == Path("out/nowhere")
