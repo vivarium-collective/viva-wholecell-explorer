@@ -109,6 +109,22 @@ def media_of(comp) -> "str | None":
         return None
 
 
+def with_saved_media(argv: list, what: dict, read_media) -> list:
+    """The runner's arguments with the medium the run had: a run that did not record its --media ran
+    on the medium its starting state has (environment.media_id); the runner's default may be another,
+    and baseline() writes it over the state's, so the replay passes the state's own. ``read_media``:
+    a saved state's path -> its medium (saved_media)."""
+    if "--media" not in (what.get("unrecorded") or []) or what.get("started_from") in (None, "cache"):
+        return argv
+    had = read_media(what["started_from"])
+    if not had:
+        return argv
+    what["unrecorded"] = [o for o in what["unrecorded"] if o != "--media"]
+    what.setdefault("passed", {})["--media"] = had
+    what["media_from"] = "the saved state it starts from"
+    return argv + ["--media", had]
+
+
 def run_with_runner(run_dir: Path, cfg: dict, generation: int, out: Path, code_root: Path, launch: dict):
     """Run generation ``generation`` with the run's own runner (``launch``: the study's recipe or
     the runner identified from the run's record, launch.py), from ``code_root``, the ledger
@@ -117,6 +133,7 @@ def run_with_runner(run_dir: Path, cfg: dict, generation: int, out: Path, code_r
     path = Path(code_root) / launch["script"]
     argv, what = runner_command(cfg, launch["options"], run_dir=run_dir, generation=generation, out=out,
                                 cache=cfg["cache_dir"], recipe=launch.get("recipe"))
+    argv = with_saved_media(argv, what, saved_media)
     spec = importlib.util.spec_from_file_location("_lineage_runner", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

@@ -748,3 +748,17 @@ def test_an_exact_replay_runs_in_the_runs_own_checkouts_environment(tmp_path, mo
     assert python == str(own / ".venv" / "bin" / "python") and folder == own.resolve()
     _, python = replays.prepare_code(tmp_path / "runs", how, lambda m: None)
     assert python == "/model/python"                             # none found: the model checkout's
+
+
+def test_a_replay_passes_the_medium_its_starting_state_had():
+    """A run that did not record --media ran on its starting state's medium; the replay passes it
+    (the runner's default could be another). A recorded medium, or a start from the cache, is left."""
+    from ecoli_explorer.replay_generation import with_saved_media
+    what = {"started_from": "/runs/a/gen22.dill", "unrecorded": ["--media", "--clamp-ppgpp-um"], "passed": {}}
+    argv = with_saved_media(["--seed", "2"], what, lambda p: "minimal_succinate")
+    assert argv == ["--seed", "2", "--media", "minimal_succinate"]
+    assert what["unrecorded"] == ["--clamp-ppgpp-um"] and what["passed"]["--media"] == "minimal_succinate"
+    for what in ({"started_from": "cache", "unrecorded": ["--media"]},                  # first generation
+                 {"started_from": "/x.dill", "unrecorded": []},                       # recorded
+                 {"started_from": "/x.dill", "unrecorded": ["--media"]}):             # state says nothing
+        assert with_saved_media(["--seed", "2"], what, lambda p: None) == ["--seed", "2"]

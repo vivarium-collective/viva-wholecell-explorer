@@ -692,6 +692,11 @@ def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
             else:
                 base = (f"No study recipe names this run; its runner is {name} (the one script in its code that "
                         f"writes runs like it), with the options the run recorded, for generation {generation} from {start}")
+                # the medium: unrecorded, it is the saved state's (replay_generation passes that)
+                from_state = "--media" in what["unrecorded"] and what["started_from"] != "cache"
+                if from_state:
+                    what["unrecorded"] = [o for o in what["unrecorded"] if o != "--media"]
+                    what["media_from_state"] = True
                 if what["unrecorded"]:
                     add("runner", "Launch", "unverified", base + f". It also has options the run didn't record "
                         f"({', '.join(what['unrecorded'])}): they're left at the runner's defaults, so if the run set "
@@ -701,9 +706,13 @@ def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
             how["runner"] = {"script": launch["script"], **what}
     start_gen = int(cfg.get("start_gen", 1))
     first = generation == start_gen and not cfg.get("resume_dill")
-    add("medium", "Medium", "ok", "Set by the runner, as in the run. When the replay starts, its medium is compared "
-        "with the saved state's (what the cell had)." if not first else
-        "Set by the runner, as in the run (the first generation starts from the cache).")
+    if (how.get("runner") or {}).get("media_from_state"):
+        add("medium", "Medium", "ok", "The run didn't record its medium, so the replay passes the one its starting "
+            "state has (what the cell actually had), and checks it when it starts.")
+    else:
+        add("medium", "Medium", "ok", "Set by the runner, as in the run. When the replay starts, its medium is compared "
+            "with the saved state's (what the cell had)." if not first else
+            "Set by the runner, as in the run (the first generation starts from the cache).")
 
     blocked = [c for c in checks if c["state"] == "blocked"]
     return {"exact": not blocked, "checks": checks, "how": how if not blocked else {}}
