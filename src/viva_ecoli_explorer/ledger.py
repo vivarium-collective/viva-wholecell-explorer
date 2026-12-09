@@ -51,6 +51,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from collections.abc import Mapping
 
 LEDGER_VERSION = 4   # 2: invoke order, verified batches, requests/grants; 3: unique molecules; 4: every tick checked
 
@@ -131,15 +132,15 @@ def _find_cell(state: dict, agent_id: "str | None" = None):
     agents = state.get("agents") or {}
     if agent_id is not None:
         s = agents.get(agent_id)
-        return (agent_id, s) if isinstance(s, dict) and "bulk" in s else (None, None)
+        return (agent_id, s) if isinstance(s, Mapping) and "bulk" in s else (None, None)
     for aid, s in agents.items():
-        if isinstance(s, dict) and "bulk" in s:
+        if isinstance(s, Mapping) and "bulk" in s:
             return aid, s
     return None, None
 
 
 def _walk_instances(node, path=()):
-    if isinstance(node, dict):
+    if isinstance(node, Mapping):
         if "instance" in node and ("address" in node or "_type" in node):
             yield path, node["instance"], node
             return
@@ -170,7 +171,15 @@ def _unique_count_of(update) -> tuple[int, int]:
 
 
 class LedgerRecorder:
-    """Record every process's bulk deltas, attributed to its composite path."""
+    """Record every process's bulk deltas, attributed to its composite path.
+
+    ``HOOK`` is the method each process's call goes through (v2ecoli's ``invoke``); a subclass for
+    another framework names its own and the classes to hook (``_hook_classes``)."""
+
+    HOOK = "invoke"
+
+    def _hook_classes(self):
+        return _process_classes()
 
     def __init__(self, comp, agent_id: "str | None" = None):
         self.comp = comp
@@ -236,8 +245,10 @@ class LedgerRecorder:
 
     def install(self):
         rec = self
-        for cls in _process_classes():
-            orig = cls.__dict__.get("invoke")
+        hook = self.HOOK
+        active: set = set()             # instances inside a hooked call: only the outermost one records
+        for cls in self._hook_classes():
+            orig = cls.__dict__.get(hook)
             if orig is None:
                 continue
             self._orig[cls] = orig
@@ -245,13 +256,20 @@ class LedgerRecorder:
             def make(orig):
                 def invoke(inst, *a, **k):
                     w = rec._writer_of.get(id(inst))
+                    if w is not None and id(inst) in active:     # a subclass calling its parent's: counted once
+                        return orig(inst, *a, **k)
                     if w is not None:
                         rec._check_batch()
                         rec._tick_boundary()
                         rec._log_invoke(w)
-                    out = orig(inst, *a, **k)
+                        active.add(id(inst))
+                    try:
+                        out = orig(inst, *a, **k)
+                    finally:
+                        active.discard(id(inst))
                     if w is not None:
-                        upd = getattr(out, "update", None)
+                        # the update: returned as a dict (vivarium-core), or carried as .update (v2ecoli)
+                        upd = out if isinstance(out, dict) else getattr(out, "update", None)
                         if isinstance(upd, dict):
                             if upd.get("bulk"):
                                 rec._record(w, upd["bulk"])
@@ -271,12 +289,12 @@ class LedgerRecorder:
                                             rec._u_recon[ut] += a_ - d_
                     return out
                 return invoke
-            cls.invoke = make(orig)
+            setattr(cls, hook, make(orig))
         return self
 
     def uninstall(self):
         for cls, orig in self._orig.items():
-            cls.invoke = orig
+            setattr(cls, self.HOOK, orig)
         self._orig.clear()
 
     def __enter__(self):
@@ -471,9 +489,9 @@ class Recording:
     ``checkpoint()`` after each stretch of simulated time, ``division()`` when the cell
     divided mid-stretch, and ``finish()`` to verify and write ``ledger.npz`` + ``meta.json``."""
 
-    def __init__(self, comp, log=print, agent_id: "str | None" = None):
+    def __init__(self, comp, log=print, agent_id: "str | None" = None, recorder=None):
         self.comp, self.log = comp, log
-        self.rec = LedgerRecorder(comp, agent_id)
+        self.rec = (recorder or LedgerRecorder)(comp, agent_id)
         self.initial = self.rec.bulk_counts()
         self.u_initial = self.rec.unique_counts()
         self.checkpoints = [(0.0, 0, self.initial)]       # (time, rows so far, counts)
