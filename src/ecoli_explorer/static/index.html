@@ -85,12 +85,13 @@ code, .mono { font-family: var(--mono); }
 .modelpill b { color: var(--text); font-weight: 600; }
 /* the model chip and its details */
 .modelpill { position: relative; }
-.mchip { display: inline-flex; align-items: center; gap: 5px; height: 26px; max-width: 360px; padding: 0 8px; border: 1px solid var(--line);
+.mchip { display: inline-flex; align-items: center; gap: 5px; height: 26px; max-width: 460px; padding: 0 8px; border: 1px solid var(--line);
   border-radius: 6px; background: var(--panel); color: var(--muted); font: 12px var(--font); cursor: pointer; white-space: nowrap; }
 .mchip:hover, .mchip[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--hover); }
 .mchip .mk { color: var(--muted); }
 .mchip b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mchip .mcond { flex: none; }
+.mchip .mbranch { color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 170px; }
 .mchip .mdot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; }
 .mchip .dm-caret { font-size: 10px; }
 .mpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; width: 360px; padding: 10px 12px; background: var(--panel);
@@ -2457,7 +2458,8 @@ function modelShortName(m) {
 }
 
 async function loadMeta() {
-  const m = await fetch("/api/meta").then((r) => r.json());
+  // the open run's model (its code, cache and settings), else the Explorer's own
+  const m = await fetch(runState.run ? `/api/meta?run=${encodeURIComponent(runState.run)}` : "/api/meta").then((r) => r.json());
   META = m;
   // the strain, as the genome file ParCa reads names it (server.py _organism); nothing if unread
   const st = document.getElementById("strain"), org = m.organism;
@@ -2490,6 +2492,14 @@ async function loadMeta() {
   // needs a look; a click opens the rest (the model, condition, each warning in a sentence, the cache folder).
   // Everything about the run is in the run bar below it.
   const shortName = gone ? cur.cache_dir.split("/").pop() : modelShortName(m);
+  // which code reads the model (its checkout's branch), and the settings a run ran with
+  const mcode = m.model_code || null, msets = m.model_settings || null;
+  const nSets = msets ? Object.keys(msets).length : 0;
+  const branch = mcode ? (mcode.branch || (mcode.commit ? `commit ${mcode.commit.slice(0, 9)}` : mcode.name)) : null;
+  const codeRow = mcode ? `<div class="mrow"><span>Code</span><div title="${esc(mcode.checkout || "")}">${esc(mcode.name)}${mcode.branch ? ` · <b>${esc(mcode.branch)}</b>` : ""}${mcode.commit ? ` @ <span class="mono">${esc(mcode.commit.slice(0, 9))}</span>` : ""}
+      <div class="cat">${mcode.other ? "this run's own code: the checkout its model build belongs to" : "the Explorer's model checkout"}</div></div></div>` : "";
+  const setRow = nSets ? `<div class="mrow"><span>Settings</span><div title="${esc(Object.entries(msets).map(([k, v]) => `${k}=${v}`).join("\n"))}">${nSets} the run ran with
+      <div class="cat">its views are built with them (hover for the list)</div></div></div>` : "";
   const cond = conditionOf(m, cur), rebuilt = !!(cur && cur.rebuilt_build && cur.sim_data_sha256);
   const warns = [
     gone && `This run's model (${cur.cache_dir}) is not on this machine: names and model details come from the Explorer's own model instead.`,
@@ -2501,9 +2511,10 @@ async function loadMeta() {
   ].filter(Boolean);
   $("#modelpill").innerHTML = `<button type="button" class="mchip${warns.length ? " warn" : ""}" aria-haspopup="dialog" aria-expanded="false"
       title="The model: click for its details${warns.length ? ` (${warns.length} note${warns.length === 1 ? "" : "s"})` : ""}">
-      <span class="mk">Model</span><b>${esc(shortName)}</b><span class="mcond">· ${esc(cond.text.split(" · ")[0])}</span>${warns.length ? '<span class="mdot" aria-label="needs a look"></span>' : ""}<span class="dm-caret">▾</span></button>
+      <span class="mk">Model</span><b>${esc(shortName)}</b>${branch ? `<span class="mbranch" title="${esc(mcode.other ? "this run's own code" : "the Explorer's model checkout")}">· ${esc(branch)}${nSets ? ` +${nSets} settings` : ""}</span>` : ""}<span class="mcond">· ${esc(cond.text.split(" · ")[0])}</span>${warns.length ? '<span class="mdot" aria-label="needs a look"></span>' : ""}<span class="dm-caret">▾</span></button>
     <div class="mpop" role="dialog" aria-label="The model" hidden>
       <div class="mrow"><span>Model</span><div>${model}</div></div>
+      ${codeRow}${setRow}
       <div class="mrow"><span>Condition</span><div title="${esc(cond.title)}">${esc(cond.text)}</div></div>
       ${warns.map((w) => `<div class="mwarn">${esc(w)}</div>`).join("")}
       <div class="mrow"><span>Cache</span><div class="mpath">${esc(m.cache_dir)}</div></div>

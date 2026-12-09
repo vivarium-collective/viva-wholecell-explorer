@@ -231,6 +231,7 @@ class Model:
                 repo = checkout_mod.default()
                 code = {"checkout": str(repo), "name": repo.name, "other": False,
                         "branch": (replay_jobs._git_at(repo, "branch", "--show-current") or "").strip() or None}
+            code["commit"] = (replay_jobs._git_at(code["checkout"], "rev-parse", "HEAD") or "").strip() or None
             if not tell:
                 return code                   # not kept: a later ask checks again
             self._code = code
@@ -917,8 +918,16 @@ class Handler(BaseHTTPRequestHandler):
             # a run named that cannot be opened: why, so the page says so instead of quietly showing another
             run_error = None if not asked or asked in self.runs else (
                 REFUSED.get(asked) or f"no run {asked!r} here: it may have been moved or deleted, or its output cleared")
+            m_ = getattr(self, "model", None) or (self.models.default if self.models is not None else None)
+            mc = m_.code() if m_ is not None and hasattr(m_, "code") else None
             self._json(dict(self.index.meta, model_source=_model_source(self.index.meta.get("cache_dir")),
                             organism=_organism(self.index.meta.get("flat_dir")), run_error=run_error,
+                            # which code reads this model, and the settings it runs with: a run's model is
+                            # its code, its cache and the settings it ran with
+                            model_code=({k: mc.get(k) for k in ("name", "branch", "commit", "checkout", "other")}
+                                        if mc else None),
+                            model_settings=(dict(m_.settings) if m_ is not None and getattr(m_, "settings", None)
+                                            else None),
                             code=replay_jobs.explorer_code(),           # what a replay here runs with
                             # the code this process loaded, and its pid: a launcher restarts it when stale
                             started=STARTED,
