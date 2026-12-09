@@ -6,9 +6,10 @@ forward to the ``/api/ask/*`` routes of the Explorer serving this workspace (``a
 model it reads (v2ecoli or vEcoli). They answer with a few cited numbers, never a whole series, and
 refuse rather than guess.
 
-It is optional and off by default. Turn it on for a workspace with ``plugins: [viva-ecoli-explorer]``
-in ``workspace.yaml`` (or ``VIVARIUM_WORKBENCH_PLUGINS=viva-ecoli-explorer``). The Explorer works
-without it. It is loaded only by the workbench (it needs FastAPI and the workbench's plugin API).
+It is optional and off by default. A model's own plugin can hand the tools on (``register``): v2ecoli's
+does, so a v2ecoli workspace keeps ``plugins: [v2ecoli]``. For a model with no plugin of its own
+(vEcoli), turn on this one: ``plugins: [viva-ecoli-explorer]`` in ``workspace.yaml`` (or
+``VIVARIUM_WORKBENCH_PLUGINS=viva-ecoli-explorer``); not both. The Explorer works without it. It is loaded only by the workbench (it needs FastAPI and the workbench's plugin API).
 
 The routes only read. They never start or restart the Explorer (a GET from a chat must not): when no
 Explorer is serving this workspace, they say how to open one.
@@ -145,8 +146,16 @@ def checks(run: str = RUN, ws: Path = Depends(get_workspace)) -> dict:
     return _forward(ws, "checks", {"run": run})
 
 
+def register(reg) -> None:
+    """Register the Explorer's chat tools with a workbench plugin's registry. A model's own plugin can
+    call it to hand them on under its name (v2ecoli's does: workspaces keep ``plugins: [v2ecoli]``);
+    a workspace should then not also turn on this one, or the chat sees every tool twice."""
+    reg.api_router(router)
+
+
 class ExplorerPlugin(WorkbenchPlugin):
+    """The Explorer's own plugin, for a model with no plugin of its own (vEcoli)."""
     name = NAME
 
     def register(self, reg) -> None:
-        reg.api_router(router)
+        register(reg)

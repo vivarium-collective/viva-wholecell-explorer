@@ -112,3 +112,19 @@ def test_a_question_is_forwarded_to_the_explorer(tmp_path, monkeypatch):
         assert "refused" in c.get(f"{BASE}/summarize", params={"run": "recorded:lin:1", "field": "dry"}).json()
     finally:
         srv.shutdown()
+
+
+def test_a_models_own_plugin_hands_the_tools_on_under_its_name(tmp_path):
+    """A model's plugin that calls ``register`` serves the same tools under its own name, so its
+    workspaces keep their ``plugins:`` line (v2ecoli's: ``plugins: [v2ecoli]``)."""
+    from vivarium_workbench.plugins import WorkbenchPlugin
+
+    class ModelPlugin(WorkbenchPlugin):
+        name = "some-model"
+
+        def register(self, reg) -> None:
+            workbench_plugin.register(reg)
+    app = FastAPI()
+    load_plugins(app, tmp_path, discovered=[ModelPlugin()], env={"VIVARIUM_WORKBENCH_PLUGINS": "some-model"})
+    paths = {p for p in app.openapi()["paths"] if p.startswith("/api/plugins/some-model/explorer/")}
+    assert {p.rsplit("/", 1)[-1] for p in paths} == OPS
