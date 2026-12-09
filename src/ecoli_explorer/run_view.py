@@ -945,15 +945,19 @@ def _process_map(run: RunLedger, exclude=(), only=None, unique=True, top_species
                     key = (int(a), int(b))
                     x = links.setdefault(key, {"amount": 0.0, "species": []})
                     x.setdefault("unique", []).append({"type": t, "amount": float(f)})
-    involved = sorted({a for a, _ in links} | {b for _, b in links})
+    involved = {a for a, _ in links} | {b for _, b in links}
     order_pos = {}
     if run.has_order:
         for i, s in enumerate(run.order()["steps"]):
             order_pos.setdefault(s["writer"], i)
+    # every process the run called, in the order they run in a tick (what the map is about), not
+    # only those with a link: "linked" says which have one, "touches" which changed these molecules
+    shown = set(order_pos) | involved
     nodes = [{"writer": w, "path": run.writers[w]["path"], "label": run.writers[w]["label"],
-              "position": order_pos.get(w),
+              "position": order_pos.get(w), "linked": w in involved,
+              "touches": bool(made[w, cols].any() or used[w, cols].any()),
               "made": float(made[w, cols].sum()) / n_t, "used": float(used[w, cols].sum()) / n_t}
-             for w in sorted(involved, key=lambda w: (order_pos.get(w, 1e9), w))]
+             for w in sorted(shown, key=lambda w: (order_pos.get(w, 1e9), w))]
     out_links = []
     for (a, b), x in links.items():
         out_links.append({"from": a, "to": b, "per_tick": x["amount"] / n_t,
@@ -1659,4 +1663,41 @@ def chain_series(dirs, column: str, max_points_per_gen: "int | None" = None) -> 
         out["divisions"].append(offset)
     if out["divisions"]:
         out["divisions"] = out["divisions"][:-1]
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# what a process reports about itself: its own listener fields, over the run
+# --------------------------------------------------------------------------- #
+
+def process_reports(run, listeners: dict) -> list:
+    """The scalar listener fields a process declares it writes (``listeners``: {listener: [columns]
+    or None for all of that listener's}), summarised over the run's verified ticks: sum, mean, min,
+    max and the ticks it was non-zero. What the process says about its own work; the Explorer
+    reads nothing into the names (a field called ``..._cumulative`` may hold per-tick counts)."""
+    import pyarrow as pa
+    try:
+        schema = history_schema(run)
+    except Exception:                                  # noqa: BLE001 -- no history: nothing reported
+        return []
+    numeric = {f.name for f in schema
+               if pa.types.is_integer(f.type) or pa.types.is_floating(f.type) or pa.types.is_boolean(f.type)}
+    want = []
+    for name, cols in listeners.items():
+        prefix = f"listeners__{name}__"
+        have = [c for c in schema.names if c.startswith(prefix) and c in numeric]
+        want += [c for c in have if cols is None or c in cols]
+    if not want:
+        return []
+    t = history_table(run, ["global_time"] + want)
+    keep = np.isin(np.asarray(t["global_time"], dtype=float), np.asarray(run.times, dtype=float))
+    out = []
+    for c in want:
+        v = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=float)[keep]
+        v = v[np.isfinite(v)]
+        if not v.size:
+            continue
+        out.append({"column": c, "listener": c.split("__")[1], "label": _column_label(c), "unit": _column_unit(c),
+                    "sum": float(v.sum()), "mean": float(v.mean()), "min": float(v.min()), "max": float(v.max()),
+                    "nonzero_ticks": int(np.count_nonzero(v)), "n_ticks": int(v.size)})
     return out

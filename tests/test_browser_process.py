@@ -242,3 +242,25 @@ def test_stale_cache_leaves_out_processes_not_the_explorer(tmp_path, monkeypatch
     reg = {"sources": {}, "tus": [], "monomers": {}}
     counts = catalog_mod.param_counts(reg, cat)
     assert counts["settings"] == 0
+
+
+def test_process_map_shows_every_called_process_in_running_order(run):
+    """The map is about the order a tick runs in: every process the run called is a node, in that
+    order, whether or not one of its links is among the largest; "linked" says which have a link."""
+    m = run.process_map(exclude={"WATER", "PROTON"})
+    steps = [s["writer"] for s in run.order()["steps"]]
+    nodes = [n["writer"] for n in m["nodes"]]
+    assert set(steps) <= set(nodes)
+    pos = [n["position"] for n in m["nodes"] if n["position"] is not None]
+    assert pos == sorted(pos)
+    ends = {l["from"] for l in m["links"]} | {l["to"] for l in m["links"]}
+    assert {n["writer"] for n in m["nodes"] if n["linked"]} == ends
+    assert any(not n["linked"] for n in m["nodes"])      # a short run has steps that pass nothing on
+
+
+def test_following_one_molecule_marks_the_processes_that_changed_it(run):
+    """Following one molecule, "touches" marks exactly the processes that made or used it."""
+    m = run.process_map(only={"ATP"})
+    v = run.species("ATP[c]")
+    changed = {x["writer"] for x in v["writers"] if x["made"] or x["used"]}
+    assert {n["writer"] for n in m["nodes"] if n["touches"]} == changed

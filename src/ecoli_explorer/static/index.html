@@ -2706,7 +2706,8 @@ function renderRunPanel() {
       ${quiet ? passThroughPanel(s) : `
       <section class="panel">
         <div class="phead"><div><h2 class="ptitle">What changed it</h2>
-          <div class="psub">${WORDS.things} each process ${WORDS.made} (right) and ${WORDS.used} (left) over the whole run.</div></div></div>
+          <div class="psub">${WORDS.things} each process ${WORDS.made} (right) and ${WORDS.used} (left) over the whole run.${s.species.startsWith("unique:") ? ""
+            : ` <a href="#map&only=${encodeURIComponent(s.species.split("[")[0])}&name=${encodeURIComponent((runState.entity && (runState.entity.short || runState.entity.name)) || s.species)}">Follow it on the process map →</a>`}</div></div></div>
         <div class="chart" id="c-writers"></div>
         ${metabolismBlock(s)}
       </section>`}
@@ -2726,7 +2727,7 @@ function renderRunPanel() {
   drawCount(document.getElementById("c-count"), s, tail);
   overlayCount(document.getElementById("c-count"), s, tail);
   freeCopiesNote(box, run.name, s);
-  if (!quiet) { drawWriters(document.getElementById("c-writers"), s); drawBins(document.getElementById("c-bins"), s); }
+  if (!quiet) { drawWriters(document.getElementById("c-writers"), s); drawBins(document.getElementById("c-bins"), s); writerReports(document.getElementById("c-writers"), s); }
   if (run.has_order) loadOrder(run, s);
   if (comparing() && !quiet) comparePanels(run, s);
   if (comparing() && quiet && document.getElementById("c-writers-other")) fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`).then((d) => {
@@ -5185,6 +5186,30 @@ function drawWriters(host, s, c = null) {
     });
     tr.addEventListener("mouseleave", () => tip.hide());
   });
+}
+
+// Under each process that changed the molecule: what that process reports about its own work (the
+// listener fields it declares), summed over the run. Its own words: the Explorer does not know which
+// reported count is a change of this molecule, so it says what each field is called and how much it held.
+async function writerReports(host, s) {
+  const run = runState.run;
+  if (!host || !run || !(s.writers || []).length) return;
+  const paths = s.writers.map((w) => w.path);
+  const d = await fetch(`/api/process-reports?run=${encodeURIComponent(run)}&paths=${encodeURIComponent(paths.join(","))}`)
+    .then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (!d || !host.isConnected || run !== runState.run) return;
+  const rows = host.querySelectorAll("tbody tr");
+  let any = false;
+  s.writers.forEach((w, i) => {
+    const rep = ((d.reports || {})[w.path] || []).filter((f) => f.sum !== 0);
+    if (!rep.length || !rows[i]) return;
+    any = true;
+    const shown = rep.slice(0, 6);
+    const item = (f) => `<span title="${esc(`${f.column}\nsum ${fmt(f.sum)} over ${fmt(f.n_ticks)} ticks · mean ${f.mean.toPrecision(3)} · min ${fmt(f.min)} · max ${fmt(f.max)} · non-zero in ${fmt(f.nonzero_ticks)} ticks`)}" style="cursor:help;border-bottom:1px dotted var(--line)">${esc(f.label)}</span> <b>${fmt(f.sum)}</b>`;
+    rows[i].insertAdjacentHTML("afterend", `<tr class="wrep"><td colspan="4" class="cat" style="font-size:12px;padding-top:0;padding-left:18px">
+      it reports, summed over the run: ${shown.map(item).join(" · ")}${rep.length > shown.length ? ` · <a href="#id=${encodeURIComponent("process:" + w.path)}">+${rep.length - shown.length} more</a>` : ""}</td></tr>`);
+  });
+  if (any) host.insertAdjacentHTML("beforeend", `<p class="cat" style="font-size:12px;margin-top:6px">“It reports” lines are the fields each process declares it writes about its own work, summed over the run's ticks (hover for mean and range). The Explorer shows them as the process names them: it does not know which of them changed this molecule.</p>`);
 }
 
 function drawBins(host, s) {
@@ -8044,7 +8069,12 @@ async function processRecords(p) {
       <div class="tablewrap"><table class="wtab"><tbody>${order.map((k) => { const g = groups.get(k);
         return `<tr><td style="white-space:nowrap">${g.where}</td><td class="num">${fmt(g.fields.length)}</td><td class="cat">${names(g.fields)}</td></tr>`; }).join("")}</tbody></table></div>`;
   }).filter(Boolean);
-  host.innerHTML = secs.length ? secs.join("") : `<p class="cat">None of its listeners is in this model's measurements.</p>`;
+  const rep = p.reports || [];
+  const values = !rep.length ? "" : `<h3 class="mini" style="margin-top:16px">In this run <span class="cat" style="font-weight:400">· each field over the run's ${fmt(rep[0].n_ticks)} ticks, as the process names it (a name does not say whether a value is per tick or a running total)</span></h3>
+    <div class="tablewrap"><table class="wtab"><thead><tr><th>Field</th><th class="num">sum</th><th class="num">mean per tick</th><th class="num">min</th><th class="num">max</th><th class="num">non-zero ticks</th></tr></thead>
+    <tbody>${rep.map((f) => `<tr><td><span title="${esc(f.column)}">${esc(f.label)}</span>${f.unit ? ` <span class="cat">(${esc(f.unit)})</span>` : ""}</td>
+      <td class="num">${fmt(f.sum)}</td><td class="num">${f.mean.toPrecision(3)}</td><td class="num">${fmt(f.min)}</td><td class="num">${fmt(f.max)}</td><td class="num">${fmt(f.nonzero_ticks)}</td></tr>`).join("")}</tbody></table></div>`;
+  host.innerHTML = (secs.length ? secs.join("") : `<p class="cat">None of its listeners is in this model's measurements.</p>`) + values;
 }
 
 const LABEL_TO_PATH = {};
@@ -8088,7 +8118,7 @@ function drawProcessMolecules(host, a) {
       <td class="num">${r.other ? "" : signed(r.made - r.used)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
-fetch("/api/processes").then((r) => r.json()).then((d) => {
+fetch(`/api/processes${new URLSearchParams(location.search).get("run") ? `?run=${encodeURIComponent(new URLSearchParams(location.search).get("run"))}` : ""}`).then((r) => r.json()).then((d) => {
   d.processes.forEach((p) => { LABEL_TO_PATH[p.label] = p.path; });
   showCatalogBanner(d.unavailable);
 }).catch(() => {});
@@ -8567,7 +8597,11 @@ async function showMap() {
       </div>
     </div>`;
   const reload = () => loadMap();
-  $("#m-all").addEventListener("click", () => { MAP.only = null; MAP.onlyName = null; showMap(); });
+  $("#m-all").addEventListener("click", () => {
+    MAP.only = null; MAP.onlyName = null;
+    if (location.hash.startsWith("#map&")) history.replaceState(null, "", "#map");
+    showMap();
+  });
   $("#m-one").addEventListener("click", () => { const q = $("#m-q"); q.hidden = false; q.focus(); });
   $("#m-q").addEventListener("keydown", async (e) => {
     if (e.key !== "Enter") return;
@@ -8605,7 +8639,9 @@ function drawMap() {
   const d = MAP.data, links = d.links.slice(0, MAP.top);
   if (!links.length) { host.innerHTML = `<p class="cat">No process makes something another process uses${MAP.only ? " for this molecule" : ""}.</p>`; list.innerHTML = ""; return; }
   const used = new Set(links.flatMap((l) => [l.from, l.to]));
-  const nodes = d.nodes.filter((n) => used.has(n.writer));
+  // every process in the order it runs (the map's subject); following one molecule, those that changed it.
+  // A process none of the links shown touches stays in its place, faded: the slider limits links, not processes
+  const nodes = d.nodes.filter((n) => used.has(n.writer) || (MAP.only ? n.touches : true));
   const W = Math.max(640, host.clientWidth), BW = 200, BH = 30, GAP = 16, top = 24;
   const cx = W / 2, xl = cx - BW / 2, xr = cx + BW / 2;
   const y = {}; nodes.forEach((n, i) => { y[n.writer] = top + i * (BH + GAP) + BH / 2; });
@@ -8618,7 +8654,7 @@ function drawMap() {
   links.forEach((l, i) => {
     const y1 = y[l.from], y2 = y[l.to], down = y2 > y1;
     const x = down ? xr : xl, dir = down ? 1 : -1;
-    const bulge = 30 + Math.abs(y2 - y1) * 0.55;
+    const bulge = Math.min(30 + Math.abs(y2 - y1) * 0.55, xl - 14);   // stays inside the drawing, however tall
     const off = (i % 3 - 1) * 3;                         // separate parallel arcs a little
     const sw = width(linkTotal(l)), col = down ? C.down : C.up;
     const dash = !l.per_tick && l.unique.length ? `stroke-dasharray="6 4"` : "";
@@ -8628,13 +8664,14 @@ function drawMap() {
   });
   nodes.forEach((n) => {
     const yy = y[n.writer] - BH / 2;
-    g += `<g class="mnode" data-w="${n.writer}" style="cursor:pointer">
-      <rect x="${xl}" y="${yy}" width="${BW}" height="${BH}" rx="8" fill="${C.panel}" stroke="${C.ink}" stroke-width="1.2"/>
-      <text x="${cx}" y="${yy + BH / 2 + 4.5}" text-anchor="middle" style="fill:${C.ink};font-size:12.5px;font-weight:600">${esc(n.label)}</text></g>`;
+    const on = used.has(n.writer);
+    g += `<g class="mnode${on ? "" : " mfaded"}" data-w="${n.writer}" style="cursor:pointer">
+      <rect x="${xl}" y="${yy}" width="${BW}" height="${BH}" rx="8" fill="${C.panel}" stroke="${on ? C.ink : C.muted}" stroke-width="${on ? 1.2 : 1}" ${on ? "" : `stroke-dasharray="3 3"`}/>
+      <text x="${cx}" y="${yy + BH / 2 + 4.5}" text-anchor="middle" style="fill:${on ? C.ink : C.muted};font-size:12.5px;font-weight:${on ? 600 : 400}">${esc(n.label)}</text></g>`;
   });
   g += `<text x="${xr + 14}" y="12" style="fill:${C.muted};font-size:11px">↓ later in the same tick</text>
         <text x="${xl - 14}" y="12" text-anchor="end" style="fill:${C.muted};font-size:11px">into the next tick ↑</text>`;
-  host.innerHTML = `<div class="legend" style="margin-bottom:8px"><span><i style="background:${C.down}"></i>later in the tick</span><span><i style="background:${C.up}"></i>into the next tick</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>unique records only</span><span class="cat">thickness ∝ amount per tick</span></div>
+  host.innerHTML = `<div class="legend" style="margin-bottom:8px"><span><i style="background:${C.down}"></i>later in the tick</span><span><i style="background:${C.up}"></i>into the next tick</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>unique records only</span><span class="cat">thickness ∝ amount per tick</span><span><i style="background:transparent;border:1.5px dashed var(--muted);border-radius:3px"></i>no link shown</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Process map">${g}</svg>`;
   const svg = host.querySelector("svg"), tip = tooltip(host);
   const desc = (l) => `<b>${esc(label[l.from])} → ${esc(label[l.to])}</b><br>${l.per_tick ? `${amountTxt(l.per_tick)} molecules per tick` : ""}
@@ -8655,7 +8692,11 @@ function drawMap() {
     el.addEventListener("mousemove", (ev) => {
       const b = host.getBoundingClientRect(); focus((l) => l.from === w || l.to === w);
       const outs = links.filter((l) => l.from === w).length, ins = links.filter((l) => l.to === w).length;
-      tip.show(`<b>${esc(n.label)}</b><br>feeds ${outs} · fed by ${ins} (of the links shown)<br><span style="color:var(--muted)">click to open the process</span>`, ev.clientX - b.left, ev.clientY - b.top);
+      const why = used.has(w) ? `feeds ${outs} · fed by ${ins} (of the links shown)`
+        : !n.linked ? (n.made || n.used ? "changes molecules no other process here uses, or uses only what none makes"
+                                         : "changed no molecule counts (it reads, records or decides)")
+        : "its links are smaller than those shown: raise the number of links, or follow one molecule";
+      tip.show(`<b>${esc(n.label)}</b>${n.position != null ? ` <span style="color:var(--muted)">· step ${n.position + 1}</span>` : ""}<br>${why}<br><span style="color:var(--muted)">click to open the process</span>`, ev.clientX - b.left, ev.clientY - b.top);
     });
     el.addEventListener("mouseleave", () => { reset(); tip.hide(); });
     el.addEventListener("click", () => { location.hash = `id=${encodeURIComponent("process:" + n.path)}`; });
@@ -8680,7 +8721,12 @@ const hashParams = () => new URLSearchParams(location.hash.slice(1).replace(/\+/
 
 function fromHash() {
   $("#app").classList.toggle("browsing", hashParams().has("browse"));
-  $("#maplink").classList.toggle("active", location.hash === "#map");
+  $("#maplink").classList.toggle("active", location.hash === "#map" || location.hash.startsWith("#map&"));
+  if (location.hash.startsWith("#map&")) {          // a molecule page's "follow it on the process map"
+    const q = hashParams();
+    if (q.get("only")) { MAP.only = q.get("only"); MAP.onlyName = q.get("name") || q.get("only"); }
+    return showMap();
+  }
   if (location.hash === "#map") return showMap();
   $("#howlink")?.classList.toggle("active", location.hash === "#how");
   if (location.hash === "#how") return showHow();
@@ -8735,7 +8781,7 @@ document.addEventListener("keydown", (e) => {
 // charts follow the page's width: the window's, or a side panel dragged wider or narrower
 function redrawPage() {
   const id = hashParams().get("id") || "";
-  if (location.hash === "#map") drawMap();
+  if (location.hash === "#map" || location.hash.startsWith("#map&")) drawMap();
   else if (/^#plots\b/.test(location.hash)) showPlots();
   else if (location.hash === "#cell") { if (CELL_REDRAW) CELL_REDRAW(); }
   else if (location.hash.startsWith("#recorded") || location.hash.startsWith("#listener")) { if (REC_REDRAW) REC_REDRAW(); }

@@ -13,6 +13,7 @@ Endpoints (all GET, JSON):
     /api/tick-trace?run=..&species=..&tick=N   one species' count through one tick
     /api/process?path=..&run=..      one process: contract, wiring, shared stores, run activity
     /api/process-map?run=..&exclude=A,B&only=X&unique=1   who feeds whom, through shared pools
+    /api/process-reports?run=..&paths=a,b   what each process reports about itself (its listener fields)
 """
 from __future__ import annotations
 
@@ -1076,6 +1077,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(run.tick_trace(sp, tick))
         elif url.path == "/api/process":
             self._json(*self._process(qs))
+        elif url.path == "/api/process-reports":
+            self._json(*self._process_reports(qs))
         elif url.path == "/api/process-map":
             run = self._run(qs)
             if run is None:
@@ -2623,7 +2626,45 @@ class Handler(BaseHTTPRequestHandler):
                     v["order"] = [{"path": s["path"], "label": s["label"], "kind": s["kind"]} for s in o["steps"]]
             out["run"] = run.summary()
             out["activity"] = v
+            out["reports"] = self._reports_of(run, p)
         return out, 200
+
+    _reports_cache: dict = {}
+
+    def _reports_of(self, run, p: dict) -> list:
+        """What process ``p`` reports about itself in ``run``: the listener fields it declares it
+        writes (its catalog entry), summed and averaged over the run's verified ticks."""
+        names = p.get("writes_listeners") or []
+        if run is None or not names:
+            return []
+        key = (run.name, p["path"])
+        if key not in self._reports_cache:
+            from ecoli_explorer.run_view import process_reports
+            fields = p.get("writes_fields") or {}
+            try:
+                self._reports_cache[key] = process_reports(run, {n: fields.get(n) for n in names})
+            except Exception:                              # noqa: BLE001 -- an unreadable history: say nothing
+                return []
+        return self._reports_cache[key]
+
+    def _process_reports(self, qs):
+        """/api/process-reports?run=..&paths=a,b: what each of these processes reports about itself
+        in the run (the molecule page's line under each process that changed it)."""
+        run = self._run(qs)
+        if run is None:
+            return self._no_run(qs)
+        if self.catalog is None:
+            return {"reports": {}}, 200
+        cat = self.catalog()
+        if cat.get("unavailable"):
+            return {"reports": {}}, 200
+        out = {}
+        for path in [x for x in (qs.get("paths") or "").split(",") if x]:
+            p = cat["processes"].get(path)
+            r = self._reports_of(run, p) if p else []
+            if r:
+                out[path] = r
+        return {"reports": out}, 200
 
     _flux_cache: dict = {}
     _rate_cache: dict = {}
