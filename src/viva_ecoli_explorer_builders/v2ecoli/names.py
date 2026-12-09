@@ -134,12 +134,26 @@ def short_label(name: str, gene_symbol=None, synonyms=()) -> str:
 ECOCYC_URL = "https://ecocyc.org/ECOLI/NEW-IMAGE?object={}"
 
 
-def ecocyc_ref(model_id: str, kind: str, added: set, gene_id=None) -> dict:
+def ecocyc_ref(model_id: str, kind: str, added: set, gene_id=None, constructs=frozenset(),
+               unphosphorylated=None) -> dict:
     """How a model id maps to EcoCyc. Most model ids ARE EcoCyc frame ids; the
-    exceptions are said explicitly instead of producing a dead link."""
+    exceptions are said explicitly instead of producing a dead link.
+
+    ``constructs``: the model's own bookkeeping pools (sim_data's polymerized subunits, the
+    full chromosome), which EcoCyc has no object for. ``unphosphorylated``: phosphorylated
+    two-component forms the model makes -> the form its two-component table starts from."""
     if kind == "unique molecule":
         return {"id": None, "url": None,
                 "note": "A model construct (individually tracked records), not an EcoCyc object."}
+    if model_id in constructs:
+        return {"id": None, "url": None,
+                "note": "A model construct (a pool the model keeps for its own accounting), not an EcoCyc object."}
+    base = (unphosphorylated or {}).get(model_id)
+    if base:
+        return {"id": model_id, "url": ECOCYC_URL.format(model_id),
+                "note": f"The model's phosphorylated form, from its two-component systems; EcoCyc may file it "
+                        f"only under the unphosphorylated {base}.",
+                "also": {"id": base, "url": ECOCYC_URL.format(base)}}
     if model_id in added:
         return {"id": None, "url": None,
                 "note": "Added by vEcoli (a *_added flat file); it may not exist in EcoCyc."}

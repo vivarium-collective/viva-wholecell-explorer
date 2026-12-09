@@ -245,6 +245,24 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
                 added_ids |= {base_of(k) for k, v in st.items() if v > 0}
     if (flat_dir / "metabolic_reactions_added.tsv").exists():
         added_rxns = {_unstring(r["id"]) for r in _read_tsv(flat_dir / "metabolic_reactions_added.tsv")}
+    # the model's own bookkeeping pools: no EcoCyc object to link
+    constructs: set = set()
+    for group in ("polymerized_ntps", "polymerized_dntps", "polymerized_amino_acids", "polymerized_subunits"):
+        constructs |= {base_of(str(x)) for x in (getattr(sd.molecule_groups, group, None) or [])}
+    full_chromosome = getattr(sd.molecule_ids, "full_chromosome", None)
+    if full_chromosome:
+        constructs.add(base_of(str(full_chromosome)))
+    # phosphorylated two-component forms the model makes -> the form each starts from
+    unphosphorylated: dict = {}
+    if (flat_dir / "two_component_systems.tsv").exists():
+        for r in _read_tsv(flat_dir / "two_component_systems.tsv"):
+            try:
+                m = json.loads(r.get("molecules") or "{}")
+            except ValueError:
+                continue
+            for key, val in m.items():
+                if key.startswith("PHOSPHO-") and m.get(key[len("PHOSPHO-"):]):
+                    unphosphorylated[val] = m[key[len("PHOSPHO-"):]]
     for r in reactions.values():
         if r["type"] == "metabolic":
             base = r.get("base")
@@ -297,7 +315,7 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
             "name": name,
             "short": short,
             "kind": kind,
-            "ecocyc": ecocyc_ref(b, kind, added_ids),
+            "ecocyc": ecocyc_ref(b, kind, added_ids, constructs=constructs, unphosphorylated=unphosphorylated),
             "gene": ({"id": gid, "symbol": gene_symbol.get(b), "url": ECOCYC_URL.format(gid)}
                      if gid else None),
             "in_model": True,

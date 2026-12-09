@@ -413,3 +413,37 @@ def test_an_explorer_started_with_no_runs_picks_up_one_recorded_later(index, tmp
         assert seen, "the empty registry was replaced: /api/runs never looked for new runs"
     finally:
         srv.shutdown()
+
+
+def test_the_models_own_pools_get_no_ecocyc_link(index):
+    """The pools the model keeps for its own accounting (sim_data's polymerized subunits, the full
+    chromosome) have no EcoCyc object: a note, not a dead link."""
+    from viva_ecoli_explorer_builders.v2ecoli.simdata import load_sim_data
+    from viva_ecoli_explorer_builders.v2ecoli.names import base_of
+    sd = load_sim_data(CACHE / "simData.cPickle")
+    pools = {base_of(str(x)) for g in ("polymerized_ntps", "polymerized_dntps", "polymerized_amino_acids")
+             for x in getattr(sd.molecule_groups, g)}
+    pools.add(base_of(str(sd.molecule_ids.full_chromosome)))
+    present = [p for p in sorted(pools) if p in index.entries]
+    assert present
+    for p in present:
+        ec = index.entity(p)["ecocyc"]
+        assert ec["url"] is None and "model construct" in ec["note"], p
+
+
+def test_phosphorylated_forms_also_link_their_unphosphorylated_form(index):
+    """Each phosphorylated two-component form the model makes keeps its own link and also names the
+    form its two-component table starts from (EcoCyc may file it only there)."""
+    import json
+    from viva_ecoli_explorer_builders.v2ecoli.simdata import default_flat_dir
+    from viva_ecoli_explorer_builders.v2ecoli.name_index import _read_tsv
+    want = {}
+    for r in _read_tsv(default_flat_dir() / "two_component_systems.tsv"):
+        m = json.loads(r["molecules"])
+        want.update({v: m[k[len("PHOSPHO-"):]] for k, v in m.items()
+                     if k.startswith("PHOSPHO-") and k[len("PHOSPHO-"):] in m})
+    present = {p: b for p, b in want.items() if p in index.entries}
+    assert present
+    for p, b in present.items():
+        ec = index.entity(p)["ecocyc"]
+        assert ec["id"] == p and ec["also"]["id"] == b and b in ec["note"], p
