@@ -986,6 +986,18 @@ def name_line(job: dict) -> str:
             f"(until division; stops at {job['expected_s'] / 60:.0f} min if it has not divided)")
 
 
+def record_command(code: Path, cache: Path, out: Path, duration_s: float, seed: int) -> list:
+    """The command that records a new run of the model in ``code``'s checkout, with that model's
+    recorder: v2ecoli's (``ledger``) or, for a vEcoli checkout, vivarium-core's (``ledger_vecoli``)."""
+    from viva_ecoli_explorer import checkout
+    py = model_python(code)
+    common = ["--cache", str(Path(cache).resolve()), "--out", str(Path(out).resolve()),
+              "--duration", str(duration_s), "--seed", str(seed)]
+    if checkout.family_of(code) == "vecoli":
+        return [py, "-m", "viva_ecoli_explorer.ledger_vecoli", "--repo", str(Path(code).resolve())] + common
+    return [py, "-m", "viva_ecoli_explorer.ledger"] + common
+
+
 class ReplayJobs:
     """At most one replay runs at a time (a replay is a full simulation); others
     asked for meanwhile wait in a queue and start, in order, as each one ends."""
@@ -1151,8 +1163,7 @@ class ReplayJobs:
             fh.write(f"[record] {name_line(job)}\n")
             fh.flush()
             try:
-                cmd = [model_python(code), "-m", "viva_ecoli_explorer.ledger", "--cache", str(cache.resolve()),
-                       "--out", str(out.resolve()), "--duration", str(duration_s), "--seed", str(seed)]
+                cmd = record_command(code, cache, out, duration_s, seed)
             except FileNotFoundError as e:
                 fh.write(f"[record] {e}\n")
                 with self._lock:

@@ -98,3 +98,20 @@ def test_vecoli_listener_fields_follow_the_ports_wiring():
     assert got == {"listeners__mass__cell_mass": False, "listeners__mass__per_compartment": True,
                    "listeners__rnap_data__counts__inner": True, "listeners__special__tally": False}
     assert fields["mass"] == ["listeners__mass__cell_mass", "listeners__mass__per_compartment"]
+
+
+def test_a_recording_uses_the_models_own_recorder(tmp_path):
+    """Recording a new run of a model starts that model's recorder, in its checkout's environment:
+    v2ecoli's ledger, or vivarium-core's (ledger_vecoli) for a vEcoli checkout."""
+    from viva_ecoli_explorer.replays import record_command
+    for fam, pkg in checkout.FAMILY_PACKAGES.items():
+        d = _repo(tmp_path, pkg)
+        (d / ".venv" / "bin").mkdir(parents=True)
+        os.symlink(sys.executable, d / ".venv" / "bin" / "python")
+        cmd = record_command(d, tmp_path / "cache", tmp_path / "out" / f"run_{fam}", 120.0, 3)
+        module = cmd[cmd.index("-m") + 1]
+        assert module == ("viva_ecoli_explorer.ledger_vecoli" if fam == "vecoli" else "viva_ecoli_explorer.ledger"), fam
+        assert cmd[0] == str(d / ".venv" / "bin" / "python")
+        assert cmd[cmd.index("--seed") + 1] == "3" and cmd[cmd.index("--duration") + 1] == "120.0"
+        if fam == "vecoli":
+            assert cmd[cmd.index("--repo") + 1] == str(d.resolve())
