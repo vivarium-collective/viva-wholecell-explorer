@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Explore whole-cell E. coli models and their runs; each model is read by its own code"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 dependencies = [
     # the viewer: no model code. What it reads of a model comes from builders run in the model's
     # own checkout (ecoli_explorer_builders), with that checkout's Python.
