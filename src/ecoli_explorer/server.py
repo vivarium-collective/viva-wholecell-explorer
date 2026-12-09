@@ -3781,7 +3781,7 @@ def main(argv=None):
     default.warm()
     models = Models(default)
     install_store_reader(models)
-    builders.INDEX_DIR = a.index_dir      # every view this Explorer builds is kept in its index folder
+    builders.INDEX_DIR = Path(a.index_dir).resolve()   # every view this Explorer builds is kept in its index folder
     # a run's model facts, from its model as every page has it: its cache's model when that is on
     # this machine, else the Explorer's own (as Handler._model_of)
     run_view_mod.MODEL_FACTS = lambda run: models.for_run(run).facts()

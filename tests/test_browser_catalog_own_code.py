@@ -330,3 +330,19 @@ def test_a_job_is_told_the_explorers_model_checkout(tmp_path, monkeypatch):
     monkeypatch.setattr(checkout, "default", lambda: Path("/w/v2ecoli-main"))
     env = builders.job_env(co, tmp_path / "stage")
     assert env[checkout.ENV] == "/w/v2ecoli-main"
+
+
+def test_a_relative_index_folder_is_the_explorers_not_the_checkouts(tmp_path, monkeypatch):
+    """A builder runs inside the model checkout; a relative index folder ("out/browser", the
+    default) must still name the Explorer's own folder, or what the builder writes lands in the
+    checkout's and the Explorer never finds it."""
+    explorer_home = tmp_path / "workspace"
+    explorer_home.mkdir()
+    monkeypatch.chdir(explorer_home)
+    monkeypatch.setattr(builders, "INDEX_DIR", "out/browser")
+    assert builders.index_dir() == explorer_home / "out" / "browser"
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "simData.cPickle").write_bytes(b"x")
+    path = builders.view_path("cache_check", cache, _checkout(tmp_path / "elsewhere"), "out/browser")
+    assert path.is_absolute() and explorer_home / "out" / "browser" in path.parents

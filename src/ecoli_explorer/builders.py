@@ -35,8 +35,11 @@ BUILD_TIMEOUT_S = 1800
 INDEX_DIR = "out/browser"
 
 
-def index_dir(given=None):
-    return given if given is not None else INDEX_DIR
+def index_dir(given=None) -> Path:
+    """The Explorer's index folder, absolute: a builder runs inside the model checkout, where a
+    relative folder would name that checkout's own out/browser (and the Explorer would never find
+    what it wrote)."""
+    return Path(given if given is not None else INDEX_DIR).resolve()
 _JOBS_LOCK = threading.Lock()
 _ONE_AT_A_TIME = threading.Lock()
 _JOBS: dict = {}                # view path -> {"state": "building" | "failed", "message", "log"}
@@ -115,7 +118,7 @@ def view_path(view, cache, repo, index_dir, opts=None, settings=None) -> Path:
     build = "code" if code_only(view) else _file_sha256(Path(cache) / "simData.cPickle")[:16]
     key = (build + "_" + builders_hash()[:8] + "_" +
            model_code_hash(repo)[:8] + _opts_key(opts) + _settings_key(settings))
-    return Path(index_dir) / "views" / f"{view}_{key}_v{schema}.json"
+    return Path(index_dir).resolve() / "views" / f"{view}_{key}_v{schema}.json"
 
 
 def staged(index_dir) -> Path:
