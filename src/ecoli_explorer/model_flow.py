@@ -15,8 +15,6 @@ from __future__ import annotations
 from ecoli_explorer.checkout import lazy
 
 import ast
-import importlib.metadata as md
-import json
 from pathlib import Path
 
 STEPS_DIR = lazy("v2ecoli", "processes", "parca", "steps")
@@ -35,23 +33,18 @@ def _group(key: str) -> str:
 
 
 def sources() -> dict:
-    """The data files ParCa reads, grouped by their key's prefix, and v2ecoli's overrides."""
-    from v2ecoli.processes.parca.reconstruction.ecoli.sources import SourceBundle
-    keys = sorted(SourceBundle().keys_with_prefix(""))
+    """The data files ParCa reads, grouped by their key's prefix, and v2ecoli's overrides (as the
+    model checkout's code finds them: ``provenance.parca_sources``)."""
+    from ecoli_explorer.provenance import parca_sources
+    view = parca_sources()
+    keys = sorted(view.get("files") or {})
     groups: dict = {}
     for k in keys:
         groups.setdefault(_group(k), []).append(k)
     order = sorted(groups, key=lambda g: (g == "core tables", -len(groups[g]), g))
-    try:
-        dist = md.distribution("ecoli-sources")
-        url = json.loads(dist.read_text("direct_url.json") or "{}")
-        commit = (url.get("vcs_info") or {}).get("commit_id")
-        version = dist.version
-    except md.PackageNotFoundError:
-        commit = version = None
     overrides = sorted(p.stem for p in OVERRIDES_DIR.glob("*.tsv")) if OVERRIDES_DIR.is_dir() else []
     return {"n_files": len(keys), "groups": [{"name": g, "files": groups[g]} for g in order],
-            "package": {"name": "ecoli-sources", "version": version, "commit": commit},
+            "package": view.get("package") or {"name": "ecoli-sources", "version": None, "commit": None},
             "overrides": overrides}
 
 

@@ -222,3 +222,12 @@ def test_builder_options_are_passed_and_keep_their_own_view(tmp_path):
     assert plain != flat and builders.view_path("name_index", cache, co, tmp_path, {"flat_dir": "/x"}) == flat
     cmd, _ = builders.command("name_index", cache, co, flat, tmp_path, opts={"flat_dir": "/x"})
     assert cmd[-2:] == ["--opt", "flat_dir=/x"]
+
+
+def test_a_view_of_the_code_alone_needs_no_model_build(tmp_path):
+    """The files ParCa reads depend on the model's code, not a build: one view, built without a cache."""
+    co = _checkout(tmp_path)
+    p = builders.view_path("parca_sources", None, co, tmp_path)
+    assert p.name.startswith("parca_sources_code_")
+    cmd, _ = builders.command("parca_sources", None, co, p, tmp_path)
+    assert cmd[cmd.index("--cache") + 1] == "-"

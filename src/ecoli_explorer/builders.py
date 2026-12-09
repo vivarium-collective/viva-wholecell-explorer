@@ -47,6 +47,12 @@ def _views() -> dict:
     return VIEWS
 
 
+def code_only(view) -> bool:
+    """A view of the model's code alone (the files ParCa reads): the same for every model build."""
+    from ecoli_explorer_builders import CODE_ONLY
+    return view in CODE_ONLY
+
+
 def _source_dir() -> Path:
     return Path(importlib.util.find_spec("ecoli_explorer_builders").origin).parent
 
@@ -94,7 +100,8 @@ def _opts_key(opts) -> str:
 
 def view_path(view, cache, repo, index_dir, opts=None) -> Path:
     schema = _views()[view][1]
-    key = (_file_sha256(Path(cache) / "simData.cPickle")[:16] + "_" + builders_hash()[:8] + "_" +
+    build = "code" if code_only(view) else _file_sha256(Path(cache) / "simData.cPickle")[:16]
+    key = (build + "_" + builders_hash()[:8] + "_" +
            model_code_hash(repo)[:8] + _opts_key(opts))
     return Path(index_dir) / "views" / f"{view}_{key}_v{schema}.json"
 
@@ -146,7 +153,8 @@ def command(view, cache, repo, out, index_dir, skip_verify=False, opts=None) -> 
     if skip_verify:                         # a run's model shown although its cache is stale
         env["V2ECOLI_SKIP_CACHE_VERIFY"] = "1"
     ref = source_ref(repo)
-    cmd = [str(py), "-m", "ecoli_explorer_builders", view, "--cache", str(Path(cache).resolve()),
+    cmd = [str(py), "-m", "ecoli_explorer_builders", view,
+           "--cache", "-" if code_only(view) else str(Path(cache).resolve()),
            "--repo", str(repo), "--out", str(out)] + (["--ref", ref] if ref else ["--no-links"])
     for k, v in sorted((opts or {}).items()):
         cmd += ["--opt", f"{k}={v}"]

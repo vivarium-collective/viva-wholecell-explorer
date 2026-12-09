@@ -16,5 +16,8 @@ VIEWS = {
     "name_index": ("ecoli_explorer_builders.v2ecoli.name_index", 3),
     "regulation": ("ecoli_explorer_builders.v2ecoli.regulation", 4),
     "model_facts": ("ecoli_explorer_builders.v2ecoli.model_facts", 1),
+    "parca_sources": ("ecoli_explorer_builders.v2ecoli.parca_sources", 1),
 }
+#: views of the model's code alone, the same for every model build: built without a cache
+CODE_ONLY = {"parca_sources"}
 FAMILIES = {"v2ecoli": "v2ecoli"}        # family -> the model package it reads

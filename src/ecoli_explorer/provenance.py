@@ -21,15 +21,34 @@ V2ECOLI_BLOB = "https://github.com/vivarium-collective/v2ecoli/blob/main/{path}#
 SOURCES_BLOB = "https://github.com/vivarium-collective/ecoli-sources/blob/{commit}/{path}#L{line}"
 
 
+def parca_sources(repo=None) -> dict:
+    """The files ParCa reads and what its loader makes of them (``ecoli_explorer_builders.v2ecoli.
+    parca_sources``), as the model checkout's code finds them, with step 1's options; built once
+    per code. Raises ``builders.BuildFailed``."""
+    from ecoli_explorer import builders, data_routes
+    opts = data_routes.step1_options()
+    kw = {k: v for k, v in opts.items() if not isinstance(v, dict) and k != "bundle"}
+    for k, v in opts.items():
+        if isinstance(v, dict) and k == "new_genes_option":
+            kw[k] = "off"                        # step 1's default ('' / 'off' = none)
+    return builders.build_now("parca_sources", None, repo,
+                              opts={"loader_options": json.dumps(kw, sort_keys=True)})
+
+
 class Sources:
-    def __init__(self):
-        from v2ecoli.processes.parca.reconstruction.ecoli.sources import SourceBundle
-        self.bundle = SourceBundle()
+    """The files ParCa reads, by key: where each one is, its rows (with line numbers) and links."""
+
+    def __init__(self, view: "dict | None" = None):
+        view = view if view is not None else parca_sources()
+        self.files = view.get("files") or {}
         self._tables: dict = {}
-        self.commit = _sources_commit()
+        self.commit = (view.get("package") or {}).get("commit")
 
     def path(self, key) -> Path:
-        return Path(self.bundle.path(key))
+        p = self.files.get(key)
+        if p is None:
+            raise KeyError(f"no source file for {key!r}")
+        return Path(p)
 
     def table(self, key) -> list[dict]:
         """Rows of one file, each with its 1-based physical line number."""
@@ -79,15 +98,6 @@ def _cell(c: str):
         return json.loads(c)
     except ValueError:
         return c
-
-
-def _sources_commit() -> str | None:
-    try:
-        import importlib.metadata as md
-        d = json.loads(md.distribution("ecoli-sources").read_text("direct_url.json") or "{}")
-        return (d.get("vcs_info") or {}).get("commit_id")
-    except Exception:
-        return None
 
 
 def _longest_prefix(rid, table):

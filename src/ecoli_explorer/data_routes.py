@@ -306,33 +306,16 @@ def _option_guards() -> dict:
 
 
 def loaded() -> dict:
-    """Run the loader with step 1's options on a recording bundle. Returns which bundle keys it
-    opened, the attribute each landed on, and its merge tables."""
-    from v2ecoli.processes.parca.reconstruction.ecoli import knowledge_base_raw as kbr
-    from v2ecoli.processes.parca.reconstruction.ecoli.sources import SourceBundle, relpath_to_key
-
-    opened: dict = {}
-
-    class Recording(SourceBundle):
-        def resolve_relpath(self, rel, *a, **k):
-            key = relpath_to_key(rel)
-            stem = rel.replace("\\", "/").rsplit(".", 1)[0]
-            opened.setdefault(key, SPECIAL_ATTR.get(stem, stem.replace("/", ".")))
-            return super().resolve_relpath(rel, *a, **k)
-
-        def path(self, key, *a, **k):
-            opened.setdefault(key, f"{TPM_ATTR}[{key!r}]")
-            return super().path(key, *a, **k)
-
+    """What ParCa's loader opens with step 1's options (run by the model's own code, in its checkout:
+    ``provenance.parca_sources``): which bundle keys it opened, the attribute each landed on, and
+    its merge tables."""
+    from ecoli_explorer.provenance import parca_sources
+    got = parca_sources().get("loaded")
+    if got is None:
+        raise RuntimeError("the model's loader could not be run (see the parca_sources view)")
     opts = step1_options()
-    kw = {k: v for k, v in opts.items() if not isinstance(v, dict) and k != "bundle"}
-    for k, v in opts.items():
-        if isinstance(v, dict) and k == "new_genes_option":
-            kw[k] = "off"                        # step 1's default ('' / 'off' = none)
-    kb = kbr.KnowledgeBaseEcoli(bundle=Recording(), **kw)
-    return {"opened": opened, "options": {k: (v if not isinstance(v, dict) else v["variable"]) for k, v in opts.items() if k != "bundle"},
-            "removed": dict(kb.removed_data), "added": dict(kb.added_data), "modified": dict(kb.modified_data),
-            "list_of_dict": [p.replace("\\", "/") for p in kb.list_of_dict_filenames]}
+    return dict(got, options={k: (v if not isinstance(v, dict) else v["variable"])
+                              for k, v in opts.items() if k != "bundle"})
 
 
 # --- who reads each table ----------------------------------------------------------------------
