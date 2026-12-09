@@ -152,7 +152,7 @@ def parquet_fingerprint(f: Path) -> dict:
     fp = _FP_CACHE.get(ck)
     if fp is None:
         md = pq.read_metadata(f)
-        names = list(pq.read_schema(f).names)
+        names = list(md.schema.to_arrow_schema().names)      # the file as written (not parquet_guard's reading)
         foot = md.to_dict()
         foot.pop("created_by", None)
         fp = {"bytes": st.st_size, "rows": md.num_rows, "names": names,

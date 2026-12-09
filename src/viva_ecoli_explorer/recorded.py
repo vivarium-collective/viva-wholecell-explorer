@@ -182,7 +182,7 @@ class RecordedRun:
         path = check_parquet(self.lineage, [self.lineage / "distilled.pq"])[0]
         have = set(pq.read_schema(path).names)
         cols = [c for c in dict.fromkeys(columns) if c in have]
-        t = pq.read_table(path, columns=cols + [c for c in ("generation", "agent_id") if c not in cols],
+        t = pq.read_table(path, columns=cols + [c for c in ("generation", "agent_id") if c not in cols and c in have],
                           filters=[("generation", "=", self.generation)])
         if "agent_id" in t.column_names:      # the followed daughter, not the sub-minute stub
             t = t.filter(pc.equal(t["agent_id"], self.agent))
@@ -212,8 +212,9 @@ class RecordedRun:
         except (OSError, ValueError):
             same_source = False
         if not (same_source and path.exists() and ids_path.exists()):
-            t = self.read_history(["global_time", "bulk__id", "bulk__count"])
-            ids = [str(x) for x in t["bulk__id"][0].values.to_pylist()]
+            from viva_ecoli_explorer.lineages import bulk_ids
+            t = self.read_history(["global_time", "bulk__count"])
+            ids = bulk_ids(self._files()[0]) or []
             raw = t["bulk__count"].to_numpy(zero_copy_only=False)
             mat = np.zeros((len(ids), len(raw)), dtype=np.int64)
             for r, x in enumerate(raw):

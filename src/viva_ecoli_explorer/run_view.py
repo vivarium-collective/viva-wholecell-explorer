@@ -1614,7 +1614,8 @@ def _bulk_per_gen(lin: Path, species: str, agent_of: dict) -> dict:
         if "bulk__count" not in pq.read_schema(f).names:
             return {}
         if idx is None:
-            ids = [str(x) for x in pq.read_table(f, columns=["bulk__id"])["bulk__id"][0].values.to_pylist()]
+            from viva_ecoli_explorer.lineages import bulk_ids
+            ids = bulk_ids(f) or []
             if species not in ids:
                 return {}
             idx = ids.index(species)
