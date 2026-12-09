@@ -61,7 +61,10 @@ def build_regulation(sim_data) -> dict:
     cis = _struct(tr.cistron_data)
     mon = _struct(tl.monomer_data)
 
-    from v2ecoli.processes.transcript_initiation import DNAA_TU_IDX
+    try:
+        from v2ecoli.processes.transcript_initiation import DNAA_TU_IDX
+    except ImportError:                 # a model without v2ecoli's DnaA promoter handling (vEcoli)
+        DNAA_TU_IDX = None
 
     n_tu, n_cis = len(rna), len(cis)
     M = tr.cistron_tu_mapping_matrix.tocsc()          # cistron x TU
@@ -272,7 +275,7 @@ def build_regulation(sim_data) -> dict:
         "tu_index": {base_of(t["id"]): k for k, t in enumerate(tus)},
         "cistron_index": {c["id"]: k for k, c in enumerate(cistrons)},
         "attenuated": list(attenuated),
-        "dnaa_tu": int(DNAA_TU_IDX),
+        "dnaa_tu": int(DNAA_TU_IDX) if DNAA_TU_IDX is not None else None,
         "media": media_table(sim_data),
     }
 
@@ -357,5 +360,8 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
     from viva_ecoli_explorer_builders.v2ecoli import provenance
     sd = load_sim_data(Path(cache_dir) / "simData.cPickle")
     reg = build_regulation(sd)
-    reg["sources"] = provenance.build(sd, reg)
+    try:
+        reg["sources"] = provenance.build(sd, reg)
+    except ImportError:                 # a model without v2ecoli's ParCa provenance (vEcoli): values, no sources
+        reg["sources"] = {}
     return reg

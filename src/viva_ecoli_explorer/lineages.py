@@ -41,7 +41,11 @@ def is_workflow_lineage(d: Path) -> bool:
 
 
 def summary_of(d: Path) -> "Path | None":
-    return next(Path(d).glob("*_summary.json"), None) if Path(d).is_dir() else None
+    """A runner's summary (``<id>_summary.json``); not the one a distilling tool writes beside its
+    ``distilled.pq`` (``distilled_summary.json``), which describes the distilled output instead."""
+    if not Path(d).is_dir():
+        return None
+    return next((f for f in Path(d).glob("*_summary.json") if f.name != "distilled_summary.json"), None)
 
 
 def workflow_lineages_in(folder: Path) -> list:
@@ -67,7 +71,7 @@ def find_lineages(root: Path) -> list:
     if not root.is_dir():
         return out
     for sub in sorted(p for p in root.iterdir() if p.is_dir()):
-        if summary_of(sub) is not None:
+        if summary_of(sub) is not None or (sub / "distilled.pq").exists():   # a runner's, or distilled output alone
             out.append(sub.resolve())
         else:
             out += workflow_lineages_in(sub)
@@ -105,7 +109,7 @@ def lineage_meta(d) -> "dict | None":
     summ = summary_of(d)
     if summ is not None:
         try:
-            sj = json.loads(summ.read_text())
+            sj = json.loads(summ.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             sj = {}
         cfg = sj.get("run_config") or {}
@@ -138,7 +142,7 @@ def lineage_meta(d) -> "dict | None":
 
 def _converted_from(d: Path) -> "str | None":
     try:
-        return json.loads((Path(d) / ".converted_from").read_text()).get("source")
+        return json.loads((Path(d) / ".converted_from").read_text(encoding="utf-8")).get("source")
     except (OSError, ValueError):
         return None
 
@@ -188,7 +192,7 @@ def _distilled_meta(d: Path) -> "dict | None":
                      "divided": True if (g + 1) in present else None,
                      "final_dry_mass_fg": mass, "wall_seconds": None})
     try:
-        man = json.loads((d / "distilled_manifest.json").read_text())
+        man = json.loads((d / "distilled_manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         man = {}
     name = d.name
@@ -274,3 +278,28 @@ def container_lineages(folder: Path) -> list:
                 found.setdefault(str(d.resolve()), d.resolve())
     return [{"path": str(p), "label": (lineage_meta(p) or {}).get("label", p.name)}
             for p in sorted(found.values())]
+
+
+_BULK_IDS: dict = {}
+
+
+def bulk_ids(history_file) -> "list | None":
+    """The bulk molecule ids a history file's counts (``bulk__count``) are listed by. v2ecoli writes
+    them on each row (``bulk__id``); vEcoli writes them once, in the run's configuration
+    (``output_metadata__bulk`` of the matching ``configuration/.../config.pq``). None: not found."""
+    import pyarrow.parquet as pq
+    f = Path(history_file)
+    if "bulk__id" in pq.read_schema(f).names:
+        return [str(x) for x in pq.read_table(f, columns=["bulk__id"])["bulk__id"][0].values.to_pylist()]
+    parts = f.parts
+    if "history" not in parts:
+        return None
+    i = len(parts) - 1 - parts[::-1].index("history")
+    config = Path(*parts[:i], "configuration", *parts[i + 1:-1], "config.pq")
+    if str(config) not in _BULK_IDS:
+        ids = None
+        if config.exists() and "output_metadata__bulk" in pq.read_schema(config).names:
+            col = pq.read_table(config, columns=["output_metadata__bulk"])["output_metadata__bulk"]
+            ids = [str(x) for x in (col[0].as_py() or [])] or None
+        _BULK_IDS[str(config)] = ids
+    return _BULK_IDS[str(config)]

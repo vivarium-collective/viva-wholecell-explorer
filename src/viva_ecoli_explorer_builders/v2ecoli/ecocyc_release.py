@@ -68,7 +68,7 @@ def missing(index: dict, release_ids: set) -> dict:
 def load() -> dict:
     """The list as shipped: {"ecocyc_version", "generated", "ids": {kind: [...]}}; empty without one."""
     try:
-        return json.loads(LIST.read_text())
+        return json.loads(LIST.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"ecocyc_version": None, "ids": {}}
 
@@ -94,12 +94,12 @@ def main(argv=None) -> int:
     release_ids, version = ecocyc_ids(a.ecocyc_dir)
     if not release_ids:
         ap.error(f"no EcoCyc objects in {a.ecocyc_dir}")
-    index = json.loads(Path(a.name_index).read_text())
+    index = json.loads(Path(a.name_index).read_text(encoding="utf-8"))
     found = missing(index, release_ids)
     data = {"ecocyc_version": version, "generated": datetime.date.today().isoformat(),
             "how": "python -m viva_ecoli_explorer_builders.v2ecoli.ecocyc_release (see its docstring)",
             "checked": {k: len(v) for k, v in named_ids(index).items()}, "ids": found}
-    Path(a.out).write_text(json.dumps(data, indent=1) + "\n")
+    Path(a.out).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     print(f"EcoCyc {version}: " + ", ".join(f"{len(v)} of {data['checked'][k]} {k} missing" for k, v in found.items()))
     return 0
 

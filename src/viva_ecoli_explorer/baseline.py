@@ -212,7 +212,7 @@ def load(cache_dir, index_dir, src: "dict | None" = None) -> "dict | None":
     reference's code (checkout_source()), else the baseline's."""
     p = _path(cache_dir, index_dir, src)
     try:
-        return json.loads(p.read_text())
+        return json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 
@@ -228,6 +228,11 @@ def warm(cache_dir, index_dir, log=None, checkout: bool = False) -> None:
     reference, from this checkout's code; nothing to make when the checkout is the baseline)."""
     src = checkout_source() if checkout else None
     if checkout and src is None:
+        return
+    family = checkout_mod.family_of(checkout_mod.default())
+    if family != "v2ecoli":                 # the run recorder hooks v2ecoli's processes; other models later
+        if log:
+            log(f"[explorer] no baseline reference: recording {family or 'this model'}'s runs is not supported yet")
         return
     p = str(_path(cache_dir, index_dir, src))
     with _LOCK:

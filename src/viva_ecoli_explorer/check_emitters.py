@@ -74,13 +74,13 @@ def record_in_child(emitter, out: Path, a) -> "tuple[bool, str]":
     out.mkdir(parents=True, exist_ok=True)
     log = out.parent / f"{out.name}.log"
     t = time.time()
-    with open(log, "w") as fh:
+    with open(log, "w", encoding="utf-8") as fh:
         rc = subprocess.call([sys.executable, __file__, "--_record", emitter, str(out), "--cache", a.cache,
                               "--seed", str(a.seed), "--duration", str(a.duration)],
                              cwd=str(REPO), stdout=fh, stderr=subprocess.STDOUT)
     if rc == 0:
         return True, f"{time.time() - t:.0f} s"
-    lines = [x.strip() for x in log.read_text(errors="replace").splitlines() if x.strip()]
+    lines = [x.strip() for x in log.read_text(errors="replace", encoding="utf-8").splitlines() if x.strip()]
     err = next((x for x in reversed(lines) if "Error" in x or "Exception" in x), lines[-1] if lines else "no output")
     return False, err[:200]
 

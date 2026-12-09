@@ -56,7 +56,7 @@ def _record_path(kind: str, key: str) -> Path:
 
 def _load(kind: str, key: str) -> "dict | None":
     try:
-        return json.loads(_record_path(kind, key).read_text())
+        return json.loads(_record_path(kind, key).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 
@@ -66,7 +66,7 @@ def _save(kind: str, key: str, rec: dict) -> None:
     p = _record_path(kind, key)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
-    tmp.write_text(json.dumps(rec, sort_keys=True))
+    tmp.write_text(json.dumps(rec, sort_keys=True), encoding="utf-8")
     os.replace(tmp, p)
 
 
@@ -81,7 +81,7 @@ def forget(path) -> None:
             pass
     for p in _root().glob("sqlite_*.json") if _root().is_dir() else []:
         try:
-            if json.loads(p.read_text()).get("db") == key:
+            if json.loads(p.read_text(encoding="utf-8")).get("db") == key:
                 p.unlink()
         except (OSError, ValueError):
             pass
@@ -137,7 +137,7 @@ def run_signature(group) -> "str | None":
         m = d / "meta.json"
         if m.is_file():
             try:
-                created = json.loads(m.read_text()).get("created")
+                created = json.loads(m.read_text(encoding="utf-8")).get("created")
             except (OSError, ValueError):
                 created = None
             if created:
@@ -152,7 +152,7 @@ def parquet_fingerprint(f: Path) -> dict:
     fp = _FP_CACHE.get(ck)
     if fp is None:
         md = pq.read_metadata(f)
-        names = list(pq.read_schema(f).names)
+        names = list(md.schema.to_arrow_schema().names)      # the file as written (not parquet_guard's reading)
         foot = md.to_dict()
         foot.pop("created_by", None)
         fp = {"bytes": st.st_size, "rows": md.num_rows, "names": names,
@@ -248,7 +248,7 @@ def _meta_parts(p: Path) -> dict:
     """A zarr metadata file split into what may change as the store grows (shape; new attributes)
     and what may not (everything else; each attribute already there)."""
     try:
-        m = json.loads(p.read_text())
+        m = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"unreadable": True}
     h = lambda x: hashlib.sha256(json.dumps(x, sort_keys=True, default=str).encode()).hexdigest()[:16]

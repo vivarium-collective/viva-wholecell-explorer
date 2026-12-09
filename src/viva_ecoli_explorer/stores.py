@@ -61,7 +61,7 @@ def _fresh(out: Path, source: Path) -> bool:
     if not st.exists():
         return False
     try:
-        got = json.loads(st.read_text())
+        got = json.loads(st.read_text(encoding="utf-8"))
         return got.get("mtime") == _mtime(source) and got.get("version") == CONVERTER_VERSION
     except (OSError, ValueError):
         return False
@@ -94,7 +94,7 @@ def still_being_written(source) -> bool:
 
 def _finish(tmp: Path, out: Path, source: Path) -> Path:
     (tmp / _STAMP).write_text(json.dumps({"source": str(Path(source).resolve()), "mtime": _mtime(source),
-                                          "version": CONVERTER_VERSION}))
+                                          "version": CONVERTER_VERSION}), encoding="utf-8")
     if out.exists():
         shutil.rmtree(out)
     os.replace(tmp, out)                        # never a half-written conversion in place
@@ -126,7 +126,7 @@ def cache_bulk_ids(cache_dir) -> "list | None":
     if p is None or not p.exists():
         return None
     try:
-        b = json.loads(p.read_text())["bulk"]
+        b = json.loads(p.read_text(encoding="utf-8"))["bulk"]
         i = [f[0] for f in b["dtype"]].index("id")
         return [str(r[i]) for r in b["data"]]
     except (OSError, ValueError, KeyError, IndexError):
@@ -278,7 +278,7 @@ def convert_zarr_lineage(group: Path, dest: Path, field_listener: dict, bulk_ids
                 pq.write_table(pa.table(cols), d / "0.pq")
             else:
                 _write_with_bulk(d / "0.pq", cols, n, *bulk, bulk_ids)
-        (tmp / "zarr_attrs.json").write_text(json.dumps(attrs, default=str))
+        (tmp / "zarr_attrs.json").write_text(json.dumps(attrs, default=str), encoding="utf-8")
         lineage.parent.mkdir(parents=True, exist_ok=True)
         return _finish(tmp, lineage, store)
     except Exception:

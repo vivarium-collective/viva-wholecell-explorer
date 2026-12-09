@@ -16,7 +16,7 @@ from __future__ import annotations
 
 AREAS = [
     ("Mass & growth", "the cell's mass, its parts, volume and growth", ("mass", "growth")),
-    ("Replication", "forks, oriC, initiation and DnaA", ("replication_data", "dnaA_binding", "dnaa_binding")),
+    ("Replication", "forks, oriC and initiation", ("replication_data",)),
     ("Transcription", "RNA polymerases, synthesis probabilities and RNAs made", ("rnap_data", "rna_synth_prob", "transcript_elongation_listener", "rna_counts")),
     ("Translation", "ribosomes, elongation, tRNA charging and ppGpp", ("ribosome_data", "growth_limits", "monomer_counts")),
     ("Metabolism", "FBA, enzyme kinetics, ATP and exchange", ("fba_results", "enzyme_kinetics", "fba_bridge", "atp", "exchange_fluxes", "exchange")),

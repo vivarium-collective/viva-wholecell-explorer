@@ -32,6 +32,6 @@ def write_json(obj: dict, path) -> None:
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
     with os.fdopen(fd, "w") as fh:
         json.dump(obj, fh)
-    json.loads(Path(tmp).read_text())
+    json.loads(Path(tmp).read_text(encoding="utf-8"))
     os.chmod(tmp, 0o644)
     os.replace(tmp, path)

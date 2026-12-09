@@ -42,7 +42,7 @@ class Sources:
         """Rows of one file, each with its 1-based physical line number."""
         if key not in self._tables:
             rows = []
-            with open(self.path(key), newline="") as fh:
+            with open(self.path(key), newline="", encoding="utf-8") as fh:
                 header = None
                 for lineno, line in enumerate(fh, 1):
                     if line.startswith("#") or not line.strip():

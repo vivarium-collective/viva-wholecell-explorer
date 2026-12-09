@@ -17,7 +17,19 @@ import os
 from pathlib import Path
 
 ENV = "VIVA_ECOLI_EXPLORER_MODEL_REPO"
-PACKAGE = "v2ecoli"                    # the model family's package; builders for others come later
+PACKAGE = "v2ecoli"                    # the default family's package (messages, and checkouts of it)
+# each model family the builders read -> its package, the folder that marks a checkout of it
+FAMILY_PACKAGES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli"}
+FAMILY_NAMES = {"v2ecoli": "v2ecoli", "vecoli": "vEcoli"}      # how each model calls itself
+
+
+def model_name(path=None) -> str:
+    """The model's own name for a checkout (the default one): what the Explorer calls itself after."""
+    try:
+        fam = family_of(path if path is not None else default())
+    except NoCheckout:
+        fam = None
+    return FAMILY_NAMES.get(fam or "", PACKAGE)
 _DEFAULT: "Path | None" = None
 
 
@@ -25,9 +37,21 @@ class NoCheckout(LookupError):
     """No model checkout was given, and the current folder is not inside one."""
 
 
-def is_checkout(path) -> bool:
+def family_of(path) -> "str | None":
+    """Which model family a checkout holds (its package folder says), or None."""
     p = Path(path)
-    return (p / ".git").exists() and (p / PACKAGE / "__init__.py").exists()
+    if not (p / ".git").exists():
+        return None
+    return next((fam for fam, pkg in FAMILY_PACKAGES.items() if (p / pkg / "__init__.py").exists()), None)
+
+
+def package_of(path) -> str:
+    """The model package of a checkout: its family's (the default family's when it holds none)."""
+    return FAMILY_PACKAGES.get(family_of(path) or "", PACKAGE)
+
+
+def is_checkout(path) -> bool:
+    return family_of(path) is not None
 
 
 def find(start) -> "Path | None":
@@ -46,7 +70,8 @@ def set_default(path) -> Path:
     global _DEFAULT
     p = Path(path).resolve()
     if not is_checkout(p):
-        raise NoCheckout(f"{p} is not a {PACKAGE} checkout (no .git and {PACKAGE}/__init__.py)")
+        raise NoCheckout(f"{p} is not a model checkout (a .git and one of "
+                         f"{', '.join(f'{v}/__init__.py' for v in FAMILY_PACKAGES.values())})")
     _DEFAULT = p
     return p
 

@@ -114,7 +114,7 @@ def _remember_lineage(d: Path):
     try:                                   # temp-write then move: never truncate the live file
         SEEN_FILE.parent.mkdir(parents=True, exist_ok=True)
         tmp = SEEN_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(sorted(str(x) for x in SEEN_LINEAGES), indent=1))
+        tmp.write_text(json.dumps(sorted(str(x) for x in SEEN_LINEAGES), indent=1), encoding="utf-8")
         tmp.replace(SEEN_FILE)
     except OSError:
         pass
@@ -124,7 +124,7 @@ def _load_seen_lineages(path: Path):
     global SEEN_FILE
     SEEN_FILE = path
     try:
-        for x in json.loads(path.read_text()):
+        for x in json.loads(path.read_text(encoding="utf-8")):
             if Path(x).is_dir():
                 SEEN_LINEAGES.add(Path(x))
     except (OSError, ValueError):
@@ -330,7 +330,7 @@ def _cache_media(cache: Path) -> "str | None":
     """The medium a cache was built for, from its own metadata.json (save_sim_input writes
     ``media_id``): what is left to say about a run's condition when its model is gone."""
     try:
-        return json.loads((Path(cache) / "metadata.json").read_text()).get("media_id") or None
+        return json.loads((Path(cache) / "metadata.json").read_text(encoding="utf-8")).get("media_id") or None
     except (OSError, ValueError, AttributeError):
         return None
 
@@ -465,7 +465,7 @@ def install_store_reader(models: "Models") -> None:
                 for f in sorted(glob.glob(str(Path(models.default.index_dir) / "views" / "process_catalog_*_v*.json")),
                                 key=os.path.getmtime, reverse=True):
                     try:
-                        fields = json.loads(Path(f).read_text()).get("listener_fields")
+                        fields = json.loads(Path(f).read_text(encoding="utf-8")).get("listener_fields")
                     except (OSError, ValueError):
                         fields = None
                     if fields:
@@ -737,7 +737,13 @@ def lineage_info(path, runs: dict) -> dict:
     wbrec = replay_jobs.workbench_record(wrun) if wrun is not None and not runner else None
     # a v2ecoli-workflow sweep's branch: replayable from the sweep's launch record, every
     # generation it made (from the start: the sweep keeps no state between generations)
-    wfrec = replay_jobs.workflow_record(d) if not runner and not wbrec else None
+    # a vEcoli run (its Nextflow tasks ran vEcoli's runner): each generation replays with its own command
+    vrec = replay_jobs.vecoli_record(d) if not runner and not wbrec else None
+    if vrec:
+        replayable = sorted(vrec["gens"])
+        if not cache:
+            cache = Path(vrec["cache"])
+    wfrec = replay_jobs.workflow_record(d) if not runner and not wbrec and not vrec else None
     if wfrec:
         replayable = [g["gen"] for g in meta["gens"] if g.get("gen") is not None] if wfrec.get("record") else []
         rcfg = (wfrec.get("record") or {}).get("config") or {}
@@ -761,6 +767,7 @@ def lineage_info(path, runs: dict) -> dict:
         "generations": cfg.get("generations") or len(meta["gens"]), "history": meta["kept"], "saved_states": states,
         "replayable": replayable, "replays": replays, "is_lineage": True,
         "workbench": ({k: wrun.get(k) for k in ("workspace", "study", "run_id", "out")} if wbrec else None),
+        "vecoli": bool(vrec),
         "workflow": ({"root": wfrec["root"], "variant": wfrec["variant"], "seed": wfrec["seed"],
                       "recorded": bool(wfrec.get("record"))} if wfrec else None),
         # the model settings the run recorded from its environment (run_identity.env), which a
@@ -941,6 +948,8 @@ class Handler(BaseHTTPRequestHandler):
                             code=replay_jobs.explorer_code(),           # what a replay here runs with
                             # the code this process loaded, and its pid: a launcher restarts it when stale
                             started=STARTED,
+                            # the model this Explorer reads, by its own name: the page calls itself after it
+                            model_name=checkout_mod.model_name(),
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -3690,7 +3699,7 @@ def _organism(flat_dir) -> dict | None:
         return None
     path = Path(flat_dir) / "sequence.fasta"
     try:
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             head = fh.readline().strip()
     except OSError:
         return None
@@ -3804,7 +3813,7 @@ def main(argv=None):
                      daemon=True).start()
     srv = make_server(host=a.host, port=a.port, runs=runs, models=models, jobs=jobs)
     url = f"http://{a.host}:{a.port}/"
-    print(f"v2ecoli Explorer: {url}  ({index.meta['n_entries']:,} entries, "
+    print(f"{checkout_mod.model_name()} Explorer: {url}  ({index.meta['n_entries']:,} entries, "
           f"sim_data {index.meta['sim_data_sha256'][:12]}; {len(runs)} recorded run(s))")
     if a.open:
         threading.Timer(0.5, webbrowser.open, (url,)).start()

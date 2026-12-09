@@ -93,7 +93,7 @@ def builders_hash() -> str:
 
 def model_code_hash(repo) -> str:
     repo = Path(repo).resolve()
-    return _memo("code", str(repo), lambda: _hash_files(repo / checkout_mod.PACKAGE))
+    return _memo("code", str(repo), lambda: _hash_files(repo / checkout_mod.package_of(repo)))
 
 
 def _file_sha256(path) -> str:
@@ -219,6 +219,9 @@ def command(view, cache, repo, out, index_dir, skip_verify=False, opts=None, set
     cmd = [str(py), "-m", "viva_ecoli_explorer_builders", view,
            "--cache", "-" if code_only(view) else str(Path(cache).resolve()),
            "--repo", str(repo), "--out", str(out)] + (["--ref", ref] if ref else ["--no-links"])
+    family = checkout_mod.family_of(repo)
+    if family and family != "v2ecoli":          # the builders' default family; others say which they are
+        cmd += ["--family", family]
     for k, v in sorted((opts or {}).items()):
         cmd += ["--opt", f"{k}={v}"]
     return cmd, env
@@ -255,7 +258,7 @@ def _run(cmd, env, repo, path) -> "dict | None":
 
 def _read(path):
     try:
-        return json.loads(Path(path).read_text())
+        return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
 

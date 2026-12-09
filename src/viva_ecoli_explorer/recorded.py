@@ -182,7 +182,7 @@ class RecordedRun:
         path = check_parquet(self.lineage, [self.lineage / "distilled.pq"])[0]
         have = set(pq.read_schema(path).names)
         cols = [c for c in dict.fromkeys(columns) if c in have]
-        t = pq.read_table(path, columns=cols + [c for c in ("generation", "agent_id") if c not in cols],
+        t = pq.read_table(path, columns=cols + [c for c in ("generation", "agent_id") if c not in cols and c in have],
                           filters=[("generation", "=", self.generation)])
         if "agent_id" in t.column_names:      # the followed daughter, not the sub-minute stub
             t = t.filter(pc.equal(t["agent_id"], self.agent))
@@ -208,12 +208,13 @@ class RecordedRun:
             (self.dir / old).unlink(missing_ok=True)
         stamp = self._source_stamp()
         try:
-            same_source = json.loads(src_path.read_text()) == stamp
+            same_source = json.loads(src_path.read_text(encoding="utf-8")) == stamp
         except (OSError, ValueError):
             same_source = False
         if not (same_source and path.exists() and ids_path.exists()):
-            t = self.read_history(["global_time", "bulk__id", "bulk__count"])
-            ids = [str(x) for x in t["bulk__id"][0].values.to_pylist()]
+            from viva_ecoli_explorer.lineages import bulk_ids
+            t = self.read_history(["global_time", "bulk__count"])
+            ids = bulk_ids(self._files()[0]) or []
             raw = t["bulk__count"].to_numpy(zero_copy_only=False)
             mat = np.zeros((len(ids), len(raw)), dtype=np.int64)
             for r, x in enumerate(raw):
@@ -225,10 +226,10 @@ class RecordedRun:
             os.replace(tmp, path)
             fd, tmp = tempfile.mkstemp(dir=self.dir, suffix=".tmp.json")
             os.close(fd)
-            Path(tmp).write_text(json.dumps(ids))
+            Path(tmp).write_text(json.dumps(ids), encoding="utf-8")
             os.replace(tmp, ids_path)
-            src_path.write_text(json.dumps(stamp))
-        self.bulk_ids = json.loads(ids_path.read_text())
+            src_path.write_text(json.dumps(stamp), encoding="utf-8")
+        self.bulk_ids = json.loads(ids_path.read_text(encoding="utf-8"))
         self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
         self._bulk = np.load(path, mmap_mode="r")
 

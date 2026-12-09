@@ -1,0 +1,117 @@
+"""Model families: a checkout says which model it holds (its package folder), the builders are told,
+and the viewer copes with a model build that keeps no starting state. No model needed."""
+import os
+import sys
+from pathlib import Path
+
+from viva_ecoli_explorer import builders, checkout
+from viva_ecoli_explorer.name_index import NameIndex
+
+
+def _repo(root: Path, package: "str | None", git=True) -> Path:
+    d = root / f"repo_{package}_{git}"
+    d.mkdir()
+    if git:
+        (d / ".git").mkdir()
+    if package:
+        (d / package).mkdir()
+        (d / package / "__init__.py").write_text("")
+    return d
+
+
+def test_a_checkout_says_which_model_family_it_holds(tmp_path):
+    for fam, pkg in checkout.FAMILY_PACKAGES.items():
+        d = _repo(tmp_path, pkg)
+        assert checkout.family_of(d) == fam and checkout.package_of(d) == pkg and checkout.is_checkout(d)
+    assert checkout.family_of(_repo(tmp_path, "something_else")) is None
+    assert checkout.family_of(_repo(tmp_path, "ecoli", git=False)) is None      # not a checkout without git
+    assert not checkout.is_checkout(_repo(tmp_path, None))
+
+
+def test_the_builders_are_told_a_checkouts_family(tmp_path, monkeypatch):
+    monkeypatch.setattr(builders, "staged", lambda index_dir: tmp_path / "staged")
+    monkeypatch.setattr(builders, "source_ref", lambda repo: None)
+    for fam, pkg in checkout.FAMILY_PACKAGES.items():
+        d = _repo(tmp_path, pkg)
+        (d / ".venv" / "bin").mkdir(parents=True)
+        os.symlink(sys.executable, d / ".venv" / "bin" / "python")
+        cmd, _ = builders.command("name_index", tmp_path / "cache", d, tmp_path / "out.json", tmp_path / "idx")
+        said = cmd[cmd.index("--family") + 1] if "--family" in cmd else "v2ecoli"     # the builders' default
+        assert said == fam, (fam, cmd)
+
+
+def _entry(name, total):
+    return {"name": name, "short": name, "kind": "protein", "in_model": True, "in_medium": False,
+            "n_reactions": 0, "total_count": total, "compartments": [], "medium_mM": None,
+            "texts": [["name", name]]}
+
+
+def test_search_works_when_starting_counts_are_unknown():
+    """A model build that keeps no starting state (vEcoli's) has unknown counts (None): search still
+    ranks, and puts a molecule with a known positive count before one with an unknown count."""
+    idx = NameIndex(entries={"A": _entry("thing alpha", None), "B": _entry("thing beta", 7),
+                             "C": _entry("thing gamma", 0)})
+    got = [r["id"] for r in idx.search("thing", 10)]
+    assert set(got) == {"A", "B", "C"} and got[0] == "B"
+
+
+def test_the_explorer_is_named_after_the_model_it_reads(tmp_path, monkeypatch):
+    for fam, pkg in checkout.FAMILY_PACKAGES.items():
+        d = _repo(tmp_path, pkg)
+        assert checkout.model_name(d) == checkout.FAMILY_NAMES[fam]
+    assert checkout.model_name(_repo(tmp_path, "something_else")) == checkout.PACKAGE   # no family: the default
+
+
+def test_a_family_uses_its_own_builder_only_where_it_has_one():
+    from viva_ecoli_explorer_builders import VIEWS, view_module
+    assert view_module("process_catalog", "vecoli") == "viva_ecoli_explorer_builders.vecoli.process_catalog"
+    assert view_module("name_index", "vecoli") == VIEWS["name_index"][0]          # shared: same ParCa lineage
+    for view in VIEWS:
+        assert view_module(view, "v2ecoli") == VIEWS[view][0]
+
+
+class _Stub:
+    """Stands in for a vivarium-core process: its declared ports schema."""
+    def __init__(self, schema):
+        self._schema = schema
+
+    def ports_schema(self):
+        return self._schema
+
+
+def test_vecoli_listener_fields_follow_the_ports_wiring():
+    """A process's listener fields come from its declared ports schema, followed through its wiring
+    into ``listeners``: nested fields joined by __, arrays told apart, other ports ignored."""
+    import numpy as np
+    from viva_ecoli_explorer_builders.vecoli.process_catalog import _writes
+    stub = _Stub({
+        "listeners": {"mass": {"cell_mass": {"_default": 0.0, "_emit": True},
+                               "per_compartment": {"_default": np.zeros(3), "_emit": True}},
+                      "rnap_data": {"counts": {"inner": {"_default": [1, 2], "_updater": "set"}}}},
+        "bulk": {"_default": np.zeros(5)},
+        "own_listener": {"tally": {"_default": 0}},
+    })
+    topology = {"listeners": ("listeners",), "bulk": ("bulk",), "own_listener": ("listeners", "special")}
+    names, fields, rows = _writes(stub, topology)
+    assert names == ["mass", "rnap_data", "special"]
+    got = {r["column"]: r["array"] for r in rows}
+    assert got == {"listeners__mass__cell_mass": False, "listeners__mass__per_compartment": True,
+                   "listeners__rnap_data__counts__inner": True, "listeners__special__tally": False}
+    assert fields["mass"] == ["listeners__mass__cell_mass", "listeners__mass__per_compartment"]
+
+
+def test_a_recording_uses_the_models_own_recorder(tmp_path):
+    """Recording a new run of a model starts that model's recorder, in its checkout's environment:
+    v2ecoli's ledger, or vivarium-core's (ledger_vecoli) for a vEcoli checkout."""
+    from viva_ecoli_explorer.replays import record_command
+    for fam, pkg in checkout.FAMILY_PACKAGES.items():
+        d = _repo(tmp_path, pkg)
+        (d / ".venv" / "bin").mkdir(parents=True)
+        os.symlink(sys.executable, d / ".venv" / "bin" / "python")
+        cmd = record_command(d, tmp_path / "cache", tmp_path / "out" / f"run_{fam}", 120.0, 3)
+        module = cmd[cmd.index("-m") + 1]
+        assert module == ("viva_ecoli_explorer.ledger_vecoli" if fam == "vecoli" else "viva_ecoli_explorer.ledger"), fam
+        assert cmd[0] == str(d / ".venv" / "bin" / "python")
+        assert cmd[cmd.index("--seed") + 1] == "3" and cmd[cmd.index("--duration") + 1] == "120.0"
+        if fam == "vecoli":
+            assert cmd[cmd.index("--repo") + 1] == str(d.resolve())

@@ -93,7 +93,7 @@ def parca_steps() -> list:
     """ParCa's steps, in order: number, name, what it does (its docstring), what it reads and writes."""
     out = []
     for f in sorted(STEPS_DIR.glob("step_*.py")):
-        tree = ast.parse(f.read_text())
+        tree = ast.parse(f.read_text(encoding="utf-8"))
         doc = (ast.get_docstring(tree) or "").strip()
         head, _, rest = doc.partition("\n\n")
         # "Step 6 — promoter_binding.  Fit TF binding probabilities and recruitment."
@@ -110,7 +110,9 @@ def parca_steps() -> list:
 
 
 SIM_DATA_PY = lazy("v2ecoli", "library", "sim_data.py")
-# what each part of sim_data is, in a line (the classes' own docstrings say only "SimulationData for X")
+# what each part of sim_data is, in a line, for the parts whose ParCa class's docstring does not say
+# (most say only "SimulationData for X", or nothing). A part whose class says what it is is described
+# in its own words (part_doc): a model adding a part documents it in its code, not here.
 PART_DESC = {
     "complexation": "How protein subunits assemble into complexes: every complexation reaction and its stoichiometry.",
     "constants": "Physical and model-wide constants: Avogadro's number, cell density, the C and D periods.",
@@ -142,7 +144,7 @@ def part_users(path: Path = SIM_DATA_PY) -> dict:
     fields: ``{part: {process: [field, ...]}}``, from the ``get_<process>_config`` methods that
     build them (``self.sim_data.process.transcription.rna_data``, or a local alias of a part)."""
     use: dict = {}
-    for cls in (n for n in ast.parse(path.read_text()).body if isinstance(n, ast.ClassDef)):
+    for cls in (n for n in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(n, ast.ClassDef)):
         for m in cls.body:
             if not (isinstance(m, ast.FunctionDef) and m.name.startswith("get_") and m.name.endswith("_config")):
                 continue
@@ -172,6 +174,39 @@ def part_users(path: Path = SIM_DATA_PY) -> dict:
     return {part: {p: sorted(f) for p, f in procs.items()} for part, procs in use.items()}
 
 
+def _dataclass_dirs() -> list:
+    """Where the model checkout keeps the ParCa classes that build sim_data's parts: under its
+    package (v2ecoli) or at its root (vEcoli)."""
+    from viva_ecoli_explorer import checkout
+    root = checkout.default()
+    rel = Path("reconstruction") / "ecoli" / "dataclasses"
+    return [d for d in (root / checkout.package_of(root) / "processes" / "parca" / rel, root / rel) if d.is_dir()]
+
+
+def _says_something(doc: str, cls_name: str) -> bool:
+    """A docstring that describes its part: not empty, not just a name, not "SimulationData for X"."""
+    first = (doc or "").strip().split("\n\n")[0].strip()
+    words = first.split()
+    return (len(words) >= 4 and not first.lower().startswith("simulationdata for")
+            and first.rstrip(".").replace(" ", "").lower() != cls_name.lower())
+
+
+def part_doc(name: str, dirs=None) -> str:
+    """What part ``name`` of sim_data is, in the words of the ParCa class that builds it (the first
+    class in ``<dataclasses>/**/<name>.py``, read without importing it); "" when it does not say."""
+    for d in (dirs if dirs is not None else _dataclass_dirs()):
+        for f in sorted(Path(d).rglob(f"{name}.py")):
+            try:
+                tree = ast.parse(f.read_text(encoding="utf-8"))
+            except (OSError, SyntaxError, UnicodeDecodeError):
+                continue
+            cls = next((n for n in tree.body if isinstance(n, ast.ClassDef)), None)
+            doc = ast.get_docstring(cls) if cls is not None else None
+            if doc and _says_something(doc, cls.name):
+                return " ".join(doc.strip().split("\n\n")[0].split())
+    return ""
+
+
 def parts(steps: list) -> dict:
     """Each part of sim_data the steps write: what it is, which steps write and read it, and which
     of the cell's processes use it."""
@@ -181,7 +216,7 @@ def parts(steps: list) -> dict:
         for x in st["writes"]["sim_data"]:
             if x not in names:
                 names.append(x)
-    return {x: {"desc": PART_DESC.get(x, ""),
+    return {x: {"desc": part_doc(x) or PART_DESC.get(x, ""),
                 "written_by": [st["n"] for st in steps if x in st["writes"]["sim_data"]],
                 "read_by": [st["n"] for st in steps if x in st["reads"]["sim_data"]],
                 "used_by": users.get(x, {})} for x in names}

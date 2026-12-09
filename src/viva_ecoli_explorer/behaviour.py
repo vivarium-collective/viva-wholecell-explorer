@@ -92,10 +92,10 @@ def lineage_species_means(lineage) -> dict:
             total, n = None, 0
             from viva_ecoli_explorer.integrity import check_parquet
             for f in check_parquet(lineage, history_files(lineage, g["gen"], g.get("agent_id"))):
-                cols = ["bulk__count"] + (["bulk__id"] if ids is None else [])
-                t = pq.read_table(f, columns=cols)
+                t = pq.read_table(f, columns=["bulk__count"])
                 if ids is None:
-                    ids = [str(x) for x in t["bulk__id"][0].values.to_pylist()]
+                    from viva_ecoli_explorer.lineages import bulk_ids
+                    ids = bulk_ids(f) or []
                 c = t["bulk__count"].combine_chunks()
                 if not len(c):
                     continue
@@ -157,7 +157,7 @@ def lineage_species_means_saved(lineage, changed: float, store_dir) -> dict:
     f = _means_file(lineage, store_dir)
     src = str(Path(lineage).resolve())
     try:
-        d = json.loads(f.read_text())
+        d = json.loads(f.read_text(encoding="utf-8"))
         if d.get("source") == src and d.get("changed") == changed:
             return dict(zip(d["ids"], d["means"]))
     except (OSError, ValueError, KeyError, TypeError):

@@ -57,7 +57,7 @@ def run_config(run_dir: Path) -> dict:
     summ = next(run_dir.glob("*_summary.json"), None)
     if summ is None:
         raise SystemExit(f"{run_dir}: no *_summary.json -- not a multigen runner output")
-    cfg = json.loads(summ.read_text()).get("run_config") or {}
+    cfg = json.loads(summ.read_text(encoding="utf-8")).get("run_config") or {}
     for k in ("cache_dir", "seed", "experiment_id"):
         if k not in cfg:
             raise SystemExit(f"{summ}: run_config has no {k!r}")
@@ -392,8 +392,8 @@ def replay_workflow_branch(a) -> None:
     from v2ecoli.workflow.meta_composite import _branch_key, _lineage_node, register_workflow_processes
     from v2ecoli.workflow.variants import expand_branches
     root = Path(a.workflow_root)
-    rec = json.loads((root / "workflow_config.json").read_text())
-    rid = json.loads((root / "run_identity.json").read_text()) if (root / "run_identity.json").exists() else {}
+    rec = json.loads((root / "workflow_config.json").read_text(encoding="utf-8"))
+    rid = json.loads((root / "run_identity.json").read_text(encoding="utf-8")) if (root / "run_identity.json").exists() else {}
     config = dict(rec["config"])
     variant, seed = (int(x) for x in a.branch.split(":"))
     spec = next((b for b in expand_branches(config) if b.variant_index == variant and b.seed == seed), None)
@@ -525,7 +525,7 @@ def main(argv=None):
         cfg["cache_dir"] = str(resolve_run_path(cfg["cache_dir"], run_dir))
     out = Path(a.out or f"out/browser/runs/{run_dir.name}_g{a.generation}")
     if a.check_only:
-        meta = json.loads((out / "meta.json").read_text())
+        meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
         meta.setdefault("replay", {})["check"] = check = compare(run_dir, cfg, a.generation, out / "parquet")
         _atomic_write_json(out / "meta.json", meta)
         print(json.dumps(check, indent=2))
