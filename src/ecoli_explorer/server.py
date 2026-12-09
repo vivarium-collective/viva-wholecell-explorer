@@ -3648,7 +3648,8 @@ def main(argv=None):
                    help="folder of multigen lineages for the Run menu (default: out; repeatable)")
     a = p.parse_args(argv)
     from ecoli_explorer import checkout
-    repo = a.model_repo or (a.cache and checkout.find(a.cache)) or checkout.find(Path.cwd())
+    repo = (a.model_repo or os.environ.get(checkout.ENV) or (a.cache and checkout.find(a.cache))
+            or checkout.find(Path.cwd()))
     if not repo:
         sys.exit(f"No model checkout: pass --model-repo <a {checkout.PACKAGE} checkout>, set "
                  f"{checkout.ENV}, or start the Explorer inside one.")
