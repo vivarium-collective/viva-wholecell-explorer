@@ -538,7 +538,20 @@ def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
     if commit and "code" in how:
         then = _git("show", f"{commit}:uv.lock")
         now = (REPO / "uv.lock").read_text() if (REPO / "uv.lock").exists() else None
-        if then is not None and now is not None and then == now:
+        # the environment the run ran in: its own checkout's, when that is on this machine with the
+        # same uv.lock as the run's commit (its packages, including any patched in place there)
+        own = checkout_of(lineage)
+        own_py = None
+        if own is not None and own.resolve() != REPO.resolve() and then is not None:
+            lock = own / "uv.lock"
+            if lock.exists() and lock.read_text() == then:
+                from ecoli_explorer import builders
+                own_py = builders.checkout_python(own)
+        if own_py is not None:
+            add("packages", "Packages", "ok", f"The run's own checkout ({own.name}) has the same uv.lock as its commit, "
+                "so the environment it ran in is used.")
+            how["venv"], how["python"] = None, str(own_py)
+        elif then is not None and now is not None and then == now:
             add("packages", "Packages", "ok", "The run's commit has the same uv.lock as this Explorer, so its environment is used.")
             how["venv"] = None
         elif then is None:
@@ -699,7 +712,7 @@ def exact_plan(info: dict, generation: int, workbench: "dict | None" = None,
 def prepare_code(runs_dir: Path, how: dict, log) -> "tuple[Path, str]":
     """The folder holding the run's code (an existing worktree with its exact changes, or a
     detached worktree at its commit, with its saved changes applied) and the Python to run it
-    with (this Explorer's, or an environment built from the commit's uv.lock)."""
+    with (the run's own checkout's environment, this Explorer's, or one built from the commit's uv.lock)."""
     code = how["code"]
     if code.get("worktree"):
         folder = Path(code["worktree"]).resolve()
@@ -717,7 +730,8 @@ def prepare_code(runs_dir: Path, how: dict, log) -> "tuple[Path, str]":
                 import tarfile
                 with tarfile.open(code["untracked"]) as t:
                     t.extractall(folder, filter="data")
-    python = model_python()                  # the model checkout's environment, with the run's code first
+    # the run's own checkout's environment (exact_plan found it), else the model checkout's; the run's code first
+    python = how.get("python") or model_python()
     if how.get("venv") == "build":
         venv = folder / ".venv"
         if not (venv / "bin" / "python").exists():

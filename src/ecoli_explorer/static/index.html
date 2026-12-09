@@ -7644,7 +7644,7 @@ function renderJob(L, job) {
     <div class="replayplan" id="lin-plan" data-g="${g}"><span class="cat">Checking whether it can be re-run as the run did…</span></div>
     <div class="replaybtns">
       <button class="${openable ? "secondary" : "primary"}" id="lin-replay" data-mode="exact" disabled>${running ? (qi >= 0 ? `Generation ${g} is queued` : `Queue re-run of generation ${g}`) : `Re-run generation ${g} with the recorder`}</button>
-      <button class="more" style="margin:0" id="lin-replay-today" data-mode="today"${qi >= 0 ? " disabled" : ""} title="The code this Explorer runs from${META && META.code && META.code.root ? `, in ${esc(META.code.root)}` : ""}, including uncommitted changes; not the run's code. For comparing before and after a change: it may not match the original.">${running ? "Queue with this checkout's code" : "Re-run with this checkout's code"}${META && META.code && META.code.commit ? ` <span class="cat">(${esc(codeText(META.code))})</span>` : ""}</button>
+      <button class="more" style="margin:0" id="lin-replay-today" data-mode="today" hidden${qi >= 0 ? " disabled" : ""} title="Not this run's code: the model checkout's${META && META.code && META.code.root ? `, in ${esc(META.code.root)}` : ""}, including uncommitted changes. It may not match the original.">${running ? "Queue it with the model checkout's code instead" : "Re-run it with the model checkout's code instead"}${META && META.code && META.code.commit ? ` <span class="cat">(not this run's code: ${esc(codeText(META.code))})</span>` : ""}</button>
     </div>
     ${busy}<div class="cat" id="lin-err"></div></div>`}`;
   const ob = document.getElementById("lin-open-rec");
@@ -7667,6 +7667,9 @@ function renderJob(L, job) {
       ${p.checks.some((c) => c.state === "unverified") && p.exact ? `<div class="cat">“?”: can't be confirmed from what the run recorded; the replay goes ahead, and its tick-by-tick check says whether it matched.</div>` : ""}`;
     if (rbx && qi < 0) rbx.disabled = !p.exact;
     if (rbx && !p.exact) rbx.title = "Not the same simulation: see the ✗ above";
+    // a re-run is the run's own: only when that is not possible, the model checkout's code, said as such
+    const fb = document.getElementById("lin-replay-today");
+    if (fb) fb.hidden = !!p.exact;
   });
   const go = async (ev, mode) => {
     ev.target.disabled = true;

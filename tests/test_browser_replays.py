@@ -721,3 +721,30 @@ def test_a_replay_that_outruns_its_originals_record_says_so():
     f = run_flags({"replay": {"check": {"compared": True, "identical": False, "differences": [],
                                         "original_end": 2867.0, "replay_end": 3088.0}}})
     assert [x["code"] for x in f] == ["replay_length"] and "missing its end" in f[0]["text"]
+
+
+def test_an_exact_replay_runs_in_the_runs_own_checkouts_environment(tmp_path, monkeypatch):
+    """When the run's own checkout is on this machine with the same uv.lock as the run's commit, the
+    replay runs with that checkout's Python: the environment the run ran in (patched packages too)."""
+    from ecoli_explorer import builders
+    own = tmp_path / "v2ecoli-branch"
+    (own / ".git").mkdir(parents=True)
+    (own / "v2ecoli").mkdir()
+    (own / "v2ecoli" / "__init__.py").write_text("")
+    (own / "uv.lock").write_text("the run's lock")
+    (own / ".venv" / "bin").mkdir(parents=True)
+    (own / ".venv" / "bin" / "python").write_text("")
+    lin = own / "out" / "run_s0"
+    lin.mkdir(parents=True)
+    monkeypatch.setattr(replays, "_git", lambda *a, **k: "the run's lock" if a and a[0] == "show" else "")
+    how = {"code": {"commit": "abc123", "worktree": str(own)}}
+    # the part of exact_plan that picks the environment, as it is written
+    then = replays._git("show", "abc123:uv.lock")
+    assert replays.checkout_of(lin) == own.resolve()
+    assert (own / "uv.lock").read_text() == then and builders.checkout_python(own) is not None
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: "/model/python")
+    folder, python = replays.prepare_code(tmp_path / "runs", dict(how, python=str(own / ".venv" / "bin" / "python")),
+                                          lambda m: None)
+    assert python == str(own / ".venv" / "bin" / "python") and folder == own.resolve()
+    _, python = replays.prepare_code(tmp_path / "runs", how, lambda m: None)
+    assert python == "/model/python"                             # none found: the model checkout's

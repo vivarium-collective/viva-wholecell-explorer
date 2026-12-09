@@ -661,16 +661,19 @@ def main(argv=None) -> int:
                         check("    and the picked generation can still be opened",
                               f"Open generation {want}" in text(pj.locator("#lin-open-rec")), job_txt[:90])
                         if want in (LI.get("replayable") or []):
-                            # the exact button depends on the run's own records (it can be blocked);
-                            # today's-code replay can always be queued
+                            # a re-run is the run's own (its code, settings, cache): the model checkout's
+                            # code is offered only when that is not possible, and said as such
                             rb, rt = pj.locator("#lin-replay"), pj.locator("#lin-replay-today")
                             check("    its replay can be queued, and says when it starts",
                                   rb.count() == 1 and f"Queue re-run of generation {want}" in text(rb)
-                                  and rt.count() == 1 and not rt.is_disabled() and "Queue with this checkout's code" in text(rt)
                                   and f"starts after generation {busy_gen}" in job_txt, job_txt[-120:])
                             pj.wait_for_selector("#lin-plan li", timeout=60000)
                             check("    it lists what an exact replay checks", pj.locator("#lin-plan li").count() >= 4,
                                   text(pj.locator("#lin-plan"))[:120])
+                            exact = "Runs as the run did" in text(pj.locator("#lin-plan"))
+                            check("    other code is offered only when the run's own can't be used",
+                                  (not rt.is_visible()) if exact else
+                                  (rt.is_visible() and "not this run's code" in text(rt)), text(rt)[:90])
                         check("    the replaying generation is marked", pj.locator(f'.genchip.replaying[data-gen="{busy_gen}"]').count() == 1)
                         pj.close()
                     else:
