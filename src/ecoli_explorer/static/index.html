@@ -8891,7 +8891,7 @@ $("#examples").addEventListener("click", (e) => {
 })();
 </script>
 <!-- Ask: a chat about what this page shows, inside the Explorer. When the workbench serves the Explorer
-     (opened from its Explore tab), the chat runs on the workbench's own chat (its provider, its Ask mode,
+     (opened from its sidebar, under Extensions, or a run's button in Simulations), the chat runs on the workbench's own chat (its provider, its Ask mode,
      the v2ecoli plugin's read-only tools: v2ecoli/workbench_plugin.py). Each question carries the view it
      was asked from; each answer's numbers are checked against the data they cite (ask.py) and its
      [ref:…] open in place. Opened on its own, the Explorer has no chat: the panel says how to get one. -->
@@ -9440,7 +9440,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
         <div class="asksetup"><b>Claude Code</b><pre>claude mcp add --transport http v2ecoli-explorer ${esc(mcpUrl)}</pre>
         <b>Other MCP clients (Claude Desktop, …)</b><p>Add a server of type <b>http</b> at:</p><pre>${esc(mcpUrl)}</pre>
         <p>Then ask it about this run: it can see what this page shows. Paste its answer below to check every number against the data it cites.</p></div>
-        <p class="askvia">Or open the Explorer from the workbench (Explore › v2ecoli Explorer › Open) to chat here.</p></div></div>
+        <p class="askvia">Or open the Explorer from the workbench (its entry under Extensions in the sidebar) to chat here.</p></div></div>
         <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="An answer to check" placeholder="Paste an answer to check its numbers…"></textarea>
         <div class="askbar"><span class="askmode" title="Checks only: nothing is sent to a model">${IC.ok}Check</span><span class="hint">Re-reads each cited number from the data</span><button type="button" class="asksend" aria-label="Check" title="Check (Enter)">${IC.up}</button></div></div></div>`;
       const box = dock.querySelector("textarea");
