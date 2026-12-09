@@ -105,11 +105,16 @@ def _opts_key(opts) -> str:
     return hashlib.sha256(json.dumps(sorted((opts or {}).items())).encode()).hexdigest()[:6] if opts else ""
 
 
-def view_path(view, cache, repo, index_dir, opts=None) -> Path:
+def _settings_key(settings) -> str:
+    return ("s" + hashlib.sha256(json.dumps(sorted((settings or {}).items())).encode()).hexdigest()[:6]
+            if settings else "")
+
+
+def view_path(view, cache, repo, index_dir, opts=None, settings=None) -> Path:
     schema = _views()[view][1]
     build = "code" if code_only(view) else _file_sha256(Path(cache) / "simData.cPickle")[:16]
     key = (build + "_" + builders_hash()[:8] + "_" +
-           model_code_hash(repo)[:8] + _opts_key(opts))
+           model_code_hash(repo)[:8] + _opts_key(opts) + _settings_key(settings))
     return Path(index_dir) / "views" / f"{view}_{key}_v{schema}.json"
 
 
@@ -186,7 +191,7 @@ def source_ref(repo) -> "str | None":
     return head if head and held else None
 
 
-def command(view, cache, repo, out, index_dir, skip_verify=False, opts=None) -> tuple[list, dict]:
+def command(view, cache, repo, out, index_dir, skip_verify=False, opts=None, settings=None) -> tuple[list, dict]:
     repo = Path(repo).resolve()
     py = checkout_python(repo)
     if py is None:
@@ -194,6 +199,11 @@ def command(view, cache, repo, out, index_dir, skip_verify=False, opts=None) -> 
     env = {k: v for k, v in os.environ.items()
            if k not in ("PYTHONPATH", "V2ECOLI_SKIP_CACHE_VERIFY", "VIRTUAL_ENV", "PYTHONHOME")}
     env.update(PYTHONPATH=os.pathsep.join([str(repo), str(staged(index_dir))]), PYTHONUNBUFFERED="1")
+    if settings is not None:                # a run's model: the settings it ran with, and no others
+        from ecoli_explorer.replays import is_model_setting
+        for k in [k for k in env if is_model_setting(k)]:
+            del env[k]
+        env.update({str(k): str(v) for k, v in settings.items()})
     if skip_verify:                         # a run's model shown although its cache is stale
         env["V2ECOLI_SKIP_CACHE_VERIFY"] = "1"
     ref = source_ref(repo)
@@ -241,11 +251,11 @@ def _read(path):
         return None
 
 
-def get(view, cache, repo, index_dir, skip_verify=False, opts=None) -> dict:
+def get(view, cache, repo, index_dir, skip_verify=False, opts=None, settings=None) -> dict:
     """The view, without blocking: ``{"state": "ready", "view"}``; else ``"building"`` (started now
     if it was not) or ``"failed"`` with ``message`` / ``log`` / ``stale``."""
     repo = Path(repo).resolve()
-    path = view_path(view, cache, repo, index_dir, opts)
+    path = view_path(view, cache, repo, index_dir, opts, settings)
     got = _read(path)
     if got is not None:
         return {"state": "ready", "view": got}
@@ -254,7 +264,7 @@ def get(view, cache, repo, index_dir, skip_verify=False, opts=None) -> dict:
         if job is not None:
             return dict(job)
         try:
-            cmd, env = command(view, cache, repo, path, index_dir, skip_verify, opts)
+            cmd, env = command(view, cache, repo, path, index_dir, skip_verify, opts, settings)
         except FileNotFoundError as e:
             job = _JOBS[str(path)] = {"state": "failed", "message": str(e), "log": None, "stale": False}
             return dict(job)
@@ -272,12 +282,12 @@ def get(view, cache, repo, index_dir, skip_verify=False, opts=None) -> dict:
     return {"state": "building", "message": None}
 
 
-def build_now(view, cache, repo=None, index_dir=None, skip_verify=False, opts=None) -> dict:
+def build_now(view, cache, repo=None, index_dir=None, skip_verify=False, opts=None, settings=None) -> dict:
     """The view, built now if it is not kept (blocks; raises BuildFailed). Waits for a build of
     the same view already under way rather than starting a second."""
     repo = Path(repo or checkout_mod.default()).resolve()
     index_dir = globals()["index_dir"](index_dir)
-    path = view_path(view, cache, repo, index_dir, opts)
+    path = view_path(view, cache, repo, index_dir, opts, settings)
     while True:
         got = _read(path)
         if got is not None:
@@ -290,7 +300,7 @@ def build_now(view, cache, repo=None, index_dir=None, skip_verify=False, opts=No
     if job and job.get("state") == "failed":
         raise BuildFailed(job["message"], job.get("log"), job.get("stale", False))
     try:
-        cmd, env = command(view, cache, repo, path, index_dir, skip_verify, opts)
+        cmd, env = command(view, cache, repo, path, index_dir, skip_verify, opts, settings)
     except FileNotFoundError as e:
         raise BuildFailed(str(e)) from None
     failed = _run(cmd, env, repo, path)

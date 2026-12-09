@@ -154,9 +154,13 @@ class Model:
     catalog and the regulation table. Loaded on first use, once."""
 
     def __init__(self, cache, index_dir="out/browser", flat_dir=None, index=None,
-                 catalog=None, regulation=None, allow_stale=False):
+                 catalog=None, regulation=None, allow_stale=False, settings=None):
         self.cache = Path(cache).resolve()
         self.allow_stale = allow_stale
+        # the model settings a run ran with (run_identity.env): part of its model, so its views are
+        # built with them (a branch that switches steps on by a setting lists them); None: the
+        # Explorer's own model, built with the environment it has
+        self.settings = dict(settings) if settings else None
         self.index_dir, self.flat_dir = index_dir, flat_dir
         self._index = index
         self._catalog_fn, self._regulation_fn = catalog, regulation
@@ -169,7 +173,8 @@ class Model:
             if self._index is None:
                 code = self.code()
                 self._index = load_or_build(self.cache, index_dir=self.index_dir, flat_dir=self.flat_dir,
-                                            repo=code["checkout"], skip_verify=self._skip(code))
+                                            repo=code["checkout"], skip_verify=self._skip(code),
+                                            settings=self.settings)
             return self._index
 
     catalog_error = None
@@ -186,7 +191,7 @@ class Model:
                 return self._cat
             code = self.code()
             got = builders.get("process_catalog", self.cache, code["checkout"], self.index_dir,
-                               skip_verify=self._skip(code))
+                               skip_verify=self._skip(code), settings=self.settings)
             if got["state"] == "ready":
                 self.catalog_error = None
                 self._cat = dict(got["view"], built_by=code if code["other"] else None)
@@ -238,7 +243,8 @@ class Model:
             if self._reg is None:
                 code = self.code()
                 self._reg = regulation_mod.load_or_build(self.cache, index_dir=self.index_dir,
-                                                         repo=code["checkout"], skip_verify=self._skip(code))
+                                                         repo=code["checkout"], skip_verify=self._skip(code),
+                                                         settings=self.settings)
             return self._reg
 
     _facts = None
@@ -251,7 +257,7 @@ class Model:
                 code = self.code()
                 try:
                     self._facts = builders.build_now("model_facts", self.cache, code["checkout"], self.index_dir,
-                                                     self._skip(code))
+                                                     self._skip(code), settings=self.settings)
                 except builders.BuildFailed as e:
                     print(f"  model facts of {self.cache.name}: {e}", flush=True)
                     self._facts = {}
@@ -282,15 +288,31 @@ class Models:
         self._by_cache = {default.cache: default}
         self._lock = threading.Lock()
 
-    def for_cache(self, cache) -> Model:
-        key = Path(cache).resolve()
+    def for_cache(self, cache, settings=None) -> Model:
+        """The model of a cache, as run with ``settings`` (a run's recorded model settings): one per
+        (cache, settings), so two runs of one build with different settings each get their own."""
+        path = Path(cache).resolve()
+        key = (path, tuple(sorted((settings or {}).items()))) if settings else path
         with self._lock:
             m = self._by_cache.get(key)
             if m is None:
-                m = self._by_cache[key] = Model(key, self.default.index_dir, self.default.flat_dir,
-                                                allow_stale=True)
+                m = self._by_cache[key] = Model(path, self.default.index_dir, self.default.flat_dir,
+                                                allow_stale=True, settings=settings)
                 m.warm()
             return m
+
+    def for_run(self, run) -> Model:
+        """A run's model: its cache's, with the settings it ran with, when that cache is on this
+        machine; else the Explorer's own (and the run is flagged)."""
+        if run is None:
+            return self.default
+        cache = run.meta.get("cache_dir")
+        if not (cache and (Path(cache) / "simData.cPickle").exists()):
+            return self.default
+        settings = run.meta.get("settings")
+        if not settings and Path(cache).resolve() == self.default.cache:
+            return self.default
+        return self.for_cache(cache, settings)
 
 
 def _cache_media(cache: Path) -> "str | None":
@@ -344,7 +366,7 @@ class RunRegistry(dict):
                 cache = r.meta.get("cache_dir")
                 if self.models is not None and cache and (Path(cache) / "simData.cPickle").exists() and \
                         Path(cache).resolve() != self.models.default.cache:
-                    self.models.for_cache(r.meta["cache_dir"])
+                    self.models.for_run(r)
 
     def open_recorded(self, name: str):
         """A generation opened from its lineage's own output (no replay),
@@ -873,10 +895,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.runs.open_recorded(qs["run"])
         run = self.runs.get(qs.get("run", ""))
         if run is not None:
-            # a run whose cache is gone is shown with the Explorer's own model (and flagged)
-            cache = run.meta.get("cache_dir")
-            ok = bool(cache) and (Path(cache) / "simData.cPickle").exists()
-            self._use(self.models.for_cache(cache) if ok else self.models.default)
+            # its model (cache and settings); a run whose cache is gone: the Explorer's own (and flagged)
+            self._use(self.models.for_run(run))
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/how":
@@ -1304,9 +1324,7 @@ class Handler(BaseHTTPRequestHandler):
     _diff_cache: dict = {}
 
     def _model_of(self, run):
-        cache = run.meta.get("cache_dir") if run is not None else None
-        ok = bool(cache) and (Path(cache) / "simData.cPickle").exists()
-        return self.models.for_cache(cache) if ok else self.models.default
+        return self.models.for_run(run)
 
     @staticmethod
     def _perturbations(run) -> dict:
@@ -2787,9 +2805,7 @@ class Handler(BaseHTTPRequestHandler):
             return None, None
         rec = self._rec_cache.get(run.name)
         if rec is None:
-            rec = self._rec_cache[run.name] = run_view.recorded_entities(run, self.models.for_cache(
-                run.meta["cache_dir"]).index if run.meta.get("cache_dir") and (Path(run.meta["cache_dir"]) / "simData.cPickle").exists()
-                else self.models.default.index)
+            rec = self._rec_cache[run.name] = run_view.recorded_entities(run, self.models.for_run(run).index)
         return run, rec
 
     def _catalog(self, qs):
@@ -3697,6 +3713,8 @@ def main(argv=None):
     if not (Path(a.cache) / "simData.cPickle").exists():
         sys.exit(no_cache_message(a.cache))
     _fast_yaml()                         # before anything reads a study.yaml
+    from ecoli_explorer import parquet_guard
+    parquet_guard.install()              # one parquet read at a time: concurrent reads crash pyarrow 25
     _quiet_warnings()
 
     default = Model(a.cache, index_dir=a.index_dir, flat_dir=a.flat_dir)
@@ -3707,8 +3725,7 @@ def main(argv=None):
     builders.INDEX_DIR = a.index_dir      # every view this Explorer builds is kept in its index folder
     # a run's model facts, from its model as every page has it: its cache's model when that is on
     # this machine, else the Explorer's own (as Handler._model_of)
-    run_view_mod.MODEL_FACTS = lambda cache: (
-        models.for_cache(cache) if cache and (Path(cache) / "simData.cPickle").exists() else models.default).facts()
+    run_view_mod.MODEL_FACTS = lambda run: models.for_run(run).facts()
     from ecoli_explorer.housekeeping import tidy_in_background
     tidy_in_background(a.index_dir)       # derived copies of runs that are gone; never blocks start-up
     baseline_mod.warm(a.cache, a.index_dir)  # what local main's code writes (~20 s, own process)

@@ -39,13 +39,13 @@ from ecoli_explorer_builders.v2ecoli.regulation import TF_TYPE_LABEL  # noqa: F4
 REGULATION_VERSION = 5
 
 
-def load_or_build(cache_dir, index_dir=None, repo=None, skip_verify=None) -> dict:
+def load_or_build(cache_dir, index_dir=None, repo=None, skip_verify=None, settings=None) -> dict:
     """The regulation table, with where each value comes from under ``sources``, as ``repo``'s code
     builds it (default: the model's checkout; ``ecoli_explorer_builders.v2ecoli.regulation``).
     Blocks while it builds; raises ``builders.BuildFailed``."""
     if skip_verify is None:
         skip_verify = os.environ.get("V2ECOLI_SKIP_CACHE_VERIFY") == "1"
-    return builders.build_now("regulation", cache_dir, repo, index_dir, skip_verify)
+    return builders.build_now("regulation", cache_dir, repo, index_dir, skip_verify, settings=settings)
 
 
 # --------------------------------------------------------------------------- #

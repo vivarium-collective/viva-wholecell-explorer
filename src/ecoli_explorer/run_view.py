@@ -403,16 +403,16 @@ def discover_runs(root) -> list[RunLedger]:
 # --------------------------------------------------------------------------- #
 
 
-#: cache dir -> the model-facts view of that model, built by its own code. The server sets it
-#: (each run's model, read by the right checkout); alone, the model checkout builds it.
+#: run -> the model-facts view of its model (its cache, with the settings it ran with), built by its
+#: own code. The server sets it; alone, the model checkout builds it from the run's cache.
 MODEL_FACTS = None
 
 
-def model_facts(cache_dir) -> dict:
+def model_facts(run) -> dict:
     if MODEL_FACTS is not None:
-        return MODEL_FACTS(cache_dir)
+        return MODEL_FACTS(run)
     from ecoli_explorer import builders
-    return builders.build_now("model_facts", cache_dir)
+    return builders.build_now("model_facts", run.meta["cache_dir"], settings=run.meta.get("settings"))
 
 class MetabolismFluxes:
     """Per-tick FBA reaction fluxes for a run, from its parquet output.
@@ -473,7 +473,7 @@ class MetabolismFluxes:
         n = max(len(x) for x in raw)
         flux = np.stack([np.asarray(x, np.float32) if len(x) == n else np.zeros(n, np.float32)
                          for x in raw])
-        met = model_facts(self.run.meta["cache_dir"]).get("metabolism")
+        met = model_facts(self.run).get("metabolism")
         if not met:
             raise ValueError("the model's metabolism (its model-facts view) is not available")
         rs = met["reaction_stoich"]

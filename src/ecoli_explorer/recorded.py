@@ -72,6 +72,16 @@ def _sim_data_sha(cache_dir: Path) -> "str | None":
     return _SHA[key]
 
 
+def _settings_of(cfg: dict) -> "dict | None":
+    """The model settings a run recorded (run_identity.env), as a replay would set them again; None
+    when it recorded none."""
+    env = (cfg.get("run_identity") or {}).get("env")
+    if not isinstance(env, dict):
+        return None
+    from ecoli_explorer.replays import is_replayable_setting
+    return {str(k): str(v) for k, v in sorted(env.items()) if is_replayable_setting(str(k))} or None
+
+
 class RecordedRun:
     """One generation of a multigen lineage, from its own output."""
 
@@ -118,6 +128,8 @@ class RecordedRun:
             "requested_duration_s": float(cfg.get("max_min") or 0) * 60,
             "sim_data_sha256": _sim_data_sha(cache) if str(cache) else None,
             "git_commit": ((cfg.get("run_identity") or {}).get("code") or {}).get("commit"),
+            # the model settings it ran with (run_identity.env; a replay sets them again): part of its model
+            "settings": _settings_of(cfg),
             "closure": {"verified": None, "checkpoints": []},
             "recorded": {"lineage": str(self.lineage), "experiment_id": lm["name"], "generation": generation,
                          "kept": self.kept, "label": lm["label"], "variant": lm["variant"],

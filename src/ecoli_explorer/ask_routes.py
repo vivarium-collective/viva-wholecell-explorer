@@ -75,9 +75,7 @@ def _open(h, name: str):
         err, _ = h._no_run(qs)
         return None, {"refused": err.get("error") or "no such run",
                       "what_to_do": "list the runs this Explorer can open with the runs tool; never guess a name"}
-    cache = run.meta.get("cache_dir")
-    ok = bool(cache) and (Path(cache) / "simData.cPickle").exists()
-    h._use(h.models.for_cache(cache) if ok else h.models.default)
+    h._use(h.models.for_run(run))
     return run, None
 
 

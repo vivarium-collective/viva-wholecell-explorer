@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 import pytest
+from types import SimpleNamespace
 
 from ecoli_explorer import builders, housekeeping, server
 
@@ -172,7 +173,7 @@ def _model(tmp_path, monkeypatch, allow_stale, own, states, asked=None):
     monkeypatch.setattr(server.checkout_mod, "default", lambda: Path("/w/v2ecoli-main"))
     seq = iter(states)
 
-    def get(view, cache, repo, index_dir, skip_verify=False):
+    def get(view, cache, repo, index_dir, skip_verify=False, settings=None):
         if asked is not None:
             asked.append((str(repo), skip_verify))
         return next(seq)
@@ -263,3 +264,51 @@ def test_an_ownership_check_that_could_not_run_is_asked_again(tmp_path, monkeypa
     assert m.code()["name"] == "v2ecoli-main"                   # for now, the model checkout ...
     assert m.code()["name"] == "v2ecoli-branch"                 # ... and asked again: its own
     assert m.code()["name"] == "v2ecoli-branch" and len(calls) == 2    # then kept
+
+
+# --- a run's model is its code, its cache and the settings it ran with ------------------------------
+
+def test_a_runs_settings_reach_the_builder_and_no_other_model_setting_does(tmp_path, monkeypatch):
+    co = _checkout(tmp_path)
+    monkeypatch.setenv("V2ECOLI_DNAA_LEFTOVER", "9")            # in the Explorer's own environment
+    monkeypatch.setenv("HOME_LIKE_SETTING", "kept")              # not a model setting: left alone
+    run = {"V2ECOLI_DNAA_WIRING": "1", "RIDA_RATE_PER_MIN": "20.0"}
+    _, env = builders.command("process_catalog", co / "out" / "cache", co, tmp_path / "o.json", tmp_path,
+                              settings=run)
+    assert env["V2ECOLI_DNAA_WIRING"] == "1" and env["RIDA_RATE_PER_MIN"] == "20.0"
+    assert "V2ECOLI_DNAA_LEFTOVER" not in env and env["HOME_LIKE_SETTING"] == "kept"
+    _, plain = builders.command("process_catalog", co / "out" / "cache", co, tmp_path / "o.json", tmp_path)
+    assert plain["V2ECOLI_DNAA_LEFTOVER"] == "9"                 # the Explorer's own model: its environment
+
+
+def test_views_are_kept_per_settings(tmp_path):
+    co = _checkout(tmp_path)
+    cache = co / "out" / "cache"
+    a = builders.view_path("process_catalog", cache, co, tmp_path, settings={"V2ECOLI_DNAA_WIRING": "1"})
+    b = builders.view_path("process_catalog", cache, co, tmp_path, settings={"V2ECOLI_DNAA_WIRING": "0"})
+    c = builders.view_path("process_catalog", cache, co, tmp_path)
+    assert len({a, b, c}) == 3
+    assert a == builders.view_path("process_catalog", cache, co, tmp_path, settings={"V2ECOLI_DNAA_WIRING": "1"})
+
+
+def test_two_runs_of_one_build_with_different_settings_get_their_own_models(tmp_path, monkeypatch):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "simData.cPickle").write_bytes(b"x")
+    other = tmp_path / "default"
+    other.mkdir()
+    monkeypatch.setattr(server.Model, "warm", lambda self: None)
+    models = server.Models(server.Model(other, index_dir=str(tmp_path / "idx")))
+    run = lambda settings: SimpleNamespace(meta={"cache_dir": str(cache), "settings": settings})   # noqa: E731
+    on, off = models.for_run(run({"V2ECOLI_DNAA_WIRING": "1"})), models.for_run(run({"V2ECOLI_DNAA_WIRING": "0"}))
+    assert on is not off and on.settings == {"V2ECOLI_DNAA_WIRING": "1"}
+    assert models.for_run(run({"V2ECOLI_DNAA_WIRING": "1"})) is on        # one per (cache, settings)
+    assert models.for_run(SimpleNamespace(meta={"cache_dir": str(tmp_path / "gone")})) is models.default
+
+
+def test_a_recorded_run_carries_the_model_settings_it_ran_with():
+    from ecoli_explorer.recorded import _settings_of
+    cfg = {"run_identity": {"env": {"V2ECOLI_DNAA_WIRING": "1", "RIDA_RATE_PER_MIN": 20.0,
+                                    "V2ECOLI_EMITTER_OUT_DIR": "/out"}}}     # infrastructure: not a setting
+    assert _settings_of(cfg) == {"RIDA_RATE_PER_MIN": "20.0", "V2ECOLI_DNAA_WIRING": "1"}
+    assert _settings_of({}) is None and _settings_of({"run_identity": {"env": {}}}) is None
