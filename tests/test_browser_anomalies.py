@@ -113,3 +113,16 @@ def test_nothing_recorded_is_not_flagged():
     assert anomalies.medium_flag([], _CONDS, "cache") is None
     assert anomalies.medium_flag(None, _CONDS, "cache") is None
     assert anomalies.medium_flag(["my_custom_medium"], {}, "cache") is None
+
+
+def test_a_replay_with_the_runs_own_code_names_the_likely_reason():
+    """An exact replay (the run's own commit) that differs rules out the code: the flag says the usual
+    reason is random draws the seed doesn't fix, not "the code it was replayed with"."""
+    from ecoli_explorer.anomalies import run_flags
+    check = {"compared": True, "identical": False, "first_difference_time": 0.0,
+             "differences": [{"column": "listeners__mass__dry_mass", "first_time": 0.0, "max_rel": 0.06}]}
+    own = {"replay": {"check": check, "source_commit": "425a3bad867d", "code": {"commit": "425a3bad867d"}}}
+    other = {"replay": {"check": check, "source_commit": "425a3bad867d", "code": {"commit": "57a5cffc9aaa", "branch": "main"}}}
+    text = lambda meta: next(f["text"] if "text" in f else f.get("detail", "") for f in run_flags(meta) if f["code"] == "replay_differs")  # noqa: E731
+    assert "run's own code" in text(own) and "seed doesn't fix" in text(own)
+    assert "not what the original run did" in text(other) and "main @ 57a5cffc9" in text(other)

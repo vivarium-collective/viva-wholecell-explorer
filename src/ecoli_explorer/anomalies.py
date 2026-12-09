@@ -140,10 +140,18 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
         sha = (code.get("commit") or meta.get("git_commit") or "")[:9]
         used = (f"{code['branch']} @ {sha}" if code.get("branch") and sha else sha) + \
             (" with uncommitted changes" if code.get("dirty") else "")
+        # an exact replay (the run's own commit) rules out the code: then the usual reason is random
+        # draws the run's seed doesn't fix (a stream seeded per process), which no replay can repeat
+        own = bool(sha) and bool(meta.get("git_commit") or (rp.get("source_commit") or "")) and \
+            str(rp.get("source_commit") or meta.get("git_commit") or "").startswith(sha)
+        why = (f"It ran with the run's own code ({used}), settings and starting state, so the difference comes from "
+               "something those don't fix: most often random numbers the run's seed doesn't fix (a stream seeded per "
+               "process), which no replay can repeat, or an option the run didn't record."
+               if own else
+               f"Its detail shows the code it was replayed with ({used}), not what the original run did."
+               if used else "Its detail shows the code it was replayed with, not what the original run did.")
         flags.append(_flag("warn", "replay_differs",
-                           f"This replay doesn't reproduce the original run: its numbers differ{when}{eg}. "
-                           + (f"Its detail shows the code it was replayed with ({used}), not what the original run did."
-                              if used else "Its detail shows the code it was replayed with, not what the original run did.")))
+                           f"This replay doesn't reproduce the original run: its numbers differ{when}{eg}. " + why))
     cf = rp.get("config") or {}
     if cf.get("media_matches_saved_state") is False:
         flags.append(_flag("warn", "replay_medium",

@@ -280,6 +280,15 @@ class Model:
         threading.Thread(target=go, daemon=True).start()
 
 
+def run_settings(meta: dict) -> "dict | None":
+    """The model settings a run ran with: a recorded run's (its run_identity.env, ``settings``), or
+    a replay's -- the ones it set again (``replay.config.env.applied``). None when it ran with none."""
+    if meta.get("settings"):
+        return dict(meta["settings"])
+    applied = (((meta.get("replay") or {}).get("config") or {}).get("env") or {}).get("applied")
+    return {str(k): str(v) for k, v in applied.items()} if isinstance(applied, dict) and applied else None
+
+
 class Models:
     """One Model per cache directory; runs recorded from a different cache get
     that cache's model, so names and indices always match the run."""
@@ -310,7 +319,7 @@ class Models:
         cache = run.meta.get("cache_dir")
         if not (cache and (Path(cache) / "simData.cPickle").exists()):
             return self.default
-        settings = run.meta.get("settings")
+        settings = run_settings(run.meta)
         if not settings and Path(cache).resolve() == self.default.cache:
             return self.default
         return self.for_cache(cache, settings)

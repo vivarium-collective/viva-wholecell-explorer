@@ -312,3 +312,11 @@ def test_a_recorded_run_carries_the_model_settings_it_ran_with():
                                     "V2ECOLI_EMITTER_OUT_DIR": "/out"}}}     # infrastructure: not a setting
     assert _settings_of(cfg) == {"RIDA_RATE_PER_MIN": "20.0", "V2ECOLI_DNAA_WIRING": "1"}
     assert _settings_of({}) is None and _settings_of({"run_identity": {"env": {}}}) is None
+
+
+def test_a_replay_is_read_with_the_settings_it_ran_with():
+    """A replay sets the run's settings again (replay.config.env.applied): its model has them too."""
+    meta = {"replay": {"config": {"env": {"applied": {"V2ECOLI_DNAA_WIRING": "1"}, "dropped": ["X"]}}}}
+    assert server.run_settings(meta) == {"V2ECOLI_DNAA_WIRING": "1"}
+    assert server.run_settings({"settings": {"A": "1"}}) == {"A": "1"}
+    assert server.run_settings({}) is None and server.run_settings({"replay": {"config": {"env": {}}}}) is None
