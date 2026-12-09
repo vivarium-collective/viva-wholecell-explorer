@@ -2506,7 +2506,6 @@ async function loadMeta() {
     !otherCode(cur) && staleCache(cur) && `Stale cache: built before code it depends on changed in this checkout. It is shown anyway, with its own model.${staleFiles(cur.cache_check) ? " " + staleFiles(cur.cache_check) : ""}`,
     rebuilt && `Rebuilt since this run: the run used an earlier build of this cache (simData ${cur.sim_data_sha256.slice(0, 8)}… then, ${cur.rebuilt_build.slice(0, 8)}… now). Model values shown beside its counts are this build's.`,
     ms.stale && `ParCa due: ${ms.detail}. ${ms.stale_why}.`,
-    !runState.runs.length && "No recorded runs: pick one under Pick a run, or record one.",
   ].filter(Boolean);
   $("#modelpill").innerHTML = `<button type="button" class="mchip${warns.length ? " warn" : ""}" aria-haspopup="dialog" aria-expanded="false"
       title="The model: click for its details${warns.length ? ` (${warns.length} note${warns.length === 1 ? "" : "s"})` : ""}">
