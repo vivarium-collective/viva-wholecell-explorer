@@ -320,3 +320,13 @@ def test_a_replay_is_read_with_the_settings_it_ran_with():
     assert server.run_settings(meta) == {"V2ECOLI_DNAA_WIRING": "1"}
     assert server.run_settings({"settings": {"A": "1"}}) == {"A": "1"}
     assert server.run_settings({}) is None and server.run_settings({"replay": {"config": {"env": {}}}}) is None
+
+
+def test_a_job_is_told_the_explorers_model_checkout(tmp_path, monkeypatch):
+    """A job runs from the run's code folder, itself a checkout: it is told the Explorer's model
+    checkout, so it resolves a run's recorded paths as the Explorer does."""
+    from ecoli_explorer import checkout
+    co = _checkout(tmp_path)
+    monkeypatch.setattr(checkout, "default", lambda: Path("/w/v2ecoli-main"))
+    env = builders.job_env(co, tmp_path / "stage")
+    assert env[checkout.ENV] == "/w/v2ecoli-main"

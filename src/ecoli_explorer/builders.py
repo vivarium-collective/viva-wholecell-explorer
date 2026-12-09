@@ -168,6 +168,12 @@ def job_env(code_root, stage_root, base=None) -> dict:
            if k not in ("PYTHONPATH", "VIRTUAL_ENV", "PYTHONHOME")}
     env.update(PYTHONPATH=os.pathsep.join([str(Path(code_root).resolve()), str(staged_explorer(stage_root))]),
                PYTHONUNBUFFERED="1")
+    # the Explorer's model checkout, so the job resolves what a run recorded the way the Explorer does
+    # (it runs from the run's code folder -- a checkout of its own -- and would otherwise take that one)
+    try:
+        env[checkout_mod.ENV] = str(checkout_mod.default())
+    except checkout_mod.NoCheckout:
+        pass
     return env
 
 
