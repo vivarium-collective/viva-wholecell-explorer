@@ -21,7 +21,7 @@ import numpy as np
 
 from viva_ecoli_explorer_builders.v2ecoli.names import (  # noqa: F401
     COMPARTMENTS, ECOCYC_URL, INDEX_VERSION, UNIQUE_MOLECULES, base_of, clean, compartment_of,
-    ecocyc_ref, short_label)
+    ecocyc_ref, not_in_ecocyc, short_label)
 from viva_ecoli_explorer_builders.v2ecoli.simdata import default_flat_dir, file_sha256, load_sim_data
 
 def _read_tsv(path: Path) -> list[dict]:
@@ -245,6 +245,9 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
                 added_ids |= {base_of(k) for k, v in st.items() if v > 0}
     if (flat_dir / "metabolic_reactions_added.tsv").exists():
         added_rxns = {_unstring(r["id"]) for r in _read_tsv(flat_dir / "metabolic_reactions_added.tsv")}
+    # ids not in the current EcoCyc release (ecocyc_release.py's list): named, not linked
+    from viva_ecoli_explorer_builders.v2ecoli.ecocyc_release import missing_set
+    missing, release = missing_set()
     # the model's own bookkeeping pools: no EcoCyc object to link
     constructs: set = set()
     for group in ("polymerized_ntps", "polymerized_dntps", "polymerized_amino_acids", "polymerized_subunits"):
@@ -268,6 +271,8 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
             base = r.get("base")
             if base in added_rxns:
                 r["ecocyc"] = {"id": None, "url": None, "note": "Added by vEcoli; may not exist in EcoCyc."}
+            elif base in missing:
+                r["ecocyc"] = {"id": base, "url": None, "note": not_in_ecocyc(release)}
             elif base:
                 r["ecocyc"] = {"id": base, "url": ECOCYC_URL.format(base), "note": None}
         else:
@@ -315,8 +320,9 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
             "name": name,
             "short": short,
             "kind": kind,
-            "ecocyc": ecocyc_ref(b, kind, added_ids, constructs=constructs, unphosphorylated=unphosphorylated),
-            "gene": ({"id": gid, "symbol": gene_symbol.get(b), "url": ECOCYC_URL.format(gid)}
+            "ecocyc": ecocyc_ref(b, kind, added_ids, constructs=constructs, unphosphorylated=unphosphorylated,
+                                 missing=missing, release=release),
+            "gene": ({"id": gid, "symbol": gene_symbol.get(b), "url": None if gid in missing else ECOCYC_URL.format(gid)}
                      if gid else None),
             "in_model": True,
             "in_medium": b in medium_conc,
@@ -360,7 +366,7 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
         entries[eid] = {
             "name": clean(name or eid),
             "kind": kind,
-            "ecocyc": ecocyc_ref(eid, kind, set()),
+            "ecocyc": ecocyc_ref(eid, kind, set(), missing=missing, release=release),
             "gene": None,
             "in_model": False,
             "in_medium": False,

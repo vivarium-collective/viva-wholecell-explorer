@@ -447,3 +447,16 @@ def test_phosphorylated_forms_also_link_their_unphosphorylated_form(index):
     for p, b in present.items():
         ec = index.entity(p)["ecocyc"]
         assert ec["id"] == p and ec["also"]["id"] == b and b in ec["note"], p
+
+
+def test_no_id_missing_from_the_ecocyc_release_is_linked(index):
+    """Ids the shipped list says the EcoCyc release lacks are named, with a note, never linked."""
+    from viva_ecoli_explorer_builders.v2ecoli.ecocyc_release import missing_set
+    missing, release = missing_set()
+    assert missing and release
+    for e in index.entries.values():
+        ec = e.get("ecocyc") or {}
+        if ec.get("id") in missing:
+            assert ec["url"] is None and ec["note"], ec["id"]
+        if (ec.get("also") or {}).get("id") in missing:
+            assert ec["also"]["url"] is None, ec["also"]["id"]

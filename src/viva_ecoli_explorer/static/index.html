@@ -1286,8 +1286,8 @@ function identifiers(e) {
   const ec = e.ecocyc || {};
   rows.push(["EcoCyc", ec.url
     ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}${ec.note ? `<span class="idnote">${esc(ec.note)}</span>` : ""}`
-    : `<span class="cat">—</span><span class="idnote">${esc(ec.note || "No EcoCyc object.")}</span>`]);
-  if (e.gene) rows.push(["Gene", `<i>${esc(e.gene.symbol || "")}</i> <a class="ext" href="${esc(e.gene.url)}" target="_blank" rel="noopener">${esc(e.gene.id)}</a>`]);
+    : `<span class="cat">${ec.id ? `<span class="mono">${esc(ec.id)}</span>` : "—"}</span>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}<span class="idnote">${esc(ec.note || "No EcoCyc object.")}</span>`]);
+  if (e.gene) rows.push(["Gene", `<i>${esc(e.gene.symbol || "")}</i> ${e.gene.url ? `<a class="ext" href="${esc(e.gene.url)}" target="_blank" rel="noopener">${esc(e.gene.id)}</a>` : `<span class="mono">${esc(e.gene.id)}</span>`}`]);
   return `<table class="idtab">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>`;
 }
 document.addEventListener("click", async (ev) => {

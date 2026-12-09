@@ -134,14 +134,21 @@ def short_label(name: str, gene_symbol=None, synonyms=()) -> str:
 ECOCYC_URL = "https://ecocyc.org/ECOLI/NEW-IMAGE?object={}"
 
 
+def not_in_ecocyc(version) -> str:
+    return (f"Not in EcoCyc {version or ''}".rstrip() + ": the model's data uses an id EcoCyc has since retired.")
+
+
 def ecocyc_ref(model_id: str, kind: str, added: set, gene_id=None, constructs=frozenset(),
-               unphosphorylated=None) -> dict:
+               unphosphorylated=None, missing=frozenset(), release=None) -> dict:
     """How a model id maps to EcoCyc. Most model ids ARE EcoCyc frame ids; the
     exceptions are said explicitly instead of producing a dead link.
 
     ``constructs``: the model's own bookkeeping pools (sim_data's polymerized subunits, the
     full chromosome), which EcoCyc has no object for. ``unphosphorylated``: phosphorylated
-    two-component forms the model makes -> the form its two-component table starts from."""
+    two-component forms the model makes -> the form its two-component table starts from.
+    ``missing``: ids not in EcoCyc ``release`` (ecocyc_release.py's list): kept, but not linked."""
+    def link(i):
+        return None if i in missing else ECOCYC_URL.format(i)
     if kind == "unique molecule":
         return {"id": None, "url": None,
                 "note": "A model construct (individually tracked records), not an EcoCyc object."}
@@ -150,10 +157,12 @@ def ecocyc_ref(model_id: str, kind: str, added: set, gene_id=None, constructs=fr
                 "note": "A model construct (a pool the model keeps for its own accounting), not an EcoCyc object."}
     base = (unphosphorylated or {}).get(model_id)
     if base:
-        return {"id": model_id, "url": ECOCYC_URL.format(model_id),
-                "note": f"The model's phosphorylated form, from its two-component systems; EcoCyc may file it "
-                        f"only under the unphosphorylated {base}.",
-                "also": {"id": base, "url": ECOCYC_URL.format(base)}}
+        own = link(model_id)
+        return {"id": model_id, "url": own,
+                "note": ("The model's phosphorylated form, from its two-component systems; "
+                         + (f"EcoCyc may file it only under the unphosphorylated {base}." if own else
+                            f"EcoCyc {release or ''} has it only as the unphosphorylated {base}.".replace("  ", " "))),
+                "also": {"id": base, "url": link(base)}}
     if model_id in added:
         return {"id": None, "url": None,
                 "note": "Added by vEcoli (a *_added flat file); it may not exist in EcoCyc."}
@@ -165,6 +174,8 @@ def ecocyc_ref(model_id: str, kind: str, added: set, gene_id=None, constructs=fr
         tid = model_id[len("charged-"):]
         return {"id": tid, "url": ECOCYC_URL.format(tid),
                 "note": "The model's aminoacylated form; the link opens the EcoCyc tRNA."}
+    if model_id in missing:
+        return {"id": model_id, "url": None, "note": not_in_ecocyc(release)}
     return {"id": model_id, "url": ECOCYC_URL.format(model_id), "note": None}
 
 
