@@ -17,7 +17,9 @@ VIEWS = {
     "regulation": ("ecoli_explorer_builders.v2ecoli.regulation", 4),
     "model_facts": ("ecoli_explorer_builders.v2ecoli.model_facts", 1),
     "parca_sources": ("ecoli_explorer_builders.v2ecoli.parca_sources", 1),
+    "cache_check": ("ecoli_explorer_builders.v2ecoli.cache_check", 1),
+    "workflow_branch": ("ecoli_explorer_builders.v2ecoli.workflow_branch", 1),
 }
 #: views of the model's code alone, the same for every model build: built without a cache
-CODE_ONLY = {"parca_sources"}
+CODE_ONLY = {"parca_sources", "workflow_branch"}
 FAMILIES = {"v2ecoli": "v2ecoli"}        # family -> the model package it reads

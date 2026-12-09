@@ -107,6 +107,10 @@ def tidy(index_dir) -> list:
                     key=lambda x: x.stat().st_mtime, reverse=True)
     for d in staged[KEEP_BUILDERS:]:
         _remove(d, removed)
+    for jobs in (root / "runs" / ".explorer_code", root / "jobs"):    # copies of the Explorer jobs ran
+        copies = sorted((d for d in jobs.glob("*") if d.is_dir()), key=lambda x: x.stat().st_mtime, reverse=True)
+        for d in copies[KEEP_BUILDERS:]:
+            _remove(d, removed)
     means = root / "means"
     if means.is_dir():
         for f in means.glob("*.json"):

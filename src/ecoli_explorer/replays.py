@@ -26,7 +26,25 @@ from pathlib import Path
 from ecoli_explorer.integrity import check_parquet
 
 REPO = lazy()                 # the model's checkout (checkout.py)
-SCRIPT = REPO / "scripts" / "replay_generation.py"
+REPLAY_MODULE = "ecoli_explorer.replay_generation"   # run in the model's environment (builders.job_env)
+
+
+def model_python(repo=None) -> str:
+    """The Python of the model checkout (``repo``, default the model checkout): jobs that run the
+    model -- a recording, a replay -- run with it, never with the viewer's."""
+    from ecoli_explorer import builders
+    repo = Path(repo).resolve() if repo else REPO.resolve()
+    py = builders.checkout_python(repo)
+    if py is None:
+        raise FileNotFoundError(f"{repo.name} has no .venv to run the model with")
+    return str(py)
+
+
+def code_for(cache) -> Path:
+    """The code a model build is run with: the checkout it lies in when it is current there,
+    else the model checkout (as the views are built: Model.code)."""
+    own = own_code_check(Path(cache))
+    return Path(own["checkout"]) if own and own.get("current") else REPO.resolve()
 LOG_DIR = ".replay_logs"                     # inside the runs dir; not a run (no meta.json)
 _T = re.compile(r"\bt=\s*(\d+)s\b")
 
@@ -189,6 +207,7 @@ def is_infra_env(name) -> bool:
 def is_secret_env(name) -> bool:
     return _rp().is_secret_env(name)
 CODE_DIR = ".replay_code"            # inside the runs dir: one worktree per run code (not a run)
+STAGE_DIR = ".explorer_code"         # inside the runs dir: the Explorer copy jobs run (builders.staged_explorer)
 
 
 def is_model_setting(name: str, read=()) -> bool:
@@ -379,13 +398,15 @@ def workflow_record(lineage) -> "dict | None":
 
 
 def _workflow_branch(config: dict, variant: int, seed: int) -> "dict | None":
-    """The branch (variant, seed) of a sweep config, as the workflow expands it."""
+    """The branch (variant, seed) of a sweep config, as the model's workflow code expands it
+    (a builder, ``workflow_branch``)."""
+    from ecoli_explorer import builders
     try:
-        from v2ecoli.workflow.variants import expand_branches
-        spec = next((b for b in expand_branches(config) if b.variant_index == variant and b.seed == seed), None)
+        return builders.build_now("workflow_branch", None, REPO.resolve(), INDEX_DIR, opts={
+            "config": json.dumps(config, sort_keys=True, default=str), "variant": str(variant),
+            "seed": str(seed)}).get("branch")
     except Exception:                       # noqa: BLE001 -- a config this code can't expand
         return None
-    return None if spec is None else {"variant_name": spec.variant_name, "overrides": dict(spec.overrides)}
 
 
 def _generator_default(commit: str, spec_id: str, arg: str):
@@ -678,7 +699,7 @@ def prepare_code(runs_dir: Path, how: dict, log) -> "tuple[Path, str]":
                 import tarfile
                 with tarfile.open(code["untracked"]) as t:
                     t.extractall(folder, filter="data")
-    python = sys.executable
+    python = model_python()                  # the model checkout's environment, with the run's code first
     if how.get("venv") == "build":
         venv = folder / ".venv"
         if not (venv / "bin" / "python").exists():
@@ -783,20 +804,27 @@ def checkout_of(path) -> "Path | None":
     return None
 
 
+INDEX_DIR = "out/browser"           # where views are kept; the server sets its own
+
+
+def _check_view(p: Path, repo) -> dict:
+    """The cache check of ``p`` run with ``repo``'s code (``ecoli_explorer_builders.v2ecoli.cache_check``),
+    kept per cache, code and cache_version.json time."""
+    from ecoli_explorer import builders
+    marker = p / "cache_version.json"
+    return builders.build_now("cache_check", p, repo, INDEX_DIR,
+                              opts={"marker": str(marker.stat().st_mtime) if marker.exists() else "none"})
+
+
 def own_code_check(cache: Path) -> "dict | None":
-    """For a cache this checkout's code rejects: is it current for the code of the checkout it lies in
-    (another worktree's, e.g. an investigation branch's)? Then it is not out of date -- it was built
-    for other code, and an Explorer started from that checkout reads it fully. None when the cache
-    lies in no other checkout."""
+    """Is a cache current for the code of the checkout it lies in, when that is not the model
+    checkout (another worktree's, e.g. an investigation branch's)? Then it was built for other
+    code: that checkout reads it fully. None when the cache lies in no other checkout."""
     owner = checkout_of(cache)
     if owner is None or owner == REPO.resolve():
         return None
-    from v2ecoli.library.cache_version import StaleCacheError, verify_cache_version
     try:
-        verify_cache_version(str(cache), repo_root=str(owner))
-        current = True
-    except StaleCacheError:
-        current = False
+        current = _check_view(Path(cache).resolve(), owner).get("fresh") is True
     except Exception:                       # noqa: BLE001 -- cannot tell; say nothing rather than guess
         return None
     return {"checkout": str(owner), "name": owner.name,
@@ -804,16 +832,14 @@ def own_code_check(cache: Path) -> "dict | None":
 
 
 def cache_check(cache_dir: "str | None", fresh_only=False) -> dict:
-    """Does this checkout's code match what a cache was built from?
+    """Does the model checkout's code match what a cache was built from?
 
-    ``verify_cache_version`` decides (the same check the model runs at load);
-    when it says stale, ``fingerprint_diff`` says which files were added,
-    removed or changed, so the page can label a run made from an older (or
-    other) model and say how it differs. Stale is information, not a refusal:
-    comparing a model before and after a change is exactly what an old cache
-    is for, and a replay's tick-by-tick check against the original says
-    whether it reproduced the run. Results are memoized per cache folder and
-    its ``cache_version.json`` mtime."""
+    Run with that code (a builder, ``cache_check``): ``verify_cache_version`` decides (the same
+    check the model runs at load); when it says stale, which files were added, removed or changed,
+    so the page can label a run made from an older (or other) model and say how it differs.
+    Stale is information, not a refusal: comparing a model before and after a change is exactly
+    what an old cache is for, and a replay's tick-by-tick check against the original says whether
+    it reproduced the run. Memoized per cache folder and its ``cache_version.json`` mtime."""
     if not cache_dir:
         return {"cache": None, "fresh": None}
     p = Path(cache_dir)
@@ -826,28 +852,9 @@ def cache_check(cache_dir: "str | None", fresh_only=False) -> dict:
     if not (p / "simData.cPickle").exists():
         return dict(out, fresh=False, reason="the cache is not on disk", missing=True)
     try:
-        from v2ecoli.library.cache_version import (
-            StaleCacheError, compute_cache_version, fingerprint_diff, read_cache_version, verify_cache_version)
-        # no warnings.catch_warnings() here (process-wide; this runs in request and background
-        # threads): the Explorer silences the cache check's advisory once (server._quiet_warnings)
-        try:
-            verify_cache_version(str(p))
-            out["fresh"] = True
-        except StaleCacheError as e:
-            first = str(e).strip().splitlines()[0]
-            reason = first.split(": ", 1)[-1] if ": " in first else first
-            out.update(fresh=False, reason=re.sub(r"\s*\(see [^)]*\)", "", reason).rstrip(" ."))
-            stored = read_cache_version(str(p))
-            if stored is not None:
-                current = compute_cache_version(build_params=stored.build_params,
-                                                derived_from=stored.derived_from)
-                d = fingerprint_diff(stored, current)
-                out["differences"] = [
-                    {"path": f, "change": "added since" if v.get("stored") is None
-                     else "removed since" if v.get("current") is None else "changed"}
-                    for f, v in sorted((d.get("files") or {}).items())]
-                out["other"] = [k for k in ("context_fold_affecting", "build_params") if d.get(k)] + \
-                    (["derived_from"] if d.get("derived_from_changed") else [])
+        out.update({k: v for k, v in _check_view(p, REPO.resolve()).items() if k not in (
+            "view", "schema", "family", "built_with", "version")})
+        if out.get("fresh") is False:
             own = own_code_check(p)
             if own is not None:
                 out["own_code"] = own
@@ -923,8 +930,10 @@ class ReplayJobs:
         replay asked for while another runs waits its turn instead of being refused.
         ``mode``: "exact" replays with the run's own code, packages and settings, after
         exact_plan's checks (refused, with them, if any blocks); "today" with this Explorer's."""
-        if not SCRIPT.exists():
-            return {"error": f"replay script not found at {SCRIPT} (the Explorer is not running from a checkout)"}, 501
+        try:
+            model_python()
+        except FileNotFoundError as e:
+            return {"error": f"cannot replay: {e}"}, 501
         if not info.get("is_lineage"):
             return {"error": "not a multigen run folder"}, 400
         if generation not in info.get("replayable", []):
@@ -1024,15 +1033,27 @@ class ReplayJobs:
         return {"job": self.status()}, 202
 
     def _launch_record(self, job, cache: Path, out: Path, seed: int, duration_s: float, cc: dict):
-        cmd = [sys.executable, "-m", "ecoli_explorer.ledger", "--cache", str(cache.resolve()),
-               "--out", str(out.resolve()), "--duration", str(duration_s), "--seed", str(seed)]
-        env = {**os.environ, "PYTHONUNBUFFERED": "1"}   # unbuffered: t=...s lines reach the log as they happen
-        if cc.get("fresh") is False:
-            env[SKIP_VERIFY] = "1"   # this checkout's code on a stale cache: load it anyway, as a replay "today" does
+        from ecoli_explorer import builders
+        code = code_for(cache)               # recorded by the code the model belongs to
         with open(job["log"], "a") as fh:
             fh.write(f"[record] {name_line(job)}\n")
             fh.flush()
-            proc = subprocess.Popen(cmd, cwd=str(REPO), stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+            try:
+                cmd = [model_python(code), "-m", "ecoli_explorer.ledger", "--cache", str(cache.resolve()),
+                       "--out", str(out.resolve()), "--duration", str(duration_s), "--seed", str(seed)]
+            except FileNotFoundError as e:
+                fh.write(f"[record] {e}\n")
+                with self._lock:
+                    job.update(state="failed", returncode=-1, ended=time.time())
+                self._next()
+                return
+            # unbuffered (t=...s lines reach the log as they happen); the model's code first, then a copy
+            # of the Explorer's recorder
+            env = builders.job_env(code, self.runs_dir / STAGE_DIR)
+            env.pop(SKIP_VERIFY, None)
+            if code == REPO.resolve() and cc.get("fresh") is False:
+                env[SKIP_VERIFY] = "1"   # the model checkout's code on a stale cache: load it anyway, as a replay "today" does
+            proc = subprocess.Popen(cmd, cwd=str(code), stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                     start_new_session=True, env=env)
         with self._lock:
             job.update(pid=proc.pid)
@@ -1043,7 +1064,15 @@ class ReplayJobs:
         (a checkout, maybe a uv sync: minutes the first time), then the script with them."""
         with open(job["log"], "a") as fh:
             say = lambda m: (fh.write(f"[replay] {m}\n"), fh.flush())
-            python, code = sys.executable, None
+            code = None
+            try:
+                python = model_python()
+            except FileNotFoundError as e:
+                say(str(e))
+                with self._lock:
+                    job.update(state="failed", returncode=-1, ended=time.time(), preparing=None)
+                self._next()
+                return
             if plan:
                 try:
                     code, python = prepare_code(self.runs_dir, plan["how"], say)
@@ -1058,15 +1087,15 @@ class ReplayJobs:
             # files it fingerprints a cache with from there; from this checkout it read today's files)
             wb, wf = job.get("workbench"), job.get("workflow")
             if wf:      # a workflow sweep's branch: rebuilt from the sweep's launch record
-                cmd = [python, str(SCRIPT), "--run", str(Path(lineage).resolve()), "--workflow-root", wf["root"],
+                cmd = [python, "-m", REPLAY_MODULE, "--run", str(Path(lineage).resolve()), "--workflow-root", wf["root"],
                        "--branch", f"{wf['variant']}:{wf['seed']}", "--generation", str(generation),
                        "--out", str(Path(out).resolve())]
             elif wb:    # a run the workbench launched: rebuilt from its record (scripts/replay_generation.py)
-                cmd = [python, str(SCRIPT), "--run", str(Path(wb["store"]).resolve()), "--workbench-db", wb["db"],
+                cmd = [python, "-m", REPLAY_MODULE, "--run", str(Path(wb["store"]).resolve()), "--workbench-db", wb["db"],
                        "--workbench-run", wb["run_id"], "--lineage", str(Path(lineage).resolve()),
                        "--generation", str(generation), "--out", str(Path(out).resolve())]
             else:
-                cmd = [python, str(SCRIPT), "--run", str(Path(lineage).resolve()), "--generation", str(generation),
+                cmd = [python, "-m", REPLAY_MODULE, "--run", str(Path(lineage).resolve()), "--generation", str(generation),
                        "--out", str(Path(out).resolve())]
             cmd += (["--cache-dir", str(Path(cache).resolve())] if cache else []) + (["--code", str(code)] if code else [])
             env = {**os.environ, "PYTHONUNBUFFERED": "1"}   # unbuffered: t=...s lines reach the log as they happen
@@ -1096,6 +1125,8 @@ class ReplayJobs:
                     env[SKIP_VERIFY] = "1"
             elif cc.get("fresh") is False:
                 env[SKIP_VERIFY] = "1"   # this checkout's code on a stale cache: load it anyway; the difference is recorded
+            from ecoli_explorer import builders      # the run's (or model checkout's) code first, then the Explorer's copy
+            env = builders.job_env(code or REPO, self.runs_dir / STAGE_DIR, base=env)
             proc = subprocess.Popen(cmd, cwd=str(code) if code else REPO, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                     start_new_session=True, env=env)
         with self._lock:

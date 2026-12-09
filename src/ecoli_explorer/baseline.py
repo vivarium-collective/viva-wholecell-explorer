@@ -19,6 +19,7 @@ with no network. Without a local main branch it falls back to this checkout, and
 """
 from __future__ import annotations
 
+from ecoli_explorer import checkout as checkout_mod
 from ecoli_explorer.checkout import lazy
 
 import hashlib
@@ -136,7 +137,6 @@ def _extract_main(commit: str, dest: Path) -> None:
 
 def build(cache_dir, index_dir, src: "dict | None" = None) -> dict:
     """Record the reference and keep what it wrote. Slow (~20 s); use load() or warm()."""
-    import sys
     from ecoli_explorer.run_view import RunLedger
     src = src or source()
     out = _path(cache_dir, index_dir, src)
@@ -148,8 +148,12 @@ def build(cache_dir, index_dir, src: "dict | None" = None) -> dict:
             _extract_main(src["commit"], code)
         else:
             code = REPO
-        env = dict(os.environ, PYTHONPATH=str(code), V2ECOLI_SKIP_CACHE_VERIFY="1", PYTHONUNBUFFERED="1")
-        r = subprocess.run([sys.executable, "-c", _RECORD, str(Path(cache_dir).resolve()), str(work / "run"),
+        from ecoli_explorer import builders
+        from ecoli_explorer.replays import model_python
+        # recorded in the model's environment: main's (or this checkout's) code first, then a copy
+        # of the Explorer's recorder
+        env = builders.job_env(code, Path(index_dir) / "jobs", base=dict(os.environ, V2ECOLI_SKIP_CACHE_VERIFY="1"))
+        r = subprocess.run([model_python(), "-c", _RECORD, str(Path(cache_dir).resolve()), str(work / "run"),
                             str(code), str(REFERENCE_SECONDS)], cwd=str(code), env=env,
                            capture_output=True, text=True, errors="replace", timeout=900)
         if r.returncode != 0:
@@ -222,7 +226,8 @@ def warm(cache_dir, index_dir, log=None, checkout: bool = False) -> None:
                                 "checkout_source; build(sys.argv[1], sys.argv[2], "
                                 "checkout_source() if sys.argv[3] == '1' else None)",
                                 str(cache_dir), str(index_dir), "1" if checkout else "0"],
-                               capture_output=True, text=True, timeout=900)
+                               capture_output=True, text=True, timeout=900,
+                               env=dict(os.environ, **{checkout_mod.ENV: str(checkout_mod.default())}))
             if r.returncode != 0:
                 tail = [x for x in (r.stderr or r.stdout).strip().splitlines() if x.strip()][-1:] or ["no output"]
                 _FAILED[p] = tail[0][:300]

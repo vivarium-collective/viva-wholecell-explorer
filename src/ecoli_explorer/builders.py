@@ -122,6 +122,43 @@ def staged(index_dir) -> Path:
     return dest
 
 
+# --- jobs: the Explorer's own code run in a model's environment ------------------------------------
+
+def _explorer_dir() -> Path:
+    return Path(importlib.util.find_spec("ecoli_explorer").origin).parent
+
+
+def explorer_hash() -> str:
+    return _memo("explorer", "", lambda: _hash_files(_explorer_dir()) + builders_hash())
+
+
+def staged_explorer(root) -> Path:
+    """A copy of the Explorer (and its builders), alone in its folder, for a job that runs the
+    Explorer's own code in a model's environment -- a recording, a replay -- with the model's code
+    first on the path. Kept per Explorer version under ``root``."""
+    dest = Path(root).resolve() / explorer_hash()[:12]
+    if not (dest / "ecoli_explorer" / "__init__.py").exists():
+        tmp = dest.with_name(dest.name + f".tmp{os.getpid()}")
+        shutil.rmtree(tmp, ignore_errors=True)
+        for src in (_explorer_dir(), _source_dir()):
+            shutil.copytree(src, tmp / src.name, ignore=shutil.ignore_patterns("__pycache__"))
+        try:
+            tmp.rename(dest)
+        except OSError:
+            shutil.rmtree(tmp, ignore_errors=True)
+    return dest
+
+
+def job_env(code_root, stage_root, base=None) -> dict:
+    """The environment of a job run with a model's code: that code first on the path, then the
+    staged Explorer; never the Explorer's own site-packages, nor a cache-check switch it had."""
+    env = {k: v for k, v in (base if base is not None else os.environ).items()
+           if k not in ("PYTHONPATH", "VIRTUAL_ENV", "PYTHONHOME")}
+    env.update(PYTHONPATH=os.pathsep.join([str(Path(code_root).resolve()), str(staged_explorer(stage_root))]),
+               PYTHONUNBUFFERED="1")
+    return env
+
+
 def checkout_python(repo) -> "Path | None":
     repo = Path(repo)
     for p in (repo / ".venv" / "bin" / "python", repo / ".venv" / "Scripts" / "python.exe"):

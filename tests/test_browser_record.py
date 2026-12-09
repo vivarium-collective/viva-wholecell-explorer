@@ -36,6 +36,12 @@ def jobs(tmp_path, monkeypatch):
     cache = tmp_path / "cache"
     cache.mkdir()
     monkeypatch.setattr(replays, "cache_check", lambda c, *a, **k: {"cache": str(c), "fresh": True})
+    # the model's code and environment a recording runs with (the model checkout's Python, the
+    # model's code then a copy of the Explorer on the path), stood in for
+    from ecoli_explorer import builders
+    monkeypatch.setattr(replays, "code_for", lambda c: tmp_path)
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: "/model/.venv/bin/python")
+    monkeypatch.setattr(builders, "job_env", lambda code, stage, base=None: {"PYTHONPATH": f"{code}:staged"})
     launched = []
     results = {"ok": True}
 
@@ -69,6 +75,7 @@ def test_a_bad_name_is_refused(jobs, name):
 def test_the_length_is_bounded(jobs, minutes, ok):
     reply, code = jobs["q"].record(jobs["cache"], f"len_{int(minutes * 10)}", duration_s=60 * minutes)
     assert (code == 202) is ok, reply
+    _settle(jobs["q"])
 
 
 def test_no_cache_no_recording(jobs, monkeypatch):
@@ -82,7 +89,8 @@ def test_a_recording_runs_the_recorder_on_the_model_and_lands_in_the_runs_folder
     assert code == 202 and reply["job"]["kind"] == "record"
     status = _settle(jobs["q"])
     cmd = jobs["launched"][0]["cmd"]
-    assert cmd[1:3] == ["-m", "ecoli_explorer.ledger"]
+    assert cmd[:3] == ["/model/.venv/bin/python", "-m", "ecoli_explorer.ledger"]    # the model's Python
+    assert jobs["launched"][0]["env"]["PYTHONPATH"].startswith(str(jobs["runs"].parent))  # its code first
     assert cmd[cmd.index("--cache") + 1] == str(Path(jobs["cache"]).resolve())
     assert Path(cmd[cmd.index("--out") + 1]) == (jobs["runs"] / "basal_s3").resolve()
     assert cmd[cmd.index("--seed") + 1] == "3" and float(cmd[cmd.index("--duration") + 1]) == 1800

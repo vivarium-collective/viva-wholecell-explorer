@@ -160,8 +160,12 @@ def main(argv=None) -> int:
         if not a.no_record:
             print(f"\n3. A run recorded while the Explorer is open ({a.duration:g} s of cell time)")
             out = runs_dir / "check-run"
-            rec = subprocess.run([sys.executable, "-m", "ecoli_explorer.ledger", "--cache", str(cache),
+            from ecoli_explorer import builders, checkout
+            from ecoli_explorer.replays import model_python       # recorded by the model's code, as the Explorer does
+            repo = checkout.find(cache) or checkout.default()
+            rec = subprocess.run([model_python(repo), "-m", "ecoli_explorer.ledger", "--cache", str(cache),
                                   "--out", str(out), "--duration", str(a.duration)],
+                                 cwd=str(repo), env=builders.job_env(repo, Path(tmp) / "jobs"),
                                  capture_output=True, text=True)
             if check("the run records", rec.returncode == 0 and (out / "meta.json").exists(),
                      "" if rec.returncode == 0 else rec.stdout[-300:] + rec.stderr[-300:]):

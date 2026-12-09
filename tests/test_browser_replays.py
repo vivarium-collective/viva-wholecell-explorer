@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
 from ecoli_explorer import checkout
@@ -91,7 +92,7 @@ def test_an_unfinished_replay_folder_does_not_block_a_retry(tmp_path, monkeypatc
             return 1
     monkeypatch.setattr(replays.subprocess, "Popen",
                         lambda cmd, **kw: _Proc() if "--generation" in cmd else real_popen(cmd, **kw))
-    monkeypatch.setattr(replays, "SCRIPT", __import__("pathlib").Path(__file__))
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: sys.executable)
     body, status = jobs.start(lineage_info(lin, {}), 3)
     assert status == 202, body
     assert not (partial / "parquet").exists()
@@ -121,7 +122,7 @@ def test_a_stale_cache_is_replayed_with_its_difference_recorded(tmp_path, monkey
         seen["env"], seen["cmd"] = kw["env"], cmd
         return _Proc()
     monkeypatch.setattr(replays.subprocess, "Popen", fake_popen)
-    monkeypatch.setattr(replays, "SCRIPT", Path(__file__))          # any existing file
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: sys.executable)
     info = lineage_info(lin, {})
     # the launch runs on a thread once start() returns; here, by hand
     launches = []
@@ -281,7 +282,7 @@ def test_replays_asked_for_while_one_runs_wait_in_a_queue(tmp_path, monkeypatch)
         def wait(self):
             return 1
     info = lineage_info(lin, {})
-    monkeypatch.setattr(replays, "SCRIPT", Path(__file__))
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: sys.executable)
     monkeypatch.setattr(replays.subprocess, "Popen",
                         lambda cmd, **kw: started.append(int(cmd[cmd.index("--generation") + 1])) or _Proc(started[-1]))
     # each launch is run by hand once start() returns (it runs on a thread); the replay then
