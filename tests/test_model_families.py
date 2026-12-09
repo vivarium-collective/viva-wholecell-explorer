@@ -60,3 +60,41 @@ def test_the_explorer_is_named_after_the_model_it_reads(tmp_path, monkeypatch):
         d = _repo(tmp_path, pkg)
         assert checkout.model_name(d) == checkout.FAMILY_NAMES[fam]
     assert checkout.model_name(_repo(tmp_path, "something_else")) == checkout.PACKAGE   # no family: the default
+
+
+def test_a_family_uses_its_own_builder_only_where_it_has_one():
+    from viva_ecoli_explorer_builders import VIEWS, view_module
+    assert view_module("process_catalog", "vecoli") == "viva_ecoli_explorer_builders.vecoli.process_catalog"
+    assert view_module("name_index", "vecoli") == VIEWS["name_index"][0]          # shared: same ParCa lineage
+    for view in VIEWS:
+        assert view_module(view, "v2ecoli") == VIEWS[view][0]
+
+
+class _Stub:
+    """Stands in for a vivarium-core process: its declared ports schema."""
+    def __init__(self, schema):
+        self._schema = schema
+
+    def ports_schema(self):
+        return self._schema
+
+
+def test_vecoli_listener_fields_follow_the_ports_wiring():
+    """A process's listener fields come from its declared ports schema, followed through its wiring
+    into ``listeners``: nested fields joined by __, arrays told apart, other ports ignored."""
+    import numpy as np
+    from viva_ecoli_explorer_builders.vecoli.process_catalog import _writes
+    stub = _Stub({
+        "listeners": {"mass": {"cell_mass": {"_default": 0.0, "_emit": True},
+                               "per_compartment": {"_default": np.zeros(3), "_emit": True}},
+                      "rnap_data": {"counts": {"inner": {"_default": [1, 2], "_updater": "set"}}}},
+        "bulk": {"_default": np.zeros(5)},
+        "own_listener": {"tally": {"_default": 0}},
+    })
+    topology = {"listeners": ("listeners",), "bulk": ("bulk",), "own_listener": ("listeners", "special")}
+    names, fields, rows = _writes(stub, topology)
+    assert names == ["mass", "rnap_data", "special"]
+    got = {r["column"]: r["array"] for r in rows}
+    assert got == {"listeners__mass__cell_mass": False, "listeners__mass__per_compartment": True,
+                   "listeners__rnap_data__counts__inner": True, "listeners__special__tally": False}
+    assert fields["mass"] == ["listeners__mass__cell_mass", "listeners__mass__per_compartment"]

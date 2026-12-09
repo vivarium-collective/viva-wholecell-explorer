@@ -25,3 +25,13 @@ CODE_ONLY = {"parca_sources", "workflow_branch"}
 # family -> the model package it reads. vEcoli shares v2ecoli's ParCa lineage (sim_data, flat files), so
 # the v2ecoli model-page builders read it too (they load sim_data through either model's loader)
 FAMILIES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli"}
+
+
+def view_module(view: str, family: str = "v2ecoli") -> str:
+    """The module that builds ``view`` for a model ``family``: the family's own
+    (``viva_ecoli_explorer_builders.<family>.<view>``) where its code differs, else the shared one."""
+    import importlib.util
+    own = f"viva_ecoli_explorer_builders.{family}.{view}"
+    if family != "v2ecoli" and importlib.util.find_spec(own) is not None:
+        return own
+    return VIEWS[view][0]

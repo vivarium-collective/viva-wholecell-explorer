@@ -10,7 +10,7 @@ import importlib
 import sys
 from pathlib import Path
 
-from viva_ecoli_explorer_builders import FAMILIES, VIEWS
+from viva_ecoli_explorer_builders import FAMILIES, VIEWS, view_module
 from viva_ecoli_explorer_builders._common import write_json
 
 
@@ -31,7 +31,8 @@ def main(argv=None) -> int:
     if got != Path(a.repo).resolve():
         print(f"refusing: {FAMILIES[a.family]} comes from {got}, not {a.repo}", file=sys.stderr)
         return 2
-    module, schema = VIEWS[a.view]
+    _, schema = VIEWS[a.view]
+    module = view_module(a.view, a.family)          # a family's own builder where its code differs
     opts = dict(o.split("=", 1) for o in a.opt)
     view = importlib.import_module(module).build(None if a.cache == "-" else Path(a.cache), repo_root=a.repo,
                                                  ref=None if a.no_links else (a.ref or "main"), **opts)
