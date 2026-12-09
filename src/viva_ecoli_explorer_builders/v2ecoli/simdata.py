@@ -11,7 +11,10 @@ def load_sim_data(path):
     loader (``LoadSimData``) rather than a new pickle import. ``condition=None``
     keeps the cache's own condition instead of resetting it to "basal"; no
     other patch (internal shifts, mar regulon) is requested."""
-    from v2ecoli.library.sim_data import LoadSimData
+    try:
+        from v2ecoli.library.sim_data import LoadSimData
+    except ImportError:                 # vEcoli: the loader v2ecoli's came from, under its own package
+        from ecoli.library.sim_data import LoadSimData
     return LoadSimData(sim_data_path=str(path), condition=None).sim_data
 
 

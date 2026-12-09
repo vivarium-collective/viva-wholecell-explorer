@@ -22,4 +22,6 @@ VIEWS = {
 }
 #: views of the model's code alone, the same for every model build: built without a cache
 CODE_ONLY = {"parca_sources", "workflow_branch"}
-FAMILIES = {"v2ecoli": "v2ecoli"}        # family -> the model package it reads
+# family -> the model package it reads. vEcoli shares v2ecoli's ParCa lineage (sim_data, flat files), so
+# the v2ecoli model-page builders read it too (they load sim_data through either model's loader)
+FAMILIES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli"}

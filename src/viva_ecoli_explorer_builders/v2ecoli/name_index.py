@@ -72,11 +72,13 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
     flat_dir = Path(flat_dir) if flat_dir else default_flat_dir()
     sim_data_path = cache_dir / "simData.cPickle"
     sd = load_sim_data(sim_data_path)
-    with open(cache_dir / "initial_state.json") as fh:
-        init = json.load(fh)
+    # the cell's starting state, where the model build keeps one (v2ecoli's caches do; vEcoli makes it
+    # when a run starts): starting counts are then unknown, and the unique types come from sim_data
+    init_path = cache_dir / "initial_state.json"
+    init = json.loads(init_path.read_text()) if init_path.exists() else None
 
     bulk_ids = [str(i) for i in sd.internal_state.bulk_molecules.bulk_data["id"]]
-    counts0 = {str(r[0]): int(r[1]) for r in _decode_structured(init.get("bulk", {}))}
+    counts0 = {str(r[0]): int(r[1]) for r in _decode_structured(init.get("bulk", {}))} if init else {}
 
     names = dict(sd.common_names._common_names)
     # some "names" are curation notes copied from an input file ("Reaction
@@ -312,7 +314,7 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
             "tag": compartment_of(s),
             "label": COMPARTMENTS.get(compartment_of(s), compartment_of(s)),
             "species": s,
-            "count": counts0.get(s, 0),
+            "count": counts0.get(s, 0) if init else None,       # unknown without a starting state
         } for s in sids]
         kind = kind_of(b)
         gid = gene_frame.get(b)
@@ -334,13 +336,17 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
             "exchange_species": exchange_species.get(b, []),
             "n_reactions": int(n_rxn[b]),
             "n_catalyzed": int(n_cat[b]),
-            "total_count": int(sum(c["count"] for c in comps)),
+            "total_count": int(sum(c["count"] for c in comps)) if init else None,
             "compartments": comps,
             "texts": texts,
         }
 
     # ---- unique molecules -------------------------------------------------
-    ucounts = _unique_counts(init.get("unique", {}))
+    if init:
+        ucounts = _unique_counts(init.get("unique", {}))
+    else:                               # no starting state: the types the model defines, counts unknown
+        defs = getattr(getattr(sd.internal_state, "unique_molecule", None), "unique_molecule_definitions", None) or {}
+        ucounts = {str(k): None for k in defs}
     for utype, n in ucounts.items():
         label, extra = UNIQUE_MOLECULES.get(utype, (utype.replace("_", " "), []))
         entries[f"unique:{utype}"] = {
@@ -354,7 +360,7 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
             "exchangeable": False,
             "n_reactions": 0,
             "n_catalyzed": 0,
-            "total_count": int(n),
+            "total_count": int(n) if n is not None else None,
             "compartments": [],
             "texts": [("id", utype), ("name", label)] + [("synonym", s) for s in extra],
         }
