@@ -201,3 +201,11 @@ def test_processes_group_by_the_roles_their_models_declare():
     assert m["pairs"]["process:repl"]["basis"] == "same role: " + ", ".join(M.ROLES[r] for r in ("replication", "replication_initiation"))
     assert set(m["only_a"]) == {"process:listener", "process:media"}
     assert {x["id"] for x in m["only_b"]} == {"process:clock", "process:folding"}
+
+
+def test_mgen_places_units_as_offsets_from_oric():
+    """viva-mgen's chromosome has oriC at genome position 0 and the terminus half-way round: a position past
+    half-way is on the left replichore, a negative offset; the origin and the half-way point stay put."""
+    from viva_wholecell_explorer_builders.mgen.regulation import _replication_coordinate as rc
+    L = 1001
+    assert [rc(p, L) for p in (0, 10, L // 2, L // 2 + 1, L - 1, L)] == [0, 10, L // 2, L // 2 + 1 - L, -1, 0]

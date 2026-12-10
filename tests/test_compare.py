@@ -195,6 +195,13 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         code, their_procs = cf._get(base, f"/api/catalog?kind=processes&model={urllib.parse.quote(key)}&size=1")
         assert only["table"]["columns"] == their_procs["columns"]
         assert {r["id"] for r in only["table"]["rows"]} == {x["id"] for x in only["items"]}
+        # a transcription unit of the other model on its own chromosome: its genes placed, its replichores
+        code, their_tus = cf._get(base, f"/api/catalog?kind=tus&model={urllib.parse.quote(key)}&size=1")
+        tid = their_tus["rows"][0]["id"]
+        code, st = cf._get(base, f"/api/tu-structure?id={urllib.parse.quote(tid)}&model={urllib.parse.quote(key)}")
+        assert code == 200 and st["genes"] and st["type"] and st["replichores"]
+        assert all(st["from"] <= g["from"] < g["to"] <= st["to"] for g in st["genes"])
+        assert all(abs(c) <= max(st["replichores"]) for c in (st["from"], st["to"]))
         # every request can be about the compared model: its own name, supported pages and parts
         code, own_meta = cf._get(base, "/api/meta")
         code, their_meta = cf._get(base, f"/api/meta?model={urllib.parse.quote(key)}")

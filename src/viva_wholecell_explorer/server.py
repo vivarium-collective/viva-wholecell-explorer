@@ -2760,7 +2760,7 @@ class Handler(BaseHTTPRequestHandler):
         genes, mine = [], set(t["cistrons"])
         for ci in t["cistrons"]:
             cc = reg["cistrons"][ci]
-            g = geo.get(cc["id"])
+            g = geo.get(cc["id"]) or cc.get("geometry")
             if g is None:
                 continue
             a, z = span(g["start"], g["length"], g["forward"])
@@ -2784,10 +2784,11 @@ class Handler(BaseHTTPRequestHandler):
                                                               for ci in o["cistrons"] if ci in mine) if geo_sym]})
         tfs = [{"id": reg["tfs"][x["tf"]]["id"], "name": name(reg["tfs"][x["tf"]]["id"]), "gene": reg["tfs"][x["tf"]]["gene"],
                 "fold": x["fold_bound"]} for x in t["tfs"]]
-        role = roles["tu"].get(b) or {}
+        role = roles["tu"].get(b) or self._tu_from_flags(b) or {}
         return {"id": b, "name": name(b), "from": lo, "to": hi, "start": t["coordinate"], "forward": t["forward"],
                 "length": t["length"], "type": role.get("type"), "unprocessed": role.get("unprocessed"),
-                "replichores": self._model_facts_default().get("replichores"),
+                "replichores": reg.get("replichores") or self.model.facts().get("replichores")
+                               or (self._model_facts_default().get("replichores") if self.model is self.models.default else None),
                 "genes": genes, "others": others, "tfs": tfs, "ppgpp_fold": t.get("ppgpp_fold")}, 200
 
     def _model_facts_default(self) -> dict:
@@ -3288,13 +3289,24 @@ class Handler(BaseHTTPRequestHandler):
         flags (is_mRNA / is_tRNA / is_rRNA / is_miscRNA, is_unprocessed), and for an unprocessed
         unit the mature RNAs RNA maturation makes from it (rna_maturation_stoich_matrix:
         mature RNAs x unprocessed units). Keyed by id without compartment."""
-        cache = str(Path(self.models.default.cache).resolve())
+        cache = str(Path(self.model.cache).resolve())
         if cache not in self._rna_roles_cache:
-            roles = self.models.default.facts().get("rna_roles")
+            roles = self.model.facts().get("rna_roles")
             out = (dict(roles, mature=set(roles.get("mature") or ())) if roles else      # without it: no roles shown
                    {"tu": {}, "made_from": {}, "cistrons": {}, "mature": set()})
             self._rna_roles_cache[cache] = out
         return self._rna_roles_cache[cache]
+
+    def _tu_from_flags(self, b: str) -> "dict | None":
+        """A transcription unit's type from its own flags in the regulation view (is_mRNA / is_rRNA / is_tRNA),
+        for a model whose facts say nothing more: no processing, nothing it is cut into."""
+        reg = self.regulation() if self.regulation else None
+        u = (reg or {}).get("tu_index", {}).get(b)
+        if u is None:
+            return None
+        t = reg["tus"][u]
+        ty = "mRNA" if t.get("is_mRNA") else "rRNA" if t.get("is_rRNA") else "tRNA" if t.get("is_tRNA") else "RNA"
+        return {"type": ty, "unprocessed": False, "makes": []}
 
     def _rna_role(self, eid: str) -> dict:
         """For a molecule page: {"tu": {type, unprocessed, makes:[{id,name}]}} when the id is a
@@ -3303,7 +3315,7 @@ class Handler(BaseHTTPRequestHandler):
         b = eid.rsplit("[", 1)[0]
         named = lambda x: {"id": x, "name": self.index.entries.get(x, {}).get("short") or x}   # noqa: E731
         out = {}
-        t = roles["tu"].get(b)
+        t = roles["tu"].get(b) or self._tu_from_flags(b)
         if t:
             out["tu"] = dict(t, makes=[named(x) for x in t["makes"]])
         if b in roles["made_from"]:

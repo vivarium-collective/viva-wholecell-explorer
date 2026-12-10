@@ -12,6 +12,12 @@ Sources, read through viva-mgen's own loaders from the datasets folder:
 
 The datasets give no operons, so each gene is its own transcription unit here; nothing is said about
 promoters or ppGpp, which viva-mgen does not model.
+
+Places are replication coordinates, as viva-mgen's chromosome has them (``processes/chromosome.py``:
+oriC at genome position 0, the terminus at ±half the genome, ``constants.GENOME_LENGTH_BP``): a position
+past the half-way point is on the left replichore, negative. A unit's coordinate is where transcription
+starts (its start on the forward strand, its end on the reverse one); each gene (``cistrons[].geometry``)
+spans its own unit.
 """
 from __future__ import annotations
 
@@ -19,7 +25,7 @@ import csv
 import json
 from pathlib import Path
 
-VERSION = 5
+VERSION = 6
 
 
 def _num(s):
@@ -29,11 +35,20 @@ def _num(s):
         return None
 
 
+def _replication_coordinate(pos: float, genome: int) -> int:
+    """A genome position as an offset from oriC (position 0): negative past the half-way point."""
+    p = int(pos) % genome
+    return p if p <= genome // 2 else p - genome
+
+
 def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
     import math
 
     from viva_mgen import kb
+    from viva_mgen.constants import GENOME_LENGTH_BP
     from viva_mgen.expression_defaults import protein_decay_rates
+
+    genome = int(GENOME_LENGTH_BP)
 
     data = Path(cache_dir)
     with open(data / "karr_gene_expression.csv", newline="", encoding="utf-8") as fh:
@@ -51,15 +66,19 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
         forward = (r.get("direction") or "1").strip() != "-1"
         is_m, is_r = rtype == "mRNA", rtype == "rRNA"
         hl = _num(r.get("half_life_min"))
+        tss = (start if forward else end) if start is not None and end is not None else None
         tu = {"id": f"{gid}[c]", "cistrons": [i], "is_mRNA": is_m, "is_rRNA": is_r, "is_tRNA": rtype == "tRNA",
-              "coordinate": int(start if forward else -(end or 0)) if start is not None else None,
+              "coordinate": _replication_coordinate(tss, genome) if tss is not None else None,
               "forward": forward, "length": int(_num(r.get("length_nt")) or 0), "half_life_min": hl,
               "basal_prob": None, "ppgpp_fold": None, "tfs": [],
               "attenuation_adj": None, "attenuation_pos": None, "autoreg": None,
               "mrna_pos": pos["mRNA"] if is_m else -1, "rrna_pos": pos["rRNA"] if is_r else -1, "unproc_pos": -1}
         cis = {"id": gid, "gene_id": gid, "tus": [i], "is_mRNA": is_m, "is_rRNA": is_r, "half_life_min": hl,
                "mrna_pos": pos["mRNA"] if is_m else -1, "rrna_pos": pos["rRNA"] if is_r else -1,
-               "mature_pos": -1, "folded_into": None}
+               "mature_pos": -1, "folded_into": None,
+               "geometry": ({"start": tu["coordinate"], "length": tu["length"], "forward": forward,
+                             "kind": rtype, "ribosomal_protein": False}
+                            if tu["coordinate"] is not None else None)}
         pos["mRNA"] += is_m
         pos["rRNA"] += is_r
         tus.append(tu)
@@ -104,6 +123,7 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
     return {
         "version": VERSION, "n_tu": len(tus), "n_cistron": len(cistrons), "n_monomer": len(monomers),
         "n_mrna_tu": n_m, "n_mrna_cistron": n_m, "n_rrna_tu": n_r, "n_rrna_cistron": n_r,
+        "replichores": [genome // 2, genome - genome // 2],
         "n_unprocessed": 0, "n_mature": 0, "tus": tus, "cistrons": cistrons, "monomers": monomers,
         "tfs": tfs, "complexes": complexes, "membership": membership, "machinery": {}, "tf_parts": {},
         "not_unpacked": [], "tu_index": tu_index, "cistron_index": cistron_index, "attenuated": [],

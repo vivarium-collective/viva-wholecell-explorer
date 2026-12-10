@@ -1371,12 +1371,25 @@ async function showCounterpart(e) {
     : `<div class="vsline none">${vs.ambiguous ? `More than one candidate in ${who}: not paired` : `No counterpart in ${who}`}</div>`);
   if (!vs.pair || !vs.e) return;
   vsIdentifiers(vs);
+  if (e.tu) vsTuSchematic(e.id, vs);
   // its numbers beside this model's: ink | aqua
   const o = vs.e, theirs = {count: compact(o.total_count), reactions: fmt(o.n_reactions), catalyses: fmt(o.n_catalyzed)};
   side.querySelectorAll(".fact[data-k]").forEach((f) => {
     const v = f.querySelector(".v"), t = theirs[f.dataset.k];
     if (v && t != null) v.innerHTML = `<span class="na">${v.textContent}</span><span class="nsep">|</span><span class="nb">${t}</span>`;
   });
+}
+// a unit's counterpart on its own chromosome, under this unit's schematic (once that is on the page)
+async function vsTuSchematic(eid, vs) {
+  const key = comparingModel();
+  let mine = null;
+  for (let i = 0; i < 40 && !(mine = document.getElementById("tu-schematic")); i++) await new Promise((r) => setTimeout(r, 250));
+  if (!mine || side.dataset.eid !== eid || document.getElementById("tu-schematic-vs")) return;
+  mine.insertAdjacentHTML("afterend", `<section class="panel span-2 vsother-links" id="tu-schematic-vs" style="box-shadow: inset 3px 0 0 var(--run-b)">
+    <p class="cat" style="margin:0 0 6px">In <b style="color:var(--run-b)">${esc(vs.other)}</b>: ${esc(vs.pair.name)}, on its own chromosome (its links open it there)</p><div></div></section>`);
+  const box = document.getElementById("tu-schematic-vs");
+  await drawTuSchematic(vs.pair.id, box.lastElementChild, key);
+  if (!box.lastElementChild || !box.lastElementChild.isConnected || !box.querySelector("svg")) box.remove();
 }
 // ---- a molecule over the cell cycle in both models: this model's run (ink) and the compared model's (aqua),
 // aligned from birth (0) to division (1), each model's own time on its own axis (bottom: this one, top: the
@@ -1672,7 +1685,7 @@ function vsLinks(r) {
   return ids.map((id, i) => `<a class="plink vsopen" href="#" data-vsid="${esc(id)}">${esc(names[i] || id)}</a>`).join(", ");
 }
 document.addEventListener("click", (ev) => {
-  const a = ev.target.closest && ev.target.closest("a.vsopen, .vsothertab a[href^='#id=']");
+  const a = ev.target.closest && ev.target.closest("a.vsopen, .vsothertab a[href^='#id='], .vsother-links a[href^='#id=']");
   if (!a) return;
   ev.preventDefault();
   setShowOther(true, a.dataset.vsid || decodeURIComponent(a.getAttribute("href").slice(4)));
@@ -4145,11 +4158,11 @@ window.addEventListener("hashchange", () => srcClose());
 // the other units over any of the same genes. TFs are tags at the promoter: the model has their
 // fitted effects, not where they bind. Hover for numbers; names link to their pages.
 const TU_KIND_COLOR = {"mRNA": "--s1", "tRNA": "--s3", "16S rRNA": "--s2", "23S rRNA": "--s2", "5S rRNA": "--s2", "miscRNA": "--s4", "RNA": "--s4"};
-async function drawTuSchematic(eid) {
-  const host = document.getElementById("tu-schematic");
+async function drawTuSchematic(eid, into, modelKey) {
+  const host = into || document.getElementById("tu-schematic");
   if (!host) return;
   let d;
-  try { d = await (await fetch(`/api/tu-structure?id=${encodeURIComponent(eid)}`)).json(); } catch (err) { d = null; }
+  try { d = await (await fetch(`/api/tu-structure?id=${encodeURIComponent(eid)}${modelKey ? `&model=${encodeURIComponent(modelKey)}` : ""}`)).json(); } catch (err) { d = null; }
   if (!host.isConnected) return;
   if (!d || d.none) { host.remove(); return; }
   const W = Math.max(560, host.clientWidth - 40), m = {l: 16, r: 16};
