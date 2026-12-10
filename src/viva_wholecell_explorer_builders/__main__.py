@@ -10,7 +10,7 @@ import importlib
 import sys
 from pathlib import Path
 
-from viva_wholecell_explorer_builders import FAMILIES, VIEWS, view_module
+from viva_wholecell_explorer_builders import FAMILIES, VIEWS, NotProvided, view_module
 from viva_wholecell_explorer_builders._common import write_json
 
 
@@ -32,7 +32,11 @@ def main(argv=None) -> int:
         print(f"refusing: {FAMILIES[a.family]} comes from {got}, not {a.repo}", file=sys.stderr)
         return 2
     _, schema = VIEWS[a.view]
-    module = view_module(a.view, a.family)          # a family's own builder where its code differs
+    try:
+        module = view_module(a.view, a.family)      # a family's own builder where its code differs
+    except NotProvided as e:
+        print(f"NotProvided: {e}", file=sys.stderr)
+        return 3
     opts = dict(o.split("=", 1) for o in a.opt)
     view = importlib.import_module(module).build(None if a.cache == "-" else Path(a.cache), repo_root=a.repo,
                                                  ref=None if a.no_links else (a.ref or "main"), **opts)

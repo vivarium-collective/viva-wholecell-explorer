@@ -130,3 +130,66 @@ def test_the_environment_names_a_checkout_under_the_new_or_the_earlier_name(tmp_
     monkeypatch.setattr(checkout, "_DEFAULT", None)
     monkeypatch.setenv(checkout.ENV, str(new))
     assert checkout.env_repo() == str(new) and checkout.default() == new.resolve()
+
+
+def test_a_family_without_a_build_file_is_built_from_its_whole_folder(tmp_path):
+    """The E. coli models' build is one file (simData.cPickle); viva-mgen's is the folder of datasets it
+    reads, every file in it. A build is there when all of its files are."""
+    data = tmp_path / "datasets"
+    data.mkdir()
+    names = ["genes.csv", "network.xml", "complexes.json"]
+    for n in names:
+        (data / n).write_text(n)
+    (data / ".hidden").write_text("not part of the build")
+    mgen = _repo(tmp_path, checkout.FAMILY_PACKAGES["mgen"])
+    assert [f.name for f in checkout.build_files(data, mgen)] == sorted(names)
+    assert checkout.has_build(data, mgen)
+    v2 = _repo(tmp_path, "v2ecoli")
+    assert [f.name for f in checkout.build_files(data, v2)] == [checkout.BUILD_FILE["v2ecoli"]]
+    assert not checkout.has_build(data, v2)                      # no simData.cPickle there
+    assert not checkout.has_build(tmp_path / "empty_or_missing", mgen)
+
+
+def test_a_family_outside_the_parca_lineage_gets_only_the_views_it_builds():
+    """vEcoli shares v2ecoli's builders where it has none of its own; a family outside that lineage
+    never falls back to them (they would read a ParCa build it does not have): it says it has no such view."""
+    import pytest
+    from viva_wholecell_explorer_builders import NotProvided, PARCA_LINEAGE, VIEWS, view_module
+    assert "mgen" not in PARCA_LINEAGE
+    for view in VIEWS:
+        own = f"viva_wholecell_explorer_builders.mgen.{view}"
+        try:
+            got = view_module(view, "mgen")
+        except NotProvided:
+            continue
+        assert got == own, (view, got)
+    with pytest.raises(NotProvided):
+        view_module("model_facts", "mgen")
+    assert view_module("model_facts", "vecoli") == VIEWS["model_facts"][0]
+
+
+def test_the_page_gets_a_models_identity_or_nothing():
+    """The page names the model's organism, draws its logo and links its database from the model's own
+    identity view; a model without one gives nothing, never another model's."""
+    from viva_wholecell_explorer import server
+    keys = ("organism", "logo_svg", "cell_icon", "database", "examples")
+
+    class Model:
+        def __init__(self, got):
+            self.got = got
+
+        def identity(self):
+            return self.got
+
+    given = {"organism": {"name": "Genus species", "short": "G. species"}, "logo_svg": "<svg/>",
+             "database": None, "examples": [["x", "X"]], "extra": "not for the page"}
+    assert server._identity_of(Model(given)) == {k: given.get(k) for k in keys}
+    assert server._identity_of(Model({})) == {k: None for k in keys}
+    assert server._identity_of(None) == {k: None for k in keys}
+
+
+def test_the_e_coli_models_identity_names_e_coli_and_links_ecocyc():
+    from viva_wholecell_explorer_builders.v2ecoli import model_identity
+    got = model_identity.build()
+    assert got["organism"]["name"] == "Escherichia coli" and got["database"]["name"] == "EcoCyc"
+    assert got["logo_svg"].startswith("<svg") and got["examples"]

@@ -20,8 +20,11 @@ ENV = "VIVA_WHOLECELL_EXPLORER_MODEL_REPO"
 LEGACY_ENV = "VIVA_ECOLI_EXPLORER_MODEL_REPO"   # the package's earlier name: still read, so a set-up made then works
 PACKAGE = "v2ecoli"                    # the default family's package (messages, and checkouts of it)
 # each model family the builders read -> its package, the folder that marks a checkout of it
-FAMILY_PACKAGES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli"}
-FAMILY_NAMES = {"v2ecoli": "v2ecoli", "vecoli": "vEcoli"}      # how each model calls itself
+FAMILY_PACKAGES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli", "mgen": "viva_mgen"}
+FAMILY_NAMES = {"v2ecoli": "v2ecoli", "vecoli": "vEcoli", "mgen": "viva-mgen"}      # how each model calls itself
+# the file that is a family's model build (its fitted parameters); a family not listed here has no single
+# file: its build is the folder it is given (viva-mgen's datasets/), every file in it
+BUILD_FILE = {"v2ecoli": "simData.cPickle", "vecoli": "simData.cPickle"}
 
 
 def model_name(path=None) -> str:
@@ -126,3 +129,25 @@ class lazy(os.PathLike):
 def env_repo() -> "str | None":
     """The checkout the environment names: ``VIVA_WHOLECELL_EXPLORER_MODEL_REPO``, else the earlier name's."""
     return os.environ.get(ENV) or os.environ.get(LEGACY_ENV) or None
+
+
+def build_files(cache, path=None) -> list:
+    """The files that make up a model build in folder ``cache``, for the family of checkout ``path``
+    (the default one): its build file, or, for a family without one, every file in the folder."""
+    try:
+        fam = family_of(path if path is not None else default())
+    except NoCheckout:
+        fam = None
+    name = BUILD_FILE.get(fam or "", "simData.cPickle")
+    if fam and fam not in BUILD_FILE:
+        return sorted(f for f in Path(cache).iterdir() if f.is_file() and not f.name.startswith("."))
+    return [Path(cache) / name]
+
+
+def has_build(cache, path=None) -> bool:
+    """Whether ``cache`` holds a model build of the checkout's family."""
+    try:
+        files = build_files(cache, path)
+    except OSError:
+        return False
+    return bool(files) and all(f.exists() for f in files)

@@ -155,7 +155,7 @@ def proteins(index, reg, run=None, series=None):
              "n_tu": len(tu_ids), "regulators": ", ".join(regs), "n_regulators": len(regs),
              "half_life": round(m["half_life_min"], 1) if m.get("half_life_min") else None,
              "hl_kind": HL_SHORT.get(hl.get("kind", ""), hl.get("kind", "")),
-             "te_pct": round(100 * m["te_percentile"])}
+             "te_pct": round(100 * m["te_percentile"]) if m.get("te_percentile") is not None else None}
         if series is not None:
             total, _ = series.protein_total(mon)
             r.update(start=float(total[0]) if len(total) else None,
@@ -222,6 +222,8 @@ def reactions(index, reg, rates=None):
                 {"key": "compartment_check", "label": "compartment check: placement looks wrong"}]
     MEMBRANES = {"e-p": "outer membrane (outside ↔ periplasm)", "c-p": "inner membrane (periplasm ↔ cytosol)",
                  "c-e": "both membranes (outside ↔ cytosol)"}
+    if "p" not in ((getattr(index, "meta", None) or {}).get("compartments") or {}):
+        MEMBRANES["c-e"] = "membrane (outside ↔ cytoplasm)"       # one membrane, no periplasm
     have = {m for r in rows for m in r.get("membranes", ())}
     filters += [{"key": "mv:" + k, "label": "  across the " + lab} for k, lab in MEMBRANES.items() if k in have]
     if rates is not None:
@@ -585,8 +587,10 @@ def param_counts(reg, cat, index=None) -> dict:
         "scalars": len(src.get("parameters") or []), "growth_rate": len(src.get("growth_rate") or []),
         "settings": sum(len(p.get("settings") or {}) for p in (cat.get("processes") or {}).values()),
         "protein_half_life": len(reg["monomers"]), "mrna_half_life": len(src.get("cistrons") or {}),
-        "translation_efficiency": len(reg["monomers"]), "basal_prob": len(reg["tus"]), "tf_effects": n_tf,
-        "ppgpp": 2 * len(reg["tus"]), "attenuation": len(reg.get("attenuated") or []),
+        # a model that gives no value for one leaves it out: counted here as its table shows it
+        "translation_efficiency": sum(1 for m in reg["monomers"].values() if m.get("translation_efficiency") is not None),
+        "basal_prob": sum(1 for t in reg["tus"] if t.get("basal_prob") is not None), "tf_effects": n_tf,
+        "ppgpp": 2 * sum(1 for t in reg["tus"] if t.get("ppgpp_fold") is not None), "attenuation": len(reg.get("attenuated") or []),
         "kinetics": 3 * sum(1 for k in (src.get("kinetics") or {}).values() if k.get("used_in_fba")),
         "binding": 2 * len(src.get("binding") or {}),
         "complexation": (sum(1 for r in index.reactions.values() if r["type"] == "complexation") if index is not None
@@ -661,6 +665,8 @@ def parameters(index, reg, cat, sub="scalars"):
         cols = [col("name", "Protein", "link"), col("value", "Efficiency", "val"), col("kind", "From"),
                 col("adjusted", "Adjusted / balanced", "clip"), col("src", "File", "src")]
         for mon, m in reg["monomers"].items():
+            if m.get("translation_efficiency") is None:      # the model gives none for it
+                continue
             p_ = ((src.get("monomers") or {}).get(mon) or {}).get("te") or {}
             a, bal = p_.get("adjustment") or {}, p_.get("balanced")
             adj = (f"×{a['value']:g}" + ("" if a.get("applied", True) else " (not applied)")) if a else ""
@@ -673,6 +679,8 @@ def parameters(index, reg, cat, sub="scalars"):
         cols = [col("name", "Transcription unit", "link"), col("value", "Basal probability", "val"), col("rna", "RNA"),
                 col("kind", "From")]
         for t in reg["tus"]:
+            if t.get("basal_prob") is None:                   # the model gives none for it
+                continue
             b = base_of(t["id"])
             rna = "rRNA" if t["is_rRNA"] else "tRNA" if t["is_tRNA"] else "mRNA" if t["is_mRNA"] else "other"
             rows.append({"id": b, "name": nm(b), "value": t["basal_prob"], "rna": rna,
@@ -701,6 +709,8 @@ def parameters(index, reg, cat, sub="scalars"):
                 col("measured", "Measured log₂FC (genes)", "clip"), col("src", "File", "src")]
         tus_src = src.get("tus") or {}
         for u, t in enumerate(reg["tus"]):
+            if t.get("ppgpp_fold") is None:                   # the model gives none for it
+                continue
             b = base_of(t["id"])
             p_ = (tus_src.get(str(u)) or {}).get("ppgpp") or {}
             genes = p_.get("genes") or []
