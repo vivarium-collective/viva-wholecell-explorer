@@ -737,6 +737,7 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 /* comparing with another model: rows with a counterpart there in aqua, the rest faded */
 .btab tr.vsrow td { background: color-mix(in srgb, var(--run-b) 7%, transparent); }
 .btab tr.vsrow td.vscell { color: var(--run-b); font-weight: 600; }
+.btab td.vscell a.vsopen, .vsonly a.vsopen { color: var(--run-b); }
 .btab tr.vsno td { color: var(--muted); }
 .btab tr.vsno td.bname, .btab tr.vsno td.bname a { color: var(--text); }
 .loadersflow .howflow.focus .howbox:not(.lit) { opacity: .35; }
@@ -1611,12 +1612,18 @@ const comparingModel = () => SHOW_OTHER ? null : vsKey();
 }
 // the Showing switch: the pages show the other model (its run: the one picked under "its run…"), or this one.
 // A molecule's page turns into its counterpart's, and back; one with none says so.
-async function setShowOther(on) {
+let BACK_HASH = null;      // where a counterpart was opened from (a list): Showing back returns there
+async function setShowOther(on, goto) {
   const key = vsKey();
   if (!key || on === SHOW_OTHER) return;
   const id = decodeURIComponent((location.hash.match(/^#id=(.+)$/) || [])[1] || "");
   let target = location.hash, note = "";
-  if (on) {
+  if (on && goto) {
+    BACK_HASH = {from: location.hash, to: goto}; BACK_ID = null;
+    target = `#id=${encodeURIComponent(goto)}`;
+    THIS_RUN = runState.run; runState.run = VS_RUN || null;
+  } else if (on) {
+    BACK_HASH = null;
     if (id) {
       const d = await fetch(`/api/vs-entity?id=${encodeURIComponent(id)}&with=${encodeURIComponent(key)}${VS_RUN ? `&vsrun=${encodeURIComponent(VS_RUN)}` : ""}`).then((r) => r.json()).catch(() => null);
       BACK_ID = d && d.pair ? {from: id, to: d.pair.id} : {from: id, to: null};
@@ -1624,6 +1631,9 @@ async function setShowOther(on) {
       if (!(d && d.pair)) note = d && d.ambiguous ? "more than one candidate there, so not paired" : "no counterpart there";
     }
     THIS_RUN = runState.run; runState.run = VS_RUN || null;
+  } else if (BACK_HASH && BACK_HASH.to === id) {
+    target = BACK_HASH.from; BACK_HASH = null;
+    VS_RUN = runState.run; runState.run = THIS_RUN;
   } else {
     if (id) target = BACK_ID && BACK_ID.to === id ? `#id=${encodeURIComponent(BACK_ID.from)}` : "#";
     if (!id && BACK_ID && !BACK_ID.to && location.hash === "#") target = `#id=${encodeURIComponent(BACK_ID.from)}`;
@@ -1645,6 +1655,17 @@ async function setShowOther(on) {
   if (bn) bn.hidden = !on;
   if (target !== location.hash) location.hash = target; else if (!location.hash || location.hash === "#") showLanding(); else fromHash();
 }
+// a row's counterparts in the compared model, each opening its page there (Showing switches to that model)
+function vsLinks(r) {
+  const ids = r.vs_ids || [r.vs_id], names = ids.length > 1 ? String(r.vs || "").split(", ") : [r.vs];
+  return ids.map((id, i) => `<a class="plink vsopen" href="#" data-vsid="${esc(id)}">${esc(names[i] || id)}</a>`).join(", ");
+}
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest && ev.target.closest("a.vsopen");
+  if (!a) return;
+  ev.preventDefault();
+  setShowOther(true, a.dataset.vsid);
+});
 function vsShowSwitch() {
   if (!vsKey()) return "";
   const [a, b] = modelNames();
@@ -6409,7 +6430,7 @@ function browseCell0(c, r) {
   }
   if (c.kind === "text" && c.key === "name") return `<td class="bname">${esc(v)}</td>`;
   if (c.key === "role") return v ? `<td title="${esc(r.role_basis || "")}">${esc(v)}</td>` : `<td class="cat">—</td>`;
-  if (c.key === "vs") return r.vs_match ? `<td class="vscell${String(r.vs || "").includes(", ") ? "" : " bclip"}" style="max-width:16em" title="${esc(`${r.vs} (${r.vs_id}): ${r.vs_basis}`)}">${esc(v)}</td>`
+  if (c.key === "vs") return r.vs_match ? `<td class="vscell${String(r.vs || "").includes(", ") ? "" : " bclip"}" style="max-width:16em" title="${esc(`${r.vs} (${r.vs_id}): ${r.vs_basis}`)}">${vsLinks(r)}</td>`
     : `<td class="cat" style="white-space:nowrap"${r.vs_basis ? ` title="${esc(r.vs_basis)}"` : ""}>${r.vs_basis ? "ambiguous" : "—"}</td>`;
   if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}">${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
   if (c.kind === "link" && BROWSE.kind === "parameters") {
@@ -6541,7 +6562,7 @@ function renderBrowse() {
     </section>${d.vs_only_other && d.vs_only_other.n ? `
     <section class="panel"><h2>Only in ${esc(d.vs_only_other.name)} <span class="cat">${fmt(d.vs_only_other.n)}</span></h2>
       <p class="cat">In ${esc(d.vs_only_other.name)}'s ${esc(title.toLowerCase())}, with no counterpart in this model${d.vs_only_other.n > d.vs_only_other.items.length ? ` (the first ${fmt(d.vs_only_other.items.length)})` : ""}.</p>
-      <div class="vsonly">${d.vs_only_other.items.map((x) => `<span title="${esc(x.id)}">${esc(x.name)}</span>`).join("")}</div></section>` : ""}`;
+      <div class="vsonly">${d.vs_only_other.items.map((x) => `<span title="${esc(x.id)}"><a class="vsopen" href="#" data-vsid="${esc(x.id)}">${esc(x.name)}</a></span>`).join("")}</div></section>` : ""}`;
   // a fade at the right edge when the table still has to scroll sideways
   const wrap = document.getElementById("b-wrap");
   const edge = () => wrap.parentElement.classList.toggle("more-right", wrap.scrollWidth - wrap.clientWidth - wrap.scrollLeft > 2);

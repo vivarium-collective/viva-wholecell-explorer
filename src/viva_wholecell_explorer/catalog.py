@@ -977,7 +977,8 @@ def overlay_model(built, matched: dict, this_name: str, other_name: str):
     for r in rows:
         p = pairs.get(r.get("id"))
         if p:
-            r = dict(r, vs=p["name"], vs_id=p["id"], vs_basis=p["basis"], vs_match=True)
+            r = dict(r, vs=p["name"], vs_id=p["id"], vs_basis=p["basis"], vs_match=True,
+                     vs_ids=p.get("peers") or [p["id"]])
         else:
             r = dict(r, vs=None, vs_match=False,
                      vs_basis="more than one candidate: not paired" if r.get("id") in amb else None)
