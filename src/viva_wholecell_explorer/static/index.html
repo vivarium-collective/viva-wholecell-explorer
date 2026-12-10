@@ -2600,7 +2600,7 @@ async function loadRun(e, comp) {
   if (!runState.runs.length) runState.runs = await loadRuns();
   if (!runState.runs.length) {
     box.innerHTML = `<p class="cat">No recorded runs yet. <button type="button" class="secondary rec-open">Record a run of this model</button>
-      or, from a terminal, <code>python -m viva_wholecell_explorer.ledger --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</code></p>`;
+      or, from a terminal, <code>python -m ${esc((META && META.recorder) || "viva_wholecell_explorer.ledger")} --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</code></p>`;
     box.querySelector(".rec-open").addEventListener("click", openRecordDialog);
     return;
   }
