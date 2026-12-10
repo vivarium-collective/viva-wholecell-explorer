@@ -86,6 +86,24 @@ each molecule, checked against the model's own amounts at every recorded step. v
 (`ledger_mgen.py`) keeps amounts as real numbers where the model does (its proteins), sums the changes
 over 60-second bins, and writes the cell's scalar observables as `measurements.npz`.
 
+### Checking a model
+
+`python -m viva_wholecell_explorer.conformance` checks that the Explorer shows a model correctly. Run it
+with the model's own Python; it builds the model's views, starts an Explorer, and reads its pages:
+
+```
+python -m viva_wholecell_explorer.conformance --model-repo <checkout> --cache <build> [--run <recording>]
+```
+
+It checks the views (every molecule has a name, a kind and its compartments; every species belongs to one
+entry; reactions, catalysts, complexes and regulation name molecules that have pages; every process is
+wired), a recording (every step closes; every species it recorded has a page, or the recording says why;
+starting amounts are the model's), and the pages themselves (every molecule page loads; a page shows the
+ledger's counts, unrounded; a molecule the run did not record says why, and lists leave it blank).
+What the model's own data says, such as a reaction naming a molecule the cell keeps no amount of, is
+reported as a notice, not a failure. `tests/test_conformance.py` runs it on each model the machine has
+and, in CI, proves each check catches the mistake it is for.
+
 ## Quick start
 
 You need:
