@@ -240,6 +240,7 @@ def test_a_workspace_with_no_runs_opens_the_explorer_with_no_run(tmp_path, monke
         assert _explorer_launch(tmp_path, **old) == {"url": "http://127.0.0.1:8334/", "proxy": True}
 
 
+@pytest.mark.needs_model
 def test_the_explorer_without_a_cache_exits_with_what_to_run(tmp_path):
     import pytest
     from viva_wholecell_explorer.server import main

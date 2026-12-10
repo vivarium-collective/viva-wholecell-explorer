@@ -1,11 +1,14 @@
 """The Explorer's "How the model works" page: everything on it is read from the code."""
 from __future__ import annotations
 
+import pytest
+
 import ast
 
 from viva_wholecell_explorer import model_flow as mf
 
 
+@pytest.mark.needs_model
 def test_parca_steps_are_read_from_the_steps_in_order():
     steps = mf.parca_steps()
     assert [s["n"] for s in steps] == list(range(1, 11))
@@ -17,6 +20,7 @@ def test_parca_steps_are_read_from_the_steps_in_order():
     assert "``" not in " ".join(s["detail"] for s in steps)
 
 
+@pytest.mark.needs_model
 def test_a_steps_ports_built_from_other_constants_are_resolved():
     """Step 1's outputs are {**_SUBSYSTEM_PORTS, **_DATA_LEAF_PORTS}: they must not read as none."""
     assert len(mf.parca_steps()[0]["writes"]["sim_data"]) >= 10

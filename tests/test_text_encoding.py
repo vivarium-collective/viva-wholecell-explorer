@@ -35,6 +35,7 @@ def test_every_text_read_and_write_names_its_encoding():
     assert not missing, missing
 
 
+@pytest.mark.needs_model
 def test_the_model_pipeline_reads_under_an_ascii_locale():
     from viva_wholecell_explorer import checkout
     try:

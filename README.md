@@ -158,6 +158,11 @@ files also skip, saying why, when the cache is not what the checkout's inputs ma
 shipped fixture not regenerated since its inputs changed): rebuild the cache to run them. That check runs
 the model's own code, so it is a test helper (`tests/parca_inputs.py`), not part of the viewer.
 
+CI (`.github/workflows/tests.yml`) runs the tests on every pull request with no model checkout, on
+Python 3.11 and 3.12: a test that needs the model's code, build or environment is marked `needs_model`
+or skips by itself, saying what it needed (`tests/conftest.py`). So CI checks everything that runs on
+synthetic data; the tests with a model are yours to run before a pull request.
+
 Before a pull request, also run the two end-to-end
 checks against a v2ecoli checkout:
 
