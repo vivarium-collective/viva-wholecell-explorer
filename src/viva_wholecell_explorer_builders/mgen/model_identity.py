@@ -2,13 +2,16 @@
 
 The organism is the model's own word for it: ``ORGANISM`` / ``STRAIN`` in the ``viva_mgen`` package if
 it declares them, else the organism its metabolic network names in its title ("... of Mycoplasma
-genitalium (iPS189)"). If neither says, no organism is given and the page names none.
+genitalium (iPS189)"). If neither says, no organism is given and the page names none. The strain, if the
+package declares none, is the one the model's genome length comes from (``parameters.csv``, the
+``genome_length_bp`` row's source: "M. genitalium G37"); no strain if that names another organism or none.
 
 No database is linked: viva-mgen's ids are Karr's knowledge-base ids, which no public database page uses
 as they are. The examples are looked up in the model's own data by name, so each one exists.
 """
 from __future__ import annotations
 
+import csv
 import re
 from pathlib import Path
 
@@ -62,7 +65,29 @@ def _organism(data: Path) -> "dict | None":
     if not name:
         return None
     genus, species = name.split(" ", 1)
-    return {"name": name, "short": f"{genus[0]}. {species}", "strain": strain, "source": source}
+    short = f"{genus[0]}. {species}"
+    strain_source = source if strain else None
+    if not strain:
+        strain = _genome_strain(data, name, short)
+        strain_source = "the model's genome length (parameters.csv)" if strain else None
+    return {"name": name, "short": short, "strain": strain, "source": source, "strain_source": strain_source}
+
+
+def _genome_strain(data: Path, name: str, short: str) -> "str | None":
+    """The strain the model's genome length comes from: its ``parameters.csv`` row ``genome_length_bp``
+    gives its source as "<organism> <strain>" ("M. genitalium G37"). None unless that source names this
+    organism, by its full or short name, followed by a strain."""
+    try:
+        with open(Path(data) / "parameters.csv", newline="", encoding="utf-8") as f:
+            row = next((r for r in csv.DictReader(f) if r.get("parameter") == "genome_length_bp"), None)
+    except OSError:
+        return None
+    src = ((row or {}).get("source") or "").strip()
+    for org in (name, short):
+        if src.startswith(org + " "):
+            rest = src[len(org):].strip()
+            return rest if re.fullmatch(r"[A-Za-z0-9][\w.\-]*", rest) else None
+    return None
 
 
 def build(cache_dir=None, repo_root=None, ref=None, **_opts) -> dict:

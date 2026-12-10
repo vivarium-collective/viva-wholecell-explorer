@@ -201,3 +201,62 @@ def test_a_recording_that_wrote_what_it_covers_as_recorded_still_opens_and_lists
     run_flags(meta)                                        # what broke the run list
     src = open(ledger_mgen.__file__, encoding="utf-8").read()
     assert '"covers": COVERS' in src and '"recorded":' not in src
+
+
+def test_the_measurements_declared_are_the_ones_recorded():
+    """One rule names a viva-mgen cell's measurements for both the recorder and the process catalog, so
+    the model lists them before any run and a run records the same columns: every number in a store
+    group, and the entries of a small map of numbers; never a per-gene map (the ledger's) or text."""
+    from viva_wholecell_explorer.ledger_mgen import _scalars
+    from viva_wholecell_explorer_builders.mgen import measurement_columns
+    genes = {f"G{i}": float(i) for i in range(25)}                    # larger than a small map: amounts
+    cell = {"physiology": {"mass": 3.5, "dividing": True, "note": "text"},
+            "metabolism": {"mass_fractions": {"protein": 0.25, "rna": 0.75}, "atp": 7},
+            "transcriptome": {"rna_counts": genes}, "global": 1.0}
+    cols = measurement_columns(cell)
+    assert cols == {"listeners__physiology__mass": 3.5, "listeners__physiology__dividing": 1.0,
+                    "listeners__metabolism__mass_fractions__protein": 0.25,
+                    "listeners__metabolism__mass_fractions__rna": 0.75, "listeners__metabolism__atp": 7.0}
+    assert _scalars(cell) == cols
+
+
+@pytest.mark.skipif(REPO is None, reason="set VIVA_MGEN_REPO to a viva-mgen checkout")
+def test_viva_mgens_catalog_declares_its_measurements_and_their_writers(tmp_path):
+    import json
+    import subprocess
+    out = tmp_path / "catalog.json"
+    src = Path(__file__).resolve().parents[1] / "src"
+    code = ("import json,sys; from viva_wholecell_explorer_builders.mgen import process_catalog as c;"
+            f"json.dump(c.build(None), open({str(out)!r}, 'w'))")
+    subprocess.run([str(REPO / ".venv" / "bin" / "python"), "-W", "ignore", "-c", code], cwd=REPO,
+                   env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO), str(src)])), check=True,
+                   capture_output=True)
+    cat = json.loads(out.read_text())
+    declared = {f["listener"] for f in cat["listener_fields"]}
+    written = {g for p in cat["processes"].values() for g in p["writes_listeners"]}
+    assert declared and written and written <= declared
+    assert all(f["column"].startswith(f"listeners__{f['listener']}__") for f in cat["listener_fields"])
+
+
+@pytest.mark.parametrize("source, strain", [
+    ("M. genitalium G37", "G37"),                         # the short name, then the strain
+    ("Mycoplasma genitalium G-37", "G-37"),               # the full name
+    ("M. pneumoniae M129", None),                         # another organism: not this one's strain
+    ("Karr 2012 reconstruction", None),                   # no organism named
+    ("M. genitalium", None),                              # the organism, but no strain
+    ("M. genitalium G37 and others", None),               # not a single strain name
+])
+def test_the_strain_is_the_one_the_genome_length_comes_from(tmp_path, source, strain):
+    import csv
+    from viva_wholecell_explorer_builders.mgen.model_identity import _genome_strain
+    with open(tmp_path / "parameters.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["parameter", "value", "units", "source", "description"])
+        w.writerow(["n_genes", "525", "count", "M. genitalium X1", "a row that is not the genome length"])
+        w.writerow(["genome_length_bp", "580070", "bp", source, "Chromosome length"])
+    assert _genome_strain(tmp_path, "Mycoplasma genitalium", "M. genitalium") == strain
+
+
+def test_no_parameters_file_means_no_strain(tmp_path):
+    from viva_wholecell_explorer_builders.mgen.model_identity import _genome_strain
+    assert _genome_strain(tmp_path, "Mycoplasma genitalium", "M. genitalium") is None

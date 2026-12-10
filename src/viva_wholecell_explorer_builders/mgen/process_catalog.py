@@ -10,7 +10,7 @@ import importlib
 import inspect
 from pathlib import Path
 
-VERSION = 5
+VERSION = 6
 
 
 def _source(cls, repo_root, ref) -> "dict | None":
@@ -39,7 +39,14 @@ def _plain(v):
 def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
     from viva_mgen.composites.mgen import build_mgen
 
+    from viva_wholecell_explorer_builders.mgen import initial_cell, measurement_columns
+
     doc = build_mgen()
+    # the cell's measurements, as the recorder records them: declared here, so they are listed before any run
+    fields = []
+    for col, v in sorted(measurement_columns(initial_cell()).items()):
+        fields.append({"listener": col.split("__")[1], "column": col, "array": False})
+    groups = {f["listener"] for f in fields}
     processes = {}
     for name, node in doc.items():
         if not (isinstance(node, dict) and node.get("_type") == "process"):
@@ -60,8 +67,11 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
             "contract": None, "doc": doc_text,
             "inputs": {p: _path(v) for p, v in (node.get("inputs") or {}).items()},
             "outputs": {p: _path(v) for p, v in (node.get("outputs") or {}).items()},
-            "writes_listeners": [], "writes_fields": {},
+            "writes_listeners": sorted({_path(v).split("/")[1] for v in (node.get("outputs") or {}).values()
+                                        if _path(v).startswith("cell/") and _path(v).count("/") >= 2}
+                                       & groups),
+            "writes_fields": {},
             "settings": _plain(node.get("config") or {}),
         }
     return {"version": VERSION, "agent_id": "cell", "processes": processes, "flags": {},
-            "zero_reasons": {"reasons": [], "not_given": {}}, "listener_fields": []}
+            "zero_reasons": {"reasons": [], "not_given": {}}, "listener_fields": fields}
