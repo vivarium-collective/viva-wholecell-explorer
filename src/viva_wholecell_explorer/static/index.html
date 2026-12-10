@@ -1337,6 +1337,14 @@ async function vsCounterpart(e) {
   return VS_ENTITY[key];
 }
 const shortOf = (m) => (m && m.organism && m.organism.short) || (m && m.name) || "";
+// a model as the switches, axes and hover name it: by its own name (v2ecoli, vEcoli, viva-mgen), so two models
+// of one organism are told apart; two builds of one model also by their branch (or build)
+function modelNames() {
+  const a = (MODELS && MODELS.model) || {}, b = ((MODELS && MODELS.compare) || []).find((m) => m.key === comparingModel()) || {};
+  const same = a.name && a.name === b.name;
+  const tag = (m) => same ? `${m.name} (${m.branch || m.build})` : (m.name || "");
+  return [tag(a) || "this model", tag(b) || "the other model"];
+}
 async function showCounterpart(e) {
   const vs = await vsCounterpart(e);
   if (!vs || vs.pending || side.dataset.eid !== e.id) return;
@@ -1435,8 +1443,7 @@ function cycleChart(el, lines) {
 // greyed out, with the reason, when it has nothing to show; showing it, the panel is outlined in aqua.
 function modelToggle(host, why, draw) {
   if (!host) return;
-  const a = shortOf(MODELS && MODELS.model) || "this model";
-  const b = shortOf((MODELS.compare || []).find((m) => m.key === comparingModel())) || "the other";
+  const [a, b] = modelNames();
   let mine = true;
   const place = () => {
     const sec = host.matches("section.panel") ? host : host.querySelector("section.panel");
@@ -5075,7 +5082,7 @@ async function overlayCount(host, s, tail = null) {
 async function modelOverlayCount(host, s, tail) {
   const e = runState.entity, vs = await vsCounterpart(e);
   const sec = host.closest("section.panel"), B = (MODELS.compare || []).find((m) => m.key === comparingModel());
-  const nameA = shortOf(MODELS.model) || "this model", nameB = shortOf(B) || "the other";
+  const [nameA, nameB] = modelNames();
   const say = (t) => host.insertAdjacentHTML("beforebegin", `<div class="cmpnote"><span class="cat">${t}</span></div>`);
   if (!vs || vs.pending || !document.body.contains(host)) return;
   if (!vs.pair) return say(vs.ambiguous ? `More than one candidate in ${esc(nameB)}: not paired, so not drawn here` : `No counterpart in ${esc(nameB)}`);
