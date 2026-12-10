@@ -334,6 +334,13 @@ class Models:
         #: models to compare with this one: key -> Model (``add_compared``)
         self.compared: dict = {}
 
+    def key_of(self, cache) -> "str | None":
+        """Which model a build is: "this" (the Explorer's own), a compared model's key, or None (another)."""
+        path = Path(cache).resolve()
+        if path == self.default.cache:
+            return "this"
+        return next((k for k, m in self.compared.items() if m.cache == path), None)
+
     def add_compared(self, checkout, cache) -> str:
         """Another model to compare with -- any model, or another build (branch) of this one: its build
         and the checkout whose code reads it. Its views are built by that checkout's own code. Returns
@@ -354,6 +361,10 @@ class Models:
         """The model of a cache, as run with ``settings`` (a run's recorded model settings): one per
         (cache, settings), so two runs of one build with different settings each get their own."""
         path = Path(cache).resolve()
+        if not settings:                      # a build of a model compared with: that model, read by its own code
+            for m in self.compared.values():
+                if m.cache == path:
+                    return m
         key = (path, tuple(sorted((settings or {}).items()))) if settings else path
         with self._lock:
             m = self._by_cache.get(key)
@@ -369,6 +380,9 @@ class Models:
         if run is None:
             return self.default
         cache = run.meta.get("cache_dir")
+        key = self.key_of(cache) if cache else None
+        if key not in (None, "this"):         # a run of a model compared with: that model (its own family's build)
+            return self.compared[key]
         if not (cache and checkout_mod.has_build(cache)):
             return self.default
         settings = run_settings(run.meta)
@@ -964,12 +978,13 @@ class Handler(BaseHTTPRequestHandler):
             if qs["run"] not in self.runs and hasattr(self.runs, "open_recorded"):
                 self.runs.open_recorded(qs["run"])
         run = self.runs.get(qs.get("run", ""))
-        if run is not None:
+        if qs.get("model") in self.models.compared:
+            # a request about the model in Compare with (a molecule's counterpart): answered from that model,
+            # whatever run of this model is open
+            self._use(self.models.compared[qs["model"]])
+        elif run is not None:
             # its model (cache and settings); a run whose cache is gone: the Explorer's own (and flagged)
             self._use(self.models.for_run(run))
-        elif qs.get("model") in self.models.compared:
-            # a request about the model in Compare with (a molecule's counterpart): answered from that model
-            self._use(self.models.compared[qs["model"]])
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/how":
@@ -1083,7 +1098,10 @@ class Handler(BaseHTTPRequestHandler):
             out = []
             for r in self.runs.values():
                 cache = Path(r.meta["cache_dir"]).resolve()
-                exists = checkout_mod.has_build(cache)
+                mk = self.models.key_of(cache)
+                # a compared model's build is that model's family's (viva-mgen's datasets folder)
+                exists = checkout_mod.has_build(cache, path=self.models.compared[mk].checkout
+                                                if mk not in (None, "this") else None)
                 # the cache the run points to was rebuilt after it was recorded: its own model build
                 # is gone, so model values beside its counts are the new build's, and its per-gene
                 # records (stored by position) cannot be matched. None when it is the same build.
@@ -1096,6 +1114,8 @@ class Handler(BaseHTTPRequestHandler):
                 mf = self._medium_flag(r, cache) if exists else None
                 out.append(dict(r.summary(), model=cache.name,
                                 model_default=cache == self.models.default.cache,
+                                # which model it is a run of: this one, or one compared with (its key)
+                                model_key=mk,
                                 cache_exists=exists, rebuilt_build=rebuilt,
                                 # the run's own medium when its model is not here (the Explorer then shows
                                 # its own model, whose condition is not the run's); None if not recorded

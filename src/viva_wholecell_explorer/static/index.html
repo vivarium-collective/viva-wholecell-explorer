@@ -1306,6 +1306,7 @@ async function showEntity(id, comp) {
                  (e.n_reactions || e.n_catalyzed) && ["rx-panel", "Reactions"]].filter(Boolean);
   content.innerHTML = `<div id="diffcall"></div>
     <nav class="jump" id="jumpnav" aria-label="Sections on this page"${jumps.length > 1 ? "" : " hidden"}><span>Jump to</span>${jumps.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}</nav>
+    ${e.in_model ? `<div id="vs-cycle"></div>` : ""}
     ${e.in_model ? `<div id="run"></div>` : ""}
     ${e.in_model ? `<div id="expr"></div>` : ""}
     ${e.n_reactions ? `<div id="net"></div>` : ""}
@@ -1354,11 +1355,118 @@ async function showCounterpart(e) {
     const v = f.querySelector(".v"), t = theirs[f.dataset.k];
     if (v && t != null) v.innerHTML = `<span class="na">${v.textContent}</span><span class="nsep">|</span><span class="nb">${t}</span>`;
   });
+  drawVsCycle(e, vs);
   // the Reactions panel: this molecule's, or its counterpart's
   const rxp = document.getElementById("rx-panel");
   if (rxp) modelToggle(rxp, (o.n_reactions || o.n_catalyzed) ? "" : `${o.name} takes part in no reaction in ${vs.other}`,
     (mine) => mine ? loadReactions(e.id) : loadReactions(vs.pair.id, comparingModel()));
 }
+// ---- a molecule over the cell cycle in both models: this model's run (ink) and the compared model's (aqua),
+// aligned from birth (0) to division (1), each model's own time on its own axis (bottom: this one, top: the
+// other); hovering says both times and counts. "Real time" puts both on one axis in minutes instead.
+const VS_CYCLE = {real: false, own: false};
+function seriesOf(d) {
+  // a molecule's count over a run, summed over its compartments (as its page's total)
+  const sp = (d && d.species) || [];
+  if (!sp.length || !sp[0].time) return null;
+  // its compartments share the run's times: summed tick by tick (one missing makes the total missing)
+  const t = sp[0].time, v = t.map((_, i) => sp.every((x) => x.count && x.count[i] != null) ? sp.reduce((a, x) => a + x.count[i], 0) : null);
+  return {t, v};
+}
+async function drawVsCycle(e, vs) {
+  const host = document.getElementById("vs-cycle");
+  if (!host) return;
+  const B = (MODELS.compare || []).find((m) => m.key === comparingModel());
+  const runA = runState.run, runB = VS_RUN, nameA = shortOf(MODELS.model) || "this model", nameB = shortOf(B) || "the other";
+  if (!runB && !runA) { host.innerHTML = ""; return; }
+  const get = (id, run) => run ? fetch(`/api/run-molecule?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}`).then((r) => r.ok ? r.json() : null).catch(() => null) : null;
+  const [dA, dB] = await Promise.all([get(e.id, runA), get(vs.pair.id, runB)]);
+  if (side.dataset.eid !== e.id || !host.isConnected) return;
+  const A = seriesOf(dA), Bs = seriesOf(dB);
+  const runInfo = (n) => runState.runs.find((x) => x.name === n) || {};
+  const why = [!runA ? `open a run of ${nameA} (Run)` : !A ? `${e.name} is not in ${nameA}'s run` : "",
+               !runB ? `pick a run of ${nameB} (its run…, beside Compare with)` : !Bs ? `${vs.pair.name} is not in ${nameB}'s run` : ""].filter(Boolean);
+  host.innerHTML = `<section class="panel" id="vs-cycle-panel"><div class="phead"><div>
+      <h2 class="ptitle">Over the cell cycle, in both models</h2>
+      <div class="psub">${esc(e.name)} in ${esc(nameA)} (ink) and ${esc(vs.pair.name)} in ${esc(nameB)} (aqua), ${VS_CYCLE.real ? "on one time axis, in minutes" : "from birth (0) to division (1), each in its own time: this model's along the bottom, the other's along the top"}. Hover to read both.</div>
+      <div class="seg" role="group" aria-label="Time axis" style="margin-top:8px">
+        <button type="button" data-real="0" aria-pressed="${!VS_CYCLE.real}">Cell cycle</button>
+        <button type="button" data-real="1" aria-pressed="${VS_CYCLE.real}">Real time</button></div>
+      <div class="seg" role="group" aria-label="Count axis" style="margin:8px 0 0 8px">
+        <button type="button" data-own="0" aria-pressed="${!VS_CYCLE.own}" title="Both counts on one axis">One count axis</button>
+        <button type="button" data-own="1" aria-pressed="${VS_CYCLE.own}" title="Each count on its own axis: this model's on the left, the other's on the right">Each its own</button></div>
+    </div></div>
+    ${why.length ? `<p class="cat">To draw both: ${why.map(esc).join("; ")}.</p>` : ""}
+    <div class="vscycle" style="position:relative"></div>
+    <div class="cat vsnote"></div></section>`;
+  host.querySelectorAll("[data-real]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.real = b.dataset.real === "1"; drawVsCycle(e, vs); }));
+  host.querySelectorAll("[data-own]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.own = b.dataset.own === "1"; drawVsCycle(e, vs); }));
+  const notes = [];
+  for (const [S, n, name] of [[A, runA, nameA], [Bs, runB, nameB]]) {
+    if (!S) continue;
+    const info = runInfo(n);
+    if (info.divided === false) notes.push(`${name}'s run ends before division: its "cell cycle" is the length of the run`);
+  }
+  host.querySelector(".vsnote").textContent = notes.join(". ");
+  cycleChart(host.querySelector(".vscycle"), A && {...A, name: nameA, color: css("--run-a")}, Bs && {...Bs, name: nameB, color: css("--run-b")});
+}
+// time in a model's own units: minutes, or hours and minutes for a long cycle
+const ownTime = (s, long) => long ? `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, "0")} min` : `${(s / 60).toFixed(s < 600 ? 1 : 0)} min`;
+function cycleChart(el, A, B) {
+  const W = 900, H = 330, L = 64, R = VS_CYCLE.own ? 64 : 24, T = 52, Bm = 44, pw = W - L - R, ph = H - T - Bm;
+  const ser = [A, B].filter(Boolean);
+  if (!ser.length) { el.innerHTML = ""; return; }
+  for (const S of ser) { S.t0 = S.t[0]; S.T = (S.t[S.t.length - 1] - S.t0) || 1; S.long = S.T > 3 * 3600; }
+  const realMax = Math.max(...ser.map((S) => S.T));
+  const xOf = (S, t) => L + pw * (VS_CYCLE.real ? (t - S.t0) / realMax : (t - S.t0) / S.T);
+  const max = (S) => Math.max(1e-9, ...S.v.filter((x) => x != null));
+  const shared = Math.max(...ser.map(max));
+  const yOf = (S, v) => T + ph * (1 - v / (VS_CYCLE.own ? max(S) : shared));
+  const path = (S) => { let pen = "M"; return S.t.map((t, i) => { if (S.v[i] == null) { pen = "M"; return ""; }
+    const seg = `${pen}${xOf(S, t).toFixed(1)},${yOf(S, S.v[i]).toFixed(1)}`; pen = "L"; return seg; }).join(""); };
+  const ticks = (n) => Array.from({length: n + 1}, (_, i) => i / n);
+  const axisX = (S, top) => ticks(5).map((f) => {
+    const x = L + pw * f, t = VS_CYCLE.real ? f * realMax : f * S.T, anchor = f === 0 ? "start" : f === 1 ? "end" : "middle";
+    return `<line x1="${x}" x2="${x}" y1="${top ? T - 4 : T + ph}" y2="${top ? T : T + ph + 4}" stroke="${S.color}"/>
+      <text x="${x}" y="${top ? T - 8 : T + ph + 16}" text-anchor="${anchor}" font-size="11" fill="${S.color}">${esc(ownTime(t, S.long && !VS_CYCLE.real))}</text>`; }).join("");
+  const axisY = (S, right) => ticks(4).map((f) => {
+    const y = T + ph * (1 - f), v = f * (VS_CYCLE.own ? max(S) : shared);
+    return `<text x="${right ? W - R + 6 : L - 6}" y="${y + 4}" text-anchor="${right ? "start" : "end"}" font-size="11" fill="${VS_CYCLE.own ? S.color : "currentColor"}">${compact(v)}</text>`; }).join("");
+  const grid = ticks(4).map((f) => `<line x1="${L}" x2="${L + pw}" y1="${T + ph * (1 - f)}" y2="${T + ph * (1 - f)}" stroke="currentColor" opacity=".1"/>`).join("");
+  const [a, b] = [A, B];
+  const xLabels = VS_CYCLE.real
+    ? `<text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">time since birth (both)</text>`
+    : `${a ? `<text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="${a.color}">${esc(a.name)}: time since birth (division at ${esc(ownTime(a.T, a.long))})</text>` : ""}
+       ${b ? `<text x="${L + pw}" y="16" text-anchor="end" font-size="11" fill="${b.color}">${esc(b.name)}: time since birth (division at ${esc(ownTime(b.T, b.long))})</text>` : ""}`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--muted)" role="img"
+      aria-label="Counts over the cell cycle in both models">
+    ${grid}
+    ${(VS_CYCLE.own ? [a && axisY(a, false), b && axisY(b, true)] : [axisY(a || b, false)]).filter(Boolean).join("")}
+    ${VS_CYCLE.real ? axisX({...(a || b), color: "currentColor"}, false) : [a && axisX(a, false), b && axisX(b, true)].filter(Boolean).join("")}
+    ${xLabels}
+    ${ser.map((S) => `<path d="${path(S)}" fill="none" stroke="${S.color}" stroke-width="1.8"/>`).join("")}
+    <line class="hov" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="currentColor" opacity="0"/>
+    <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" class="hit"/></svg>
+    <div class="vstip" hidden style="position:absolute;pointer-events:none;background:var(--card,#fff);border:1px solid var(--line,#dde);border-radius:6px;padding:6px 8px;font-size:12.5px;box-shadow:0 2px 8px rgba(0,0,0,.08)"></div>`;
+  const svg = el.querySelector("svg"), hov = svg.querySelector(".hov"), tip = el.querySelector(".vstip");
+  const near = (S, t) => { let i = 0; while (i < S.t.length - 1 && S.t[i + 1] <= t) i++; return i; };
+  svg.querySelector(".hit").addEventListener("mousemove", (ev) => {
+    const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, f = Math.min(1, Math.max(0, (x - L) / pw));
+    hov.setAttribute("x1", x); hov.setAttribute("x2", x); hov.setAttribute("opacity", ".35");
+    const rows = ser.map((S) => {
+      const t = S.t0 + (VS_CYCLE.real ? f * realMax : f * S.T);
+      if (VS_CYCLE.real && t > S.t0 + S.T) return `<div style="color:${S.color}">${esc(S.name)}: divided at ${esc(ownTime(S.T, S.long))}</div>`;
+      const i = near(S, t);
+      return `<div style="color:${S.color}"><b>${esc(S.name)}</b>: ${esc(ownTime(S.t[i] - S.t0, S.long))} · ${fmt(S.v[i])}${VS_CYCLE.real ? ` · ${(((S.t[i] - S.t0) / S.T)).toFixed(2)} of its cycle` : ""}</div>`;
+    });
+    tip.innerHTML = rows.join("") + (VS_CYCLE.real ? "" : `<div class="cat">${f.toFixed(2)} of the cell cycle</div>`);
+    tip.hidden = false;
+    const px = (x / W) * r.width;
+    tip.style.left = `${Math.min(px + 12, r.width - 260)}px`; tip.style.top = "8px";
+  });
+  svg.querySelector(".hit").addEventListener("mouseleave", () => { hov.setAttribute("opacity", "0"); tip.hidden = true; });
+}
+
 // a panel's "which model" switch: this model | the compared one, as runToggle is for runs. The other is
 // greyed out, with the reason, when it has nothing to show; showing it, the panel is outlined in aqua.
 function modelToggle(host, why, draw) {
@@ -1515,7 +1623,7 @@ const PLOTS = (() => {
 const comparing = () => runState.compare && runState.compare !== runState.run ? runState.compare : null;
 // another model (or another branch of this one) to compare with, chosen in Compare with: its key in
 // /api/models; the models themselves, once read
-let VS_MODEL = null, MODELS = null, VS_DATA = null;
+let VS_MODEL = null, MODELS = null, VS_DATA = null, VS_RUN = null;   // VS_RUN: a run of the compared model
 const comparingModel = () => VS_MODEL && MODELS && MODELS.compare.some((m) => m.key === VS_MODEL) ? VS_MODEL : null;
 async function loadModels() {
   if (!(META && (META.compare_models || []).length)) { MODELS = {model: null, compare: []}; return MODELS; }
@@ -1528,10 +1636,25 @@ function modelOptions() {
   return ms.length ? `<optgroup label="Models and branches">${ms.map((m) =>
     `<option value="model:${esc(m.key)}"${m.key === comparingModel() ? " selected" : ""}>${esc(modelLabel(m))}</option>`).join("")}</optgroup>` : "";
 }
+// with a model in Compare with: which of its runs to draw beside this one's (its own runs only)
+function vsRunPicker() {
+  const vs = comparingModel();
+  if (!vs) return "";
+  const runs = runState.runs.filter((x) => x.model_key === vs);
+  if (!runs.length) return `<span class="cat" style="margin-left:8px" title="Its runs are listed here when the Explorer can read them (its recordings, in a runs folder this Explorer was given)">no run of it here</span>`;
+  return `<label class="runpick cmp" title="A run of the model compared with, drawn in aqua beside this one's"><select id="gvsrun" aria-label="A run of the model compared with">
+    <option value="">its run…</option>${runs.map((x) => `<option value="${esc(x.name)}"${x.name === VS_RUN ? " selected" : ""}>${esc(x.name)}${x.verified_until_s ? ` · ${mins(x.verified_until_s)} min` : ""}</option>`).join("")}</select></label>`;
+}
+async function setVsRun(name) {
+  VS_RUN = name || null;
+  syncRunInURL();
+  if (location.hash.startsWith("#id=")) fromHash(); else renderLinbar(curRun());
+}
 async function setCompareModel(key) {
   await loadModels();
   VS_MODEL = key && MODELS.compare.some((m) => m.key === key) ? key : null;
   VS_DATA = null;
+  VS_RUN = null;
   if (VS_MODEL) { runState.compare = null; VIEW.vs = null; markDiffs(false); }
   syncRunInURL();
   await loadMeta();
@@ -1783,9 +1906,10 @@ function cacheNoteHTML(cc, what = "This run") {
     <div style="margin-top:6px">${what} is shown with its own cache (${esc(cc.reason || "fingerprint differs")}), so what you see is that model, not the current one: useful for comparing before and after a change.</div>
     ${lines.length ? `<div class="mono" style="font-size:11.5px;margin-top:4px">${lines.slice(0, 40).map(esc).join("<br>")}${lines.length > 40 ? `<br>… ${lines.length - 40} more` : ""}</div>` : ""}</details>`;
 }
+const ownRun = (x) => !x.model_key || x.model_key === "this" || !(MODELS && MODELS.compare.some((m) => m.key === x.model_key));
 function runOptions(selected, label = runLabel) {
   const groups = new Map(), lin = new Map((runState.lineages || []).map((l) => [l.name, l]));
-  for (const x of runState.runs) {
+  for (const x of runState.runs.filter(ownRun)) {
     const k = lineageOf(x);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(x);
@@ -2183,7 +2307,7 @@ async function renderLinbar(cur) {
     ? `<span class="lbvs"><button type="button" class="dm-btn${VIEW.vs ? " on" : ""}" id="lb-vs" title="${VIEW.vs ? `Comparing with ${esc(VIEW.vs.label)} (in aqua). Click to change or stop.` : "Another run, drawn in aqua beside this one across generations (all its generations, and its seeds in Multiseed)"}"><span class="dm-cur">${VIEW.vs ? esc(VIEW.vs.label) : "another run…"}</span><span class="dm-caret">▾</span></button>
         <div class="dm-panel ax-panel ax-right" id="lb-vs-dd" hidden></div></span>`
       + (VIEW.vs ? `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(VIEW.vs.label)}" aria-label="Stop comparing">✕</button>` : "")
-    : `<label class="runpick cmp" title="Another run's generation, drawn in aqua beside this one (ink)"><select id="gcmp" aria-label="Compare with another run"><option value="">${comparing() || comparingModel() ? "✕ Stop comparing" : "another run or model…"}</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}${modelOptions()}</select></label>`
+    : `<label class="runpick cmp" title="Another run's generation, drawn in aqua beside this one (ink)"><select id="gcmp" aria-label="Compare with another run"><option value="">${comparing() || comparingModel() ? "✕ Stop comparing" : "another run or model…"}</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}${modelOptions()}</select></label>${vsRunPicker()}`
       + (VIEW.vsMissing ? ` <span class="cat lb-vsmiss" title="Across generations it is compared again (Multigen, Multiseed)">${esc(VIEW.vsMissing)}</span>` : "")
       + (comparing() ? `<button type="button" class="lbswap" id="lb-swap" title="Swap: open ${esc(labelOf(comparing()))} and compare it with ${esc(labelOf(runState.run))}, so every panel shows it" aria-label="Swap the two runs">⇄</button>`
         + `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(labelOf(comparing()))}" aria-label="Stop comparing">✕</button>` : "");
@@ -2207,6 +2331,8 @@ async function renderLinbar(cur) {
   const gc = bar.querySelector("#gcmp");
   if (gc) { if (!comparing()) gc.value = ""; gc.addEventListener("change", () => setCompare(gc.value)); dropMenu(gc, {more: "Browse all runs (every study and lineage)…", go: startComparePick});
     if (none) offMenu(gc); }
+  const gv = bar.querySelector("#gvsrun");
+  if (gv) { gv.addEventListener("change", () => setVsRun(gv.value)); dropMenu(gv); }
   const sw = bar.querySelector("#lb-swap");
   if (sw) sw.addEventListener("click", async () => { const a = runState.run, b = comparing();
     const ad = runLineageDir(curRun()), L = ad ? await lineageInfo(ad) : null, v = L && L.study && L.study.variant;
@@ -2597,6 +2723,7 @@ function syncRunInURL() {
   if (runState.run) u.searchParams.set("run", runState.run); else u.searchParams.delete("run");
   if (runState.compare) u.searchParams.set("compare", runState.compare); else u.searchParams.delete("compare");
   if (VS_MODEL) u.searchParams.set("vsmodel", VS_MODEL); else u.searchParams.delete("vsmodel");
+  if (VS_MODEL && VS_RUN) u.searchParams.set("vsrun", VS_RUN); else u.searchParams.delete("vsrun");
   const sp = setupParam();
   if (sp !== undefined) { if (sp) u.searchParams.set("setup", sp); else u.searchParams.delete("setup"); }
   if (typeof VIEW !== "undefined") {
@@ -9236,6 +9363,7 @@ $("#examples").addEventListener("click", (e) => {
   }
   runState.compare = askedCmp && runState.runs.find((x) => x.name === askedCmp) ? askedCmp : null;
   VS_MODEL = runState.compare ? null : new URLSearchParams(location.search).get("vsmodel");   // checked once the models are read
+  VS_RUN = VS_MODEL ? new URLSearchParams(location.search).get("vsrun") : null;
   await carryComparison();               // a link's comparison, in the link's view
   syncRunInURL();
   const m = await loadMeta();
