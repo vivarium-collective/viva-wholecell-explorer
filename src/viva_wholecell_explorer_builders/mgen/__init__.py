@@ -18,3 +18,35 @@ def build_sha256(data_dir) -> str:
         sha.update(f.name.encode() + f.read_bytes())
     return sha.hexdigest()
 
+
+
+def measurement_columns(cell: dict) -> dict:
+    """The cell's scalar observables as listener-style columns (``listeners__<group>__<field>``): every
+    number in a store group, and each entry of a small map of numbers (mass fractions ...). Per-gene maps
+    are amounts, recorded in the ledger. The recorder records exactly these, and the process catalog
+    declares them, so a model's measurements are listed before any run."""
+    out = {}
+    for group, stores in cell.items():
+        if not isinstance(stores, dict):
+            continue
+        for k, v in stores.items():
+            if isinstance(v, bool):
+                v = float(v)
+            if isinstance(v, (int, float)):
+                out[f"listeners__{group}__{k}"] = float(v)
+            elif isinstance(v, dict) and 0 < len(v) <= 20 and all(isinstance(x, (int, float)) for x in v.values()):
+                for kk, x in v.items():
+                    out[f"listeners__{group}__{k}__{kk}"] = float(x)
+    return out
+
+
+def initial_cell(**build_opts) -> dict:
+    """The whole cell's state as viva-mgen builds it, before any time passes (no simulation)."""
+    from process_bigraph import Composite
+    from viva_mgen.composites import build_mgen
+    from viva_mgen.core import build_core
+
+    core = build_core()
+    doc = build_mgen(core, **build_opts)
+    doc.pop("emitter", None)
+    return Composite({"state": doc}, core=core).state["cell"]

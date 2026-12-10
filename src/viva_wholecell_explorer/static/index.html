@@ -2513,11 +2513,13 @@ async function loadMeta() {
   document.title = `${mname} Explorer`;
   applyIdentity(m.identity || {});
   applySupports();
-  // the strain, as the genome file ParCa reads names it (server.py _organism); nothing if unread
-  const st = document.getElementById("strain"), org = m.organism;
-  if (st && org && org.strain) {
-    st.innerHTML = ` <span class="strain" title="${esc(`${org.name}: the genome the model is built from, GenBank ${org.accession}`)}">${esc(org.strain)}</span>`;
-  }
+  // the strain: as the genome file ParCa reads names it (server.py _organism), else as the model itself
+  // declares it (its identity: viva-mgen's STRAIN); nothing if neither says
+  const st = document.getElementById("strain"), idOrg = (m.identity || {}).organism;
+  const org = m.organism && m.organism.strain ? m.organism : idOrg && idOrg.strain ? idOrg : null;
+  if (st) st.innerHTML = org ? ` <span class="strain" title="${esc(org.accession
+      ? `${org.name}: the genome the model is built from, GenBank ${org.accession}`
+      : `${org.name} ${org.strain}, as ${org.strain_source || org.source || "the model"} names it`)}">${esc(org.strain)}</span>` : "";
   await loadChecks(runState.run);
   const cur = runState.runs.find((x) => x.name === runState.run);
   // short run names in the menu (the model is shown beside it); the model name shortens
@@ -5736,6 +5738,11 @@ const CARD_ICON = {
   "Translation": '<path d="M2 20h20"/><ellipse cx="9" cy="18" rx="4.5" ry="2"/><ellipse cx="9" cy="12" rx="6" ry="4"/><circle cx="16.5" cy="7.5" r="1.4"/><circle cx="19.5" cy="5.5" r="1.4"/><circle cx="21.5" cy="2.8" r="1.2"/>',   // a ribosome on mRNA making a protein chain: not Lucide, drawn in its style
   "Metabolism": '<circle cx="12" cy="4.5" r="2.3"/><circle cx="18.5" cy="16" r="2.3"/><circle cx="5.5" cy="16" r="2.3"/><path d="M15 5.8a8.3 8.3 0 0 1 4.5 6.9"/><path d="m18 11.6 1.5 1.3 1.3-1.5"/><path d="M15.6 19.4a8.3 8.3 0 0 1-7.2 0"/><path d="m10 18.1-1.6 1.3 1.6 1.2"/><path d="M4.5 12.7A8.3 8.3 0 0 1 9 5.8"/><path d="m7.3 5.2 1.7.6-.6 1.7"/>',   // a metabolic cycle: three molecules converted in a loop: not Lucide, drawn in its style
 };
+// a model's own measurement areas named after what they hold (viva-mgen's store groups): the icon of the
+// area that holds the same thing
+for (const [area, same] of [["Genome", "Replication"], ["Transcriptome", "Transcription"],
+                            ["Proteome", "Translation"], ["Ribosome", "Translation"], ["Physiology", "Mass & growth"]])
+  if (!CARD_ICON[area]) CARD_ICON[area] = CARD_ICON[same];
 const CARD_ICON_DEFAULT = '<path d="M3 3v16a2 2 0 0 0 2 2h16"/> <path d="M18 17V9"/> <path d="M13 17V5"/> <path d="M8 17v-3"/>';     // any other area: chart-column
 function cardIcon(href, title) {
   const area = href.startsWith("#measure=") ? decodeURIComponent(href.slice(9)) : null;

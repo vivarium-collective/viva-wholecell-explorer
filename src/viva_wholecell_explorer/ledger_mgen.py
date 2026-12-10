@@ -177,21 +177,9 @@ class MgenRecorder:
 
 
 def _scalars(cell) -> dict:
-    """The cell's scalar observables as listener-style columns: every number in a group, and the
-    entries of a small map of numbers (mass fractions ...). Per-gene maps are the ledger's."""
-    out = {}
-    for group, stores in cell.items():
-        if not isinstance(stores, dict):
-            continue
-        for k, v in stores.items():
-            if isinstance(v, bool):
-                v = float(v)
-            if isinstance(v, (int, float)):
-                out[f"listeners__{group}__{k}"] = float(v)
-            elif isinstance(v, dict) and 0 < len(v) <= 20 and all(isinstance(x, (int, float)) for x in v.values()):
-                for kk, x in v.items():
-                    out[f"listeners__{group}__{k}__{kk}"] = float(x)
-    return out
+    """The cell's scalar observables, as the process catalog declares them (one rule for both)."""
+    from viva_wholecell_explorer_builders.mgen import measurement_columns
+    return measurement_columns(cell)
 
 
 def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.0) -> dict:
