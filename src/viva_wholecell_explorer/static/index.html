@@ -6409,7 +6409,7 @@ function browseCell0(c, r) {
   }
   if (c.kind === "text" && c.key === "name") return `<td class="bname">${esc(v)}</td>`;
   if (c.key === "role") return v ? `<td title="${esc(r.role_basis || "")}">${esc(v)}</td>` : `<td class="cat">—</td>`;
-  if (c.key === "vs") return r.vs_match ? `<td class="vscell bclip" title="${esc(`${r.vs} (${r.vs_id}): ${r.vs_basis}`)}">${esc(v)}</td>`
+  if (c.key === "vs") return r.vs_match ? `<td class="vscell${String(r.vs || "").includes(", ") ? "" : " bclip"}" style="max-width:16em" title="${esc(`${r.vs} (${r.vs_id}): ${r.vs_basis}`)}">${esc(v)}</td>`
     : `<td class="cat" style="white-space:nowrap"${r.vs_basis ? ` title="${esc(r.vs_basis)}"` : ""}>${r.vs_basis ? "ambiguous" : "—"}</td>`;
   if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}">${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
   if (c.kind === "link" && BROWSE.kind === "parameters") {
