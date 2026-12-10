@@ -10,8 +10,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from viva_ecoli_explorer import replays
-from viva_ecoli_explorer.server import lineage_info
+from viva_wholecell_explorer import replays
+from viva_wholecell_explorer.server import lineage_info
 
 
 
@@ -59,7 +59,7 @@ def test_code_check_ignores_the_explorer_itself():
     head = replays._git("rev-parse", "HEAD").strip()
     c = replays.code_check(head)
     assert c["explorer_commit"] == head
-    assert not any(n.startswith("viva_ecoli_explorer/") for n in c["changed"])
+    assert not any(n.startswith("viva_wholecell_explorer/") for n in c["changed"])
 
 
 def test_replay_refuses_what_it_cannot_do(tmp_path):
@@ -153,8 +153,8 @@ def test_a_missing_cache_is_refused(tmp_path):
 
 
 def test_the_run_menu_lists_lineages(tmp_path, monkeypatch):
-    from viva_ecoli_explorer import server
-    from viva_ecoli_explorer.server import discover_lineages
+    from viva_wholecell_explorer import server
+    from viva_wholecell_explorer.server import discover_lineages
     monkeypatch.setattr(server, "SEEN_LINEAGES", set())     # lineages other tests opened by path
     lin = _lineage(tmp_path)
     done = _replay(tmp_path, lin, 2)
@@ -164,7 +164,7 @@ def test_the_run_menu_lists_lineages(tmp_path, monkeypatch):
 
 def test_a_runs_relative_paths_resolve_in_its_own_workspace(tmp_path, monkeypatch):
     # the runner wrote out/... relative to its workspace; the Explorer may run in another one
-    from viva_ecoli_explorer.replays import resolve_run_path
+    from viva_wholecell_explorer.replays import resolve_run_path
     ws = tmp_path / "their_workspace"
     run = ws / "out" / "run_b"
     (ws / "out" / "run_a" / "gen_dills").mkdir(parents=True)
@@ -178,7 +178,7 @@ def test_a_runs_relative_paths_resolve_in_its_own_workspace(tmp_path, monkeypatc
 
 def test_a_resumed_runs_first_generation_needs_its_starting_state(tmp_path, monkeypatch):
     import json as _json
-    from viva_ecoli_explorer import server
+    from viva_wholecell_explorer import server
     monkeypatch.setattr(server, "run_registry", lambda wait=True: [])
     d = tmp_path / "out" / "resumed"
     (d / "gen_dills").mkdir(parents=True)
@@ -195,7 +195,7 @@ def test_a_resumed_runs_first_generation_needs_its_starting_state(tmp_path, monk
 
 
 def test_relative_paths_stop_at_the_runs_own_workspace(tmp_path, monkeypatch):
-    from viva_ecoli_explorer.replays import resolve_run_path
+    from viva_wholecell_explorer.replays import resolve_run_path
     (tmp_path / "out" / "cache").mkdir(parents=True)                # someone else's, above the workspace
     ws = tmp_path / "projects" / "mine"
     (ws / "out" / "run").mkdir(parents=True)
@@ -238,8 +238,8 @@ def test_deleting_a_replay_removes_its_folder_and_log_and_nothing_else(tmp_path)
 def test_a_run_whose_folder_is_gone_leaves_the_list_and_its_caches(tmp_path):
     """The run list only used to add runs: one deleted by hand stayed listed (and
     its cached replies served) until a restart."""
-    from viva_ecoli_explorer.server import Handler, RunRegistry
-    from viva_ecoli_explorer.run_view import RunLedger
+    from viva_wholecell_explorer.server import Handler, RunRegistry
+    from viva_wholecell_explorer.run_view import RunLedger
 
     class _Ledger:                                  # stands in for a RunLedger on disk
         version = 3
@@ -353,7 +353,7 @@ def test_a_missing_cache_is_named_in_the_lineages_own_workspace(tmp_path):
 def test_a_runs_medium_is_read_from_its_cache_when_its_model_is_gone(tmp_path):
     """The Explorer shows its own model for a run whose model is missing; the run's condition is
     then not the model's. Its cache's metadata.json (save_sim_input) may still say its medium."""
-    from viva_ecoli_explorer.server import _cache_media
+    from viva_wholecell_explorer.server import _cache_media
     c = tmp_path / "cache-succinate"
     assert _cache_media(c) is None                                  # nothing left: unknown
     c.mkdir()
@@ -363,7 +363,7 @@ def test_a_runs_medium_is_read_from_its_cache_when_its_model_is_gone(tmp_path):
 
 def _replay_script():
     """The replay job, as the Explorer runs it (in the model's environment): the package's own module."""
-    from viva_ecoli_explorer import replay_generation
+    from viva_wholecell_explorer import replay_generation
     return replay_generation
 
 
@@ -415,7 +415,7 @@ def test_the_run_page_lists_the_settings_a_run_recorded(tmp_path):
     assert lineage_info(lin, {})["recorded_env"] is None                 # none recorded
     d["run_config"]["run_identity"]["env"] = {"RIDA_RATE_PER_MIN": "20.0"}
     summ.write_text(json.dumps(d))
-    from viva_ecoli_explorer import lineages
+    from viva_wholecell_explorer import lineages
     lineages._META_CACHE.clear()
     assert lineage_info(lin, {})["recorded_env"] == {"RIDA_RATE_PER_MIN": "20.0"}
 
@@ -516,7 +516,7 @@ def _workspace_with_recipe(tmp_path, args, env=None, name="lin_s0"):
 
 
 def test_a_runs_launch_recipe_is_found_in_its_study(tmp_path):
-    from viva_ecoli_explorer import launch
+    from viva_wholecell_explorer import launch
     lin = _workspace_with_recipe(tmp_path, ["--cache-dir", "out/c", "--experiment-id", "lin_s0", "--seed", "0"],
                                  env={"V2ECOLI_DNAA_WIRING": "0"})
     r = launch.launch_recipe(lin, "lin_s0")
@@ -527,7 +527,7 @@ def test_a_runs_launch_recipe_is_found_in_its_study(tmp_path):
 def test_a_recipe_that_disagrees_with_the_runs_record_is_named(tmp_path):
     """A recipe is written by hand and can be edited after the run: every option the run
     recorded must match it, and its settings must be the ones the run recorded."""
-    from viva_ecoli_explorer import launch
+    from viva_wholecell_explorer import launch
     (tmp_path / "out" / "c").mkdir(parents=True)
     args = ["--cache-dir", "out/c", "--experiment-id", "lin_s0", "--seed", "1", "--max-min", "200",
             "--perturbation", "TU00259[c]=0.5e-3", "--media", "minimal_succinate", "--study-dir", "x"]
@@ -545,7 +545,7 @@ def test_a_recipe_that_disagrees_with_the_runs_record_is_named(tmp_path):
 def test_a_replay_from_a_recipe_passes_its_args_through(tmp_path):
     """The recipe is the whole command: options the run's record lacks (here --media) are passed,
     the ones a replay sets are replaced, and the study filing is left out."""
-    from viva_ecoli_explorer import launch
+    from viva_wholecell_explorer import launch
     (tmp_path / "out" / "c").mkdir(parents=True)
     args = ["--cache-dir", "out/c", "--out-dir", "out/lin_s0", "--experiment-id", "lin_s0", "--generations", "8",
             "--seed", "1", "--media", "minimal_succinate", "--fast", "--study-dir", "workspace/studies/s1"]
@@ -561,7 +561,7 @@ def test_a_replay_from_a_recipe_passes_its_args_through(tmp_path):
 
 
 def test_the_runner_is_identified_from_the_runs_record_when_no_recipe_names_it():
-    from viva_ecoli_explorer import launch
+    from viva_wholecell_explorer import launch
     other = RUNNER_SRC.replace('ap.add_argument("--seed", type=int, default=0)', "")   # can't take a seed
     scripts = {"scripts/runner.py": RUNNER_SRC + "\n# writes f'{x}_summary.json' with run_config",
                "scripts/other.py": other + "\n# _summary.json run_config",
@@ -612,7 +612,7 @@ def test_a_composites_default_is_read_by_its_registered_name(monkeypatch):
 
 
 def test_a_lineage_listed_by_a_relative_path_still_finds_its_run(tmp_path, monkeypatch):
-    from viva_ecoli_explorer import workbench_runs as wb
+    from viva_wholecell_explorer import workbench_runs as wb
     monkeypatch.chdir(tmp_path)
     (tmp_path / "out" / "lin").mkdir(parents=True)
     runs = [{"run_id": "r1", "out": "/elsewhere.zarr", "lineages": ["out/lin"]},
@@ -624,7 +624,7 @@ def test_a_lineage_listed_by_a_relative_path_still_finds_its_run(tmp_path, monke
 def test_a_run_list_read_before_a_conversion_is_not_kept_after_it(tmp_path, monkeypatch):
     """A store converted while the run list is being read: that read is stale, so it must not be
     cached over the conversion's forget(), or the run reads "not readable" until runs.db changes."""
-    from viva_ecoli_explorer import workbench_runs as wb
+    from viva_wholecell_explorer import workbench_runs as wb
     wb.forget()
     monkeypatch.setattr(wb, "_sim_rows", lambda ws: (wb.forget(), [])[1])     # a conversion finishes mid-read
     monkeypatch.setattr(wb, "study_runs", lambda ws: [])
@@ -636,7 +636,7 @@ def test_a_run_list_read_before_a_conversion_is_not_kept_after_it(tmp_path, monk
 
 
 def test_a_store_still_being_written_is_looked_at_again(tmp_path, monkeypatch):
-    from viva_ecoli_explorer import workbench_runs as wb
+    from viva_wholecell_explorer import workbench_runs as wb
     wb.forget()
     monkeypatch.setattr(wb, "_sim_rows", lambda ws: [])
     monkeypatch.setattr(wb, "study_runs", lambda ws: [{"run_id": "r", "out": str(tmp_path), "lineages": []}])
@@ -717,7 +717,7 @@ def test_a_workflow_replay_starts_with_the_sweeps_settings(tmp_path):
 def test_a_replay_that_outruns_its_originals_record_says_so():
     """Every tick both kept agrees, but the original stopped writing early (a sweep's lost last
     batch): that is said as such, not as a replay that differs."""
-    from viva_ecoli_explorer.anomalies import run_flags
+    from viva_wholecell_explorer.anomalies import run_flags
     f = run_flags({"replay": {"check": {"compared": True, "identical": False, "differences": [],
                                         "original_end": 2867.0, "replay_end": 3088.0}}})
     assert [x["code"] for x in f] == ["replay_length"] and "missing its end" in f[0]["text"]
@@ -726,7 +726,7 @@ def test_a_replay_that_outruns_its_originals_record_says_so():
 def test_an_exact_replay_runs_in_the_runs_own_checkouts_environment(tmp_path, monkeypatch):
     """When the run's own checkout is on this machine with the same uv.lock as the run's commit, the
     replay runs with that checkout's Python: the environment the run ran in (patched packages too)."""
-    from viva_ecoli_explorer import builders
+    from viva_wholecell_explorer import builders
     own = tmp_path / "v2ecoli-branch"
     (own / ".git").mkdir(parents=True)
     (own / "v2ecoli").mkdir()
@@ -753,7 +753,7 @@ def test_an_exact_replay_runs_in_the_runs_own_checkouts_environment(tmp_path, mo
 def test_a_replay_passes_the_medium_its_starting_state_had():
     """A run that did not record --media ran on its starting state's medium; the replay passes it
     (the runner's default could be another). A recorded medium, or a start from the cache, is left."""
-    from viva_ecoli_explorer.replay_generation import with_saved_media
+    from viva_wholecell_explorer.replay_generation import with_saved_media
     what = {"started_from": "/runs/a/gen22.dill", "unrecorded": ["--media", "--clamp-ppgpp-um"], "passed": {}}
     argv = with_saved_media(["--seed", "2"], what, lambda p: "minimal_succinate")
     assert argv == ["--seed", "2", "--media", "minimal_succinate"]

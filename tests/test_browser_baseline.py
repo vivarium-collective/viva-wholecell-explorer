@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from viva_ecoli_explorer import baseline
+from viva_wholecell_explorer import baseline
 
 CACHE = Path(os.environ.get("V2ECOLI_CACHE_DIR", "out/cache"))
 REF = {"listener_columns": ["listeners__mass__dry_mass", "listeners__mass__volume", "listeners__rna_counts__x"],
@@ -49,8 +49,8 @@ def test_the_reference_matches_a_longer_recording_of_the_same_model(tmp_path):
     """The yardstick is fair: a run of the baseline model itself is neither new nor missing."""
     if not (CACHE / "simData.cPickle").exists():
         pytest.skip(f"no ParCa cache at {CACHE} (set V2ECOLI_CACHE_DIR)")
-    from viva_ecoli_explorer.ledger import record_run
-    from viva_ecoli_explorer.run_view import RunLedger
+    from viva_wholecell_explorer.ledger import record_run
+    from viva_wholecell_explorer.run_view import RunLedger
     # this checkout's code on both sides (the default source is local main, which may differ)
     ref = baseline.build(CACHE, tmp_path, src=baseline.source(prefer_main=False))
     assert ref["listener_columns"] and ref["processes"]

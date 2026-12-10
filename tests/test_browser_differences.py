@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from viva_ecoli_explorer.differences import by_entity, model_diff, perturbation_diff
+from viva_wholecell_explorer.differences import by_entity, model_diff, perturbation_diff
 
 
 class _Cat:
@@ -49,7 +49,7 @@ def test_each_entity_gets_what_differs_about_it():
 
 
 def test_a_table_row_says_how_it_was_set_up_differently_whether_or_not_it_was_recorded():
-    from viva_ecoli_explorer.catalog import overlay_setup
+    from viva_wholecell_explorer.catalog import overlay_setup
     cols = [{"key": "name"}, {"key": "rec"}]
     rows = [{"id": "PD03831", "name": "DnaA", "recorded": True}, {"id": "RPLB", "name": "RplB", "recorded": False},
             {"id": "OTHER", "name": "other", "recorded": False}]
@@ -63,7 +63,7 @@ def test_a_table_row_says_how_it_was_set_up_differently_whether_or_not_it_was_re
     assert out[1]["setup"] == "translation efficiencies 0.95 (the baseline model: 0.9504)"    # equal at 3 digits: 4 shown
     assert not out[1]["recorded"] and out[1]["setup_diff"] and not out[2].get("setup_diff")
     # with the model's own value (a unit's basal synthesis probability) the text gives it and the fold
-    from viva_ecoli_explorer.catalog import setup_text
+    from viva_wholecell_explorer.catalog import setup_text
     t = setup_text({"kind": "perturbation", "name": "dnaAN-recF", "value": 0.0005, "ref": None,
                     "model_value": 1.091e-05}, "the baseline model")
     assert t == "perturbed: 0.0005 (the baseline model has the model's 1.09e-05, ×45.8)", t
@@ -84,7 +84,7 @@ def _fake_catalog(rows_by_kind, params_by_sub=None):
 
 
 def test_each_category_lists_what_only_one_model_has():
-    from viva_ecoli_explorer.differences import category_diff
+    from viva_wholecell_explorer.differences import category_diff
     cat = _fake_catalog({"run": {"reactions": [("R1", "r1"), ("R2", "r2")], "proteins": [("P1", "p1")]},
                          "main": {"reactions": [("R1", "r1"), ("R3", "r3")], "proteins": [("P1", "p1")]}})
     got = category_diff("run", None, "main", None, cat)
@@ -94,7 +94,7 @@ def test_each_category_lists_what_only_one_model_has():
 
 def test_a_parameter_only_one_model_has_is_new_or_missing():
     from types import SimpleNamespace
-    from viva_ecoli_explorer.differences import model_diff
+    from viva_wholecell_explorer.differences import model_diff
     cat = _fake_catalog({"run": {}, "main": {}}, {"run": {"binding": ["K1", "K2"]}, "main": {"binding": ["K1", "K3"]}})
     idx = lambda: SimpleNamespace(entries={}, reactions={})                  # noqa: E731
     cat_idx = {"run": "run", "main": "main"}
@@ -112,7 +112,7 @@ def test_a_parameter_only_one_model_has_is_new_or_missing():
 def test_new_reactions_and_one_sided_parameters_are_tied_to_their_entity():
     """Every category marks what differs: a reaction only the run's model has, and a parameter one
     model has and the other lacks (a metabolite's homeostatic target), on the entity it is about."""
-    from viva_ecoli_explorer.catalog import setup_text
+    from viva_wholecell_explorer.catalog import setup_text
     model = {"inputs": [], "refit": [], "species_new": [], "reactions_new": ["NEW-RXN"],
              "params_only": {"metabolite_targets": {"label": "metabolite targets", "new": [],
                                                     "missing": [{"id": "P-AMINO-BENZOATE[c]", "name": "4-aminobenzoate"}]}}}
@@ -124,7 +124,7 @@ def test_new_reactions_and_one_sided_parameters_are_tied_to_their_entity():
 
 
 def test_a_tf_is_marked_where_its_effects_were_refit():
-    from viva_ecoli_explorer.catalog import setup_text
+    from viva_wholecell_explorer.catalog import setup_text
     refit = [{"sub": "tf_effects", "id": f"TU{k}::CPLX0-228", "entity": f"TU{k}", "name": f"unit{k}"} for k in range(7)]
     ents = by_entity({"inputs": [], "refit": refit}, [])
     assert ents["CPLX0-228"] == [{"kind": "tf_refit", "n": 7, "units": ["unit0", "unit1", "unit2", "unit3", "unit4"]}]
@@ -135,7 +135,7 @@ def test_a_tf_is_marked_where_its_effects_were_refit():
 def test_a_perturbation_is_marked_on_its_units_basal_probability():
     """Set up differently is about Parameters: a perturbation sets a unit's basal synthesis
     probability, so it is marked on that unit's row there (not in the molecule tables)."""
-    from viva_ecoli_explorer.catalog import overlay_setup
+    from viva_wholecell_explorer.catalog import overlay_setup
     rows = [{"id": "TU00259", "name": "dnaAN-recF"}, {"id": "TU1", "name": "other"}]
     diff = {"ref_label": "the baseline model", "model": {"inputs": [], "refit": []},
             "perturbations": [{"entity": "TU00259", "name": "dnaAN-recF", "value": 0.0005, "ref": None,

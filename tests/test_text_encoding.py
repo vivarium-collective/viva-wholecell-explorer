@@ -36,13 +36,13 @@ def test_every_text_read_and_write_names_its_encoding():
 
 
 def test_the_model_pipeline_reads_under_an_ascii_locale():
-    from viva_ecoli_explorer import checkout
+    from viva_wholecell_explorer import checkout
     try:
         repo = checkout.default()
     except checkout.NoCheckout:
         pytest.skip("no model checkout to read the ParCa steps of")
     probe = ("import locale; locale.setlocale(locale.LC_CTYPE, 'C')\n"
-             "from viva_ecoli_explorer import model_flow as mf\n"
+             "from viva_wholecell_explorer import model_flow as mf\n"
              "steps = mf.parca_steps(); mf.parts(steps); print(len(steps))\n")
     env = dict(os.environ, PYTHONUTF8="0", PYTHONPATH=str(SRC), **{checkout.ENV: str(repo)})
     r = subprocess.run([sys.executable, "-c", probe], env=env, capture_output=True, text=True, encoding="utf-8")

@@ -1,5 +1,5 @@
 """How a model id maps to EcoCyc (the v2ecoli builders' ecocyc_ref), on synthetic ids: no model needed."""
-from viva_ecoli_explorer_builders.v2ecoli.names import ECOCYC_URL, ecocyc_ref
+from viva_wholecell_explorer_builders.v2ecoli.names import ECOCYC_URL, ecocyc_ref
 
 
 def test_a_model_construct_gets_a_note_and_no_link():

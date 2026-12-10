@@ -1,6 +1,6 @@
-# viva-ecoli-explorer
+# viva-wholecell-explorer
 
-**Explore a whole-cell *E. coli* model and what its runs did.** Open the Explorer on a model checkout
+**Explore a whole-cell model and what its runs did.** Today that means the *E. coli* models v2ecoli and vEcoli. Open the Explorer on a model checkout
 to browse its molecules, genes, transcription units, regulation, reactions and processes, with where
 each value comes from. Then open a run to see what happened, tick by tick, and why.
 
@@ -26,7 +26,7 @@ It reads both [v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the 
 ```
    the Explorer (this package)                       a model checkout (v2ecoli or vEcoli)
   ┌──────────────────────────────┐                  ┌────────────────────────────────────┐
-  │ viva_ecoli_explorer          │   runs builders  │ viva_ecoli_explorer_builders       │
+  │ viva_wholecell_explorer          │   runs builders  │ viva_wholecell_explorer_builders       │
   │  the viewer: pages, charts,  │ ───────────────▶ │  run with the checkout's own .venv │
   │  runs. Imports no model code │                  │  and code, read its model build    │
   │                              │ ◀─────────────── │                                    │
@@ -55,18 +55,18 @@ Install the Explorer into any Python 3.11+ environment. The model checkout's env
 since the viewer itself only needs `numpy`, `pyarrow` and `pyyaml`.
 
 ```bash
-git clone https://github.com/vivarium-collective/viva-ecoli-explorer
-uv pip install -e ./viva-ecoli-explorer
+git clone https://github.com/vivarium-collective/viva-wholecell-explorer
+uv pip install -e ./viva-wholecell-explorer
 ```
 
 Start it on a model:
 
 ```bash
 # v2ecoli
-viva-ecoli-explorer --model-repo ~/code/v2ecoli --cache ~/code/v2ecoli/out/cache --open
+viva-wholecell-explorer --model-repo ~/code/v2ecoli --cache ~/code/v2ecoli/out/cache --open
 
 # vEcoli
-viva-ecoli-explorer --model-repo ~/code/vEcoli --cache ~/code/vEcoli/out/kb --open
+viva-wholecell-explorer --model-repo ~/code/vEcoli --cache ~/code/vEcoli/out/kb --open
 ```
 
 It serves on http://127.0.0.1:8334. The first start builds the model's views, which takes a few
@@ -88,7 +88,7 @@ minutes. Later starts reuse them until the model build or its code changes.
 
 | Option | Default | |
 |---|---|---|
-| `--model-repo` | the checkout the cache lies in, else the current folder's | the model's checkout; also `VIVA_ECOLI_EXPLORER_MODEL_REPO` |
+| `--model-repo` | the checkout the cache lies in, else the current folder's | the model's checkout; also `VIVA_WHOLECELL_EXPLORER_MODEL_REPO` |
 | `--cache` | `out/cache` | the model build to read |
 | `--port`, `--host` | `8334`, `127.0.0.1` | where to serve |
 | `--open` | off | open a browser tab |
@@ -110,8 +110,8 @@ minutes. Later starts reuse them until the model build or its code changes.
 ## Development
 
 ```
-src/viva_ecoli_explorer/            the viewer: server, pages (static/index.html), runs, replays, recorder
-src/viva_ecoli_explorer_builders/   the builders, run inside a model checkout
+src/viva_wholecell_explorer/            the viewer: server, pages (static/index.html), runs, replays, recorder
+src/viva_wholecell_explorer_builders/   the builders, run inside a model checkout
     v2ecoli/                        shared by both models (they share ParCa's model data)
     vecoli/                         vEcoli's own, where it differs (its process catalog)
 tests/
@@ -121,7 +121,7 @@ Run the tests with a v2ecoli checkout's Python. By default, the tests that need 
 checkout's `out/cache`:
 
 ```bash
-PYTHONPATH=src VIVA_ECOLI_EXPLORER_MODEL_REPO=~/code/v2ecoli \
+PYTHONPATH=src VIVA_WHOLECELL_EXPLORER_MODEL_REPO=~/code/v2ecoli \
   ~/code/v2ecoli/.venv/bin/python -m pytest -q
 ```
 
@@ -129,8 +129,8 @@ To run quickly without loading the model, set `V2ECOLI_CACHE_DIR` to a folder th
 the tests that need the model are then skipped. Before a pull request, also run the two end-to-end
 checks against a v2ecoli checkout:
 
-- `python -m viva_ecoli_explorer.check_server` checks the server's answers;
-- `uv run --with playwright python -m viva_ecoli_explorer.check_browser` clicks through the pages in
+- `python -m viva_wholecell_explorer.check_server` checks the server's answers;
+- `uv run --with playwright python -m viva_wholecell_explorer.check_browser` clicks through the pages in
   a headless browser.
 
 A test keeps the viewer free of model imports (`tests/test_viewer_imports_no_model.py`). Anything
@@ -139,7 +139,7 @@ that needs the model belongs in a builder.
 ### EcoCyc links
 
 Molecules and reactions link to EcoCyc. A few ids the current EcoCyc release lacks are named
-without a link, from a small list made per release (`viva_ecoli_explorer_builders/v2ecoli/ecocyc_missing.json`,
+without a link, from a small list made per release (`viva_wholecell_explorer_builders/v2ecoli/ecocyc_missing.json`,
 by `ecocyc_release.py` from that release's data files).
 
 ## Licence and history

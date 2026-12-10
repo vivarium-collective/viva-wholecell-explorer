@@ -1,7 +1,7 @@
 """The model's listener measurements, by area, with what a run recorded (measurements.py)."""
 from __future__ import annotations
 
-from viva_ecoli_explorer.measurements import OTHER, OWN, measurements
+from viva_wholecell_explorer.measurements import OTHER, OWN, measurements
 
 
 def _cat():
@@ -26,7 +26,7 @@ def _rec():
 
 
 # the v2ecoli builder's reasons, every one given (as when each setting holds, e.g. on main)
-from viva_ecoli_explorer_builders.v2ecoli.zero_reasons import ZERO_WHY as _ZW  # noqa: E402
+from viva_wholecell_explorer_builders.v2ecoli.zero_reasons import ZERO_WHY as _ZW  # noqa: E402
 REASONS = [{"name": n, "pattern": p, "short": s, "detail": d} for n, p, s, d in _ZW]
 
 
@@ -57,7 +57,7 @@ def test_without_the_catalog_what_the_run_recorded_is_still_listed():
 
 
 def test_a_runs_own_columns_go_to_the_listener_their_name_points_to():
-    from viva_ecoli_explorer.measurements import place_own_columns
+    from viva_wholecell_explorer.measurements import place_own_columns
     fields = {"rna_synth_prob": {"actual_rna_synth_prob", "total_rna_init"},
               "rnap_data": {"rna_init_event", "active_rnap_coordinates"},
               "replication_data": {"fork_coordinates", "dnaa_box_bound_form"},
@@ -91,7 +91,7 @@ def test_a_runs_column_named_like_a_declared_field_fills_that_field():
 
 
 def test_unique_molecule_counts_are_split_by_what_each_counts():
-    from viva_ecoli_explorer.measurements import OTHER, field_area, measurements
+    from viva_wholecell_explorer.measurements import OTHER, field_area, measurements
     cols = ["oriC", "active_replisome", "DnaA_box", "active_RNAP", "promoter", "active_ribosome"]
     cat = {"listener_fields": [{"listener": "unique_molecule_counts", "column": f"listeners__unique_molecule_counts__{c}",
                                 "array": False} for c in cols], "processes": {}}
@@ -105,7 +105,7 @@ def test_unique_molecule_counts_are_split_by_what_each_counts():
 
 
 def test_a_list_field_says_what_one_value_is():
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     sizes = {"transcription unit": 3277, "gene": 4538, "rRNA gene": 22, "amino acid": 21}
     tu = describe_list("listeners__rnap_data__rna_init_event", (3277, 3277), sizes)
     assert tu == {"kind": "entity", "what": "transcription unit", "n": 3277, "href": "#browse=tus",
@@ -128,7 +128,7 @@ def test_a_list_field_says_what_one_value_is():
 
 
 def test_list_fields_drawn_whole_link_to_their_listeners_charts():
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     fork = describe_list("listeners__replication_data__fork_coordinates", (0, 4), {})
     assert fork["drawn"] == "the replication fork chart" and fork["drawn_href"] == "#listener=replication_data"
     which = describe_list("listeners__replication_data__fork_unique_index", (2, 4), {})
@@ -138,7 +138,7 @@ def test_list_fields_drawn_whole_link_to_their_listeners_charts():
 
 
 def test_fields_that_read_zero_for_a_known_reason_say_why():
-    from viva_ecoli_explorer.measurements import zero_why
+    from viva_wholecell_explorer.measurements import zero_why
     cases = {
         "listeners__unique_molecule_counts__chromosomal_segment": "supercoiling",
         "listeners__dnaA_binding__free_DnaA_ATP_nM": "steps not in this model",
@@ -167,12 +167,12 @@ def test_a_list_of_zeros_is_told_from_a_list_with_values(tmp_path):
     import pyarrow as pa
     import pyarrow.parquet as pq
     from types import SimpleNamespace
-    from viva_ecoli_explorer.run_view import vector_lengths
+    from viva_wholecell_explorer.run_view import vector_lengths
     d = tmp_path / "history"
     d.mkdir()
     pq.write_table(pa.table({"z": [[0, 0, 0], [0, 0, 0]], "v": [[0, 1, 0], [0, 0, 0]], "names": [["a"], []]}), d / "0.pq")
     run = SimpleNamespace(meta={"parquet_dir": str(tmp_path)})
-    import viva_ecoli_explorer.run_view as rv
+    import viva_wholecell_explorer.run_view as rv
     rv_files = rv._generation_files
     rv._generation_files = lambda files, meta: files
     try:
@@ -185,7 +185,7 @@ def test_a_list_of_zeros_is_told_from_a_list_with_values(tmp_path):
 
 
 def test_lists_drawn_on_two_kinds_of_page_link_to_both():
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     p = describe_list("listeners__rna_synth_prob__bound_TF_TUs", (600, 1800), {})
     assert p["drawn_links"] == [["each transcription unit's page", "#browse=tus"],
                                 ["each transcription factor's page", "#browse=tfs"]]

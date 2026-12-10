@@ -1,6 +1,6 @@
 """The viewer imports no model code: what it shows about a model is built by the model's own code.
 
-* in its source: no module of ``viva_ecoli_explorer`` imports the model package, except those that run
+* in its source: no module of ``viva_wholecell_explorer`` imports the model package, except those that run
   inside a model's environment as a job (named below, with why); and no builder imports the viewer;
 * live: the Explorer, started as a new user's is and taken through its pages (check_server: the model's
   pages, and a run's when the model's checkout has one), never imports the model -- an import guard
@@ -18,13 +18,13 @@ from pathlib import Path
 
 import pytest
 
-import viva_ecoli_explorer
-import viva_ecoli_explorer_builders
+import viva_wholecell_explorer
+import viva_wholecell_explorer_builders
 
 MODEL = "v2ecoli"
 #: modules that run in a model's environment, never in the viewer's process
 JOB_MODULES = {
-    "ledger.py": "the per-tick recorder, run as `python -m viva_ecoli_explorer.ledger` with the model's Python",
+    "ledger.py": "the per-tick recorder, run as `python -m viva_wholecell_explorer.ledger` with the model's Python",
     "replay_generation.py": "a replay, run with the run's (or the model checkout's) code and Python",
     "check_emitters.py": "a developer check that records with every emitter, run in a model checkout",
 }
@@ -41,22 +41,22 @@ def _imports(path: Path) -> list:
 
 
 def test_no_viewer_module_imports_the_model():
-    root = Path(viva_ecoli_explorer.__file__).parent
+    root = Path(viva_wholecell_explorer.__file__).parent
     bad = [f"{f.name}:{line}: import {name}" for f in sorted(root.glob("*.py")) if f.name not in JOB_MODULES
            for name, line in _imports(f) if name == MODEL or name.startswith(MODEL + ".")]
     assert not bad, "the viewer imports the model (build it in a builder instead):\n" + "\n".join(bad)
 
 
 def test_the_job_modules_named_still_exist():
-    root = Path(viva_ecoli_explorer.__file__).parent
+    root = Path(viva_wholecell_explorer.__file__).parent
     assert all((root / f).exists() for f in JOB_MODULES)
 
 
 def test_no_builder_imports_the_viewer():
     """Builders run alone in the model's environment, with only themselves and the model on the path."""
-    root = Path(viva_ecoli_explorer_builders.__file__).parent
+    root = Path(viva_wholecell_explorer_builders.__file__).parent
     bad = [f"{f.relative_to(root)}:{line}: import {name}" for f in sorted(root.rglob("*.py"))
-           for name, line in _imports(f) if name == "viva_ecoli_explorer" or name.startswith("viva_ecoli_explorer.")]
+           for name, line in _imports(f) if name == "viva_wholecell_explorer" or name.startswith("viva_wholecell_explorer.")]
     assert not bad, "a builder imports the viewer:\n" + "\n".join(bad)
 
 
@@ -67,7 +67,7 @@ _GUARD = textwrap.dedent('''
         """Refuses the model package in this process, and says where it was asked for."""
         def find_spec(self, name, path=None, target=None):
             if name == "v2ecoli" or name.startswith("v2ecoli."):
-                with open(os.environ["VIVA_ECOLI_EXPLORER_IMPORT_LOG"], "a") as fh:
+                with open(os.environ["VIVA_WHOLECELL_EXPLORER_IMPORT_LOG"], "a") as fh:
                     fh.write(name + "\\n" + "".join(traceback.format_stack(limit=14)) + "---\\n")
                 raise ImportError(f"the viewer imported {name}")
             return None
@@ -84,12 +84,12 @@ def test_the_running_explorer_never_imports_the_model(tmp_path):
     guard.mkdir()
     (guard / "sitecustomize.py").write_text(_GUARD)
     log = tmp_path / "imports.log"
-    src = Path(viva_ecoli_explorer.__file__).parents[1]
+    src = Path(viva_wholecell_explorer.__file__).parents[1]
     env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(guard), str(src)]),
-               VIVA_ECOLI_EXPLORER_IMPORT_LOG=str(log))
-    from viva_ecoli_explorer import checkout       # its runs' pages too, when the model's checkout has some
+               VIVA_WHOLECELL_EXPLORER_IMPORT_LOG=str(log))
+    from viva_wholecell_explorer import checkout       # its runs' pages too, when the model's checkout has some
     ws = checkout.find(cache)
-    r = subprocess.run([sys.executable, "-m", "viva_ecoli_explorer.check_server", "--cache", str(cache.resolve()),
+    r = subprocess.run([sys.executable, "-m", "viva_wholecell_explorer.check_server", "--cache", str(cache.resolve()),
                         "--no-record"] + (["--workspace", str(ws)] if ws else []),
                        env=env, capture_output=True, text=True, timeout=1500)
     attempts = log.read_text() if log.exists() else ""

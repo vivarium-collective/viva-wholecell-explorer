@@ -8,8 +8,8 @@ import time
 import pytest
 from pathlib import Path
 
-from viva_ecoli_explorer import behaviour, housekeeping, stores
-from viva_ecoli_explorer.recorded import RecordedRun
+from viva_wholecell_explorer import behaviour, housekeeping, stores
+from viva_wholecell_explorer.recorded import RecordedRun
 
 
 def _old(p: Path):
@@ -66,7 +66,7 @@ def test_a_lineage_rewritten_under_the_same_name_shows_its_new_counts(tmp_path, 
     # workflow output records nothing that tells a re-run from an edit (integrity.run_signature):
     # data rewritten in place is refused until the re-run is accepted with --forget; then the
     # derived copy follows the new output, not the old one
-    from viva_ecoli_explorer import integrity
+    from viva_wholecell_explorer import integrity
     monkeypatch.setattr(integrity, "ROOT", tmp_path / "fingerprints")
     lin = _lineage(tmp_path / "out" / "x", [5, 6])
     assert RecordedRun(lin, 1, tmp_path / "derived").species("A[c]")["count"] == [5, 6]

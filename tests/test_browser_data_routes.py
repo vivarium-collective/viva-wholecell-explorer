@@ -5,8 +5,8 @@ import ast
 
 import pytest
 
-from viva_ecoli_explorer import data_routes as dr
-from viva_ecoli_explorer import model_flow as mf
+from viva_wholecell_explorer import data_routes as dr
+from viva_wholecell_explorer import model_flow as mf
 
 
 @pytest.fixture(scope="module")
@@ -72,7 +72,7 @@ def test_ports_come_from_step_1s_scatter(routes):
 
 
 def test_source_refs_carry_the_bundle_key():
-    from viva_ecoli_explorer.provenance import Sources
+    from viva_wholecell_explorer.provenance import Sources
     assert Sources().ref("genes")["key"] == "genes"
 
 

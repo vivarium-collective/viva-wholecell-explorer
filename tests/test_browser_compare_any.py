@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from viva_ecoli_explorer import baseline, server
+from viva_wholecell_explorer import baseline, server
 
 
 def _run(name, cols, procs=None, kept=None):

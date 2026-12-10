@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pyarrow as pa
 
-from viva_ecoli_explorer import server
+from viva_wholecell_explorer import server
 
 COL = "listeners__replication_data__dnaa_box_pool_label"
 BIND = "listeners__dnaA_binding__bound"
@@ -24,7 +24,7 @@ def _handler(monkeypatch, table, facts=SPEC):
                          _model_of=lambda r: SimpleNamespace(facts=lambda: {"unique_pools": facts}))
     me._recorded_nonzero = lambda r, pat: server.Handler._recorded_nonzero(me, r, pat)
     monkeypatch.setattr(server.run_view_mod, "history_table", lambda r, cols: table.select(cols))
-    import viva_ecoli_explorer.run_view as rv
+    import viva_wholecell_explorer.run_view as rv
     monkeypatch.setattr(rv, "history_table", lambda r, cols: table.select(cols))
     return lambda: server.Handler._unique_pools(me, {"run": "r", "id": "unique:DnaA_box"})[0]
 

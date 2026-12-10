@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import pyarrow as pa
 
-from viva_ecoli_explorer.server import Handler
+from viva_wholecell_explorer.server import Handler
 
 
 class Runs(dict):
@@ -203,7 +203,7 @@ def test_every_amino_acid_list_is_drawn_or_said_to_be_a_copy():
     """growth_limits', ribosome_data's and metabolism's lists per amino acid each have a page, or
     say which drawn field they copy; the transporter counts go to each transporter's page, and a
     list is matched to the transporters only by its name."""
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     sizes = {"amino acid": 21, "amino acid importer": 36, "amino acid exporter": 14, "NTP": 4}
     for col in ("listeners__ribosome_data__aa_counts", "listeners__ribosome_data__aa_count_in_sequence",
                 "listeners__ribosome_data__translation_supply", "listeners__enzyme_kinetics__target_aa_conc",
@@ -229,9 +229,9 @@ def recorded(tmp_path_factory):
     """A short recording, for the lists Measurements says copy another: the copy is checked on it."""
     if not (_CACHE / "simData.cPickle").exists():
         pytest.skip(f"no ParCa cache at {_CACHE} (set V2ECOLI_CACHE_DIR)")
-    from viva_ecoli_explorer.ledger import record_run
-    from viva_ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
-    from viva_ecoli_explorer.run_view import RunLedger
+    from viva_wholecell_explorer.ledger import record_run
+    from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
+    from viva_wholecell_explorer.run_view import RunLedger
     out = tmp_path_factory.mktemp("lookup") / "run"
     record_run(_CACHE, out, duration=20, chunk=20, parquet=True, log=lambda *_: None)
     return RunLedger(out), load_sim_data(_CACHE / "simData.cPickle")
@@ -239,7 +239,7 @@ def recorded(tmp_path_factory):
 
 def _rows(run, *cols):
     """Each listener column as a list over the ticks the run verified, in tick order."""
-    from viva_ecoli_explorer.run_view import history_table
+    from viva_wholecell_explorer.run_view import history_table
     t = history_table(run, ["global_time", *cols])
     at = {float(x): k for k, x in enumerate(np.asarray(t["global_time"], float))}
     return {c: [t[c][at[float(x)]].as_py() for x in run.times] for c in cols}
@@ -282,7 +282,7 @@ def test_the_rrna_lists_are_said_to_copy_rna_init_event(recorded):
     """rRNA_initiated_TU is rnap_data's rna_init_event for the rRNA units, and rRNA_init_prob_TU that
     over the polymerases started, as transcript initiation writes them; Measurements says so, and
     a recorded run bears it out."""
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     run, sd = recorded
     rrna = np.flatnonzero(sd.process.transcription.rna_data["is_rRNA"])
     c = _rows(run, "listeners__rnap_data__rna_init_event", "listeners__ribosome_data__rRNA_initiated_TU",
@@ -305,7 +305,7 @@ def test_the_metabolism_and_atp_lists_are_said_to_copy_what_the_code_copies(reco
     """Each list Measurements calls a copy is what it names, on a recorded run: the ATP rows are
     each partitioned process's ATP request and grant in the ledger (in the allocator's order),
     the counts at metabolism's turn are the ledger's then, and the final counts are init + delta."""
-    from viva_ecoli_explorer.measurements import SAME_AS
+    from viva_wholecell_explorer.measurements import SAME_AS
     run, sd = recorded
     for leaf in ("atp_requested", "atp_allocated_initial", "delta_metabolites", "metabolite_counts_init",
                  "metabolite_counts_final", "catalyst_counts", "enzyme_counts_init", "conc_updates",
@@ -369,7 +369,7 @@ def test_a_homeostatic_molecules_target_and_concentration():
 def test_concentration_units_follow_the_code_not_the_name():
     """Two _conc fields are not µM: aa_supply_aa_conc is written in mM, and metabolism's amino
     acid target is a count; ppGpp's RelA/SpoT rates are µM/s."""
-    from viva_ecoli_explorer.run_view import _column_unit
+    from viva_wholecell_explorer.run_view import _column_unit
     G = "listeners__growth_limits__"
     assert _column_unit(G + "aa_conc") == "µM"
     assert _column_unit(G + "aa_supply_aa_conc") == "mM"
@@ -401,7 +401,7 @@ def test_metabolites_have_the_models_groups_as_tabs():
 
 def _facts():
     """The model-facts view, built by the model's code as the Explorer builds it."""
-    from viva_ecoli_explorer import builders
+    from viva_wholecell_explorer import builders
     return builders.build_now("model_facts", _CACHE)
 
 
@@ -411,7 +411,7 @@ def test_a_units_type_and_what_it_makes_come_from_the_model():
     and mature RNA in the model (which those are is its own business)."""
     if not (_CACHE / "simData.cPickle").exists():
         pytest.skip("no ParCa cache")
-    from viva_ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
+    from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     me = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(cache=str(_CACHE), facts=_facts)), _rna_roles_cache={},
                          index=SimpleNamespace(entries={}))
     me._rna_roles = lambda: Handler._rna_roles(me)
@@ -446,7 +446,7 @@ def test_a_units_schematic_is_the_model_placement(tmp_path):
     if not (_CACHE / "simData.cPickle").exists():
         pytest.skip("no ParCa cache")
     # the table built from THIS cache (it used to glob a stale on-disk version, so it always skipped)
-    from viva_ecoli_explorer.regulation import load_or_build
+    from viva_wholecell_explorer.regulation import load_or_build
     reg = load_or_build(_CACHE, index_dir=tmp_path)
     me = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(cache=str(_CACHE), facts=_facts)), _rna_roles_cache={},
                          index=SimpleNamespace(entries={}), regulation=lambda: reg, runs={},
@@ -476,7 +476,7 @@ def test_a_units_schematic_is_the_model_placement(tmp_path):
 def test_rna_maturations_lists_go_to_their_entities_pages(recorded):
     """rna_maturation_listener's lists are per unprocessed RNA, per mature RNA and per processing
     enzyme (in RnaMaturation's id order), matched by their names only."""
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     sizes = {"unprocessed RNA": 49, "mature RNA": 99, "RNA maturation enzyme": 3, "NTP": 4, "gene": 4538}
     for leaf, what, n in (("unprocessed_rnas_consumed", "unprocessed RNA", 49),
                           ("mature_rnas_generated", "mature RNA", 99),
@@ -494,21 +494,21 @@ def test_rna_maturations_lists_go_to_their_entities_pages(recorded):
 
 
 def test_complexation_events_go_to_each_reactions_line():
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     d = describe_list("listeners__complexation_listener__complexation_events", (1118, 1118),
                       {"complexation reaction": 1118, "complex": 1118})
     assert d["what"] == "complexation reaction" and d["drawn"] == "each complexation reaction's line"
 
 
 def test_equilibrium_rates_are_described_per_product_molecule():
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     d = describe_list("listeners__equilibrium_listener__reaction_rates", (41, 41),
                       {"equilibrium product molecule": 41, "complexation reaction": 1118})
     assert d["what"] == "equilibrium product molecule" and d["drawn"] == "each equilibrium reaction's line"
 
 
 def test_bulk_ids_and_dnaa_box_positions_say_why_they_are_not_drawn():
-    from viva_ecoli_explorer.measurements import describe_list
+    from viva_wholecell_explorer.measurements import describe_list
     sizes = {"bulk molecule": 16321, "gene": 4538}
     d = describe_list("bulk__id", (16321, 16321), sizes)
     assert d["not_drawn_short"].startswith("the ids")
