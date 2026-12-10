@@ -3140,6 +3140,32 @@ class Handler(BaseHTTPRequestHandler):
             rec = self._rec_cache[run.name] = run_view.recorded_entities(run, self.models.for_run(run).index)
         return run, rec
 
+    def _other_only_table(self, kind, qs, vs_other) -> "dict | None":
+        """The compared model's own list (``kind``), from its run (``?vsrun=``), for what only it has: the same
+        columns and rows its own Explorer shows, filtered and sorted as this list is. None when it cannot be built."""
+        ids = {x["id"] for x in vs_other["items"]}
+        if not ids:
+            return None
+        mine = self.model
+        try:
+            self._use(self.models.compared[qs["vsmodel"]])
+            oq = {k: v for k, v in qs.items() if k not in ("run", "cmp", "vsl", "ref", "vsmodel", "vsrun")}
+            if qs.get("vsrun"):
+                oq["run"] = qs["vsrun"]
+            built, run_name = self._catalog_rows(kind, oq)
+        except Exception:                     # noqa: BLE001 -- the names alone still show
+            traceback.print_exc()
+            return None
+        finally:
+            self._use(mine)
+        if built is None:
+            return None
+        cols, rows = built[0], [r for r in built[1] if r.get("id") in ids]
+        fl = [f for f in qs.get("f", "").split(",") if f and not f.startswith("vs_")]
+        total, page_rows = catalog_mod.query(rows, qs.get("q", ""), fl, qs.get("sort") or None,
+                                             qs.get("dir", "desc") != "asc", 0, 500)
+        return {"columns": cols, "rows": page_rows, "total": total, "run": run_name}
+
     def _catalog(self, qs):
         kind = qs.get("kind", "")
         param_counts = None
@@ -3234,6 +3260,7 @@ class Handler(BaseHTTPRequestHandler):
                "summary": summary, "total": total, "page": page, "size": size, "rows": page_rows,
                "run": run_name, "new_missing": nm}
         if vs_other is not None:
+            vs_other["table"] = self._other_only_table(kind, qs, vs_other)
             out["vs_only_other"] = vs_other
         if met_subs is not None:
             out["sub"], out["subs"] = met_subs

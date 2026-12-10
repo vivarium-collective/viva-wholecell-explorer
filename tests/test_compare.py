@@ -189,6 +189,12 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         assert code == 200 and theirs_e["id"] == row["vs_id"]
         code, mine_e = cf._get(base, f"/api/entity?id={urllib.parse.quote(row['vs_id'])}")
         assert code == 404                                          # not this model's: only through ?model=
+        # what only the other model has: its own rows, with its own list's columns
+        code, procs = cf._get(base, f"/api/catalog?kind=processes&vsmodel={urllib.parse.quote(key)}")
+        only = procs["vs_only_other"]
+        code, their_procs = cf._get(base, f"/api/catalog?kind=processes&model={urllib.parse.quote(key)}&size=1")
+        assert only["table"]["columns"] == their_procs["columns"]
+        assert {r["id"] for r in only["table"]["rows"]} == {x["id"] for x in only["items"]}
         # every request can be about the compared model: its own name, supported pages and parts
         code, own_meta = cf._get(base, "/api/meta")
         code, their_meta = cf._get(base, f"/api/meta?model={urllib.parse.quote(key)}")

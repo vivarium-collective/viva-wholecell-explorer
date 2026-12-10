@@ -738,6 +738,7 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .btab tr.vsrow td { background: color-mix(in srgb, var(--run-b) 7%, transparent); }
 .btab tr.vsrow td.vscell { color: var(--run-b); font-weight: 600; }
 .btab td.vscell a.vsopen, .vsonly a.vsopen { color: var(--run-b); }
+.vsothertab .btab tr.vsotherrow td:first-child { box-shadow: inset 3px 0 0 var(--run-b); }
 .btab tr.vsno td { color: var(--muted); }
 .btab tr.vsno td.bname, .btab tr.vsno td.bname a { color: var(--text); }
 .loadersflow .howflow.focus .howbox:not(.lit) { opacity: .35; }
@@ -1655,16 +1656,26 @@ async function setShowOther(on, goto) {
   if (bn) bn.hidden = !on;
   if (target !== location.hash) location.hash = target; else if (!location.hash || location.hash === "#") showLanding(); else fromHash();
 }
+// the compared model's own rows (what only it has), drawn as this list's rows are; a click opens it there
+function vsOtherTable(t) {
+  const numk = (c) => c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct";
+  return `<div class="tablewrap vsothertab"><table class="btab"><thead><tr>${t.columns.map((c) =>
+    `<th class="${numk(c) ? "num" : ""}" title="${esc(c.help || "")}">${esc(c.label)}</th>`).join("")}</tr></thead>
+    <tbody>${t.rows.map((r) => `<tr class="vsotherrow">${t.columns.map((c) => browseCell(c, r)).join("")}</tr>`).join("")
+      || `<tr><td class="cat" colspan="${t.columns.length}">Nothing matches.</td></tr>`}</tbody></table></div>
+    ${t.total > t.rows.length ? `<p class="cat">The first ${fmt(t.rows.length)} of ${fmt(t.total)}.</p>` : ""}
+    ${t.run ? `<p class="cat">Run columns from <b>${esc(t.run)}</b>, its run.</p>` : ""}`;
+}
 // a row's counterparts in the compared model, each opening its page there (Showing switches to that model)
 function vsLinks(r) {
   const ids = r.vs_ids || [r.vs_id], names = ids.length > 1 ? String(r.vs || "").split(", ") : [r.vs];
   return ids.map((id, i) => `<a class="plink vsopen" href="#" data-vsid="${esc(id)}">${esc(names[i] || id)}</a>`).join(", ");
 }
 document.addEventListener("click", (ev) => {
-  const a = ev.target.closest && ev.target.closest("a.vsopen");
+  const a = ev.target.closest && ev.target.closest("a.vsopen, .vsothertab a[href^='#id=']");
   if (!a) return;
   ev.preventDefault();
-  setShowOther(true, a.dataset.vsid);
+  setShowOther(true, a.dataset.vsid || decodeURIComponent(a.getAttribute("href").slice(4)));
 });
 function vsShowSwitch() {
   if (!vsKey()) return "";
@@ -6562,7 +6573,8 @@ function renderBrowse() {
     </section>${d.vs_only_other && d.vs_only_other.n ? `
     <section class="panel"><h2>Only in ${esc(d.vs_only_other.name)} <span class="cat">${fmt(d.vs_only_other.n)}</span></h2>
       <p class="cat">In ${esc(d.vs_only_other.name)}'s ${esc(title.toLowerCase())}, with no counterpart in this model${d.vs_only_other.n > d.vs_only_other.items.length ? ` (the first ${fmt(d.vs_only_other.items.length)})` : ""}.</p>
-      <div class="vsonly">${d.vs_only_other.items.map((x) => `<span title="${esc(x.id)}"><a class="vsopen" href="#" data-vsid="${esc(x.id)}">${esc(x.name)}</a></span>`).join("")}</div></section>` : ""}`;
+      ${d.vs_only_other.table ? vsOtherTable(d.vs_only_other.table)
+        : `<div class="vsonly">${d.vs_only_other.items.map((x) => `<span title="${esc(x.id)}"><a class="vsopen" href="#" data-vsid="${esc(x.id)}">${esc(x.name)}</a></span>`).join("")}</div>`}</section>` : ""}`;
   // a fade at the right edge when the table still has to scroll sideways
   const wrap = document.getElementById("b-wrap");
   const edge = () => wrap.parentElement.classList.toggle("more-right", wrap.scrollWidth - wrap.clientWidth - wrap.scrollLeft > 2);
