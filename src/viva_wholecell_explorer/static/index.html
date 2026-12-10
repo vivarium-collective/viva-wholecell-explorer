@@ -1341,7 +1341,7 @@ async function vsCounterpart(e) {
   if (!vs) return null;
   const key = `${vs}|${e.id}`;
   if (!(key in VS_ENTITY)) {
-    const d = await fetch(`/api/vs-entity?id=${encodeURIComponent(e.id)}&with=${encodeURIComponent(vs)}`).then((r) => r.json()).catch(() => null);
+    const d = await fetch(`/api/vs-entity?id=${encodeURIComponent(e.id)}&with=${encodeURIComponent(vs)}${VS_RUN ? `&vsrun=${encodeURIComponent(VS_RUN)}` : ""}`).then((r) => r.json()).catch(() => null);
     if (d && d.pair) d.e = await fetch(`/api/entity?id=${encodeURIComponent(d.pair.id)}&model=${encodeURIComponent(vs)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
     if (d && d.pending) return d;                    // matched once the models' views are ready: not kept
     VS_ENTITY[key] = d;
@@ -1618,7 +1618,7 @@ async function setShowOther(on) {
   let target = location.hash, note = "";
   if (on) {
     if (id) {
-      const d = await fetch(`/api/vs-entity?id=${encodeURIComponent(id)}&with=${encodeURIComponent(key)}`).then((r) => r.json()).catch(() => null);
+      const d = await fetch(`/api/vs-entity?id=${encodeURIComponent(id)}&with=${encodeURIComponent(key)}${VS_RUN ? `&vsrun=${encodeURIComponent(VS_RUN)}` : ""}`).then((r) => r.json()).catch(() => null);
       BACK_ID = d && d.pair ? {from: id, to: d.pair.id} : {from: id, to: null};
       target = d && d.pair ? `#id=${encodeURIComponent(d.pair.id)}` : "#";
       if (!(d && d.pair)) note = d && d.ambiguous ? "more than one candidate there, so not paired" : "no counterpart there";
@@ -6350,7 +6350,7 @@ async function fetchBrowse() {
   // lineages; in Multiseed, seed set against seed set); else from the run in Compare with
   if (lineageView() && VIEW.vs) { qs.set("vsl", VIEW.vs.path); qs.set("vslabel", VIEW.vs.label); if (VIEW.mode === "multiseed") qs.set("seeds", "1"); }
   else if (comparing()) qs.set("cmp", comparing());
-  if (comparingModel()) qs.set("vsmodel", comparingModel());   // which rows the compared model has too
+  if (comparingModel()) { qs.set("vsmodel", comparingModel()); if (VS_RUN) qs.set("vsrun", VS_RUN); }   // which rows the compared model has too
   // the first comparison of long lineages reads every generation of every seed: say so, with the
   // time so far, rather than a bare "Loading…" for half a minute (later it is kept, and instant)
   let waited = null;

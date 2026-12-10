@@ -163,3 +163,19 @@ def test_forms_of_one_protein_are_told_apart_by_their_cofactors():
     del b.entries["B_DATP"]["components"], b.entries["B_DADP"]["components"]
     m = M.match(a, b)["complexes"]                              # without them: one DnaA each, not told apart
     assert not m["pairs"] and {"B_DATP", "B_DADP"} <= set(m["ambiguous_b"]) | {x["id"] for x in m["only_b"]}
+
+
+def test_processes_pair_by_what_they_did_in_a_run():
+    """Two processes are alike by the share of the smaller one's (molecule, made | used) the other has too;
+    pairs are one to one, best first, and need enough molecules in common."""
+    big = {(f"P{i}", "used"): 1.0 for i in range(40)}                     # decays every protein
+    small = {(f"P{i}", "used"): 2.0 for i in range(10)}                   # decays a few of them
+    makes = {(f"P{i}", "made"): 1.0 for i in range(10)}                   # makes the same few
+    one = {("ATP", "used"): 5.0}                                          # one molecule in common: not enough
+    a = {"degradation": small, "elongation": makes, "noise": one}
+    b = {"decay": big, "translation": {**makes, ("GTP", "used"): 1.0}, "other": one}
+    got = M.match_processes_by_action(a, b)
+    assert {k: v["id"] for k, v in got.items()} == {"degradation": "decay", "elongation": "translation"}
+    assert got["degradation"]["score"] == 1.0 and got["degradation"]["shared"] == len(small)
+    # direction counts: a process that makes what another uses is not it
+    assert M.match_processes_by_action({"makes": makes}, {"uses": small}) == {}

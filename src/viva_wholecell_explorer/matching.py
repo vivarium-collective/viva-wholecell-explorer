@@ -263,3 +263,52 @@ def summary(matched: dict) -> dict:
     return {k: {"both": len(v["pairs"]), "only_a": len(v["only_a"]), "only_b": len(v["only_b"]),
                 "ambiguous": len(v["ambiguous_a"])} for k, v in matched.items()}
 
+
+
+BASIS["action"] = "makes and uses the same molecules, in the runs compared"
+
+
+def process_profile(run, rename) -> dict:
+    """What each process of a run did: writer path -> {(molecule, "made" | "used"): amount}, each molecule
+    named as the other model names it (``rename``: this model's entity -> the other's, or None: left out)."""
+    import numpy as np
+    out: dict = {}
+    paths = [w.get("path") or w.get("label") for w in run.writers]
+    for i, sp in enumerate(run.bulk_ids):
+        other = rename(base_of(sp))
+        if not other:
+            continue
+        lo, hi = int(run.offsets[i]), int(run.offsets[i + 1])
+        if hi <= lo:
+            continue
+        w, d = np.asarray(run.writer[lo:hi]), np.asarray(run.delta[lo:hi], dtype=float)
+        for k in np.unique(w):
+            dk = d[w == k]
+            for side, amt in (("made", dk[dk > 0].sum()), ("used", -dk[dk < 0].sum())):
+                if amt > 0:
+                    prof = out.setdefault(paths[int(k)], {})
+                    prof[(other, side)] = prof.get((other, side), 0.0) + float(amt)
+    return out
+
+
+def match_processes_by_action(prof_a: dict, prof_b: dict, threshold: float = 0.3, min_shared: int = 5) -> dict:
+    """Processes paired by what they did in a run of each model: the molecules each made and the molecules each
+    used (both named in the other model's terms). Two processes are alike by the share of the smaller one's
+    (molecule, made | used) that the other has too -- the overlap coefficient, so a model that acts on more
+    molecules is not marked down for it. One to one, best first: a pair needs at least ``min_shared`` molecules
+    in common and an overlap of at least ``threshold``. Returns a_path -> {"id": b_path, "score", "shared"}."""
+    cand = []
+    for a, x in prof_a.items():
+        for b, y in prof_b.items():
+            shared = len(set(x) & set(y))
+            if shared >= min_shared:
+                sc = shared / min(len(x), len(y))
+                if sc >= threshold:
+                    cand.append((sc, shared, a, b))
+    out, taken = {}, set()
+    for sc, shared, a, b in sorted(cand, reverse=True):
+        if a in out or b in taken:
+            continue
+        out[a] = {"id": b, "score": round(sc, 3), "shared": shared}
+        taken.add(b)
+    return out

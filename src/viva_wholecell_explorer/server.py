@@ -1727,13 +1727,60 @@ class Handler(BaseHTTPRequestHandler):
                                   checkout_mod.model_name(), checkout_mod.model_name(other.code()["checkout"]))
         return self._matches[key]
 
+    _action_pairs: dict = {}                  # (compared key, this run, its run) -> process pairs by what they did
+
+    def _matched_for(self, key, qs):
+        """The matching with the compared model (``_matched``), its processes paired by what they did when a run
+        of each model is named (``?run=`` this model's, ``?vsrun=`` the other's: matching.match_processes_by_action),
+        then by name for the rest."""
+        got = self._matched(key)
+        if got is None:
+            return None
+        ra, rb = self.runs.get(qs.get("run", "")), self.runs.get(qs.get("vsrun", ""))
+        if not (ra is not None and rb is not None and hasattr(ra, "offsets") and hasattr(rb, "offsets")):
+            return got
+        k = (key, ra.name, rb.name)
+        if k not in self._action_pairs:
+            matched = got[0]
+            rename = {}
+            for kind in ("proteins", "metabolites", "complexes", "tus"):
+                rename.update({a: v["id"] for a, v in matched[kind]["pairs"].items()})
+            try:
+                pairs = matching_mod.match_processes_by_action(matching_mod.process_profile(ra, rename.get),
+                                                               matching_mod.process_profile(rb, lambda x: x))
+            except Exception:                 # noqa: BLE001 -- a run that cannot be read: the name pairs stand
+                traceback.print_exc()
+                pairs = {}
+            self._action_pairs[k] = pairs
+        pairs = self._action_pairs[k]
+        if not pairs:
+            return got
+        matched = dict(got[0])
+        old = matched["processes"]
+        other = self.models.compared[key]
+        label = lambda p: ((other.catalog().get("processes") or {}).get(p) or {}).get("label") or p
+        byact = {f"process:{a}": {"id": f"process:{v['id']}", "name": label(v["id"]),
+                                  "basis": f"{matching_mod.BASIS['action']} ({v['shared']} shared, overlap {v['score']:.2f})"}
+                 for a, v in pairs.items()}
+        taken = {v["id"] for v in byact.values()}
+        new_pairs = dict(byact)
+        for a, v in old["pairs"].items():                # by name, where what they did paired neither
+            if a not in new_pairs and v["id"] not in taken:
+                new_pairs[a] = v
+                taken.add(v["id"])
+        ids_b = [x["id"] for x in old["only_b"]] + [v["id"] for v in old["pairs"].values()]
+        matched["processes"] = dict(old, pairs=new_pairs,
+                                    only_a=[x for x in list(old["pairs"]) + old["only_a"] if x not in new_pairs],
+                                    only_b=[{"id": y, "name": label(y.split(":", 1)[1])} for y in dict.fromkeys(ids_b) if y not in taken])
+        return matched, got[1], got[2]
+
     def _vs_entity(self, qs):
         """A molecule's counterpart in the model in Compare with (``?id=&with=<key>``): the pair and what it
         rests on, or that there is none, or more than one candidate."""
         key = qs.get("with", "")
         if key not in self.models.compared:
             return {"error": f"no model {key!r} to compare with"}, 404
-        got = self._matched(key)
+        got = self._matched_for(key, qs)
         if got is None:
             return {"pending": True}, 200          # a catalog still building: asked again
         matched, this_name, other_name = got
@@ -3164,7 +3211,7 @@ class Handler(BaseHTTPRequestHandler):
         # which of these the model in Compare with has too (?vsmodel=<key>): matched, with what the match rests on
         vs_other = None
         if qs.get("vsmodel") and kind in matching_mod.KINDS:
-            got = self._matched(qs["vsmodel"])
+            got = self._matched_for(qs["vsmodel"], qs)
             if got is not None:
                 matched, this_name, other_name = got
                 built = catalog_mod.overlay_model(built, matched[kind], this_name, other_name)
