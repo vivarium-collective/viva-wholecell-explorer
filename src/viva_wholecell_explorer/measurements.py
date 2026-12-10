@@ -440,6 +440,16 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
                 f["why_zero"] = w
     order = {name: i for i, (name, _, _) in enumerate(AREAS)}
     desc = {name: d for name, d, _ in AREAS}
+    # a model whose listeners the areas do not name at all (viva-mgen's: physiology, metabolism, genome ...):
+    # each of its listener groups is an area of its own, named after it, rather than one "Other" for all
+    own_named = [L0 for L0 in listeners.values() if L0["name"] != OWN]
+    if len(own_named) > 1 and all(L0["area"] == OTHER for L0 in own_named) and not any(
+            L0["name"] in FIELD_AREAS for L0 in own_named):
+        for L0 in sorted(own_named, key=lambda x: x["label"]):
+            name = L0["label"][:1].upper() + L0["label"][1:]
+            L0["area"] = name
+            desc[name] = f"what the model records about its {L0['label']}"
+            order[name] = len(order)
     areas: dict = {}
     for L0 in listeners.values():
         fields = sorted(L0["fields"].values(), key=lambda f: (not f["recorded"], f["array"], f["label"]))

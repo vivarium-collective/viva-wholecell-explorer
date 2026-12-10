@@ -27,6 +27,7 @@ JOB_MODULES = {
     "ledger.py": "the per-tick recorder, run as `python -m viva_wholecell_explorer.ledger` with the model's Python",
     "replay_generation.py": "a replay, run with the run's (or the model checkout's) code and Python",
     "check_emitters.py": "a developer check that records with every emitter, run in a model checkout",
+    "ledger_mgen.py": "viva-mgen's recorder, run as `python -m viva_wholecell_explorer.ledger_mgen` with viva-mgen's Python",
 }
 
 

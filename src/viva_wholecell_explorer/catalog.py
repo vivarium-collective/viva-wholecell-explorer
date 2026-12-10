@@ -56,6 +56,16 @@ def bulk_change(run) -> "dict | None":
             for i, sid in enumerate(run.bulk_ids)}
 
 
+def run_counts(change: dict, e: dict) -> "dict | None":
+    """An entry's start / end / net in a run, summed over its species the run recorded; None when the run
+    recorded none of them (a partial recording: the list shows a blank, never a 0)."""
+    have = [c["species"] for c in e.get("compartments", []) if c["species"] in change]
+    if not have:
+        return None
+    s0, s1 = sum(change[s][0] for s in have), sum(change[s][1] for s in have)
+    return {"start": s0, "end": s1, "net": s1 - s0}
+
+
 def fba_turnover(mf, rates) -> dict:
     """species id -> (made/s, used/s) by metabolism's FBA reactions, mean over
     the run. Each reaction id (forward and '(reverse)' separately) has a
@@ -95,9 +105,7 @@ def metabolites(index, run=None, mf=None, rates=None):
              "count0": e.get("total_count", 0), "in_medium": bool(e.get("in_medium")),
              "n_reactions": e.get("n_reactions", 0)}
         if change is not None:
-            s0 = sum(change.get(c["species"], (0, 0))[0] for c in e.get("compartments", []))
-            s1 = sum(change.get(c["species"], (0, 0))[1] for c in e.get("compartments", []))
-            r.update(start=s0, end=s1, net=s1 - s0)
+            r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if turnover is not None:
             m = u = 0.0
             for c in e.get("compartments", []):
@@ -127,6 +135,12 @@ def proteins(index, reg, run=None, series=None):
                  col("net", "Net", "signed", True),
                  col("initiations", "Initiations", "num", True,
                      "transcription initiations of every unit carrying its gene, over the run")]
+    # without the E. coli models' expression listeners (series), a recorder's ledger still has each
+    # protein's amount at the start and end of the run
+    change = bulk_change(run) if series is None and run is not None and hasattr(run, "offsets") else None
+    if change is not None:
+        cols += [col("start", "At start of run", "num", True), col("end", "at end", "num", True),
+                 col("net", "Net", "signed", True)]
     cols += [col("tu", "Transcription unit", "clip"), col("regulators", "Regulators", "clip"),
              col("half_life", "Half-life (min)", "num"), col("hl_kind", "from", "text",
                                                             help="where the half-life comes from"),
@@ -156,6 +170,8 @@ def proteins(index, reg, run=None, series=None):
              "half_life": round(m["half_life_min"], 1) if m.get("half_life_min") else None,
              "hl_kind": HL_SHORT.get(hl.get("kind", ""), hl.get("kind", "")),
              "te_pct": round(100 * m["te_percentile"]) if m.get("te_percentile") is not None else None}
+        if change is not None:
+            r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if series is not None:
             total, _ = series.protein_total(mon)
             r.update(start=float(total[0]) if len(total) else None,
@@ -238,7 +254,7 @@ def reactions(index, reg, rates=None):
     return cols, rows, filters, summary
 
 
-def complexes(index, reg, run=None):
+def complexes(index, reg, run=None, free_subunits=True):
     """Complexes in the model: their protein subunits (from reactions that form
     one product), how they form, and -- with a run -- their counts and the
     subunit with the fewest free copies per complex at the end."""
@@ -249,9 +265,12 @@ def complexes(index, reg, run=None):
     change = bulk_change(run) if run is not None else None
     if change is not None:
         cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True),
-                 col("net", "Net change", "signed", True),
-                 col("limiting", "Fewest free subunits", "text", True,
-                     "the subunit with the fewest free copies per complex at the end of the run")]
+                 col("net", "Net change", "signed", True)]
+        # a subunit's free copies: the E. coli models keep a protein's free copies apart from those in
+        # complexes; a model that keeps one amount per protein (viva-mgen) has no "free" to show
+        if free_subunits:
+            cols.append(col("limiting", "Fewest free subunits", "text", True,
+                            "the subunit with the fewest free copies per complex at the end of the run"))
     formed: dict = {}
     for rid, r in index.reactions.items():
         if r["type"] in ("complexation", "equilibrium", "two_component"):
@@ -273,13 +292,12 @@ def complexes(index, reg, run=None):
              "n_subunits": len(subs), "formed_by": ", ".join(sorted(formed.get(eid, []))),
              "count0": e.get("total_count", 0)}
         if change is not None:
-            s0 = sum(change.get(c["species"], (0, 0))[0] for c in e.get("compartments", []))
-            s1 = sum(change.get(c["species"], (0, 0))[1] for c in e.get("compartments", []))
-            r.update(start=s0, end=s1, net=s1 - s0)
+            r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
+        if change is not None and free_subunits:
             best = None
             for x, n in zip(subs, names):
                 own = (membership.get(x["monomer"]) or [[None]])[0][0]
-                free = change.get(own, (0, 0))[1] if own else None
+                free = change[own][1] if own in change else None
                 if free is not None:
                     per = free / max(x["n"], 1)
                     if best is None or per < best[0]:
@@ -292,7 +310,8 @@ def complexes(index, reg, run=None):
                    {"key": "formed", "label": "more at the end than at the start"}]
     summary = {"total": len(rows)}
     if change is not None:
-        summary["never_present"] = sum(1 for r in rows if not r.get("start") and not r.get("end"))
+        summary["never_present"] = sum(1 for r in rows if r.get("start") == 0 and r.get("end") == 0)
+        summary["not_recorded"] = sum(1 for r in rows if r.get("start") is None)
     return cols, rows, filters, summary
 
 
@@ -999,8 +1018,8 @@ def _passes(r, f):
         return r.get("attenuated")
     if f == "silent":
         return r.get("initiations") == 0
-    if f == "never_present":
-        return not r.get("start") and not r.get("end")
+    if f == "never_present":                # recorded, and none at the start or end (not: not recorded)
+        return r.get("start") == 0 and r.get("end") == 0
     if f == "formed":
         return (r.get("net") or 0) > 0
     if f == "activator":

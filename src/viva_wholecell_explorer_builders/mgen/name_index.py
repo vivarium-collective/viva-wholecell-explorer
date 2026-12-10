@@ -17,7 +17,6 @@ metabolite's count is not given.
 from __future__ import annotations
 
 import csv
-import hashlib
 from pathlib import Path
 
 INDEX_VERSION = 3
@@ -135,14 +134,12 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
             if b in entries:
                 entries[b]["n_catalyzed"] += 1
 
-    sha = hashlib.sha256()
-    for f in sorted(p for p in data.iterdir() if p.is_file() and not p.name.startswith(".")):
-        sha.update(f.name.encode() + f.read_bytes())
+    from viva_wholecell_explorer_builders.mgen import build_sha256
     return {
         "version": INDEX_VERSION,
         "entries": entries,
         "reactions": reactions,
-        "meta": {"index_version": INDEX_VERSION, "cache_dir": str(data), "sim_data_sha256": sha.hexdigest(),
+        "meta": {"index_version": INDEX_VERSION, "cache_dir": str(data), "sim_data_sha256": build_sha256(data),
                  "flat_dir": str(data), "n_species": sum(len(e["compartments"]) for e in entries.values()),
                  "n_entries": len(entries), "condition": None, "media_id": None,
                  "compartments": COMPARTMENTS, "n_reactions": len(reactions),

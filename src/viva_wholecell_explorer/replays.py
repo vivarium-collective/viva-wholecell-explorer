@@ -997,8 +997,14 @@ def cache_check(cache_dir: "str | None", fresh_only=False) -> dict:
     if key in _CACHE_CHECKS:
         return _CACHE_CHECKS[key]
     out = {"cache": str(p), "fresh": None}
-    if not (p / "simData.cPickle").exists():
-        return dict(out, fresh=False, reason="the cache is not on disk", missing=True)
+    from viva_wholecell_explorer import checkout
+    from viva_wholecell_explorer_builders import PARCA_LINEAGE
+    if not checkout.has_build(p, REPO.resolve()):
+        return dict(out, fresh=False, reason="the model build is not on disk", missing=True)
+    if checkout.family_of(REPO.resolve()) not in PARCA_LINEAGE:
+        # no ParCa cache version to check it against: whether it is current is not known here
+        _CACHE_CHECKS[key] = out
+        return out
     try:
         out.update({k: v for k, v in _check_view(p, REPO.resolve()).items() if k not in (
             "view", "schema", "family", "built_with", "version")})
@@ -1053,7 +1059,22 @@ def name_line(job: dict) -> str:
 
 #: the recorder of each model family that has one: v2ecoli's process-bigraph ledger, or vivarium-core's
 #: for vEcoli. A family not listed records no runs yet (the page then offers none).
-RECORDERS = {"v2ecoli": "viva_wholecell_explorer.ledger", "vecoli": "viva_wholecell_explorer.ledger_vecoli"}
+RECORDERS = {"v2ecoli": "viva_wholecell_explorer.ledger", "vecoli": "viva_wholecell_explorer.ledger_vecoli",
+             "mgen": "viva_wholecell_explorer.ledger_mgen"}
+#: the longest recording each family allows, in seconds of cell time: 4 h for the E. coli models (each
+#: about 5.5 GB and real time); a viva-mgen cell is light and quick, so a whole 9 h cell cycle and more
+RECORD_MAX_S = {"mgen": 12 * 3600.0}
+RECORD_MAX_DEFAULT_S = 4 * 3600.0
+
+
+def record_max_s(family) -> float:
+    return RECORD_MAX_S.get(family, RECORD_MAX_DEFAULT_S)
+
+
+def record_cap_s(family) -> float:
+    """How long a recording from the page runs at most: until the cell divides, capped at this in case it
+    never does -- the E. coli models' 3 h, or a lighter model's longest (a viva-mgen cycle is ~9 h)."""
+    return RECORD_MAX_S.get(family, RECORD_CAP_S)
 
 
 def can_record(family) -> bool:
@@ -1207,8 +1228,10 @@ class ReplayJobs:
         name = str(name or "").strip()
         if not self.RECORD_NAME.match(name) or name.startswith("."):
             return {"error": "a name of letters, digits, '_', '-' or '.', up to 80 characters"}, 400
-        if not (60 <= float(duration_s) <= 4 * 3600):
-            return {"error": "length must be between 1 minute and 4 hours of simulated time"}, 400
+        from viva_wholecell_explorer import checkout
+        longest = record_max_s(checkout.family_of(code_for(cache) if cache else REPO.resolve()))
+        if not (60 <= float(duration_s) <= longest):
+            return {"error": f"length must be between 1 minute and {longest / 3600:g} hours of simulated time"}, 400
         cc = cache_check(cache)
         if not cache or cc.get("missing"):
             return {"error": f"this Explorer's model cache is not on disk ({cache}), so a cell cannot be built"}, 409

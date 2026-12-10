@@ -44,6 +44,9 @@ def check_process_names(run, ctx) -> tuple:
     if not _has_ledger(run):
         return None, "no recorder ledger for this run"
     names = {w["path"].rsplit("/", 1)[-1] for w in run.writers}
+    if not any(n in names for n in NAMED_PROCESSES):
+        # another model's processes (viva-mgen's): none of these features applies to it
+        return None, "these features are the E. coli models'; this run's model has none of their processes"
     gone = sorted(n for n in NAMED_PROCESSES if n not in names)
     if gone:
         return False, "not among this run's processes: " + ", ".join(

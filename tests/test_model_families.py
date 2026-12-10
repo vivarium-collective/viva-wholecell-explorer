@@ -117,8 +117,6 @@ def test_a_recording_uses_the_models_own_recorder(tmp_path):
             continue
         cmd = record_command(d, tmp_path / "cache", tmp_path / "out" / f"run_{fam}", 120.0, 3)
         assert cmd[cmd.index("-m") + 1] == RECORDERS[fam]
-        module = cmd[cmd.index("-m") + 1]
-        assert module == ("viva_wholecell_explorer.ledger_vecoli" if fam == "vecoli" else "viva_wholecell_explorer.ledger"), fam
         assert cmd[0] == str(d / ".venv" / "bin" / "python")
         assert cmd[cmd.index("--seed") + 1] == "3" and cmd[cmd.index("--duration") + 1] == "120.0"
         if fam == "vecoli":
@@ -213,6 +211,16 @@ def test_the_page_is_told_what_a_model_supports(tmp_path, monkeypatch):
         (tmp_path / fam).mkdir()
         monkeypatch.setattr(checkout, "_DEFAULT", _repo(tmp_path / fam, pkg))
         parca = fam in PARCA_LINEAGE
-        assert server._supports() == {"runs": can_record(fam), "pipeline": parca, "media": parca, "parca": parca}, fam
-    # the families differ: one with everything, one with none of it
-    assert {can_record(f) for f in checkout.FAMILY_PACKAGES} == {True, False}
+        assert server._supports() == {"runs": can_record(fam), "pipeline": parca, "media": parca, "parca": parca,
+                                      "cell": parca, "replays": parca}, fam
+    # the families differ: the ParCa lineage's pages are not every family's
+    assert {f in PARCA_LINEAGE for f in checkout.FAMILY_PACKAGES} == {True, False}
+
+
+def test_each_family_has_its_own_longest_recording():
+    """A recording's length is capped per model: the E. coli models' 4 h, a light model's longer, so a
+    whole viva-mgen cell cycle can be recorded."""
+    from viva_wholecell_explorer.replays import RECORD_MAX_DEFAULT_S, RECORD_MAX_S, record_max_s
+    for fam in checkout.FAMILY_PACKAGES:
+        assert record_max_s(fam) == RECORD_MAX_S.get(fam, RECORD_MAX_DEFAULT_S)
+    assert record_max_s("mgen") > record_max_s("v2ecoli") == RECORD_MAX_DEFAULT_S

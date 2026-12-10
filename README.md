@@ -50,7 +50,7 @@ settings, and a single Explorer can compare simulations from different branches.
 |---|---|---|
 | **v2ecoli** | a v2ecoli checkout | model pages, process catalog, runs (full history and distilled), recording, replays |
 | **vEcoli** | a vEcoli checkout | the same: replays use the run's own Nextflow command, through vEcoli's runner |
-| **viva-mgen** | a viva-mgen checkout; its model build is its `datasets/` folder | model pages: molecules, genes and their RNAs and proteins, complexes, reactions, transcription factors, processes. Not yet: runs, the model pipeline, media |
+| **viva-mgen** | a viva-mgen checkout; its model build is its `datasets/` folder | model pages: molecules, genes and their RNAs and proteins, complexes, reactions, transcription factors, processes; recording (a whole cell cycle, in minutes), molecule counts over time with the processes that changed them, the process map, plots and measurements. Not yet: the whole-cell page, replays, the model pipeline, media |
 
 ## Adding a model
 
@@ -75,11 +75,16 @@ Models from v2ecoli's ParCa lineage (v2ecoli, vEcoli) share v2ecoli's builders w
 their own. Any other family has only the views it builds; for a view it does not build, the page goes
 without. viva-mgen (`viva_wholecell_explorer_builders/mgen/`) is the example of such a family.
 
-The page offers only what the model supports (the server says which, in `/api/meta`): runs where the
-family has a recorder (`replays.RECORDERS`: v2ecoli and vEcoli today), and the pages that read a ParCa
-build (the model pipeline, media and conditions, ParCa's parameter tables) for the ParCa lineage. For any
-other model they are hidden, and opened by their address they say why. Supplying them for another family
-(its own recorder, its own pipeline) is the next step.
+The page offers only what the model supports (the server says which, in `/api/meta`): simulations where
+the family has a recorder (`replays.RECORDERS`), and the pages that read a ParCa build or the *E. coli*
+models' own measurements (the model pipeline, media and conditions, ParCa's parameter tables, the
+whole-cell page, replays) for the ParCa lineage. For any other model they are hidden, and opened by their
+address they say why.
+
+A family's recorder writes the same ledger as the *E. coli* models': every change each process made to
+each molecule, checked against the model's own amounts at every recorded step. viva-mgen's
+(`ledger_mgen.py`) keeps amounts as real numbers where the model does (its proteins), sums the changes
+over 60-second bins, and writes the cell's scalar observables as `measurements.npz`.
 
 ## Quick start
 
