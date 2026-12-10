@@ -31,6 +31,7 @@ def _sidecar(commit, dirty=False, **build):
             "code": {"v2ecoli": {"commit": commit, "dirty": dirty, "source": "git"}}, "build": b}
 
 
+@pytest.mark.needs_model
 def test_inputs_are_fingerprinted_by_git():
     got = ps.inputs("HEAD")
     assert len(got["parca_tree"]) == 40                       # a git tree hash
@@ -160,6 +161,7 @@ def test_a_variant_build_cannot_say(tmp_path, version_ok):
     assert pi.inputs_current(d)["current"] is None
 
 
+@pytest.mark.needs_model
 def test_the_shipped_fixture_check_is_cis_own():
     """_fixture_matches_inputs gives the verdict scripts/parca_fixture.py check gives (CI's drift gate)."""
     import subprocess

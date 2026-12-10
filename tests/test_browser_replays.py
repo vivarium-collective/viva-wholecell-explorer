@@ -5,6 +5,8 @@ card for the rows it builds from a fake lineage + replay on disk.
 """
 from __future__ import annotations
 
+import pytest
+
 import json
 import sqlite3
 import sys
@@ -62,6 +64,7 @@ def test_code_check_ignores_the_explorer_itself():
     assert not any(n.startswith("viva_wholecell_explorer/") for n in c["changed"])
 
 
+@pytest.mark.needs_model
 def test_replay_refuses_what_it_cannot_do(tmp_path):
     lin = _lineage(tmp_path)
     jobs = replays.ReplayJobs(tmp_path / "out" / "browser" / "runs")
@@ -144,6 +147,7 @@ def test_a_stale_cache_is_replayed_with_its_difference_recorded(tmp_path, monkey
     assert "V2ECOLI_SKIP_CACHE_VERIFY" not in seen["env"]
 
 
+@pytest.mark.needs_model
 def test_a_missing_cache_is_refused(tmp_path):
     lin = _lineage(tmp_path)
     cc = replays.cache_check(str(tmp_path / "nope"))
@@ -692,6 +696,7 @@ def test_a_workflow_lineage_finds_its_sweeps_launch_record(tmp_path):
     assert replays.workflow_record(old)["record"] is None            # made before sweeps recorded their launch
 
 
+@pytest.mark.needs_model
 def test_a_sweeps_branch_is_found_as_the_workflow_expands_it():
     cfg = {"experiment_id": "sw", "n_init_sims": 2, "variants": {"k": {"target": "a.b", "value": [1, 2]}}}
     assert replays._workflow_branch(cfg, 0, 1) == {"variant_name": "baseline", "overrides": {}}
