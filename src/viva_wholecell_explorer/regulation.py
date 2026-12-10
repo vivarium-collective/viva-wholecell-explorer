@@ -102,8 +102,9 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
             "autoreg": t.get("autoreg"),           # the model's own description, or None
             "autoreg_active": bool(t.get("autoreg")) and autoreg_wired,
         }
-        if series is not None:
-            row["run"] = series.tu(u, t["attenuation_pos"], n_bins)
+        tr = series.tu(u, t["attenuation_pos"], n_bins) if series is not None else None
+        if tr is not None:
+            row["run"] = tr
             if t["is_mRNA"]:
                 rb = series.tu_ribosomes(u, n_bins)
                 if rb is not None:
@@ -275,9 +276,12 @@ class ExpressionSeries:
                 "p_target", "p_actual", "p_crowded", "p_init", "p_ribo", "p_ribo_partial"}
     VERSION = 13                                  # what done.json records; older folders are re-extracted
 
-    def __init__(self, run, reg: dict):
+    def __init__(self, run, reg: dict, counts_only: bool = False):
         self.run = run
         self.reg = reg
+        if counts_only:
+            self._from_counts(run, reg)
+            return
         d = run.dir / self.DIR
         try:
             built = json.loads((d / "done.json").read_text(encoding="utf-8")).get("expression_version")
@@ -293,6 +297,32 @@ class ExpressionSeries:
         row_of = {float(t): k for k, t in enumerate(self.row_time)}
         self.rows = np.array([row_of.get(float(t), -1) for t in run.times])
         self.times = np.asarray(run.times, float)
+
+    def _from_counts(self, run, reg: dict):
+        """A run of a model without these listeners (``counts_only``): only what its verified bulk counts
+        say. A gene's mRNA copies are the counts of the units it is on, summed (a model whose mRNAs are bulk
+        molecules); proteins come from the ledger as always. Nothing else: no synthesis probabilities,
+        initiations or ribosomes, which only the listeners record."""
+        n = len(run.times)
+        self.times = np.asarray(run.times, float)
+        self.row_time = self.times
+        self.rows = np.arange(n)
+        self.a, self.valid = {}, {}
+        n_mrna = sum(1 for c in reg["cistrons"] if c.get("mrna_pos", -1) >= 0)
+        mrna, counted = np.zeros((n_mrna, n), np.float64), set()
+        for c in reg["cistrons"]:
+            p = c.get("mrna_pos", -1)
+            if p < 0:
+                continue
+            for u in c["tus"]:
+                x = run.bulk_counts(reg["tus"][u]["id"])
+                if x is not None:
+                    mrna[p] += x[:n]
+                    counted.add(p)
+        self.counted_mrna = counted               # genes none of whose units the run counted: no series, not 0
+        if counted:
+            self.a["mrna"] = mrna
+            self.valid["mrna"] = np.ones(n, bool)
 
     @staticmethod
     def available(run) -> bool:
@@ -527,6 +557,8 @@ class ExpressionSeries:
                 "values": vals, "how": how}
 
     def tu(self, u, atten_pos, n_bins):
+        if "target_synth" not in self.a:
+            return None                        # not recorded: the unit's figures stay the model's
         p, have = self._series("target_synth", u)
         k, _ = self._series("init", u)
         minutes = have.sum() / 60.0
@@ -588,6 +620,8 @@ class ExpressionSeries:
         return out
 
     def mrna(self, pos, n_bins):
+        if "mrna" not in self.a or pos not in getattr(self, "counted_mrna", (pos,)):
+            return None
         s, have = self._series("mrna", pos)
         return {"count": self._bins(s, have, n_bins), "first": float(s[have][0]) if have.any() else None,
                 "last": float(s[have][-1]) if have.any() else None,

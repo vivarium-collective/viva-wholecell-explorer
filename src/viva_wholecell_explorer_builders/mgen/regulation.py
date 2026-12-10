@@ -25,7 +25,7 @@ import csv
 import json
 from pathlib import Path
 
-VERSION = 6
+VERSION = 7
 
 
 def _num(s):
@@ -108,7 +108,8 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
             tfs[k]["targets"].append({"tu": tu_index[gid], "delta": None, "fold_bound": float(fold)})
             tus[tu_index[gid]]["tfs"].append({"tf": k, "delta": None, "fold_bound": float(fold)})
 
-    complexes, membership = {}, {}
+    # where each protein's copies are: free (every protein), then in each complex it is part of
+    complexes, membership = {}, {m: [[f"{m}[c]", 1.0]] for m in monomers}
     flat = dict(cplx.get("monomer_only_complexes") or {})
     flat.update(cplx.get("rna_or_subcomplex_complexes") or {})
     flat.update(cplx.get("ribosome") or {})

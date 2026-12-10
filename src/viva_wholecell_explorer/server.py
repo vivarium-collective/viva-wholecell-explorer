@@ -3830,12 +3830,16 @@ class Handler(BaseHTTPRequestHandler):
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         run = self._run(qs)
         series = None
+        # a model whose runs do not record the expression listeners (outside the ParCa lineage): what its
+        # verified counts say (mRNA and protein copies), from any replayed run of it
+        counts_only = not self._supports()["parca"] and hasattr(run, "offsets")
         if run is not None and run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256") \
-                and regulation_mod.ExpressionSeries.available(run):
+                and (regulation_mod.ExpressionSeries.available(run) or counts_only):
             series = self._expr_cache.get(run.name)
             if series is None:
                 try:
-                    series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(run, reg)
+                    series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(
+                        run, reg, counts_only=counts_only and not regulation_mod.ExpressionSeries.available(run))
                 except Exception as exc:
                     series = None
                     flags = dict(flags, series_error=f"{type(exc).__name__}: {exc}")

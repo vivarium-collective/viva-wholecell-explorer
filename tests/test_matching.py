@@ -209,3 +209,20 @@ def test_mgen_places_units_as_offsets_from_oric():
     from viva_wholecell_explorer_builders.mgen.regulation import _replication_coordinate as rc
     L = 1001
     assert [rc(p, L) for p in (0, 10, L // 2, L // 2 + 1, L - 1, L)] == [0, 10, L // 2, L // 2 + 1 - L, -1, 0]
+
+
+def test_expression_from_counts_alone():
+    """A run without the expression listeners: a gene's mRNA copies are the counts of the units it is on,
+    summed tick by tick; a gene with no counted unit has no series; the unit-level figures stay unrecorded."""
+    import numpy as np
+    from viva_wholecell_explorer.regulation import ExpressionSeries
+    counts = {"U1[c]": np.array([0., 2, 1, 3]), "U2[c]": np.array([1., 0, 4, 0])}   # non-monotone, distinct
+    run = SimpleNamespace(times=[0, 1, 2, 3], bulk_counts=lambda sid: counts.get(sid))
+    reg = {"tus": [{"id": "U1[c]"}, {"id": "U2[c]"}, {"id": "U3[c]"}],
+           "cistrons": [{"tus": [0, 1], "mrna_pos": 0}, {"tus": [2], "mrna_pos": 1}, {"tus": [0], "mrna_pos": -1}]}
+    s = ExpressionSeries(run, reg, counts_only=True)
+    both = counts["U1[c]"] + counts["U2[c]"]
+    got = s.mrna(0, 4)
+    assert got["mean"] == both.mean() and got["zero_frac"] == (both == 0).mean()
+    assert s.mrna(1, 4) is None                             # its unit was never counted: missing, not 0
+    assert s.tu(0, -1, 4) is None
