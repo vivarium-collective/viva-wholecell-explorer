@@ -1306,7 +1306,6 @@ async function showEntity(id, comp) {
                  (e.n_reactions || e.n_catalyzed) && ["rx-panel", "Reactions"]].filter(Boolean);
   content.innerHTML = `<div id="diffcall"></div>
     <nav class="jump" id="jumpnav" aria-label="Sections on this page"${jumps.length > 1 ? "" : " hidden"}><span>Jump to</span>${jumps.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}</nav>
-    ${e.in_model ? `<div id="vs-cycle"></div>` : ""}
     ${e.in_model ? `<div id="run"></div>` : ""}
     ${e.in_model ? `<div id="expr"></div>` : ""}
     ${e.n_reactions ? `<div id="net"></div>` : ""}
@@ -1355,7 +1354,6 @@ async function showCounterpart(e) {
     const v = f.querySelector(".v"), t = theirs[f.dataset.k];
     if (v && t != null) v.innerHTML = `<span class="na">${v.textContent}</span><span class="nsep">|</span><span class="nb">${t}</span>`;
   });
-  drawVsCycle(e, vs);
   // the Reactions panel: this molecule's, or its counterpart's
   const rxp = document.getElementById("rx-panel");
   if (rxp) modelToggle(rxp, (o.n_reactions || o.n_catalyzed) ? "" : `${o.name} takes part in no reaction in ${vs.other}`,
@@ -1364,7 +1362,7 @@ async function showCounterpart(e) {
 // ---- a molecule over the cell cycle in both models: this model's run (ink) and the compared model's (aqua),
 // aligned from birth (0) to division (1), each model's own time on its own axis (bottom: this one, top: the
 // other); hovering says both times and counts. "Real time" puts both on one axis in minutes instead.
-const VS_CYCLE = {real: false, own: false, what: "total"};   // what: total | forms | species
+const VS_CYCLE = {real: false, own: false};
 function seriesOf(d) {
   // a molecule's count over a run, summed over its compartments (as its page's total)
   const sp = (d && d.species) || [];
@@ -1373,87 +1371,10 @@ function seriesOf(d) {
   const t = sp[0].time, v = t.map((_, i) => sp.every((x) => x.count && x.count[i] != null) ? sp.reduce((a, x) => a + x.count[i], 0) : null);
   return {t, v};
 }
-async function drawVsCycle(e, vs) {
-  const host = document.getElementById("vs-cycle");
-  if (!host) return;
-  const B = (MODELS.compare || []).find((m) => m.key === comparingModel());
-  const runA = runState.run, runB = VS_RUN, nameA = shortOf(MODELS.model) || "this model", nameB = shortOf(B) || "the other";
-  if (!runB && !runA) { host.innerHTML = ""; return; }
-  // a protein: in every form its model keeps it in (bound, in complexes), or this species alone
-  const isProt = e.kind === "protein" && vs.kind === "proteins";
-  const what = isProt ? VS_CYCLE.what : "species", total = what === "total";
-  const get = (id, run, model) => !run ? null : fetch(total
-      ? `/api/protein-total?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}${model ? `&model=${encodeURIComponent(model)}` : ""}`
-      : `/api/run-molecule?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
-  const [dA, dB] = what === "forms" ? [null, null]
-    : await Promise.all([get(e.id, runA, null), get(vs.pair.id, runB, comparingModel())]);
-  // each form: this protein's forms (itself, and every complex holding it) beside their counterparts
-  let formLines = null, formNote = "";
-  if (what === "forms") {
-    const F = await fetch(`/api/vs-forms?id=${encodeURIComponent(e.id)}&with=${encodeURIComponent(comparingModel())}`).then((r) => r.ok ? r.json() : null).catch(() => null);
-    const one = (id, run) => !run || !id ? null : fetch(`/api/run-molecule?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}`).then((r) => r.ok ? r.json() : null).catch(() => null).then(seriesOf);
-    const rows = (F && F.forms) || [];
-    const got = await Promise.all(rows.flatMap((r) => [one(r.a, runA), one(r.b, runB)]));
-    const extra = await Promise.all(((F && F.other_only) || []).map((r) => one(r.b, runB)));
-    formLines = [];
-    rows.forEach((r, i) => {
-      const dash = DASHES[i % DASHES.length], a = got[2 * i], b = got[2 * i + 1];
-      if (a) formLines.push({...a, side: "a", axis: nameA, name: `${nameA}: ${r.a_name}`, dash});
-      if (b) formLines.push({...b, side: "b", axis: nameB, name: `${nameB}: ${r.b_name}`, dash});
-    });
-    ((F && F.other_only) || []).forEach((r, j) => { if (extra[j]) formLines.push({...extra[j], side: "b", axis: nameB, name: `${nameB}: ${r.b_name} (no counterpart)`, dash: DASHES[(rows.length + j) % DASHES.length]}); });
-    formNote = rows.map((r, i) => `${["solid", "dashed", "dotted", "dash-dot", "long dash"][i % DASHES.length]}: ${r.a_name}${r.n !== 1 ? ` (×${fmt(r.n)})` : ""} ↔ ${r.b ? `${r.b_name} (${r.basis})` : "no counterpart"}`).join(" · ");
-  }
-  if (side.dataset.eid !== e.id || !host.isConnected) return;
-  const asSeries = (d) => total ? (d && d.time ? {t: d.time, v: d.count} : null) : seriesOf(d);
-  const A = what === "forms" ? (formLines.find((x) => x.side === "a") || null) : asSeries(dA);
-  const Bs = what === "forms" ? (formLines.find((x) => x.side === "b") || null) : asSeries(dB);
-  const formsText = (d, name) => {
-    const fs = (d && d.forms) || [];
-    if (!fs.length) return "";
-    const used = fs.filter((f) => f.recorded).map((f) => `${f.name || f.id}${f.n !== 1 ? ` ×${fmt(f.n)}` : ""}`);
-    const not = fs.filter((f) => !f.recorded).map((f) => f.id);
-    return `${name}: ${used.join(" + ")}${not.length ? ` (not recorded: ${not.join(", ")})` : ""}`;
-  };
-  const runInfo = (n) => runState.runs.find((x) => x.name === n) || {};
-  const why = [!runA ? `open a run of ${nameA} (Run)` : !A ? `${e.name} is not in ${nameA}'s run` : "",
-               !runB ? `pick a run of ${nameB} (its run…, beside Compare with)` : !Bs ? `${vs.pair.name} is not in ${nameB}'s run` : ""].filter(Boolean);
-  host.innerHTML = `<section class="panel" id="vs-cycle-panel"><div class="phead"><div>
-      <h2 class="ptitle">Over the cell cycle, in both models</h2>
-      <div class="psub">${esc(e.name)} in ${esc(nameA)} (ink) and ${esc(vs.pair.name)} in ${esc(nameB)} (aqua), ${VS_CYCLE.real ? "on one time axis, in minutes" : "from birth (0) to division (1), each in its own time: this model's along the bottom, the other's along the top"}. Hover to read both.</div>
-      <div class="seg" role="group" aria-label="Time axis" style="margin-top:8px">
-        <button type="button" data-real="0" aria-pressed="${!VS_CYCLE.real}">Cell cycle</button>
-        <button type="button" data-real="1" aria-pressed="${VS_CYCLE.real}">Real time</button></div>
-      ${isProt ? `<div class="seg" role="group" aria-label="What is counted" style="margin:8px 8px 0 0">
-        <button type="button" data-what="total" aria-pressed="${what === "total"}" title="The protein's total: itself and every complex holding it (DnaA-ATP, DnaA-ADP ...), times the copies each holds -- what a model's own protein count records (E. coli's monomer counts listener)">Total protein</button>
-        <button type="button" data-what="forms" aria-pressed="${what === "forms"}" title="Each form the protein is kept in, beside its counterpart in the other model: one line each, told apart by their dashes">Each form</button>
-        <button type="button" data-what="species" aria-pressed="${what === "species"}" title="Only the species matched: in E. coli often the free (apo) form alone">This species</button></div>` : ""}
-      <div class="seg" role="group" aria-label="Count axis" style="margin:8px 0 0 8px">
-        <button type="button" data-own="0" aria-pressed="${!VS_CYCLE.own}" title="Both counts on one axis">One count axis</button>
-        <button type="button" data-own="1" aria-pressed="${VS_CYCLE.own}" title="Each count on its own axis: this model's on the left, the other's on the right">Each its own</button></div>
-    </div></div>
-    ${why.length ? `<p class="cat">To draw both: ${why.map(esc).join("; ")}.</p>` : ""}
-    <div class="vscycle" style="position:relative"></div>
-    <div class="cat vsnote"></div></section>`;
-  host.querySelectorAll("[data-real]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.real = b.dataset.real === "1"; drawVsCycle(e, vs); }));
-  host.querySelectorAll("[data-own]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.own = b.dataset.own === "1"; drawVsCycle(e, vs); }));
-  host.querySelectorAll("[data-what]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.what = b.dataset.what; drawVsCycle(e, vs); }));
-  const notes = total ? [formsText(dA, nameA), formsText(dB, nameB)].filter(Boolean) : what === "forms" && formNote ? [formNote] : [];
-  for (const [S, n, name] of [[A, runA, nameA], [Bs, runB, nameB]]) {
-    if (!S) continue;
-    const info = runInfo(n);
-    if (info.divided === false) notes.push(`${name}'s run ends before division: its "cell cycle" is the length of the run`);
-  }
-  host.querySelector(".vsnote").textContent = notes.join(". ");
-  const lines = what === "forms"
-    ? formLines.map((x) => ({...x, color: css(x.side === "a" ? "--run-a" : "--run-b")}))
-    : [A && {...A, side: "a", name: nameA, color: css("--run-a")}, Bs && {...Bs, side: "b", name: nameB, color: css("--run-b")}].filter(Boolean);
-  cycleChart(host.querySelector(".vscycle"), lines);
-}
 // time in a model's own units: minutes, or hours and minutes for a long cycle
 const ownTime = (s, long) => long ? `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, "0")} min` : `${(s / 60).toFixed(s < 600 ? 1 : 0)} min`;
-const DASHES = ["", "7 4", "2 3", "8 3 2 3", "12 5"];
 function cycleChart(el, lines) {
+  el.style.position = "relative";                  // the hover box is placed within the chart
   const A = lines.find((x) => x.side === "a") || null, B = lines.find((x) => x.side === "b") || null;
   const W = 900, H = 330, L = 64, R = VS_CYCLE.own ? 64 : 24, T = 52, Bm = 44, pw = W - L - R, ph = H - T - Bm;
   const ser = lines;
@@ -5138,6 +5059,7 @@ function tooltip(host) {
 }
 
 async function overlayCount(host, s, tail = null) {
+  if (host && comparingModel() && runState.entity) return modelOverlayCount(host, s, tail);
   if (!host || !comparing() || !runState.entity) return;
   const d = await fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`);
   const c = d && (d.species || []).find((x) => x.species === s.species);
@@ -5146,6 +5068,42 @@ async function overlayCount(host, s, tail = null) {
   host.insertAdjacentHTML("beforebegin", cmpNote());
   drawLines(host, s.time, runPair(s.count, null, c.count, c.time), {int: true, label: "count", unit: "count", noLegend: true});
   if (tail) host.insertAdjacentHTML("beforeend", `<div class="cat" style="text-align:right;font-size:11px" title="${esc(tail.title)}">${esc(tail.text)}</div>`);
+}
+// Comparing with another model: the count chart draws this molecule (ink) and its counterpart in a run of the
+// other model (aqua), from birth (0) to division (1), each model's own time on its own axis (bottom: this one,
+// top: the other); hovering reads both. "Real time" puts both on one axis in minutes.
+async function modelOverlayCount(host, s, tail) {
+  const e = runState.entity, vs = await vsCounterpart(e);
+  const sec = host.closest("section.panel"), B = (MODELS.compare || []).find((m) => m.key === comparingModel());
+  const nameA = shortOf(MODELS.model) || "this model", nameB = shortOf(B) || "the other";
+  const say = (t) => host.insertAdjacentHTML("beforebegin", `<div class="cmpnote"><span class="cat">${t}</span></div>`);
+  if (!vs || vs.pending || !document.body.contains(host)) return;
+  if (!vs.pair) return say(vs.ambiguous ? `More than one candidate in ${esc(nameB)}: not paired, so not drawn here` : `No counterpart in ${esc(nameB)}`);
+  if (!VS_RUN) return say(`Pick a run of ${esc(nameB)} (<b>its run…</b>, beside Compare with) to draw ${esc(vs.pair.name)} here beside this one`);
+  const d = await fetch(`/api/run-molecule?id=${encodeURIComponent(vs.pair.id)}&run=${encodeURIComponent(VS_RUN)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (!document.body.contains(host)) return;
+  // the counterpart in the same compartment when it has one, else all of it
+  const tag = (s.species.match(/\[(\w+)\]$/) || [])[1];
+  const same = ((d && d.species) || []).find((x) => x.species.endsWith(`[${tag}]`));
+  const Bs = same ? {t: same.time, v: same.count} : seriesOf(d);
+  if (!Bs) return say(`${esc(vs.pair.name)} is not in ${esc(nameB)}'s run ${esc(VS_RUN)}`);
+  const sub = sec && sec.querySelector(".psub");
+  if (sub && !sub.dataset.vs) {
+    sub.dataset.vs = "1";
+    sub.insertAdjacentHTML("beforeend", ` <span style="color:var(--run-b)">${esc(vs.pair.name)} in ${esc(nameB)} (${esc(VS_RUN)}) in aqua</span>, aligned from birth to division: this model's time along the bottom, ${esc(nameB)}'s along the top.`);
+    sub.insertAdjacentHTML("afterend", `<div style="margin-top:8px">
+      <div class="seg" role="group" aria-label="Time axis"><button type="button" data-real="0">Cell cycle</button><button type="button" data-real="1">Real time</button></div>
+      <div class="seg" role="group" aria-label="Count axis" style="margin-left:8px"><button type="button" data-own="0" title="Both counts on one axis">One count axis</button><button type="button" data-own="1" title="Each count on its own axis: this model's on the left, the other's on the right">Each its own</button></div></div>`);
+  }
+  const draw = () => {
+    sec.querySelectorAll("[data-real]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.real === "1") === VS_CYCLE.real)));
+    sec.querySelectorAll("[data-own]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.own === "1") === VS_CYCLE.own)));
+    cycleChart(host, [{t: s.time, v: s.count, side: "a", name: nameA, color: css("--run-a")}, {...Bs, side: "b", name: nameB, color: css("--run-b")}]);
+    if (tail) host.insertAdjacentHTML("beforeend", `<div class="cat" style="text-align:right;font-size:11px" title="${esc(tail.title)}">${esc(tail.text)}</div>`);
+  };
+  sec.querySelectorAll("[data-real]").forEach((b) => b.onclick = () => { VS_CYCLE.real = b.dataset.real === "1"; draw(); });
+  sec.querySelectorAll("[data-own]").forEach((b) => b.onclick = () => { VS_CYCLE.own = b.dataset.own === "1"; draw(); });
+  draw();
 }
 function drawCount(host, s, tail = null) {   // tail: a note at the plot's right end, for recorded time not drawn
   const W = Math.max(320, host.clientWidth), H = 260, m = {l: 52, r: 10, t: 16, b: 26};
