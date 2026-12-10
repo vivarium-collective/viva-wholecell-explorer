@@ -141,3 +141,15 @@ def test_a_list_is_marked_with_its_matches_and_lists_them_first():
     assert [r["vs_match"] for r in page] == sorted((r["vs_match"] for r in page), reverse=True)   # matched first
     assert catalog_mod.query(rows, filters=["vs_both"])[0] == summary["vs_both"]
     assert catalog_mod.query(rows, filters=["vs_only"])[0] == summary["vs_only"]
+
+
+def test_a_proteins_forms_count_its_copies_through_nested_complexes():
+    """Total protein: every complex holding it, times the copies one holds, through complexes of complexes."""
+    reg = {"complexes": {"P-ATP": [{"monomer": "P", "n": 1}, {"monomer": "ATP", "n": 1}],
+                         "P2": [{"monomer": "P-ATP", "n": 2}],                 # a dimer of P-ATP: 2 copies of P
+                         "P2Q": [{"monomer": "P2", "n": 1}, {"monomer": "Q", "n": 3}],
+                         "Q3": [{"monomer": "Q", "n": 3}]}}                      # holds no P
+    forms = M.protein_forms(reg, "P")
+    assert forms == {"P-ATP": 1.0, "P2": 2.0, "P2Q": 2.0}
+    assert M.protein_forms(reg, "Q") == {"P2Q": 3.0, "Q3": 3.0}
+    assert M.protein_forms(reg, "absent") == {}

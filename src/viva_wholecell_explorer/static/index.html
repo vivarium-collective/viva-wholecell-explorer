@@ -1364,7 +1364,7 @@ async function showCounterpart(e) {
 // ---- a molecule over the cell cycle in both models: this model's run (ink) and the compared model's (aqua),
 // aligned from birth (0) to division (1), each model's own time on its own axis (bottom: this one, top: the
 // other); hovering says both times and counts. "Real time" puts both on one axis in minutes instead.
-const VS_CYCLE = {real: false, own: false};
+const VS_CYCLE = {real: false, own: false, total: true};
 function seriesOf(d) {
   // a molecule's count over a run, summed over its compartments (as its page's total)
   const sp = (d && d.species) || [];
@@ -1379,10 +1379,22 @@ async function drawVsCycle(e, vs) {
   const B = (MODELS.compare || []).find((m) => m.key === comparingModel());
   const runA = runState.run, runB = VS_RUN, nameA = shortOf(MODELS.model) || "this model", nameB = shortOf(B) || "the other";
   if (!runB && !runA) { host.innerHTML = ""; return; }
-  const get = (id, run) => run ? fetch(`/api/run-molecule?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}`).then((r) => r.ok ? r.json() : null).catch(() => null) : null;
-  const [dA, dB] = await Promise.all([get(e.id, runA), get(vs.pair.id, runB)]);
+  // a protein: in every form its model keeps it in (bound, in complexes), or this species alone
+  const isProt = e.kind === "protein" && vs.kind === "proteins", total = isProt && VS_CYCLE.total;
+  const get = (id, run, model) => !run ? null : fetch(total
+      ? `/api/protein-total?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}${model ? `&model=${encodeURIComponent(model)}` : ""}`
+      : `/api/run-molecule?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const [dA, dB] = await Promise.all([get(e.id, runA, null), get(vs.pair.id, runB, comparingModel())]);
   if (side.dataset.eid !== e.id || !host.isConnected) return;
-  const A = seriesOf(dA), Bs = seriesOf(dB);
+  const asSeries = (d) => total ? (d && d.time ? {t: d.time, v: d.count} : null) : seriesOf(d);
+  const A = asSeries(dA), Bs = asSeries(dB);
+  const formsText = (d, name) => {
+    const fs = (d && d.forms) || [];
+    if (!fs.length) return "";
+    const used = fs.filter((f) => f.recorded).map((f) => `${f.name || f.id}${f.n !== 1 ? ` ×${fmt(f.n)}` : ""}`);
+    const not = fs.filter((f) => !f.recorded).map((f) => f.id);
+    return `${name}: ${used.join(" + ")}${not.length ? ` (not recorded: ${not.join(", ")})` : ""}`;
+  };
   const runInfo = (n) => runState.runs.find((x) => x.name === n) || {};
   const why = [!runA ? `open a run of ${nameA} (Run)` : !A ? `${e.name} is not in ${nameA}'s run` : "",
                !runB ? `pick a run of ${nameB} (its run…, beside Compare with)` : !Bs ? `${vs.pair.name} is not in ${nameB}'s run` : ""].filter(Boolean);
@@ -1392,6 +1404,9 @@ async function drawVsCycle(e, vs) {
       <div class="seg" role="group" aria-label="Time axis" style="margin-top:8px">
         <button type="button" data-real="0" aria-pressed="${!VS_CYCLE.real}">Cell cycle</button>
         <button type="button" data-real="1" aria-pressed="${VS_CYCLE.real}">Real time</button></div>
+      ${isProt ? `<div class="seg" role="group" aria-label="What is counted" style="margin:8px 8px 0 0">
+        <button type="button" data-total="1" aria-pressed="${total}" title="The protein in every form its model keeps it in: free, bound (DnaA-ATP, DnaA-ADP ...) and in complexes, times the copies each holds">Total protein (all forms)</button>
+        <button type="button" data-total="0" aria-pressed="${!total}" title="Only the species matched: in E. coli often the free (apo) form alone">This species</button></div>` : ""}
       <div class="seg" role="group" aria-label="Count axis" style="margin:8px 0 0 8px">
         <button type="button" data-own="0" aria-pressed="${!VS_CYCLE.own}" title="Both counts on one axis">One count axis</button>
         <button type="button" data-own="1" aria-pressed="${VS_CYCLE.own}" title="Each count on its own axis: this model's on the left, the other's on the right">Each its own</button></div>
@@ -1401,7 +1416,8 @@ async function drawVsCycle(e, vs) {
     <div class="cat vsnote"></div></section>`;
   host.querySelectorAll("[data-real]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.real = b.dataset.real === "1"; drawVsCycle(e, vs); }));
   host.querySelectorAll("[data-own]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.own = b.dataset.own === "1"; drawVsCycle(e, vs); }));
-  const notes = [];
+  host.querySelectorAll("[data-total]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.total = b.dataset.total === "1"; drawVsCycle(e, vs); }));
+  const notes = total ? [formsText(dA, nameA), formsText(dB, nameB)].filter(Boolean) : [];
   for (const [S, n, name] of [[A, runA, nameA], [Bs, runB, nameB]]) {
     if (!S) continue;
     const info = runInfo(n);

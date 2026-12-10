@@ -227,3 +227,25 @@ def summary(matched: dict) -> dict:
     """Per list: how many are in both, in one model only, and ambiguous."""
     return {k: {"both": len(v["pairs"]), "only_a": len(v["only_a"]), "only_b": len(v["only_b"]),
                 "ambiguous": len(v["ambiguous_a"])} for k, v in matched.items()}
+
+
+def protein_forms(reg: dict, monomer: str) -> dict:
+    """Every form a model keeps a protein in: complex -> how many copies of the protein one holds, through
+    complexes of complexes (``reg["complexes"]``: complex -> [{"monomer", "n"}], a subunit possibly itself a
+    complex). The protein itself is not listed (it is one copy of itself)."""
+    comps = reg.get("complexes") or {}
+    holds: dict = {}
+
+    def copies(c, seen=()):
+        if c in holds:
+            return holds[c]
+        n = 0.0
+        for s in comps.get(c) or []:
+            if s["monomer"] == monomer:
+                n += float(s["n"])
+            elif s["monomer"] in comps and s["monomer"] not in seen:
+                n += float(s["n"]) * copies(s["monomer"], seen + (c,))
+        holds[c] = n
+        return n
+
+    return {c: n for c in comps if (n := copies(c)) > 0}

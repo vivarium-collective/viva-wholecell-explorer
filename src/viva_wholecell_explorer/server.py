@@ -1088,6 +1088,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(self._reactions(eid, qs))
         elif url.path == "/api/models":
             self._json(self._models_list())
+        elif url.path == "/api/protein-total":
+            self._json(*self._protein_total(qs))
         elif url.path == "/api/vs-entity":
             self._json(*self._vs_entity(qs))
         elif url.path == "/api/compare":
@@ -1679,6 +1681,41 @@ class Handler(BaseHTTPRequestHandler):
                                                      matching_mod.Side(other.index, other.regulation(), other.catalog(), same)),
                                   checkout_mod.model_name(), checkout_mod.model_name(other.code()["checkout"]))
         return self._matches[key]
+
+    def _protein_total(self, qs):
+        """A protein's total over a run (``?id=<protein>&run=``): its own count plus every complex that holds
+        it, times the copies one holds (``matching.protein_forms``), tick by tick; each form used is listed.
+        A form the run did not record is listed as such and not counted."""
+        run = self._run(qs)
+        if run is None:
+            return {"error": "no such run"}, 404
+        eid = qs.get("id", "")
+        reg = self.regulation()
+        if eid not in reg["monomers"]:
+            return {"error": f"{eid} is not a protein of this model"}, 404
+        forms = [(eid, 1.0)] + sorted(matching_mod.protein_forms(reg, eid).items())
+        time, total, parts = None, None, []
+        for ent, n in forms:
+            e = self.index.entries.get(ent) or {}
+            for c in e.get("compartments") or []:
+                v = run.species(c["species"])
+                if v is None or not v.get("count"):
+                    parts.append({"id": ent, "species": c["species"], "n": n, "recorded": False})
+                    continue
+                cnt = np.asarray(v["count"], dtype=float) * n
+                if time is None:
+                    time, total = v["time"], cnt
+                elif len(cnt) == len(total):
+                    total = total + cnt
+                else:
+                    parts.append({"id": ent, "species": c["species"], "n": n, "recorded": False,
+                                  "why": "recorded at other times"})
+                    continue
+                parts.append({"id": ent, "name": e.get("short") or e.get("name") or ent, "species": c["species"],
+                              "n": n, "recorded": True, "end": float(cnt[-1] / n) if n else None})
+        if time is None:
+            return {"error": f"the run recorded no form of {eid}", "forms": parts}, 404
+        return {"id": eid, "time": list(time), "count": total.tolist(), "forms": parts}, 200
 
     def _vs_entity(self, qs):
         """A molecule's counterpart in the model in Compare with (``?id=&with=<key>``): the pair and what it
