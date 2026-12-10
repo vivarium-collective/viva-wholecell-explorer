@@ -1051,7 +1051,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 </head>
 <body>
 <header class="topbar">
-  <div class="brand" id="home" title="Back to start"><div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><rect x="1.6" y="6" width="20.8" height="12" rx="6" stroke="#fff" stroke-width="1.5"/><path d="M7 14.2 12 9.6l5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="17" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b id="modelname">v2ecoli</b> <span>Explorer</span></div></div>
+  <div class="brand" id="home" title="Back to start"><div class="logo" id="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.6" stroke="#fff" stroke-width="1.5"/><path d="M7.5 14.2 12 9.6l4.5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7.5" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="16.5" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b id="modelname">v2ecoli</b> <span>Explorer</span></div></div>
   <div class="search">
     <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" autofocus
@@ -1073,7 +1073,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
   <aside class="side" id="side" hidden></aside>
   <main class="main" id="main">
     <section class="hero" id="landing">
-      <h1>Whole-cell model of <i>E. coli</i><span id="strain"></span></h1>
+      <h1><span id="herotitle">Whole-cell model</span><span id="strain"></span></h1>
       <p>Molecules, genes, reactions and parameters, traced from source data to simulation.</p>
       <div class="hero-search" id="hero-search"></div>
       <div class="tryline" id="examples"></div>
@@ -1087,6 +1087,23 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 const $ = (s) => document.querySelector(s);
 const input = $("#q"), dd = $("#dd"), side = $("#side"), content = $("#content");
 let META = null;
+// what the model says it is (its builder's model_identity view, via /api/meta): organism, logo, the database
+// its ids link to, examples. The page assumes no organism: without one it says "Whole-cell model".
+let IDENTITY = {};
+const dbInfo = () => IDENTITY.database || null;      // {name, url, missing} or null: no database linked
+function applyIdentity(idn) {
+  IDENTITY = idn || {};
+  const org = IDENTITY.organism, h = document.getElementById("herotitle");
+  if (h) h.innerHTML = org && org.short ? `Whole-cell model of <i>${esc(org.short)}</i>` : "Whole-cell model";
+  if (h && org && org.name) h.title = org.source ? `${org.name}, as ${org.source} names it` : org.name;
+  // the model's logo, as an image: drawn, never run
+  const logo = document.getElementById("logo");
+  if (logo && IDENTITY.logo_svg) {
+    logo.innerHTML = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(IDENTITY.logo_svg)}" width="24" height="24" alt="">`;
+  }
+  if (IDENTITY.cell_icon) CARD_ICON["#cell"] = IDENTITY.cell_icon;
+  renderExamples(IDENTITY.examples || []);
+}
 let results = [], active = -1, seq = 0, timer = null, lastMatch = {};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
@@ -1233,7 +1250,7 @@ async function showEntity(id, comp) {
       ${hasE ? `<div class="note">The extracellular <code>[e]</code> count is not the medium concentration. The medium is a separate environment store${e.in_medium ? ` (here ${e.medium_unlimited ? "unlimited" : `${e.medium_mM} mM`})` : ""}; uptake appears as an exchange flux${(e.exchange_species || []).length ? `, recorded on <code>${e.exchange_species.map(esc).join(", ")}</code> (see its run panel)` : ""}.</div>` : ""}` : ""}
     ${e.gene_names.length ? `<h3>Gene names</h3><div class="taglist">${e.gene_names.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
     ${e.synonyms.length ? `<h3>Synonyms</h3><div class="taglist">${e.synonyms.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
-    ${META ? `<div class="provenance">Model: <span class="mono">${esc(META.cache_dir.split("/").pop())}</span><br>sim_data <span class="mono">${esc(META.sim_data_sha256.slice(0, 12))}</span> · ${esc(META.condition)} (${esc(META.media_id)} medium)</div>` : ""}
+    ${META ? `<div class="provenance">Model: <span class="mono">${esc(META.cache_dir.split("/").pop())}</span><br>sim_data <span class="mono">${esc(META.sim_data_sha256.slice(0, 12))}</span> ${META.condition ? ` · ${esc(META.condition)}${META.media_id ? ` (${esc(META.media_id)} medium)` : ""}` : ""}</div>` : ""}
   `;
   const jumps = [e.in_model && ["run", "In a simulation run"],
                  e.n_reactions && ["net", "Network"],
@@ -1283,10 +1300,10 @@ function identifiers(e) {
   if (e.compartments.length) rows.push([e.compartments.length > 1 ? "Bulk ids" : "Bulk id",
     e.compartments.map((c) => idv(c.species)).join("")]);
   if (e.id.startsWith("unique:")) rows.push(["Unique store", idv(e.id.split(":")[1])]);
-  const ec = e.ecocyc || {};
-  rows.push(["EcoCyc", ec.url
+  const ec = e.ecocyc || {}, db = dbInfo();
+  if (db) rows.push([db.name, ec.url
     ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}${ec.note ? `<span class="idnote">${esc(ec.note)}</span>` : ""}`
-    : `<span class="cat">${ec.id ? `<span class="mono">${esc(ec.id)}</span>` : "—"}</span>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}<span class="idnote">${esc(ec.note || "No EcoCyc object.")}</span>`]);
+    : `<span class="cat">${ec.id ? `<span class="mono">${esc(ec.id)}</span>` : "—"}</span>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}<span class="idnote">${esc(ec.note || db.missing || "")}</span>`]);
   if (e.gene) rows.push(["Gene", `<i>${esc(e.gene.symbol || "")}</i> ${e.gene.url ? `<a class="ext" href="${esc(e.gene.url)}" target="_blank" rel="noopener">${esc(e.gene.id)}</a>` : `<span class="mono">${esc(e.gene.id)}</span>`}`]);
   return `<table class="idtab">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>`;
 }
@@ -2466,6 +2483,7 @@ async function loadMeta() {
   const nameEl = document.getElementById("modelname");
   if (nameEl) nameEl.textContent = mname;
   document.title = `${mname} Explorer`;
+  applyIdentity(m.identity || {});
   // the strain, as the genome file ParCa reads names it (server.py _organism); nothing if unread
   const st = document.getElementById("strain"), org = m.organism;
   if (st && org && org.strain) {
@@ -4309,7 +4327,7 @@ function chainPanel(v, e) {
         <div class="big">${esc(t.name)}</div><div class="cat mono" style="font-size:11px">${esc(t.id)}</div>
         ${t.genes.length > 1 ? `<div class="gl">${genes}</div>` : ""}
         <dl class="kv">
-          <dt>basal probability (ParCa)</dt><dd>${sci(t.basal_prob)}</dd>
+          ${t.basal_prob != null ? `<dt>basal probability (ParCa)</dt><dd>${sci(t.basal_prob)}</dd>` : ""}
           ${ru ? `<dt title="This unit's share of each tick's new RNA polymerases, after regulation (target_rna_synth_prob)">target share (mean)</dt><dd>${sci(ru.synth_prob_mean)}</dd>
           ${ru.actual_prob_mean != null ? `<dt title="The target after the overcrowding cap: what initiation samples from (actual_rna_synth_prob)">actual share (mean)</dt><dd>${sci(ru.actual_prob_mean)}</dd>` : ""}
           <dt>initiations</dt><dd>${fmt(ru.initiations_total)}</dd>
@@ -4391,7 +4409,7 @@ function chainPanel(v, e) {
   const m = v.monomer, mr = m && m.run, tl = m && m.translation;
   const prot = m ? `<div class="big">${esc(e.short || e.name)}</div>
       <dl class="kv"><dt>half-life</dt><dd>${hl(m.half_life_min)}${srcBtn(m.half_life_source)}</dd>
-        <dt>translation efficiency</dt><dd title="relative efficiency ${m.translation_efficiency}; higher than ${Math.round(100 * m.te_percentile)}% of proteins">${ordinal(Math.round(100 * m.te_percentile))} percentile${srcBtn(m.te_source)}</dd>
+        ${m.te_percentile != null ? `<dt>translation efficiency</dt><dd title="relative efficiency ${m.translation_efficiency}; higher than ${Math.round(100 * m.te_percentile)}% of proteins">${ordinal(Math.round(100 * m.te_percentile))} percentile${srcBtn(m.te_source)}</dd>` : ""}
         ${tl && tl.target_mean != null ? `<dt title="target_prob_translation_per_transcript (ribosome_data, mean): this protein's share of each tick's new ribosomes, from translation efficiency × its mRNA copies">target share (mean)</dt><dd>${sci(tl.target_mean)}</dd>` : ""}
         ${tl && tl.actual_mean != null ? `<dt title="actual_prob_translation_per_transcript (ribosome_data, mean): the target after the cap on ribosomes per mRNA (footprint and elongation rate), with the other proteins scaled up to make it up; what initiation samples from">actual share (mean)</dt><dd>${sci(tl.actual_mean)}</dd>` : ""}
         ${tl && tl.initiations_total != null ? `<dt title="ribosome_init_event_per_monomer (ribosome_data): ribosomes that started on this protein's mRNA, counted each tick">translation initiations</dt><dd>${fmt(tl.initiations_total)}</dd>
@@ -4434,6 +4452,9 @@ function chainPanel(v, e) {
 
 function howDetails(v) {
   const f = v.flags || {};
+  // the rate law below is the ParCa lineage's (v2ecoli, vEcoli), whose process catalog says whether
+  // ppGpp regulation is on; a model whose catalog does not say has another rate law, not shown here
+  if (typeof f.ppgpp_regulation !== "boolean") return "";
   const eqs = f.ppgpp_regulation === false
     ? [String.raw`p_{u} = \max\!\Big(0,\; b_{0,u} + \textstyle\sum_j \Delta_{uj}\, \mathrm{bound}_{j}\Big)`]
     : [String.raw`b_u(t) = \mathrm{norm}\Big[\big(e^{\mathrm{free}}_u (1-f) + e^{\mathrm{ppGpp}}_u f\big)\,\tfrac{k_{\mathrm{deg},u}+\mu}{n_u}\Big]`,
@@ -4536,7 +4557,7 @@ function metabolismBlock(s, open = false) {
     <div class="tablewrap"><table class="wtab">
       <thead><tr><th>Reaction</th><th class="bar" style="text-align:right">used</th><th class="bar">made</th><th class="num">net</th></tr></thead>
       <tbody>
-        ${m.reactions.map((r) => row(`<a href="#" data-rx="${esc(r.reaction)}" class="rxlink">${esc(r.reaction)}</a>${r.ecocyc && r.ecocyc.url ? ` <a class="ext" style="font-size:11.5px" href="${esc(r.ecocyc.url)}" target="_blank" rel="noopener" title="${esc(r.ecocyc.id)} in EcoCyc">EcoCyc</a>` : ""}`, r.equation ? esc(r.equation) : "", r)).join("")}
+        ${m.reactions.map((r) => row(`<a href="#" data-rx="${esc(r.reaction)}" class="rxlink">${esc(r.reaction)}</a>${r.ecocyc && r.ecocyc.url ? ` <a class="ext" style="font-size:11.5px" href="${esc(r.ecocyc.url)}" target="_blank" rel="noopener" title="${esc(r.ecocyc.id)} in ${esc((dbInfo() || {}).name || "its database")}">${esc((dbInfo() || {}).name || "link")}</a>` : ""}`, r.equation ? esc(r.equation) : "", r)).join("")}
         ${m.others.n ? row(`<span class="cat">${m.others.n} other reactions</span>`, "", m.others) : ""}
         ${ex ? row(`<b>${ex.made >= ex.used ? "taken up from the medium" : "released to the medium"}</b>`, "exchange with the environment", ex) : ""}
         ${exact ? "" : row(`<b>not in the listed reactions</b>`, "maintenance ATP, translational GTP, pool targets", m.remainder)}
@@ -5567,7 +5588,7 @@ function renderReactions() {
           ${r.crosses && r.crosses.taken.some((m) => m.id === rx.self) ? `<span class="cat" title="converted as it crosses the ${esc(MEMBRANE[r.crosses.membrane] || r.crosses.membrane)} (the Explorer's classification)">taken from the ${esc(r.crosses.from_label)}, released in the ${esc(r.crosses.to_label)} as ${esc(r.crosses.given.map((m) => m.name).join(", "))}</span>` : ""}
           ${r.crosses && r.crosses.given.some((m) => m.id === rx.self) ? `<span class="cat" title="converted as it crosses (the Explorer's classification)">made in the ${esc(r.crosses.to_label)} from ${esc(r.crosses.taken.map((m) => m.name).join(", "))} (${esc(r.crosses.from_label)})</span>` : ""}
           <a class="rx-id plink" href="#id=${encodeURIComponent("reaction:" + r.id)}" title="Open this reaction">${esc(r.id)}</a>${r.base ? `<span class="rx-id"> · instance of ${esc(r.base)}</span>` : ""}
-          ${r.ecocyc && r.ecocyc.url ? `<a class="ext" style="font-size:12px;margin-left:auto" href="${esc(r.ecocyc.url)}" target="_blank" rel="noopener" title="Open ${esc(r.ecocyc.id)} in EcoCyc">EcoCyc</a>` : ""}
+          ${r.ecocyc && r.ecocyc.url ? `<a class="ext" style="font-size:12px;margin-left:auto" href="${esc(r.ecocyc.url)}" target="_blank" rel="noopener" title="Open ${esc(r.ecocyc.id)} in ${esc((dbInfo() || {}).name || "its database")}">${esc((dbInfo() || {}).name || "link")}</a>` : ""}
         </div>
         <div class="eq">${equation(r)}</div>
         ${checksHTML(r)}
@@ -5674,7 +5695,7 @@ const CARD_ICON = {
   "#browse=processes": '<path d="M11 10.27 7 3.34"/> <path d="m11 13.73-4 6.93"/> <path d="M12 22v-2"/> <path d="M12 2v2"/> <path d="M14 12h8"/> <path d="m17 20.66-1-1.73"/> <path d="m17 3.34-1 1.73"/> <path d="M2 12h2"/> <path d="m20.66 17-1.73-1"/> <path d="m20.66 7-1.73 1"/> <path d="m3.34 17 1.73-1"/> <path d="m3.34 7 1.73 1"/> <circle cx="12" cy="12" r="2"/> <circle cx="12" cy="12" r="8"/>',   // cog
   "#browse=parameters": '<path d="M10 5H3"/> <path d="M12 19H3"/> <path d="M14 3v4"/> <path d="M16 17v4"/> <path d="M21 12h-9"/> <path d="M21 19h-5"/> <path d="M21 5h-7"/> <path d="M8 10v4"/> <path d="M8 12H3"/>',   // sliders-horizontal
   "#media": '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/> <path d="M6.453 15h11.094"/> <path d="M8.5 2h7"/>',   // flask-conical
-  "#cell": '<rect x="1.5" y="7" width="16" height="10.5" rx="5.25"/><path d="M5.5 12.25c1-2 2-2 3 0s2 2 3 0 1.5-1.2 2-.3"/><path d="M17.5 12.25c1.2-1.6 2.1-1.6 2.9 0s1.4 1.4 2.1.4"/>',   // a rod-shaped cell with its chromosome and a flagellum: not Lucide, drawn in its style
+  "#cell": '<circle cx="12" cy="12" r="9.5"/><path d="M8 12.25c1-2 2-2 3 0s2 2 3 0 1.5-1.2 2-.3"/>',   // a cell with its chromosome, no shape assumed (a model's own icon replaces it: model_identity)
   "#map": '<rect width="8" height="8" x="3" y="3" rx="2"/> <path d="M7 11v4a2 2 0 0 0 2 2h4"/> <rect width="8" height="8" x="13" y="13" rx="2"/>',   // workflow
   "Mass & growth": '<path d="M12 3v18"/> <path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/> <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/> <path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/> <path d="M7 21h10"/>',   // scale
   "Replication": '<path d="M2 10.5h7M2 13.5h7"/><path d="M9 10.5c3 0 5-5 13-5"/><path d="M9 13.5c3 0 5 5 13 5"/>',   // a replication fork: double-stranded DNA opening into two strands: not Lucide, drawn in its style
@@ -7764,7 +7785,7 @@ async function showReaction(rid) {
     ["Type", esc(r.type_label)],
     ["Direction", r.reversible ? "reversible" : "one way"],
     r.catalysts.length ? ["Catalysed by", cats] : null,
-    ["EcoCyc", ec.url ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>` : `<span class="cat">—</span><span class="idnote">${esc(ec.note || "")}</span>`],
+    dbInfo() ? [dbInfo().name, ec.url ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>` : `<span class="cat">—</span><span class="idnote">${esc(ec.note || "")}</span>`] : null,
   ].filter(Boolean);
   side.innerHTML = `
     <span class="kind">reaction</span>
@@ -8832,17 +8853,17 @@ window.addEventListener("resize", () => {
 })();
 
 // landing: examples + what the browser is describing
-const LANDING_TRY = [["glucose", "GLC"], ["DnaA", "PD03831"], ["ATP synthase", "reaction:ATPSYN-RXN"], ["30S ribosome", "CPLX0-3953"],
-                     ["ppGpp", "GUANOSINE-5DP-3DP"], ["metabolism", "process:agents/0/ecoli-metabolism"]];
 // only the examples this model has: a model that lacks one (another model, another build) gets no dead button
 const exampleOpens = (id) => fetch(id.startsWith("process:") ? `api/process?path=${encodeURIComponent(id.slice(8))}`
   : id.startsWith("reaction:") ? `api/reaction?id=${encodeURIComponent(id.slice(9))}`
   : `api/entity?id=${encodeURIComponent(id)}`).then((r) => r.ok, () => false);
-(async () => {
-  const have = await Promise.all(LANDING_TRY.map(([, id]) => exampleOpens(id)));
-  const shown = LANDING_TRY.filter((_, i) => have[i]);
-  $("#examples").innerHTML = shown.length ? `<b>Try</b>` + shown.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep">·</i>`) : "";
-})();
+// [label, id] from the model's identity view
+async function renderExamples(list) {
+  const have = await Promise.all(list.map(([, id]) => exampleOpens(id)));
+  const shown = list.filter((_, i) => have[i]);
+  const el = $("#examples");
+  if (el) el.innerHTML = shown.length ? `<b>Try</b>` + shown.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep">·</i>`) : "";
+}
 $("#examples").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-id]");
   if (b) location.hash = `id=${encodeURIComponent(b.dataset.id)}`;

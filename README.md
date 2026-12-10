@@ -7,9 +7,10 @@ from. Then open a run to see what happened, tick by tick, and why.
 
 The Explorer itself knows no model. A model plugs in through its **builders**: a little code, run with
 the model's own code and environment, that describes the model as plain JSON the Explorer reads (see
-[Adding a model](#adding-a-model)). Two models have builders today, both *E. coli*:
+[Adding a model](#adding-a-model)). Three models have builders today: two of *E. coli*,
 [v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the Covert lab's
-[vEcoli](https://github.com/CovertLab/vEcoli).
+[vEcoli](https://github.com/CovertLab/vEcoli), and one of *Mycoplasma genitalium*,
+[viva-mgen](https://github.com/vivarium-collective/viva-mgen).
 
 ---
 
@@ -48,6 +49,7 @@ can compare runs from different branches.
 |---|---|---|
 | **v2ecoli** | a v2ecoli checkout | model pages, process catalog, runs (full history and distilled), recording, replays |
 | **vEcoli** | a vEcoli checkout | the same: replays use the run's own Nextflow command, through vEcoli's runner |
+| **viva-mgen** | a viva-mgen checkout; its model build is its `datasets/` folder | model pages: molecules, genes and their RNAs and proteins, complexes, reactions, transcription factors, processes. Not yet: runs, the model pipeline, media |
 
 ## Adding a model
 
@@ -65,18 +67,20 @@ Each builder writes one view, run with the model's own Python:
 Three more (`parca_sources`, `cache_check`, `workflow_branch`) describe a ParCa model build and the code
 it was made from.
 
-Where a family has no builder of its own for a view, the v2ecoli one is used, which reads v2ecoli's
-ParCa output: so today a model works end to end only if it comes from that lineage (v2ecoli, vEcoli).
-Opening it to other models is under way: a trial with viva-mgen (*Mycoplasma genitalium*) showed its
-molecules, reactions and processes through builders of its own, and what else a family must supply
-(its organism, logo and database links, and pages that are ParCa-specific today, such as the model
-pipeline and runs) is being written down as the contract a family fills in.
+A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
+database its ids link to (or none) and a few things to try first. The page assumes no organism.
+
+Models from v2ecoli's ParCa lineage (v2ecoli, vEcoli) share v2ecoli's builders where they have none of
+their own. Any other family has only the views it builds; for a view it does not build, the page goes
+without. viva-mgen (`viva_wholecell_explorer_builders/mgen/`) is the example of such a family. Pages that
+are still ParCa-specific (runs, the model pipeline, media) are what a family will supply next.
 
 ## Quick start
 
 You need:
 - a model checkout with its own `.venv`;
-- a ParCa model build ("cache"): `out/cache` in v2ecoli, `out/kb` in vEcoli.
+- a model build ("cache"): ParCa's output, `out/cache` in v2ecoli and `out/kb` in vEcoli; for viva-mgen,
+  its `datasets/` folder.
 
 Install the Explorer into any Python 3.11+ environment. The model checkout's environment is fine,
 since the viewer itself only needs `numpy`, `pyarrow` and `pyyaml`.
@@ -139,8 +143,9 @@ minutes. Later starts reuse them until the model build or its code changes.
 ```
 src/viva_wholecell_explorer/            the viewer: server, pages (static/index.html), runs, replays, recorder
 src/viva_wholecell_explorer_builders/   the builders, run inside a model checkout
-    v2ecoli/                        shared by both models (they share ParCa's model data)
+    v2ecoli/                        shared by the two E. coli models (they share ParCa's model data)
     vecoli/                         vEcoli's own, where it differs (its process catalog)
+    mgen/                           viva-mgen's own (not ParCa: no shared builders)
 tests/
 ```
 
@@ -157,6 +162,8 @@ the tests that need the model are then skipped. The tests that rebuild model val
 files also skip, saying why, when the cache is not what the checkout's inputs make (an older cache, or a
 shipped fixture not regenerated since its inputs changed): rebuild the cache to run them. That check runs
 the model's own code, so it is a test helper (`tests/parca_inputs.py`), not part of the viewer.
+viva-mgen's builders are tested end to end when `VIVA_MGEN_REPO` names a viva-mgen checkout with its
+`.venv` (`tests/test_mgen_builders.py`); without one those tests skip.
 
 Before a pull request, also run the two end-to-end
 checks against a v2ecoli checkout:

@@ -19,12 +19,20 @@ VIEWS = {
     "parca_sources": ("viva_wholecell_explorer_builders.v2ecoli.parca_sources", 1),
     "cache_check": ("viva_wholecell_explorer_builders.v2ecoli.cache_check", 1),
     "workflow_branch": ("viva_wholecell_explorer_builders.v2ecoli.workflow_branch", 1),
+    "model_identity": ("viva_wholecell_explorer_builders.v2ecoli.model_identity", 1),
 }
 #: views of the model's code alone, the same for every model build: built without a cache
 CODE_ONLY = {"parca_sources", "workflow_branch"}
 # family -> the model package it reads. vEcoli shares v2ecoli's ParCa lineage (sim_data, flat files), so
 # the v2ecoli model-page builders read it too (they load sim_data through either model's loader)
-FAMILIES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli"}
+FAMILIES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli", "mgen": "viva_mgen"}
+#: families whose models come from v2ecoli's ParCa lineage, so v2ecoli's builders read them where they
+#: have none of their own; any other family has only the views it builds itself
+PARCA_LINEAGE = {"v2ecoli", "vecoli"}
+
+
+class NotProvided(LookupError):
+    """The family builds no such view: its model has nothing it describes."""
 
 
 def view_module(view: str, family: str = "v2ecoli") -> str:
@@ -34,4 +42,6 @@ def view_module(view: str, family: str = "v2ecoli") -> str:
     own = f"viva_wholecell_explorer_builders.{family}.{view}"
     if family != "v2ecoli" and importlib.util.find_spec(own) is not None:
         return own
+    if family not in PARCA_LINEAGE:
+        raise NotProvided(f"{family} models have no {view} view")
     return VIEWS[view][0]

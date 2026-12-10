@@ -104,6 +104,17 @@ def _file_sha256(path) -> str:
     return h.hexdigest()
 
 
+def _build_hash(cache, repo) -> str:
+    """The model build's identity: its build file's hash, or the hash of every file that makes it up."""
+    files = checkout_mod.build_files(cache, repo)
+    if len(files) == 1:
+        return _file_sha256(files[0])[:16]
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f.name.encode() + b"\0" + _file_sha256(f).encode())
+    return h.hexdigest()[:16]
+
+
 def _opts_key(opts) -> str:
     return hashlib.sha256(json.dumps(sorted((opts or {}).items())).encode()).hexdigest()[:6] if opts else ""
 
@@ -115,7 +126,7 @@ def _settings_key(settings) -> str:
 
 def view_path(view, cache, repo, index_dir, opts=None, settings=None) -> Path:
     schema = _views()[view][1]
-    build = "code" if code_only(view) else _file_sha256(Path(cache) / "simData.cPickle")[:16]
+    build = "code" if code_only(view) else _build_hash(cache, repo)
     key = (build + "_" + builders_hash()[:8] + "_" +
            model_code_hash(repo)[:8] + _opts_key(opts) + _settings_key(settings))
     return Path(index_dir).resolve() / "views" / f"{view}_{key}_v{schema}.json"

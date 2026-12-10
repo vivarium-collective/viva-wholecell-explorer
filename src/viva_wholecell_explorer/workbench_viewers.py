@@ -18,10 +18,12 @@ import yaml
 
 from viva_wholecell_explorer import checkout as _checkout
 
-#: where each model writes its ParCa model build by default, and how to make one
-DEFAULT_CACHE = {"v2ecoli": "out/cache", "vecoli": "out/kb"}
+#: where each model keeps its model build by default (a ParCa output for the E. coli models; viva-mgen's
+#: build is its datasets/ folder, in the repo), and how to make one
+DEFAULT_CACHE = {"v2ecoli": "out/cache", "vecoli": "out/kb", "mgen": "datasets"}
 BUILD_HINT = {"v2ecoli": "{py} scripts/build_cache.py (a few seconds)",
-              "vecoli": "vEcoli's parameter calculator, {py} runscripts/parca.py, writing to {cache}"}
+              "vecoli": "vEcoli's parameter calculator, {py} runscripts/parca.py, writing to {cache}",
+              "mgen": "its datasets/ folder comes with the viva-mgen repository: check {cache} is there"}
 
 
 def _model_name(ws_root) -> str:
@@ -201,7 +203,7 @@ def _explorer_applies(ws_root) -> bool:
     checkout (v2ecoli or vEcoli) that can build one (the launch then says how). Hiding it
     until the cache existed left a new user no way to find it."""
     s = _explorer_settings(Path(ws_root))
-    return (s["cache"] / "simData.cPickle").exists() or _checkout.is_checkout(Path(ws_root))
+    return _checkout.has_build(s["cache"], Path(ws_root)) or _checkout.is_checkout(Path(ws_root))
 
 
 def _runs_dbs(ws_root: Path, study: Optional[str]) -> list:
@@ -460,10 +462,10 @@ def _explorer_launch(ws_root, study=None, run=None, ctx=None) -> dict:
             url = f"http://127.0.0.1:{port}/" + suffix
             if running:
                 return {"url": url, "proxy": True}
-    if not (s["cache"] / "simData.cPickle").exists():
+    if not _checkout.has_build(s["cache"], Path(ws_root)):
         py = ".venv/bin/python" if (Path(ws_root) / ".venv" / "bin" / "python").exists() else (sys.executable or "python")
         hint = BUILD_HINT.get(_checkout.family_of(ws_root) or "", "the model's ParCa, writing to {cache}")
-        return {"error": f"no ParCa cache at {s['cache']} (from {s['cache_source']}). Build it first, "
+        return {"error": f"no model build at {s['cache']} (from {s['cache_source']}). Build it first, "
                          f"in {Path(ws_root).resolve()}: {hint.format(py=py, cache=s['cache'])}, "
                          "then open the Explorer again.",
                 "status": 404}

@@ -265,6 +265,20 @@ class Model:
                     self._facts = {}
             return self._facts
 
+    def identity(self) -> dict:
+        """What the model is, for the page (``model_identity``: organism, logo, linked database,
+        examples), from the model's own builder; {} when it has none (the page then names no organism)."""
+        with self._lock:
+            if getattr(self, "_identity", None) is None:
+                code = self.code()
+                try:
+                    self._identity = builders.build_now("model_identity", self.cache, code["checkout"],
+                                                        self.index_dir, self._skip(code), settings=self.settings)
+                except builders.BuildFailed as e:
+                    print(f"  model identity of {self.cache.name}: {e}", flush=True)
+                    self._identity = {}
+            return self._identity
+
     def _skip(self, code) -> bool:
         """A run's model is shown although its cache is stale for the model checkout (and says so);
         never when it is read by the checkout it belongs to, whose code checks its own cache."""
@@ -950,6 +964,7 @@ class Handler(BaseHTTPRequestHandler):
                             started=STARTED,
                             # the model this Explorer reads, by its own name: the page calls itself after it
                             model_name=checkout_mod.model_name(),
+                            identity=_identity_of(m_),
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -3712,6 +3727,15 @@ def _organism(flat_dir) -> dict | None:
             "strain": f"{s.group(1)} {s.group(2)}" if s else None, "file": str(path)}
 
 
+def _identity_of(model) -> dict:
+    """The page's part of a model's identity view: organism, logo, linked database, examples."""
+    try:
+        got = model.identity() if model is not None and hasattr(model, "identity") else {}
+    except Exception:  # noqa: BLE001 -- the page goes without
+        got = {}
+    return {k: got.get(k) for k in ("organism", "logo_svg", "cell_icon", "database", "examples")}
+
+
 def _model_source(cache_dir) -> dict:
     """Which ParCa the model comes from -- shipped fixture or fresh run -- and, for a fresh one,
     whether main's ParCa inputs changed since (viva_wholecell_explorer.parca_source). Rechecked each minute."""
@@ -3778,7 +3802,7 @@ def main(argv=None):
         from viva_wholecell_explorer import parca_source
         a.cache = str(parca_source.DEFAULT_CACHE)
         print(f"Model: {parca_source.describe(a.cache).get('label') or a.cache} ({a.cache})", flush=True)
-    if not (Path(a.cache) / "simData.cPickle").exists():
+    if not checkout.has_build(a.cache):
         sys.exit(no_cache_message(a.cache))
     _fast_yaml()                         # before anything reads a study.yaml
     from viva_wholecell_explorer import parquet_guard
