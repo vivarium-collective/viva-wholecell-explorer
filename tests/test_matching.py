@@ -153,3 +153,25 @@ def test_a_proteins_forms_count_its_copies_through_nested_complexes():
     assert forms == {"P-ATP": 1.0, "P2": 2.0, "P2Q": 2.0}
     assert M.protein_forms(reg, "Q") == {"P2Q": 3.0, "Q3": 3.0}
     assert M.protein_forms(reg, "absent") == {}
+
+
+def test_forms_of_one_protein_are_told_apart_by_their_cofactors():
+    """DnaA-ATP and DnaA-ADP each hold one DnaA: the ATP or ADP their formation binds tells them apart. One
+    model writes it into the formation reaction; the other lists it as the complex's components. A form
+    also made another way (DnaA-ATP hydrolysed to DnaA-ADP) is matched by the reaction binding its own
+    subunits."""
+    a = _a(proteins={"A_D": "dnaA"}, complexes={"A_DATP": [("A_D", 1)], "A_DADP": [("A_D", 1)]}, tus={},
+           metabolites={"ATP": ("ATP", []), "ADP": ("ADP", []), "W": ("water", []), "PI": ("phosphate", [])},
+           reactions={"hydrolysis": {"A_DATP[c]": -1, "W[c]": -1, "A_DADP[c]": 1, "PI[c]": 1},   # first: not its formation
+                      "form_adp": {"A_D[c]": -1, "ADP[c]": -1, "A_DADP[c]": 1},
+                      "form_atp": {"A_D[c]": -1, "ATP[c]": -1, "A_DATP[c]": 1}})
+    b = _b(proteins={"B_D": "dnaA"}, complexes={"B_DATP": [("B_D", 1)], "B_DADP": [("B_D", 1)]}, tus={},
+           metabolites={"atp": ("ATP", []), "adp": ("ADP", [])},
+           reactions={"B_DATP_RXN": {"B_D[c]": -1, "B_DATP[c]": 1}, "B_DADP_RXN": {"B_D[c]": -1, "B_DADP[c]": 1}})
+    b.entries["B_DATP"]["components"] = [["atp", 1.0]]          # as viva-mgen's builder lists them
+    b.entries["B_DADP"]["components"] = [["adp", 1.0]]
+    pairs = {x: (v["id"], v["basis"]) for x, v in M.match(a, b)["complexes"]["pairs"].items()}
+    assert pairs == {"A_DATP": ("B_DATP", M.BASIS["cofactors"]), "A_DADP": ("B_DADP", M.BASIS["cofactors"])}
+    del b.entries["B_DATP"]["components"], b.entries["B_DADP"]["components"]
+    m = M.match(a, b)["complexes"]                              # without them: one DnaA each, not told apart
+    assert not m["pairs"] and {"B_DATP", "B_DADP"} <= set(m["ambiguous_b"]) | {x["id"] for x in m["only_b"]}

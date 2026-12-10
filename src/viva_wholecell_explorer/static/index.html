@@ -1364,7 +1364,7 @@ async function showCounterpart(e) {
 // ---- a molecule over the cell cycle in both models: this model's run (ink) and the compared model's (aqua),
 // aligned from birth (0) to division (1), each model's own time on its own axis (bottom: this one, top: the
 // other); hovering says both times and counts. "Real time" puts both on one axis in minutes instead.
-const VS_CYCLE = {real: false, own: false, total: true};
+const VS_CYCLE = {real: false, own: false, what: "total"};   // what: total | forms | species
 function seriesOf(d) {
   // a molecule's count over a run, summed over its compartments (as its page's total)
   const sp = (d && d.species) || [];
@@ -1380,14 +1380,34 @@ async function drawVsCycle(e, vs) {
   const runA = runState.run, runB = VS_RUN, nameA = shortOf(MODELS.model) || "this model", nameB = shortOf(B) || "the other";
   if (!runB && !runA) { host.innerHTML = ""; return; }
   // a protein: in every form its model keeps it in (bound, in complexes), or this species alone
-  const isProt = e.kind === "protein" && vs.kind === "proteins", total = isProt && VS_CYCLE.total;
+  const isProt = e.kind === "protein" && vs.kind === "proteins";
+  const what = isProt ? VS_CYCLE.what : "species", total = what === "total";
   const get = (id, run, model) => !run ? null : fetch(total
       ? `/api/protein-total?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}${model ? `&model=${encodeURIComponent(model)}` : ""}`
       : `/api/run-molecule?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
-  const [dA, dB] = await Promise.all([get(e.id, runA, null), get(vs.pair.id, runB, comparingModel())]);
+  const [dA, dB] = what === "forms" ? [null, null]
+    : await Promise.all([get(e.id, runA, null), get(vs.pair.id, runB, comparingModel())]);
+  // each form: this protein's forms (itself, and every complex holding it) beside their counterparts
+  let formLines = null, formNote = "";
+  if (what === "forms") {
+    const F = await fetch(`/api/vs-forms?id=${encodeURIComponent(e.id)}&with=${encodeURIComponent(comparingModel())}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+    const one = (id, run) => !run || !id ? null : fetch(`/api/run-molecule?id=${encodeURIComponent(id)}&run=${encodeURIComponent(run)}`).then((r) => r.ok ? r.json() : null).catch(() => null).then(seriesOf);
+    const rows = (F && F.forms) || [];
+    const got = await Promise.all(rows.flatMap((r) => [one(r.a, runA), one(r.b, runB)]));
+    const extra = await Promise.all(((F && F.other_only) || []).map((r) => one(r.b, runB)));
+    formLines = [];
+    rows.forEach((r, i) => {
+      const dash = DASHES[i % DASHES.length], a = got[2 * i], b = got[2 * i + 1];
+      if (a) formLines.push({...a, side: "a", axis: nameA, name: `${nameA}: ${r.a_name}`, dash});
+      if (b) formLines.push({...b, side: "b", axis: nameB, name: `${nameB}: ${r.b_name}`, dash});
+    });
+    ((F && F.other_only) || []).forEach((r, j) => { if (extra[j]) formLines.push({...extra[j], side: "b", axis: nameB, name: `${nameB}: ${r.b_name} (no counterpart)`, dash: DASHES[(rows.length + j) % DASHES.length]}); });
+    formNote = rows.map((r, i) => `${["solid", "dashed", "dotted", "dash-dot", "long dash"][i % DASHES.length]}: ${r.a_name}${r.n !== 1 ? ` (×${fmt(r.n)})` : ""} ↔ ${r.b ? `${r.b_name} (${r.basis})` : "no counterpart"}`).join(" · ");
+  }
   if (side.dataset.eid !== e.id || !host.isConnected) return;
   const asSeries = (d) => total ? (d && d.time ? {t: d.time, v: d.count} : null) : seriesOf(d);
-  const A = asSeries(dA), Bs = asSeries(dB);
+  const A = what === "forms" ? (formLines.find((x) => x.side === "a") || null) : asSeries(dA);
+  const Bs = what === "forms" ? (formLines.find((x) => x.side === "b") || null) : asSeries(dB);
   const formsText = (d, name) => {
     const fs = (d && d.forms) || [];
     if (!fs.length) return "";
@@ -1405,8 +1425,9 @@ async function drawVsCycle(e, vs) {
         <button type="button" data-real="0" aria-pressed="${!VS_CYCLE.real}">Cell cycle</button>
         <button type="button" data-real="1" aria-pressed="${VS_CYCLE.real}">Real time</button></div>
       ${isProt ? `<div class="seg" role="group" aria-label="What is counted" style="margin:8px 8px 0 0">
-        <button type="button" data-total="1" aria-pressed="${total}" title="The protein in every form its model keeps it in: free, bound (DnaA-ATP, DnaA-ADP ...) and in complexes, times the copies each holds">Total protein (all forms)</button>
-        <button type="button" data-total="0" aria-pressed="${!total}" title="Only the species matched: in E. coli often the free (apo) form alone">This species</button></div>` : ""}
+        <button type="button" data-what="total" aria-pressed="${what === "total"}" title="The protein's total: itself and every complex holding it (DnaA-ATP, DnaA-ADP ...), times the copies each holds -- what a model's own protein count records (E. coli's monomer counts listener)">Total protein</button>
+        <button type="button" data-what="forms" aria-pressed="${what === "forms"}" title="Each form the protein is kept in, beside its counterpart in the other model: one line each, told apart by their dashes">Each form</button>
+        <button type="button" data-what="species" aria-pressed="${what === "species"}" title="Only the species matched: in E. coli often the free (apo) form alone">This species</button></div>` : ""}
       <div class="seg" role="group" aria-label="Count axis" style="margin:8px 0 0 8px">
         <button type="button" data-own="0" aria-pressed="${!VS_CYCLE.own}" title="Both counts on one axis">One count axis</button>
         <button type="button" data-own="1" aria-pressed="${VS_CYCLE.own}" title="Each count on its own axis: this model's on the left, the other's on the right">Each its own</button></div>
@@ -1416,28 +1437,34 @@ async function drawVsCycle(e, vs) {
     <div class="cat vsnote"></div></section>`;
   host.querySelectorAll("[data-real]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.real = b.dataset.real === "1"; drawVsCycle(e, vs); }));
   host.querySelectorAll("[data-own]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.own = b.dataset.own === "1"; drawVsCycle(e, vs); }));
-  host.querySelectorAll("[data-total]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.total = b.dataset.total === "1"; drawVsCycle(e, vs); }));
-  const notes = total ? [formsText(dA, nameA), formsText(dB, nameB)].filter(Boolean) : [];
+  host.querySelectorAll("[data-what]").forEach((b) => b.addEventListener("click", () => { VS_CYCLE.what = b.dataset.what; drawVsCycle(e, vs); }));
+  const notes = total ? [formsText(dA, nameA), formsText(dB, nameB)].filter(Boolean) : what === "forms" && formNote ? [formNote] : [];
   for (const [S, n, name] of [[A, runA, nameA], [Bs, runB, nameB]]) {
     if (!S) continue;
     const info = runInfo(n);
     if (info.divided === false) notes.push(`${name}'s run ends before division: its "cell cycle" is the length of the run`);
   }
   host.querySelector(".vsnote").textContent = notes.join(". ");
-  cycleChart(host.querySelector(".vscycle"), A && {...A, name: nameA, color: css("--run-a")}, Bs && {...Bs, name: nameB, color: css("--run-b")});
+  const lines = what === "forms"
+    ? formLines.map((x) => ({...x, color: css(x.side === "a" ? "--run-a" : "--run-b")}))
+    : [A && {...A, side: "a", name: nameA, color: css("--run-a")}, Bs && {...Bs, side: "b", name: nameB, color: css("--run-b")}].filter(Boolean);
+  cycleChart(host.querySelector(".vscycle"), lines);
 }
 // time in a model's own units: minutes, or hours and minutes for a long cycle
 const ownTime = (s, long) => long ? `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, "0")} min` : `${(s / 60).toFixed(s < 600 ? 1 : 0)} min`;
-function cycleChart(el, A, B) {
+const DASHES = ["", "7 4", "2 3", "8 3 2 3", "12 5"];
+function cycleChart(el, lines) {
+  const A = lines.find((x) => x.side === "a") || null, B = lines.find((x) => x.side === "b") || null;
   const W = 900, H = 330, L = 64, R = VS_CYCLE.own ? 64 : 24, T = 52, Bm = 44, pw = W - L - R, ph = H - T - Bm;
-  const ser = [A, B].filter(Boolean);
+  const ser = lines;
   if (!ser.length) { el.innerHTML = ""; return; }
   for (const S of ser) { S.t0 = S.t[0]; S.T = (S.t[S.t.length - 1] - S.t0) || 1; S.long = S.T > 3 * 3600; }
+  const sideMax = (sd) => Math.max(1e-9, ...ser.filter((x) => x.side === sd).flatMap((x) => x.v.filter((v) => v != null)));
   const realMax = Math.max(...ser.map((S) => S.T));
   const xOf = (S, t) => L + pw * (VS_CYCLE.real ? (t - S.t0) / realMax : (t - S.t0) / S.T);
   const max = (S) => Math.max(1e-9, ...S.v.filter((x) => x != null));
   const shared = Math.max(...ser.map(max));
-  const yOf = (S, v) => T + ph * (1 - v / (VS_CYCLE.own ? max(S) : shared));
+  const yOf = (S, v) => T + ph * (1 - v / (VS_CYCLE.own ? sideMax(S.side) : shared));
   const path = (S) => { let pen = "M"; return S.t.map((t, i) => { if (S.v[i] == null) { pen = "M"; return ""; }
     const seg = `${pen}${xOf(S, t).toFixed(1)},${yOf(S, S.v[i]).toFixed(1)}`; pen = "L"; return seg; }).join(""); };
   const ticks = (n) => Array.from({length: n + 1}, (_, i) => i / n);
@@ -1446,21 +1473,21 @@ function cycleChart(el, A, B) {
     return `<line x1="${x}" x2="${x}" y1="${top ? T - 4 : T + ph}" y2="${top ? T : T + ph + 4}" stroke="${S.color}"/>
       <text x="${x}" y="${top ? T - 8 : T + ph + 16}" text-anchor="${anchor}" font-size="11" fill="${S.color}">${esc(ownTime(t, S.long && !VS_CYCLE.real))}</text>`; }).join("");
   const axisY = (S, right) => ticks(4).map((f) => {
-    const y = T + ph * (1 - f), v = f * (VS_CYCLE.own ? max(S) : shared);
+    const y = T + ph * (1 - f), v = f * (VS_CYCLE.own ? sideMax(S.side) : shared);
     return `<text x="${right ? W - R + 6 : L - 6}" y="${y + 4}" text-anchor="${right ? "start" : "end"}" font-size="11" fill="${VS_CYCLE.own ? S.color : "currentColor"}">${compact(v)}</text>`; }).join("");
   const grid = ticks(4).map((f) => `<line x1="${L}" x2="${L + pw}" y1="${T + ph * (1 - f)}" y2="${T + ph * (1 - f)}" stroke="currentColor" opacity=".1"/>`).join("");
   const [a, b] = [A, B];
   const xLabels = VS_CYCLE.real
     ? `<text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">time since birth (both)</text>`
-    : `${a ? `<text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="${a.color}">${esc(a.name)}: time since birth (division at ${esc(ownTime(a.T, a.long))})</text>` : ""}
-       ${b ? `<text x="${L + pw}" y="16" text-anchor="end" font-size="11" fill="${b.color}">${esc(b.name)}: time since birth (division at ${esc(ownTime(b.T, b.long))})</text>` : ""}`;
+    : `${a ? `<text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="${a.color}">${esc(a.axis || a.name)}: time since birth (division at ${esc(ownTime(a.T, a.long))})</text>` : ""}
+       ${b ? `<text x="${L + pw}" y="16" text-anchor="end" font-size="11" fill="${b.color}">${esc(b.axis || b.name)}: time since birth (division at ${esc(ownTime(b.T, b.long))})</text>` : ""}`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--muted)" role="img"
       aria-label="Counts over the cell cycle in both models">
     ${grid}
     ${(VS_CYCLE.own ? [a && axisY(a, false), b && axisY(b, true)] : [axisY(a || b, false)]).filter(Boolean).join("")}
     ${VS_CYCLE.real ? axisX({...(a || b), color: "currentColor"}, false) : [a && axisX(a, false), b && axisX(b, true)].filter(Boolean).join("")}
     ${xLabels}
-    ${ser.map((S) => `<path d="${path(S)}" fill="none" stroke="${S.color}" stroke-width="1.8"/>`).join("")}
+    ${ser.map((S) => `<path d="${path(S)}" fill="none" stroke="${S.color}" stroke-width="1.8"${S.dash ? ` stroke-dasharray="${S.dash}"` : ""}/>`).join("")}
     <line class="hov" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="currentColor" opacity="0"/>
     <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" class="hit"/></svg>
     <div class="vstip" hidden style="position:absolute;pointer-events:none;background:var(--card,#fff);border:1px solid var(--line,#dde);border-radius:6px;padding:6px 8px;font-size:12.5px;box-shadow:0 2px 8px rgba(0,0,0,.08)"></div>`;

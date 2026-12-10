@@ -29,6 +29,7 @@ BASIS = {
     "gene": "same gene symbol",
     "genes": "same genes",
     "subunits": "same subunits, in the same numbers",
+    "cofactors": "same subunits and cofactors, in the same numbers",
     "name": "same name",
     "synonym": "same name or synonym",
     "participants": "same participants",
@@ -174,16 +175,50 @@ def match(a: Side, b: Side) -> dict:
         if v["basis"] == BASIS["name"] and pa.get(x) != pb.get(v["id"]):
             v["basis"] = BASIS["synonym"]
 
-    # complexes, by matched subunits in the same numbers
-    def cplx_keys(side, rename):
+    # complexes, by matched subunits in the same numbers, and the small molecules their formation binds
+    # (DnaA-ATP and DnaA-ADP hold one DnaA each: told apart by the ATP or ADP their reaction binds)
+    met = {x: v["id"] for x, v in out["metabolites"]["pairs"].items()}
+
+    def cofactors(side) -> dict:
+        """complex -> the small molecules (base id, count) it is made with: the components its model lists for
+        it (``entries[c]["components"]``), else the metabolites its formation reaction consumes."""
+        mets = set(side.ids("metabolites"))
+        listed = {c: [(m, float(n)) for m, n in x["components"]]
+                  for c, x in side.entries.items() if x.get("components")}
+        subs = {c: {s["monomer"] for s in v} for c, v in (side.reg.get("complexes") or {}).items()}
+        got: dict = {}
+        for x in side.index.reactions.values():
+            st = {base_of(s): float(c) for s, c in (x.get("stoich") or {}).items()}
+            for prod, c in st.items():
+                if c <= 0 or prod in mets or prod in listed:
+                    continue
+                consumed = {m for m, k in st.items() if k < 0}
+                # its formation binds its own subunits (DnaA + ADP -> DnaA-ADP), not another complex's change
+                # (DnaA-ATP + water -> DnaA-ADP + Pi): that reaction is preferred when there are several
+                own = bool(subs.get(prod)) and subs[prod] <= consumed
+                if prod not in got or (own and not got[prod][0]):
+                    got[prod] = (own, [(m, -k) for m, k in st.items() if k < 0 and m in mets])
+        return {**{c: v for c, (_, v) in got.items()}, **listed}
+
+    cof_a, cof_b = cofactors(a), cofactors(b)
+    with_cof: set = set()
+
+    def cplx_keys(side, rename, rename_met, cof):
         comps = side.reg.get("complexes") or {}
         keys = {}
         for c in side.ids("complexes"):
             subs = comps.get(c) or []
             mapped = [(rename(s["monomer"]), s["n"]) for s in subs]
-            keys[c] = {frozenset(mapped)} if subs and all(m for m, _ in mapped) else set()
+            extra = [("met", rename_met(m), n) for m, n in cof.get(c) or []]
+            if subs and all(m for m, _ in mapped) and all(m for _, m, _ in extra):
+                keys[c] = {frozenset(mapped + extra)}
+                if extra and side is a:
+                    with_cof.add(c)
+            else:
+                keys[c] = set()
         return keys
-    keyed("complexes", cplx_keys(a, prot.get), cplx_keys(b, lambda m: m), lambda x: "subunits")
+    keyed("complexes", cplx_keys(a, prot.get, met.get, cof_a), cplx_keys(b, lambda m: m, lambda m: m, cof_b),
+          lambda x: "cofactors" if x in with_cof else "subunits")
 
     # transcription units, by their genes
     def tu_keys(side, rename=lambda s: s):

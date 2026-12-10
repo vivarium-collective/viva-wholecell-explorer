@@ -134,6 +134,14 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
             if b in entries:
                 entries[b]["n_catalyzed"] += 1
 
+    # what each complex is made of besides proteins and RNAs: the small molecules Karr's reconstruction lists
+    # for it (viva-mgen's structural/data/mgen_proteins.csv, "biosynthesis": DnaA-ATP is "ATP + MG_469_MONOMER"),
+    # mapped onto the model's own metabolites. Reactants and products are listed together there, unsigned, so
+    # they are kept as the complex's components (what tells DnaA-ATP from DnaA-ADP), not written into its
+    # formation reaction; one the model has no metabolite for is left out.
+    for cid, comps in _complex_components(entries).items():
+        entries[cid]["components"] = comps
+
     from viva_wholecell_explorer_builders.mgen import build_sha256
     return {
         "version": INDEX_VERSION,
@@ -145,3 +153,28 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
                  "compartments": COMPARTMENTS, "n_reactions": len(reactions),
                  "two_component_systems": [], "ligand_rule_ref": None},
     }
+
+
+def _complex_components(entries: dict) -> dict:
+    """complex -> [[metabolite entry, count], ...] from Karr's biosynthesis column (see build)."""
+    import re
+    try:
+        import viva_mgen
+        path = Path(viva_mgen.__file__).resolve().parent / "structural" / "data" / "mgen_proteins.csv"
+        rows = list(csv.DictReader(open(path, encoding="utf-8")))
+    except (ImportError, OSError):
+        return {}
+    mets = {k.lower(): k for k, e in entries.items() if e.get("kind") == "metabolite"}
+    out = {}
+    for r in rows:
+        cid = r.get("prot_id")
+        if r.get("kind") != "complex" or entries.get(cid, {}).get("kind") != "complex":
+            continue
+        comps = []
+        for n, comp in re.findall(r"\(([\d.]+)\)([A-Za-z0-9_\-]+)", r.get("biosynthesis") or ""):
+            m = mets.get(comp.lower())
+            if m and entries.get(comp, {}).get("kind") not in ("protein", "complex", "mRNA", "RNA", "tRNA", "rRNA"):
+                comps.append([m, float(n)])
+        if comps:
+            out[cid] = comps
+    return out

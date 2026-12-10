@@ -1088,6 +1088,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(self._reactions(eid, qs))
         elif url.path == "/api/models":
             self._json(self._models_list())
+        elif url.path == "/api/vs-forms":
+            self._json(*self._vs_forms(qs))
         elif url.path == "/api/protein-total":
             self._json(*self._protein_total(qs))
         elif url.path == "/api/vs-entity":
@@ -1681,6 +1683,34 @@ class Handler(BaseHTTPRequestHandler):
                                                      matching_mod.Side(other.index, other.regulation(), other.catalog(), same)),
                                   checkout_mod.model_name(), checkout_mod.model_name(other.code()["checkout"]))
         return self._matches[key]
+
+    def _vs_forms(self, qs):
+        """A protein's forms in this model (itself, and every complex holding it) beside their counterparts in
+        the model compared with (``?id=&with=<key>``), and the other model's forms of it that pair with none."""
+        key = qs.get("with", "")
+        other = self.models.compared.get(key)
+        got = self._matched(key) if other is not None else None
+        if got is None:
+            return {"error": f"no model {key!r} to compare with, or its matching is not ready"}, 404
+        matched = got[0]
+        eid = qs.get("id", "")
+        mine = self.models.default
+        if eid not in mine.regulation()["monomers"]:
+            return {"error": f"{eid} is not a protein of this model"}, 404
+        pair = lambda x: matched["proteins"]["pairs"].get(x) or matched["complexes"]["pairs"].get(x)
+        name = lambda m, x: (m.index.entries.get(x) or {}).get("short") or (m.index.entries.get(x) or {}).get("name") or x
+        rows = []
+        for x, n in [(eid, 1.0)] + sorted(matching_mod.protein_forms(mine.regulation(), eid).items()):
+            p = pair(x)
+            rows.append({"a": x, "a_name": name(mine, x), "n": n, "b": p and p["id"], "b_name": p and p["name"],
+                         "basis": p and p["basis"]})
+        theirs, extra = pair(eid), []
+        if theirs:
+            taken = {r["b"] for r in rows if r["b"]}
+            extra = [{"b": x, "b_name": name(other, x), "n": n}
+                     for x, n in sorted(matching_mod.protein_forms(other.regulation(), theirs["id"]).items())
+                     if x not in taken]
+        return {"forms": rows, "other_only": extra}, 200
 
     def _protein_total(self, qs):
         """A protein's total over a run (``?id=<protein>&run=``): its own count plus every complex that holds
