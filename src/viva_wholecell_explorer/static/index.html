@@ -739,7 +739,11 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .btab tr.vsrow td.vscell { color: var(--run-b); font-weight: 600; }
 .btab tr.vsno td { color: var(--muted); }
 .btab tr.vsno td.bname, .btab tr.vsno td.bname a { color: var(--text); }
-.loadersflow { max-width: 100%; } .loadersflow li, .loadersflow td { overflow-wrap: anywhere; } .loadersflow a.ext { white-space: normal; }
+.loadersflow .howflow.focus .howbox:not(.lit) { opacity: .35; }
+.loadersflow .howbox.lit { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.loadersflow details.lfmore > summary { cursor: pointer; margin: 6px 0 12px; color: var(--accent); }
+.loadersflow { max-width: 100%; }
+.loadersflow .howflow { grid-template-columns: 1.1fr auto 1fr auto 1fr auto 0.9fr; } .loadersflow li, .loadersflow td { overflow-wrap: anywhere; } .loadersflow a.ext { white-space: normal; }
 .vsonly { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; }
 .vsonly span { color: var(--run-b); }
 .btab tr.norec td.bname, .btab tr.norec td.bname a { color: var(--text); }
@@ -8911,12 +8915,33 @@ function showLoadersPipeline(d) {
   const procLinks = (ps) => ps.map((p) => `<a href="#id=${encodeURIComponent("process:" + p)}">${esc(p.replace(/_/g, " "))}</a>`).join(", ");
   const mono = (xs) => xs.map((x) => `<span class="mono">${esc(x)}</span>`).join(", ");
   const nProc = d.n_processes || (d.cell || {}).n_processes;
+  const box = (key, html, extra = "") => `<button type="button" class="howbox" data-how="${esc(key)}"${extra}>${html}</button>`;
+  const stage = (k, title, desc, body, links = "") => `<section class="howstage" aria-label="${esc(title)}"><span class="sk">${k}</span><h3>${esc(title)}</h3>
+      <p class="sd">${desc}</p>${body}${links ? `<p class="howlinks">${links}</p>` : ""}</section>`;
+  const arrow = `<div class="arrow" aria-hidden="true">→</div>`;
+  // the files, by the kind the model's register gives them; the loaders; the processes they feed
+  const cats = [...new Set(files.map((f) => f.category || "other"))];
+  const fileBoxes = cats.map((c) => `<p class="sd" style="margin:8px 0 4px">${esc(c)}</p><div class="howgroups">${files.filter((f) => (f.category || "other") === c)
+    .map((f) => box(`file:${f.name}`, `<span class="bn">${esc(f.name.replace(/\.(json|csv|xml)$/, ""))}</span> <span class="cat">${kb(f.bytes)}</span>`)).join("")}</div>`).join("");
+  const loaderBoxes = `<ol class="howsteps">${L.map((x) => `<li>${box(`loader:${x.name}`, `<span class="bn">${esc(x.name)}</span>`)}</li>`).join("")}</ol>`;
+  const fed = [...new Set(L.flatMap((x) => x.used_by.processes))].sort();
   content.innerHTML = `<div class="howwrap loadersflow">
-    <div class="runhead"><h2>How ${esc(name)} is made</h2></div>
-    <p class="cat" style="max-width:110ch">From its data files to the cell. ${esc(name)} has no fitting step: its <b>${fmt(files.length)}</b> data files
-      (<span class="mono">${esc(B.folder || "")}/</span>) are read by <b>${fmt(L.length)}</b> loaders, and what they return goes to the cell's
-      ${nProc ? `<b>${fmt(nProc)}</b> ` : ""}processes. Read from the model's own code: which files each loader names, and which processes'
-      and modules' code calls it. What each file is comes from the model's own register of its data.</p>
+    <div class="runhead"><h2>How ${esc(name)} works</h2></div>
+    <p class="psub" style="max-width:none;margin:-8px 0 12px">From its data to the cell a run simulates. ${esc(name)} has no fitting step: loaders read its data files and hand what they hold to the cell's processes. Point at a box to see what it reads and feeds. Everything here is read from the model's own code and its register of its data.</p>
+    <div class="howflow">
+      ${stage("Data", "Its data files", `${fmt(files.length)} files in <span class="mono">${esc(B.folder || "")}/</span>, described by the model's own register`, fileBoxes)}
+      ${arrow}
+      ${stage("Loaders", `Read by ${fmt(L.length)} loaders`, `The functions in <span class="mono">viva_mgen.kb</span> that read the files: each named in its code`, loaderBoxes)}
+      ${arrow}
+      ${stage("The cell", (d.composite || {}).name || "the cell", `${nProc ? `${fmt(nProc)} processes` : "Its processes"}, all run each step on the same state, ${fmt(fed.length)} of them configured from what the loaders read. ${d.n_species ? `${fmt(d.n_species)} species, ${fmt(d.n_reactions)} reactions.` : ""}`,
+        `<div class="howgroups">${fed.map((p) => box(`proc:${p}`, `<span class="bn">${esc(p.replace(/_/g, " "))}</span>`)).join("")}</div>`,
+        `<a href="#browse=processes">Processes</a> <a href="#map">Process map</a>`)}
+      ${arrow}
+      ${stage("Running", "Running and recording", "Each step every process updates the cell. A recording keeps each process's changes to each molecule, per step, and the cell's measurements, checked against the cell's own amounts at every step.", "",
+        `<a href="#runs">All runs</a> <a href="#measure">Measurements</a>`)}
+    </div>
+    <div class="howdetail" id="lfdetail" style="margin:14px 0 18px;min-height:3.2em"><p class="cat">Point at a file, a loader or a process.</p></div>
+    <details class="lfmore"><summary>Every file and loader, in full</summary>
     <section class="panel"><h2>Data files</h2>
       <div class="tablewrap"><table class="mtab"><thead><tr><th>File</th><th>Kind</th><th class="num">Size</th><th>What it is</th><th>Read by</th></tr></thead><tbody>
       ${files.map((f) => `<tr><td>${f.url ? `<a class="ext mono" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>` : `<span class="mono">${esc(f.name)}</span>`}</td>
@@ -8925,16 +8950,46 @@ function showLoadersPipeline(d) {
         <td>${[f.readers.length && mono(f.readers), (f.read_by_processes || []).length && procLinks(f.read_by_processes),
                (f.read_by_modules || []).length && mono(f.read_by_modules)].filter(Boolean).join("<br>") || `<span class="cat" title="No loader or module of the model names this file in its code; a name built while it runs would not be seen">not named in the model's code</span>`}</td></tr>`).join("")}
       </tbody></table></div></section>
-    <section class="panel"><h2>Loaders</h2><p class="cat">The functions in <span class="mono">viva_mgen.kb</span> that read the files, and the processes and modules whose code calls each.</p>
+    <section class="panel"><h2>Loaders</h2>
       <div class="tablewrap"><table class="mtab"><thead><tr><th>Loader</th><th>What it does</th><th>Reads</th><th>Used by</th></tr></thead><tbody>
       ${L.map((x) => `<tr style="vertical-align:top"><td class="mono">${esc(x.name)}</td><td style="max-width:48ch">${esc(x.doc || "")}</td><td>${mono(x.files)}</td>
         <td>${[x.used_by.composite && `the cell's composite (<span class="mono">${esc((d.composite || {}).name || "")}</span>)`,
                x.used_by.processes.length && procLinks(x.used_by.processes), x.used_by.modules.length && mono(x.used_by.modules)].filter(Boolean).join("<br>")
              || `<span class="cat">not called by the model's own code</span>`}</td></tr>`).join("")}
-      </tbody></table></div></section>
+      </tbody></table></div></section></details>
     ${(d.references || []).length ? `<section class="panel"><h2>References</h2><ul class="plain">${d.references.map((r) =>
       `<li>${r.url ? `<a class="ext" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.note || r.path || r.url)}</a>` : esc(r.note || r.path || "")}</li>`).join("")}</ul></section>` : ""}
   </div>`;
+  // pointing at a box lights up what it reads and feeds; its detail below the flow
+  const flow = content.querySelector(".howflow"), det = document.getElementById("lfdetail");
+  const byLoader = Object.fromEntries(L.map((x) => [x.name, x])), byFile = Object.fromEntries(files.map((f) => [f.name, f]));
+  const related = (key) => {
+    const [k, v] = [key.split(":")[0], key.slice(key.indexOf(":") + 1)];
+    if (k === "file") { const ls = byFile[v].readers; return [key, ...ls.map((x) => `loader:${x}`), ...ls.flatMap((x) => byLoader[x].used_by.processes.map((p) => `proc:${p}`))]; }
+    if (k === "loader") { const x = byLoader[v]; return [key, ...x.files.map((f) => `file:${f}`), ...x.used_by.processes.map((p) => `proc:${p}`)]; }
+    const ls = L.filter((x) => x.used_by.processes.includes(v));
+    return [key, ...ls.map((x) => `loader:${x.name}`), ...[...new Set(ls.flatMap((x) => x.files))].map((f) => `file:${f}`)];
+  };
+  const detail = (key) => {
+    const [k, v] = [key.split(":")[0], key.slice(key.indexOf(":") + 1)];
+    if (k === "file") { const f = byFile[v]; return `<b class="mono">${esc(f.name)}</b> · ${esc(f.category || "")}, ${kb(f.bytes)}. ${esc(f.note || "")} <br><span class="cat">Read by</span> ${f.readers.length ? mono(f.readers) : "no loader"}${(f.read_by_modules || []).length ? `; named in ${mono(f.read_by_modules)}` : ""}.`; }
+    if (k === "loader") { const x = byLoader[v]; return `<b class="mono">${esc(x.name)}</b> · ${esc(x.doc || "")} <br><span class="cat">Reads</span> ${mono(x.files)}; <span class="cat">feeds</span> ${x.used_by.processes.length ? procLinks(x.used_by.processes) : "no process directly"}${x.used_by.modules.length ? `; called in ${mono(x.used_by.modules)}` : ""}.`; }
+    const ls = L.filter((x) => x.used_by.processes.includes(v));
+    return `<b>${esc(v.replace(/_/g, " "))}</b> · configured from ${mono(ls.map((x) => x.name))}, reading ${mono([...new Set(ls.flatMap((x) => x.files))])}. <a href="#id=${encodeURIComponent("process:" + v)}">Its page</a>`;
+  };
+  let kept = null;
+  const show = (key) => {
+    const lit = new Set(related(key));
+    flow.classList.add("focus");
+    flow.querySelectorAll(".howbox").forEach((b) => b.classList.toggle("lit", lit.has(b.dataset.how)));
+    det.innerHTML = `<p>${detail(key)}</p>`;
+  };
+  const clear = () => { if (kept) return show(kept); flow.classList.remove("focus"); flow.querySelectorAll(".howbox.lit").forEach((b) => b.classList.remove("lit")); det.innerHTML = `<p class="cat">Point at a file, a loader or a process.</p>`; };
+  flow.querySelectorAll(".howbox").forEach((b) => {
+    b.addEventListener("mouseenter", () => show(b.dataset.how));
+    b.addEventListener("mouseleave", clear);
+    b.addEventListener("click", () => { kept = kept === b.dataset.how ? null : b.dataset.how; kept ? show(kept) : clear(); });
+  });
 }
 async function showHow() {
   $("#app").classList.add("landing");

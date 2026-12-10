@@ -1032,7 +1032,10 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:              # noqa: BLE001
                     cat = None
                 self._json(dict(view, model_name=self._model_name(),
-                                n_processes=len((cat or {}).get("processes") or {}) or None))
+                                n_processes=len((cat or {}).get("processes") or {}) or None,
+                                n_species=sum(len(e.get("compartments") or []) for e in self.index.entries.values()
+                                              if e.get("in_model")),
+                                n_reactions=len(self.index.reactions), n_runs=len(self.runs) if self.runs else 0))
                 return
             try:
                 cat = self.catalog() if self.catalog else None
