@@ -72,8 +72,13 @@ database its ids link to (or none) and a few things to try first. The page assum
 
 Models from v2ecoli's ParCa lineage (v2ecoli, vEcoli) share v2ecoli's builders where they have none of
 their own. Any other family has only the views it builds; for a view it does not build, the page goes
-without. viva-mgen (`viva_wholecell_explorer_builders/mgen/`) is the example of such a family. Pages that
-are still ParCa-specific (runs, the model pipeline, media) are what a family will supply next.
+without. viva-mgen (`viva_wholecell_explorer_builders/mgen/`) is the example of such a family.
+
+The page offers only what the model supports (the server says which, in `/api/meta`): runs where the
+family has a recorder (`replays.RECORDERS`: v2ecoli and vEcoli today), and the pages that read a ParCa
+build (the model pipeline, media and conditions, ParCa's parameter tables) for the ParCa lineage. For any
+other model they are hidden, and opened by their address they say why. Supplying them for another family
+(its own recorder, its own pipeline) is the next step.
 
 ## Quick start
 
