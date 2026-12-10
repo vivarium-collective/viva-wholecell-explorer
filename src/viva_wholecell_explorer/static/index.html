@@ -2993,7 +2993,7 @@ function renderRunPanel() {
       <section class="panel ${quiet ? "span-2" : ""}">
         <div class="phead"><div><h2 class="ptitle">Flow within a tick</h2></div></div>
         <div id="c-order">${run.has_order ? "" : supports("parca") ? `<p class="cat">This run was recorded before the recorder captured call order. Record a new run to see it.</p>`
-          : `<p class="cat">This model's recordings keep each process's changes per time step, not the order of the calls within a step.</p>`}</div>
+          : `<p class="cat">${noOrderWhy()}</p>`}</div>
       </section>
       ${quiet ? "" : `
       <section class="panel span-2">
@@ -5106,9 +5106,19 @@ async function modelOverlayCount(host, s, tail) {
   draw();
   modelChanges(host.closest("#run"), s, same || ((d && d.species) || [])[0], vs, nameB);
 }
+// why a run shows no order within a step, when its model's recorder keeps none: a model whose parts are all
+// processes (none a step: its process catalog says which) has none to keep -- each acts on the same state
+// each step and their changes are applied together
+function noOrderWhy() {
+  const k = (META && META.part_kinds) || {};
+  return Object.keys(k).length && Object.keys(k).every((x) => x === "process")
+    ? "In this model every part is a process, run each step on the same state, with their changes applied together: there is no order within a step to show. This panel shows the order a model's steps run in."
+    : "This model's recordings keep each process's changes per time step, not the order of the calls within a step.";
+}
 // "What changed it" while comparing with another model: a switch to the counterpart's, from the other model's
 // run (its processes, which are not pages here: named, not linked). This model's side is as it was drawn.
 function modelChanges(box, s, theirs, vs, nameB) {
+  modelWhen(box, s, theirs, vs, nameB);
   const t = box && [...box.querySelectorAll("h2.ptitle")].find((h) => h.textContent.startsWith("What changed it"));
   const sec = t && t.closest("section.panel");
   if (!sec || sec.querySelector(".vsseg")) return;
@@ -5132,6 +5142,22 @@ function modelChanges(box, s, theirs, vs, nameB) {
     const host = body.querySelector(".chart");
     drawWriters(host, theirs);
     host.querySelectorAll("a").forEach((a) => a.replaceWith(document.createTextNode(a.textContent)));   // its processes are not pages here
+  });
+}
+// "When" while comparing with another model: this model's processes per window, or the counterpart's in the
+// other model's run (its own windows), by the same switch
+function modelWhen(box, s, theirs, vs, nameB) {
+  const host = box && box.querySelector("#c-bins");
+  const sec = host && host.closest("section.panel");
+  if (!sec || sec.querySelector(".vsseg")) return;
+  const why = !theirs ? `${vs.pair.name} is not in ${nameB}'s run` : !(theirs.bins && theirs.bins.series && theirs.bins.series.length)
+    ? `${nameB}'s run keeps no per-process windows for ${vs.pair.name}` : "";
+  const sub = sec.querySelector(".psub"), mineSub = sub ? sub.textContent : "";
+  modelToggle(sec, why, (mine) => {
+    const x = mine ? s : theirs;
+    drawBins(host, x);
+    if (sub) sub.textContent = mine ? mineSub
+      : `${nameB}: net change per process in each ${dur((x.bins.t1[0] - x.bins.t0[0]) || 1)} window of its run ${VS_RUN}; above zero adds to the count, below removes.`;
   });
 }
 function drawCount(host, s, tail = null) {   // tail: a note at the plot's right end, for recorded time not drawn

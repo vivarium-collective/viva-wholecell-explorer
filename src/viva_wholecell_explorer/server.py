@@ -1028,6 +1028,9 @@ class Handler(BaseHTTPRequestHandler):
                             supports=_supports(),
                             recorder=_recorder_module(),
                             compare_models=list(self.models.compared),
+                            # how many of the model's parts are processes and how many steps (its catalog):
+                            # a model of processes alone has no order within a step
+                            part_kinds=_part_kinds(self.catalog),
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -3918,6 +3921,22 @@ def _organism_of(model) -> "dict | None":
         org.update(strain=genome["strain"], strain_source=f"its genome file (GenBank {genome['accession']})")
         org.setdefault("name", genome.get("genus_species"))
     return org or None
+
+
+def _part_kinds(catalog) -> "dict | None":
+    """kind -> how many of the model's parts are of it (process, step, listener ...); None while its catalog
+    is not ready."""
+    try:
+        cat = catalog() if callable(catalog) else catalog
+    except Exception:                         # noqa: BLE001 -- not known yet
+        return None
+    procs = (cat or {}).get("processes") or {}
+    if not procs or (cat or {}).get("unavailable"):
+        return None
+    out: dict = {}
+    for p in procs.values():
+        out[p.get("kind") or "process"] = out.get(p.get("kind") or "process", 0) + 1
+    return out
 
 
 def _not_recorded(run, e: dict) -> str:
