@@ -186,6 +186,12 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         assert code == 200 and theirs_e["id"] == row["vs_id"]
         code, mine_e = cf._get(base, f"/api/entity?id={urllib.parse.quote(row['vs_id'])}")
         assert code == 404                                          # not this model's: only through ?model=
+        # every request can be about the compared model: its own name, supported pages and parts
+        code, own_meta = cf._get(base, "/api/meta")
+        code, their_meta = cf._get(base, f"/api/meta?model={urllib.parse.quote(key)}")
+        assert code == 200 and their_meta["model_name"] == models["compare"][0]["name"] != own_meta["model_name"]
+        assert their_meta["supports"] == d["models"][1]["supports"] and own_meta["supports"] == d["models"][0]["supports"]
+        assert their_meta["part_kinds"] and sum(their_meta["part_kinds"].values()) == d["models"][1]["sizes"]["processes"]
         assert d["models"][1]["organism"]["short"] == models["compare"][0]["organism"]["short"]
     with cf.explorer_server(MGEN, MGEN / "datasets", index_dir=tmp_path / "idx-mgen") as base:
         code, theirs = cf._get(base, "/api/catalog?kind=counts")

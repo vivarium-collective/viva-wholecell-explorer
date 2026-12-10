@@ -999,9 +999,14 @@ def cache_check(cache_dir: "str | None", fresh_only=False) -> dict:
     out = {"cache": str(p), "fresh": None}
     from viva_wholecell_explorer import checkout
     from viva_wholecell_explorer_builders import PARCA_LINEAGE
-    if not checkout.has_build(p, REPO.resolve()):
+    # a build inside a checkout of another family (viva-mgen's datasets, compared with this model) is that
+    # family's: its own build rule, and no ParCa version to check it against
+    owner = checkout.find(p)
+    fam = checkout.family_of(owner) if owner else None
+    judge = owner if owner and fam != checkout.family_of(REPO.resolve()) else REPO.resolve()
+    if not checkout.has_build(p, judge):
         return dict(out, fresh=False, reason="the model build is not on disk", missing=True)
-    if checkout.family_of(REPO.resolve()) not in PARCA_LINEAGE:
+    if checkout.family_of(judge) not in PARCA_LINEAGE:
         # no ParCa cache version to check it against: whether it is current is not known here
         _CACHE_CHECKS[key] = out
         return out

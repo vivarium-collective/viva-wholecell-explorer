@@ -466,6 +466,10 @@ a.bcard.behavc { border-color: var(--behav); }
 .idtab .vsid { color: var(--run-b); margin-top: 3px; } .idtab .vsid a { color: var(--run-b); }
 .vsidkey { font-size: 12px; margin: 4px 0 4px; } .vsidkey .na { color: var(--run-a); } .vsidkey .nb { color: var(--run-b); }
 .fact .v .na { color: var(--run-a); } .fact .v .nb { color: var(--run-b); } .fact .v .nsep { color: var(--muted); margin: 0 .3em; }
+#app.vsother { box-shadow: inset 0 0 0 3px var(--run-b); }
+#vsbanner { background: color-mix(in srgb, var(--run-b) 10%, transparent); color: var(--text); padding: 6px 16px; font-size: 13.5px; border-bottom: 1px solid var(--run-b); }
+.vsshowlbl { margin: 0 6px 0 12px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.vsshow button[data-show="1"][aria-pressed="true"] { color: var(--run-b); font-weight: 600; }
 .hero h1 .vsorg { display: block; font-size: .5em; font-weight: 500; color: var(--muted); margin-top: .25em; }
 .hero h1 .vsorg b { color: var(--run-b); font-weight: 600; }
 .behavdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--behav); background: transparent; margin-left: 6px; vertical-align: middle; cursor: help; box-sizing: border-box; }
@@ -1094,6 +1098,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 
 <div class="catbanner" id="catbanner" hidden></div>
 <div class="catbanner" id="runbanner" role="alert" hidden></div>
+<div id="vsbanner" hidden></div>
 <div class="app landing" id="app">
   <aside class="side" id="side" hidden></aside>
   <main class="main" id="main">
@@ -1342,7 +1347,7 @@ const shortOf = (m) => (m && m.organism && m.organism.short) || (m && m.name) ||
 // a model as the switches, axes and hover name it: by its own name (v2ecoli, vEcoli, viva-mgen), so two models
 // of one organism are told apart; two builds of one model also by their branch (or build)
 function modelNames() {
-  const a = (MODELS && MODELS.model) || {}, b = ((MODELS && MODELS.compare) || []).find((m) => m.key === comparingModel()) || {};
+  const a = (MODELS && MODELS.model) || {}, b = ((MODELS && MODELS.compare) || []).find((m) => m.key === vsKey()) || {};
   const same = a.name && a.name === b.name;
   const tag = (m) => same ? `${m.name} (${m.branch || m.build})` : (m.name || "");
   return [tag(a) || "this model", tag(b) || "the other model"];
@@ -1365,10 +1370,6 @@ async function showCounterpart(e) {
     const v = f.querySelector(".v"), t = theirs[f.dataset.k];
     if (v && t != null) v.innerHTML = `<span class="na">${v.textContent}</span><span class="nsep">|</span><span class="nb">${t}</span>`;
   });
-  // the Reactions panel: this molecule's, or its counterpart's
-  const rxp = document.getElementById("rx-panel");
-  if (rxp) modelToggle(rxp, (o.n_reactions || o.n_catalyzed) ? "" : `${o.name} takes part in no reaction in ${vs.other}`,
-    (mine) => mine ? loadReactions(e.id) : loadReactions(vs.pair.id, comparingModel()));
 }
 // ---- a molecule over the cell cycle in both models: this model's run (ink) and the compared model's (aqua),
 // aligned from birth (0) to division (1), each model's own time on its own axis (bottom: this one, top: the
@@ -1460,40 +1461,6 @@ async function vsIdentifiers(vs) {
   });
   tab.insertAdjacentHTML("beforebegin", `<div class="vsidkey"><span class="na">${esc(modelNames()[0])}</span> · <span class="nb">${esc(nameB)}</span> (below, in each row)</div>`);
 }
-// a panel's "which model" switch: this model | the compared one, as runToggle is for runs. The other is
-// greyed out, with the reason, when it has nothing to show; showing it, the panel is outlined in aqua.
-function modelToggle(host, why, draw) {
-  if (!host) return;
-  const [a, b] = modelNames();
-  let mine = true;
-  const place = () => {
-    const sec = host.matches("section.panel") ? host : host.querySelector("section.panel");
-    if (!sec) return;
-    sec.classList.toggle("cmpview", !mine);
-    const t = sec.querySelector(".ptitle");
-    if (t) {                                       // the title as the panel drew it, said to be the other model's
-      const plain = t.textContent.replace(new RegExp(`: in ${b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "");
-      t.textContent = mine ? plain : `${plain}: in ${b}`;
-    }
-    const head = sec.querySelector(".phead");
-    const seg = `<div class="seg cmpseg vsseg" role="group" aria-label="Which model this panel shows" style="margin-top:8px">
-        <button type="button" data-mine="1">${esc(a)}</button>
-        <button type="button" data-mine="0" ${why ? `disabled title="${esc(why)}"` : ""}>${esc(b)}</button></div>`;
-    // under the title: inside the header's first block, or after the title when the title is that block
-    // (never inside the title, whose text is set again on every switch)
-    if (head && !sec.querySelector(".vsseg")) {
-      const first = head.firstElementChild;
-      if (t && first === t) t.insertAdjacentHTML("afterend", seg);
-      else (first || head).insertAdjacentHTML("beforeend", seg);
-    }
-    sec.querySelectorAll(".vsseg button").forEach((btn) => {
-      btn.setAttribute("aria-pressed", String((btn.dataset.mine === "1") === mine));
-      btn.onclick = async () => { mine = btn.dataset.mine === "1"; await draw(mine); place(); };
-    });
-  };
-  place();
-}
-
 // ---------------------------------------------------------------- identifiers
 const idv = (v) => `<span class="idv">${esc(v)}<button class="copy" data-copy="${esc(v)}" title="Copy">⧉</button></span>`;
 // a mature RNA's or unit's name, with its gene: seven operons each make a "16S ribosomal RNA", and
@@ -1620,7 +1587,66 @@ const comparing = () => runState.compare && runState.compare !== runState.run ? 
 // another model (or another branch of this one) to compare with, chosen in Compare with: its key in
 // /api/models; the models themselves, once read
 let VS_MODEL = null, MODELS = null, VS_DATA = null, VS_RUN = null;   // VS_RUN: a run of the compared model
-const comparingModel = () => VS_MODEL && MODELS && MODELS.compare.some((m) => m.key === VS_MODEL) ? VS_MODEL : null;
+// SHOW_OTHER: the pages show the compared model, as its own Explorer would (the Showing switch); THIS_RUN keeps
+// this model's open run meanwhile, and BACK_ID the molecule to return to
+let SHOW_OTHER = false, THIS_RUN = null, BACK_ID = null;
+const vsKey = () => VS_MODEL && MODELS && MODELS.compare.some((m) => m.key === VS_MODEL) ? VS_MODEL : null;
+// comparing (this model's pages, with the other model's beside them): not while the other model is shown
+const comparingModel = () => SHOW_OTHER ? null : vsKey();
+// while the other model is shown, every request is answered from it: one place, so every page follows
+{
+  const _fetch = window.fetch.bind(window);
+  window.fetch = (url, opt) => {
+    if (SHOW_OTHER && VS_MODEL && typeof url === "string" && url.startsWith("/api/") && !(opt && opt.method && opt.method !== "GET")
+        && !/^\/api\/(models|compare|vs-entity)\b/.test(url) && !/[?&]model=/.test(url))
+      url += (url.includes("?") ? "&" : "?") + `model=${encodeURIComponent(VS_MODEL)}`;
+    return _fetch(url, opt);
+  };
+}
+// the Showing switch: the pages show the other model (its run: the one picked under "its run…"), or this one.
+// A molecule's page turns into its counterpart's, and back; one with none says so.
+async function setShowOther(on) {
+  const key = vsKey();
+  if (!key || on === SHOW_OTHER) return;
+  const id = decodeURIComponent((location.hash.match(/^#id=(.+)$/) || [])[1] || "");
+  let target = location.hash, note = "";
+  if (on) {
+    if (id) {
+      const d = await fetch(`/api/vs-entity?id=${encodeURIComponent(id)}&with=${encodeURIComponent(key)}`).then((r) => r.json()).catch(() => null);
+      BACK_ID = d && d.pair ? {from: id, to: d.pair.id} : {from: id, to: null};
+      target = d && d.pair ? `#id=${encodeURIComponent(d.pair.id)}` : "#";
+      if (!(d && d.pair)) note = d && d.ambiguous ? "more than one candidate there, so not paired" : "no counterpart there";
+    }
+    THIS_RUN = runState.run; runState.run = VS_RUN || null;
+  } else {
+    if (id) target = BACK_ID && BACK_ID.to === id ? `#id=${encodeURIComponent(BACK_ID.from)}` : "#";
+    if (!id && BACK_ID && !BACK_ID.to && location.hash === "#") target = `#id=${encodeURIComponent(BACK_ID.from)}`;
+    VS_RUN = runState.run; runState.run = THIS_RUN;
+  }
+  SHOW_OTHER = on;
+  document.getElementById("app").classList.toggle("vsother", on);
+  // what was read for one model is not the other's
+  for (const k of Object.keys(EXPR_CACHE)) delete EXPR_CACHE[k];
+  for (const k of Object.keys(COUNTS)) delete COUNTS[k];
+  if (typeof BROWSE !== "undefined") BROWSE.data = null;
+  runState.order = null; runState.data = null; VS_DATA = null;
+  syncRunInURL();
+  await loadMeta();
+  renderLinbar(curRun());
+  loadBrowseRow();
+  const bn = document.getElementById("vsbanner");
+  if (bn) bn.innerHTML = on ? `Showing <b>${esc(modelNames()[1])}</b>, the model compared with${note ? ` (${esc(BACK_ID.from)}: ${esc(note)})` : ""}. Switch back with <b>Showing</b>.` : "";
+  if (bn) bn.hidden = !on;
+  if (target !== location.hash) location.hash = target; else if (!location.hash || location.hash === "#") showLanding(); else fromHash();
+}
+function vsShowSwitch() {
+  if (!vsKey()) return "";
+  const [a, b] = modelNames();
+  return `<span class="vsshowlbl" title="Which model the pages show: this one, or the one compared with (as its own Explorer would, with its run)">Showing</span>
+    <span class="seg vsshow" role="group" aria-label="Which model the pages show">
+      <button type="button" data-show="0" aria-pressed="${!SHOW_OTHER}">${esc(a)}</button>
+      <button type="button" data-show="1" aria-pressed="${SHOW_OTHER}">${esc(b)}</button></span>`;
+}
 async function loadModels() {
   if (!(META && (META.compare_models || []).length)) { MODELS = {model: null, compare: []}; return MODELS; }
   if (!MODELS) MODELS = await fetch("/api/models").then((r) => r.json()).catch(() => ({model: null, compare: []}));
@@ -1630,16 +1656,16 @@ const modelLabel = (m) => `${m.name} · ${m.organism && m.organism.short ? `${m.
 function modelOptions() {
   const ms = (MODELS && MODELS.compare) || [];
   return ms.length ? `<optgroup label="Models and branches">${ms.map((m) =>
-    `<option value="model:${esc(m.key)}"${m.key === comparingModel() ? " selected" : ""}>${esc(modelLabel(m))}</option>`).join("")}</optgroup>` : "";
+    `<option value="model:${esc(m.key)}"${m.key === vsKey() ? " selected" : ""}>${esc(modelLabel(m))}</option>`).join("")}</optgroup>` : "";
 }
 // with a model in Compare with: which of its runs to draw beside this one's (its own runs only)
 function vsRunPicker() {
-  const vs = comparingModel();
-  if (!vs) return "";
+  const vs = vsKey();
+  if (!vs || SHOW_OTHER) return vsShowSwitch();
   const runs = runState.runs.filter((x) => x.model_key === vs);
-  if (!runs.length) return `<span class="cat" style="margin-left:8px" title="Its runs are listed here when the Explorer can read them (its recordings, in a runs folder this Explorer was given)">no run of it here</span>`;
+  if (!runs.length) return `<span class="cat" style="margin-left:8px" title="Its runs are listed here when the Explorer can read them (its recordings, in a runs folder this Explorer was given)">no run of it here</span>${vsShowSwitch()}`;
   return `<label class="runpick cmp" title="A run of the model compared with, drawn in aqua beside this one's"><select id="gvsrun" aria-label="A run of the model compared with">
-    <option value="">its run…</option>${runs.map((x) => `<option value="${esc(x.name)}"${x.name === VS_RUN ? " selected" : ""}>${esc(x.name)}${x.verified_until_s ? ` · ${mins(x.verified_until_s)} min` : ""}</option>`).join("")}</select></label>`;
+    <option value="">its run…</option>${runs.map((x) => `<option value="${esc(x.name)}"${x.name === VS_RUN ? " selected" : ""}>${esc(x.name)}${x.verified_until_s ? ` · ${mins(x.verified_until_s)} min` : ""}</option>`).join("")}</select></label>${vsShowSwitch()}`;
 }
 async function setVsRun(name) {
   VS_RUN = name || null;
@@ -1648,6 +1674,7 @@ async function setVsRun(name) {
 }
 async function setCompareModel(key) {
   await loadModels();
+  if (SHOW_OTHER) await setShowOther(false);
   VS_MODEL = key && MODELS.compare.some((m) => m.key === key) ? key : null;
   VS_DATA = null;
   VS_RUN = null;
@@ -1902,7 +1929,8 @@ function cacheNoteHTML(cc, what = "This run") {
     <div style="margin-top:6px">${what} is shown with its own cache (${esc(cc.reason || "fingerprint differs")}), so what you see is that model, not the current one: useful for comparing before and after a change.</div>
     ${lines.length ? `<div class="mono" style="font-size:11.5px;margin-top:4px">${lines.slice(0, 40).map(esc).join("<br>")}${lines.length > 40 ? `<br>… ${lines.length - 40} more` : ""}</div>` : ""}</details>`;
 }
-const ownRun = (x) => !x.model_key || x.model_key === "this" || !(MODELS && MODELS.compare.some((m) => m.key === x.model_key));
+const ownRun = (x) => SHOW_OTHER ? x.model_key === vsKey()
+  : !x.model_key || x.model_key === "this" || !(MODELS && MODELS.compare.some((m) => m.key === x.model_key));
 function runOptions(selected, label = runLabel) {
   const groups = new Map(), lin = new Map((runState.lineages || []).map((l) => [l.name, l]));
   for (const x of runState.runs.filter(ownRun)) {
@@ -2303,7 +2331,7 @@ async function renderLinbar(cur) {
     ? `<span class="lbvs"><button type="button" class="dm-btn${VIEW.vs ? " on" : ""}" id="lb-vs" title="${VIEW.vs ? `Comparing with ${esc(VIEW.vs.label)} (in aqua). Click to change or stop.` : "Another run, drawn in aqua beside this one across generations (all its generations, and its seeds in Multiseed)"}"><span class="dm-cur">${VIEW.vs ? esc(VIEW.vs.label) : "another run…"}</span><span class="dm-caret">▾</span></button>
         <div class="dm-panel ax-panel ax-right" id="lb-vs-dd" hidden></div></span>`
       + (VIEW.vs ? `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(VIEW.vs.label)}" aria-label="Stop comparing">✕</button>` : "")
-    : `<label class="runpick cmp" title="Another run's generation, drawn in aqua beside this one (ink)"><select id="gcmp" aria-label="Compare with another run"><option value="">${comparing() || comparingModel() ? "✕ Stop comparing" : "another run or model…"}</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}${modelOptions()}</select></label>${vsRunPicker()}`
+    : `<label class="runpick cmp" title="Another run's generation, drawn in aqua beside this one (ink)"><select id="gcmp" aria-label="Compare with another run"><option value="">${comparing() || vsKey() ? "✕ Stop comparing" : "another run or model…"}</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}${modelOptions()}</select></label>${vsRunPicker()}`
       + (VIEW.vsMissing ? ` <span class="cat lb-vsmiss" title="Across generations it is compared again (Multigen, Multiseed)">${esc(VIEW.vsMissing)}</span>` : "")
       + (comparing() ? `<button type="button" class="lbswap" id="lb-swap" title="Swap: open ${esc(labelOf(comparing()))} and compare it with ${esc(labelOf(runState.run))}, so every panel shows it" aria-label="Swap the two runs">⇄</button>`
         + `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(labelOf(comparing()))}" aria-label="Stop comparing">✕</button>` : "");
@@ -2329,6 +2357,7 @@ async function renderLinbar(cur) {
     if (none) offMenu(gc); }
   const gv = bar.querySelector("#gvsrun");
   if (gv) { gv.addEventListener("change", () => setVsRun(gv.value)); dropMenu(gv); }
+  bar.querySelectorAll(".vsshow [data-show]").forEach((b) => b.addEventListener("click", () => setShowOther(b.dataset.show === "1")));
   const sw = bar.querySelector("#lb-swap");
   if (sw) sw.addEventListener("click", async () => { const a = runState.run, b = comparing();
     const ad = runLineageDir(curRun()), L = ad ? await lineageInfo(ad) : null, v = L && L.study && L.study.variant;
@@ -2716,10 +2745,13 @@ document.addEventListener("click", (e) => document.querySelectorAll(".dm").forEa
 // whoever opens it -- not whichever run their browser last used. The hash (the page) is kept.
 function syncRunInURL() {
   const u = new URL(location.href);
-  if (runState.run) u.searchParams.set("run", runState.run); else u.searchParams.delete("run");
+  if (SHOW_OTHER) VS_RUN = runState.run;           // a run picked while the other model is shown is its run
+  const ownRunName = SHOW_OTHER ? THIS_RUN : runState.run;
+  if (ownRunName) u.searchParams.set("run", ownRunName); else u.searchParams.delete("run");
   if (runState.compare) u.searchParams.set("compare", runState.compare); else u.searchParams.delete("compare");
   if (VS_MODEL) u.searchParams.set("vsmodel", VS_MODEL); else u.searchParams.delete("vsmodel");
   if (VS_MODEL && VS_RUN) u.searchParams.set("vsrun", VS_RUN); else u.searchParams.delete("vsrun");
+  if (VS_MODEL && SHOW_OTHER) u.searchParams.set("vsshow", "1"); else u.searchParams.delete("vsshow");
   const sp = setupParam();
   if (sp !== undefined) { if (sp) u.searchParams.set("setup", sp); else u.searchParams.delete("setup"); }
   if (typeof VIEW !== "undefined") {
@@ -2766,10 +2798,10 @@ async function loadMeta() {
   // the models to compare with: read without holding the page up (their views may still be building);
   // the menu lists them, and a comparison asked for by the URL is drawn, once they are read
   if (!MODELS) loadModels().then(() => {
-    if (VS_MODEL && !comparingModel()) { VS_MODEL = null; syncRunInURL(); return; }
+    if (VS_MODEL && !vsKey()) { VS_MODEL = null; syncRunInURL(); return; }
     if ((MODELS.compare || []).length) { renderLinbar(curRun()); if (comparingModel()) loadBrowseRow(); }
   });
-  else if (VS_MODEL && !comparingModel()) { VS_MODEL = null; syncRunInURL(); }
+  else if (VS_MODEL && !vsKey()) { VS_MODEL = null; syncRunInURL(); }
   // the strain: as the genome file ParCa reads names it (server.py _organism), else as the model itself
   // declares it (its identity: viva-mgen's STRAIN); nothing if neither says
   const st = document.getElementById("strain"), idOrg = (m.identity || {}).organism;
@@ -4512,17 +4544,6 @@ async function loadExpression(e) {
   const kinds = [(v.tus.length || v.monomer) && "chain", v.tf && "tf", v.subunits && "sub"].filter(Boolean);
   box.innerHTML = kinds.map((k) => `<div class="exprwrap" id="expr-${k}"></div>`).join("");
   kinds.forEach((k) => switchablePanel(document.getElementById(`expr-${k}`), (el, name) => drawExpression(el, k, e, name)));
-  // comparing with another model: each panel can show the counterpart's, as a compared run's
-  const vs = await vsCounterpart(e);
-  if (vs && vs.pair) {
-    const o = await expressionOf({id: vs.pair.id}, null, comparingModel());
-    for (const k of kinds) {
-      const host = document.getElementById(`expr-${k}`);
-      const has = o && !o.none && (k === "chain" ? (o.tus.length || o.monomer) : k === "tf" ? o.tf : o.subunits);
-      modelToggle(host, has ? "" : `${vs.pair.name} has no such panel in ${vs.other}`,
-        (mine) => mine ? drawExpression(host, k, e, runState.run || null) : drawExpression(host, k, vs.e, null, comparingModel()));
-    }
-  }
 }
 const EXPR_CACHE = {};
 async function expressionOf(e, run, model = null) {
@@ -5136,92 +5157,16 @@ async function modelOverlayCount(host, s, tail) {
   sec.querySelectorAll("[data-real]").forEach((b) => b.onclick = () => { VS_CYCLE.real = b.dataset.real === "1"; draw(); });
   sec.querySelectorAll("[data-own]").forEach((b) => b.onclick = () => { VS_CYCLE.own = b.dataset.own === "1"; draw(); });
   draw();
-  modelChanges(host.closest("#run"), s, same || ((d && d.species) || [])[0], vs, nameB);
 }
 // why a run shows no order within a step, when its model's recorder keeps none: a model whose parts are all
 // processes (none a step: its process catalog says which) has none to keep -- each acts on the same state
 // each step and their changes are applied together
+// a model whose parts are all processes (none a step: its catalog says so)
+const onlyProcesses = () => { const k = (META && META.part_kinds) || {}; return Object.keys(k).length > 0 && Object.keys(k).every((x) => x === "process"); };
 function noOrderWhy() {
-  const k = (META && META.part_kinds) || {};
-  return Object.keys(k).length && Object.keys(k).every((x) => x === "process")
+  return onlyProcesses()
     ? "In this model every part is a process, run each step on the same state, with their changes applied together: there is no order within a step to show. This panel shows the order a model's steps run in."
     : "This model's recordings keep each process's changes per time step, not the order of the calls within a step.";
-}
-// "What changed it" while comparing with another model: a switch to the counterpart's, from the other model's
-// run (its processes, which are not pages here: named, not linked). This model's side is as it was drawn.
-function modelChanges(box, s, theirs, vs, nameB) {
-  modelWhen(box, s, theirs, vs, nameB);
-  modelFlow(box, s, theirs, vs, nameB);
-  const t = box && [...box.querySelectorAll("h2.ptitle")].find((h) => h.textContent.startsWith("What changed it"));
-  const sec = t && t.closest("section.panel");
-  if (!sec || sec.querySelector(".vsseg")) return;
-  let body = sec.querySelector(":scope > .vsbody");
-  if (!body) {                                       // everything but the header, so either model's can fill it
-    body = document.createElement("div"); body.className = "vsbody";
-    [...sec.children].filter((x) => !x.classList.contains("phead")).forEach((x) => body.append(x));
-    sec.append(body);
-  }
-  const mineHTML = body.innerHTML;
-  const why = !theirs ? `${vs.pair.name} is not in ${nameB}'s run` : !(theirs.writers || []).length
-    ? `no process of ${nameB} changed ${vs.pair.name} in its run (${VS_RUN})` : "";
-  modelToggle(sec, why, (mine) => {
-    if (mine) {
-      body.innerHTML = mineHTML;
-      const wh = body.querySelector("#c-writers");
-      if (wh) drawWriters(wh, s);
-      return;
-    }
-    body.innerHTML = `<div class="psub" style="margin-bottom:8px">${esc(nameB)}'s processes that made and used ${esc(vs.pair.name)} over its run ${esc(VS_RUN)} (whole cell cycle).</div><div class="chart"></div>`;
-    const host = body.querySelector(".chart");
-    drawWriters(host, theirs);
-    host.querySelectorAll("a").forEach((a) => a.replaceWith(document.createTextNode(a.textContent)));   // its processes are not pages here
-  });
-}
-// "Flow within a tick" while comparing with another model: the same switch, so it says whose it is. The other
-// model's side draws its own order when its run has one; greyed out, with the reason, when it has none --
-// a model of processes alone (its catalog says so) has no order within a step, or its recording kept none.
-const PART_KINDS = {};
-async function modelFlow(box, s, theirs, vs, nameB) {
-  const host = box && box.querySelector("#c-order");
-  const sec = host && host.closest("section.panel");
-  if (!sec || sec.querySelector(".vsseg")) return;
-  const key = comparingModel();
-  if (!(key in PART_KINDS))
-    PART_KINDS[key] = await fetch(`/api/meta?model=${encodeURIComponent(key)}`).then((r) => r.json()).then((m) => m.part_kinds || null).catch(() => null);
-  if (!document.body.contains(host)) return;
-  const kinds = PART_KINDS[key] || {}, onlyProcesses = Object.keys(kinds).length && Object.keys(kinds).every((x) => x === "process");
-  const run = runState.runs.find((x) => x.name === VS_RUN) || {};
-  const why = onlyProcesses ? `In ${nameB} every part is a process, run each step on the same state with their changes applied together: there is no order within a step`
-    : !run.has_order ? `${nameB}'s run ${VS_RUN} kept no order within a step`
-    : !theirs ? `${vs.pair.name} is not in ${nameB}'s run` : "";
-  const mineHTML = host.innerHTML;
-  modelToggle(sec, why, async (mine) => {
-    if (mine) {
-      host.innerHTML = mineHTML;
-      const cur = curRun();
-      if (cur && cur.has_order) loadOrder(cur, s);
-      return;
-    }
-    const o = await fetch(`/api/run-order?run=${encodeURIComponent(VS_RUN)}`).then((r) => r.json()).catch(() => null);
-    if (o && !o.error) drawFlow(host, o, theirs);
-    else host.innerHTML = `<p class="cat">${esc((o && o.error) || "Could not read its order.")}</p>`;
-  });
-}
-// "When" while comparing with another model: this model's processes per window, or the counterpart's in the
-// other model's run (its own windows), by the same switch
-function modelWhen(box, s, theirs, vs, nameB) {
-  const host = box && box.querySelector("#c-bins");
-  const sec = host && host.closest("section.panel");
-  if (!sec || sec.querySelector(".vsseg")) return;
-  const why = !theirs ? `${vs.pair.name} is not in ${nameB}'s run` : !(theirs.bins && theirs.bins.series && theirs.bins.series.length)
-    ? `${nameB}'s run keeps no per-process windows for ${vs.pair.name}` : "";
-  const sub = sec.querySelector(".psub"), mineSub = sub ? sub.textContent : "";
-  modelToggle(sec, why, (mine) => {
-    const x = mine ? s : theirs;
-    drawBins(host, x);
-    if (sub) sub.textContent = mine ? mineSub
-      : `${nameB}: net change per process in each ${dur((x.bins.t1[0] - x.bins.t0[0]) || 1)} window of its run ${VS_RUN}; above zero adds to the count, below removes.`;
-  });
 }
 function drawCount(host, s, tail = null) {   // tail: a note at the plot's right end, for recorded time not drawn
   const W = Math.max(320, host.clientWidth), H = 260, m = {l: 52, r: 10, t: 16, b: 26};
@@ -9158,7 +9103,7 @@ async function showMap() {
       <div class="runhead">
         <h2>Process map</h2>
       </div>
-      <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Who feeds whom. A link A → B means process A makes molecules that process B uses. Molecules mix in shared pools, so each molecule's production is split among its users in proportion to their use: <span class="mono">made<sub>A</sub> × used<sub>B</sub> ÷ max(total made, total used)</span>. These are estimates through pools, not traced molecules. Processes run top to bottom each tick: links on the right run down the tick, links on the left feed the next tick. Drawn: the processes that changed molecules in this run (steps that read, record or keep the books are left out), the strongest links, and each process's own strongest link in and out.</p>
+      <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Who feeds whom. A link A → B means process A makes molecules that process B uses. Molecules mix in shared pools, so each molecule's production is split among its users in proportion to their use: <span class="mono">made<sub>A</sub> × used<sub>B</sub> ÷ max(total made, total used)</span>. These are estimates through pools, not traced molecules. ${onlyProcesses() ? "In this model every part is a process acting on the same state each step, their changes applied together: a link is a molecule one makes and another uses, step after step, in no order within a step." : "Processes run top to bottom each tick: links on the right run down the tick, links on the left feed the next tick."} Drawn: the processes that changed molecules in this run (steps that read, record or keep the books are left out), the strongest links, and each process's own strongest link in and out.</p>
       <div class="mapctl">
         <div class="seg" role="group" aria-label="Molecules">
           <button id="m-all" aria-pressed="${!MAP.only}">All molecules</button>
@@ -9483,9 +9428,18 @@ $("#examples").addEventListener("click", (e) => {
   runState.compare = askedCmp && runState.runs.find((x) => x.name === askedCmp) ? askedCmp : null;
   VS_MODEL = runState.compare ? null : new URLSearchParams(location.search).get("vsmodel");   // checked once the models are read
   VS_RUN = VS_MODEL ? new URLSearchParams(location.search).get("vsrun") : null;
+  if (VS_MODEL && new URLSearchParams(location.search).get("vsshow") === "1") {   // a link to the other model's page
+    SHOW_OTHER = true; THIS_RUN = runState.run; runState.run = VS_RUN || null;
+    document.getElementById("app").classList.add("vsother");
+  }
   await carryComparison();               // a link's comparison, in the link's view
   syncRunInURL();
   const m = await loadMeta();
+  if (SHOW_OTHER) {                       // a link to the other model's pages: say whose they are
+    await loadModels();
+    const bn = document.getElementById("vsbanner");
+    if (bn) { bn.innerHTML = `Showing <b>${esc(modelNames()[1])}</b>, the model compared with. Switch back with <b>Showing</b>.`; bn.hidden = false; }
+  }
   const run = pick;
   const stats = [[fmt(m.n_species), "model species"], [fmt(m.n_entries), "searchable names & molecules"],
                  [fmt(m.n_reactions), "reactions"],

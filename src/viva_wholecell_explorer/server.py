@@ -894,6 +894,25 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(_finite(obj), allow_nan=False)
         self._send(status, body.encode(), "application/json")
 
+    def _family(self) -> "str | None":
+        """The family of the model this request is about (the Explorer's own, a run's, or one compared with)."""
+        m = getattr(self, "model", None)
+        try:
+            return m.family if m is not None and hasattr(m, "code") else checkout_mod.family_of(checkout_mod.default())
+        except checkout_mod.NoCheckout:
+            return None
+
+    def _supports(self) -> dict:
+        """What the page can offer for the model this request is about (``_supports`` of its family)."""
+        return _supports(self._family())
+
+    def _model_name(self) -> str:
+        m = getattr(self, "model", None)
+        try:
+            return checkout_mod.model_name(m.code()["checkout"]) if m is not None and hasattr(m, "code") else checkout_mod.model_name()
+        except Exception:                     # noqa: BLE001
+            return checkout_mod.model_name()
+
     def _use(self, model: "Model"):
         self.model = model
         self.index = model.index
@@ -990,8 +1009,8 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/how":
             # how the model is made, data files to recorded run (model_flow.py), for the model shown:
             # ParCa's pipeline, so only for the ParCa lineage
-            if not _supports()["pipeline"]:
-                self._json({"error": f"the model pipeline is not available for {checkout_mod.model_name()} yet"}, 404)
+            if not self._supports()["pipeline"]:
+                self._json({"error": f"the model pipeline is not available for {self._model_name()} yet"}, 404)
                 return
             try:
                 cat = self.catalog() if self.catalog else None
@@ -1023,10 +1042,10 @@ class Handler(BaseHTTPRequestHandler):
                             # the code this process loaded, and its pid: a launcher restarts it when stale
                             started=STARTED,
                             # the model this Explorer reads, by its own name: the page calls itself after it
-                            model_name=checkout_mod.model_name(),
+                            model_name=self._model_name(),
                             identity=_identity_of(m_),
-                            supports=_supports(),
-                            recorder=_recorder_module(),
+                            supports=self._supports(),
+                            recorder=replay_jobs.RECORDERS.get(self._family() or "v2ecoli"),
                             compare_models=list(self.models.compared),
                             # how many of the model's parts are processes and how many steps (its catalog):
                             # a model of processes alone has no order within a step
@@ -1208,8 +1227,8 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(*self._catalog(qs))
         elif url.path == "/api/media":
-            if not _supports()["media"]:
-                self._json({"error": f"media and conditions are not available for {checkout_mod.model_name()} yet"}, 404)
+            if not self._supports()["media"]:
+                self._json({"error": f"media and conditions are not available for {self._model_name()} yet"}, 404)
                 return
             self._json(*self._media(qs))
         elif url.path == "/api/cell":
@@ -3002,7 +3021,7 @@ class Handler(BaseHTTPRequestHandler):
             built = catalog_mod.reactions(self.index, self.regulation(), rates)
         elif kind == "complexes":
             built = catalog_mod.complexes(self.index, self.regulation(), run if run_ok else None,
-                                          free_subunits=_supports()["parca"])
+                                          free_subunits=self._supports()["parca"])
         elif kind == "tus":
             series = None
             reg = self.regulation()
@@ -3052,7 +3071,7 @@ class Handler(BaseHTTPRequestHandler):
     def _catalog(self, qs):
         kind = qs.get("kind", "")
         param_counts = None
-        if kind == "parameters" and not _supports()["parca"]:
+        if kind == "parameters" and not self._supports()["parca"]:
             # a model outside the ParCa lineage lists only the subcategories it has values for, and
             # opens on the first of them (ParCa's tables -- scalars, the growth-rate table ... -- are empty)
             param_counts = catalog_mod.param_counts(self.regulation(), self.catalog(), self.index)
@@ -3267,7 +3286,7 @@ class Handler(BaseHTTPRequestHandler):
                                                  source={"kind": "run", "label": ref_run.name}, ref_label=ref_run.name,
                                                  compared_with=f"what {ref_run.name} recorded")
             return hit
-        if not _supports()["parca"]:
+        if not self._supports()["parca"]:
             # the baseline is what v2ecoli's own code records (baseline.py): there is none for another model
             return {"status": "unavailable", "reason": "no baseline recording for this model"}
         mb = self.models.default
