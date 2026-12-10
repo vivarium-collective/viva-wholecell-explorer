@@ -967,6 +967,9 @@ class Handler(BaseHTTPRequestHandler):
         if run is not None:
             # its model (cache and settings); a run whose cache is gone: the Explorer's own (and flagged)
             self._use(self.models.for_run(run))
+        elif qs.get("model") in self.models.compared:
+            # a request about the model in Compare with (a molecule's counterpart): answered from that model
+            self._use(self.models.compared[qs["model"]])
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/how":
@@ -1070,6 +1073,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(self._reactions(eid, qs))
         elif url.path == "/api/models":
             self._json(self._models_list())
+        elif url.path == "/api/vs-entity":
+            self._json(*self._vs_entity(qs))
         elif url.path == "/api/compare":
             self._json(*self._compare(qs))
         elif url.path == "/api/runs":
@@ -1654,6 +1659,24 @@ class Handler(BaseHTTPRequestHandler):
                                                      matching_mod.Side(other.index, other.regulation(), other.catalog(), same)),
                                   checkout_mod.model_name(), checkout_mod.model_name(other.code()["checkout"]))
         return self._matches[key]
+
+    def _vs_entity(self, qs):
+        """A molecule's counterpart in the model in Compare with (``?id=&with=<key>``): the pair and what it
+        rests on, or that there is none, or more than one candidate."""
+        key = qs.get("with", "")
+        if key not in self.models.compared:
+            return {"error": f"no model {key!r} to compare with"}, 404
+        got = self._matched(key)
+        if got is None:
+            return {"pending": True}, 200          # a catalog still building: asked again
+        matched, this_name, other_name = got
+        eid = qs.get("id", "")
+        for kind, v in matched.items():
+            if eid in v["pairs"]:
+                return {"kind": kind, "pair": v["pairs"][eid], "other": other_name}, 200
+            if eid in v["ambiguous_a"]:
+                return {"kind": kind, "pair": None, "ambiguous": True, "other": other_name}, 200
+        return {"pair": None, "other": other_name}, 200
 
     def _compare(self, qs):
         """This Explorer's model beside another (``?with=<key>`` from /api/models): what each is, whose code

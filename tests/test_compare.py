@@ -176,6 +176,16 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         assert code == 200, d
         code, own = cf._get(base, "/api/catalog?kind=counts")
         assert all(r["a"] == own[r["key"]] for r in d["sizes"])     # this model: as its own front page counts
+        # a matched protein's counterpart, and its page served from the other model
+        code, prots = cf._get(base, f"/api/catalog?kind=proteins&vsmodel={urllib.parse.quote(key)}&f=vs_both&size=1")
+        assert code == 200 and prots["summary"]["vs_both"] == d["matched"]["proteins"]["both"] > 0
+        row = prots["rows"][0]
+        code, vs = cf._get(base, f"/api/vs-entity?id={urllib.parse.quote(row['id'])}&with={urllib.parse.quote(key)}")
+        assert code == 200 and vs["pair"]["id"] == row["vs_id"] and vs["pair"]["basis"] == row["vs_basis"]
+        code, theirs_e = cf._get(base, f"/api/entity?id={urllib.parse.quote(row['vs_id'])}&model={urllib.parse.quote(key)}")
+        assert code == 200 and theirs_e["id"] == row["vs_id"]
+        code, mine_e = cf._get(base, f"/api/entity?id={urllib.parse.quote(row['vs_id'])}")
+        assert code == 404                                          # not this model's: only through ?model=
         assert d["models"][1]["organism"]["short"] == models["compare"][0]["organism"]["short"]
     with cf.explorer_server(MGEN, MGEN / "datasets", index_dir=tmp_path / "idx-mgen") as base:
         code, theirs = cf._get(base, "/api/catalog?kind=counts")

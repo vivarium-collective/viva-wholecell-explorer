@@ -460,6 +460,10 @@ a.bcard.behavc { border-color: var(--behav); }
 .bcard .n .nsep { color: var(--muted); margin: 0 .45em; }
 .bcard.vsone { opacity: .55; border-style: dashed; }
 .bcard .vsn { position: relative; z-index: 1; font-size: 12px; color: var(--muted); }
+.vsline { margin: 6px 0 12px; padding: 8px 10px; border-left: 3px solid var(--run-b); background: color-mix(in srgb, var(--run-b) 7%, transparent); font-size: 13.5px; line-height: 1.45; }
+.vsline.none { border-left-color: var(--line, #ccd); background: none; color: var(--muted); }
+.vsline .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--run-b); margin-right: 6px; }
+.fact .v .na { color: var(--run-a); } .fact .v .nb { color: var(--run-b); } .fact .v .nsep { color: var(--muted); margin: 0 .3em; }
 .hero h1 .vsorg { display: block; font-size: .5em; font-weight: 500; color: var(--muted); margin-top: .25em; }
 .hero h1 .vsorg b { color: var(--run-b); font-weight: 600; }
 .behavdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--behav); background: transparent; margin-left: 6px; vertical-align: middle; cursor: help; box-sizing: border-box; }
@@ -1261,12 +1265,13 @@ async function showEntity(id, comp) {
   if (!res.ok) { side.innerHTML = `<p>Unknown molecule <code>${esc(id)}</code>.</p>`; content.innerHTML = ""; return; }
   const e = await res.json(), m = lastMatch[id];
   NET.entity = e;
+  side.dataset.eid = e.id;                        // which molecule the page shows (a later answer for another is dropped)
   if (document.activeElement !== input) input.value = e.name;
   const isUnique = e.kind === "unique molecule";
   const facts = [];
-  if (e.in_model) facts.push([compact(e.total_count), isUnique ? "active records in the model's initial state" : "molecules in the model's initial state"]);
-  if (e.n_reactions) facts.push([fmt(e.n_reactions), "reactions it takes part in"]);
-  if (e.n_catalyzed) facts.push([fmt(e.n_catalyzed), "reactions it catalyses"]);
+  if (e.in_model) facts.push([compact(e.total_count), isUnique ? "active records in the model's initial state" : "molecules in the model's initial state", "count"]);
+  if (e.n_reactions) facts.push([fmt(e.n_reactions), "reactions it takes part in", "reactions"]);
+  if (e.n_catalyzed) facts.push([fmt(e.n_catalyzed), "reactions it catalyses", "catalyses"]);
   if (e.in_medium) facts.push([e.medium_unlimited ? "unlimited" : `${e.medium_mM} mM`, "in the growth medium"]);
   if (e.compartments.length > 1) facts.push([e.compartments.length, "compartments"]);
 
@@ -1284,7 +1289,7 @@ async function showEntity(id, comp) {
     ${m && m.text.toLowerCase() !== e.name.toLowerCase() ? `<div class="why">Matched ${esc(m.how)} “${esc(m.text)}”</div>` : ""}
     ${!e.in_model ? `<div class="note">EcoCyc knows this molecule, but it is not a species in the model — nothing in a simulation produces or consumes it.</div>` : ""}
     ${isUnique ? `<div class="note" style="background:var(--accent-soft);color:var(--accent)">Tracked as individual records (each with its own position or state), not as a bulk count.</div>` : ""}
-    ${facts.length ? `<div class="facts">${facts.map(([v, k]) => `<div class="fact"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>` : ""}
+    ${facts.length ? `<div class="facts">${facts.map(([v, k, key]) => `<div class="fact"${key ? ` data-k="${key}"` : ""}><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>` : ""}
     ${e.compartments.length ? `
       <h3>Species by compartment</h3>
       <div class="tablewrap"><table>
@@ -1312,6 +1317,81 @@ async function showEntity(id, comp) {
   if (e.n_reactions || e.n_catalyzed) loadReactions(e.id);
   if (e.in_model) { loadRun(e, comp); loadExpression(e); }
   diffCallout(e.id);
+  showCounterpart(e);
+}
+
+// ---- comparing with another model: a molecule's counterpart there (matching.py), as a compared run is shown
+const VS_ENTITY = {};
+async function vsCounterpart(e) {
+  if (!VS_MODEL || !e) return null;
+  await loadModels();                              // the page may open before the models are read
+  const vs = comparingModel();
+  if (!vs) return null;
+  const key = `${vs}|${e.id}`;
+  if (!(key in VS_ENTITY)) {
+    const d = await fetch(`/api/vs-entity?id=${encodeURIComponent(e.id)}&with=${encodeURIComponent(vs)}`).then((r) => r.json()).catch(() => null);
+    if (d && d.pair) d.e = await fetch(`/api/entity?id=${encodeURIComponent(d.pair.id)}&model=${encodeURIComponent(vs)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (d && d.pending) return d;                    // matched once the models' views are ready: not kept
+    VS_ENTITY[key] = d;
+  }
+  return VS_ENTITY[key];
+}
+const shortOf = (m) => (m && m.organism && m.organism.short) || (m && m.name) || "";
+async function showCounterpart(e) {
+  const vs = await vsCounterpart(e);
+  if (!vs || vs.pending || side.dataset.eid !== e.id) return;
+  const h1 = side.querySelector("h1");
+  if (!h1) return;
+  const B = (MODELS.compare || []).find((m) => m.key === comparingModel());
+  const who = `${esc(vs.other)}${B && B.organism && B.organism.short ? ` (<i>${esc(B.organism.short)}</i>)` : ""}`;
+  h1.insertAdjacentHTML("afterend", vs.pair
+    ? `<div class="vsline"><span class="dot"></span>In ${who}: <b>${esc(vs.pair.name)}</b> <span class="mono cat">${esc(vs.pair.id)}</span><br><span class="cat">matched by ${esc(vs.pair.basis)}</span></div>`
+    : `<div class="vsline none">${vs.ambiguous ? `More than one candidate in ${who}: not paired` : `No counterpart in ${who}`}</div>`);
+  if (!vs.pair || !vs.e) return;
+  // its numbers beside this model's: ink | aqua
+  const o = vs.e, theirs = {count: compact(o.total_count), reactions: fmt(o.n_reactions), catalyses: fmt(o.n_catalyzed)};
+  side.querySelectorAll(".fact[data-k]").forEach((f) => {
+    const v = f.querySelector(".v"), t = theirs[f.dataset.k];
+    if (v && t != null) v.innerHTML = `<span class="na">${v.textContent}</span><span class="nsep">|</span><span class="nb">${t}</span>`;
+  });
+  // the Reactions panel: this molecule's, or its counterpart's
+  const rxp = document.getElementById("rx-panel");
+  if (rxp) modelToggle(rxp, (o.n_reactions || o.n_catalyzed) ? "" : `${o.name} takes part in no reaction in ${vs.other}`,
+    (mine) => mine ? loadReactions(e.id) : loadReactions(vs.pair.id, comparingModel()));
+}
+// a panel's "which model" switch: this model | the compared one, as runToggle is for runs. The other is
+// greyed out, with the reason, when it has nothing to show; showing it, the panel is outlined in aqua.
+function modelToggle(host, why, draw) {
+  if (!host) return;
+  const a = shortOf(MODELS && MODELS.model) || "this model";
+  const b = shortOf((MODELS.compare || []).find((m) => m.key === comparingModel())) || "the other";
+  let mine = true;
+  const place = () => {
+    const sec = host.matches("section.panel") ? host : host.querySelector("section.panel");
+    if (!sec) return;
+    sec.classList.toggle("cmpview", !mine);
+    const t = sec.querySelector(".ptitle");
+    if (t) {                                       // the title as the panel drew it, said to be the other model's
+      const plain = t.textContent.replace(new RegExp(`: in ${b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "");
+      t.textContent = mine ? plain : `${plain}: in ${b}`;
+    }
+    const head = sec.querySelector(".phead");
+    const seg = `<div class="seg cmpseg vsseg" role="group" aria-label="Which model this panel shows" style="margin-top:8px">
+        <button type="button" data-mine="1">${esc(a)}</button>
+        <button type="button" data-mine="0" ${why ? `disabled title="${esc(why)}"` : ""}>${esc(b)}</button></div>`;
+    // under the title: inside the header's first block, or after the title when the title is that block
+    // (never inside the title, whose text is set again on every switch)
+    if (head && !sec.querySelector(".vsseg")) {
+      const first = head.firstElementChild;
+      if (t && first === t) t.insertAdjacentHTML("afterend", seg);
+      else (first || head).insertAdjacentHTML("beforeend", seg);
+    }
+    sec.querySelectorAll(".vsseg button").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String((btn.dataset.mine === "1") === mine));
+      btn.onclick = async () => { mine = btn.dataset.mine === "1"; await draw(mine); place(); };
+    });
+  };
+  place();
 }
 
 // ---------------------------------------------------------------- identifiers
@@ -4309,22 +4389,33 @@ async function loadExpression(e) {
   const kinds = [(v.tus.length || v.monomer) && "chain", v.tf && "tf", v.subunits && "sub"].filter(Boolean);
   box.innerHTML = kinds.map((k) => `<div class="exprwrap" id="expr-${k}"></div>`).join("");
   kinds.forEach((k) => switchablePanel(document.getElementById(`expr-${k}`), (el, name) => drawExpression(el, k, e, name)));
+  // comparing with another model: each panel can show the counterpart's, as a compared run's
+  const vs = await vsCounterpart(e);
+  if (vs && vs.pair) {
+    const o = await expressionOf({id: vs.pair.id}, null, comparingModel());
+    for (const k of kinds) {
+      const host = document.getElementById(`expr-${k}`);
+      const has = o && !o.none && (k === "chain" ? (o.tus.length || o.monomer) : k === "tf" ? o.tf : o.subunits);
+      modelToggle(host, has ? "" : `${vs.pair.name} has no such panel in ${vs.other}`,
+        (mine) => mine ? drawExpression(host, k, e, runState.run || null) : drawExpression(host, k, vs.e, null, comparingModel()));
+    }
+  }
 }
 const EXPR_CACHE = {};
-async function expressionOf(e, run) {
-  const key = `${e.id}|${run || ""}`;
+async function expressionOf(e, run, model = null) {
+  const key = `${e.id}|${run || ""}|${model || ""}`;
   if (!(key in EXPR_CACHE)) {
-    const r = await fetch(`/api/expression?id=${encodeURIComponent(e.id)}${run ? `&run=${encodeURIComponent(run)}` : ""}`).catch(() => null);
+    const r = await fetch(`/api/expression?id=${encodeURIComponent(e.id)}${run ? `&run=${encodeURIComponent(run)}` : ""}${model ? `&model=${encodeURIComponent(model)}` : ""}`).catch(() => null);
     EXPR_CACHE[key] = r && r.ok ? await r.json() : null;
   }
   return EXPR_CACHE[key];
 }
 // one of a molecule's expression panels (from regulation to protein, what it regulates, made from) for a run
-async function drawExpression(el, k, e, run) {
-  const v = await expressionOf(e, run);
+async function drawExpression(el, k, e, run, model = null) {
+  const v = await expressionOf(e, run, model);
   if (!v || v.none || !el.isConnected) return;
   if (k === "chain" && !(v.tus.length || v.monomer) || k === "tf" && !v.tf || k === "sub" && !v.subunits) return;
-  if (run !== runState.run && !v.has_run && k !== "sub") return;          // the other run recorded none of it
+  if (!model && run !== runState.run && !v.has_run && k !== "sub") return;          // the other run recorded none of it
   el.innerHTML = k === "chain" ? chainPanel(v, e) : k === "tf" ? tfPanel(v) : subunitPanel(v);
   if (k !== "sub" && !v.has_run) (el.querySelector("section.panel") || el).insertAdjacentHTML("beforeend", noSeriesNote(run, k === "tf"
     ? "Promoters bound over time, and where it is bound on the chromosome"
@@ -5365,15 +5456,15 @@ let rx = {all: [], role: null, type: null, text: "", shown: 30, self: null};
 // the run whose rates the reactions table shows (the compared run's, when switched to it)
 const rxRun = () => rx.showOther && rx.other ? rx.other.run : rx.run;
 
-async function loadReactions(id) {
+async function loadReactions(id, model = null) {
   if (!runState.runs.length) runState.runs = await loadRuns();
-  const run = runState.run || null;                // no run open: the model's reactions
-  const r = await fetch(`/api/reactions?id=${encodeURIComponent(id)}${run ? `&run=${encodeURIComponent(run)}` : ""}`).then((x) => x.json());
+  const run = model ? null : runState.run || null;  // no run open: the model's reactions; another model's: its own
+  const r = await fetch(`/api/reactions?id=${encodeURIComponent(id)}${run ? `&run=${encodeURIComponent(run)}` : ""}${model ? `&model=${encodeURIComponent(model)}` : ""}`).then((x) => x.json());
   rx = {all: r.reactions || [], role: null, type: null, kin: null, sort: null, text: "", shown: 30, self: id, run: r.run, kw: r.kinetic_objective_weight, removed: r.removed || []};
   // while comparing: the compared run's rates too, for the Network and Reactions switches
   rx.mine = {all: rx.all, run: rx.run};
   rx.other = null; rx.otherWhy = ""; rx.showOther = false; NET.other = false;
-  if (comparing()) {
+  if (comparing() && !model) {
     const o = await fetchCompare(`/api/reactions?id=${encodeURIComponent(id)}`);
     if (o && (o.reactions || []).some((x) => x.rate)) rx.other = {all: o.reactions, run: o.run};
     else rx.otherWhy = `${labelOf(comparing())} recorded no reaction fluxes for this molecule`;
@@ -5634,7 +5725,7 @@ function renderReactions() {
   const panel = document.getElementById("rx-panel");
   if (panel) {
     panel.classList.toggle("cmpview", other);
-    panel.querySelectorAll(".phead .cmpseg").forEach((x) => x.remove());
+    panel.querySelectorAll(".phead .cmpseg:not(.vsseg)").forEach((x) => x.remove());   // the run switch, not the model one
     if (comparing() && rx.mine && (rx.other || rx.mine.all.some((r) => r.rate))) { panel.querySelector(".phead").insertAdjacentHTML("beforeend", cmpSegHTML(other, rx.otherWhy));
       wireCmpSeg(panel.querySelector(".phead"), (o) => { rx.showOther = o; renderReactions(); }); }
   }
