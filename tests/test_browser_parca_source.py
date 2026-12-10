@@ -10,6 +10,8 @@ import pytest
 
 from viva_wholecell_explorer import parca_source as ps
 
+import parca_inputs as pi      # the tests' own inputs check (tests/parca_inputs.py)
+
 
 def _cache(root, path, provenance=None, name="cache", build_params=None):
     d = root / name
@@ -112,3 +114,57 @@ def test_a_run_differs_only_by_its_parca_when_both_are_mains():
     assert not ps.only_parca_differs(shipped, fresh, True, [])                    # the same build
     assert not ps.only_parca_differs(shipped, fresh, False, [{"entity": "TU1"}])  # a perturbed run
     assert not ps.only_parca_differs(variant, fresh, False, [])                   # a variant's own ParCa
+
+
+# --- inputs_current: does a cache hold what this checkout's ParCa inputs make? ------------------
+
+@pytest.fixture
+def version_ok(monkeypatch):
+    """The cache matches the fixture and code it was built from (verify_cache_version passes)."""
+    import v2ecoli.library.cache_version as cv
+    monkeypatch.setattr(cv, "verify_cache_version", lambda *a, **k: None)
+
+
+def test_a_cache_older_than_its_inputs_is_not_current(tmp_path, monkeypatch):
+    import v2ecoli.library.cache_version as cv
+
+    def stale(*a, **k):
+        raise cv.StaleCacheError("inputs_hash mismatch\nmore detail")
+    monkeypatch.setattr(cv, "verify_cache_version", stale)
+    got = pi.inputs_current(_cache(tmp_path, ps.SHIPPED_FIXTURE))
+    assert got["current"] is False and "inputs_hash mismatch" in got["why"] and "rebuild" in got["why"]
+
+
+@pytest.mark.parametrize("fixture_state", [(True, ""), (False, "regenerate the fixture"), (None, "no lock")])
+def test_a_shipped_cache_is_as_current_as_its_fixture(tmp_path, monkeypatch, version_ok, fixture_state):
+    monkeypatch.setattr(pi, "fixture_matches_inputs", lambda: fixture_state)
+    got = pi.inputs_current(_cache(tmp_path, ps.SHIPPED_FIXTURE))
+    assert (got["current"], got["why"]) == fixture_state
+
+
+def test_a_fresh_parca_is_current_until_its_inputs_change(tmp_path, monkeypatch, version_ok):
+    now = {"parca_tree": "t1", "ecoli_sources": "s1"}
+    monkeypatch.setattr(ps, "main_commit", lambda: "abc1234def")
+    monkeypatch.setattr(ps, "inputs", lambda ref: {"parca_tree": "t1", "ecoli_sources": "s1"} if ref == "abc1234def"
+                        else dict(now))
+    d = _cache(tmp_path, tmp_path / "my_parca" / "parca_state.pkl", _sidecar("abc1234def"))
+    assert pi.inputs_current(d) == {"current": True, "why": ""}
+    now["ecoli_sources"] = "s2"
+    got = pi.inputs_current(d)
+    assert got["current"] is False and got["why"] == ps.describe(d)["stale_why"]
+
+
+def test_a_variant_build_cannot_say(tmp_path, version_ok):
+    d = _cache(tmp_path, tmp_path / "p" / "parca_state.pkl", _sidecar("abc1234def"),
+               build_params={"perturbations": {"x": 1}})
+    assert pi.inputs_current(d)["current"] is None
+
+
+def test_the_shipped_fixture_check_is_cis_own():
+    """_fixture_matches_inputs gives the verdict scripts/parca_fixture.py check gives (CI's drift gate)."""
+    import subprocess
+    import sys
+    ok, _ = pi.fixture_matches_inputs()
+    rc = subprocess.run([sys.executable, str(ps.REPO / "scripts" / "parca_fixture.py"), "check"],
+                        capture_output=True).returncode
+    assert ok is (rc == 0)

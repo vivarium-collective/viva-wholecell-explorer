@@ -126,7 +126,12 @@ PYTHONPATH=src VIVA_WHOLECELL_EXPLORER_MODEL_REPO=~/code/v2ecoli \
 ```
 
 To run quickly without loading the model, set `V2ECOLI_CACHE_DIR` to a folder that doesn't exist;
-the tests that need the model are then skipped. Before a pull request, also run the two end-to-end
+the tests that need the model are then skipped. The tests that rebuild model values from ParCa's input
+files also skip, saying why, when the cache is not what the checkout's inputs make (an older cache, or a
+shipped fixture not regenerated since its inputs changed): rebuild the cache to run them. That check runs
+the model's own code, so it is a test helper (`tests/parca_inputs.py`), not part of the viewer.
+
+Before a pull request, also run the two end-to-end
 checks against a v2ecoli checkout:
 
 - `python -m viva_wholecell_explorer.check_server` checks the server's answers;
