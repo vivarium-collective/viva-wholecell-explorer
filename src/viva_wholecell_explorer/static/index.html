@@ -5119,6 +5119,7 @@ function noOrderWhy() {
 // run (its processes, which are not pages here: named, not linked). This model's side is as it was drawn.
 function modelChanges(box, s, theirs, vs, nameB) {
   modelWhen(box, s, theirs, vs, nameB);
+  modelFlow(box, s, theirs, vs, nameB);
   const t = box && [...box.querySelectorAll("h2.ptitle")].find((h) => h.textContent.startsWith("What changed it"));
   const sec = t && t.closest("section.panel");
   if (!sec || sec.querySelector(".vsseg")) return;
@@ -5142,6 +5143,36 @@ function modelChanges(box, s, theirs, vs, nameB) {
     const host = body.querySelector(".chart");
     drawWriters(host, theirs);
     host.querySelectorAll("a").forEach((a) => a.replaceWith(document.createTextNode(a.textContent)));   // its processes are not pages here
+  });
+}
+// "Flow within a tick" while comparing with another model: the same switch, so it says whose it is. The other
+// model's side draws its own order when its run has one; greyed out, with the reason, when it has none --
+// a model of processes alone (its catalog says so) has no order within a step, or its recording kept none.
+const PART_KINDS = {};
+async function modelFlow(box, s, theirs, vs, nameB) {
+  const host = box && box.querySelector("#c-order");
+  const sec = host && host.closest("section.panel");
+  if (!sec || sec.querySelector(".vsseg")) return;
+  const key = comparingModel();
+  if (!(key in PART_KINDS))
+    PART_KINDS[key] = await fetch(`/api/meta?model=${encodeURIComponent(key)}`).then((r) => r.json()).then((m) => m.part_kinds || null).catch(() => null);
+  if (!document.body.contains(host)) return;
+  const kinds = PART_KINDS[key] || {}, onlyProcesses = Object.keys(kinds).length && Object.keys(kinds).every((x) => x === "process");
+  const run = runState.runs.find((x) => x.name === VS_RUN) || {};
+  const why = onlyProcesses ? `In ${nameB} every part is a process, run each step on the same state with their changes applied together: there is no order within a step`
+    : !run.has_order ? `${nameB}'s run ${VS_RUN} kept no order within a step`
+    : !theirs ? `${vs.pair.name} is not in ${nameB}'s run` : "";
+  const mineHTML = host.innerHTML;
+  modelToggle(sec, why, async (mine) => {
+    if (mine) {
+      host.innerHTML = mineHTML;
+      const cur = curRun();
+      if (cur && cur.has_order) loadOrder(cur, s);
+      return;
+    }
+    const o = await fetch(`/api/run-order?run=${encodeURIComponent(VS_RUN)}`).then((r) => r.json()).catch(() => null);
+    if (o && !o.error) drawFlow(host, o, theirs);
+    else host.innerHTML = `<p class="cat">${esc((o && o.error) || "Could not read its order.")}</p>`;
   });
 }
 // "When" while comparing with another model: this model's processes per window, or the counterpart's in the
