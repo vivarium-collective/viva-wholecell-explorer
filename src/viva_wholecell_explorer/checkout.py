@@ -25,6 +25,9 @@ FAMILY_NAMES = {"v2ecoli": "v2ecoli", "vecoli": "vEcoli", "mgen": "viva-mgen"}  
 # the file that is a family's model build (its fitted parameters); a family not listed here has no single
 # file: its build is the folder it is given (viva-mgen's datasets/), every file in it
 BUILD_FILE = {"v2ecoli": "simData.cPickle", "vecoli": "simData.cPickle"}
+#: where a family's checkout keeps its model build by default (a family not listed has no default: its
+#: build is given)
+DEFAULT_BUILD = {"v2ecoli": "out/cache", "mgen": "datasets"}
 
 
 def model_name(path=None) -> str:
@@ -151,3 +154,10 @@ def has_build(cache, path=None) -> bool:
     except OSError:
         return False
     return bool(files) and all(f.exists() for f in files)
+
+
+def default_build(path) -> "Path | None":
+    """Where the checkout at ``path`` keeps its model build by default (``DEFAULT_BUILD``); None when its
+    family has no default."""
+    rel = DEFAULT_BUILD.get(family_of(path) or "")
+    return Path(path).resolve() / rel if rel else None

@@ -10,7 +10,20 @@ import importlib
 import inspect
 from pathlib import Path
 
-VERSION = 6
+VERSION = 7
+
+
+#: which of the general measurement areas (the Explorer's, shared by every model: Mass & growth, Replication,
+#: Transcription, Translation, Metabolism) each of the cell's store groups belongs to; a group not listed is
+#: among the other measurements (division, proteome, envelope)
+AREAS = {
+    "physiology": "Mass & growth",      # mass, volume, growth rate
+    "genome": "Replication",            # chromosome copies, replicated fraction, DnaA, supercoiling
+    "transcriptome": "Transcription",   # RNA polymerase, RNA modification enzymes, regulators
+    "ribosome": "Translation",          # 30S and 50S subunits, assembly factor
+    "metabolism": "Metabolism",         # ATP, GTP, NTP and amino-acid pools and supply
+    "budget": "Metabolism",             # each process's ATP / GTP / NTP / amino-acid demand
+}
 
 
 def _source(cls, repo_root, ref) -> "dict | None":
@@ -45,7 +58,8 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
     # the cell's measurements, as the recorder records them: declared here, so they are listed before any run
     fields = []
     for col, v in sorted(measurement_columns(initial_cell()).items()):
-        fields.append({"listener": col.split("__")[1], "column": col, "array": False})
+        group = col.split("__")[1]
+        fields.append({"listener": group, "column": col, "array": False, **({"area": AREAS[group]} if group in AREAS else {})})
     groups = {f["listener"] for f in fields}
     processes = {}
     for name, node in doc.items():

@@ -49,6 +49,8 @@ from viva_wholecell_explorer import stores as stores_mod
 from viva_wholecell_explorer import workbench_runs as wb_runs
 from viva_wholecell_explorer import recorded as recorded_mod
 from viva_wholecell_explorer import replays as replay_jobs
+from viva_wholecell_explorer import compare as compare_mod
+from viva_wholecell_explorer import matching as matching_mod
 from viva_wholecell_explorer import model_flow as model_flow_mod
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
@@ -155,8 +157,11 @@ class Model:
     catalog and the regulation table. Loaded on first use, once."""
 
     def __init__(self, cache, index_dir="out/browser", flat_dir=None, index=None,
-                 catalog=None, regulation=None, allow_stale=False, settings=None):
+                 catalog=None, regulation=None, allow_stale=False, settings=None, checkout=None):
         self.cache = Path(cache).resolve()
+        # the checkout whose code reads this model, when it is given (a model to compare with: any
+        # model, any branch); else found from the cache (``code``)
+        self.checkout = Path(checkout).resolve() if checkout else None
         self.allow_stale = allow_stale
         # the model settings a run ran with (run_identity.env): part of its model, so its views are
         # built with them (a branch that switches steps on by a setting lists them); None: the
@@ -217,6 +222,15 @@ class Model:
         """The checkout whose code reads this model: the one its cache lies in when the cache is
         current there (an investigation branch's), else the Explorer's model checkout.
         ``other`` says it is not the latter."""
+        if self._code is None and self.checkout is not None:
+            try:
+                other = self.checkout != checkout_mod.default().resolve()
+            except checkout_mod.NoCheckout:
+                other = True
+            self._code = {"checkout": str(self.checkout), "name": self.checkout.name, "other": other,
+                          "branch": (replay_jobs._git_at(self.checkout, "branch", "--show-current") or "").strip()
+                          or None,
+                          "commit": (replay_jobs._git_at(self.checkout, "rev-parse", "HEAD") or "").strip() or None}
         if self._code is None:
             own, tell = None, True
             try:
@@ -279,6 +293,11 @@ class Model:
                     self._identity = {}
             return self._identity
 
+    @property
+    def family(self) -> "str | None":
+        """The model family of the checkout whose code reads this model (v2ecoli, vecoli, mgen ...)."""
+        return checkout_mod.family_of(self.code()["checkout"])
+
     def _skip(self, code) -> bool:
         """A run's model is shown although its cache is stale for the model checkout (and says so);
         never when it is read by the checkout it belongs to, whose code checks its own cache."""
@@ -312,6 +331,24 @@ class Models:
         self.default = default
         self._by_cache = {default.cache: default}
         self._lock = threading.Lock()
+        #: models to compare with this one: key -> Model (``add_compared``)
+        self.compared: dict = {}
+
+    def add_compared(self, checkout, cache) -> str:
+        """Another model to compare with -- any model, or another build (branch) of this one: its build
+        and the checkout whose code reads it. Its views are built by that checkout's own code. Returns
+        its key (the model's name and its branch, else its build's folder)."""
+        checkout, cache = Path(checkout).resolve(), Path(cache).resolve()
+        m = Model(cache, self.default.index_dir, self.default.flat_dir, checkout=checkout)
+        code = m.code()
+        base = f"{checkout_mod.model_name(checkout)}@{code.get('branch') or cache.name}"
+        key, n = base, 2
+        with self._lock:
+            while key in self.compared:
+                key, n = f"{base}#{n}", n + 1
+            self.compared[key] = m
+        m.warm()
+        return key
 
     def for_cache(self, cache, settings=None) -> Model:
         """The model of a cache, as run with ``settings`` (a run's recorded model settings): one per
@@ -972,6 +1009,7 @@ class Handler(BaseHTTPRequestHandler):
                             identity=_identity_of(m_),
                             supports=_supports(),
                             recorder=_recorder_module(),
+                            compare_models=list(self.models.compared),
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -1030,6 +1068,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "unknown id"}, 404)
             else:
                 self._json(self._reactions(eid, qs))
+        elif url.path == "/api/models":
+            self._json(self._models_list())
+        elif url.path == "/api/compare":
+            self._json(*self._compare(qs))
         elif url.path == "/api/runs":
             if hasattr(self.runs, "refresh"):
                 self.runs.refresh()
@@ -1581,6 +1623,59 @@ class Handler(BaseHTTPRequestHandler):
             out["not_recorded"] = _not_recorded(run, e)
         return out, 200
 
+
+    def _models_list(self) -> dict:
+        """This Explorer's model and the models it can be compared with (``--compare-with``)."""
+        def one(key, m):
+            code = m.code()
+            return {"key": key, "name": checkout_mod.model_name(code["checkout"]), "checkout": code.get("name"),
+                    "branch": code.get("branch"), "build": m.cache.name,
+                    "organism": _organism_of(m) or {}}
+        return {"model": one("this", self.models.default),
+                "compare": [one(k, m) for k, m in self.models.compared.items()]}
+
+    _matches: dict = {}                      # compared model's key -> (matches, this name, other name)
+
+    def _matched(self, key):
+        """This model's molecules, reactions and processes paired with another's (``matching.match``):
+        built once per compared model, when both models' views are ready; None until then, or for no
+        such model."""
+        other = self.models.compared.get(key)
+        if other is None:
+            return None
+        if key not in self._matches:
+            a = self.models.default
+            if a.catalog().get("unavailable") or other.catalog().get("unavailable"):
+                return None                   # a catalog still building: matched once it is ready
+            db = lambda m: ((_identity_of(m).get("database") or {}) if isinstance(_identity_of(m).get("database"), dict)
+                            else {"name": _identity_of(m).get("database")}).get("name")
+            same = a.family == other.family or bool(db(a) and db(a) == db(other))
+            self._matches[key] = (matching_mod.match(matching_mod.Side(a.index, a.regulation(), a.catalog(), same),
+                                                     matching_mod.Side(other.index, other.regulation(), other.catalog(), same)),
+                                  checkout_mod.model_name(), checkout_mod.model_name(other.code()["checkout"]))
+        return self._matches[key]
+
+    def _compare(self, qs):
+        """This Explorer's model beside another (``?with=<key>`` from /api/models): what each is, whose code
+        and which build, what the Explorer can show for each, their sizes and their processes."""
+        key = qs.get("with", "")
+        other = self.models.compared.get(key)
+        if other is None:
+            return {"error": f"no model {key!r} to compare with",
+                    "compare": list(self.models.compared)}, 404
+        try:
+            a = compare_mod.describe(self.models.default, "this", checkout_mod.model_name(), _supports(),
+                                     organism=_organism_of(self.models.default))
+            b = compare_mod.describe(other, key, checkout_mod.model_name(other.code()["checkout"]),
+                                     _supports(other.family), organism=_organism_of(other))
+        except Exception as e:                # noqa: BLE001 -- a model whose views cannot be built says why
+            traceback.print_exc()
+            return {"error": f"could not describe the models: {type(e).__name__}: {e}"}, 500
+        out = compare_mod.overview(a, b)
+        got = self._matched(key)
+        if got is not None:
+            out["matched"] = matching_mod.summary(got[0])
+        return out, 200
 
     _facts_cache: dict = {}
 
@@ -2976,6 +3071,15 @@ class Handler(BaseHTTPRequestHandler):
                 built = catalog_mod.overlay_behaviour(built, ents, label, n_compared)
                 built = built[:3] + (dict(built[3], behav_mode=how["mode"], behav_n_mine=how["n_mine"],
                                           behav_n_ref=how["n_ref"]),)
+        # which of these the model in Compare with has too (?vsmodel=<key>): matched, with what the match rests on
+        vs_other = None
+        if qs.get("vsmodel") and kind in matching_mod.KINDS:
+            got = self._matched(qs["vsmodel"])
+            if got is not None:
+                matched, this_name, other_name = got
+                built = catalog_mod.overlay_model(built, matched[kind], this_name, other_name)
+                vs_other = {"name": other_name, "n": len(matched[kind]["only_b"]),
+                            "items": matched[kind]["only_b"][:500]}
         met_subs = None
         if kind == "metabolites":
             built, met_subs = self._met_sub(built, qs, run_name)
@@ -2992,6 +3096,8 @@ class Handler(BaseHTTPRequestHandler):
         out = {"kind": kind, "title": catalog_mod.KINDS[kind], "columns": cols, "filters": filters,
                "summary": summary, "total": total, "page": page, "size": size, "rows": page_rows,
                "run": run_name, "new_missing": nm}
+        if vs_other is not None:
+            out["vs_only_other"] = vs_other
         if met_subs is not None:
             out["sub"], out["subs"] = met_subs
         if kind == "parameters":
@@ -3757,6 +3863,20 @@ def _organism(flat_dir) -> dict | None:
             "strain": f"{s.group(1)} {s.group(2)}" if s else None, "file": str(path)}
 
 
+def _organism_of(model) -> "dict | None":
+    """A model's organism as its pages show it: its own identity, with the strain its genome file names
+    (``_organism``) where it has one -- the E. coli models' ParCa genome; else the identity's own strain."""
+    org = dict((_identity_of(model).get("organism") or {}))
+    try:
+        genome = _organism(model.index.meta.get("flat_dir"))
+    except Exception:                         # noqa: BLE001 -- no genome file read: the identity's alone
+        genome = None
+    if genome and genome.get("strain"):
+        org.update(strain=genome["strain"], strain_source=f"its genome file (GenBank {genome['accession']})")
+        org.setdefault("name", genome.get("genus_species"))
+    return org or None
+
+
 def _not_recorded(run, e: dict) -> str:
     """Why a run has nothing for a molecule: a gene the model keeps under a key it shares with others (the
     recording says which), a name not in the model, or something outside what the recording covers (it
@@ -3784,15 +3904,20 @@ def _recorder_module() -> "str | None":
     return replay_jobs.RECORDERS.get(family or "v2ecoli")
 
 
-def _supports() -> dict:
-    """What the page can offer for the model it reads: runs (the family has a recorder), and the pages
-    that read a ParCa build -- the model pipeline, media and conditions, ParCa's parameter tables --
-    which only the ParCa lineage (v2ecoli, vEcoli) has. The page hides what is not supported."""
+_DEFAULT_FAMILY = object()
+
+
+def _supports(family=_DEFAULT_FAMILY) -> dict:
+    """What the page can offer for a model of ``family`` (default: the model this Explorer reads): runs
+    (the family has a recorder), and the pages that read a ParCa build -- the model pipeline, media and
+    conditions, ParCa's parameter tables -- which only the ParCa lineage (v2ecoli, vEcoli) has. The page
+    hides what is not supported."""
     from viva_wholecell_explorer_builders import PARCA_LINEAGE
-    try:
-        family = checkout_mod.family_of(checkout_mod.default())
-    except checkout_mod.NoCheckout:
-        family = None
+    if family is _DEFAULT_FAMILY:
+        try:
+            family = checkout_mod.family_of(checkout_mod.default())
+        except checkout_mod.NoCheckout:
+            family = None
     parca = family in PARCA_LINEAGE
     # the whole-cell page reads the E. coli models' own listeners (mass, replication, ppGpp ...), and a
     # replay re-runs a generation with their runners: both only for the ParCa lineage so far
@@ -3853,6 +3978,10 @@ def main(argv=None):
     p.add_argument("--runs-dir", default="out/browser/runs",
                    help="folder of recorded ledger runs (python -m viva_wholecell_explorer.ledger)")
     p.add_argument("--run", action="append", default=[], help="an extra recorded run dir (repeatable)")
+    p.add_argument("--compare-with", action="append", nargs="+", default=[], metavar=("CHECKOUT", "BUILD"),
+                   help="another model to compare with (repeatable): its checkout -- any model, or another "
+                        "branch of this one -- and its build; the build defaults to where the model keeps it "
+                        "(v2ecoli: out/cache, viva-mgen: datasets)")
     p.add_argument("--workspace", action="append", default=[],
                    help="a workspace whose studies' runs (runs.db, study.yaml) to list; repeatable "
                         "(this checkout's, and those of lineages opened by path, are added anyway)")
@@ -3886,6 +4015,17 @@ def main(argv=None):
     index = default.index
     default.warm()
     models = Models(default)
+    for spec in a.compare_with:
+        if len(spec) > 2:
+            sys.exit(f"--compare-with takes a checkout and, optionally, its build: got {' '.join(spec)}")
+        other = Path(spec[0]).expanduser()
+        if not checkout.is_checkout(other):
+            sys.exit(f"--compare-with: {other} is not a checkout of a model the Explorer reads")
+        build = Path(spec[1]).expanduser() if len(spec) > 1 else checkout.default_build(other)
+        if build is None or not checkout.has_build(build, path=other):
+            sys.exit(f"--compare-with: no model build {'at ' + str(build) if build else 'given'} for {other}; "
+                     f"pass its build after the checkout")
+        print(f"Compare with: {models.add_compared(other, build)} ({other}, {build})", flush=True)
     install_store_reader(models)
     builders.INDEX_DIR = Path(a.index_dir).resolve()   # every view this Explorer builds is kept in its index folder
     # a run's model facts, from its model as every page has it: its cache's model when that is on

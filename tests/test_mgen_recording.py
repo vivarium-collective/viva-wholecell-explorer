@@ -236,6 +236,10 @@ def test_viva_mgens_catalog_declares_its_measurements_and_their_writers(tmp_path
     written = {g for p in cat["processes"].values() for g in p["writes_listeners"]}
     assert declared and written and written <= declared
     assert all(f["column"].startswith(f"listeners__{f['listener']}__") for f in cat["listener_fields"])
+    from viva_wholecell_explorer.measurements import AREAS
+    general = {name for name, _, _ in AREAS}
+    areas = {f.get("area") for f in cat["listener_fields"]}
+    assert areas - {None} and areas - {None} <= general            # its groups under the general areas only
 
 
 @pytest.mark.parametrize("source, strain", [

@@ -341,8 +341,9 @@ def _free_port() -> int:
 
 
 @contextlib.contextmanager
-def explorer_server(repo, cache, runs_dir=None, index_dir=None, python=None):
-    """An Explorer reading this model, on a free port, for the page checks; stopped on leaving."""
+def explorer_server(repo, cache, runs_dir=None, index_dir=None, python=None, extra_args=()):
+    """An Explorer reading this model, on a free port, for the page checks; stopped on leaving.
+    ``extra_args``: more options for it (``--compare-with ...``)."""
     tmp = Path(tempfile.mkdtemp(prefix="explorer-conformance-"))
     runs_dir = Path(runs_dir) if runs_dir else tmp / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
@@ -350,7 +351,7 @@ def explorer_server(repo, cache, runs_dir=None, index_dir=None, python=None):
     port = _free_port()
     cmd = [python or sys.executable, "-m", "viva_wholecell_explorer", "--model-repo", str(repo), "--cache", str(cache),
            "--port", str(port), "--runs-dir", str(runs_dir), "--index-dir", str(index_dir),
-           "--lineages-dir", str(tmp / "lineages")]
+           "--lineages-dir", str(tmp / "lineages")] + [str(x) for x in extra_args]
     log = open(tmp / "explorer.log", "wb")
     # this module's own code first on the path: the Explorer checked is the one doing the checking, whatever
     # folder the caller is in (a relative PYTHONPATH would point elsewhere from the server's folder)
