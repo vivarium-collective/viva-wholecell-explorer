@@ -1,11 +1,15 @@
 # viva-wholecell-explorer
 
-**Explore a whole-cell model and what its runs did.** Today that means the *E. coli* models v2ecoli and vEcoli. Open the Explorer on a model checkout
-to browse its molecules, genes, transcription units, regulation, reactions and processes, with where
-each value comes from. Then open a run to see what happened, tick by tick, and why.
+**Explore a whole-cell model and what its runs did.** For whole-cell models built with
+[Vivarium](https://github.com/vivarium-collective) and process-bigraph: open the Explorer on a model's
+checkout to browse its molecules, genes, regulation, reactions and processes, with where each value comes
+from. Then open a run to see what happened, tick by tick, and why.
 
-It reads both [v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the Covert lab's
-[vEcoli](https://github.com/CovertLab/vEcoli), each **with that model's own code**.
+The Explorer itself knows no model. A model plugs in through its **builders**: a little code, run with
+the model's own code and environment, that describes the model as plain JSON the Explorer reads (see
+[Adding a model](#adding-a-model)). Two models have builders today, both *E. coli*:
+[v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the Covert lab's
+[vEcoli](https://github.com/CovertLab/vEcoli).
 
 ---
 
@@ -13,7 +17,7 @@ It reads both [v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the 
 
 | | |
 |---|---|
-| **Look up anything in the model** | Search by common name, gene, EcoCyc id or b-number. A molecule's page shows its count at the start of a cell, the reactions it takes part in, what regulates it, and a link to EcoCyc. |
+| **Look up anything in the model** | Search by common name, gene or the model's own id (for the *E. coli* models also EcoCyc ids and b-numbers). A molecule's page shows its count at the start of a cell, the reactions it takes part in, what regulates it, and a link to the model's database (EcoCyc, for *E. coli*). |
 | **See how the model is built** | Browse tables of proteins, RNAs, complexes, metabolites, reactions, transcription units and transcription factors. Each table shows its parameters and the ParCa input file each one comes from. |
 | **Open a run** | See the whole cell over a generation, a molecule's count with the processes that changed it, the process map (who feeds whom each tick), the listener measurements, and a lineage across generations and seeds. |
 | **Ask why a count changed** | A recorded run keeps every change every process made to every molecule, so a page can show what made or used a molecule, at which tick. |
@@ -24,9 +28,9 @@ It reads both [v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the 
 ## How it reads a model
 
 ```
-   the Explorer (this package)                       a model checkout (v2ecoli or vEcoli)
+   the Explorer (this package)                       a model checkout (v2ecoli, vEcoli, ...)
   ┌──────────────────────────────┐                  ┌────────────────────────────────────┐
-  │ viva_wholecell_explorer          │   runs builders  │ viva_wholecell_explorer_builders       │
+  │ viva_wholecell_explorer      │   runs builders  │ viva_wholecell_explorer_builders   │
   │  the viewer: pages, charts,  │ ───────────────▶ │  run with the checkout's own .venv │
   │  runs. Imports no model code │                  │  and code, read its model build    │
   │                              │ ◀─────────────── │                                    │
@@ -44,6 +48,29 @@ can compare runs from different branches.
 |---|---|---|
 | **v2ecoli** | a v2ecoli checkout | model pages, process catalog, runs (full history and distilled), recording, replays |
 | **vEcoli** | a vEcoli checkout | the same: replays use the run's own Nextflow command, through vEcoli's runner |
+
+## Adding a model
+
+A model is added as a **family**: the package that marks a checkout of it (in
+`viva_wholecell_explorer/checkout.py`), and its builders in `viva_wholecell_explorer_builders/<family>/`.
+Each builder writes one view, run with the model's own Python:
+
+| View | What it gives the Explorer |
+|---|---|
+| `name_index` | every molecule and reaction: names, kinds, compartments, starting counts, what catalyses what |
+| `process_catalog` | every process: its class, the stores its ports are wired to, its settings and source |
+| `regulation` | genes, their RNAs and proteins, transcription factors, complexes |
+| `model_facts` | the model's lists (amino acids, NTPs, exchanges ...) that pages group things by |
+
+Three more (`parca_sources`, `cache_check`, `workflow_branch`) describe a ParCa model build and the code
+it was made from.
+
+Where a family has no builder of its own for a view, the v2ecoli one is used, which reads v2ecoli's
+ParCa output: so today a model works end to end only if it comes from that lineage (v2ecoli, vEcoli).
+Opening it to other models is under way: a trial with viva-mgen (*Mycoplasma genitalium*) showed its
+molecules, reactions and processes through builders of its own, and what else a family must supply
+(its organism, logo and database links, and pages that are ParCa-specific today, such as the model
+pipeline and runs) is being written down as the contract a family fills in.
 
 ## Quick start
 
