@@ -6408,6 +6408,7 @@ function browseCell0(c, r) {
     return `<td><a class="ext" href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(v)}/" target="_blank" rel="noopener">${esc(v)}</a></td>`;
   }
   if (c.kind === "text" && c.key === "name") return `<td class="bname">${esc(v)}</td>`;
+  if (c.key === "role") return v ? `<td title="${esc(r.role_basis || "")}">${esc(v)}</td>` : `<td class="cat">—</td>`;
   if (c.key === "vs") return r.vs_match ? `<td class="vscell bclip" title="${esc(`${r.vs} (${r.vs_id}): ${r.vs_basis}`)}">${esc(v)}</td>`
     : `<td class="cat" style="white-space:nowrap"${r.vs_basis ? ` title="${esc(r.vs_basis)}"` : ""}>${r.vs_basis ? "ambiguous" : "—"}</td>`;
   if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}">${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
@@ -7459,6 +7460,11 @@ async function showCompare(key) {
       <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th>${esc(A.name)}</th><th>${esc(B.name)}</th></tr></thead><tbody>
       ${D.features.map((x) => `<tr><td>${esc(x.label)}</td><td>${yes(x.a)}</td><td>${yes(x.b)}</td></tr>`).join("")}
       </tbody></table></div></section>
+    ${(D.roles || []).length ? `<section class="panel"><h2>Processes, by what they are for</h2>
+      <p class="cat">Each model says what each of its processes is for (its role, with the reason from the process's own description). A role only one model has is that model's alone.</p>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th>Role</th><th>${esc(A.name)}</th><th>${esc(B.name)}</th></tr></thead><tbody>
+      ${D.roles.map((r) => `<tr style="vertical-align:top"><td>${esc(r.label)}</td><td>${r.a.length ? r.a.map(esc).join(", ") : '<span class="cat">—</span>'}</td><td>${r.b.length ? r.b.map(esc).join(", ") : '<span class="cat">—</span>'}</td></tr>`).join("")}
+      </tbody></table></div></section>` : ""}
     <section class="panel"><h2>Processes</h2>
       <p class="cat">${sameModel ? `${fmt(P.same_name.length)} process${P.same_name.length === 1 ? " has" : "es have"} the same name in both; the rest are in one model only.${oneFamily ? ""
           : " Two different models can give one name to processes that work differently: a shared name is only that, until processes are matched by what they do."}`

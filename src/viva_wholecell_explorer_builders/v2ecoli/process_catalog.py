@@ -16,7 +16,48 @@ from pathlib import Path
 
 from viva_wholecell_explorer_builders._common import find_cell as _find_cell, walk_instances as _walk_instances
 
-SCHEMA = 5          # 5: zero_reasons
+SCHEMA = 7          # 5: zero_reasons; 6: roles; 7: allocation role
+
+#: what each process is for, in the Explorer's role vocabulary (matching.ROLES), with the reason: its own
+#: description (module or class docstring). Keyed by the step's name without its requester / evolver suffix;
+#: a name the table does not know gets no role.
+ROLES = {
+    "ecoli-chromosome-replication": (["replication", "replication_initiation"], 'its description: "Performs initiation, elongation, and termination of active partial chromosomes"'),
+    "ecoli-chromosome-structure": (["chromosome"], 'its description: "manages the structural state of the chromosome during replication, handling interactions between replication forks and bound molecules"'),
+    "ecoli-transcript-initiation": (["transcription"], 'its description: "models the binding of RNA polymerase (RNAP) to each gene"'),
+    "ecoli-transcript-elongation": (["transcription"], 'its description: "models nucleotide polymerization into RNA molecules by RNA polymerases"'),
+    "ecoli-tf-binding": (["transcriptional_regulation"], 'its description: "models how transcription factors bind to promoters"'),
+    "ecoli-tf-unbinding": (["transcriptional_regulation"], 'its description: "Unbind transcription factors from DNA"'),
+    "ppgpp-initiation": (["transcriptional_regulation"], 'its description: "ppGpp-dependent transcript initiation regulation"'),
+    "ecoli-two-component-system": (["transcriptional_regulation"], 'its description: "phosphotransfer ... from histidine kinases to response regulators"; their phosphorylated forms are transcription factors of the model'),
+    "ecoli-equilibrium": (["transcriptional_regulation"], 'its description: "how ligands are bound to or unbound from their transcription factor binding partners"'),
+    "ecoli-rna-maturation": (["rna_processing"], 'its description: "Converts unprocessed tRNA/rRNA molecules into mature tRNA/rRNAs"'),
+    "ecoli-rna-degradation": (["rna_decay"], 'its description: RNA degradation by endo- and exoRNases'),
+    "ecoli-polypeptide-initiation": (["translation"], 'its description: "assembly of 30S and 50S ribosomal subunits into 70S ribosomes on mRNA transcripts"'),
+    "ecoli-polypeptide-elongation": (["translation", "trna_charging"], 'its description: "polymerization of amino acids into polypeptides by ribosomes"; its class: "Steady-state tRNA-charging elongation model"'),
+    "ecoli-complexation": (["complexation"], 'its description: "monomers are assembled into complexes"'),
+    "ecoli-protein-degradation": (["protein_decay"], 'its description: "accounts for the degradation of protein monomers"'),
+    "ecoli-metabolism": (["metabolism"], 'its description: "microbial metabolism using flux-balance analysis"'),
+    "exchange_data": (["metabolism"], 'its description: "Update metabolism exchange constraints according to environment concs"'),
+    "media_update": (["environment"], 'its description: "Update environment concentrations according to current media ID"'),
+    "shape_step": (["growth_division"], 'its description: "capsule cell geometry from mass"'),
+    "mark_d_period": (["growth_division"], 'its description: "Set division flag after D period has elapsed"'),
+    "division": (["growth_division"], 'its description: "Detect division and produce daughter cells"'),
+}
+
+
+def roles_of(path: str):
+    """A step's roles and their reason (``ROLES``); the bookkeeping steps (allocators, unique-molecule updates,
+    listeners, the emitter, the clock) are infrastructure."""
+    name = path.split("/")[-1]
+    base = name[:-len("_requester")] if name.endswith("_requester") else name[:-len("_evolver")] if name.endswith("_evolver") else name
+    if base in ROLES:
+        return ROLES[base]
+    if base.startswith("allocator"):
+        return ["allocation"], 'its description: "Reads requests from PartionedProcesses, and allocates molecules according to process priorities"'
+    if base.startswith("unique_update") or base.endswith(("listener", "deriver")) or base in ("emitter", "global_clock"):
+        return ["infrastructure"], "its kind: bookkeeping (unique-molecule updates, listeners, emitter, clock)"
+    return [], None
 GITHUB_BLOB = "https://github.com/vivarium-collective/v2ecoli/blob/main/{path}#L{line}"
 
 
@@ -256,6 +297,7 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
             "writes_fields": _writes_fields(inst),
             "settings": _settings(params, inst, inner, process_store, name),
         }
+        procs["/".join(path)]["roles"], procs["/".join(path)]["role_basis"] = roles_of("/".join(path))
     from viva_wholecell_explorer_builders.v2ecoli import zero_reasons
     return {"version": SCHEMA, "agent_id": aid, "processes": procs, "flags": flags,
             "zero_reasons": zero_reasons.applicable(),

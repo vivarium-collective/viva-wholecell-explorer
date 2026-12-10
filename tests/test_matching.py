@@ -179,3 +179,25 @@ def test_processes_pair_by_what_they_did_in_a_run():
     assert got["degradation"]["score"] == 1.0 and got["degradation"]["shared"] == len(small)
     # direction counts: a process that makes what another uses is not it
     assert M.match_processes_by_action({"makes": makes}, {"uses": small}) == {}
+
+
+def test_processes_group_by_the_roles_their_models_declare():
+    """Where both models say what their processes are for, processes pair by role, many to one: every process
+    of a role has all the other model's processes of that role; bookkeeping is never paired; a role only one
+    model has leaves its processes unmatched."""
+    def side(procs):
+        s = _side({}, {}, {}, {}, {}, {}, {k: k.replace("_", " ") for k in procs})
+        for k, roles in procs.items():
+            s.cat["processes"][k]["roles"] = roles
+        return s
+    a = side({"init": ["transcription"], "elong": ["transcription"], "repl": ["replication", "replication_initiation"],
+              "listener": ["infrastructure"], "media": ["environment"]})
+    b = side({"txn": ["transcription"], "rep": ["replication"], "ini": ["replication_initiation"],
+              "clock": ["infrastructure"], "folding": ["protein_maturation"]})
+    m = M.match(a, b)["processes"]
+    pairs = {k: v["peers"] for k, v in m["pairs"].items()}
+    assert pairs == {"process:init": ["process:txn"], "process:elong": ["process:txn"],
+                     "process:repl": ["process:rep", "process:ini"]}
+    assert m["pairs"]["process:repl"]["basis"] == "same role: " + ", ".join(M.ROLES[r] for r in ("replication", "replication_initiation"))
+    assert set(m["only_a"]) == {"process:listener", "process:media"}
+    assert {x["id"] for x in m["only_b"]} == {"process:clock", "process:folding"}

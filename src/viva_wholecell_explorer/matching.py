@@ -21,6 +21,34 @@ from collections import defaultdict
 
 from viva_wholecell_explorer.catalog import METABOLITE_KINDS, base_of
 
+#: the roles a process can have: the vocabulary every model's process catalog uses (``processes[].roles``,
+#: declared by the model's own builder with its reason), so two models' processes can be grouped by what they
+#: are for. key -> label
+ROLES = {
+    "replication": "Replication",
+    "replication_initiation": "Replication initiation",
+    "chromosome": "Chromosome structure & maintenance",
+    "transcription": "Transcription",
+    "transcriptional_regulation": "Transcriptional regulation",
+    "rna_processing": "RNA processing & modification",
+    "rna_decay": "RNA decay",
+    "translation": "Translation",
+    "trna_charging": "tRNA charging",
+    "protein_maturation": "Protein maturation & activation",
+    "complexation": "Complexation",
+    "protein_decay": "Protein decay",
+    "metabolism": "Metabolism",
+    "environment": "Environment & medium",
+    "growth_division": "Growth & division",
+    "envelope_host": "Envelope & host interaction",
+    "allocation": "Resource allocation",
+    "infrastructure": "Infrastructure",
+}
+
+#: roles that say what a process is not (bookkeeping: listeners, state updates, emitters, clocks): shown, never
+#: paired across models, since bookkeeping is how a simulator is built, not something the cell does
+UNPAIRED_ROLES = {"infrastructure"}
+
 #: the lists a match is made for, in the front page's order
 KINDS = ("metabolites", "proteins", "complexes", "tus", "tfs", "reactions", "processes")
 
@@ -107,6 +135,12 @@ class Side:
             return p.get("label") or i
         x = self.entries.get(i) or {}
         return x.get("short") or x.get("name") or i
+
+    def roles(self) -> dict:
+        """process id -> the roles its model declares for it (the known ones: ``ROLES``)."""
+        procs = self.cat.get("processes") or {}
+        return {"process:" + k: [r for r in (p.get("roles") or []) if r in ROLES] for k, p in procs.items()
+                if any(r in ROLES for r in (p.get("roles") or []))}
 
     def gene_symbols(self) -> dict:
         """gene id -> its symbols, from the entries that carry a gene (proteins, RNAs)."""
@@ -246,16 +280,47 @@ def match(a: Side, b: Side) -> dict:
         return keys
     keyed("reactions", rx_keys(a, by_species.get), rx_keys(b, lambda s: s), lambda x: "participants")
 
-    # processes, by the name the pages show
+    # processes, by the name the pages show; where both models say what their processes are for (roles), by
+    # role instead: every process of one role has the other model's processes of that role as its counterparts
     def proc_keys(side):
         return {i: {_clean(side.name("processes", i))} for i in side.ids("processes")}
     pairs, basis = by_id("processes")
+    if a.roles() and b.roles() and not (a.same_scheme and b.same_scheme):
+        record("processes", pairs, basis)
+        role_pairs(out["processes"], a, b)
+        return out
     p, amb_a, amb_b = one_to_one({k: v for k, v in proc_keys(a).items() if k not in pairs},
                                  {k: v for k, v in proc_keys(b).items() if k not in set(pairs.values())})
     pairs.update(p)
     basis.update({x: "process" for x in p})
     record("processes", pairs, basis, amb_a, amb_b)
     return out
+
+
+def role_pairs(m: dict, a: "Side", b: "Side") -> None:
+    """Fill a processes match (``m``) by role: each process of ``a`` with a role ``b`` has too gets the processes
+    of ``b`` of that role as its counterparts (the first as its pair, all in ``peers``), with the role named in
+    its basis. Many to one: transcript initiation and transcript elongation both have transcription."""
+    ra, rb = a.roles(), b.roles()
+    by_role: dict = {}
+    for q, rs in rb.items():
+        for r in rs:
+            by_role.setdefault(r, []).append(q)
+    covered = set()
+    for p, rs in ra.items():
+        if p in m["pairs"]:
+            continue
+        shared = [r for r in rs if r in by_role and r not in UNPAIRED_ROLES]
+        if not shared:
+            continue
+        peers = list(dict.fromkeys(q for r in shared for q in by_role[r]))
+        covered.update(peers)
+        m["pairs"][p] = {"id": peers[0], "name": ", ".join(b.name("processes", q) for q in peers),
+                         "basis": "same role: " + ", ".join(ROLES.get(r, r) for r in shared),
+                         "peers": peers, "roles": shared, "how": "role"}
+    covered.update(v["id"] for v in m["pairs"].values())
+    m["only_a"] = [x for x in a.ids("processes") if x not in m["pairs"]]
+    m["only_b"] = [{"id": y, "name": b.name("processes", y)} for y in b.ids("processes") if y not in covered]
 
 
 def summary(matched: dict) -> dict:

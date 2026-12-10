@@ -1764,10 +1764,10 @@ class Handler(BaseHTTPRequestHandler):
                  for a, v in pairs.items()}
         taken = {v["id"] for v in byact.values()}
         new_pairs = dict(byact)
-        for a, v in old["pairs"].items():                # by name, where what they did paired neither
-            if a not in new_pairs and v["id"] not in taken:
+        for a, v in old["pairs"].items():                # by role (many to one) or name, where what they did paired neither
+            if a not in new_pairs and (v.get("how") == "role" or v["id"] not in taken):
                 new_pairs[a] = v
-                taken.add(v["id"])
+                taken.update(v.get("peers") or [v["id"]])
         ids_b = [x["id"] for x in old["only_b"]] + [v["id"] for v in old["pairs"].values()]
         matched["processes"] = dict(old, pairs=new_pairs,
                                     only_a=[x for x in list(old["pairs"]) + old["only_a"] if x not in new_pairs],

@@ -352,7 +352,10 @@ PROCESS_GROUPS = [("Biological processes", ("process", "evolver")), ("Listeners"
 def processes(cat, run=None):
     """Every process node: its kind and class; with a run, how many molecules it
     made and used (from the ledger) and how many species it touched."""
-    cols = [col("name", "Process", "link"), col("kind", "Kind"), col("class", "Class")]
+    from viva_wholecell_explorer.matching import ROLES
+    has_roles = any(pr.get("roles") for pr in cat["processes"].values())
+    cols = [col("name", "Process", "link")] + ([col("role", "Role", "text", help="what it is for, as its model says (hover a row for why)")] if has_roles else []) \
+        + [col("kind", "Kind"), col("class", "Class")]
     per = {}
     if run is not None and not hasattr(run, "tick"):
         run = None                        # opened without a replay: per-process counts need the recorder
@@ -374,6 +377,9 @@ def processes(cat, run=None):
         r = {"id": "process:" + path, "name": pr["label"], "full": path,
              "kind": pr["kind"], "kind_key": pr["kind"].replace(" ", "_"),
              "class": pr["process_class"].rsplit(".", 1)[-1]}
+        if has_roles:
+            r.update(role=", ".join(ROLES.get(x, x) for x in pr.get("roles") or []) or None,
+                     role_basis=pr.get("role_basis"))
         if run is not None:
             m, u, t = per.get(path, (0.0, 0.0, 0))
             r.update(made=m, used=u, touched=t)
