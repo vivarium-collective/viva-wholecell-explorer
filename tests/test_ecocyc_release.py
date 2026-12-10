@@ -1,8 +1,8 @@
 """The versioned list of ids not in an EcoCyc release (ecocyc_release.py), on synthetic files."""
 import json
 
-from viva_ecoli_explorer_builders.v2ecoli import ecocyc_release as er
-from viva_ecoli_explorer_builders.v2ecoli.names import ecocyc_ref
+from viva_wholecell_explorer_builders.v2ecoli import ecocyc_release as er
+from viva_wholecell_explorer_builders.v2ecoli.names import ecocyc_ref
 
 
 def _release(tmp_path, version, objects):

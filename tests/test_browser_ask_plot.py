@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pyarrow as pa
 
-from viva_ecoli_explorer import ask
+from viva_wholecell_explorer import ask
 
 TIME = [1.0, 2.0, 3.0, 4.0, 5.0]
 FIELDS = {                                  # made-up listener columns: (unit, values), not monotone

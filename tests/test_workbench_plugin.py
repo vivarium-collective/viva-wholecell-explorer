@@ -14,7 +14,7 @@ from fastapi import FastAPI                                    # noqa: E402
 from fastapi.testclient import TestClient                      # noqa: E402
 from vivarium_workbench.plugins import load_plugins            # noqa: E402
 
-from viva_ecoli_explorer import workbench_plugin               # noqa: E402
+from viva_wholecell_explorer import workbench_plugin               # noqa: E402
 from test_browser_ask import OUT, SERIES, TIME, _lineage, expected   # noqa: E402 -- the chat tests' synthetic run
 
 BASE = f"/api/plugins/{workbench_plugin.NAME}/explorer"
@@ -48,7 +48,7 @@ def test_every_route_carries_the_rules_where_the_model_reads_them(tmp_path):
 
 
 def test_every_route_takes_its_tools_parameters_and_forwards_them(tmp_path, monkeypatch):
-    from viva_ecoli_explorer.ask import TOOLS
+    from viva_wholecell_explorer.ask import TOOLS
     app, sent = _app(tmp_path), {}
     monkeypatch.setattr(workbench_plugin, "_forward", lambda ws, name, params: sent.update({name: params}) or {})
     c = TestClient(app)
@@ -79,14 +79,14 @@ def test_the_chat_index_lists_them_as_reads(tmp_path):
 def test_no_explorer_running_is_a_refusal_and_nothing_is_started(tmp_path, monkeypatch):
     monkeypatch.setattr(workbench_plugin, "explorer_port", lambda ws: None)
     started = []
-    import viva_ecoli_explorer.workbench_viewers as wv
+    import viva_wholecell_explorer.workbench_viewers as wv
     monkeypatch.setattr(wv, "_explorer_launch", lambda *a, **k: started.append(a))
     r = TestClient(_app(tmp_path)).get(f"{BASE}/summarize", params={"run": "x", "field": OUT}).json()
     assert "not running" in r["refused"] and not started
 
 
 def test_a_question_is_forwarded_to_the_explorer(tmp_path, monkeypatch):
-    from viva_ecoli_explorer import ask, ask_routes, server
+    from viva_wholecell_explorer import ask, ask_routes, server
     (tmp_path / "lins").mkdir()
     _lineage(tmp_path / "lins", "lin")
     monkeypatch.setattr(server, "LINEAGE_ROOTS", [tmp_path / "lins"])

@@ -8,15 +8,15 @@ from pathlib import Path
 import pytest
 import yaml
 
-from viva_ecoli_explorer import workbench_runs
-from viva_ecoli_explorer.workbench_viewers import (
+from viva_wholecell_explorer import workbench_runs
+from viva_wholecell_explorer.workbench_viewers import (
     _explorer_settings, _explorer_targets, _runs_dbs, find_run_output, get_viewers,
 )
 
 
 def _checkout(root, family="v2ecoli"):
     """Make ``root`` a checkout of a model family, as the Explorer recognises one (a .git and its package)."""
-    from viva_ecoli_explorer.checkout import FAMILY_PACKAGES
+    from viva_wholecell_explorer.checkout import FAMILY_PACKAGES
     (root / ".git").mkdir(parents=True, exist_ok=True)
     (root / FAMILY_PACKAGES[family]).mkdir(exist_ok=True)
     (root / FAMILY_PACKAGES[family] / "__init__.py").write_text("")
@@ -84,7 +84,7 @@ def _fake_lineage(root, name="lin_s0", gens=(1, 2, 3), completed=3):
 
 
 def test_lineage_lists_replayable_generations_only_up_to_what_the_run_made(tmp_path):
-    from viva_ecoli_explorer.server import lineage_info
+    from viva_wholecell_explorer.server import lineage_info
     d = _fake_lineage(tmp_path)
     info = lineage_info(d, {})
     assert info["is_lineage"] and info["saved_states"] == [1, 2, 3]
@@ -97,7 +97,7 @@ def test_study_run_is_found_through_runs_db_and_opens_its_lineage(tmp_path):
     run's output folder comes from the study's runs.db (read-only)."""
     import json
     import sqlite3
-    from viva_ecoli_explorer.workbench_viewers import _explorer_settings, _explorer_target, find_run_output
+    from viva_wholecell_explorer.workbench_viewers import _explorer_settings, _explorer_target, find_run_output
     d = _fake_lineage(tmp_path, "dnaa_x_s1")
     study = tmp_path / "workspace" / "studies" / "dnaa-x"
     study.mkdir(parents=True)
@@ -132,7 +132,7 @@ def test_explorer_card_lists_every_workspace_run(tmp_path):
     recordings are reached from there, not listed."""
     import json
     import sqlite3
-    from viva_ecoli_explorer.workbench_viewers import _explorer_settings
+    from viva_wholecell_explorer.workbench_viewers import _explorer_settings
     _fake_lineage(tmp_path, "dnaa_y_s0")
     study = tmp_path / "workspace" / "studies" / "dnaa-y"
     study.mkdir(parents=True)
@@ -156,7 +156,7 @@ def test_explorer_card_lists_every_workspace_run(tmp_path):
     # output here too (it opens the All runs page, which says so), but not the Explorer
     # recording (not a workbench run)
     assert v["runs"](tmp_path) == ["dnaa_y_s0", "not_a_lineage"]
-    import viva_ecoli_explorer.workbench_viewers as wv
+    import viva_wholecell_explorer.workbench_viewers as wv
     orig_port, orig_stale = wv._explorer_port, wv._explorer_stale
     wv._explorer_port = lambda ws, preferred: (preferred, True)          # this workspace's Explorer is up
     wv._explorer_stale = lambda port, ws_root=None: (False, None, "")                 # and current (never ask a real one)
@@ -180,7 +180,7 @@ def test_explorer_card_lists_every_workspace_run(tmp_path):
 def test_the_card_shows_before_the_cache_is_built_and_says_how_to_build_it(tmp_path):
     # hiding it until out/cache existed left a new user no way to find the Explorer
     import socket
-    from viva_ecoli_explorer.workbench_viewers import _explorer_applies, _explorer_launch
+    from viva_wholecell_explorer.workbench_viewers import _explorer_applies, _explorer_launch
     with socket.socket() as sk:                  # a port nothing listens on (not 8334, which may have
         sk.bind(("127.0.0.1", 0))                # an Explorer running); set before the settings are read
         port = sk.getsockname()[1]
@@ -194,7 +194,7 @@ def test_the_card_shows_before_the_cache_is_built_and_says_how_to_build_it(tmp_p
 
 def test_the_card_never_opens_an_explorer_serving_another_workspace(tmp_path, monkeypatch):
     # another checkout's Explorer on the default port was opened by the card: wrong runs, wrong model
-    import viva_ecoli_explorer.workbench_viewers as wv
+    import viva_wholecell_explorer.workbench_viewers as wv
     other, mine = tmp_path / "other", tmp_path / "mine"
     other.mkdir(); mine.mkdir()
     serving = {8334: str(other)}                                 # 8334: an Explorer for "other"
@@ -209,7 +209,7 @@ def test_the_explorer_parses_yaml_with_the_c_parser_and_gets_the_same_result(mon
     # with the pure-Python parser, reading the workbench's study.yaml files at start-up held the
     # interpreter for ~20 s and the first page sat blank behind it
     import yaml
-    from viva_ecoli_explorer import server
+    from viva_wholecell_explorer import server
     if not yaml.__with_libyaml__:
         import pytest
         pytest.skip("PyYAML built without libyaml")
@@ -223,7 +223,7 @@ def test_the_explorer_parses_yaml_with_the_c_parser_and_gets_the_same_result(mon
 def test_a_workspace_with_no_runs_opens_the_explorer_with_no_run(tmp_path, monkeypatch):
     # the Explorer opens without a run (search, regulation, parameters need only the model): the
     # workbench's picker offers that first ("(default — no run)"), so the rows are only runs
-    from viva_ecoli_explorer.workbench_viewers import _explorer_launch
+    from viva_wholecell_explorer.workbench_viewers import _explorer_launch
     _checkout(tmp_path)
     card = {x["id"]: x for x in get_viewers(tmp_path)}["molecule-browser"]
     assert card["targets"](tmp_path) == []
@@ -231,7 +231,7 @@ def test_a_workspace_with_no_runs_opens_the_explorer_with_no_run(tmp_path, monke
     r = _explorer_launch(tmp_path)
     assert r["status"] == 404 and "build_cache.py" in r["error"]
     # with the Explorer running, the picker's no-run choice opens its front page: no run in the URL
-    import viva_ecoli_explorer.workbench_viewers as wv
+    import viva_wholecell_explorer.workbench_viewers as wv
     monkeypatch.setattr(wv, "_explorer_port", lambda ws, port: (port, True))
     monkeypatch.setattr(wv, "_explorer_stale", lambda port, ws_root=None: (False, None, ""))   # never ask a real Explorer
     assert _explorer_launch(tmp_path) == {"url": "http://127.0.0.1:8334/", "proxy": True}
@@ -242,7 +242,7 @@ def test_a_workspace_with_no_runs_opens_the_explorer_with_no_run(tmp_path, monke
 
 def test_the_explorer_without_a_cache_exits_with_what_to_run(tmp_path):
     import pytest
-    from viva_ecoli_explorer.server import main
+    from viva_wholecell_explorer.server import main
     with pytest.raises(SystemExit) as e:
         main(["--cache", str(tmp_path / "nocache"), "--index-dir", str(tmp_path / "idx"),
               "--runs-dir", str(tmp_path / "runs"), "--port", "0"])
@@ -254,8 +254,8 @@ def test_an_explorer_running_older_code_is_restarted_unless_a_replay_needs_it(mo
     """After a pull or a branch switch, a running Explorer keeps serving the code it started
     with. The launcher compares that with the code on disk now and restarts it -- but not
     while a replay is running or queued there."""
-    import viva_ecoli_explorer.replays as rp
-    import viva_ecoli_explorer.workbench_viewers as wv
+    import viva_wholecell_explorer.replays as rp
+    import viva_wholecell_explorer.workbench_viewers as wv
     replies = {}
     monkeypatch.setattr(wv, "_explorer_get", lambda port, path: replies.get(path, {}))
     monkeypatch.setattr(rp, "code_fingerprint", lambda repo=None: "new")
@@ -274,7 +274,7 @@ def test_an_explorer_running_older_code_is_restarted_unless_a_replay_needs_it(mo
 
 
 def test_the_launcher_restarts_a_stale_explorer_on_the_same_port(tmp_path, monkeypatch):
-    import viva_ecoli_explorer.workbench_viewers as wv
+    import viva_wholecell_explorer.workbench_viewers as wv
     cache = tmp_path / "out" / "cache"
     cache.mkdir(parents=True)
     (cache / "simData.cPickle").write_bytes(b"")
@@ -299,7 +299,7 @@ def test_a_stale_explorer_slow_to_free_its_port_is_replaced_on_the_next_one(tmp_
     """Stopping it can outlast the wait for its port: the launch then starts the new Explorer on
     the next free port, rather than returning the address of the one it just stopped."""
     import subprocess
-    import viva_ecoli_explorer.workbench_viewers as wv
+    import viva_wholecell_explorer.workbench_viewers as wv
     cache = tmp_path / "out" / "cache"
     cache.mkdir(parents=True)
     (cache / "simData.cPickle").write_bytes(b"")
@@ -322,12 +322,12 @@ def test_a_launch_whose_explorer_exits_says_why_at_once(tmp_path, monkeypatch):
     workbench call (EnvWorkerUnavailable)."""
     import subprocess
     import sys
-    import viva_ecoli_explorer.workbench_viewers as wv
-    from viva_ecoli_explorer.workbench_viewers import _explorer_launch, _explorer_settings
+    import viva_wholecell_explorer.workbench_viewers as wv
+    from viva_wholecell_explorer.workbench_viewers import _explorer_launch, _explorer_settings
     cache = _explorer_settings(tmp_path)["cache"]
     cache.mkdir(parents=True)
     (cache / "simData.cPickle").write_bytes(b"")
-    said = "No module named viva_ecoli_explorer"
+    said = "No module named viva_wholecell_explorer"
     real = subprocess.Popen
     started = []
     def exits_at_once(cmd, **kw):            # the launch's own process, swapped for one that fails as it starts
@@ -338,7 +338,7 @@ def test_a_launch_whose_explorer_exits_says_why_at_once(tmp_path, monkeypatch):
     monkeypatch.setattr(wv, "_explorer_port", lambda ws, port: (port, False))
     monkeypatch.setattr(wv, "_explorer_up", lambda port: asked.append(port) or False)
     r = _explorer_launch(tmp_path)
-    assert started and "viva_ecoli_explorer" in started[0]
+    assert started and "viva_wholecell_explorer" in started[0]
     assert r["status"] == 503 and said in r["error"] and "exit code 3" in r["error"]
     assert len(asked) < 120 // 4              # far fewer asks than a launch that waits out its tries
 
@@ -351,8 +351,8 @@ def test_a_run_with_its_output_here_opens_on_its_first_generation(tmp_path):
     import pyarrow as pa
     import pyarrow.parquet as pq
     from urllib.parse import unquote
-    from viva_ecoli_explorer import recorded
-    from viva_ecoli_explorer.workbench_viewers import _explorer_settings, _explorer_target
+    from viva_wholecell_explorer import recorded
+    from viva_wholecell_explorer.workbench_viewers import _explorer_settings, _explorer_target
     name, gens = "resumed_s3", [7, 5, 6]                     # started at 5, listed out of order
     d = _fake_lineage(tmp_path, name, gens=gens)
     summary = d / f"{name}_summary.json"
@@ -396,7 +396,7 @@ def rows(tmp_path, monkeypatch):
 
 
 def test_the_picker_says_it_in_a_few_words(rows, monkeypatch):
-    from viva_ecoli_explorer import workbench_viewers as wv
+    from viva_wholecell_explorer import workbench_viewers as wv
     monkeypatch.setattr(workbench_runs, "workspace_runs", lambda ws: list(rows.values()))
     detail = {r["run"]: r["detail"] for r in wv._explorer_run_rows("unused")}
     for rid, (_, want) in CASES.items():
@@ -439,7 +439,7 @@ class _Run:
 def test_card_lists_the_study_not_each_replay(tmp_path):
     # replays are opened from their run's page in the Explorer (and its run menu),
     # not listed on the card: the card has one row per study
-    from viva_ecoli_explorer.workbench_viewers import _explorer_targets
+    from viva_wholecell_explorer.workbench_viewers import _explorer_targets
     lin = _lineage(tmp_path)
     _replay(tmp_path, lin, 2)
     _replay(tmp_path, lin, 1, identical=False)
@@ -540,8 +540,8 @@ def test_each_model_opens_its_own_cache_and_is_named_after_itself(tmp_path):
     """The default cache, the card's title and the how-to-build hint follow the workspace's model, from
     the package's own tables (DEFAULT_CACHE, BUILD_HINT, the model's name)."""
     import socket
-    from viva_ecoli_explorer import checkout
-    from viva_ecoli_explorer.workbench_viewers import BUILD_HINT, DEFAULT_CACHE, _explorer_launch
+    from viva_wholecell_explorer import checkout
+    from viva_wholecell_explorer.workbench_viewers import BUILD_HINT, DEFAULT_CACHE, _explorer_launch
     for family in DEFAULT_CACHE:
         ws = _checkout(tmp_path / family, family)
         with socket.socket() as sk:             # a port nothing listens on

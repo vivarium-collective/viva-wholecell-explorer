@@ -3,7 +3,7 @@ verified ticks. A synthetic run: no model needed."""
 import numpy as np
 import pyarrow as pa
 
-from viva_ecoli_explorer.run_view import process_reports
+from viva_wholecell_explorer.run_view import process_reports
 
 OWN = "listeners__stepper__"
 

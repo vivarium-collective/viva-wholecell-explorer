@@ -1,13 +1,13 @@
 [project]
-name = "viva-ecoli-explorer"
+name = "viva-wholecell-explorer"
 version = "0.1.0"
-description = "Explore whole-cell E. coli models and their runs; each model is read by its own code"
+description = "Explore whole-cell models and their runs (today v2ecoli and vEcoli); each model is read by its own code"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 dependencies = [
     # the viewer: no model code. What it reads of a model comes from builders run in the model's
-    # own checkout (viva_ecoli_explorer_builders), with that checkout's Python.
+    # own checkout (viva_wholecell_explorer_builders), with that checkout's Python.
     "numpy",
     "pyarrow",
     "pyyaml",
@@ -17,19 +17,19 @@ dependencies = [
 test = ["pytest"]
 
 [project.scripts]
-viva-ecoli-explorer = "viva_ecoli_explorer.server:main"
+viva-wholecell-explorer = "viva_wholecell_explorer.server:main"
 
-# The Explorer's read-only tools for the vivarium workbench's chat (viva_ecoli_explorer/workbench_plugin.py).
-# Off unless a workspace turns it on: `plugins: [viva-ecoli-explorer]` in workspace.yaml.
+# The Explorer's read-only tools for the vivarium workbench's chat (viva_wholecell_explorer/workbench_plugin.py).
+# Off unless a workspace turns it on: `plugins: [viva-wholecell-explorer]` in workspace.yaml.
 [project.entry-points."vivarium_workbench.plugins"]
-viva-ecoli-explorer = "viva_ecoli_explorer.workbench_plugin:ExplorerPlugin"
+viva-wholecell-explorer = "viva_wholecell_explorer.workbench_plugin:ExplorerPlugin"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/viva_ecoli_explorer", "src/viva_ecoli_explorer_builders"]   # the builders run in each model's own environment, copied from here
+packages = ["src/viva_wholecell_explorer", "src/viva_wholecell_explorer_builders"]   # the builders run in each model's own environment, copied from here
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

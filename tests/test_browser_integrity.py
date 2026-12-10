@@ -1,4 +1,4 @@
-"""A run's data is shown only as its run wrote it (viva_ecoli_explorer/integrity.py, AGENTS.md).
+"""A run's data is shown only as its run wrote it (viva_wholecell_explorer/integrity.py, AGENTS.md).
 
 The Explorer fingerprints each run's output the first time it reads it, for every kind of storage
 v2ecoli's emitters write: parquet files, xarray (zarr) stores and sqlite databases. Data already
@@ -14,8 +14,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from viva_ecoli_explorer import integrity
-from viva_ecoli_explorer.integrity import ChangedOutput, check_parquet, check_sqlite, check_zarr
+from viva_wholecell_explorer import integrity
+from viva_wholecell_explorer.integrity import ChangedOutput, check_parquet, check_sqlite, check_zarr
 
 
 @pytest.fixture(autouse=True)
@@ -148,7 +148,7 @@ def test_a_sqlite_simulation_may_continue_but_not_change(tmp_path):
 
 
 def test_the_sqlite_conversion_checks_before_converting(tmp_path):
-    from viva_ecoli_explorer.stores import convert_sqlite_simulation
+    from viva_wholecell_explorer.stores import convert_sqlite_simulation
     db = tmp_path / "composite-runs.db"
     con = sqlite3.connect(db)
     con.execute("CREATE TABLE history (simulation_id TEXT, step INT, global_time REAL, state TEXT)")
@@ -200,8 +200,8 @@ def test_every_reader_of_a_runs_files_goes_through_the_check():
 
 
 def test_a_changed_lineage_is_refused_when_a_generation_is_opened(tmp_path):
-    from viva_ecoli_explorer import lineages
-    from viva_ecoli_explorer.recorded import RecordedRun
+    from viva_wholecell_explorer import lineages
+    from viva_wholecell_explorer.recorded import RecordedRun
     lin = tmp_path / "lin"
     _pq(lin / "distilled.pq")
     t = pq.read_table(lin / "distilled.pq")

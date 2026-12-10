@@ -1,4 +1,4 @@
-"""The Explorer's small, cited answers for a chat (viva_ecoli_explorer/ask.py): they refuse rather than
+"""The Explorer's small, cited answers for a chat (viva_wholecell_explorer/ask.py): they refuse rather than
 guess, say what each value means, cite every number, and never return a whole series."""
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from viva_ecoli_explorer import ask, measurements as measurements_mod, recorded, run_view
+from viva_wholecell_explorer import ask, measurements as measurements_mod, recorded, run_view
 
 OUT = "listeners__mass__dry_mass"
 ORIC = "listeners__replication_data__number_of_oric"

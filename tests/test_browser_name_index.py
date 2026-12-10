@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from viva_ecoli_explorer.name_index import (
+from viva_wholecell_explorer.name_index import (
     NameIndex, base_of, clean, compartment_of, key, loose_key, stem,
 )
 
@@ -54,7 +54,7 @@ def test_species_id_parts():
 def index(tmp_path_factory):
     if not (CACHE / "simData.cPickle").exists() or not (CACHE / "initial_state.json").exists():
         pytest.skip(f"no ParCa cache at {CACHE} (set V2ECOLI_CACHE_DIR)")
-    from viva_ecoli_explorer.name_index import load_or_build      # built by the model's code, as the Explorer does
+    from viva_wholecell_explorer.name_index import load_or_build      # built by the model's code, as the Explorer does
     return load_or_build(CACHE, index_dir=tmp_path_factory.mktemp("names"))
 
 
@@ -136,7 +136,7 @@ def test_save_load_round_trip(index, tmp_path):
 
 
 def test_server_endpoints(index):
-    from viva_ecoli_explorer.server import make_server
+    from viva_wholecell_explorer.server import make_server
     srv = make_server(index, port=0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}"
@@ -175,7 +175,7 @@ def test_reaction_directions_are_the_models(index):
     """A reaction the model has only as "X (reverse)" keeps the direction it runs (not flipped
     back, not marked reversible); a forward / reverse pair is one reversible reaction. For every
     metabolic reaction in the model (which ones run which way is its own business)."""
-    from viva_ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
+    from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     sd = load_sim_data(CACHE / "simData.cPickle")
     stoich = sd.process.metabolism.reaction_stoich
     ids = set(map(str, stoich))
@@ -216,8 +216,8 @@ def test_reaction_count_matches_the_list(index):
 
 def test_saved_index_is_keyed_on_cache_and_code(index, tmp_path):
     """Built once per model build and model code (builders.view_path), and read back after."""
-    from viva_ecoli_explorer import builders, checkout
-    from viva_ecoli_explorer.name_index import load_or_build
+    from viva_wholecell_explorer import builders, checkout
+    from viva_wholecell_explorer.name_index import load_or_build
     a = load_or_build(CACHE, index_dir=tmp_path)
     assert a.meta["sim_data_sha256"]
     (saved,) = (tmp_path / "views").glob("name_index_*.json")
@@ -287,7 +287,7 @@ def test_transport_reactions_say_what_crosses_which_membrane(index):
     """A transport reaction uses a molecule up in one compartment and makes it in another; moves()
     reports that, as written, for every reaction on the model's transport list. A reaction within
     one compartment moves nothing."""
-    from viva_ecoli_explorer.catalog import query, reactions
+    from viva_wholecell_explorer.catalog import query, reactions
     transport = [rid for rid, r in index.reactions.items() if r.get("transport")]
     assert transport
     for rid in transport:
@@ -311,7 +311,7 @@ def test_transport_is_the_models_list_and_crossings_are_separate(index):
     folded); a reaction that converts the molecule as it crosses (PTS, an ABC releasing another
     sugar form) is the Explorer's separate 'crosses' class; an enzyme working at a membrane is
     neither. Each crossing's molecules are as its stoichiometry has them."""
-    from viva_ecoli_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
+    from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
     sd = load_sim_data(CACHE / "simData.cPickle")
     model = {str(r)[: -len(" (reverse)")] if str(r).endswith(" (reverse)") else str(r)
              for r in sd.process.metabolism.transport_reactions}
@@ -392,7 +392,7 @@ def test_unlimited_medium_components_are_valid_json(index):
 
 def test_server_json_never_sends_infinity():
     import json
-    from viva_ecoli_explorer.server import _finite
+    from viva_wholecell_explorer.server import _finite
     obj = {"a": float("inf"), "b": [1.0, float("nan"), {"c": -float("inf")}], "d": "x"}
     assert json.loads(json.dumps(_finite(obj), allow_nan=False)) == {"a": None, "b": [1.0, None, {"c": None}], "d": "x"}
 
@@ -400,7 +400,7 @@ def test_server_json_never_sends_infinity():
 def test_an_explorer_started_with_no_runs_picks_up_one_recorded_later(index, tmp_path, monkeypatch):
     # an empty run registry is falsy (a dict); it was swapped for a plain dict, so a run recorded
     # after the Explorer started never appeared, and no workbench run's generation could be opened
-    from viva_ecoli_explorer.server import Model, Models, RunRegistry, make_server
+    from viva_wholecell_explorer.server import Model, Models, RunRegistry, make_server
     seen = []
     monkeypatch.setattr(RunRegistry, "refresh", lambda self: seen.append(len(self)) or self)
     models = Models(Model(index.meta.get("cache_dir", "."), index=index))
@@ -418,8 +418,8 @@ def test_an_explorer_started_with_no_runs_picks_up_one_recorded_later(index, tmp
 def test_the_models_own_pools_get_no_ecocyc_link(index):
     """The pools the model keeps for its own accounting (sim_data's polymerized subunits, the full
     chromosome) have no EcoCyc object: a note, not a dead link."""
-    from viva_ecoli_explorer_builders.v2ecoli.simdata import load_sim_data
-    from viva_ecoli_explorer_builders.v2ecoli.names import base_of
+    from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data
+    from viva_wholecell_explorer_builders.v2ecoli.names import base_of
     sd = load_sim_data(CACHE / "simData.cPickle")
     pools = {base_of(str(x)) for g in ("polymerized_ntps", "polymerized_dntps", "polymerized_amino_acids")
              for x in getattr(sd.molecule_groups, g)}
@@ -435,8 +435,8 @@ def test_phosphorylated_forms_also_link_their_unphosphorylated_form(index):
     """Each phosphorylated two-component form the model makes keeps its own link and also names the
     form its two-component table starts from (EcoCyc may file it only there)."""
     import json
-    from viva_ecoli_explorer_builders.v2ecoli.simdata import default_flat_dir
-    from viva_ecoli_explorer_builders.v2ecoli.name_index import _read_tsv
+    from viva_wholecell_explorer_builders.v2ecoli.simdata import default_flat_dir
+    from viva_wholecell_explorer_builders.v2ecoli.name_index import _read_tsv
     want = {}
     for r in _read_tsv(default_flat_dir() / "two_component_systems.tsv"):
         m = json.loads(r["molecules"])
@@ -451,7 +451,7 @@ def test_phosphorylated_forms_also_link_their_unphosphorylated_form(index):
 
 def test_no_id_missing_from_the_ecocyc_release_is_linked(index):
     """Ids the shipped list says the EcoCyc release lacks are named, with a note, never linked."""
-    from viva_ecoli_explorer_builders.v2ecoli.ecocyc_release import missing_set
+    from viva_wholecell_explorer_builders.v2ecoli.ecocyc_release import missing_set
     missing, release = missing_set()
     assert missing and release
     for e in index.entries.values():

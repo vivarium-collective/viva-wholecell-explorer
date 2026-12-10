@@ -1,4 +1,4 @@
-"""The Explorer displays only what a run recorded or the model defines (viva_ecoli_explorer/AGENTS.md).
+"""The Explorer displays only what a run recorded or the model defines (viva_wholecell_explorer/AGENTS.md).
 
 1. no gap-filling code: a new use fails here until it is listed below with its reason;
 2. a value not recorded is null (not 0) in the API, and a column a lineage did not keep says so;
@@ -14,9 +14,9 @@ from types import SimpleNamespace
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from viva_ecoli_explorer import server
-from viva_ecoli_explorer.run_view import chain_series, lineage_series
-from viva_ecoli_explorer.server import Handler
+from viva_wholecell_explorer import server
+from viva_wholecell_explorer.run_view import chain_series, lineage_series
+from viva_wholecell_explorer.server import Handler
 
 BROWSER = Path(server.__file__).parent
 
@@ -44,7 +44,7 @@ def test_the_explorer_has_no_gap_filling_code():
         for n, line in enumerate(f.read_text().splitlines(), 1):
             if GAP_FILLING.search(_code(line)) and f"{f.name}:{line.strip()}" not in ALLOWED:
                 found.append(f"{f.name}:{n}: {line.strip()}")
-    assert not found, ("The Explorer must not fill, smooth or resample data (viva_ecoli_explorer/AGENTS.md). "
+    assert not found, ("The Explorer must not fill, smooth or resample data (viva_wholecell_explorer/AGENTS.md). "
                        "If one of these does not invent a value, list it in ALLOWED with the reason:\n"
                        + "\n".join(found))
 
@@ -177,7 +177,7 @@ def test_the_page_puts_no_zero_in_place_of_a_missing_value():
     found = [f"index.html:{n}: {line.strip()[:160]}" for n, line in _page_code()
              if re.search(r"(\|\||\?\?)\s*0(?![.\d])", line)
              and not any(k in line for k in ZERO_DEFAULTS_ALLOWED)]
-    assert not found, ("a missing value must show as missing, not 0 (viva_ecoli_explorer/AGENTS.md). "
+    assert not found, ("a missing value must show as missing, not 0 (viva_wholecell_explorer/AGENTS.md). "
                        "Use fmt/compact/num, which print it as —, or list it in ZERO_DEFAULTS_ALLOWED "
                        "with the reason:\n" + "\n".join(found))
     page = PAGE.read_text()
@@ -217,7 +217,7 @@ def test_every_view_draws_every_recorded_tick():
     # no sampling anywhere: a fresh session once read a panel's 543 drawn points as the whole
     # 2,707-tick series, and evenly spaced sampling hides a one-tick spike (AGENTS.md)
     import inspect
-    from viva_ecoli_explorer import run_view
+    from viva_wholecell_explorer import run_view
     for fn, arg in ((run_view.entity_series, "max_points"), (run_view.recorded_columns, "max_points"),
                     (run_view.lineage_series, "max_points_per_gen"), (run_view.chain_series, "max_points_per_gen")):
         assert inspect.signature(fn).parameters[arg].default is None, fn.__name__

@@ -7,7 +7,7 @@ import threading
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from viva_ecoli_explorer import parquet_guard
+from viva_wholecell_explorer import parquet_guard
 
 
 def test_guarded_reads_still_read_from_many_threads(tmp_path):
@@ -50,7 +50,7 @@ def test_vecoli_history_is_read_with_its_time_column_as_global_time(tmp_path):
     schema and in the tables, whether asked for by name or not. A file with global_time is untouched."""
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from viva_ecoli_explorer import parquet_guard
+    from viva_wholecell_explorer import parquet_guard
     parquet_guard.install()
     vecoli, v2 = tmp_path / "vecoli.pq", tmp_path / "v2.pq"
     times = [0.0, 2.0, 1.0]
@@ -82,8 +82,8 @@ def _vecoli_run(root, ids, counts_per_tick):
 
 def test_vecoli_molecule_counts_and_their_ids_are_read_as_v2ecolis(tmp_path):
     import pyarrow.parquet as pq
-    from viva_ecoli_explorer import parquet_guard
-    from viva_ecoli_explorer.lineages import bulk_ids
+    from viva_wholecell_explorer import parquet_guard
+    from viva_wholecell_explorer.lineages import bulk_ids
     parquet_guard.install()
     ids = ["ATP[c]", "PD03831[c]", "WATER[c]"]
     counts = [[5, 2, 9], [4, 3, 9], [6, 1, 8]]                    # not monotone
@@ -97,7 +97,7 @@ def test_vecoli_molecule_counts_and_their_ids_are_read_as_v2ecolis(tmp_path):
 def test_v2ecoli_bulk_ids_still_come_from_each_row(tmp_path):
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from viva_ecoli_explorer.lineages import bulk_ids
+    from viva_wholecell_explorer.lineages import bulk_ids
     ids = ["A[c]", "B[c]"]
     f = tmp_path / "0.pq"
     pq.write_table(pa.table({"global_time": [0.0, 1.0], "bulk__id": [ids, ids], "bulk__count": [[1, 2], [3, 4]]}), f)
@@ -107,8 +107,8 @@ def test_v2ecoli_bulk_ids_still_come_from_each_row(tmp_path):
 def test_a_files_fingerprint_is_the_file_as_written_not_as_read(tmp_path):
     """The integrity fingerprint names the columns the file holds, whatever the Explorer presents
     them as: reading vEcoli's "time"/"bulk" as "global_time"/"bulk__count" changes nothing."""
-    from viva_ecoli_explorer import parquet_guard
-    from viva_ecoli_explorer.integrity import parquet_fingerprint
+    from viva_wholecell_explorer import parquet_guard
+    from viva_wholecell_explorer.integrity import parquet_fingerprint
     f = _vecoli_run(tmp_path, ["A[c]"], [[1], [2]])
     parquet_guard.install()
     names = parquet_fingerprint(f)["names"]
@@ -121,7 +121,7 @@ def test_a_distilled_output_with_its_own_summary_lists_its_generations(tmp_path)
     import json
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from viva_ecoli_explorer import lineages, parquet_guard
+    from viva_wholecell_explorer import lineages, parquet_guard
     parquet_guard.install()
     run = tmp_path / "out" / "some_vecoli_run"
     run.mkdir(parents=True)
@@ -141,8 +141,8 @@ def test_a_generation_of_a_distilled_output_without_agent_ids_opens(tmp_path):
     generation: that generation's rows, in time order."""
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from viva_ecoli_explorer import parquet_guard
-    from viva_ecoli_explorer.recorded import RecordedRun
+    from viva_wholecell_explorer import parquet_guard
+    from viva_wholecell_explorer.recorded import RecordedRun
     parquet_guard.install()
     run = tmp_path / "out" / "distilled_run"
     run.mkdir(parents=True)

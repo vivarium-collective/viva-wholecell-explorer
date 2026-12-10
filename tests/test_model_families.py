@@ -4,8 +4,8 @@ import os
 import sys
 from pathlib import Path
 
-from viva_ecoli_explorer import builders, checkout
-from viva_ecoli_explorer.name_index import NameIndex
+from viva_wholecell_explorer import builders, checkout
+from viva_wholecell_explorer.name_index import NameIndex
 
 
 def _repo(root: Path, package: "str | None", git=True) -> Path:
@@ -63,8 +63,8 @@ def test_the_explorer_is_named_after_the_model_it_reads(tmp_path, monkeypatch):
 
 
 def test_a_family_uses_its_own_builder_only_where_it_has_one():
-    from viva_ecoli_explorer_builders import VIEWS, view_module
-    assert view_module("process_catalog", "vecoli") == "viva_ecoli_explorer_builders.vecoli.process_catalog"
+    from viva_wholecell_explorer_builders import VIEWS, view_module
+    assert view_module("process_catalog", "vecoli") == "viva_wholecell_explorer_builders.vecoli.process_catalog"
     assert view_module("name_index", "vecoli") == VIEWS["name_index"][0]          # shared: same ParCa lineage
     for view in VIEWS:
         assert view_module(view, "v2ecoli") == VIEWS[view][0]
@@ -83,7 +83,7 @@ def test_vecoli_listener_fields_follow_the_ports_wiring():
     """A process's listener fields come from its declared ports schema, followed through its wiring
     into ``listeners``: nested fields joined by __, arrays told apart, other ports ignored."""
     import numpy as np
-    from viva_ecoli_explorer_builders.vecoli.process_catalog import _writes
+    from viva_wholecell_explorer_builders.vecoli.process_catalog import _writes
     stub = _Stub({
         "listeners": {"mass": {"cell_mass": {"_default": 0.0, "_emit": True},
                                "per_compartment": {"_default": np.zeros(3), "_emit": True}},
@@ -103,15 +103,30 @@ def test_vecoli_listener_fields_follow_the_ports_wiring():
 def test_a_recording_uses_the_models_own_recorder(tmp_path):
     """Recording a new run of a model starts that model's recorder, in its checkout's environment:
     v2ecoli's ledger, or vivarium-core's (ledger_vecoli) for a vEcoli checkout."""
-    from viva_ecoli_explorer.replays import record_command
+    from viva_wholecell_explorer.replays import record_command
     for fam, pkg in checkout.FAMILY_PACKAGES.items():
         d = _repo(tmp_path, pkg)
         (d / ".venv" / "bin").mkdir(parents=True)
         os.symlink(sys.executable, d / ".venv" / "bin" / "python")
         cmd = record_command(d, tmp_path / "cache", tmp_path / "out" / f"run_{fam}", 120.0, 3)
         module = cmd[cmd.index("-m") + 1]
-        assert module == ("viva_ecoli_explorer.ledger_vecoli" if fam == "vecoli" else "viva_ecoli_explorer.ledger"), fam
+        assert module == ("viva_wholecell_explorer.ledger_vecoli" if fam == "vecoli" else "viva_wholecell_explorer.ledger"), fam
         assert cmd[0] == str(d / ".venv" / "bin" / "python")
         assert cmd[cmd.index("--seed") + 1] == "3" and cmd[cmd.index("--duration") + 1] == "120.0"
         if fam == "vecoli":
             assert cmd[cmd.index("--repo") + 1] == str(d.resolve())
+
+
+def test_the_environment_names_a_checkout_under_the_new_or_the_earlier_name(tmp_path, monkeypatch):
+    """VIVA_WHOLECELL_EXPLORER_MODEL_REPO names the checkout; the package's earlier name for it
+    (VIVA_ECOLI_EXPLORER_MODEL_REPO) still works, and the new one wins when both are set."""
+    (tmp_path / "new").mkdir()
+    (tmp_path / "old").mkdir()
+    new, old = _repo(tmp_path / "new", "v2ecoli"), _repo(tmp_path / "old", "v2ecoli")
+    monkeypatch.setattr(checkout, "_DEFAULT", None)
+    monkeypatch.delenv(checkout.ENV, raising=False)
+    monkeypatch.setenv(checkout.LEGACY_ENV, str(old))
+    assert checkout.env_repo() == str(old) and checkout.default() == old.resolve()
+    monkeypatch.setattr(checkout, "_DEFAULT", None)
+    monkeypatch.setenv(checkout.ENV, str(new))
+    assert checkout.env_repo() == str(new) and checkout.default() == new.resolve()

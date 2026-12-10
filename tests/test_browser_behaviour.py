@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from viva_ecoli_explorer.behaviour import by_entity, compare, species_means
+from viva_wholecell_explorer.behaviour import by_entity, compare, species_means
 
 
 def test_only_molecules_both_runs_recorded_and_far_apart_are_marked():
@@ -28,7 +28,7 @@ def test_species_means_from_a_full_history_and_from_a_distilled_run():
 
 
 def test_seed_sets_mark_only_what_stands_out_from_the_seeds_own_spread():
-    from viva_ecoli_explorer.behaviour import by_entity_sets, compare_sets
+    from viva_wholecell_explorer.behaviour import by_entity_sets, compare_sets
     mine = [{"A[c]": 300.0, "B[c]": 300.0}, {"A[c]": 310.0, "B[c]": 40.0}, {"A[c]": 290.0, "B[c]": 900.0}]
     ref = [{"A[c]": 100.0, "B[c]": 100.0}, {"A[c]": 105.0, "B[c]": 20.0}, {"A[c]": 95.0, "B[c]": 210.0}]
     diff, n = compare_sets(mine, ref)
@@ -42,7 +42,7 @@ def test_a_whole_distilled_lineage_is_averaged_per_generation(tmp_path):
     import json
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from viva_ecoli_explorer.behaviour import lineage_species_means
+    from viva_wholecell_explorer.behaviour import lineage_species_means
     d = tmp_path / "lin"
     d.mkdir()
     pq.write_table(pa.table({"global_time": [0.0, 60.0, 0.0, 60.0, 0.0], "generation": [1, 1, 2, 2, 2],

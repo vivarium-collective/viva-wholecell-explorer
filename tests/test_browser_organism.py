@@ -1,7 +1,7 @@
 """The front page names the strain the way the genome file ParCa reads names it, never a guess."""
 from __future__ import annotations
 
-from viva_ecoli_explorer.server import _organism
+from viva_wholecell_explorer.server import _organism
 
 
 def test_the_strain_comes_from_the_genome_header(tmp_path):

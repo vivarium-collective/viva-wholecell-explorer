@@ -3,8 +3,8 @@ each change attributed to the process that returned it, counted once when a subc
 parent's next_update, and every tick checked against the cell's counts. No vEcoli needed."""
 import numpy as np
 
-from viva_ecoli_explorer.ledger import Recording
-from viva_ecoli_explorer.ledger_vecoli import EngineView, VivariumCoreRecorder
+from viva_wholecell_explorer.ledger import Recording
+from viva_wholecell_explorer.ledger_vecoli import EngineView, VivariumCoreRecorder
 
 
 class _Store:
@@ -97,7 +97,7 @@ def _task(root, name, opts):
 def test_a_generations_own_command_is_found_in_the_runs_nextflow_tasks(tmp_path):
     """A vEcoli generation is replayed with the command its run gave it: found among the run's
     Nextflow tasks by its variant, lineage seed, generation (its daughters' folder) and agent."""
-    from viva_ecoli_explorer.ledger_vecoli import generation_command, run_root
+    from viva_wholecell_explorer.ledger_vecoli import generation_command, run_root
     run = tmp_path / "out" / "exp"
     lineage = run / "history" / "experiment_id=exp" / "variant=1" / "lineage_seed=0"
     lineage.mkdir(parents=True)
@@ -118,7 +118,7 @@ def test_a_vecoli_generations_replay_plan_checks_its_command_state_and_build(tmp
     """The Replay button's plan for a vEcoli lineage: blocked when the generation's starting state is
     gone, ok when its command, state and build are on disk; the code is never more than unverified
     (vEcoli does not record its commit)."""
-    from viva_ecoli_explorer.replays import vecoli_plan
+    from viva_wholecell_explorer.replays import vecoli_plan
     run = tmp_path / "out" / "exp"
     lineage = run / "history" / "experiment_id=exp" / "variant=1" / "lineage_seed=0" / "generation=2" / "agent_id=00"
     lineage.mkdir(parents=True)
@@ -133,7 +133,7 @@ def test_a_vecoli_generations_replay_plan_checks_its_command_state_and_build(tmp
     _task(run, "t2", {"config": "/c.json", "sim_data_path": str(build), "initial_state_file": str(state),
                       "variant": "1", "seed": "1", "lineage_seed": "0", "agent_id": "00",
                       "daughter_outdir": f"{run}/daughter_states/variant=1/seed=0/generation=2/agent_id=00"})
-    import viva_ecoli_explorer.lineages as lin
+    import viva_wholecell_explorer.lineages as lin
     orig = lin.lineage_meta
     lin.lineage_meta = lambda p: {"gens": [{"gen": 2, "agent_id": "00"}]}
     try:

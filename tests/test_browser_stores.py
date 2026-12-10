@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from viva_ecoli_explorer import stores
-from viva_ecoli_explorer.lineages import lineage_meta
-from viva_ecoli_explorer.recorded import RecordedRun
+from viva_wholecell_explorer import stores
+from viva_wholecell_explorer.lineages import lineage_meta
+from viva_wholecell_explorer.recorded import RecordedRun
 
 REDUX = Path(__file__).parent / "fixtures" / "redux_cards" / "v2ecoli_seed00.zarr"
 
@@ -172,7 +172,7 @@ def test_sqlite_values_keep_the_type_they_were_recorded_as(tmp_path):
 
 
 def test_a_sqlite_emitter_database_is_known_by_its_tables_not_its_name(tmp_path):
-    from viva_ecoli_explorer import workbench_runs as W
+    from viva_wholecell_explorer import workbench_runs as W
     for name in ("history.db", "runs.db", "composite-runs.db", "mine.sqlite"):        # each emitter entry's name
         assert stores.is_emitter_db(_emitter_db(tmp_path / name, [{"listeners": {"m": {"x": 1.0}}}])), name
     study = tmp_path / "study_runs.db"                                                # a workbench study's runs.db
@@ -207,7 +207,7 @@ def test_a_conversion_from_an_older_converter_is_made_again(tmp_path):
 def test_a_folder_no_emitter_wrote_to_says_nothing_was_recorded(tmp_path):
     """A run that stopped before its first write (or ran with the null/RAM emitter) leaves saved
     states and logs: it is "nothing recorded", not output the Explorer failed to read."""
-    from viva_ecoli_explorer.workbench_runs import holds_output
+    from viva_wholecell_explorer.workbench_runs import holds_output
     empty = tmp_path / "stopped"
     (empty / "gen_dills").mkdir(parents=True)
     (empty / "gen_dills" / "gen_1.dill").write_bytes(b"x")
