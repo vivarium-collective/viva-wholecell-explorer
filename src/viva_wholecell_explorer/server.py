@@ -971,6 +971,7 @@ class Handler(BaseHTTPRequestHandler):
                             model_name=checkout_mod.model_name(),
                             identity=_identity_of(m_),
                             supports=_supports(),
+                            recorder=_recorder_module(),
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -3759,7 +3760,7 @@ def _organism(flat_dir) -> dict | None:
 def _not_recorded(run, e: dict) -> str:
     """Why a run has nothing for a molecule: a gene the model keeps under a key it shares with others (the
     recording says which), a name not in the model, or something outside what the recording covers (it
-    says what it covers, meta "recorded")."""
+    says what it covers, meta "covers")."""
     meta = run.meta
     gene = (e.get("gene") or {}).get("id")
     for key, genes in (meta.get("unmatched_gene_keys") or {}).items():
@@ -3769,9 +3770,18 @@ def _not_recorded(run, e: dict) -> str:
                     f"recorded under {key}, not as this gene's own.")
     if not e.get("in_model"):
         return "Not in the model."
-    if meta.get("recorded"):
-        return f"Not recorded in this run, which records {meta['recorded']}."
+    if meta.get("covers"):
+        return f"Not recorded in this run, which records {meta['covers']}."
     return "Not among the species this run recorded."
+
+
+def _recorder_module() -> "str | None":
+    """The module that records a run of the model this Explorer reads (for the page's command hint)."""
+    try:
+        family = checkout_mod.family_of(checkout_mod.default())
+    except checkout_mod.NoCheckout:
+        return None
+    return replay_jobs.RECORDERS.get(family or "v2ecoli")
 
 
 def _supports() -> dict:

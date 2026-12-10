@@ -180,11 +180,27 @@ def test_a_gene_the_model_keeps_under_a_shared_key_says_so():
     from types import SimpleNamespace
     from viva_wholecell_explorer.server import _not_recorded
     run = SimpleNamespace(meta={"unmatched_gene_keys": {"dnaB": ["MG_094", "MG_349"]},
-                                "recorded": "each gene's RNA and protein"})
+                                "covers": "each gene's RNA and protein"})
     why = _not_recorded(run, {"gene": {"id": "MG_349"}, "in_model": True})
     assert "dnaB" in why and "MG_094" in why
     assert "each gene's RNA and protein" in _not_recorded(run, {"gene": {"id": "MG_999"}, "in_model": True})
     assert _not_recorded(run, {"in_model": False}) == "Not in the model."
+
+
+def test_a_recording_that_wrote_what_it_covers_as_recorded_still_opens_and_lists(tmp_path):
+    """viva-mgen recordings of 2026-12-09 wrote what they cover as meta "recorded", a key that in a run's
+    metadata means a run opened from a lineage's own output (a dict): the run list then failed. They are
+    read as "covers", and the recorder now writes that."""
+    import json
+    from viva_wholecell_explorer import ledger_mgen
+    from viva_wholecell_explorer.anomalies import run_flags
+    from viva_wholecell_explorer.run_view import _read_meta
+    (tmp_path / "meta.json").write_text(json.dumps({"recorded": ledger_mgen.COVERS, "bulk_ids": []}))
+    meta = _read_meta(tmp_path / "meta.json")
+    assert meta["covers"] == ledger_mgen.COVERS and "recorded" not in meta
+    run_flags(meta)                                        # what broke the run list
+    src = open(ledger_mgen.__file__, encoding="utf-8").read()
+    assert '"covers": COVERS' in src and '"recorded":' not in src
 
 
 def test_the_measurements_declared_are_the_ones_recorded():

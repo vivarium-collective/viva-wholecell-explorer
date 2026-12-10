@@ -259,6 +259,12 @@ def check_pages(base: str, index: dict, run=None, sample: "int | None" = None,
           len(ids))
     if run is None:
         return r
+    # the run menu lists it (a run that opens by its address but breaks the list cannot be picked)
+    code, listing = _get(base, "/api/runs")
+    names = [x.get("name") for x in (listing or {}).get("runs") or []] if code == 200 and isinstance(listing, dict) else []
+    r.add("pages", "the run is in the Explorer's run list",
+          [] if run.name in names else [f"/api/runs: {code} {(listing or {}).get('error', '') if isinstance(listing, dict) else listing}"
+                                        if code != 200 else f"{run.name} not among {len(names)} listed"])
     recorded = {s: i for i, s in enumerate(run.bulk_ids)}
     ends = {s: float(run.initial[i] + run.delta[run.offsets[i]:run.offsets[i + 1]][
         run.tick[run.offsets[i]:run.offsets[i + 1]] < len(run.times)].sum()) for s, i in recorded.items()}

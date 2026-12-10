@@ -55,7 +55,7 @@ def history_table(run, columns):
 class RunLedger:
     def __init__(self, run_dir):
         self.dir = Path(run_dir)
-        self.meta = json.loads((self.dir / "meta.json").read_text(encoding="utf-8"))
+        self.meta = _read_meta(self.dir / "meta.json")
         z = np.load(self.dir / "ledger.npz")
         self.offsets = z["offsets"]
         self.tick = z["tick"]
@@ -421,6 +421,15 @@ class RunLedger:
             "writers": rows,
             "bins": {"t0": bins_t0, "t1": bins_t1, "series": series},
         }
+
+
+def _read_meta(path) -> dict:
+    """A run's meta.json. A viva-mgen recording made before 2026-12-10 wrote what it covers as "recorded",
+    which in a run's metadata means a run opened from a lineage's own output (a dict): read as "covers"."""
+    meta = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(meta.get("recorded"), str):
+        meta["covers"] = meta.pop("recorded")
+    return meta
 
 
 def discover_runs(root) -> list[RunLedger]:

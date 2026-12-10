@@ -42,8 +42,9 @@ POOL_STORES = {("metabolism", "atp"): "atp[c]", ("metabolism", "gtp"): "gtp[c]"}
 #: complexes, by complex id (the knowledge base's, as the name index names them): the store the
 #: complexation process writes; a complex appears in it only once formed, so every known one is recorded
 COMPLEX_STORE = ("proteome", "complexes")
-#: what a recording covers, said to whoever reads it (meta "recorded", shown on a page it has nothing for)
-RECORDED = ("each gene's RNA and protein, the complexes, and the ATP and GTP pools; the model keeps no amount "
+#: what a recording covers, said to whoever reads it (meta "covers", shown on a page it has nothing for);
+#: not "recorded", which in a run's metadata means a run opened from a lineage's own output
+COVERS = ("each gene's RNA and protein, the complexes, and the ATP and GTP pools; the model keeps no amount "
             "of the other metabolites, only pooled NTP and amino acids")
 #: a recorded amount and the cell's own agree to within this (float sums of up to millions of changes)
 RTOL, ATOL = 1e-9, 1e-6
@@ -284,7 +285,7 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
         "parquet_agent_id": None,
         "parquet_dir": None,
         "measurements": "measurements.npz",
-        "recorded": RECORDED,
+        "covers": COVERS,
         "requested_duration_s": duration,
         "simulated_s": (times[-1] - t0) if times else 0.0,
         "start_time_s": t0,
