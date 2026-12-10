@@ -932,7 +932,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/how":
-            # how the model is made, data files to recorded run (model_flow.py), for the model shown
+            # how the model is made, data files to recorded run (model_flow.py), for the model shown:
+            # ParCa's pipeline, so only for the ParCa lineage
+            if not _supports()["pipeline"]:
+                self._json({"error": f"the model pipeline is not available for {checkout_mod.model_name()} yet"}, 404)
+                return
             try:
                 cat = self.catalog() if self.catalog else None
             except Exception:                  # noqa: BLE001 -- the page says the cell's counts are unknown
@@ -965,6 +969,7 @@ class Handler(BaseHTTPRequestHandler):
                             # the model this Explorer reads, by its own name: the page calls itself after it
                             model_name=checkout_mod.model_name(),
                             identity=_identity_of(m_),
+                            supports=_supports(),
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -1131,6 +1136,9 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(*self._catalog(qs))
         elif url.path == "/api/media":
+            if not _supports()["media"]:
+                self._json({"error": f"media and conditions are not available for {checkout_mod.model_name()} yet"}, 404)
+                return
             self._json(*self._media(qs))
         elif url.path == "/api/cell":
             self._json(*self._cell(qs))
@@ -2893,6 +2901,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def _catalog(self, qs):
         kind = qs.get("kind", "")
+        param_counts = None
+        if kind == "parameters" and not _supports()["parca"]:
+            # a model outside the ParCa lineage lists only the subcategories it has values for, and
+            # opens on the first of them (ParCa's tables -- scalars, the growth-rate table ... -- are empty)
+            param_counts = catalog_mod.param_counts(self.regulation(), self.catalog(), self.index)
+            if not qs.get("sub"):
+                first = next((k for k, _, _ in catalog_mod.PARAM_SUBS if param_counts.get(k)), None)
+                if first:
+                    qs = dict(qs, sub=first)
         if kind == "counts":
             rrun, rec = self._recorded_for(qs)
             recorded = None
@@ -2972,7 +2989,8 @@ class Handler(BaseHTTPRequestHandler):
             counts = catalog_mod.param_counts(self.regulation(), self.catalog(), self.index)
             out["sub"] = param_sub
             out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0), "differ": differ_by_sub.get(k, 0)}
-                           for k, lab, h in catalog_mod.PARAM_SUBS]
+                           for k, lab, h in catalog_mod.PARAM_SUBS
+                           if param_counts is None or counts.get(k) or k == param_sub]
         return out, 200
 
     # Metabolites, by the groups the model itself defines (sim_data): one table, one tab per group
@@ -3725,6 +3743,19 @@ def _organism(flat_dir) -> dict | None:
     s = re.search(r"str\.\s+(.+?)\s+substr\.\s+(\S+)", name)
     return {"accession": acc, "name": name, "genus_species": " ".join(name.split()[:2]),
             "strain": f"{s.group(1)} {s.group(2)}" if s else None, "file": str(path)}
+
+
+def _supports() -> dict:
+    """What the page can offer for the model it reads: runs (the family has a recorder), and the pages
+    that read a ParCa build -- the model pipeline, media and conditions, ParCa's parameter tables --
+    which only the ParCa lineage (v2ecoli, vEcoli) has. The page hides what is not supported."""
+    from viva_wholecell_explorer_builders import PARCA_LINEAGE
+    try:
+        family = checkout_mod.family_of(checkout_mod.default())
+    except checkout_mod.NoCheckout:
+        family = None
+    parca = family in PARCA_LINEAGE
+    return {"runs": replay_jobs.can_record(family), "pipeline": parca, "media": parca, "parca": parca}
 
 
 def _identity_of(model) -> dict:

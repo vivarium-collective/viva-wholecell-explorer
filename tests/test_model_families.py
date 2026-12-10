@@ -102,13 +102,21 @@ def test_vecoli_listener_fields_follow_the_ports_wiring():
 
 def test_a_recording_uses_the_models_own_recorder(tmp_path):
     """Recording a new run of a model starts that model's recorder, in its checkout's environment:
-    v2ecoli's ledger, or vivarium-core's (ledger_vecoli) for a vEcoli checkout."""
-    from viva_wholecell_explorer.replays import record_command
+    v2ecoli's ledger, or vivarium-core's (ledger_vecoli) for a vEcoli checkout. A family without a
+    recorder refuses, saying so, rather than start another model's."""
+    import pytest
+    from viva_wholecell_explorer.replays import RECORDERS, can_record, record_command
     for fam, pkg in checkout.FAMILY_PACKAGES.items():
         d = _repo(tmp_path, pkg)
         (d / ".venv" / "bin").mkdir(parents=True)
         os.symlink(sys.executable, d / ".venv" / "bin" / "python")
+        if not can_record(fam):
+            assert fam not in RECORDERS
+            with pytest.raises(ValueError, match="cannot be recorded"):
+                record_command(d, tmp_path / "cache", tmp_path / "out" / f"run_{fam}", 120.0, 3)
+            continue
         cmd = record_command(d, tmp_path / "cache", tmp_path / "out" / f"run_{fam}", 120.0, 3)
+        assert cmd[cmd.index("-m") + 1] == RECORDERS[fam]
         module = cmd[cmd.index("-m") + 1]
         assert module == ("viva_wholecell_explorer.ledger_vecoli" if fam == "vecoli" else "viva_wholecell_explorer.ledger"), fam
         assert cmd[0] == str(d / ".venv" / "bin" / "python")
@@ -193,3 +201,18 @@ def test_the_e_coli_models_identity_names_e_coli_and_links_ecocyc():
     got = model_identity.build()
     assert got["organism"]["name"] == "Escherichia coli" and got["database"]["name"] == "EcoCyc"
     assert got["logo_svg"].startswith("<svg") and got["examples"]
+
+
+def test_the_page_is_told_what_a_model_supports(tmp_path, monkeypatch):
+    """Runs where the family has a recorder; the model pipeline, media and ParCa's tables only for the
+    ParCa lineage. The page hides what is not supported."""
+    from viva_wholecell_explorer import server
+    from viva_wholecell_explorer.replays import can_record
+    from viva_wholecell_explorer_builders import PARCA_LINEAGE
+    for fam, pkg in checkout.FAMILY_PACKAGES.items():
+        (tmp_path / fam).mkdir()
+        monkeypatch.setattr(checkout, "_DEFAULT", _repo(tmp_path / fam, pkg))
+        parca = fam in PARCA_LINEAGE
+        assert server._supports() == {"runs": can_record(fam), "pipeline": parca, "media": parca, "parca": parca}, fam
+    # the families differ: one with everything, one with none of it
+    assert {can_record(f) for f in checkout.FAMILY_PACKAGES} == {True, False}

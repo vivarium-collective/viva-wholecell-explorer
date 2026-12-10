@@ -1051,16 +1051,27 @@ def name_line(job: dict) -> str:
             f"(until division; stops at {job['expected_s'] / 60:.0f} min if it has not divided)")
 
 
+#: the recorder of each model family that has one: v2ecoli's process-bigraph ledger, or vivarium-core's
+#: for vEcoli. A family not listed records no runs yet (the page then offers none).
+RECORDERS = {"v2ecoli": "viva_wholecell_explorer.ledger", "vecoli": "viva_wholecell_explorer.ledger_vecoli"}
+
+
+def can_record(family) -> bool:
+    return family in RECORDERS
+
+
 def record_command(code: Path, cache: Path, out: Path, duration_s: float, seed: int) -> list:
     """The command that records a new run of the model in ``code``'s checkout, with that model's
-    recorder: v2ecoli's (``ledger``) or, for a vEcoli checkout, vivarium-core's (``ledger_vecoli``)."""
+    recorder (``RECORDERS``)."""
     from viva_wholecell_explorer import checkout
     py = model_python(code)
     common = ["--cache", str(Path(cache).resolve()), "--out", str(Path(out).resolve()),
               "--duration", str(duration_s), "--seed", str(seed)]
-    if checkout.family_of(code) == "vecoli":
-        return [py, "-m", "viva_wholecell_explorer.ledger_vecoli", "--repo", str(Path(code).resolve())] + common
-    return [py, "-m", "viva_wholecell_explorer.ledger"] + common
+    family = checkout.family_of(code) or "v2ecoli"
+    if not can_record(family):
+        raise ValueError(f"{checkout.FAMILY_NAMES.get(family, family)} runs cannot be recorded here yet")
+    module = RECORDERS[family]
+    return [py, "-m", module] + (["--repo", str(Path(code).resolve())] if family == "vecoli" else []) + common
 
 
 class ReplayJobs:

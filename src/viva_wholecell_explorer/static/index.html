@@ -790,6 +790,7 @@ a.ax-seed:hover { border-color: var(--accent); }
 .cb-list { min-width: 360px; }
 .cb-gens { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px 8px 8px 16px; max-width: 460px; }
 .cb-gens[hidden] { display: none; }
+.navlink[hidden], .linbar[hidden] { display: none; }   /* a page or the run bar this model does not have */
 .cb-name::after { content: " ▸"; color: var(--muted); font-size: 10px; }
 .cb-gen { font: 11.5px var(--font); min-width: 28px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--text); cursor: pointer; }
 .cb-gen:hover { border-color: var(--accent); color: var(--accent); }
@@ -1091,6 +1092,30 @@ let META = null;
 // its ids link to, examples. The page assumes no organism: without one it says "Whole-cell model".
 let IDENTITY = {};
 const dbInfo = () => IDENTITY.database || null;      // {name, url, missing} or null: no database linked
+// what the page can offer for this model (/api/meta supports): runs, the model pipeline, media, ParCa's
+// tables. A model that does not support one does not see it; unknown counts as supported.
+const supports = (k) => !(META && META.supports && META.supports[k] === false);
+const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", media: "Media & conditions", cell: "The whole cell"};
+const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "runs", how: "pipeline", media: "media"};
+function applySupports() {
+  for (const [id, need] of [["maplink", "runs"], ["plotslink", "runs"], ["howlink", "pipeline"]]) {
+    const a = document.getElementById(id);
+    if (a) a.hidden = !supports(need);
+  }
+}
+// a page this model does not have, opened by its address: say so, rather than draw an empty one
+function showUnavailable(page) {
+  $("#app").classList.remove("landing", "browsing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  const model = esc((META && META.model_name) || "this model");
+  const what = {
+    runs: `It needs a recorded run, and runs of ${model} cannot be recorded or opened here yet.`,
+    pipeline: `It shows how a ParCa model build is made, from the data files to the cell; ${model} is not built by ParCa.`,
+    media: `It shows the growth medium and what the cell exchanges, as a ParCa model build sets them; ${model} does not describe its medium to the Explorer yet.`,
+  }[PAGE_NEEDS[page]] || "";
+  side.innerHTML = `<span class="kind">${esc(PAGE_TITLES[page] || page)}</span><p>Not available for this model yet.</p>`;
+  content.innerHTML = `<section class="panel"><h2>${esc(PAGE_TITLES[page] || page)}</h2><p>${what}</p><p class="cat"><a href="#">Back to the model</a></p></section>`;
+}
 function applyIdentity(idn) {
   IDENTITY = idn || {};
   const org = IDENTITY.organism, h = document.getElementById("herotitle");
@@ -1220,7 +1245,7 @@ async function showEntity(id, comp) {
   if (document.activeElement !== input) input.value = e.name;
   const isUnique = e.kind === "unique molecule";
   const facts = [];
-  if (e.in_model) facts.push([compact(e.total_count), isUnique ? "active records in the cache's initial state" : "molecules in the cache's initial state"]);
+  if (e.in_model) facts.push([compact(e.total_count), isUnique ? "active records in the model's initial state" : "molecules in the model's initial state"]);
   if (e.n_reactions) facts.push([fmt(e.n_reactions), "reactions it takes part in"]);
   if (e.n_catalyzed) facts.push([fmt(e.n_catalyzed), "reactions it catalyses"]);
   if (e.in_medium) facts.push([e.medium_unlimited ? "unlimited" : `${e.medium_mM} mM`, "in the growth medium"]);
@@ -1250,9 +1275,9 @@ async function showEntity(id, comp) {
       ${hasE ? `<div class="note">The extracellular <code>[e]</code> count is not the medium concentration. The medium is a separate environment store${e.in_medium ? ` (here ${e.medium_unlimited ? "unlimited" : `${e.medium_mM} mM`})` : ""}; uptake appears as an exchange flux${(e.exchange_species || []).length ? `, recorded on <code>${e.exchange_species.map(esc).join(", ")}</code> (see its run panel)` : ""}.</div>` : ""}` : ""}
     ${e.gene_names.length ? `<h3>Gene names</h3><div class="taglist">${e.gene_names.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
     ${e.synonyms.length ? `<h3>Synonyms</h3><div class="taglist">${e.synonyms.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
-    ${META ? `<div class="provenance">Model: <span class="mono">${esc(META.cache_dir.split("/").pop())}</span><br>sim_data <span class="mono">${esc(META.sim_data_sha256.slice(0, 12))}</span> ${META.condition ? ` · ${esc(META.condition)}${META.media_id ? ` (${esc(META.media_id)} medium)` : ""}` : ""}</div>` : ""}
+    ${META ? `<div class="provenance">Model: <span class="mono">${esc(META.cache_dir.split("/").pop())}</span><br>${supports("parca") ? "sim_data" : "build"} <span class="mono">${esc(META.sim_data_sha256.slice(0, 12))}</span> ${META.condition ? ` · ${esc(META.condition)}${META.media_id ? ` (${esc(META.media_id)} medium)` : ""}` : ""}</div>` : ""}
   `;
-  const jumps = [e.in_model && ["run", "In a simulation run"],
+  const jumps = [e.in_model && supports("runs") && ["run", "In a simulation run"],
                  e.n_reactions && ["net", "Network"],
                  (e.n_reactions || e.n_catalyzed) && ["rx-panel", "Reactions"]].filter(Boolean);
   content.innerHTML = `<div id="diffcall"></div>
@@ -1974,6 +1999,7 @@ function pollRecord(d, name) {
 async function renderLinbar(cur) {
   const bar = document.getElementById("linbar");
   if (!bar) return;
+  if (!supports("runs")) { bar.hidden = true; return; }      // no runs for this model: no run bar
   const dir = runLineageDir(cur);
   const pageDir = pageLineageDir();
   if (pageDir && pageDir.replace(/\/+$/, "") !== String(dir || "").replace(/\/+$/, "")) {
@@ -2484,6 +2510,7 @@ async function loadMeta() {
   if (nameEl) nameEl.textContent = mname;
   document.title = `${mname} Explorer`;
   applyIdentity(m.identity || {});
+  applySupports();
   // the strain, as the genome file ParCa reads names it (server.py _organism); nothing if unread
   const st = document.getElementById("strain"), org = m.organism;
   if (st && org && org.strain) {
@@ -2532,11 +2559,11 @@ async function loadMeta() {
   ].filter(Boolean);
   $("#modelpill").innerHTML = `<button type="button" class="mchip${warns.length ? " warn" : ""}" aria-haspopup="dialog" aria-expanded="false"
       title="The model: click for its details${warns.length ? ` (${warns.length} note${warns.length === 1 ? "" : "s"})` : ""}">
-      <span class="mk">Model</span><b>${esc(shortName)}</b>${branch ? `<span class="mbranch" title="${esc(mcode.other ? "this run's own code" : "the Explorer's model checkout")}">· ${esc(branch)}${nSets ? ` +${nSets} settings` : ""}</span>` : ""}<span class="mcond">· ${esc(cond.text.split(" · ")[0])}</span>${warns.length ? '<span class="mdot" aria-label="needs a look"></span>' : ""}<span class="dm-caret">▾</span></button>
+      <span class="mk">Model</span><b>${esc(shortName)}</b>${branch ? `<span class="mbranch" title="${esc(mcode.other ? "this run's own code" : "the Explorer's model checkout")}">· ${esc(branch)}${nSets ? ` +${nSets} settings` : ""}</span>` : ""}${cond.text ? `<span class="mcond">· ${esc(cond.text.split(" · ")[0])}</span>` : ""}${warns.length ? '<span class="mdot" aria-label="needs a look"></span>' : ""}<span class="dm-caret">▾</span></button>
     <div class="mpop" role="dialog" aria-label="The model" hidden>
       <div class="mrow"><span>Model</span><div>${model}</div></div>
       ${codeRow}${setRow}
-      <div class="mrow"><span>Condition</span><div title="${esc(cond.title)}">${esc(cond.text)}</div></div>
+      ${cond.text ? `<div class="mrow"><span>Condition</span><div title="${esc(cond.title)}">${esc(cond.text)}</div></div>` : ""}
       ${warns.map((w) => `<div class="mwarn">${esc(w)}</div>`).join("")}
       <div class="mrow"><span>Cache</span><div class="mpath">${esc(m.cache_dir)}</div></div>
     </div>`;
@@ -2567,6 +2594,7 @@ function niceTicks(lo, hi, n = 4) {
 async function loadRun(e, comp) {
   const box = document.getElementById("run");
   if (!box) return;
+  if (!supports("runs")) { (box.closest("section") || box).remove(); return; }
   if (!runState.runs.length) runState.runs = await loadRuns();
   if (!runState.runs.length) {
     box.innerHTML = `<p class="cat">No recorded runs yet. <button type="button" class="secondary rec-open">Record a run of this model</button>
@@ -5761,15 +5789,16 @@ async function loadBrowseRow() {
       return !partial ? html : html.replace('class="bcard', `class="bcard ${a.n_recorded ? "hl" : "dim"}`);
     };
     row.innerHTML =
-      group("Molecules &amp; genes", "the model's state", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique"].map(kindR)) +
+      group("Molecules &amp; genes", "the model's state", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique"]
+        .filter((k) => supports("parca") || c[k] !== 0).map(kindR)) +
       group("Mechanisms &amp; inputs", "how the state changes, and what it is fitted from", [...["reactions", "processes", "parameters"].map(kindR),
-        card("#media", "Media & conditions", esc(cond), "the medium, and what the cell exchanges")]) +
-      group("Simulation results", "from a recorded run", isRecorded(cur) ? [
+        ...(supports("media") ? [card("#media", "Media & conditions", esc(cond), "the medium, and what the cell exchanges")] : [])]) +
+      (!supports("runs") ? "" : group("Simulation results", "from a recorded run", isRecorded(cur) ? [
         // plain, not teal: teal marks the parts a partial recording kept, and this card is not a recorded category
         card("#cell", "The whole cell", runLen, "mass, growth and replication over time"),
         card("#map", "Process map", "needs a replay", "how processes pass molecules on", "", true)] : [
         card("#cell", "The whole cell", hasRun ? runLen : "needs a run", "mass, growth and replication over time", "", !hasRun),
-        card("#map", "Process map", hasRun ? (isRecorded(cur) ? "needs a replay" : c.catalog_unavailable ? "" : `${fmt(c.processes)} processes`) : "needs a run", "how processes pass molecules on", "", !hasRun)]) +
+        card("#map", "Process map", hasRun ? (isRecorded(cur) ? "needs a replay" : c.catalog_unavailable ? "" : `${fmt(c.processes)} processes`) : "needs a run", "how processes pass molecules on", "", !hasRun)])) +
       (M.areas.length ? `<div class="bgroup" data-n="${M.areas.length}" style="--span:6"><h3>Measurements<span>what the model's listeners record each tick</span></h3><div class="bgrid" style="grid-template-columns:repeat(${Math.min(6, M.areas.length)}, minmax(0, 1fr))">${M.areas.map(mcard).join("")}</div></div>` : "");
     showCatalogBanner(c.catalog_unavailable);
     if (gen !== BROWSE_ROW_GEN) return;           // a newer drawing has started
@@ -8728,6 +8757,8 @@ const hashParams = () => new URLSearchParams(location.hash.slice(1).replace(/\+/
 
 function fromHash() {
   $("#app").classList.toggle("browsing", hashParams().has("browse"));
+  { const page = (location.hash.match(/^#(map|how|plots|media|cell)\b/) || [])[1];
+    if (page && !supports(PAGE_NEEDS[page])) return showUnavailable(page); }
   $("#maplink").classList.toggle("active", location.hash === "#map" || location.hash.startsWith("#map&"));
   if (location.hash.startsWith("#map&")) {          // a molecule page's "follow it on the process map"
     const q = hashParams();
