@@ -408,6 +408,7 @@ h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; col
 .bgroup h3 { margin: 0 0 7px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bgroup h3 span { margin-left: 10px; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; opacity: .85; }
+.bgroup[data-n="1"] h3 span { display: none; }   /* one card is too narrow for its subtitle: on hover (title) */
 .bgrid { display: grid; gap: 10px; }
 .mtab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .mtab th, .mtab td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; }
@@ -1096,7 +1097,7 @@ const dbInfo = () => IDENTITY.database || null;      // {name, url, missing} or 
 // tables. A model that does not support one does not see it; unknown counts as supported.
 const supports = (k) => !(META && META.supports && META.supports[k] === false);
 const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", media: "Media & conditions", cell: "The whole cell"};
-const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "runs", how: "pipeline", media: "media"};
+const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "cell", how: "pipeline", media: "media"};
 function applySupports() {
   for (const [id, need] of [["maplink", "runs"], ["plotslink", "runs"], ["howlink", "pipeline"]]) {
     const a = document.getElementById(id);
@@ -1110,6 +1111,7 @@ function showUnavailable(page) {
   const model = esc((META && META.model_name) || "this model");
   const what = {
     runs: `It needs a recorded run, and runs of ${model} cannot be recorded or opened here yet.`,
+    cell: `It draws the E. coli models' own cell measurements (mass, replication, ppGpp); ${model}'s are under Plots and Measurements.`,
     pipeline: `It shows how a ParCa model build is made, from the data files to the cell; ${model} is not built by ParCa.`,
     media: `It shows the growth medium and what the cell exchanges, as a ParCa model build sets them; ${model} does not describe its medium to the Explorer yet.`,
   }[PAGE_NEEDS[page]] || "";
@@ -2731,7 +2733,7 @@ function renderRunPanel() {
   if (!s) {
     const why = runState.entity.kind === "unique molecule" && !run.has_unique
       ? "This run was recorded before unique molecules were recorded. Record a new run to see them."
-      : "Not present in this run.";
+      : r.not_recorded || "Not present in this run.";      // the server says why (a shared key, not recorded ...)
     box.innerHTML = head + `<section class="panel"><p class="cat">${why}</p></section>`; bindRunControls(); return;
   }
   if (s.tu_mrna) { renderTuMrna(box, head, run, s); return; }
@@ -2763,7 +2765,8 @@ function renderRunPanel() {
       </section>`}
       <section class="panel ${quiet ? "span-2" : ""}">
         <div class="phead"><div><h2 class="ptitle">Flow within a tick</h2></div></div>
-        <div id="c-order">${run.has_order ? "" : `<p class="cat">This run was recorded before the recorder captured call order. Record a new run to see it.</p>`}</div>
+        <div id="c-order">${run.has_order ? "" : supports("parca") ? `<p class="cat">This run was recorded before the recorder captured call order. Record a new run to see it.</p>`
+          : `<p class="cat">This model's recordings keep each process's changes per time step, not the order of the calls within a step.</p>`}</div>
       </section>
       ${quiet ? "" : `
       <section class="panel span-2">
@@ -2807,7 +2810,8 @@ async function comparePanels(run, s) {
   const wh = document.getElementById("c-writers");
   wh.insertAdjacentHTML("beforebegin", why ? cmpNote(why) : cmpNoteBars());
   if (!why) drawWriters(wh, s, c);
-  const orderWhy = why || (!cr.has_order ? `${labelOf(cname)} was recorded before the recorder captured call order` : "");
+  const orderWhy = why || (!cr.has_order ? (supports("parca") ? `${labelOf(cname)} was recorded before the recorder captured call order`
+    : `${labelOf(cname)}'s recording keeps no call order within a step`) : "");
   runToggle(document.getElementById("c-order"), orderWhy, async (mine) => {
     const o = mine ? null : await fetchCompare("/api/run-order");
     if (mine) loadOrder(run, s); else if (o) drawFlow(document.getElementById("c-order"), o, c);
@@ -4462,6 +4466,7 @@ function chainPanel(v, e) {
   const runNote = has ? `Run <b>${esc(v.run.name)}</b> (seed ${v.run.seed}, one seed).`
     : isRecorded(cr) ? "This generation has not been replayed, so these are the model's values only (see below)."
     : cr && cr.rebuilt_build ? "This run's records cannot be matched to the current model build, so these are the model's values only (see below)."
+    : cr && !supports("parca") ? "The open run's recording does not include the expression measurements this section reads, so these are the model's values; its counts are under In a simulation run."
     : "No recorded run of this model: the model's values only.";
   return `<section class="panel" style="margin-top:20px">
     <div class="phead"><div><h2 class="ptitle">From regulation to protein</h2>
@@ -5270,7 +5275,7 @@ function drawBins(host, s) {
     });
   }
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Net change per process over time">
-    ${yt.map((v) => `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 3.5}" text-anchor="end">${v > 0 ? "+" : ""}${compact(v)}</text>`).join("")}
+    ${yt.map((v) => `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 6}" y="${Y(v) + 3.5}" text-anchor="end">${v > 0 ? "+" : ""}${Number.isInteger(v) ? compact(v) : +v.toFixed(2)}</text>`).join("")}
     ${xt.filter((v) => X(v * 60) < W - m.r - 34).map((v) => `<text x="${X(v * 60)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join("")}
     <text x="${W - m.r}" y="${H - 8}" text-anchor="end">min</text>
     ${rects}
@@ -5762,7 +5767,7 @@ async function loadBrowseRow() {
       const n = k === "processes" && c.catalog_unavailable ? "unavailable" : fmt(c[k]);
       return card(`#browse=${k}`, label, n, LANDING_DESC[k], help, n === "unavailable");
     };
-    const group = (title, sub, cards) => `<div class="bgroup" data-n="${cards.length}" style="--span:${cards.length}"><h3>${title}<span>${sub}</span></h3><div class="bgrid">${cards.join("")}</div></div>`;
+    const group = (title, sub, cards) => `<div class="bgroup" data-n="${cards.length}" style="--span:${cards.length}"><h3 title="${esc(sub)}">${title}<span>${sub}</span></h3><div class="bgrid">${cards.join("")}</div></div>`;
     // a generation opened from what it kept: the same cards, marked with how much each category it recorded
     const rc = c.recorded;
     const recNote = (k, html) => {
@@ -5795,11 +5800,11 @@ async function loadBrowseRow() {
         ...(supports("media") ? [card("#media", "Media & conditions", esc(cond), "the medium, and what the cell exchanges")] : [])]) +
       (!supports("runs") ? "" : group("Simulation results", "from a recorded run", isRecorded(cur) ? [
         // plain, not teal: teal marks the parts a partial recording kept, and this card is not a recorded category
-        card("#cell", "The whole cell", runLen, "mass, growth and replication over time"),
+        ...(supports("cell") ? [card("#cell", "The whole cell", runLen, "mass, growth and replication over time")] : []),
         card("#map", "Process map", "needs a replay", "how processes pass molecules on", "", true)] : [
-        card("#cell", "The whole cell", hasRun ? runLen : "needs a run", "mass, growth and replication over time", "", !hasRun),
+        ...(supports("cell") ? [card("#cell", "The whole cell", hasRun ? runLen : "needs a run", "mass, growth and replication over time", "", !hasRun)] : []),
         card("#map", "Process map", hasRun ? (isRecorded(cur) ? "needs a replay" : c.catalog_unavailable ? "" : `${fmt(c.processes)} processes`) : "needs a run", "how processes pass molecules on", "", !hasRun)])) +
-      (M.areas.length ? `<div class="bgroup" data-n="${M.areas.length}" style="--span:6"><h3>Measurements<span>what the model's listeners record each tick</span></h3><div class="bgrid" style="grid-template-columns:repeat(${Math.min(6, M.areas.length)}, minmax(0, 1fr))">${M.areas.map(mcard).join("")}</div></div>` : "");
+      (M.areas.length ? `<div class="bgroup" data-n="${M.areas.length}" style="--span:6"><h3>Measurements<span>what the model's listeners record each tick</span></h3><div class="bgrid" style="grid-template-columns:repeat(6, minmax(0, 1fr))">${M.areas.map(mcard).join("")}</div></div>` : "");
     showCatalogBanner(c.catalog_unavailable);
     if (gen !== BROWSE_ROW_GEN) return;           // a newer drawing has started
     if (lin && VIEW.mode === "multiseed") seedsKeptNote(row, cur, c, gen);
@@ -6052,6 +6057,7 @@ function renderBrowse() {
   if (sm.never_transcribed != null) facts.push([fmt(sm.never_transcribed), "never transcribed in the run"]);
   if (sm.ran != null) facts.push([`${fmt(sm.ran)} / ${fmt(sm.metabolic)}`, "metabolic reactions that ran"]);
   if (sm.never_present != null) facts.push([fmt(sm.never_present), "never present in the run"]);
+  if (sm.not_recorded) facts.push([fmt(sm.not_recorded), "not recorded in this run"]);
   if (sm.silent != null) facts.push([fmt(sm.silent), "silent in the run"]);
   if (sm.all_numbers != null) facts.push([fmt(sm.all_numbers), "numbers in all subcategories (every entry of every table)"]);
   if (sm.numbers != null && d.subs) facts.push([fmt(sm.numbers), `in ${esc((d.subs.find((x) => x.key === d.sub) || {}).label || "")}`]);

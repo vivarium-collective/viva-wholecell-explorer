@@ -332,7 +332,7 @@ class Models:
         if run is None:
             return self.default
         cache = run.meta.get("cache_dir")
-        if not (cache and (Path(cache) / "simData.cPickle").exists()):
+        if not (cache and checkout_mod.has_build(cache)):
             return self.default
         settings = run_settings(run.meta)
         if not settings and Path(cache).resolve() == self.default.cache:
@@ -389,7 +389,7 @@ class RunRegistry(dict):
             if r.name not in self:
                 self[r.name] = r
                 cache = r.meta.get("cache_dir")
-                if self.models is not None and cache and (Path(cache) / "simData.cPickle").exists() and \
+                if self.models is not None and cache and checkout_mod.has_build(cache) and \
                         Path(cache).resolve() != self.models.default.cache:
                     self.models.for_run(r)
 
@@ -891,8 +891,9 @@ class Handler(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     return self._json({"error": "seed must be a whole number"}, 400)
                 # one generation: until the cell divides (the recorder stops there), capped in case it never does
+                cap = replay_jobs.record_cap_s(checkout_mod.family_of(checkout_mod.default()))
                 return self._json(*self.jobs.record(self.index.meta.get("cache_dir"), str(body.get("name") or ""),
-                                                    seed=seed, duration_s=replay_jobs.RECORD_CAP_S))
+                                                    seed=seed, duration_s=cap))
             if url.path == "/api/replay-delete":            # one replay's folder and log, from the run page
                 reply, code = self.jobs.delete(str(body.get("name") or ""))
                 if code == 200 and hasattr(self.runs, "forget"):
@@ -1034,7 +1035,7 @@ class Handler(BaseHTTPRequestHandler):
             out = []
             for r in self.runs.values():
                 cache = Path(r.meta["cache_dir"]).resolve()
-                exists = (cache / "simData.cPickle").exists()
+                exists = checkout_mod.has_build(cache)
                 # the cache the run points to was rebuilt after it was recorded: its own model build
                 # is gone, so model values beside its counts are the new build's, and its per-gene
                 # records (stored by position) cannot be matched. None when it is the same build.
@@ -1405,7 +1406,7 @@ class Handler(BaseHTTPRequestHandler):
         # silently comparing the Explorer's own model with itself ("same model")
         for r_ in (run, ref_run):
             c_ = r_.meta.get("cache_dir") if r_ is not None else "-"
-            if r_ is not None and not (c_ and (Path(c_) / "simData.cPickle").exists()):
+            if r_ is not None and not (c_ and checkout_mod.has_build(c_)):
                 # its code can still be compared: that needs only what the run wrote
                 return {"error": f"the model build of {r_.name} is not on this machine, so its parameters "
                                  "cannot be compared", "no_model": True,
@@ -1552,9 +1553,12 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": "unknown id"}, 404
         if eid.startswith("unique:"):
             v = run.unique(eid.split(":", 1)[1])
-            return {"run": run.summary(),
-                    "matches_index": run.meta["sim_data_sha256"] == self.index.meta.get("sim_data_sha256"),
-                    "species": [dict(v, partition=[], metabolism=None)] if v else []}, 200
+            out = {"run": run.summary(),
+                   "matches_index": run.meta["sim_data_sha256"] == self.index.meta.get("sim_data_sha256"),
+                   "species": [dict(v, partition=[], metabolism=None)] if v else []}
+            if not v:
+                out["not_recorded"] = _not_recorded(run, e)
+            return out, 200
         species = []
         for c in e["compartments"]:
             v = self._tu_mrna(run, c["species"]) or run.species(c["species"])
@@ -1569,9 +1573,12 @@ class Handler(BaseHTTPRequestHandler):
             for w in v["writers"]:
                 if w["writer"] in wu:
                     w["unique"] = wu[w["writer"]]
-        return {"run": run.summary(),
-                "matches_index": run.meta["sim_data_sha256"] == self.index.meta.get("sim_data_sha256"),
-                "species": [s for s in species if s is not None]}, 200
+        out = {"run": run.summary(),
+               "matches_index": run.meta["sim_data_sha256"] == self.index.meta.get("sim_data_sha256"),
+               "species": [s for s in species if s is not None]}
+        if not out["species"]:
+            out["not_recorded"] = _not_recorded(run, e)
+        return out, 200
 
 
     _facts_cache: dict = {}
@@ -2852,7 +2859,8 @@ class Handler(BaseHTTPRequestHandler):
         elif kind == "reactions":
             built = catalog_mod.reactions(self.index, self.regulation(), rates)
         elif kind == "complexes":
-            built = catalog_mod.complexes(self.index, self.regulation(), run if run_ok else None)
+            built = catalog_mod.complexes(self.index, self.regulation(), run if run_ok else None,
+                                          free_subunits=_supports()["parca"])
         elif kind == "tus":
             series = None
             reg = self.regulation()
@@ -3106,6 +3114,9 @@ class Handler(BaseHTTPRequestHandler):
                                                  source={"kind": "run", "label": ref_run.name}, ref_label=ref_run.name,
                                                  compared_with=f"what {ref_run.name} recorded")
             return hit
+        if not _supports()["parca"]:
+            # the baseline is what v2ecoli's own code records (baseline.py): there is none for another model
+            return {"status": "unavailable", "reason": "no baseline recording for this model"}
         mb = self.models.default
         ref = baseline_mod.load(mb.cache, mb.index_dir)
         if ref is None:
@@ -3745,6 +3756,24 @@ def _organism(flat_dir) -> dict | None:
             "strain": f"{s.group(1)} {s.group(2)}" if s else None, "file": str(path)}
 
 
+def _not_recorded(run, e: dict) -> str:
+    """Why a run has nothing for a molecule: a gene the model keeps under a key it shares with others (the
+    recording says which), a name not in the model, or something outside what the recording covers (it
+    says what it covers, meta "recorded")."""
+    meta = run.meta
+    gene = (e.get("gene") or {}).get("id")
+    for key, genes in (meta.get("unmatched_gene_keys") or {}).items():
+        if gene and gene in genes:
+            others = ", ".join(g for g in genes if g != gene)
+            return (f"The model keeps this gene's amount under the key {key}, which it shares with {others}: "
+                    f"recorded under {key}, not as this gene's own.")
+    if not e.get("in_model"):
+        return "Not in the model."
+    if meta.get("recorded"):
+        return f"Not recorded in this run, which records {meta['recorded']}."
+    return "Not among the species this run recorded."
+
+
 def _supports() -> dict:
     """What the page can offer for the model it reads: runs (the family has a recorder), and the pages
     that read a ParCa build -- the model pipeline, media and conditions, ParCa's parameter tables --
@@ -3755,7 +3784,10 @@ def _supports() -> dict:
     except checkout_mod.NoCheckout:
         family = None
     parca = family in PARCA_LINEAGE
-    return {"runs": replay_jobs.can_record(family), "pipeline": parca, "media": parca, "parca": parca}
+    # the whole-cell page reads the E. coli models' own listeners (mass, replication, ppGpp ...), and a
+    # replay re-runs a generation with their runners: both only for the ParCa lineage so far
+    return {"runs": replay_jobs.can_record(family), "pipeline": parca, "media": parca, "parca": parca,
+            "cell": parca, "replays": parca}
 
 
 def _identity_of(model) -> dict:
@@ -3851,8 +3883,9 @@ def main(argv=None):
     run_view_mod.MODEL_FACTS = lambda run: models.for_run(run).facts()
     from viva_wholecell_explorer.housekeeping import tidy_in_background
     tidy_in_background(a.index_dir)       # derived copies of runs that are gone; never blocks start-up
-    baseline_mod.warm(a.cache, a.index_dir)  # what local main's code writes (~20 s, own process)
-    baseline_mod.warm(a.cache, a.index_dir, checkout=True)  # and this checkout's, when it is not main
+    if _supports()["parca"]:                 # the baseline is v2ecoli's code recording a cell
+        baseline_mod.warm(a.cache, a.index_dir)  # what local main's code writes (~20 s, own process)
+        baseline_mod.warm(a.cache, a.index_dir, checkout=True)  # and this checkout's, when it is not main
     runs = RunRegistry(dirs=[a.runs_dir], extra=a.run, models=models)
     if a.lineages_dir:
         LINEAGE_ROOTS[:] = [Path(d) for d in a.lineages_dir]

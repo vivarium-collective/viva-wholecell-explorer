@@ -102,9 +102,16 @@ class RunLedger:
         # unique molecules can be checked over less of the run than bulk ones
         self.n_unique_ticks = int((all_times <= min(self.unique_verified_until, self.verified_until)).sum())
         self.initial = z["initial"]
+        # whole molecules (the E. coli models), or amounts a model keeps as real numbers (viva-mgen's
+        # proteins): a recording says which (meta "counts"); counts are shown as the model keeps them
+        self.continuous = self.meta.get("counts") == "continuous" or self.delta.dtype.kind == "f"
         self.bulk_ids = self.meta["bulk_ids"]
         self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
         self.writers = self.meta["writers"]
+        # a recorder that writes its per-tick output as measurements.npz, not parquet (viva-mgen's: its
+        # environment has no pyarrow) -- read as the run's own output, as a lineage's is (read_history)
+        if self.meta.get("measurements") and (self.dir / self.meta["measurements"]).is_file():
+            self.read_history, self.history_schema = self._read_measurements, self._measurements_schema
         self.name = self.dir.name
         self.version = int(self.meta.get("ledger_version", 1))
         self.has_order = self.version >= 2 and "invoke_tick" in z.files
@@ -120,6 +127,34 @@ class RunLedger:
             for k in ("uniq_tick", "uniq_writer", "uniq_type", "uniq_added", "uniq_removed", "uniq_initial"):
                 setattr(self, k, z[k])
             self.unique_types = self.meta["unique_types"]
+
+    def _measurements(self):
+        if getattr(self, "_meas", None) is None:
+            z = np.load(self.dir / self.meta["measurements"])
+            self._meas = ([str(c) for c in z["columns"]], z["values"])
+        return self._meas
+
+    def _read_measurements(self, columns):
+        import pyarrow as pa
+        names, values = self._measurements()
+        pos = {c: i for i, c in enumerate(names)}
+        cols = [c for c in dict.fromkeys(columns) if c in pos]
+        if "global_time" not in cols:
+            cols = ["global_time"] + cols
+        return pa.table({c: values[:, pos[c]] for c in cols}).sort_by("global_time")
+
+    def _measurements_schema(self):
+        import pyarrow as pa
+        names, _ = self._measurements()
+        return pa.schema([(c, pa.float64()) for c in names])
+
+    def _as_counts(self, v) -> list:
+        """Binned changes as the model keeps amounts: whole numbers, or real ones (never truncated)."""
+        return v.tolist() if getattr(self, "continuous", False) else v.astype(np.int64).tolist()
+
+    def count(self, x):
+        """A count as the model keeps it: a whole number, or a real one for a continuous-count model."""
+        return float(x) if getattr(self, "continuous", False) else int(round(float(x)))
 
     # -- order within a tick ----------------------------------------------------
 
@@ -203,7 +238,7 @@ class RunLedger:
         i = self.species_index[species_id]
         lo, hi = int(self.offsets[i]), int(self.offsets[i + 1])
         t, w, d = self.tick[lo:hi], self.writer[lo:hi], self.delta[lo:hi]
-        before = int(self.initial[i] + d[t < tick].sum())
+        before = self.count(self.initial[i] + d[t < tick].sum())
         at = t == tick
         change = collections.defaultdict(int)
         for ww, dd in zip(w[at].tolist(), d[at].tolist()):
@@ -257,7 +292,7 @@ class RunLedger:
         n_ticks = len(self.times)
         keep = self.tick[lo:hi] < n_ticks          # drop unverified trailing ticks
         tick, writer, delta = self.tick[lo:hi][keep], self.writer[lo:hi][keep], self.delta[lo:hi][keep]
-        return self._summarize(species_id, int(self.initial[i]), tick, writer, delta, n_bins, top)
+        return self._summarize(species_id, self.count(self.initial[i]), tick, writer, delta, n_bins, top)
 
     def unique(self, utype: str, n_bins: int = 60, top: int = 4) -> dict | None:
         """Active entries of one unique-molecule type, and which processes
@@ -286,7 +321,7 @@ class RunLedger:
         n = len(self.times)
         keep = self.tick[lo:hi] < n
         per = np.bincount(self.tick[lo:hi][keep], weights=self.delta[lo:hi][keep], minlength=n)
-        return int(self.initial[i]) + np.cumsum(per)
+        return self.count(self.initial[i]) + np.cumsum(per)
 
     def writer_delta(self, species_id: str, writer_name: str) -> np.ndarray | None:
         """One writer's change to one species in each verified tick."""
@@ -330,7 +365,9 @@ class RunLedger:
         n_ticks = len(self.times) if n_ticks is None else n_ticks
 
         # count after each tick = initial + cumulative recorded change
-        per_tick = np.bincount(tick, weights=delta, minlength=n_ticks).astype(np.int64)
+        per_tick = np.bincount(tick, weights=delta, minlength=n_ticks)
+        if not getattr(self, "continuous", False):
+            per_tick = per_tick.astype(np.int64)
         counts = initial + np.cumsum(per_tick)
         t = np.concatenate([[0.0], self.times[:n_ticks]])
         c = np.concatenate([[initial], counts])
@@ -339,7 +376,7 @@ class RunLedger:
         rows = []
         for w in np.unique(writer):
             d = delta[writer == w]
-            made, used = int(d[d > 0].sum()), int(-d[d < 0].sum())
+            made, used = self.count(d[d > 0].sum()), self.count(-d[d < 0].sum())
             rows.append({"writer": int(w), "label": self.writers[w]["label"],
                          "path": self.writers[w]["path"],
                          "made": made, "used": used, "net": made - used,
@@ -361,14 +398,13 @@ class RunLedger:
         for w in top_w:
             m = writer == w
             v = np.bincount(bin_of_tick[tick[m]], weights=delta[m], minlength=n_bins)
-            series.append({"label": self.writers[w]["label"], "values": v.astype(np.int64).tolist()})
+            series.append({"label": self.writers[w]["label"], "values": self._as_counts(v)})
         other = ~np.isin(writer, top_w)
         if other.any():
             v = np.bincount(bin_of_tick[tick[other]], weights=delta[other], minlength=n_bins)
-            series.append({"label": "other processes", "values": v.astype(np.int64).tolist(),
-                           "other": True})
+            series.append({"label": "other processes", "values": self._as_counts(v), "other": True})
 
-        final = int(c[-1])
+        final = self.count(c[-1])
         # per-tick view: how many ticks each writer was called in (v2 runs)
         if self.has_order:
             m_inv = self.invoke_tick < n_ticks
@@ -794,8 +830,10 @@ def _process_view(run: RunLedger, path: str, top: int = 14, n_bins: int = 60) ->
     used = np.bincount(sp, weights=np.where(d < 0, -d, 0), minlength=n_sp)
     order = np.argsort(-(made + used))
     touched = int(np.count_nonzero(made + used))
-    molecules = [{"species": run.bulk_ids[i], "made": int(made[i]), "used": int(used[i]),
-                  "net": int(made[i] - used[i])} for i in order[:top] if made[i] + used[i] > 0]
+    num = getattr(run, "count", lambda x: int(x))
+    as_counts = getattr(run, "_as_counts", lambda v: v.astype(np.int64).tolist())
+    molecules = [{"species": run.bulk_ids[i], "made": num(made[i]), "used": num(used[i]),
+                  "net": num(made[i] - used[i])} for i in order[:top] if made[i] + used[i] > 0]
     rest = order[top:touched]
 
     # activity over time: molecules made / used per equal-width window
@@ -811,14 +849,14 @@ def _process_view(run: RunLedger, path: str, top: int = 14, n_bins: int = 60) ->
         "path": path,
         "writer": w,
         "touched_species": touched,
-        "made_total": int(made.sum()), "used_total": int(used.sum()),
+        "made_total": num(made.sum()), "used_total": num(used.sum()),
         "molecules": molecules,
-        "others": {"n": int(len(rest)), "made": int(made[rest].sum()), "used": int(used[rest].sum())},
+        "others": {"n": int(len(rest)), "made": num(made[rest].sum()), "used": num(used[rest].sum())},
         "unique": run.writer_unique().get(w, {}),
         "bins": {"t0": [float(t[e]) for e in edges[:-1]],
                  "t1": [float(run.times[min(e, n_ticks) - 1]) for e in edges[1:]],
-                 "series": [{"label": "made", "values": made_b.astype(np.int64).tolist(), "color": "--made"},
-                            {"label": "used", "values": used_b.astype(np.int64).tolist(), "color": "--used"}]},
+                 "series": [{"label": "made", "values": as_counts(made_b), "color": "--made"},
+                            {"label": "used", "values": as_counts(used_b), "color": "--used"}]},
         "n_ticks": n_ticks,
     }
     if run.has_order:
@@ -1180,6 +1218,8 @@ def vector_lengths(run, columns, n_files: int = 8, nonzero: "set | None" = None)
     import pyarrow.parquet as pq
     if hasattr(run, "_files"):
         files = run._files() if getattr(run, "kept", None) in ("full history", "history") else []
+    elif not run.meta.get("parquet_dir"):
+        files = []                                 # its output is not parquet (measurements.npz): no lists
     else:
         files = _checked(run, _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta))
     if not files:

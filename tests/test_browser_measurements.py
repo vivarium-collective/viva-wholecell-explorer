@@ -189,3 +189,30 @@ def test_lists_drawn_on_two_kinds_of_page_link_to_both():
     p = describe_list("listeners__rna_synth_prob__bound_TF_TUs", (600, 1800), {})
     assert p["drawn_links"] == [["each transcription unit's page", "#browse=tus"],
                                 ["each transcription factor's page", "#browse=tfs"]]
+
+
+def _recorded(columns):
+    """A run's recorded columns as run_view.recorded_columns gives them: one group, scalar columns."""
+    cols = [{"column": c, "label": c.rsplit("__", 1)[-1], "unit": "", "first": 1.0, "last": 2.0,
+             "constant": False, "links": []} for c in columns]
+    return {"groups": [{"columns": cols}], "vectors": []}
+
+
+def test_a_model_with_its_own_listener_names_gets_an_area_per_listener():
+    """A model none of whose listeners the areas name (viva-mgen: physiology, genome ...) gets one area
+    per listener group, named after it, not a single "Other measurements" for everything."""
+    from viva_wholecell_explorer import measurements as ms
+    own = {"physiology": ["mass", "volume"], "genome": ["replicated_fraction"], "division": ["divided", "septum"]}
+    got = ms.measurements(None, _recorded([f"listeners__{g}__{f}" for g, fs in own.items() for f in fs]))
+    areas = {a["area"]: a["n_fields"] for a in got["areas"]}
+    assert areas == {g[:1].upper() + g[1:]: len(fs) for g, fs in own.items()}
+
+
+def test_a_model_whose_listeners_the_areas_name_keeps_them():
+    """When any listener is one the areas name (the E. coli models'), the areas are as before: the
+    others go to Other measurements."""
+    from viva_wholecell_explorer import measurements as ms
+    named = next(ls[0] for _, _, ls in ms.AREAS if ls)
+    got = ms.measurements(None, _recorded([f"listeners__{named}__x", "listeners__something_else__y"]))
+    areas = {a["area"] for a in got["areas"]}
+    assert ms.area_of(named) in areas and ms.OTHER in areas and "Something else" not in areas
