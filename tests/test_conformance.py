@@ -181,6 +181,10 @@ def _server(index, run, mistake=None):
         from urllib.parse import parse_qs, urlparse
         u = urlparse(path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if u.path == "/api/runs":
+            if mistake == "unlisted":
+                return 500, {"error": "AttributeError: 'str' object has no attribute 'get'"}
+            return 200, {"runs": [{"name": run.name}], "lineages": []}
         if u.path == "/api/entity":
             return (404 if mistake == "page" and q["id"] == "glc" else 200), {}
         if u.path == "/api/run-molecule":
@@ -225,6 +229,7 @@ def _server(index, run, mistake=None):
 @pytest.mark.parametrize("mistake, check", [
     (None, None),
     ("page", "every molecule page loads"),
+    ("unlisted", "the run is in the Explorer's run list"),
     ("hidden", "a page shows run data if and only if the species was recorded"),
     ("count", "the counts a page shows are the ledger's"),
     ("rounded", "the counts a page shows are the ledger's"),
