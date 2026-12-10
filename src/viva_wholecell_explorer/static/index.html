@@ -1597,8 +1597,9 @@ const comparingModel = () => SHOW_OTHER ? null : vsKey();
 {
   const _fetch = window.fetch.bind(window);
   window.fetch = (url, opt) => {
-    if (SHOW_OTHER && VS_MODEL && typeof url === "string" && url.startsWith("/api/") && !(opt && opt.method && opt.method !== "GET")
-        && !/^\/api\/(models|compare|vs-entity)\b/.test(url) && !/[?&]model=/.test(url))
+    // "/api/..." or, from the run wrapper below (it makes them relative to the page), "api/..."
+    if (SHOW_OTHER && VS_MODEL && typeof url === "string" && /^\/?api\//.test(url) && !(opt && opt.method && opt.method !== "GET")
+        && !/^\/?api\/(models|compare|vs-entity)\b/.test(url) && !/[?&]model=/.test(url))
       url += (url.includes("?") ? "&" : "?") + `model=${encodeURIComponent(VS_MODEL)}`;
     return _fetch(url, opt);
   };
