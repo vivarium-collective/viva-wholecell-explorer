@@ -1310,15 +1310,15 @@ async function showEntity(id, comp) {
   `;
   const jumps = [e.in_model && supports("runs") && ["run", "In a simulation run"],
                  e.n_reactions && ["net", "Network"],
-                 (e.n_reactions || e.n_catalyzed) && ["rx-panel", "Reactions"]].filter(Boolean);
+                 (e.in_model || e.n_reactions || e.n_catalyzed) && ["rx-panel", "Reactions"]].filter(Boolean);
   content.innerHTML = `<div id="diffcall"></div>
     <nav class="jump" id="jumpnav" aria-label="Sections on this page"${jumps.length > 1 ? "" : " hidden"}><span>Jump to</span>${jumps.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}</nav>
     ${e.in_model ? `<div id="run"></div>` : ""}
     ${e.in_model ? `<div id="expr"></div>` : ""}
     ${e.n_reactions ? `<div id="net"></div>` : ""}
-    ${e.n_reactions || e.n_catalyzed ? `<section class="panel" id="rx-panel" style="margin-top:20px">
-        <div class="phead"><h2 class="ptitle" id="rx-title">Reactions</h2></div>
-        <div id="rx"></div></section>` : ""}
+    ${e.in_model || e.n_reactions || e.n_catalyzed ? `<section class="panel" id="rx-panel" style="margin-top:20px">
+        <div class="phead"><h2 class="ptitle" id="rx-title">Reactions${e.n_reactions || e.n_catalyzed ? "" : " (0)"}</h2></div>
+        <div id="rx">${e.n_reactions || e.n_catalyzed ? "" : `<p class="cat">No reactions: ${esc(e.name)} takes part in no reaction of this model and catalyses none. What changes its count is in its run's processes (In a simulation run).</p>`}</div></section>` : ""}
     ${!e.in_model && !(e.n_reactions || e.n_catalyzed) ? `<section class="panel"><p class="cat">Nothing to show for a molecule that is not in the model.</p></section>` : ""}
   `;
   if (e.n_reactions || e.n_catalyzed) loadReactions(e.id);
