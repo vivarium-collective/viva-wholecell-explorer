@@ -463,6 +463,8 @@ a.bcard.behavc { border-color: var(--behav); }
 .vsline { margin: 6px 0 12px; padding: 8px 10px; border-left: 3px solid var(--run-b); background: color-mix(in srgb, var(--run-b) 7%, transparent); font-size: 13.5px; line-height: 1.45; }
 .vsline.none { border-left-color: var(--line, #ccd); background: none; color: var(--muted); }
 .vsline .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--run-b); margin-right: 6px; }
+.idtab .vsid { color: var(--run-b); margin-top: 3px; } .idtab .vsid a { color: var(--run-b); }
+.vsidkey { font-size: 12px; margin: 4px 0 4px; } .vsidkey .na { color: var(--run-a); } .vsidkey .nb { color: var(--run-b); }
 .fact .v .na { color: var(--run-a); } .fact .v .nb { color: var(--run-b); } .fact .v .nsep { color: var(--muted); margin: 0 .3em; }
 .hero h1 .vsorg { display: block; font-size: .5em; font-weight: 500; color: var(--muted); margin-top: .25em; }
 .hero h1 .vsorg b { color: var(--run-b); font-weight: 600; }
@@ -1356,6 +1358,7 @@ async function showCounterpart(e) {
     ? `<div class="vsline"><span class="dot"></span>In ${who}: <b>${esc(vs.pair.name)}</b> <span class="mono cat">${esc(vs.pair.id)}</span><br><span class="cat">matched by ${esc(vs.pair.basis)}</span></div>`
     : `<div class="vsline none">${vs.ambiguous ? `More than one candidate in ${who}: not paired` : `No counterpart in ${who}`}</div>`);
   if (!vs.pair || !vs.e) return;
+  vsIdentifiers(vs);
   // its numbers beside this model's: ink | aqua
   const o = vs.e, theirs = {count: compact(o.total_count), reactions: fmt(o.n_reactions), catalyses: fmt(o.n_catalyzed)};
   side.querySelectorAll(".fact[data-k]").forEach((f) => {
@@ -1439,6 +1442,24 @@ function cycleChart(el, lines) {
   svg.querySelector(".hit").addEventListener("mouseleave", () => { hov.setAttribute("opacity", "0"); tip.hidden = true; });
 }
 
+// the left column's identifiers, the counterpart's under this molecule's in each row (aqua), from its own entry
+// in its own model, with its own linked database (none for a model that links none: "—")
+const VS_DB = {};
+async function vsIdentifiers(vs) {
+  const key = comparingModel(), tab = side.querySelector(".idtab");
+  if (!tab || tab.dataset.vs) return;
+  if (!(key in VS_DB))
+    VS_DB[key] = await fetch(`/api/meta?model=${encodeURIComponent(key)}`).then((r) => r.json()).then((m) => (m.identity || {}).database || null).catch(() => null);
+  if (!tab.isConnected || tab.dataset.vs) return;
+  tab.dataset.vs = "1";
+  const [, nameB] = modelNames();
+  const theirs = Object.fromEntries(identifierRows(vs.e, VS_DB[key]).map(([k, v]) => [k.replace(/ids$/, "id"), v]));
+  tab.querySelectorAll("tr[data-k]").forEach((tr) => {
+    const k = tr.dataset.k.replace(/ids$/, "id"), v = theirs[k] ?? (k === (dbInfo() || {}).name && VS_DB[key] ? theirs[VS_DB[key].name] : null);
+    tr.querySelector("td").insertAdjacentHTML("beforeend", `<div class="vsid" title="${esc(nameB)}">${v ?? '<span class="cat">—</span>'}</div>`);
+  });
+  tab.insertAdjacentHTML("beforebegin", `<div class="vsidkey"><span class="na">${esc(modelNames()[0])}</span> · <span class="nb">${esc(nameB)}</span> (below, in each row)</div>`);
+}
 // a panel's "which model" switch: this model | the compared one, as runToggle is for runs. The other is
 // greyed out, with the reason, when it has nothing to show; showing it, the panel is outlined in aqua.
 function modelToggle(host, why, draw) {
@@ -1497,18 +1518,22 @@ function rnaRoleHTML(e) {
   return rows.length ? rows.map(([k, v]) => `<div class="rnarole"><div class="k">${k}</div>${v}</div>`).join("") : "";
 }
 function identifiers(e) {
+  return `<table class="idtab">${identifierRows(e, dbInfo()).map(([k, v]) => `<tr data-k="${esc(k)}"><th>${k}</th><td>${v}</td></tr>`).join("")}</table>`;
+}
+// a molecule's identifier rows: [label, html], with its model's linked database (db; none: no row for it)
+function identifierRows(e, db) {
   const rows = [];
   rows.push(["Common name", esc(e.name)]);
   if (!e.id.startsWith("unique:")) rows.push(["Model id", idv(e.id)]);
   if (e.compartments.length) rows.push([e.compartments.length > 1 ? "Bulk ids" : "Bulk id",
     e.compartments.map((c) => idv(c.species)).join("")]);
   if (e.id.startsWith("unique:")) rows.push(["Unique store", idv(e.id.split(":")[1])]);
-  const ec = e.ecocyc || {}, db = dbInfo();
+  const ec = e.ecocyc || {};
   if (db) rows.push([db.name, ec.url
     ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}${ec.note ? `<span class="idnote">${esc(ec.note)}</span>` : ""}`
     : `<span class="cat">${ec.id ? `<span class="mono">${esc(ec.id)}</span>` : "—"}</span>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}<span class="idnote">${esc(ec.note || db.missing || "")}</span>`]);
   if (e.gene) rows.push(["Gene", `<i>${esc(e.gene.symbol || "")}</i> ${e.gene.url ? `<a class="ext" href="${esc(e.gene.url)}" target="_blank" rel="noopener">${esc(e.gene.id)}</a>` : `<span class="mono">${esc(e.gene.id)}</span>`}`]);
-  return `<table class="idtab">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>`;
+  return rows;
 }
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest("button.copy");
