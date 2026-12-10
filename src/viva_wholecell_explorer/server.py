@@ -3893,6 +3893,10 @@ class Handler(BaseHTTPRequestHandler):
                                                        and k not in reg["membership"].get(eid, [])
                                                        and not any(k == sid for sid, _ in reg["membership"].get(eid, []))})
         v["flags"] = {k: x for k, x in flags.items() if k != "kinetic_reactions"}
+        # where this model's protein copies can be, besides free: what the caption says they include
+        v["copies_include"] = [w for w, have in (("complexes", any(len(x) > 1 for x in reg["membership"].values())),
+                                                 ("active machinery", bool(reg.get("machinery"))),
+                                                 ("promoter-bound TFs", bool(reg.get("tf_parts")))) if have]
         v["run"] = run.summary() if series is not None else None
         v["not_unpacked"] = reg.get("not_unpacked", [])
         return v, 200

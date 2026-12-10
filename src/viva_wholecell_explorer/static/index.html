@@ -4812,7 +4812,7 @@ function chainPanel(v, e) {
     : "No recorded run of this model: the model's values only.";
   return `<section class="panel" style="margin-top:20px">
     <div class="phead"><div><h2 class="ptitle">From regulation to protein</h2>
-      <div class="psub">From gene to protein: what controls transcription of each unit this gene is on, then the mRNA and the protein. ${runNote}${has ? " Protein copies include those in complexes, active machinery and promoter-bound TFs, counted from the verified ledger." : ""}</div></div></div>
+      <div class="psub">From gene to protein: what controls transcription of each unit this gene is on, then the mRNA and the protein. ${runNote}${has ? ` Protein copies ${(v.copies_include || []).length ? `include those in ${listAnd(v.copies_include)}` : "are the free copies"}, counted from the verified ledger.` : ""}</div></div></div>
     ${v.tus.length ? `<div class="chain">
       <div class="lanes">${lanes}</div>
       <div class="arr">${cis.length ? ARROW : ""}</div>
@@ -4825,6 +4825,8 @@ function chainPanel(v, e) {
   </section>`;
 }
 
+// "a", "a and b", "a, b and c"
+const listAnd = (xs) => xs.length < 2 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 function howDetails(v) {
   const f = v.flags || {};
   // the rate law below is the ParCa lineage's (v2ecoli, vEcoli), whose process catalog says whether
