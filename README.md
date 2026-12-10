@@ -1,9 +1,18 @@
 # viva-wholecell-explorer
 
+[![tests](https://github.com/vivarium-collective/viva-wholecell-explorer/actions/workflows/tests.yml/badge.svg)](https://github.com/vivarium-collective/viva-wholecell-explorer/actions/workflows/tests.yml)
+[![release](https://img.shields.io/github/v/release/vivarium-collective/viva-wholecell-explorer)](https://github.com/vivarium-collective/viva-wholecell-explorer/releases)
+[![license](https://img.shields.io/github/license/vivarium-collective/viva-wholecell-explorer)](LICENSE)
+
 **An interactive browser for whole-cell models built with [Vivarium](https://github.com/vivarium-collective)
 and process-bigraph, and for their simulation output.** Open the Explorer on a model's repository to
 browse its molecular species, genes, regulation, reactions and processes, each traced to its source data.
 Open a simulation to follow molecule counts over time, and the processes responsible for each change.
+
+<img src="docs/img/molecule-page.png" width="920" alt="A molecule page in the Explorer, for the protein PTS system HPr (ptsH, MG_041) of the M. genitalium whole-cell model, with a recorded simulation of one full cell cycle open. The left column gives the protein's identifiers, gene, initial count (232) and compartment. The main panel shows its count over the cycle, rising from 232 to about 1,250 and ending at 955; a table of what changed it, with translation making 1,791 copies and protein decay removing 1,068; and a bar chart of when, giving each process's net change in every 10-minute window.">
+
+*A protein of the M. genitalium model over one recorded cell cycle: its count, the processes that changed it,
+and when each acted.*
 
 The Explorer contains no model-specific code. Each model is connected through its **builders**:
 model-side modules, executed in the model's own environment, that export the model's contents as
@@ -12,6 +21,11 @@ two of *E. coli*,
 [v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the Covert lab's
 [vEcoli](https://github.com/CovertLab/vEcoli), and one of *Mycoplasma genitalium*,
 [viva-mgen](https://github.com/vivarium-collective/viva-mgen).
+
+<img src="docs/img/front-pages.png" width="920" alt="The Explorer's front page for two models side by side. Left, the whole-cell model of E. coli K-12 MG1655 (v2ecoli): a search box and cards for its 3,552 metabolites, 4,309 proteins and genes, 1,157 complexes, 3,277 transcription units, 23 transcription factors, 7,983 reactions, 46 processes, 30,012 parameters, media, the whole cell, the process map and the measurements. Right, the whole-cell model of M. genitalium (viva-mgen): the same layout, with its 273 metabolites, 482 proteins and genes, 201 complexes, 525 transcription units, 5 transcription factors, 552 reactions, 31 processes and 754 parameters, and without the pages its model does not support.">
+
+*The same Explorer on two models: each page describes the organism and the contents of the model it reads,
+and offers only what that model supports.*
 
 ---
 
@@ -29,16 +43,7 @@ two of *E. coli*,
 
 ## Architecture
 
-```
-   the Explorer (this package)                       a model checkout (v2ecoli, vEcoli, ...)
-  ┌──────────────────────────────┐                  ┌────────────────────────────────────┐
-  │ viva_wholecell_explorer      │   runs builders  │ viva_wholecell_explorer_builders   │
-  │  the viewer: pages, charts,  │ ───────────────▶ │  run with the checkout's own .venv │
-  │  runs. Imports no model code │                  │  and code, read its model build    │
-  │                              │ ◀─────────────── │                                    │
-  └──────────────────────────────┘   plain JSON     └────────────────────────────────────┘
-                                      "views"
-```
+<img src="docs/img/how-it-works.png" width="920" alt="How the Explorer reads a model. On the model's side, run in the model's own environment: the model repository (v2ecoli, vEcoli, viva-mgen) holds the model build and the simulation. Builders, one per view and per model, export the build as versioned JSON views: name_index (molecules, reactions), process_catalog (processes and their wiring), regulation (genes, RNAs, transcription factors), model_facts (the model's lists) and model_identity (organism, database), keyed by the build and the builders' code. A recorder hooks every process's update during a simulation and writes a recording: every change each process made to each molecule, and the cell's measurements, checked against the cell at every step. On the Explorer's side, with no model code: viva-wholecell-explorer, a local web server and page, reads the views and recordings and serves searchable molecule, gene, reaction and process pages, lists of the model's contents, a molecule's count over a run with the processes that changed it, the process map, measurements, lineages and comparisons, offering only what the model supports. It is read by a browser, the vivarium-workbench, or a chat assistant. A conformance check confirms that the views, a recording and the Explorer's pages agree, for every model.">
 
 The viewer never imports model code. Everything it knows about a model comes from **views**:
 versioned JSON written by the builders, which run inside the model's repository with its own Python.

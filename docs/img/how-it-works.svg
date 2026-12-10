@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6675"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #c9d1db; stroke-width: 1.5; }
+      .model { fill: #f4f6f9; stroke: #c9d1db; stroke-width: 1.5; }
+      .explorer { fill: #eef4fb; stroke: #3a6ea5; stroke-width: 2; }
+      .t { font-size: 17px; font-weight: 600; fill: #1f2933; }
+      .s { font-size: 13.5px; fill: #3e4c59; }
+      .m { font-size: 12.5px; fill: #52606d; font-family: ui-monospace, 'SF Mono', Menlo, monospace; }
+      .lab { font-size: 12.5px; fill: #52606d; font-style: italic; }
+      .sec { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; fill: #7b8794; }
+      .line { stroke: #5b6675; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+    </style>
+  </defs>
+  <rect width="1200" height="560" fill="#ffffff"/>
+
+  <text x="40" y="38" class="sec">THE MODEL'S SIDE · RUN IN THE MODEL'S OWN ENVIRONMENT</text>
+  <text x="820" y="38" class="sec">THE EXPLORER · NO MODEL CODE</text>
+  <line x1="790" y1="24" x2="790" y2="536" stroke="#e4e7eb" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+  <!-- model repository -->
+  <rect x="40" y="60" width="230" height="400" rx="10" class="model"/>
+  <text x="60" y="92" class="t">Model repository</text>
+  <text x="60" y="116" class="s">v2ecoli, vEcoli, viva-mgen …</text>
+  <rect x="58" y="140" width="194" height="128" rx="8" class="box"/>
+  <text x="74" y="166" class="t" style="font-size:15px">Model build</text>
+  <text x="74" y="190" class="s">knowledge base and</text>
+  <text x="74" y="210" class="s">fitted parameters</text>
+  <text x="74" y="236" class="lab">(ParCa cache, or the</text>
+  <text x="74" y="254" class="lab">model's own data)</text>
+  <rect x="58" y="296" width="194" height="140" rx="8" class="box"/>
+  <text x="74" y="322" class="t" style="font-size:15px">Simulation</text>
+  <text x="74" y="346" class="s">the composite of</text>
+  <text x="74" y="366" class="s">processes, run in time</text>
+  <text x="74" y="392" class="lab">processes return updates</text>
+  <text x="74" y="410" class="lab">to the cell's stores</text>
+
+  <!-- builders -> views -->
+  <path d="M252,204 L470,204" class="line"/>
+  <text x="290" y="192" class="s" style="font-weight:600">builders</text>
+  <text x="290" y="226" class="lab">one per view, per model</text>
+  <rect x="474" y="100" width="282" height="200" rx="10" class="box"/>
+  <text x="494" y="130" class="t">Views</text>
+  <text x="560" y="130" class="s">versioned JSON</text>
+  <text x="494" y="160" class="m">name_index</text>
+  <text x="626" y="160" class="s">molecules, reactions</text>
+  <text x="494" y="184" class="m">process_catalog</text>
+  <text x="626" y="184" class="s">processes, wiring</text>
+  <text x="494" y="208" class="m">regulation</text>
+  <text x="626" y="208" class="s">genes, RNAs, TFs</text>
+  <text x="494" y="232" class="m">model_facts</text>
+  <text x="626" y="232" class="s">the model's lists</text>
+  <text x="494" y="256" class="m">model_identity</text>
+  <text x="626" y="256" class="s">organism, database</text>
+  <text x="494" y="284" class="lab">keyed by the build and the builders' code</text>
+
+  <!-- recorder -> ledger -->
+  <path d="M252,366 L470,366" class="line"/>
+  <text x="290" y="354" class="s" style="font-weight:600">recorder</text>
+  <text x="290" y="388" class="lab">hooks every process's update</text>
+  <rect x="474" y="324" width="282" height="136" rx="10" class="box"/>
+  <text x="494" y="354" class="t">Recording</text>
+  <text x="494" y="380" class="s">every change each process made</text>
+  <text x="494" y="400" class="s">to each molecule, and the cell's</text>
+  <text x="494" y="420" class="s">measurements</text>
+  <text x="494" y="444" class="lab">checked against the cell at every step</text>
+
+  <!-- explorer -->
+  <path d="M756,200 C790,200 790,230 816,230" class="line"/>
+  <path d="M756,392 C790,392 790,330 816,330" class="line"/>
+  <rect x="820" y="60" width="340" height="400" rx="12" class="explorer"/>
+  <text x="842" y="94" class="t" style="font-size:19px">viva-wholecell-explorer</text>
+  <text x="842" y="118" class="s">a local web server and page</text>
+  <text x="842" y="156" class="s">• molecule, gene, reaction and</text>
+  <text x="856" y="176" class="s">process pages, searchable</text>
+  <text x="842" y="204" class="s">• lists of the model's contents</text>
+  <text x="842" y="232" class="s">• a molecule's count over a run,</text>
+  <text x="856" y="252" class="s">with the processes that changed it</text>
+  <text x="842" y="280" class="s">• the process map, measurements,</text>
+  <text x="856" y="300" class="s">lineages, comparisons</text>
+  <text x="842" y="328" class="s">• offers only what the model supports</text>
+  <line x1="842" y1="352" x2="1138" y2="352" stroke="#c9d6e6" stroke-width="1.2"/>
+  <text x="842" y="378" class="s" style="font-weight:600">Read by</text>
+  <text x="842" y="400" class="s">a browser, the vivarium-workbench, or a</text>
+  <text x="842" y="420" class="s">chat assistant (read-only tools whose</text>
+  <text x="842" y="440" class="s">answers cite their data)</text>
+
+  <!-- conformance -->
+  <rect x="474" y="488" width="686" height="48" rx="8" fill="#fbfbf6" stroke="#d9d3b8" stroke-width="1.3"/>
+  <text x="494" y="517" class="s"><tspan style="font-weight:700">Conformance check</tspan>  ·  the views, a recording and the Explorer's pages agree, for every model</text>
+</svg>
