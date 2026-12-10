@@ -18,6 +18,19 @@ def _need_cache():
 
 
 @pytest.fixture(scope="module")
+def inputs_current():
+    """For the tests that rebuild model values from ParCa's input files: skip, saying why, when the
+    cache is known not to be what this checkout's inputs make (an old cache, or a fixture not
+    regenerated since its inputs changed). A value the Explorer cannot rebuild then is the cache's
+    age, not a misread rule. When the cache cannot say, the tests run."""
+    _need_cache()
+    from parca_inputs import inputs_current as check      # tests/parca_inputs.py
+    state = check(CACHE)
+    if state["current"] is False:
+        pytest.skip(f"cache does not match this checkout's ParCa inputs: {state['why']}")
+
+
+@pytest.fixture(scope="module")
 def sim_data():
     _need_cache()
     from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data  # the ground truth
@@ -183,7 +196,7 @@ def test_expression_view_with_run(reg, run):
 
 # -- where the numbers come from -------------------------------------------------
 
-def test_sources_reproduce_every_rate(reg):
+def test_sources_reproduce_every_rate(inputs_current, reg):
     """File value + ParCa's selection rules + adjustments give the model's
     value for every protein and mRNA half-life and translation efficiency
     (except ribosomal proteins whose efficiency is averaged over a group)."""
@@ -623,10 +636,7 @@ def test_parameter_subcategories_cover_the_model(reg, sim_data, tmp_path):
     assert summary["all_numbers"] == sum(counts.values())
     t = next(x for x in src["metabolite_targets"] if x["species"] == "ATP[c]")
     assert t["value"] == float(conc["ATP[c]"].asNumber())
-    # every target's route (measured / rule / biomass / medium, then linked) rebuilds the model's value
-    # from the data, and a mean of studies is shown as one: 2-oxoglutarate is Park and Kochanowski's mean
-    assert all(x["consistent"] for x in src["metabolite_targets"]), \
-        [x["species"] for x in src["metabolite_targets"] if not x["consistent"]]
+    # a mean of studies is shown as one: 2-oxoglutarate is Park and Kochanowski's mean
     akg = next(x for x in src["metabolite_targets"] if x["species"] == "2-KETOGLUTARATE[c]")
     assert akg["route"] == "measured" and len(akg["averaged"]) > 1
     assert abs(sum(u["value"] for u in akg["averaged"]) / len(akg["averaged"]) - akg["value"]) < 1e-12
@@ -1032,7 +1042,14 @@ def test_an_optional_list_empty_on_every_row_is_skipped(reg, run, tmp_path, monk
     assert not (d / "copies.npy").exists() and (d / "target_synth.npy").exists()
 
 
-def test_rna_expression_rebuilds_from_the_rnaseq_rows(sim_data):
+def test_metabolite_targets_rebuild_from_the_data(inputs_current, reg):
+    """Every FBA target's route (measured / rule / biomass / medium, then linked) rebuilds the
+    model's value from the data."""
+    targets = reg["sources"]["metabolite_targets"]
+    assert all(x["consistent"] for x in targets), [x["species"] for x in targets if not x["consistent"]]
+
+
+def test_rna_expression_rebuilds_from_the_rnaseq_rows(inputs_current, sim_data):
     """Every measured gene's basal expression is its RNA-seq TPM times one factor all genes share
     (1 / the sum after the operon corrections), and genes the data doesn't cover start at zero."""
     from collections import Counter
@@ -1054,7 +1071,7 @@ def test_rna_expression_rebuilds_from_the_rnaseq_rows(sim_data):
             assert r["raw"] == float(rows[r["gene_id"]][r["condition"]]), r["cistron"]
 
 
-def test_complex_stoichiometry_rebuilds_from_the_rows(sim_data):
+def test_complex_stoichiometry_rebuilds_from_the_rows(inputs_current, sim_data):
     """Every complexation reaction's column in the model is rebuilt from its rows: the merges, the
     miscRNA-to-unit renaming, compartment tags, and null counts read as one."""
     from viva_wholecell_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
@@ -1068,7 +1085,7 @@ def test_complex_stoichiometry_rebuilds_from_the_rows(sim_data):
     assert sum(r["unknown"] for r in recs.values()) == int(np.sum(cx.reaction_stoichiometry_unknown))
 
 
-def test_binding_rates_rebuild_or_are_step_7_refits(sim_data):
+def test_binding_rates_rebuild_or_are_step_7_refits(inputs_current, sim_data):
     """Every binding rate is the file's (or the file's median), except the reverse rates step 7
     refits for one-component TFs' ligands; two-component reactions take their own template's rates."""
     from viva_wholecell_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
@@ -1081,7 +1098,7 @@ def test_binding_rates_rebuild_or_are_step_7_refits(sim_data):
     assert r["template"] == "POS-HK-PHOSPHORYLATION_RXN" and r["consistent"] is True
 
 
-def test_kcat_targets_rebuild_from_the_matched_rows(sim_data):
+def test_kcat_targets_rebuild_from_the_matched_rows(inputs_current, sim_data):
     from viva_wholecell_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     k = [r for r in pv.kinetics(pv.Sources(), sim_data).values() if r.get("used_in_fba")]
     ok = [r for r in k if r["consistent"]]
@@ -1089,14 +1106,14 @@ def test_kcat_targets_rebuild_from_the_matched_rows(sim_data):
     assert all(r["consistent"] in (True, None) for r in k)       # never a mismatch, only "not matched here"
 
 
-def test_ppgpp_fold_changes_rebuild_for_every_gene(sim_data):
+def test_ppgpp_fold_changes_rebuild_for_every_gene(inputs_current, sim_data):
     from viva_wholecell_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     e = pv.ppgpp_expected(pv.Sources(), sim_data)
     assert len(e) == len(sim_data.process.transcription.ppgpp_regulated_genes)
     assert all(g["consistent"] for g in e.values())
 
 
-def test_mass_fractions_rebuild_at_the_doubling_time(sim_data):
+def test_mass_fractions_rebuild_at_the_doubling_time(inputs_current, sim_data):
     from viva_wholecell_explorer_builders.v2ecoli import provenance as pv   # the rebuild, as the builder runs it
     f = pv.mass_fractions(pv.Sources(), sim_data)
     assert {x["id"] for x in f} == set(sim_data.mass.mass_fractions)

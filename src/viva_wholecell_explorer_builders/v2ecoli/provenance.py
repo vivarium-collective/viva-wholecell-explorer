@@ -108,6 +108,24 @@ def _close(a, b, rel=1e-6):
     return bool(abs(a - b) <= rel * max(abs(a), abs(b), 1e-300))
 
 
+def _adjusted_half_life(half_life, factor):
+    """A half-life after ParCa multiplies its degradation rate by ``factor``
+    (step 2, ``adjust_protein_deg_rates`` / ``adjust_rna_deg_rates``): divided by
+    it. A factor of 0 leaves a rate of 0, no degradation: the half-life is
+    infinite whatever the file gives, even when it gives none."""
+    if factor == 0:
+        return float("inf")
+    return None if half_life is None else half_life / factor
+
+
+def _same_half_life(expected, model_min, rel):
+    """Whether the rebuilt half-life is the model's. The model gives ``None`` for a
+    rate of 0 (``regulation._half_life_min``): no degradation, an infinite one."""
+    if expected == float("inf"):
+        return model_min is None
+    return _close(expected, model_min, rel)
+
+
 # --------------------------------------------------------------------------- #
 # per-value provenance
 # --------------------------------------------------------------------------- #
@@ -131,21 +149,24 @@ def protein_half_life(src: Sources, monomer: str, full_id: str, model_min: float
             break
     else:
         # N-end rule: the half-life is set by the N-terminal residue. Find the
-        # residue row that, with any adjustment, reproduces the model value.
+        # residue row that, with any adjustment, reproduces the model value. With
+        # an adjustment of 0 every residue gives the same infinite half-life, so
+        # the model value cannot tell which residue it was.
         k = adj["value"] if adj else 1.0
         rows = src.table("protein_half_lives_n_end_rule")
-        row = next((r for r in rows if model_min is not None
-                    and _close(float(r["half life (units.min)"]) / k, model_min)), None)
+        row = None if k == 0 else next(
+            (r for r in rows if model_min is not None
+             and _close(_adjusted_half_life(float(r["half life (units.min)"]), k), model_min)), None)
         out.update(kind="default (N-end rule)",
                    raw=float(row["half life (units.min)"]) if row else None,
                    source=src.ref("protein_half_lives_n_end_rule", row["_line"] if row else None),
                    note=(f"no measured half-life; N-terminal residue {row['aa_code']}"
                          if row else "no measured half-life; set from the N-terminal residue"))
     expected = out.get("raw")
-    if adj and expected is not None:
-        expected = expected / adj["value"]
+    if adj and (expected is not None or adj["value"] == 0):
+        expected = _adjusted_half_life(expected, adj["value"])
         out["adjustment"] = adj
-    out["consistent"] = _close(expected, model_min)
+    out["consistent"] = _same_half_life(expected, model_min, rel=1e-6)
     return out
 
 
@@ -167,10 +188,10 @@ def mrna_half_life(src: Sources, gene_id: str, cistron_id: str, model_min: float
     if adj and not adj["applied"]:
         out["adjustment"], adj = adj, None
     expected = out["raw"]
-    if adj and expected is not None:
-        expected = expected / adj["value"]
+    if adj and (expected is not None or adj["value"] == 0):
+        expected = _adjusted_half_life(expected, adj["value"])
         out["adjustment"] = adj
-    out["consistent"] = _close(expected, model_min, rel=1e-4)
+    out["consistent"] = _same_half_life(expected, model_min, rel=1e-4)
     return out
 
 
