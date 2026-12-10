@@ -264,3 +264,26 @@ def test_the_strain_is_the_one_the_genome_length_comes_from(tmp_path, source, st
 def test_no_parameters_file_means_no_strain(tmp_path):
     from viva_wholecell_explorer_builders.mgen.model_identity import _genome_strain
     assert _genome_strain(tmp_path, "Mycoplasma genitalium", "M. genitalium") is None
+
+
+@pytest.mark.skipif(REPO is None, reason="set VIVA_MGEN_REPO to a viva-mgen checkout")
+def test_viva_mgens_pipeline_is_read_from_its_own_code(tmp_path):
+    """Its data files, the loaders that read them (files named in their code), and who calls each: every
+    loader reads a file of the build, and the processes named are the cell's own."""
+    import json
+    import subprocess
+    out = tmp_path / "pipeline.json"
+    src = Path(__file__).resolve().parents[1] / "src"
+    code = ("import json; from viva_wholecell_explorer_builders.mgen import model_pipeline as m, process_catalog as c;"
+            f"json.dump({{'p': m.build(None), 'c': c.build(None)}}, open({str(out)!r}, 'w'))")
+    subprocess.run([str(REPO / ".venv" / "bin" / "python"), "-W", "ignore", "-c", code], cwd=REPO,
+                   env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO), str(src)])), check=True, capture_output=True)
+    got = json.loads(out.read_text())
+    p, procs = got["p"], set(got["c"]["processes"])
+    names = {f["name"] for f in p["files"]}
+    assert names and p["kind"] == "loaders"
+    assert p["loaders"] and all(set(x["files"]) and set(x["files"]) <= names for x in p["loaders"])
+    assert all(set(x["used_by"]["processes"]) <= procs for x in p["loaders"])
+    assert any(x["used_by"]["processes"] for x in p["loaders"])
+    for f in p["files"]:                                   # a file's loaders are those that read it
+        assert set(f["readers"]) == {x["name"] for x in p["loaders"] if f["name"] in x["files"]}

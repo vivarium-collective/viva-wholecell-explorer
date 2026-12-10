@@ -739,6 +739,7 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .btab tr.vsrow td.vscell { color: var(--run-b); font-weight: 600; }
 .btab tr.vsno td { color: var(--muted); }
 .btab tr.vsno td.bname, .btab tr.vsno td.bname a { color: var(--text); }
+.loadersflow { max-width: 100%; } .loadersflow li, .loadersflow td { overflow-wrap: anywhere; } .loadersflow a.ext { white-space: normal; }
 .vsonly { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; }
 .vsonly span { color: var(--run-b); }
 .btab tr.norec td.bname, .btab tr.norec td.bname a { color: var(--text); }
@@ -8901,6 +8902,40 @@ function fileStrip(FF, steps, S, D, PARTS) {
       ${hop("In the cell", cell)}
     </div></section>`;
 }
+// a model built without ParCa (viva-mgen): its data files, the loaders that read them, and the processes and
+// modules that use each loader -- read from its own code (its family's model_pipeline view) -- and the
+// references it rests on, from its own register of its data
+function showLoadersPipeline(d) {
+  const name = d.model_name || "this model", B = d.build || {}, files = d.files || [], L = d.loaders || [];
+  const kb = (n) => n >= 1024 * 1024 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} kB`;
+  const procLinks = (ps) => ps.map((p) => `<a href="#id=${encodeURIComponent("process:" + p)}">${esc(p.replace(/_/g, " "))}</a>`).join(", ");
+  const mono = (xs) => xs.map((x) => `<span class="mono">${esc(x)}</span>`).join(", ");
+  const nProc = d.n_processes || (d.cell || {}).n_processes;
+  content.innerHTML = `<div class="howwrap loadersflow">
+    <div class="runhead"><h2>How ${esc(name)} is made</h2></div>
+    <p class="cat" style="max-width:110ch">From its data files to the cell. ${esc(name)} has no fitting step: its <b>${fmt(files.length)}</b> data files
+      (<span class="mono">${esc(B.folder || "")}/</span>) are read by <b>${fmt(L.length)}</b> loaders, and what they return goes to the cell's
+      ${nProc ? `<b>${fmt(nProc)}</b> ` : ""}processes. Read from the model's own code: which files each loader names, and which processes'
+      and modules' code calls it. What each file is comes from the model's own register of its data.</p>
+    <section class="panel"><h2>Data files</h2>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th>File</th><th>Kind</th><th class="num">Size</th><th>What it is</th><th>Read by</th></tr></thead><tbody>
+      ${files.map((f) => `<tr><td>${f.url ? `<a class="ext mono" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>` : `<span class="mono">${esc(f.name)}</span>`}</td>
+        <td class="cat">${esc(f.category || "")}</td><td class="num">${kb(f.bytes)}</td>
+        <td class="bclip" style="max-width:52ch" title="${esc(f.note || "")}">${esc(f.note || "")}</td>
+        <td>${[f.readers.length && mono(f.readers), (f.read_by_processes || []).length && procLinks(f.read_by_processes),
+               (f.read_by_modules || []).length && mono(f.read_by_modules)].filter(Boolean).join("<br>") || `<span class="cat" title="No loader or module of the model names this file in its code; a name built while it runs would not be seen">not named in the model's code</span>`}</td></tr>`).join("")}
+      </tbody></table></div></section>
+    <section class="panel"><h2>Loaders</h2><p class="cat">The functions in <span class="mono">viva_mgen.kb</span> that read the files, and the processes and modules whose code calls each.</p>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th>Loader</th><th>What it does</th><th>Reads</th><th>Used by</th></tr></thead><tbody>
+      ${L.map((x) => `<tr style="vertical-align:top"><td class="mono">${esc(x.name)}</td><td style="max-width:48ch">${esc(x.doc || "")}</td><td>${mono(x.files)}</td>
+        <td>${[x.used_by.composite && `the cell's composite (<span class="mono">${esc((d.composite || {}).name || "")}</span>)`,
+               x.used_by.processes.length && procLinks(x.used_by.processes), x.used_by.modules.length && mono(x.used_by.modules)].filter(Boolean).join("<br>")
+             || `<span class="cat">not called by the model's own code</span>`}</td></tr>`).join("")}
+      </tbody></table></div></section>
+    ${(d.references || []).length ? `<section class="panel"><h2>References</h2><ul class="plain">${d.references.map((r) =>
+      `<li>${r.url ? `<a class="ext" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.note || r.path || r.url)}</a>` : esc(r.note || r.path || "")}</li>`).join("")}</ul></section>` : ""}
+  </div>`;
+}
 async function showHow() {
   $("#app").classList.add("landing");
   $("#landing").hidden = true; side.hidden = true; content.hidden = false;
@@ -8910,6 +8945,7 @@ async function showHow() {
   if (location.hash !== "#how") return;
   if (d.error) { content.querySelector(".howwrap").innerHTML += `<p class="note">Could not read the model: ${esc(d.error)}</p>`; return; }
   HOW = d;
+  if (d.kind === "loaders") return showLoadersPipeline(d);
   const S = d.sources || {}, B = d.build || {}, C = d.cell || {}, steps = d.parca || [];
   const ms = B.source || {};
   const built = ms.kind !== "shipped" && ms.commit ? `${ms.on_main ? "main" : "commit"} @ ${ms.commit.slice(0, 9)}` : (ms.label || B.folder);

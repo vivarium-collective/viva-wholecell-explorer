@@ -2,6 +2,7 @@
 server's ``--compare-with``, ``/api/models`` and ``/api/compare``)."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import urllib.parse
@@ -139,7 +140,9 @@ def test_each_family_says_what_the_explorer_can_show_for_it():
     for fam in list(checkout_mod.FAMILY_PACKAGES) + [None]:
         s = _supports(fam)
         assert s["runs"] == replays.can_record(fam)
-        assert s["parca"] == s["pipeline"] == s["media"] == (fam in PARCA_LINEAGE)
+        assert s["parca"] == s["media"] == (fam in PARCA_LINEAGE)
+        own = importlib.util.find_spec(f"viva_wholecell_explorer_builders.{fam}.model_pipeline") is not None if fam else False
+        assert s["pipeline"] == ((fam in PARCA_LINEAGE) or own)
 
 
 def test_a_family_keeps_its_build_where_it_says(tmp_path):

@@ -20,6 +20,9 @@ VIEWS = {
     "cache_check": ("viva_wholecell_explorer_builders.v2ecoli.cache_check", 1),
     "workflow_branch": ("viva_wholecell_explorer_builders.v2ecoli.workflow_branch", 1),
     "model_identity": ("viva_wholecell_explorer_builders.v2ecoli.model_identity", 1),
+    # how a model without ParCa is made (data files -> loaders -> processes): only a family that builds it
+    # has it (the ParCa lineage's pipeline is read by the Explorer itself, model_flow.py)
+    "model_pipeline": ("viva_wholecell_explorer_builders.mgen.model_pipeline", 1),
 }
 #: views of the model's code alone, the same for every model build: built without a cache
 CODE_ONLY = {"parca_sources", "workflow_branch"}

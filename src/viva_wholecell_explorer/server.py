@@ -298,6 +298,15 @@ class Model:
         """The model family of the checkout whose code reads this model (v2ecoli, vecoli, mgen ...)."""
         return checkout_mod.family_of(self.code()["checkout"])
 
+    def pipeline(self) -> dict:
+        """How a model without ParCa is made (its family's ``model_pipeline`` view), built by its own code."""
+        with self._lock:
+            if getattr(self, "_pipeline", None) is None:
+                code = self.code()
+                self._pipeline = builders.build_now("model_pipeline", self.cache, code["checkout"], self.index_dir,
+                                                    self._skip(code), settings=self.settings)
+            return self._pipeline
+
     def _skip(self, code) -> bool:
         """A run's model is shown although its cache is stale for the model checkout (and says so);
         never when it is read by the checkout it belongs to, whose code checks its own cache."""
@@ -1007,10 +1016,23 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/how":
-            # how the model is made, data files to recorded run (model_flow.py), for the model shown:
-            # ParCa's pipeline, so only for the ParCa lineage
+            # how the model is made, data files to recorded run, for the model shown: ParCa's pipeline
+            # (model_flow.py) for the ParCa lineage; another family's own (its model_pipeline view)
             if not self._supports()["pipeline"]:
                 self._json({"error": f"the model pipeline is not available for {self._model_name()} yet"}, 404)
+                return
+            if not self._supports()["parca"]:
+                try:
+                    view = self.model.pipeline()
+                except builders.BuildFailed as e:
+                    self._json({"error": f"the model pipeline could not be read: {e}"}, 500)
+                    return
+                try:
+                    cat = self.catalog() if self.catalog else None
+                except Exception:              # noqa: BLE001
+                    cat = None
+                self._json(dict(view, model_name=self._model_name(),
+                                n_processes=len((cat or {}).get("processes") or {}) or None))
                 return
             try:
                 cat = self.catalog() if self.catalog else None
@@ -4002,7 +4024,10 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     parca = family in PARCA_LINEAGE
     # the whole-cell page reads the E. coli models' own listeners (mass, replication, ppGpp ...), and a
     # replay re-runs a generation with their runners: both only for the ParCa lineage so far
-    return {"runs": replay_jobs.can_record(family), "pipeline": parca, "media": parca, "parca": parca,
+    import importlib.util
+    own_pipeline = bool(family) and family not in PARCA_LINEAGE and importlib.util.find_spec(
+        f"viva_wholecell_explorer_builders.{family}.model_pipeline") is not None
+    return {"runs": replay_jobs.can_record(family), "pipeline": parca or own_pipeline, "media": parca, "parca": parca,
             "cell": parca, "replays": parca}
 
 
