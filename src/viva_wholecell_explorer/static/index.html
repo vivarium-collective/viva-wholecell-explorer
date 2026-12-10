@@ -5104,6 +5104,35 @@ async function modelOverlayCount(host, s, tail) {
   sec.querySelectorAll("[data-real]").forEach((b) => b.onclick = () => { VS_CYCLE.real = b.dataset.real === "1"; draw(); });
   sec.querySelectorAll("[data-own]").forEach((b) => b.onclick = () => { VS_CYCLE.own = b.dataset.own === "1"; draw(); });
   draw();
+  modelChanges(host.closest("#run"), s, same || ((d && d.species) || [])[0], vs, nameB);
+}
+// "What changed it" while comparing with another model: a switch to the counterpart's, from the other model's
+// run (its processes, which are not pages here: named, not linked). This model's side is as it was drawn.
+function modelChanges(box, s, theirs, vs, nameB) {
+  const t = box && [...box.querySelectorAll("h2.ptitle")].find((h) => h.textContent.startsWith("What changed it"));
+  const sec = t && t.closest("section.panel");
+  if (!sec || sec.querySelector(".vsseg")) return;
+  let body = sec.querySelector(":scope > .vsbody");
+  if (!body) {                                       // everything but the header, so either model's can fill it
+    body = document.createElement("div"); body.className = "vsbody";
+    [...sec.children].filter((x) => !x.classList.contains("phead")).forEach((x) => body.append(x));
+    sec.append(body);
+  }
+  const mineHTML = body.innerHTML;
+  const why = !theirs ? `${vs.pair.name} is not in ${nameB}'s run` : !(theirs.writers || []).length
+    ? `no process of ${nameB} changed ${vs.pair.name} in its run (${VS_RUN})` : "";
+  modelToggle(sec, why, (mine) => {
+    if (mine) {
+      body.innerHTML = mineHTML;
+      const wh = body.querySelector("#c-writers");
+      if (wh) drawWriters(wh, s);
+      return;
+    }
+    body.innerHTML = `<div class="psub" style="margin-bottom:8px">${esc(nameB)}'s processes that made and used ${esc(vs.pair.name)} over its run ${esc(VS_RUN)} (whole cell cycle).</div><div class="chart"></div>`;
+    const host = body.querySelector(".chart");
+    drawWriters(host, theirs);
+    host.querySelectorAll("a").forEach((a) => a.replaceWith(document.createTextNode(a.textContent)));   // its processes are not pages here
+  });
 }
 function drawCount(host, s, tail = null) {   // tail: a note at the plot's right end, for recorded time not drawn
   const W = Math.max(320, host.clientWidth), H = 260, m = {l: 52, r: 10, t: 16, b: 26};
