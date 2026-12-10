@@ -452,6 +452,16 @@ a.bcard.behavc { border-color: var(--behav); }
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* amber wins over the teal "recorded in this run" border (the teal background and line stay) */
 .bcard.bcard.diffc { border-color: var(--warn); }
+/* comparing with another model: this model's number in ink, the other's in aqua; a category both have is
+   outlined in aqua, one only one model has is faded and says whose */
+.bcard.vsboth { border-color: var(--run-b); }
+.bcard .n .na { color: var(--run-a); font-weight: 600; }
+.bcard .n .nb { color: var(--run-b); font-weight: 600; }
+.bcard .n .nsep { color: var(--muted); margin: 0 .45em; }
+.bcard.vsone { opacity: .55; border-style: dashed; }
+.bcard .vsn { position: relative; z-index: 1; font-size: 12px; color: var(--muted); }
+.hero h1 .vsorg { display: block; font-size: .5em; font-weight: 500; color: var(--muted); margin-top: .25em; }
+.hero h1 .vsorg b { color: var(--run-b); font-weight: 600; }
 .behavdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--behav); background: transparent; margin-left: 6px; vertical-align: middle; cursor: help; box-sizing: border-box; }
 .setupdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: middle; cursor: help; }
 .diffbox { margin: 0 0 14px; }
@@ -714,6 +724,13 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .btab tr.recrow td.bname a { font-weight: 700; }
 .btab tr.recrow td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .btab tr.norec td { color: var(--muted); }
+/* comparing with another model: rows with a counterpart there in aqua, the rest faded */
+.btab tr.vsrow td { background: color-mix(in srgb, var(--run-b) 7%, transparent); }
+.btab tr.vsrow td.vscell { color: var(--run-b); font-weight: 600; }
+.btab tr.vsno td { color: var(--muted); }
+.btab tr.vsno td.bname, .btab tr.vsno td.bname a { color: var(--text); }
+.vsonly { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; }
+.vsonly span { color: var(--run-b); }
 .btab tr.norec td.bname, .btab tr.norec td.bname a { color: var(--text); }
 .recdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
 .bnav a.hasrec span:first-child { font-weight: 650; }
@@ -1416,6 +1433,32 @@ const PLOTS = (() => {
   return P;
 })();
 const comparing = () => runState.compare && runState.compare !== runState.run ? runState.compare : null;
+// another model (or another branch of this one) to compare with, chosen in Compare with: its key in
+// /api/models; the models themselves, once read
+let VS_MODEL = null, MODELS = null, VS_DATA = null;
+const comparingModel = () => VS_MODEL && MODELS && MODELS.compare.some((m) => m.key === VS_MODEL) ? VS_MODEL : null;
+async function loadModels() {
+  if (!(META && (META.compare_models || []).length)) { MODELS = {model: null, compare: []}; return MODELS; }
+  if (!MODELS) MODELS = await fetch("/api/models").then((r) => r.json()).catch(() => ({model: null, compare: []}));
+  return MODELS;
+}
+const modelLabel = (m) => `${m.name} · ${m.organism && m.organism.short ? `${m.organism.short}${m.organism.strain ? " " + m.organism.strain : ""} · ` : ""}${m.branch || m.build}`;
+function modelOptions() {
+  const ms = (MODELS && MODELS.compare) || [];
+  return ms.length ? `<optgroup label="Models and branches">${ms.map((m) =>
+    `<option value="model:${esc(m.key)}"${m.key === comparingModel() ? " selected" : ""}>${esc(modelLabel(m))}</option>`).join("")}</optgroup>` : "";
+}
+async function setCompareModel(key) {
+  await loadModels();
+  VS_MODEL = key && MODELS.compare.some((m) => m.key === key) ? key : null;
+  VS_DATA = null;
+  if (VS_MODEL) { runState.compare = null; VIEW.vs = null; markDiffs(false); }
+  syncRunInURL();
+  await loadMeta();
+  loadBrowseRow();
+  if (!location.hash || location.hash === "#") { showLanding(); return; }
+  fromHash();
+}
 const CMP_CACHE = {};
 async function fetchCompare(path) {        // the same request, for the compared run (cached)
   const c = comparing();
@@ -1444,6 +1487,9 @@ function drawEach(host, time, items, opt = {}) {
 const cmpNoteBars = (missing) => cmpNote(missing).replace('<i class="sl"></i>', '<i class="bx"></i>').replace('<i class="ds"></i>', '<i class="bx ol"></i>');
 const cmpNote = (missing) => comparing() ? `<div class="cmpnote"><span><i class="sl"></i>${esc(labelOf(runState.run))}</span><span><i class="ds"></i>${esc(labelOf(comparing()))}</span>${missing ? `<span class="cat">${esc(missing)}</span>` : ""}</div>` : "";
 async function setCompare(name) {
+  if (name && name.startsWith("model:")) return setCompareModel(name.slice(6));
+  if (!name && comparingModel()) { await setCompareModel(null); if (!runState.compare) return; }
+  if (name) VS_MODEL = null;
   if (name && !runState.runs.find((x) => x.name === name)) {
     await fetch(`/api/meta?run=${encodeURIComponent(name)}`).catch(() => null);
     runState.runs = await loadRuns();
@@ -2057,7 +2103,7 @@ async function renderLinbar(cur) {
     ? `<span class="lbvs"><button type="button" class="dm-btn${VIEW.vs ? " on" : ""}" id="lb-vs" title="${VIEW.vs ? `Comparing with ${esc(VIEW.vs.label)} (in aqua). Click to change or stop.` : "Another run, drawn in aqua beside this one across generations (all its generations, and its seeds in Multiseed)"}"><span class="dm-cur">${VIEW.vs ? esc(VIEW.vs.label) : "another run…"}</span><span class="dm-caret">▾</span></button>
         <div class="dm-panel ax-panel ax-right" id="lb-vs-dd" hidden></div></span>`
       + (VIEW.vs ? `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(VIEW.vs.label)}" aria-label="Stop comparing">✕</button>` : "")
-    : `<label class="runpick cmp" title="Another run's generation, drawn in aqua beside this one (ink)"><select id="gcmp" aria-label="Compare with another run"><option value="">${comparing() ? "✕ Stop comparing" : "another run…"}</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}</select></label>`
+    : `<label class="runpick cmp" title="Another run's generation, drawn in aqua beside this one (ink)"><select id="gcmp" aria-label="Compare with another run"><option value="">${comparing() || comparingModel() ? "✕ Stop comparing" : "another run or model…"}</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}${modelOptions()}</select></label>`
       + (VIEW.vsMissing ? ` <span class="cat lb-vsmiss" title="Across generations it is compared again (Multigen, Multiseed)">${esc(VIEW.vsMissing)}</span>` : "")
       + (comparing() ? `<button type="button" class="lbswap" id="lb-swap" title="Swap: open ${esc(labelOf(comparing()))} and compare it with ${esc(labelOf(runState.run))}, so every panel shows it" aria-label="Swap the two runs">⇄</button>`
         + `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(labelOf(comparing()))}" aria-label="Stop comparing">✕</button>` : "");
@@ -2470,6 +2516,7 @@ function syncRunInURL() {
   const u = new URL(location.href);
   if (runState.run) u.searchParams.set("run", runState.run); else u.searchParams.delete("run");
   if (runState.compare) u.searchParams.set("compare", runState.compare); else u.searchParams.delete("compare");
+  if (VS_MODEL) u.searchParams.set("vsmodel", VS_MODEL); else u.searchParams.delete("vsmodel");
   const sp = setupParam();
   if (sp !== undefined) { if (sp) u.searchParams.set("setup", sp); else u.searchParams.delete("setup"); }
   if (typeof VIEW !== "undefined") {
@@ -2513,6 +2560,13 @@ async function loadMeta() {
   document.title = `${mname} Explorer`;
   applyIdentity(m.identity || {});
   applySupports();
+  // the models to compare with: read without holding the page up (their views may still be building);
+  // the menu lists them, and a comparison asked for by the URL is drawn, once they are read
+  if (!MODELS) loadModels().then(() => {
+    if (VS_MODEL && !comparingModel()) { VS_MODEL = null; syncRunInURL(); return; }
+    if ((MODELS.compare || []).length) { renderLinbar(curRun()); if (comparingModel()) loadBrowseRow(); }
+  });
+  else if (VS_MODEL && !comparingModel()) { VS_MODEL = null; syncRunInURL(); }
   // the strain: as the genome file ParCa reads names it (server.py _organism), else as the model itself
   // declares it (its identity: viva-mgen's STRAIN); nothing if neither says
   const st = document.getElementById("strain"), idOrg = (m.identity || {}).organism;
@@ -5816,7 +5870,77 @@ async function loadBrowseRow() {
     if (gen !== BROWSE_ROW_GEN) return;           // a newer drawing has started
     if (lin && VIEW.mode === "multiseed") seedsKeptNote(row, cur, c, gen);
     markLandingDiffs(row, M, gen);                // after drawing: a first comparison never holds the page up
+    markModelCompare(row, c, M, gen);
   } catch (e) { row.innerHTML = ""; }
+}
+
+// Comparing with another model: every card gets the other model's number beside this one's (ink | aqua).
+// A category both models have is outlined in aqua; one only this model has is faded and says so; one only
+// the other has is added, faded. Each model counted as its own front page counts it (/api/compare).
+async function markModelCompare(row, mine, M, gen) {
+  const vs = comparingModel(), hero = document.getElementById("herotitle");
+  document.querySelectorAll(".hero h1 .vsorg").forEach((el) => el.remove());
+  if (!vs) return;
+  if (!VS_DATA || VS_DATA.key !== vs)
+    VS_DATA = await fetch(`/api/compare?with=${encodeURIComponent(vs)}`).then((r) => r.json()).then((d) => ({key: vs, d})).catch(() => null);
+  if (!VS_DATA || VS_DATA.d.error || gen !== BROWSE_ROW_GEN || !document.body.contains(row)) return;
+  const [A, B] = VS_DATA.d.models;
+  if (hero) hero.closest("h1").insertAdjacentHTML("beforeend",
+    `<span class="vsorg">compared with <b>${orgLabel(B.organism)}</b> (${esc(B.name)}${B.branch ? ` · ${esc(B.branch)}` : ""}) · <a href="#compare=${encodeURIComponent(vs)}">details</a></span>`);
+  const both = (el, a, b) => {
+    el.classList.add("vsboth");
+    const n = el.querySelector(".n");
+    if (n) n.innerHTML = `<span class="na">${a}</span><span class="nsep">|</span><span class="nb">${b}</span>`;
+    el.title = `${el.title ? el.title + "\n" : ""}${A.name} (ink) | ${B.name} (aqua)`;
+  };
+  const onlyOne = (el, who) => {
+    el.classList.add("vsone");
+    const d = el.querySelector(".d"), sp = document.createElement("span");
+    sp.className = "vsn"; sp.textContent = `${who} only`;
+    if (d) d.replaceWith(sp); else el.append(sp);
+  };
+  const feature = {"#media": "media", "#cell": "cell", "#map": "runs", "#how": "pipeline"};
+  const bSizes = B.sizes, bAreas = B.measurements || {}, seen = new Set();
+  row.querySelectorAll("a.bcard").forEach((el) => {
+    const href = el.getAttribute("href");
+    const k = (href.match(/^#browse=(\w+)$/) || [])[1];
+    const area = href.startsWith("#measure=") ? decodeURIComponent(href.slice(9)) : null;
+    if (k && k in bSizes) {
+      seen.add(k);
+      if (bSizes[k]) {
+        both(el, fmt(mine[k] ?? A.sizes[k]), fmt(bSizes[k]));
+        const mm = (VS_DATA.d.matched || {})[k];
+        if (mm) {
+          const d = el.querySelector(".d"), sp = document.createElement("span");
+          sp.className = "vsn"; sp.textContent = `${fmt(mm.both)} in both`;
+          sp.title = `${fmt(mm.both)} matched one to one; ${fmt(mm.only_a)} only in ${A.name}, ${fmt(mm.only_b)} only in ${B.name}${mm.ambiguous ? `, ${fmt(mm.ambiguous)} with more than one candidate` : ""}`;
+          if (d) d.replaceWith(sp); else el.append(sp);
+        }
+      } else onlyOne(el, A.name);
+    } else if (area != null) {
+      seen.add("measure:" + area);
+      if (area in bAreas) both(el, el.querySelector(".n") ? el.querySelector(".n").textContent.trim() : "", fmt(bAreas[area]));
+      else onlyOne(el, A.name);
+    } else if (feature[href]) {
+      if (B.supports[feature[href]]) el.classList.add("vsboth"); else onlyOne(el, A.name);
+    }
+  });
+  // what only the other model has, added faded to its group (opening it shows the two models' details)
+  const extra = (title, n, desc, href) => `<a class="bcard vsone" href="#compare=${encodeURIComponent(vs)}" title="${esc(`${B.name} only: ${desc}`)}">
+      <span class="t"><span class="tt">${esc(title)}</span></span><span class="n"><span class="nb">${n}</span></span><span class="vsn">${esc(B.name)} only</span>${cardIcon(href, title)}</a>`;
+  const addTo = (sel, html) => {
+    const g = row.querySelector(sel)?.closest(".bgroup");
+    if (!g || !html) return;
+    g.querySelector(".bgrid").insertAdjacentHTML("beforeend", html);
+    const n = g.querySelectorAll("a.bcard").length;
+    g.dataset.n = n;
+    if (!g.style.getPropertyValue("--span") || +g.style.getPropertyValue("--span") < 6) g.style.setProperty("--span", Math.min(6, n));
+  };
+  const kinds = Object.fromEntries((typeof BROWSE_KINDS !== "undefined" ? BROWSE_KINDS : []).map(([x, label]) => [x, label]));
+  addTo('a[href="#browse=metabolites"]', ["metabolites", "proteins", "complexes", "tus", "tfs", "unique"]
+    .filter((k) => !seen.has(k) && bSizes[k]).map((k) => extra(kinds[k] || k, fmt(bSizes[k]), LANDING_DESC[k] || "", `#browse=${k}`)).join(""));
+  addTo('a[href^="#measure="]', Object.entries(bAreas).filter(([a]) => !seen.has("measure:" + a))
+    .map(([a, n]) => extra(a, fmt(n), `what ${B.name} records`, `#measure=${encodeURIComponent(a)}`)).join(""));
 }
 
 // Every front-page card where the open run differs from the baseline model (or the run it is set
@@ -5938,6 +6062,7 @@ async function fetchBrowse() {
   // lineages; in Multiseed, seed set against seed set); else from the run in Compare with
   if (lineageView() && VIEW.vs) { qs.set("vsl", VIEW.vs.path); qs.set("vslabel", VIEW.vs.label); if (VIEW.mode === "multiseed") qs.set("seeds", "1"); }
   else if (comparing()) qs.set("cmp", comparing());
+  if (comparingModel()) qs.set("vsmodel", comparingModel());   // which rows the compared model has too
   // the first comparison of long lineages reads every generation of every seed: say so, with the
   // time so far, rather than a bare "Loading…" for half a minute (later it is kept, and instant)
   let waited = null;
@@ -5995,6 +6120,8 @@ function browseCell0(c, r) {
     return `<td><a class="ext" href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(v)}/" target="_blank" rel="noopener">${esc(v)}</a></td>`;
   }
   if (c.kind === "text" && c.key === "name") return `<td class="bname">${esc(v)}</td>`;
+  if (c.key === "vs") return r.vs_match ? `<td class="vscell bclip" title="${esc(`${r.vs} (${r.vs_id}): ${r.vs_basis}`)}">${esc(v)}</td>`
+    : `<td class="cat" style="white-space:nowrap"${r.vs_basis ? ` title="${esc(r.vs_basis)}"` : ""}>${r.vs_basis ? "ambiguous" : "—"}</td>`;
   if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}">${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
   if (c.kind === "link" && BROWSE.kind === "parameters") {
     return `<td class="bname">${r.href_id ? `<a class="plink" href="#id=${encodeURIComponent(r.href_id)}">${esc(v)}</a>` : esc(v)}${r.label ? `<div class="cat bsub">${esc(r.label)}</div>` : ""}</td>`;
@@ -6060,6 +6187,11 @@ function renderBrowse() {
            && (runState.runs.length > 1 || (runState.lineages || []).length > 0))
     facts.push(["—", `Pick a run in <b>Compare with</b> to see which of these are differentially abundant`]);
   if (sm.setup) facts.push([fmt(sm.setup), `parameter${sm.setup === 1 ? "" : "s"} differ${sm.setup === 1 ? "s" : ""} from ${esc(diffRef() === "main" ? "the baseline model" : "the compared run")} (<span class="setupdot" style="margin:0"></span> by the name; hover for how, or <a href="#differs">see all</a>)`]);
+  if (sm.vs_both != null) {
+    facts.push([fmt(sm.vs_both), `also in ${esc(sm.vs_other)} (listed first, highlighted; its counterpart in the column, what the match rests on by hovering)`]);
+    facts.push([fmt(sm.vs_only), `only in ${esc(sm.vs_this)}${sm.vs_ambiguous ? `, ${fmt(sm.vs_ambiguous)} of them with more than one candidate, so not paired` : ""}`]);
+    facts.push([fmt(sm.vs_other_only), `only in ${esc(sm.vs_other)} (listed below the table)`]);
+  }
   if (sm.fba_active != null) facts.push([fmt(sm.fba_active), "made or used by FBA in the run"]);
   if (sm.never_transcribed != null) facts.push([fmt(sm.never_transcribed), "never transcribed in the run"]);
   if (sm.ran != null) facts.push([`${fmt(sm.ran)} / ${fmt(sm.metabolic)}`, "metabolic reactions that ran"]);
@@ -6106,7 +6238,7 @@ function renderBrowse() {
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
         `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
         <tbody>${d.rows.map((r, i) => `${!BROWSE.sort && r.group && (i === 0 || d.rows[i - 1].group !== r.group)
-          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}">${d.columns.map((c, i) => {
+          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}${r.vs_match ? " vsrow" : r.vs_match === false ? " vsno" : ""}">${d.columns.map((c, i) => {
             let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
             // set up differently (highlighting on): a dot by the name, how on hover -- no extra column
             // recorded differently from the compared run: its own dot, how on hover
@@ -6117,7 +6249,10 @@ function renderBrowse() {
       <div class="bpager"><span class="cat">${fmt(from)}–${fmt(to)} of ${fmt(d.total)}</span>
         <button class="more" id="b-prev" ${d.page ? "" : "disabled"}>← Previous</button>
         <button class="more" id="b-next" ${to < d.total ? "" : "disabled"}>Next →</button></div>
-    </section>`;
+    </section>${d.vs_only_other && d.vs_only_other.n ? `
+    <section class="panel"><h2>Only in ${esc(d.vs_only_other.name)} <span class="cat">${fmt(d.vs_only_other.n)}</span></h2>
+      <p class="cat">In ${esc(d.vs_only_other.name)}'s ${esc(title.toLowerCase())}, with no counterpart in this model${d.vs_only_other.n > d.vs_only_other.items.length ? ` (the first ${fmt(d.vs_only_other.items.length)})` : ""}.</p>
+      <div class="vsonly">${d.vs_only_other.items.map((x) => `<span title="${esc(x.id)}">${esc(x.name)}</span>`).join("")}</div></section>` : ""}`;
   // a fade at the right edge when the table still has to scroll sideways
   const wrap = document.getElementById("b-wrap");
   const edge = () => wrap.parentElement.classList.toggle("more-right", wrap.scrollWidth - wrap.clientWidth - wrap.scrollLeft > 2);
@@ -6982,6 +7117,69 @@ async function renderDiffLine() {
   bindRefPicker(panel, () => { renderDiffLine(); loadBrowseRow(); });
 }
 document.addEventListener("click", () => document.querySelectorAll(".lbdiff-panel").forEach((x) => { x.hidden = true; }));
+// ---- two models side by side: any model with any model, or another branch of this one (compare.py)
+function orgLabel(o) {
+  if (!o || !o.short) return "organism not given";
+  return `<i>${esc(o.short)}</i>${o.strain ? ` ${esc(o.strain)}` : ""}`;
+}
+async function showCompare(key) {
+  $("#app").classList.remove("landing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  side.innerHTML = `<span class="kind">compare models</span><p class="cat">Loading…</p>`; content.innerHTML = "";
+  const L = await fetch("/api/models").then((r) => r.json());
+  const others = L.compare || [];
+  const pick = (x) => `<li><a href="#compare=${encodeURIComponent(x.key)}"${x.key === key ? ' aria-current="page"' : ""}>${esc(x.name)}</a>
+      <span class="cat">${orgLabel(x.organism)} · ${esc(x.branch || x.build)}</span></li>`;
+  side.innerHTML = `<span class="kind">compare models</span><h2>${esc(L.model.name)}</h2>
+    <p class="cat">${orgLabel(L.model.organism)} · ${esc(L.model.branch || L.model.build)}</p>
+    <p>Compared with:</p><ul class="plain">${others.map(pick).join("") || "<li class='cat'>no other model</li>"}</ul>
+    <p class="cat">Another model is added when the Explorer starts: <code>--compare-with &lt;checkout&gt; [&lt;build&gt;]</code>, any model or another branch of this one.</p>`;
+  if (!others.length) {
+    content.innerHTML = `<section class="panel"><h2>Compare models</h2><p>No other model was given to compare with.</p>
+      <p class="cat">Start the Explorer with <code>--compare-with &lt;checkout&gt; [&lt;build&gt;]</code>.</p></section>`;
+    return;
+  }
+  if (!key) { location.replace(`#compare=${encodeURIComponent(others[0].key)}`); return; }
+  content.innerHTML = `<section class="panel"><p class="cat">Reading both models (each model's views are built by its own code; the first time can take a minute)…</p></section>`;
+  const r = await fetch(`/api/compare?with=${encodeURIComponent(key)}`);
+  const D = await r.json();
+  if (!r.ok) { content.innerHTML = `<section class="panel"><h2>Compare models</h2><p>${esc(D.error || "Could not compare.")}</p></section>`; return; }
+  const [A, B] = D.models;
+  const head = (m) => `<th><div>${esc(m.name)}</div><div class="cat" style="font-weight:normal">${orgLabel(m.organism)}</div></th>`;
+  const num = (v) => v == null ? `<span class="cat">—</span>` : fmt(v);
+  const yes = (v) => v ? "✓" : `<span class="cat">—</span>`;
+  const code = (m) => `${esc(m.checkout || "")}${m.branch ? ` · ${esc(m.branch)}` : ""}${m.commit ? ` · <code>${esc(m.commit)}</code>` : ""}`;
+  const plist = (xs) => xs.length ? xs.map((p) => `<div title="${esc(p.class || "")}">${esc(p.label)}</div>`).join("") : `<span class="cat">none</span>`;
+  const P = D.processes, sameModel = P.same_name.length > 0, oneFamily = A.family && A.family === B.family;
+  content.innerHTML = `
+    <section class="panel"><div class="phead"><div><h2 class="ptitle">${esc(A.name)} and ${esc(B.name)}</h2>
+      <div class="psub">Each model as its own views describe it, built by its own code.</div></div></div>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th></th>${head(A)}${head(B)}</tr></thead><tbody>
+        <tr><td>Model code</td><td>${code(A)}</td><td>${code(B)}</td></tr>
+        <tr><td>Model build</td><td title="${esc(A.build_path)}">${esc(A.build)}</td><td title="${esc(B.build_path)}">${esc(B.build)}</td></tr>
+      </tbody></table></div></section>
+    <section class="panel"><h2>What each model holds</h2><p class="cat">Counted as each model's front page counts them.</p>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th class="num">${esc(A.name)}</th><th class="num">${esc(B.name)}</th></tr></thead><tbody>
+      ${D.sizes.map((x) => `<tr><td>${esc(x.label)}</td><td class="num">${num(x.a)}</td><td class="num">${num(x.b)}</td></tr>`).join("")}
+      </tbody></table></div></section>
+    ${D.matched ? `<section class="panel"><h2>Matched one to one</h2>
+      <p class="cat">Each pair rests on what both models' views say: the same id (one naming scheme), the same gene symbol, the same subunits, the same name or synonym, or the same participants. A key that names more than one item on either side pairs nothing. Open a list while comparing to see each pair and what it rests on.</p>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th class="num">In both</th><th class="num">${esc(A.name)} only</th><th class="num">${esc(B.name)} only</th><th class="num">More than one candidate</th></tr></thead><tbody>
+      ${Object.entries(D.matched).map(([k, v]) => `<tr><td><a href="#browse=${encodeURIComponent(k)}">${esc((D.sizes.find((x) => x.key === k) || {}).label || k)}</a></td><td class="num">${fmt(v.both)}</td><td class="num">${fmt(v.only_a)}</td><td class="num">${fmt(v.only_b)}</td><td class="num">${v.ambiguous ? fmt(v.ambiguous) : `<span class="cat">—</span>`}</td></tr>`).join("")}
+      </tbody></table></div></section>` : ""}
+    <section class="panel"><h2>What the Explorer can show for each</h2>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th>${esc(A.name)}</th><th>${esc(B.name)}</th></tr></thead><tbody>
+      ${D.features.map((x) => `<tr><td>${esc(x.label)}</td><td>${yes(x.a)}</td><td>${yes(x.b)}</td></tr>`).join("")}
+      </tbody></table></div></section>
+    <section class="panel"><h2>Processes</h2>
+      <p class="cat">${sameModel ? `${fmt(P.same_name.length)} process${P.same_name.length === 1 ? " has" : "es have"} the same name in both; the rest are in one model only.${oneFamily ? ""
+          : " Two different models can give one name to processes that work differently: a shared name is only that, until processes are matched by what they do."}`
+        : "No process has the same name in both: each model's own processes, side by side."}</p>
+      <div class="tablewrap"><table class="mtab"><thead><tr>${sameModel ? `<th>${oneFamily ? "In both" : "Same name in both"}</th>` : ""}<th>${esc(A.name)} only</th><th>${esc(B.name)} only</th></tr></thead>
+        <tbody><tr style="vertical-align:top">${sameModel ? `<td>${plist(P.same_name.map((x) => x.a))}</td>` : ""}<td>${plist(P.a_only)}</td><td>${plist(P.b_only)}</td></tr></tbody></table></div>
+      ${A.catalog_unavailable || B.catalog_unavailable ? `<p class="cat">${esc(A.catalog_unavailable || B.catalog_unavailable)}</p>` : ""}</section>`;
+}
+
 async function showDiffs() {
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
@@ -8781,6 +8979,7 @@ function fromHash() {
   if (location.hash === "#map") return showMap();
   $("#howlink")?.classList.toggle("active", location.hash === "#how");
   if (location.hash === "#how") return showHow();
+  if (/^#compare\b/.test(location.hash)) return showCompare(hashParams().get("compare") || null);
   $("#plotslink")?.classList.toggle("active", /^#plots\b/.test(location.hash));
   if (/^#plots\b/.test(location.hash)) return showPlots(true);
   const p = hashParams();
@@ -8945,6 +9144,7 @@ $("#examples").addEventListener("click", (e) => {
     runState.runs = await loadRuns(); r.runs = runState.runs;
   }
   runState.compare = askedCmp && runState.runs.find((x) => x.name === askedCmp) ? askedCmp : null;
+  VS_MODEL = runState.compare ? null : new URLSearchParams(location.search).get("vsmodel");   // checked once the models are read
   await carryComparison();               // a link's comparison, in the link's view
   syncRunInURL();
   const m = await loadMeta();

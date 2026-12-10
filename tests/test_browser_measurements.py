@@ -216,3 +216,17 @@ def test_a_model_whose_listeners_the_areas_name_keeps_them():
     got = ms.measurements(None, _recorded([f"listeners__{named}__x", "listeners__something_else__y"]))
     areas = {a["area"] for a in got["areas"]}
     assert ms.area_of(named) in areas and ms.OTHER in areas and "Something else" not in areas
+
+
+def test_a_model_places_its_own_groups_in_the_general_areas():
+    """A model's builder says which general area each of its groups belongs to (listener_fields[].area), so
+    every model's measurements read under the same names; a name that is not a general area is ignored."""
+    from viva_wholecell_explorer.measurements import AREAS, OTHER, measurements
+    general = [name for name, _, _ in AREAS]
+    fields = [{"listener": "physiology", "column": "listeners__physiology__mass", "array": False, "area": general[0]},
+              {"listener": "physiology", "column": "listeners__physiology__volume", "array": False, "area": general[0]},
+              {"listener": "genome", "column": "listeners__genome__copies", "array": False, "area": general[1]},
+              {"listener": "envelope", "column": "listeners__envelope__organelle", "array": False},
+              {"listener": "odd", "column": "listeners__odd__x", "array": False, "area": "Not an area"}]
+    got = {a["area"]: sum(L["n_fields"] for L in a["listeners"]) for a in measurements({"listener_fields": fields}, None)["areas"]}
+    assert got == {general[0]: 2, general[1]: 1, OTHER: 2}

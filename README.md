@@ -38,7 +38,7 @@ and offers only what that model supports.*
 | **Inspect a simulation** | Whole-cell time courses over a generation; each molecule's count over time, with the processes that changed it; the process map (which processes exchange molecules at each time step); listener measurements; and lineages across generations and seeds. |
 | **Attribute changes to processes** | A recorded simulation stores every change each process made to each molecule, so the processes that produced or consumed a molecule can be identified at each time step. |
 | **Verify a simulation** | Data checks on every simulation. A replay re-executes one generation with the original command and compares the result with the original at each time step. |
-| **Compare** | Two simulations, two seeds, a variant against its baseline, or two branches of the model. |
+| **Compare** | Two simulations, two seeds, a variant against its baseline, or two branches of the model; and two models side by side, of one organism or of different ones (Compare with: both models' numbers on the front page, and in each list the items both have, matched one to one, each match with what it rests on). |
 | **Query with a chat assistant** | A set of read-only tools for a chat assistant; every answer cites the data it was derived from. |
 
 ## Architecture
@@ -163,6 +163,7 @@ minutes; later starts reuse them until the model build or its code changes.
 | `--runs-dir` | `out/browser/runs` | where recordings and replays are kept |
 | `--run` | | an extra recorded run folder (repeatable) |
 | `--index-dir` | `out/browser` | where the built views are kept |
+| `--compare-with` | | another model to compare with: its checkout -- any model, or another branch of this one -- and, optionally, its build (default: where its family keeps it; repeatable) |
 
 ## Integration with the workbench and chat assistants
 

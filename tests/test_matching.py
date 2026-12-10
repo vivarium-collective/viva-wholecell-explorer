@@ -1,0 +1,143 @@
+"""Pairing two models' molecules, reactions and processes (``matching.py``), and marking the lists with them
+(``catalog.overlay_model``): one to one only, each pair with what it rests on, ambiguity listed not guessed."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from viva_wholecell_explorer import catalog as catalog_mod
+from viva_wholecell_explorer import matching as M
+
+
+@pytest.fixture(autouse=True)
+def complexes_as_entries(monkeypatch):
+    """The Complexes list's rows: here, simply the complex entries."""
+    monkeypatch.setattr(catalog_mod, "complexes", lambda index, reg, *a, **k: (
+        [], [{"id": k} for k, e in index.entries.items() if e.get("kind") == "complex"], [], {}))
+
+
+def _side(proteins, metabolites, complexes, tus, tfs, reactions, processes, same_scheme=False):
+    """A model's views, from plain lists:
+    proteins: {monomer: gene symbol}; metabolites: {id: (name, [synonyms])}; complexes: {id: [(monomer, n)]};
+    tus: {id: [monomer whose gene it carries]}; tfs: {id: gene symbol}; reactions: {id: {species: coef}};
+    processes: {key: label}."""
+    entries, cistrons, monomers = {}, [], {}
+    for m, sym in proteins.items():
+        gid = f"gene-{m}"
+        entries[m] = {"kind": "protein", "in_model": True, "name": m, "gene": {"id": gid, "symbol": sym}}
+        monomers[m] = {"cistron": len(cistrons)}
+        cistrons.append({"gene_id": gid})
+    for i, (name, syn) in metabolites.items():
+        entries[i] = {"kind": "metabolite", "in_model": True, "name": name,
+                      "texts": [["name", name]] + [["synonym", s] for s in syn]}
+    for c in complexes:
+        entries[c] = {"kind": "complex", "in_model": True, "name": c}
+    gene_cistron = {m: monomers[m]["cistron"] for m in proteins}
+    reg = {"monomers": monomers, "cistrons": cistrons,
+           "tus": [{"id": f"{t}[c]", "cistrons": [gene_cistron[m] for m in ms]} for t, ms in tus.items()],
+           "tfs": [{"id": t, "gene": g} for t, g in tfs.items()],
+           "complexes": {c: [{"monomer": m, "n": n} for m, n in subs] for c, subs in complexes.items()}}
+    index = SimpleNamespace(entries=entries, reactions={r: {"stoich": st} for r, st in reactions.items()})
+    cat = {"processes": {k: {"label": v} for k, v in processes.items()}}
+    return M.Side(index, reg, cat, same_scheme)
+
+
+def _a(**over):
+    base = dict(
+        proteins={"A_DnaA": "dnaA", "A_PfkA": "pfkA", "A_X1": "shared", "A_Lone": "loneA"},
+        metabolites={"ATP": ("ATP", []), "PYR": ("pyruvate", ["2-oxopropanoate"]), "CA": ("Ca2+", ["calcium"]),
+                     "ONLY_A": ("something", [])},
+        complexes={"A_PFK2": [("A_PfkA", 2)], "A_PFK4": [("A_PfkA", 4)]},
+        tus={"A_TU1": ["A_DnaA"], "A_TU2": ["A_DnaA", "A_PfkA"]},
+        tfs={"A_TF": "fur", "A_TF2": "lexA"},
+        reactions={"A_R1": {"ATP[c]": -1, "PYR[c]": 1}, "A_R2": {"ATP[c]": -2, "PYR[c]": 1}},
+        processes={"agents/0/ecoli-metabolism": "metabolism", "agents/0/ecoli-division": "division"})
+    base.update(over)
+    return _side(**base)
+
+
+def _b(**over):
+    base = dict(
+        proteins={"B_dnaA": "DnaA", "B_pfk": "pfkA", "B_X1": "shared", "B_X2": "shared", "B_Only": "onlyB"},
+        metabolites={"atp": ("ATP", []), "pyr": ("2-oxopropanoate", []), "ca2": ("calcium", []), "only_b": ("other", [])},
+        complexes={"B_PFK2": [("B_pfk", 2)], "B_PFK3": [("B_pfk", 3)]},
+        tus={"B_TU1": ["B_dnaA"], "B_TU2": ["B_dnaA", "B_pfk"]},
+        tfs={"B_TF": "fur, yfhA"},
+        reactions={"R_ok": {"atp[c]": -1, "pyr[c]": 1}, "R_other": {"atp[c]": -3, "pyr[c]": 1}},
+        processes={"metabolism": "Metabolism", "ftsz": "FtsZ ring"})
+    base.update(over)
+    return _side(**base)
+
+
+def test_one_to_one_pairs_only_unambiguous_keys():
+    pairs, amb_a, amb_b = M.one_to_one({"a1": {"k1"}, "a2": {"k2"}, "a3": {"k3"}, "a4": {"k4", "k5"}},
+                                       {"b1": {"k1"}, "b2": {"k2"}, "b2x": {"k2"}, "b4": {"k4"}, "b5": {"k5"}})
+    assert pairs == {"a1": "b1"}
+    assert amb_a == {"a2", "a4"} and amb_b == {"b2", "b2x", "b4", "b5"}
+
+
+def test_each_list_pairs_by_its_own_basis():
+    m = M.match(_a(), _b())
+    pairs = lambda k: {a: (v["id"], v["basis"]) for a, v in m[k]["pairs"].items()}
+    assert pairs("proteins") == {"A_DnaA": ("B_dnaA", M.BASIS["gene"]), "A_PfkA": ("B_pfk", M.BASIS["gene"])}
+    assert "A_X1" in m["proteins"]["ambiguous_a"] and {"B_X1", "B_X2"} <= set(m["proteins"]["ambiguous_b"])
+    assert pairs("metabolites") == {"ATP": ("atp", M.BASIS["name"]), "PYR": ("pyr", M.BASIS["synonym"]),
+                                    "CA": ("ca2", M.BASIS["synonym"])}
+    # complexes: the matched subunit in the same number only
+    assert pairs("complexes") == {"A_PFK2": ("B_PFK2", M.BASIS["subunits"])}
+    assert pairs("tus") == {"A_TU1[c]".removesuffix("[c]"): ("B_TU1", M.BASIS["genes"]),
+                            "A_TU2": ("B_TU2", M.BASIS["genes"])}
+    assert pairs("tfs") == {"A_TF": ("B_TF", M.BASIS["gene"])}
+    # reactions: the matched participants with the same coefficients only
+    assert pairs("reactions") == {"A_R1": ("R_ok", M.BASIS["participants"])}
+    assert pairs("processes") == {"process:agents/0/ecoli-metabolism": ("process:metabolism", M.BASIS["process"])}
+
+
+def test_what_is_unmatched_is_listed_on_each_side():
+    m = M.match(_a(), _b())
+    for kind, v in m.items():
+        a_ids, b_ids = set(_a().ids(kind)), set(_b().ids(kind))
+        assert set(v["pairs"]) | set(v["only_a"]) == a_ids and not set(v["pairs"]) & set(v["only_a"])
+        taken = {p["id"] for p in v["pairs"].values()}
+        assert taken | {x["id"] for x in v["only_b"]} == b_ids and not taken & {x["id"] for x in v["only_b"]}
+        assert v["n_a"] == len(a_ids) and v["n_b"] == len(b_ids)
+
+
+def test_same_ids_pair_only_when_the_models_share_a_scheme():
+    a = _a(proteins={"P": "sym1"}, tus={}, complexes={})
+    b = _b(proteins={"P": "sym2"}, tus={}, complexes={})
+    assert M.match(a, b)["proteins"]["pairs"] == {}                       # one id, two schemes: a coincidence
+    a.same_scheme = b.same_scheme = True
+    assert M.match(a, b)["proteins"]["pairs"] == {"P": {"id": "P", "name": "P", "basis": M.BASIS["id"]}}
+
+
+def test_a_model_matches_itself_entirely():
+    a = _a()
+    for side in (a,):
+        side.same_scheme = True
+    b = _a()
+    b.same_scheme = True
+    s = M.summary(M.match(a, b))
+    assert all(v["only_a"] == 0 and v["only_b"] == 0 and v["ambiguous"] == 0 for v in s.values()), s
+
+
+# ---- the lists, marked
+
+def test_a_list_is_marked_with_its_matches_and_lists_them_first():
+    m = M.match(_a(), _b())["proteins"]
+    ids = ["A_Lone", "A_DnaA", "A_X1", "A_PfkA"]
+    built = ([catalog_mod.col("name", "Protein", "link")], [{"id": i, "name": i} for i in ids], [], {"total": len(ids)})
+    cols, rows, filters, summary = catalog_mod.overlay_model(built, m, "model A", "model B")
+    assert [c["key"] for c in cols][:2] == ["name", "vs"]
+    got = {r["id"]: r for r in rows}
+    assert got["A_DnaA"]["vs_match"] and got["A_DnaA"]["vs_id"] == m["pairs"]["A_DnaA"]["id"]
+    assert got["A_Lone"]["vs_match"] is False and got["A_Lone"]["vs_basis"] is None
+    assert got["A_X1"]["vs_match"] is False and got["A_X1"]["vs_basis"]                  # ambiguous: says so
+    assert summary["vs_both"] == len(m["pairs"]) and summary["vs_only"] == len(ids) - len(m["pairs"])
+    assert summary["vs_other_only"] == len(m["only_b"])
+    assert {f["key"] for f in filters} == {"vs_both", "vs_only"}
+    total, page = catalog_mod.query(rows, sort="name", desc=False)
+    assert [r["vs_match"] for r in page] == sorted((r["vs_match"] for r in page), reverse=True)   # matched first
+    assert catalog_mod.query(rows, filters=["vs_both"])[0] == summary["vs_both"]
+    assert catalog_mod.query(rows, filters=["vs_only"])[0] == summary["vs_only"]

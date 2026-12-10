@@ -383,12 +383,17 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
     from viva_wholecell_explorer.run_view import _column_label, _column_unit
     reasons = ((catalog or {}).get("zero_reasons") or {}).get("reasons") or []   # the model's own
     listeners: dict = {}
+    # the area a model's own builder puts a listener in (``listener_fields[].area``): one of the general
+    # areas every model's pages share (Mass & growth, Replication ...), so two models line up; else by name
+    known = {name for name, _, _ in AREAS} | {OTHER}
+    declared = {f["listener"]: f["area"] for f in (catalog or {}).get("listener_fields") or []
+                if f.get("area") in known}
 
     def lst(name):
         key = name or OWN
         if key not in listeners:
-            listeners[key] = {"name": key, "label": _label(name) if name else OWN, "area": area_of(name),
-                              "writers": [], "fields": {}}
+            listeners[key] = {"name": key, "label": _label(name) if name else OWN,
+                              "area": declared.get(name) or area_of(name), "writers": [], "fields": {}}
         return listeners[key]
 
     for f in (catalog or {}).get("listener_fields") or []:
@@ -443,7 +448,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
     # a model whose listeners the areas do not name at all (viva-mgen's: physiology, metabolism, genome ...):
     # each of its listener groups is an area of its own, named after it, rather than one "Other" for all
     own_named = [L0 for L0 in listeners.values() if L0["name"] != OWN]
-    if len(own_named) > 1 and all(L0["area"] == OTHER for L0 in own_named) and not any(
+    if len(own_named) > 1 and all(L0["area"] == OTHER for L0 in own_named) and not declared and not any(
             L0["name"] in FIELD_AREAS for L0 in own_named):
         for L0 in sorted(own_named, key=lambda x: x["label"]):
             name = L0["label"][:1].upper() + L0["label"][1:]

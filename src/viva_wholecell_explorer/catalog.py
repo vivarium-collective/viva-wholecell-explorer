@@ -961,7 +961,36 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
     return cols, out, filters, dict(summary, behav=n, behav_compared=n_compared, behav_ref=ref_label)
 
 
+def overlay_model(built, matched: dict, this_name: str, other_name: str):
+    """Marks the rows that have a counterpart in the model compared with (``matching.match``, one list):
+    a column naming it (what the match rests on, on hover), ``vs_match`` on every row, filters and counts."""
+    cols, rows, filters, summary = built
+    pairs = matched["pairs"]
+    amb = set(matched.get("ambiguous_a") or [])
+    out = []
+    for r in rows:
+        p = pairs.get(r.get("id"))
+        if p:
+            r = dict(r, vs=p["name"], vs_id=p["id"], vs_basis=p["basis"], vs_match=True)
+        else:
+            r = dict(r, vs=None, vs_match=False,
+                     vs_basis="more than one candidate: not paired" if r.get("id") in amb else None)
+        out.append(r)
+    cols = cols[:1] + [col("vs", f"In {other_name}", "text",
+                           help=f"its counterpart in {other_name}, and (on hover) what the match rests on")] + cols[1:]
+    n = sum(1 for r in out if r["vs_match"])
+    filters = list(filters) + [{"key": "vs_both", "label": f"also in {other_name}"},
+                               {"key": "vs_only", "label": f"only in {this_name}"}]
+    return cols, out, filters, dict(summary, vs_both=n, vs_only=len(out) - n, vs_other=other_name,
+                                    vs_this=this_name, vs_other_only=len(matched.get("only_b") or []),
+                                    vs_ambiguous=len(amb))
+
+
 def _passes(r, f):
+    if f == "vs_both":
+        return r.get("vs_match")
+    if f == "vs_only":
+        return r.get("vs_match") is False
     if f == "behav":
         return r.get("behav_diff")
     if f == "setup":
@@ -1085,8 +1114,9 @@ def query(rows, q="", filters=(), sort=None, desc=True, page=0, size=100):
         blank = [r for r in out if key(r)[0] == 1]
         out = sorted(present, key=key, reverse=desc) + blank
     # what the run recorded comes first (overlay_recorded), then what was set up differently
-    # (overlay_setup), whatever the sort
-    if any(r.get("recorded") or r.get("setup_diff") or r.get("behav_diff") for r in out):
-        out = sorted(out, key=lambda r: (not r.get("recorded"), not r.get("behav_diff"), not r.get("setup_diff")))
+    # (overlay_setup), then what the compared model has too (overlay_model), whatever the sort
+    if any(r.get("recorded") or r.get("setup_diff") or r.get("behav_diff") or r.get("vs_match") for r in out):
+        out = sorted(out, key=lambda r: (not r.get("recorded"), not r.get("behav_diff"), not r.get("setup_diff"),
+                                         not r.get("vs_match")))
     total = len(out)
     return total, out[page * size:(page + 1) * size]
