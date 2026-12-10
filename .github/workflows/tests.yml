@@ -1,0 +1,29 @@
+# The Explorer's tests on every pull request and every push to main.
+#
+# No model checkout here (v2ecoli is private): the tests that need one -- its code, its model build or its
+# environment -- skip, saying so (tests/conftest.py), and every other test runs on synthetic data. Run the
+# whole suite, with a model, locally before a pull request (README, Development).
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]      # requires-python >= 3.11
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+      - name: Install the package and pytest
+        run: |
+          uv venv --python ${{ matrix.python }}
+          uv pip install -e ".[test]"
+      - name: Run the tests
+        run: .venv/bin/python -m pytest -q -rs

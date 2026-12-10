@@ -66,7 +66,11 @@ def tidy(index_dir) -> list:
                 if now - top.stat().st_mtime > STALE_TEMP_S:
                     _remove(top, removed)
                 continue
-            for stamp in top.rglob(_STAMP):
+            # the stamps are listed before any is removed: removing a folder while the walk is under it
+            # breaks the walk (Python 3.11's rglob reads directories lazily)
+            for stamp in list(top.rglob(_STAMP)):
+                if not stamp.exists():                   # inside a folder removed for an earlier stamp
+                    continue
                 src = _source(stamp, "source")
                 if src is not None and not src.exists():
                     _remove(stamp.parent, removed)

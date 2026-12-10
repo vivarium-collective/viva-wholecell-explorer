@@ -1,32 +1,33 @@
 # viva-wholecell-explorer
 
-**Explore a whole-cell model and what its runs did.** For whole-cell models built with
-[Vivarium](https://github.com/vivarium-collective) and process-bigraph: open the Explorer on a model's
-checkout to browse its molecules, genes, regulation, reactions and processes, with where each value comes
-from. Then open a run to see what happened, tick by tick, and why.
+**An interactive browser for whole-cell models built with [Vivarium](https://github.com/vivarium-collective)
+and process-bigraph, and for their simulation output.** Open the Explorer on a model's repository to
+browse its molecular species, genes, regulation, reactions and processes, each traced to its source data.
+Open a simulation to follow molecule counts over time, and the processes responsible for each change.
 
-The Explorer itself knows no model. A model plugs in through its **builders**: a little code, run with
-the model's own code and environment, that describes the model as plain JSON the Explorer reads (see
-[Adding a model](#adding-a-model)). Three models have builders today: two of *E. coli*,
+The Explorer contains no model-specific code. Each model is connected through its **builders**:
+model-side modules, executed in the model's own environment, that export the model's contents as
+versioned JSON views (see [Adding a model](#adding-a-model)). Builders currently exist for three models:
+two of *E. coli*,
 [v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the Covert lab's
 [vEcoli](https://github.com/CovertLab/vEcoli), and one of *Mycoplasma genitalium*,
 [viva-mgen](https://github.com/vivarium-collective/viva-mgen).
 
 ---
 
-## What you can do with it
+## Features
 
 | | |
 |---|---|
-| **Look up anything in the model** | Search by common name, gene or the model's own id (for the *E. coli* models also EcoCyc ids and b-numbers). A molecule's page shows its count at the start of a cell, the reactions it takes part in, what regulates it, and a link to the model's database (EcoCyc, for *E. coli*). |
-| **See how the model is built** | Browse tables of proteins, RNAs, complexes, metabolites, reactions, transcription units and transcription factors. Each table shows its parameters and the ParCa input file each one comes from. |
-| **Open a run** | See the whole cell over a generation, a molecule's count with the processes that changed it, the process map (who feeds whom each tick), the listener measurements, and a lineage across generations and seeds. |
-| **Ask why a count changed** | A recorded run keeps every change every process made to every molecule, so a page can show what made or used a molecule, at which tick. |
-| **Check a run** | Data checks on every run. A replay re-runs one generation with the run's own command and compares it with the original, tick by tick. |
-| **Compare** | Two runs, two seeds, a variant against its baseline, or two branches of the model. |
-| **Ask questions** | A small set of read-only tools for a chat assistant, each answer cited to the data it came from. |
+| **Search and inspect the model** | Search by common name, gene symbol or model identifier (for the *E. coli* models also EcoCyc identifiers and b-numbers). Each molecule page reports its initial count, the reactions it participates in, its regulators, and a link to the model's reference database (EcoCyc, for *E. coli*). |
+| **Inspect the model's construction** | Tables of proteins, RNAs, complexes, metabolites, reactions, transcription units and transcription factors, with their parameters and the ParCa input file each parameter derives from. |
+| **Inspect a simulation** | Whole-cell time courses over a generation; each molecule's count over time, with the processes that changed it; the process map (which processes exchange molecules at each time step); listener measurements; and lineages across generations and seeds. |
+| **Attribute changes to processes** | A recorded simulation stores every change each process made to each molecule, so the processes that produced or consumed a molecule can be identified at each time step. |
+| **Verify a simulation** | Data checks on every simulation. A replay re-executes one generation with the original command and compares the result with the original at each time step. |
+| **Compare** | Two simulations, two seeds, a variant against its baseline, or two branches of the model. |
+| **Query with a chat assistant** | A set of read-only tools for a chat assistant; every answer cites the data it was derived from. |
 
-## How it reads a model
+## Architecture
 
 ```
    the Explorer (this package)                       a model checkout (v2ecoli, vEcoli, ...)
@@ -39,13 +40,13 @@ the model's own code and environment, that describes the model as plain JSON the
                                       "views"
 ```
 
-The viewer never imports the model. Everything it knows about a model comes from **views**: plain,
-versioned JSON written by the builders, which run inside the model's checkout with its Python.
-Each view is keyed by the model build, the model's code, the builders and the run's settings. So a
-run made on any branch is shown with that branch's own processes and settings, and one Explorer
-can compare runs from different branches.
+The viewer never imports model code. Everything it knows about a model comes from **views**:
+versioned JSON written by the builders, which run inside the model's repository with its own Python.
+Each view is keyed by the model build, the model's code, the builders and the simulation's settings.
+A simulation produced on any branch is therefore displayed with that branch's own processes and
+settings, and a single Explorer can compare simulations from different branches.
 
-| Model | Recognised by | What works |
+| Model | Recognised by | Supported |
 |---|---|---|
 | **v2ecoli** | a v2ecoli checkout | model pages, process catalog, runs (full history and distilled), recording, replays |
 | **vEcoli** | a vEcoli checkout | the same: replays use the run's own Nextflow command, through vEcoli's runner |
@@ -101,19 +102,20 @@ viva-wholecell-explorer --model-repo ~/code/vEcoli --cache ~/code/vEcoli/out/kb 
 ```
 
 It serves on http://127.0.0.1:8334. The first start builds the model's views, which takes a few
-minutes. Later starts reuse them until the model build or its code changes.
+minutes; later starts reuse them until the model build or its code changes.
 
 ### Runs
 
-- **Multigeneration runs** a model wrote are listed in the Run menu, from the checkout's `out`
-  folder or `--lineages-dir`.
-- **Workbench studies' runs** are listed with `--workspace <folder>`.
-- **Record a run** (in the Run menu) runs the model for a while, in its own environment, and keeps
-  every change to every molecule. It's what makes "what changed this count" answerable. Recorded
-  runs go to `--runs-dir`.
-- **Replay** (on a generation of a run) re-runs that generation as the run did it: the same code
-  environment, settings, starting state and seed. It then compares the result with the original,
-  tick by tick, and marks it "identical" or shows where it first differs.
+- **Multigeneration simulations** written by a model are listed in the Run menu, from the repository's
+  `out` folder or `--lineages-dir`.
+- **Simulations from workbench studies** are listed with `--workspace <folder>`.
+- **Record a run** (in the Run menu) executes the model for a set duration in its own environment and
+  stores every change to every molecule; this is what allows a change in a count to be attributed to
+  the processes responsible. Recordings are stored in `--runs-dir`.
+- **Replay** (on a generation of a simulation) re-executes that generation under the original
+  conditions: the same code environment, settings, initial state and random seed. The result is
+  compared with the original at each time step and reported as identical, or with the first time step
+  at which it diverges.
 
 ### Options
 
@@ -129,14 +131,14 @@ minutes. Later starts reuse them until the model build or its code changes.
 | `--run` | | an extra recorded run folder (repeatable) |
 | `--index-dir` | `out/browser` | where the built views are kept |
 
-## With the workbench and a chat
+## Integration with the workbench and chat assistants
 
-- **Workbench:** the v2ecoli workbench plugin starts the Explorer and opens it as a viewer beside a
-  run ([v2ecoli#1064](https://github.com/vivarium-collective/v2ecoli/pull/1064) moves it to this
+- **Workbench:** the v2ecoli workbench plugin starts the Explorer and opens it as a viewer alongside a
+  simulation ([v2ecoli#1064](https://github.com/vivarium-collective/v2ecoli/pull/1064) moves it to this
   package).
-- **Chat:** the read-only tools are served over MCP at `/mcp`. A chat assistant can look up
-  molecules, summarise a run's fields, plot them, and check a run's data. Every answer is cited,
-  and the numbers in an answer can be re-checked against what it cites.
+- **Chat assistants:** the read-only tools are served over MCP at `/mcp`. An assistant can look up
+  molecules, summarise and plot a simulation's recorded variables, and run its data checks. Every
+  answer is cited, and the values in an answer can be verified against the cited data.
 
 ## Development
 
@@ -164,6 +166,11 @@ shipped fixture not regenerated since its inputs changed): rebuild the cache to 
 the model's own code, so it is a test helper (`tests/parca_inputs.py`), not part of the viewer.
 viva-mgen's builders are tested end to end when `VIVA_MGEN_REPO` names a viva-mgen checkout with its
 `.venv` (`tests/test_mgen_builders.py`); without one those tests skip.
+
+CI (`.github/workflows/tests.yml`) runs the tests on every pull request with no model checkout, on
+Python 3.11 and 3.12: a test that needs the model's code, build or environment is marked `needs_model`
+or skips by itself, saying what it needed (`tests/conftest.py`). So CI checks everything that runs on
+synthetic data; the tests with a model are yours to run before a pull request.
 
 Before a pull request, also run the two end-to-end
 checks against a v2ecoli checkout:
