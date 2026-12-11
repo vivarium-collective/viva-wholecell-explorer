@@ -54,7 +54,7 @@ def describe(model, key: str, name: str, supports: dict, organism: "dict | None"
     code = model.code()
     cat = model.catalog()
     processes = sorted(({"name": p.get("name") or k, "label": p.get("label") or k,
-                         "class": p.get("process_class") or p.get("class")}
+                         "class": p.get("process_class") or p.get("class"), "roles": p.get("roles") or []}
                         for k, p in (cat.get("processes") or {}).items()), key=lambda p: p["label"].lower())
     return {"key": key, "name": name, "family": getattr(model, "family", None),
             "organism": organism if organism is not None else (model.identity() or {}).get("organism"),
@@ -76,7 +76,11 @@ def overview(a: dict, b: dict) -> dict:
     pa = {p["label"].lower(): p for p in a["processes"]}
     pb = {p["label"].lower(): p for p in b["processes"]}
     both = sorted(set(pa) & set(pb), key=str.lower)
+    from viva_wholecell_explorer.matching import ROLES
+    by_role = [{"role": k, "label": label, "a": [p["label"] for p in a["processes"] if k in p.get("roles", [])],
+                "b": [p["label"] for p in b["processes"] if k in p.get("roles", [])]} for k, label in ROLES.items()]
     return {
+        "roles": [r for r in by_role if r["a"] or r["b"]],
         "models": [a, b],
         "sizes": [{"key": k, "label": label, "a": a["sizes"].get(k), "b": b["sizes"].get(k)} for k, label in SIZES],
         "features": [{"key": k, "label": label, "a": a["supports"][k], "b": b["supports"][k]}

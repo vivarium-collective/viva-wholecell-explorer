@@ -192,7 +192,13 @@ def job_env(code_root, stage_root, base=None) -> dict:
 
 
 def checkout_python(repo) -> "Path | None":
+    """The Python a model root's code runs with: a checkout's own environment (``.venv``), or, for a model
+    installed in an environment (``checkout.installed_root``), that environment's Python."""
     repo = Path(repo)
+    mark = checkout_mod.installed_mark(repo)
+    if mark is not None:
+        py = Path(mark.get("python") or "")
+        return py if py.exists() else None
     for p in (repo / ".venv" / "bin" / "python", repo / ".venv" / "Scripts" / "python.exe"):
         if p.exists():
             return p
@@ -200,7 +206,10 @@ def checkout_python(repo) -> "Path | None":
 
 
 def source_ref(repo) -> "str | None":
-    """The commit source links point at: the checkout's HEAD when a remote branch holds it."""
+    """The commit source links point at: the checkout's HEAD when a remote branch holds it. None for an
+    installed model (no git of its own: the folder may sit inside another repository, whose commit is not its)."""
+    if checkout_mod.is_installed(repo):
+        return None
     try:
         head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True,
                               text=True, timeout=30).stdout.strip()
@@ -215,7 +224,8 @@ def command(view, cache, repo, out, index_dir, skip_verify=False, opts=None, set
     repo = Path(repo).resolve()
     py = checkout_python(repo)
     if py is None:
-        raise FileNotFoundError(f"{repo.name} has no .venv to build with")
+        raise FileNotFoundError(f"{repo.name} has no .venv to build with" if not checkout_mod.is_installed(repo)
+                                else f"the Python {repo.name} was installed for is gone")
     env = {k: v for k, v in os.environ.items()
            if k not in ("PYTHONPATH", "V2ECOLI_SKIP_CACHE_VERIFY", "VIRTUAL_ENV", "PYTHONHOME")}
     env.update(PYTHONPATH=os.pathsep.join([str(repo), str(staged(index_dir))]), PYTHONUNBUFFERED="1")

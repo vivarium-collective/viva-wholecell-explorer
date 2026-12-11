@@ -21,6 +21,34 @@ from collections import defaultdict
 
 from viva_wholecell_explorer.catalog import METABOLITE_KINDS, base_of
 
+#: the roles a process can have: the vocabulary every model's process catalog uses (``processes[].roles``,
+#: declared by the model's own builder with its reason), so two models' processes can be grouped by what they
+#: are for. key -> label
+ROLES = {
+    "replication": "Replication",
+    "replication_initiation": "Replication initiation",
+    "chromosome": "Chromosome structure & maintenance",
+    "transcription": "Transcription",
+    "transcriptional_regulation": "Transcriptional regulation",
+    "rna_processing": "RNA processing & modification",
+    "rna_decay": "RNA decay",
+    "translation": "Translation",
+    "trna_charging": "tRNA charging",
+    "protein_maturation": "Protein maturation & activation",
+    "complexation": "Complexation",
+    "protein_decay": "Protein decay",
+    "metabolism": "Metabolism",
+    "environment": "Environment & medium",
+    "growth_division": "Growth & division",
+    "envelope_host": "Envelope & host interaction",
+    "allocation": "Resource allocation",
+    "infrastructure": "Infrastructure",
+}
+
+#: roles that say what a process is not (bookkeeping: listeners, state updates, emitters, clocks): shown, never
+#: paired across models, since bookkeeping is how a simulator is built, not something the cell does
+UNPAIRED_ROLES = {"infrastructure"}
+
 #: the lists a match is made for, in the front page's order
 KINDS = ("metabolites", "proteins", "complexes", "tus", "tfs", "reactions", "processes")
 
@@ -29,6 +57,7 @@ BASIS = {
     "gene": "same gene symbol",
     "genes": "same genes",
     "subunits": "same subunits, in the same numbers",
+    "cofactors": "same subunits and cofactors, in the same numbers",
     "name": "same name",
     "synonym": "same name or synonym",
     "participants": "same participants",
@@ -107,6 +136,12 @@ class Side:
         x = self.entries.get(i) or {}
         return x.get("short") or x.get("name") or i
 
+    def roles(self) -> dict:
+        """process id -> the roles its model declares for it (the known ones: ``ROLES``)."""
+        procs = self.cat.get("processes") or {}
+        return {"process:" + k: [r for r in (p.get("roles") or []) if r in ROLES] for k, p in procs.items()
+                if any(r in ROLES for r in (p.get("roles") or []))}
+
     def gene_symbols(self) -> dict:
         """gene id -> its symbols, from the entries that carry a gene (proteins, RNAs)."""
         out = {}
@@ -174,16 +209,50 @@ def match(a: Side, b: Side) -> dict:
         if v["basis"] == BASIS["name"] and pa.get(x) != pb.get(v["id"]):
             v["basis"] = BASIS["synonym"]
 
-    # complexes, by matched subunits in the same numbers
-    def cplx_keys(side, rename):
+    # complexes, by matched subunits in the same numbers, and the small molecules their formation binds
+    # (DnaA-ATP and DnaA-ADP hold one DnaA each: told apart by the ATP or ADP their reaction binds)
+    met = {x: v["id"] for x, v in out["metabolites"]["pairs"].items()}
+
+    def cofactors(side) -> dict:
+        """complex -> the small molecules (base id, count) it is made with: the components its model lists for
+        it (``entries[c]["components"]``), else the metabolites its formation reaction consumes."""
+        mets = set(side.ids("metabolites"))
+        listed = {c: [(m, float(n)) for m, n in x["components"]]
+                  for c, x in side.entries.items() if x.get("components")}
+        subs = {c: {s["monomer"] for s in v} for c, v in (side.reg.get("complexes") or {}).items()}
+        got: dict = {}
+        for x in side.index.reactions.values():
+            st = {base_of(s): float(c) for s, c in (x.get("stoich") or {}).items()}
+            for prod, c in st.items():
+                if c <= 0 or prod in mets or prod in listed:
+                    continue
+                consumed = {m for m, k in st.items() if k < 0}
+                # its formation binds its own subunits (DnaA + ADP -> DnaA-ADP), not another complex's change
+                # (DnaA-ATP + water -> DnaA-ADP + Pi): that reaction is preferred when there are several
+                own = bool(subs.get(prod)) and subs[prod] <= consumed
+                if prod not in got or (own and not got[prod][0]):
+                    got[prod] = (own, [(m, -k) for m, k in st.items() if k < 0 and m in mets])
+        return {**{c: v for c, (_, v) in got.items()}, **listed}
+
+    cof_a, cof_b = cofactors(a), cofactors(b)
+    with_cof: set = set()
+
+    def cplx_keys(side, rename, rename_met, cof):
         comps = side.reg.get("complexes") or {}
         keys = {}
         for c in side.ids("complexes"):
             subs = comps.get(c) or []
             mapped = [(rename(s["monomer"]), s["n"]) for s in subs]
-            keys[c] = {frozenset(mapped)} if subs and all(m for m, _ in mapped) else set()
+            extra = [("met", rename_met(m), n) for m, n in cof.get(c) or []]
+            if subs and all(m for m, _ in mapped) and all(m for _, m, _ in extra):
+                keys[c] = {frozenset(mapped + extra)}
+                if extra and side is a:
+                    with_cof.add(c)
+            else:
+                keys[c] = set()
         return keys
-    keyed("complexes", cplx_keys(a, prot.get), cplx_keys(b, lambda m: m), lambda x: "subunits")
+    keyed("complexes", cplx_keys(a, prot.get, met.get, cof_a), cplx_keys(b, lambda m: m, lambda m: m, cof_b),
+          lambda x: "cofactors" if x in with_cof else "subunits")
 
     # transcription units, by their genes
     def tu_keys(side, rename=lambda s: s):
@@ -211,10 +280,15 @@ def match(a: Side, b: Side) -> dict:
         return keys
     keyed("reactions", rx_keys(a, by_species.get), rx_keys(b, lambda s: s), lambda x: "participants")
 
-    # processes, by the name the pages show
+    # processes, by the name the pages show; where both models say what their processes are for (roles), by
+    # role instead: every process of one role has the other model's processes of that role as its counterparts
     def proc_keys(side):
         return {i: {_clean(side.name("processes", i))} for i in side.ids("processes")}
     pairs, basis = by_id("processes")
+    if a.roles() and b.roles() and not (a.same_scheme and b.same_scheme):
+        record("processes", pairs, basis)
+        role_pairs(out["processes"], a, b)
+        return out
     p, amb_a, amb_b = one_to_one({k: v for k, v in proc_keys(a).items() if k not in pairs},
                                  {k: v for k, v in proc_keys(b).items() if k not in set(pairs.values())})
     pairs.update(p)
@@ -223,7 +297,83 @@ def match(a: Side, b: Side) -> dict:
     return out
 
 
+def role_pairs(m: dict, a: "Side", b: "Side") -> None:
+    """Fill a processes match (``m``) by role: each process of ``a`` with a role ``b`` has too gets the processes
+    of ``b`` of that role as its counterparts (the first as its pair, all in ``peers``), with the role named in
+    its basis. Many to one: transcript initiation and transcript elongation both have transcription."""
+    ra, rb = a.roles(), b.roles()
+    by_role: dict = {}
+    for q, rs in rb.items():
+        for r in rs:
+            by_role.setdefault(r, []).append(q)
+    covered = set()
+    for p, rs in ra.items():
+        if p in m["pairs"]:
+            continue
+        shared = [r for r in rs if r in by_role and r not in UNPAIRED_ROLES]
+        if not shared:
+            continue
+        peers = list(dict.fromkeys(q for r in shared for q in by_role[r]))
+        covered.update(peers)
+        m["pairs"][p] = {"id": peers[0], "name": ", ".join(b.name("processes", q) for q in peers),
+                         "basis": "same role: " + ", ".join(ROLES.get(r, r) for r in shared),
+                         "peers": peers, "roles": shared, "how": "role"}
+    covered.update(v["id"] for v in m["pairs"].values())
+    m["only_a"] = [x for x in a.ids("processes") if x not in m["pairs"]]
+    m["only_b"] = [{"id": y, "name": b.name("processes", y)} for y in b.ids("processes") if y not in covered]
+
+
 def summary(matched: dict) -> dict:
     """Per list: how many are in both, in one model only, and ambiguous."""
     return {k: {"both": len(v["pairs"]), "only_a": len(v["only_a"]), "only_b": len(v["only_b"]),
                 "ambiguous": len(v["ambiguous_a"])} for k, v in matched.items()}
+
+
+
+BASIS["action"] = "makes and uses the same molecules, in the runs compared"
+
+
+def process_profile(run, rename) -> dict:
+    """What each process of a run did: writer path -> {(molecule, "made" | "used"): amount}, each molecule
+    named as the other model names it (``rename``: this model's entity -> the other's, or None: left out)."""
+    import numpy as np
+    out: dict = {}
+    paths = [w.get("path") or w.get("label") for w in run.writers]
+    for i, sp in enumerate(run.bulk_ids):
+        other = rename(base_of(sp))
+        if not other:
+            continue
+        lo, hi = int(run.offsets[i]), int(run.offsets[i + 1])
+        if hi <= lo:
+            continue
+        w, d = np.asarray(run.writer[lo:hi]), np.asarray(run.delta[lo:hi], dtype=float)
+        for k in np.unique(w):
+            dk = d[w == k]
+            for side, amt in (("made", dk[dk > 0].sum()), ("used", -dk[dk < 0].sum())):
+                if amt > 0:
+                    prof = out.setdefault(paths[int(k)], {})
+                    prof[(other, side)] = prof.get((other, side), 0.0) + float(amt)
+    return out
+
+
+def match_processes_by_action(prof_a: dict, prof_b: dict, threshold: float = 0.3, min_shared: int = 5) -> dict:
+    """Processes paired by what they did in a run of each model: the molecules each made and the molecules each
+    used (both named in the other model's terms). Two processes are alike by the share of the smaller one's
+    (molecule, made | used) that the other has too -- the overlap coefficient, so a model that acts on more
+    molecules is not marked down for it. One to one, best first: a pair needs at least ``min_shared`` molecules
+    in common and an overlap of at least ``threshold``. Returns a_path -> {"id": b_path, "score", "shared"}."""
+    cand = []
+    for a, x in prof_a.items():
+        for b, y in prof_b.items():
+            shared = len(set(x) & set(y))
+            if shared >= min_shared:
+                sc = shared / min(len(x), len(y))
+                if sc >= threshold:
+                    cand.append((sc, shared, a, b))
+    out, taken = {}, set()
+    for sc, shared, a, b in sorted(cand, reverse=True):
+        if a in out or b in taken:
+            continue
+        out[a] = {"id": b, "score": round(sc, 3), "shared": shared}
+        taken.add(b)
+    return out

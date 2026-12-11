@@ -299,10 +299,12 @@ def test_a_shorter_unique_window_keeps_the_cell_series_aligned(run_dir, tmp_path
     np.savez_compressed(short / "ledger.npz", **z)
     r = RunLedger(short)
     assert r.n_unique_ticks < len(r.times)
-    cs = CellSeries(r)
+    from viva_wholecell_explorer_builders import whole_cell
+    spec = whole_cell("v2ecoli")
+    cs = CellSeries(r, spec)
     for name, v in cs.series.items():
         assert len(v) == len(cs.time), name
-    for name in cs.UNIQUE:
+    for name in [q["key"] for q in CellSeries.quantities(spec) if q.get("unique")]:
         if name in cs.series:
             v = cs.series[name]
             past = cs.time > r.unique_verified_until

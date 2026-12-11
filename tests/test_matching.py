@@ -141,3 +141,88 @@ def test_a_list_is_marked_with_its_matches_and_lists_them_first():
     assert [r["vs_match"] for r in page] == sorted((r["vs_match"] for r in page), reverse=True)   # matched first
     assert catalog_mod.query(rows, filters=["vs_both"])[0] == summary["vs_both"]
     assert catalog_mod.query(rows, filters=["vs_only"])[0] == summary["vs_only"]
+
+
+def test_forms_of_one_protein_are_told_apart_by_their_cofactors():
+    """DnaA-ATP and DnaA-ADP each hold one DnaA: the ATP or ADP their formation binds tells them apart. One
+    model writes it into the formation reaction; the other lists it as the complex's components. A form
+    also made another way (DnaA-ATP hydrolysed to DnaA-ADP) is matched by the reaction binding its own
+    subunits."""
+    a = _a(proteins={"A_D": "dnaA"}, complexes={"A_DATP": [("A_D", 1)], "A_DADP": [("A_D", 1)]}, tus={},
+           metabolites={"ATP": ("ATP", []), "ADP": ("ADP", []), "W": ("water", []), "PI": ("phosphate", [])},
+           reactions={"hydrolysis": {"A_DATP[c]": -1, "W[c]": -1, "A_DADP[c]": 1, "PI[c]": 1},   # first: not its formation
+                      "form_adp": {"A_D[c]": -1, "ADP[c]": -1, "A_DADP[c]": 1},
+                      "form_atp": {"A_D[c]": -1, "ATP[c]": -1, "A_DATP[c]": 1}})
+    b = _b(proteins={"B_D": "dnaA"}, complexes={"B_DATP": [("B_D", 1)], "B_DADP": [("B_D", 1)]}, tus={},
+           metabolites={"atp": ("ATP", []), "adp": ("ADP", [])},
+           reactions={"B_DATP_RXN": {"B_D[c]": -1, "B_DATP[c]": 1}, "B_DADP_RXN": {"B_D[c]": -1, "B_DADP[c]": 1}})
+    b.entries["B_DATP"]["components"] = [["atp", 1.0]]          # as viva-mgen's builder lists them
+    b.entries["B_DADP"]["components"] = [["adp", 1.0]]
+    pairs = {x: (v["id"], v["basis"]) for x, v in M.match(a, b)["complexes"]["pairs"].items()}
+    assert pairs == {"A_DATP": ("B_DATP", M.BASIS["cofactors"]), "A_DADP": ("B_DADP", M.BASIS["cofactors"])}
+    del b.entries["B_DATP"]["components"], b.entries["B_DADP"]["components"]
+    m = M.match(a, b)["complexes"]                              # without them: one DnaA each, not told apart
+    assert not m["pairs"] and {"B_DATP", "B_DADP"} <= set(m["ambiguous_b"]) | {x["id"] for x in m["only_b"]}
+
+
+def test_processes_pair_by_what_they_did_in_a_run():
+    """Two processes are alike by the share of the smaller one's (molecule, made | used) the other has too;
+    pairs are one to one, best first, and need enough molecules in common."""
+    big = {(f"P{i}", "used"): 1.0 for i in range(40)}                     # decays every protein
+    small = {(f"P{i}", "used"): 2.0 for i in range(10)}                   # decays a few of them
+    makes = {(f"P{i}", "made"): 1.0 for i in range(10)}                   # makes the same few
+    one = {("ATP", "used"): 5.0}                                          # one molecule in common: not enough
+    a = {"degradation": small, "elongation": makes, "noise": one}
+    b = {"decay": big, "translation": {**makes, ("GTP", "used"): 1.0}, "other": one}
+    got = M.match_processes_by_action(a, b)
+    assert {k: v["id"] for k, v in got.items()} == {"degradation": "decay", "elongation": "translation"}
+    assert got["degradation"]["score"] == 1.0 and got["degradation"]["shared"] == len(small)
+    # direction counts: a process that makes what another uses is not it
+    assert M.match_processes_by_action({"makes": makes}, {"uses": small}) == {}
+
+
+def test_processes_group_by_the_roles_their_models_declare():
+    """Where both models say what their processes are for, processes pair by role, many to one: every process
+    of a role has all the other model's processes of that role; bookkeeping is never paired; a role only one
+    model has leaves its processes unmatched."""
+    def side(procs):
+        s = _side({}, {}, {}, {}, {}, {}, {k: k.replace("_", " ") for k in procs})
+        for k, roles in procs.items():
+            s.cat["processes"][k]["roles"] = roles
+        return s
+    a = side({"init": ["transcription"], "elong": ["transcription"], "repl": ["replication", "replication_initiation"],
+              "listener": ["infrastructure"], "media": ["environment"]})
+    b = side({"txn": ["transcription"], "rep": ["replication"], "ini": ["replication_initiation"],
+              "clock": ["infrastructure"], "folding": ["protein_maturation"]})
+    m = M.match(a, b)["processes"]
+    pairs = {k: v["peers"] for k, v in m["pairs"].items()}
+    assert pairs == {"process:init": ["process:txn"], "process:elong": ["process:txn"],
+                     "process:repl": ["process:rep", "process:ini"]}
+    assert m["pairs"]["process:repl"]["basis"] == "same role: " + ", ".join(M.ROLES[r] for r in ("replication", "replication_initiation"))
+    assert set(m["only_a"]) == {"process:listener", "process:media"}
+    assert {x["id"] for x in m["only_b"]} == {"process:clock", "process:folding"}
+
+
+def test_mgen_places_units_as_offsets_from_oric():
+    """viva-mgen's chromosome has oriC at genome position 0 and the terminus half-way round: a position past
+    half-way is on the left replichore, a negative offset; the origin and the half-way point stay put."""
+    from viva_wholecell_explorer_builders.mgen.regulation import _replication_coordinate as rc
+    L = 1001
+    assert [rc(p, L) for p in (0, 10, L // 2, L // 2 + 1, L - 1, L)] == [0, 10, L // 2, L // 2 + 1 - L, -1, 0]
+
+
+def test_expression_from_counts_alone():
+    """A run without the expression listeners: a gene's mRNA copies are the counts of the units it is on,
+    summed tick by tick; a gene with no counted unit has no series; the unit-level figures stay unrecorded."""
+    import numpy as np
+    from viva_wholecell_explorer.regulation import ExpressionSeries
+    counts = {"U1[c]": np.array([0., 2, 1, 3]), "U2[c]": np.array([1., 0, 4, 0])}   # non-monotone, distinct
+    run = SimpleNamespace(times=[0, 1, 2, 3], bulk_counts=lambda sid: counts.get(sid))
+    reg = {"tus": [{"id": "U1[c]"}, {"id": "U2[c]"}, {"id": "U3[c]"}],
+           "cistrons": [{"tus": [0, 1], "mrna_pos": 0}, {"tus": [2], "mrna_pos": 1}, {"tus": [0], "mrna_pos": -1}]}
+    s = ExpressionSeries(run, reg, counts_only=True)
+    both = counts["U1[c]"] + counts["U2[c]"]
+    got = s.mrna(0, 4)
+    assert got["mean"] == both.mean() and got["zero_frac"] == (both == 0).mean()
+    assert s.mrna(1, 4) is None                             # its unit was never counted: missing, not 0
+    assert s.tu(0, -1, 4) is None

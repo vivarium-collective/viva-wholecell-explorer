@@ -1053,13 +1053,31 @@ def growth_rate_table(src: Sources) -> list:
 _METABOLISM_PY = "v2ecoli/processes/parca/reconstruction/ecoli/dataclasses/process/metabolism.py"
 
 
+def _metabolism_source() -> "Path | None":
+    """ParCa's metabolism code for the model the builders run on: v2ecoli's ParCa when the model's folder
+    holds it, else the ParCa package the model's environment has (vEcoli's own, ``reconstruction``, in a
+    checkout of it or installed); None when neither is there."""
+    own = _REPO_ROOT / _METABOLISM_PY
+    if own.exists():
+        return own
+    import importlib.util
+    try:
+        spec = importlib.util.find_spec("reconstruction.ecoli.dataclasses.process.metabolism")
+    except (ImportError, ValueError):
+        spec = None
+    return Path(spec.origin) if spec is not None and spec.origin else None
+
+
 def _target_studies() -> tuple[list, dict]:
     """The studies ParCa averages for a target and the ones it leaves out per metabolite, with the
-    reason the code gives (the comment on each line), read from the ParCa code itself."""
+    reason the code gives (the comment on each line), read from the ParCa code itself. None of either
+    when the model's ParCa code cannot be found (the page then lists no studies, rather than another's)."""
     import ast
     import io
     import tokenize
-    path = _REPO_ROOT / _METABOLISM_PY
+    path = _metabolism_source()
+    if path is None:
+        return [], {}
     text = path.read_text(encoding="utf-8")
     comments = {}
     for tok in tokenize.generate_tokens(io.StringIO(text).readline):

@@ -2,8 +2,10 @@
 server's ``--compare-with``, ``/api/models`` and ``/api/compare``)."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
+import subprocess
 import urllib.parse
 from pathlib import Path
 from types import SimpleNamespace
@@ -139,7 +141,9 @@ def test_each_family_says_what_the_explorer_can_show_for_it():
     for fam in list(checkout_mod.FAMILY_PACKAGES) + [None]:
         s = _supports(fam)
         assert s["runs"] == replays.can_record(fam)
-        assert s["parca"] == s["pipeline"] == s["media"] == (fam in PARCA_LINEAGE)
+        assert s["parca"] == s["media"] == (fam in PARCA_LINEAGE)
+        own = importlib.util.find_spec(f"viva_wholecell_explorer_builders.{fam}.model_pipeline") is not None if fam else False
+        assert s["pipeline"] == ((fam in PARCA_LINEAGE) or own)
 
 
 def test_a_family_keeps_its_build_where_it_says(tmp_path):
@@ -156,6 +160,20 @@ def test_a_family_keeps_its_build_where_it_says(tmp_path):
 MGEN = Path(os.environ["VIVA_MGEN_REPO"]).expanduser() if os.environ.get("VIVA_MGEN_REPO") else None
 
 
+def _record_mgen(runs_dir):
+    """A short recording of viva-mgen, by its own environment (its name), or None without one."""
+    py = MGEN / ".venv" / "bin" / "python"
+    if not py.exists():
+        return None
+    from viva_wholecell_explorer import ledger_mgen
+    src = Path(ledger_mgen.__file__).resolve().parents[1]
+    subprocess.run([str(py), "-W", "ignore", "-m", "viva_wholecell_explorer.ledger_mgen", "--cache", str(MGEN / "datasets"),
+                    "--out", str(runs_dir / "mgen_run"), "--duration", "120"],
+                   cwd=MGEN, env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(MGEN), str(src)])),
+                   check=True, capture_output=True)
+    return "mgen_run"
+
+
 @pytest.mark.needs_model
 @pytest.mark.skipif(MGEN is None, reason="set VIVA_MGEN_REPO to a viva-mgen checkout")
 def test_v2ecoli_beside_viva_mgen(tmp_path):
@@ -167,7 +185,8 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
     cache = Path(os.environ.get("V2ECOLI_CACHE_DIR") or repo / "out" / "cache")
     if checkout_mod.family_of(repo) != "v2ecoli" or not checkout_mod.has_build(cache, path=repo):
         pytest.skip("no v2ecoli checkout with its model build")
-    with cf.explorer_server(repo, cache, index_dir=tmp_path / "idx",
+    mgen_run = _record_mgen(tmp_path / "runs")
+    with cf.explorer_server(repo, cache, runs_dir=tmp_path / "runs", index_dir=tmp_path / "idx",
                             extra_args=["--compare-with", MGEN]) as base:
         code, models = cf._get(base, "/api/models")
         assert code == 200 and len(models["compare"]) == 1
@@ -176,7 +195,59 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         assert code == 200, d
         code, own = cf._get(base, "/api/catalog?kind=counts")
         assert all(r["a"] == own[r["key"]] for r in d["sizes"])     # this model: as its own front page counts
+        # a matched protein's counterpart, and its page served from the other model
+        code, prots = cf._get(base, f"/api/catalog?kind=proteins&vsmodel={urllib.parse.quote(key)}&f=vs_both&size=1")
+        assert code == 200 and prots["summary"]["vs_both"] == d["matched"]["proteins"]["both"] > 0
+        row = prots["rows"][0]
+        code, vs = cf._get(base, f"/api/vs-entity?id={urllib.parse.quote(row['id'])}&with={urllib.parse.quote(key)}")
+        assert code == 200 and vs["pair"]["id"] == row["vs_id"] and vs["pair"]["basis"] == row["vs_basis"]
+        code, theirs_e = cf._get(base, f"/api/entity?id={urllib.parse.quote(row['vs_id'])}&model={urllib.parse.quote(key)}")
+        assert code == 200 and theirs_e["id"] == row["vs_id"]
+        code, mine_e = cf._get(base, f"/api/entity?id={urllib.parse.quote(row['vs_id'])}")
+        assert code == 404                                          # not this model's: only through ?model=
+        # what only the other model has: its own rows, with its own list's columns
+        code, procs = cf._get(base, f"/api/catalog?kind=processes&vsmodel={urllib.parse.quote(key)}")
+        only = procs["vs_only_other"]
+        code, their_procs = cf._get(base, f"/api/catalog?kind=processes&model={urllib.parse.quote(key)}&size=1")
+        assert only["table"]["columns"] == their_procs["columns"]
+        assert {r["id"] for r in only["table"]["rows"]} == {x["id"] for x in only["items"]}
+        # a parameter list both models have: each pair's value is the other model's own, as its list says
+        k = urllib.parse.quote(key)
+        code, mine_p = cf._get(base, f"/api/catalog?kind=parameters&sub=protein_half_life&vsmodel={k}&f=vs_both&size=500")
+        code, their_p = cf._get(base, f"/api/catalog?kind=parameters&sub=protein_half_life&model={k}&size=500")
+        theirs_v = {r["id"]: r["value"] for r in their_p["rows"]}
+        assert mine_p["summary"]["vs_both"] > 0 and mine_p["rows"]
+        assert all(r["vs_value"] == theirs_v[r["vs_id"]] for r in mine_p["rows"])
+        assert mine_p["vs_only_other"]["n"] == their_p["total"] - len({r["vs_id"] for r in mine_p["rows"]})
+        # a transcription unit of the other model on its own chromosome: its genes placed, its replichores
+        code, their_tus = cf._get(base, f"/api/catalog?kind=tus&model={urllib.parse.quote(key)}&size=1")
+        tid = their_tus["rows"][0]["id"]
+        code, st = cf._get(base, f"/api/tu-structure?id={urllib.parse.quote(tid)}&model={urllib.parse.quote(key)}")
+        assert code == 200 and st["genes"] and st["type"] and st["replichores"]
+        assert all(st["from"] <= g["from"] < g["to"] <= st["to"] for g in st["genes"])
+        assert all(abs(c) <= max(st["replichores"]) for c in (st["from"], st["to"]))
+        # every request can be about the compared model: its own name, supported pages and parts
+        code, own_meta = cf._get(base, "/api/meta")
+        code, their_meta = cf._get(base, f"/api/meta?model={urllib.parse.quote(key)}")
+        assert code == 200 and their_meta["model_name"] == models["compare"][0]["name"] != own_meta["model_name"]
+        assert their_meta["supports"] == d["models"][1]["supports"] and own_meta["supports"] == d["models"][0]["supports"]
+        assert their_meta["part_kinds"] and sum(their_meta["part_kinds"].values()) == d["models"][1]["sizes"]["processes"]
         assert d["models"][1]["organism"]["short"] == models["compare"][0]["organism"]["short"]
+        # a card switched to a run of the other model asks about this model's molecule: answered for its
+        # counterpart there (the run's own species), so each card's run switch switches the model
+        if mgen_run is not None:
+            code, got = cf._get(base, f"/api/run-molecule?id={urllib.parse.quote(row['id'])}&run={mgen_run}")
+            assert code == 200, got
+            assert {x["species"] for x in got["species"]} == {c["species"] for c in theirs_e["compartments"]}
+            # its whole cell, as its builder declares it: every quantity found in its run, over the run
+            from viva_wholecell_explorer.run_view import CellSeries
+            from viva_wholecell_explorer_builders import whole_cell
+            code, cell = cf._get(base, f"/api/cell?run={mgen_run}")
+            assert code == 200, cell
+            assert set(cell["series"]) == {q["key"] for q in CellSeries.quantities(whole_cell("mgen"))}
+            assert all(len(v) == len(cell["time"]) and any(x is not None for x in v) for v in cell["series"].values())
+            assert [p["title"] for p in cell["panels"]] == [p["title"] for p in whole_cell("mgen")["panels"]]
     with cf.explorer_server(MGEN, MGEN / "datasets", index_dir=tmp_path / "idx-mgen") as base:
         code, theirs = cf._get(base, "/api/catalog?kind=counts")
     assert all(r["b"] == theirs[r["key"]] for r in d["sizes"])        # the other: as its own front page counts
+

@@ -18,17 +18,40 @@ import yaml
 
 from viva_wholecell_explorer import checkout as _checkout
 
-#: where each model keeps its model build by default (a ParCa output for the E. coli models; viva-mgen's
-#: build is its datasets/ folder, in the repo), and how to make one
-DEFAULT_CACHE = {"v2ecoli": "out/cache", "vecoli": "out/kb", "mgen": "datasets"}
-BUILD_HINT = {"v2ecoli": "{py} scripts/build_cache.py (a few seconds)",
-              "vecoli": "vEcoli's parameter calculator, {py} runscripts/parca.py, writing to {cache}",
-              "mgen": "its datasets/ folder comes with the viva-mgen repository: check {cache} is there"}
+#: where each model keeps its model build by default, and how to make one: as each model's builders
+#: declare (viva_wholecell_explorer_builders.FAMILY_INFO)
+DEFAULT_CACHE = {f: i["build"] for f, i in _checkout.FAMILY_INFO.items() if i.get("build")}
+BUILD_HINT = {f: i["build_hint"] for f, i in _checkout.FAMILY_INFO.items() if i.get("build_hint")}
+
+
+def _family(ws_root, entry=None) -> "str | None":
+    """The model family of a workspace's model: one ``ui.explorer.models`` names (an installed package, or a
+    checkout), else the workspace's own checkout."""
+    if entry and entry.get("package"):
+        return next((f for f, p in _checkout.FAMILY_PACKAGES.items() if p == entry["package"]), None)
+    where = Path(ws_root) / entry["checkout"] if entry and entry.get("checkout") else Path(ws_root)
+    return _checkout.family_of(where)
+
+
+def _models(ws_root) -> list:
+    """The models a workspace says the Explorer reads (``ui.explorer.models``): each an installed package
+    (``package: <name>``, in the workspace's environment) or a checkout (``checkout: <path>``), with its build
+    (``build: <path>``) if not where the model keeps it. The first opens; the rest are offered to compare."""
+    ui = _ui_config(Path(ws_root))
+    cfg = ui.get("explorer") or ui.get("molecule_browser") or {}
+    return [m for m in (cfg.get("models") or []) if isinstance(m, dict) and (m.get("package") or m.get("checkout"))]
+
+
+def _spec(ws_root, entry) -> str:
+    """How the Explorer's command line names a model: ``package:<name>`` or the checkout's path."""
+    if entry.get("package"):
+        return f"package:{entry['package']}"
+    return str((Path(ws_root) / entry["checkout"]).resolve())
 
 
 def _model_name(ws_root) -> str:
-    fam = _checkout.family_of(Path(ws_root))
-    return _checkout.FAMILY_NAMES.get(fam or "", "model")
+    ms = _models(ws_root)
+    return _checkout.FAMILY_NAMES.get(_family(ws_root, ms[0] if ms else None) or "", "model")
 
 
 def _ui_config(ws_root: Path) -> dict:
@@ -58,13 +81,15 @@ _MB_DEFAULT_PORT = 8334
 
 
 def _explorer_settings(ws_root: Path) -> dict:
-    """Which cache and port the Explorer uses for this workspace.
+    """Which models, cache and port the Explorer uses for this workspace.
 
-    The cache is the baseline model, never guessed from runs: ``ui.explorer.cache`` in
-    workspace.yaml (the older ``ui.molecule_browser`` key is still read) if set; else where the
-    workspace's model writes one (DEFAULT_CACHE: ``out/cache`` for v2ecoli, ``out/kb`` for vEcoli).
-    A fresh ParCa's cache is opened by setting it there (viva_wholecell_explorer/parca_source.py). A run
-    made from another cache shows as a variant of it.
+    The models: ``ui.explorer.models`` in workspace.yaml (an installed package or a checkout each; the first
+    opens, the rest are offered to compare), else the workspace's own checkout. The cache is the first
+    model's build, never guessed from runs: ``ui.explorer.cache`` (the older ``ui.molecule_browser`` key is
+    still read), else the first model's ``build``, else where that model keeps one (as its builders declare);
+    None when nothing says (a workspace with no model of its own, or an installed package whose Explorer
+    finds its build itself). A fresh ParCa's cache is opened by setting it there. A run made from another
+    cache shows as a variant of it.
     """
     ws_root = Path(ws_root)
     ui = _ui_config(ws_root)
@@ -72,12 +97,20 @@ def _explorer_settings(ws_root: Path) -> dict:
     cfg = ui.get(key) or {}
     port = int(cfg.get("port") or _MB_DEFAULT_PORT)
     runs_dir = ws_root / (cfg.get("runs_dir") or "out/browser/runs")
+    ms = _models(ws_root)
+    first = ms[0] if ms else None
     cache = cfg.get("cache")
     source = f"workspace.yaml ui.{key}.cache"
-    if not cache:
-        cache, source = DEFAULT_CACHE.get(_checkout.family_of(ws_root) or "", DEFAULT_CACHE["v2ecoli"]), "default"
-    cache_path = Path(cache) if Path(cache).is_absolute() else ws_root / cache
-    return {"port": port, "cache": cache_path, "cache_source": source, "runs_dir": runs_dir}
+    if not cache and first and first.get("build"):
+        cache, source = first["build"], f"workspace.yaml ui.{key}.models"
+    if not cache and not (first and first.get("package")):
+        cache, source = DEFAULT_CACHE.get(_family(ws_root, first) or ""), "default"
+        if cache and first and first.get("checkout"):
+            cache = str(Path(first["checkout"]) / cache)
+    cache_path = None if not cache else Path(cache) if Path(cache).is_absolute() else ws_root / cache
+    return {"port": port, "cache": cache_path, "cache_source": source, "runs_dir": runs_dir,
+            "model": _spec(ws_root, first) if first else str(ws_root.resolve()),
+            "compare": [[_spec(ws_root, m)] + ([str(ws_root / m["build"])] if m.get("build") else []) for m in ms[1:]]}
 
 
 def _explorer_up(port: int) -> bool:
@@ -202,8 +235,10 @@ def _explorer_applies(ws_root) -> bool:
     """Shown wherever the Explorer can be started: a cache is built, or this is a model
     checkout (v2ecoli or vEcoli) that can build one (the launch then says how). Hiding it
     until the cache existed left a new user no way to find it."""
+    if _models(ws_root):                    # the workspace names the models it reads
+        return True
     s = _explorer_settings(Path(ws_root))
-    return _checkout.has_build(s["cache"], Path(ws_root)) or _checkout.is_checkout(Path(ws_root))
+    return bool(s["cache"]) and _checkout.has_build(s["cache"], Path(ws_root)) or _checkout.is_checkout(Path(ws_root))
 
 
 def _runs_dbs(ws_root: Path, study: Optional[str]) -> list:
@@ -462,9 +497,15 @@ def _explorer_launch(ws_root, study=None, run=None, ctx=None) -> dict:
             url = f"http://127.0.0.1:{port}/" + suffix
             if running:
                 return {"url": url, "proxy": True}
-    if not _checkout.has_build(s["cache"], Path(ws_root)):
+    ms = _models(ws_root)
+    installed_first = bool(ms and ms[0].get("package"))
+    if s["cache"] is None and not installed_first:
+        return {"error": "this workspace names no model for the Explorer: it is not a model's checkout, and its "
+                         "workspace.yaml has no ui.explorer.models (or ui.explorer.cache). Name the model it reads "
+                         "there (see the Explorer's README, Using the Explorer in a workspace).", "status": 404}
+    if s["cache"] is not None and not _checkout.has_build(s["cache"], Path(ws_root)):
         py = ".venv/bin/python" if (Path(ws_root) / ".venv" / "bin" / "python").exists() else (sys.executable or "python")
-        hint = BUILD_HINT.get(_checkout.family_of(ws_root) or "", "the model's ParCa, writing to {cache}")
+        hint = BUILD_HINT.get(_family(ws_root, ms[0] if ms else None) or "", "the model's own build step, writing to {cache}")
         return {"error": f"no model build at {s['cache']} (from {s['cache_source']}). Build it first, "
                          f"in {Path(ws_root).resolve()}: {hint.format(py=py, cache=s['cache'])}, "
                          "then open the Explorer again.",
@@ -476,8 +517,9 @@ def _explorer_launch(ws_root, study=None, run=None, ctx=None) -> dict:
         proc = subprocess.Popen(
             # the Explorer (its own package) reads this workspace's model: its code builds what
             # the Explorer shows of it, in the workspace's own environment
-            [sys.executable, "-m", "viva_wholecell_explorer", "--cache", str(s["cache"]),
-             "--model-repo", str(Path(ws_root).resolve()),
+            [sys.executable, "-m", "viva_wholecell_explorer"] + (["--cache", str(s["cache"])] if s["cache"] else [])
+            + ["--model-repo", s["model"]]
+            + [x for c in s["compare"] for x in ["--compare-with", *c]] + [
              "--port", str(s["port"]), "--runs-dir", str(s["runs_dir"]),
              "--workspace", str(Path(ws_root).resolve())],     # its studies' runs, for the run registry
             cwd=str(ws_root), stdout=fh, stderr=subprocess.STDOUT,

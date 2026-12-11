@@ -298,6 +298,15 @@ class Model:
         """The model family of the checkout whose code reads this model (v2ecoli, vecoli, mgen ...)."""
         return checkout_mod.family_of(self.code()["checkout"])
 
+    def pipeline(self) -> dict:
+        """How a model without ParCa is made (its family's ``model_pipeline`` view), built by its own code."""
+        with self._lock:
+            if getattr(self, "_pipeline", None) is None:
+                code = self.code()
+                self._pipeline = builders.build_now("model_pipeline", self.cache, code["checkout"], self.index_dir,
+                                                    self._skip(code), settings=self.settings)
+            return self._pipeline
+
     def _skip(self, code) -> bool:
         """A run's model is shown although its cache is stale for the model checkout (and says so);
         never when it is read by the checkout it belongs to, whose code checks its own cache."""
@@ -334,6 +343,18 @@ class Models:
         #: models to compare with this one: key -> Model (``add_compared``)
         self.compared: dict = {}
 
+    def key_of(self, cache) -> "str | None":
+        """Which model a build is: "this" (the Explorer's own), a compared model's key, or None (another).
+        A compared model's build is its folder, or a copy of it: a run often keeps the build it ran with
+        beside its output (vEcoli's runs, ``<run>/parca/kb``), the same files in another place."""
+        path = Path(cache).resolve()
+        if path == self.default.cache:
+            return "this"
+        key = next((k for k, m in self.compared.items() if m.cache == path), None)
+        if key is None:
+            key = next((k for k, m in self.compared.items() if _same_build(path, m)), None)
+        return key
+
     def add_compared(self, checkout, cache) -> str:
         """Another model to compare with -- any model, or another build (branch) of this one: its build
         and the checkout whose code reads it. Its views are built by that checkout's own code. Returns
@@ -354,6 +375,10 @@ class Models:
         """The model of a cache, as run with ``settings`` (a run's recorded model settings): one per
         (cache, settings), so two runs of one build with different settings each get their own."""
         path = Path(cache).resolve()
+        if not settings:                      # a build of a model compared with (or a copy): that model, read by its own code
+            key = self.key_of(path)
+            if key not in (None, "this"):
+                return self.compared[key]
         key = (path, tuple(sorted((settings or {}).items()))) if settings else path
         with self._lock:
             m = self._by_cache.get(key)
@@ -369,12 +394,45 @@ class Models:
         if run is None:
             return self.default
         cache = run.meta.get("cache_dir")
+        key = self.key_of(cache) if cache else None
+        if key not in (None, "this"):         # a run of a model compared with: that model (its own family's build)
+            return self.compared[key]
         if not (cache and checkout_mod.has_build(cache)):
             return self.default
         settings = run_settings(run.meta)
         if not settings and Path(cache).resolve() == self.default.cache:
             return self.default
         return self.for_cache(cache, settings)
+
+
+_BUILD_SHA: dict = {}
+
+
+def _same_build(path: Path, model) -> bool:
+    """Whether the build folder ``path`` holds the same files as ``model``'s build (by content: name, size, then
+    SHA-256; each file's hash kept by its path, size and time, so a large build is read once)."""
+    import hashlib
+    try:
+        mine = checkout_mod.build_files(path, model.checkout)
+        theirs = checkout_mod.build_files(model.cache, model.checkout)
+        if [f.name for f in mine] != [f.name for f in theirs] or not all(f.exists() for f in mine + theirs):
+            return False
+        if [f.stat().st_size for f in mine] != [f.stat().st_size for f in theirs]:
+            return False
+
+        def sha(f):
+            st = f.stat()
+            key = (str(f.resolve()), st.st_size, st.st_mtime)
+            if key not in _BUILD_SHA:
+                h = hashlib.sha256()
+                with open(f, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(1 << 20), b""):
+                        h.update(chunk)
+                _BUILD_SHA[key] = h.hexdigest()
+            return _BUILD_SHA[key]
+        return all(sha(a) == sha(b) for a, b in zip(mine, theirs))
+    except (OSError, checkout_mod.NoCheckout):
+        return False
 
 
 def _cache_media(cache: Path) -> "str | None":
@@ -849,6 +907,11 @@ def forget_run_caches(name: str):
                 v.pop(k, None)
 
 
+# what one item of a matched list is called, where a parameter says what it is of
+_ONE_OF = {"metabolites": "metabolite", "proteins": "protein", "complexes": "complex", "tus": "transcription unit",
+           "tfs": "transcription factor", "reactions": "reaction", "processes": "process"}
+
+
 class Handler(BaseHTTPRequestHandler):
     def __init__(self, *args, models: "Models", runs: dict | None = None,
                  jobs: "replay_jobs.ReplayJobs | None" = None, **kwargs):
@@ -879,6 +942,25 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             body = json.dumps(_finite(obj), allow_nan=False)
         self._send(status, body.encode(), "application/json")
+
+    def _family(self) -> "str | None":
+        """The family of the model this request is about (the Explorer's own, a run's, or one compared with)."""
+        m = getattr(self, "model", None)
+        try:
+            return m.family if m is not None and hasattr(m, "code") else checkout_mod.family_of(checkout_mod.default())
+        except checkout_mod.NoCheckout:
+            return None
+
+    def _supports(self) -> dict:
+        """What the page can offer for the model this request is about (``_supports`` of its family)."""
+        return _supports(self._family())
+
+    def _model_name(self) -> str:
+        m = getattr(self, "model", None)
+        try:
+            return checkout_mod.model_name(m.code()["checkout"]) if m is not None and hasattr(m, "code") else checkout_mod.model_name()
+        except Exception:                     # noqa: BLE001
+            return checkout_mod.model_name()
 
     def _use(self, model: "Model"):
         self.model = model
@@ -964,16 +1046,43 @@ class Handler(BaseHTTPRequestHandler):
             if qs["run"] not in self.runs and hasattr(self.runs, "open_recorded"):
                 self.runs.open_recorded(qs["run"])
         run = self.runs.get(qs.get("run", ""))
-        if run is not None:
+        if qs.get("model") in self.models.compared:
+            # a request about the model in Compare with (a molecule's counterpart): answered from that model,
+            # whatever run of this model is open
+            self._use(self.models.compared[qs["model"]])
+        elif run is not None:
             # its model (cache and settings); a run whose cache is gone: the Explorer's own (and flagged)
             self._use(self.models.for_run(run))
+            # a molecule of this model asked about in a run of the model compared with (a card switched to
+            # that model): its counterpart there. One with none, or more than one candidate, is not there.
+            key = next((k for k, m in self.models.compared.items() if m is self.model), None)
+            if key is not None and qs.get("id"):
+                qs["id"] = self._counterpart_id(key, qs["id"])
+            if key is not None and qs.get("path") and url.path == "/api/process":
+                qs["path"] = self._counterpart_id(key, qs["path"], "process:")
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/how":
-            # how the model is made, data files to recorded run (model_flow.py), for the model shown:
-            # ParCa's pipeline, so only for the ParCa lineage
-            if not _supports()["pipeline"]:
-                self._json({"error": f"the model pipeline is not available for {checkout_mod.model_name()} yet"}, 404)
+            # how the model is made, data files to recorded run, for the model shown: ParCa's pipeline
+            # (model_flow.py) for the ParCa lineage; another family's own (its model_pipeline view)
+            if not self._supports()["pipeline"]:
+                self._json({"error": f"the model pipeline is not available for {self._model_name()} yet"}, 404)
+                return
+            if not self._supports()["parca"]:
+                try:
+                    view = self.model.pipeline()
+                except builders.BuildFailed as e:
+                    self._json({"error": f"the model pipeline could not be read: {e}"}, 500)
+                    return
+                try:
+                    cat = self.catalog() if self.catalog else None
+                except Exception:              # noqa: BLE001
+                    cat = None
+                self._json(dict(view, model_name=self._model_name(),
+                                n_processes=len((cat or {}).get("processes") or {}) or None,
+                                n_species=sum(len(e.get("compartments") or []) for e in self.index.entries.values()
+                                              if e.get("in_model")),
+                                n_reactions=len(self.index.reactions), n_runs=len(self.runs) if self.runs else 0))
                 return
             try:
                 cat = self.catalog() if self.catalog else None
@@ -1005,11 +1114,14 @@ class Handler(BaseHTTPRequestHandler):
                             # the code this process loaded, and its pid: a launcher restarts it when stale
                             started=STARTED,
                             # the model this Explorer reads, by its own name: the page calls itself after it
-                            model_name=checkout_mod.model_name(),
+                            model_name=self._model_name(),
                             identity=_identity_of(m_),
-                            supports=_supports(),
-                            recorder=_recorder_module(),
+                            supports=self._supports(),
+                            recorder=replay_jobs.RECORDERS.get(self._family() or "v2ecoli"),
                             compare_models=list(self.models.compared),
+                            # how many of the model's parts are processes and how many steps (its catalog):
+                            # a model of processes alone has no order within a step
+                            part_kinds=_part_kinds(self.catalog),
                             serves_workspace=str(WORKSPACES[0].resolve()) if WORKSPACES
                             else str(Path.cwd().resolve())))
         elif url.path == "/api/search":
@@ -1070,6 +1182,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(self._reactions(eid, qs))
         elif url.path == "/api/models":
             self._json(self._models_list())
+        elif url.path == "/api/vs-entity":
+            self._json(*self._vs_entity(qs))
         elif url.path == "/api/compare":
             self._json(*self._compare(qs))
         elif url.path == "/api/runs":
@@ -1078,7 +1192,10 @@ class Handler(BaseHTTPRequestHandler):
             out = []
             for r in self.runs.values():
                 cache = Path(r.meta["cache_dir"]).resolve()
-                exists = checkout_mod.has_build(cache)
+                mk = self.models.key_of(cache)
+                # a compared model's build is that model's family's (viva-mgen's datasets folder)
+                exists = checkout_mod.has_build(cache, path=self.models.compared[mk].checkout
+                                                if mk not in (None, "this") else None)
                 # the cache the run points to was rebuilt after it was recorded: its own model build
                 # is gone, so model values beside its counts are the new build's, and its per-gene
                 # records (stored by position) cannot be matched. None when it is the same build.
@@ -1091,6 +1208,8 @@ class Handler(BaseHTTPRequestHandler):
                 mf = self._medium_flag(r, cache) if exists else None
                 out.append(dict(r.summary(), model=cache.name,
                                 model_default=cache == self.models.default.cache,
+                                # which model it is a run of: this one, or one compared with (its key)
+                                model_key=mk,
                                 cache_exists=exists, rebuilt_build=rebuilt,
                                 # the run's own medium when its model is not here (the Explorer then shows
                                 # its own model, whose condition is not the run's); None if not recorded
@@ -1180,8 +1299,8 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(*self._catalog(qs))
         elif url.path == "/api/media":
-            if not _supports()["media"]:
-                self._json({"error": f"media and conditions are not available for {checkout_mod.model_name()} yet"}, 404)
+            if not self._supports()["media"]:
+                self._json({"error": f"media and conditions are not available for {self._model_name()} yet"}, 404)
                 return
             self._json(*self._media(qs))
         elif url.path == "/api/cell":
@@ -1534,16 +1653,25 @@ class Handler(BaseHTTPRequestHandler):
         run = self._run(qs)
         if run is None:
             return self._no_run(qs)
+        from viva_wholecell_explorer_builders import whole_cell
+        spec = whole_cell(self._family())
+        if spec is None:
+            return {"error": f"there is no whole-cell page for {self._model_name()} yet", "run": run.name}, 404
         if not run_view.CellSeries.available(run):
             return {"error": "this run kept no listener history (record it with parquet output)",
                     "run": run.name}, 404
         cs = self._cell_cache.get(run.name)
         if cs is None:
-            cs = self._cell_cache[run.name] = run_view.CellSeries(run)
+            cs = self._cell_cache[run.name] = run_view.CellSeries(run, spec)
         rnd = lambda a: [None if not np.isfinite(v) else round(float(v), 6) for v in a]
         return {"run": run.name, "summary": run.summary(), "time": rnd(cs.time),
                 "series": {k: rnd(v) for k, v in cs.series.items()}, "units": cs.units,
-                "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided"))}, 200
+                "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided")),
+                # what to draw, as the model declares it: each panel's quantities by key (not their columns)
+                "panels": [dict(p, series=[{"key": x["key"], "label": x["label"]} for x in p["series"]])
+                           for p in spec["panels"]],
+                "sources": spec.get("sources") or [],
+                "counts_unique": any(q.get("unique") for q in run_view.CellSeries.quantities(spec))}, 200
 
     _col_names: dict = {}
     _lin_cache: dict = {}
@@ -1654,6 +1782,83 @@ class Handler(BaseHTTPRequestHandler):
                                                      matching_mod.Side(other.index, other.regulation(), other.catalog(), same)),
                                   checkout_mod.model_name(), checkout_mod.model_name(other.code()["checkout"]))
         return self._matches[key]
+
+    _action_pairs: dict = {}                  # (compared key, this run, its run) -> process pairs by what they did
+
+    def _matched_for(self, key, qs):
+        """The matching with the compared model (``_matched``), its processes paired by what they did when a run
+        of each model is named (``?run=`` this model's, ``?vsrun=`` the other's: matching.match_processes_by_action),
+        then by name for the rest."""
+        got = self._matched(key)
+        if got is None:
+            return None
+        ra, rb = self.runs.get(qs.get("run", "")), self.runs.get(qs.get("vsrun", ""))
+        if not (ra is not None and rb is not None and hasattr(ra, "offsets") and hasattr(rb, "offsets")):
+            return got
+        k = (key, ra.name, rb.name)
+        if k not in self._action_pairs:
+            matched = got[0]
+            rename = {}
+            for kind in ("proteins", "metabolites", "complexes", "tus"):
+                rename.update({a: v["id"] for a, v in matched[kind]["pairs"].items()})
+            try:
+                pairs = matching_mod.match_processes_by_action(matching_mod.process_profile(ra, rename.get),
+                                                               matching_mod.process_profile(rb, lambda x: x))
+            except Exception:                 # noqa: BLE001 -- a run that cannot be read: the name pairs stand
+                traceback.print_exc()
+                pairs = {}
+            self._action_pairs[k] = pairs
+        pairs = self._action_pairs[k]
+        if not pairs:
+            return got
+        matched = dict(got[0])
+        old = matched["processes"]
+        other = self.models.compared[key]
+        label = lambda p: ((other.catalog().get("processes") or {}).get(p) or {}).get("label") or p
+        byact = {f"process:{a}": {"id": f"process:{v['id']}", "name": label(v["id"]),
+                                  "basis": f"{matching_mod.BASIS['action']} ({v['shared']} shared, overlap {v['score']:.2f})"}
+                 for a, v in pairs.items()}
+        taken = {v["id"] for v in byact.values()}
+        new_pairs = dict(byact)
+        for a, v in old["pairs"].items():                # by role (many to one) or name, where what they did paired neither
+            if a not in new_pairs and (v.get("how") == "role" or v["id"] not in taken):
+                new_pairs[a] = v
+                taken.update(v.get("peers") or [v["id"]])
+        ids_b = [x["id"] for x in old["only_b"]] + [v["id"] for v in old["pairs"].values()]
+        matched["processes"] = dict(old, pairs=new_pairs,
+                                    only_a=[x for x in list(old["pairs"]) + old["only_a"] if x not in new_pairs],
+                                    only_b=[{"id": y, "name": label(y.split(":", 1)[1])} for y in dict.fromkeys(ids_b) if y not in taken])
+        return matched, got[1], got[2]
+
+    def _counterpart_id(self, key, eid, prefix=""):
+        """An id of this model (a molecule, a reaction; a process path with ``prefix`` "process:") in the compared
+        model ``key``: its matched counterpart's; its own when it is not this model's (already the other's); none
+        ("") when this model's has no single counterpart."""
+        got = self._matched(key)
+        for v in (got[0] if got else {}).values():
+            if prefix + eid in v["pairs"]:
+                return v["pairs"][prefix + eid]["id"][len(prefix):]
+        idx = self.models.default.index
+        mine = bool(prefix) or eid in idx.entries or eid in (getattr(idx, "reactions", None) or {})
+        return "" if mine else eid
+
+    def _vs_entity(self, qs):
+        """A molecule's counterpart in the model in Compare with (``?id=&with=<key>``): the pair and what it
+        rests on, or that there is none, or more than one candidate."""
+        key = qs.get("with", "")
+        if key not in self.models.compared:
+            return {"error": f"no model {key!r} to compare with"}, 404
+        got = self._matched_for(key, qs)
+        if got is None:
+            return {"pending": True}, 200          # a catalog still building: asked again
+        matched, this_name, other_name = got
+        eid = qs.get("id", "")
+        for kind, v in matched.items():
+            if eid in v["pairs"]:
+                return {"kind": kind, "pair": v["pairs"][eid], "other": other_name}, 200
+            if eid in v["ambiguous_a"]:
+                return {"kind": kind, "pair": None, "ambiguous": True, "other": other_name}, 200
+        return {"pair": None, "other": other_name}, 200
 
     def _compare(self, qs):
         """This Explorer's model beside another (``?with=<key>`` from /api/models): what each is, whose code
@@ -2623,7 +2828,7 @@ class Handler(BaseHTTPRequestHandler):
         genes, mine = [], set(t["cistrons"])
         for ci in t["cistrons"]:
             cc = reg["cistrons"][ci]
-            g = geo.get(cc["id"])
+            g = geo.get(cc["id"]) or cc.get("geometry")
             if g is None:
                 continue
             a, z = span(g["start"], g["length"], g["forward"])
@@ -2647,10 +2852,11 @@ class Handler(BaseHTTPRequestHandler):
                                                               for ci in o["cistrons"] if ci in mine) if geo_sym]})
         tfs = [{"id": reg["tfs"][x["tf"]]["id"], "name": name(reg["tfs"][x["tf"]]["id"]), "gene": reg["tfs"][x["tf"]]["gene"],
                 "fold": x["fold_bound"]} for x in t["tfs"]]
-        role = roles["tu"].get(b) or {}
+        role = roles["tu"].get(b) or self._tu_from_flags(b) or {}
         return {"id": b, "name": name(b), "from": lo, "to": hi, "start": t["coordinate"], "forward": t["forward"],
                 "length": t["length"], "type": role.get("type"), "unprocessed": role.get("unprocessed"),
-                "replichores": self._model_facts_default().get("replichores"),
+                "replichores": reg.get("replichores") or self.model.facts().get("replichores")
+                               or (self._model_facts_default().get("replichores") if self.model is self.models.default else None),
                 "genes": genes, "others": others, "tfs": tfs, "ppgpp_fold": t.get("ppgpp_fold")}, 200
 
     def _model_facts_default(self) -> dict:
@@ -2956,7 +3162,7 @@ class Handler(BaseHTTPRequestHandler):
             built = catalog_mod.reactions(self.index, self.regulation(), rates)
         elif kind == "complexes":
             built = catalog_mod.complexes(self.index, self.regulation(), run if run_ok else None,
-                                          free_subunits=_supports()["parca"])
+                                          free_subunits=self._supports()["parca"])
         elif kind == "tus":
             series = None
             reg = self.regulation()
@@ -3003,10 +3209,80 @@ class Handler(BaseHTTPRequestHandler):
             rec = self._rec_cache[run.name] = run_view.recorded_entities(run, self.models.for_run(run).index)
         return run, rec
 
+    def _param_pairs(self, key, matched, qs) -> "dict | None":
+        """One parameter list (``?sub=``) of this model paired with the same list of the compared model ``key``.
+        A parameter's id names what it is of, in parts (a protein; a unit and a TF; a process and a setting):
+        each part that is a matched molecule, reaction or process becomes its counterpart, and the parameter
+        pairs with the other model's parameter of that id. None when the other model has no such list."""
+        mine = self.model
+        try:
+            self._use(self.models.compared[key])
+            theirs, _ = self._catalog_rows("parameters", {"sub": qs.get("sub", "")})
+        except Exception:                     # noqa: BLE001 -- a list the other model cannot build: not compared
+            traceback.print_exc()
+            return None
+        finally:
+            self._use(mine)
+        if theirs is None or not theirs[1]:
+            return None
+        other = {r["id"]: r for r in theirs[1]}
+        to = {}
+        for kind, v in matched.items():
+            for a, pr in v["pairs"].items():
+                to[a] = (pr["id"], kind)
+        rows, _ = self._catalog_rows("parameters", qs)
+        pairs, hit = {}, set()
+        for r in (rows[1] if rows else []):
+            parts, kinds, page = [], [], None
+            for x in str(r.get("id", "")).split("::"):
+                y, k = to.get(x) or to.get(f"process:{x}") or (None, None)
+                if y is None:
+                    parts.append(x)
+                    continue
+                kinds.append(k)
+                parts.append(y[len("process:"):] if y.startswith("process:") and not x.startswith("process:") else y)
+                page = page or y
+            oid = "::".join(parts)
+            if oid in other:
+                o = other[oid]
+                what = " and ".join(dict.fromkeys(_ONE_OF.get(k, k) for k in kinds))
+                pairs[r["id"]] = {"id": oid, "name": str(o.get("name") or oid), "value": o.get("value"),
+                                  "basis": f"the same parameter of the matched {what}" if kinds else "the same parameter",
+                                  "peers": [page] if page else []}
+                hit.add(oid)
+        only_b = [{"id": i, "name": str(o.get("name") or i)} for i, o in other.items() if i not in hit]
+        return {"pairs": pairs, "ambiguous_a": [], "only_b": only_b}
+
+    def _other_only_table(self, kind, qs, vs_other) -> "dict | None":
+        """The compared model's own list (``kind``), from its run (``?vsrun=``), for what only it has: the same
+        columns and rows its own Explorer shows, filtered and sorted as this list is. None when it cannot be built."""
+        ids = {x["id"] for x in vs_other["items"]}
+        if not ids:
+            return None
+        mine = self.model
+        try:
+            self._use(self.models.compared[qs["vsmodel"]])
+            oq = {k: v for k, v in qs.items() if k not in ("run", "cmp", "vsl", "ref", "vsmodel", "vsrun")}
+            if qs.get("vsrun"):
+                oq["run"] = qs["vsrun"]
+            built, run_name = self._catalog_rows(kind, oq)
+        except Exception:                     # noqa: BLE001 -- the names alone still show
+            traceback.print_exc()
+            return None
+        finally:
+            self._use(mine)
+        if built is None:
+            return None
+        cols, rows = built[0], [r for r in built[1] if r.get("id") in ids]
+        fl = [f for f in qs.get("f", "").split(",") if f and not f.startswith("vs_")]
+        total, page_rows = catalog_mod.query(rows, qs.get("q", ""), fl, qs.get("sort") or None,
+                                             qs.get("dir", "desc") != "asc", 0, 500)
+        return {"columns": cols, "rows": page_rows, "total": total, "run": run_name}
+
     def _catalog(self, qs):
         kind = qs.get("kind", "")
         param_counts = None
-        if kind == "parameters" and not _supports()["parca"]:
+        if kind == "parameters" and not self._supports()["parca"]:
             # a model outside the ParCa lineage lists only the subcategories it has values for, and
             # opens on the first of them (ParCa's tables -- scalars, the growth-rate table ... -- are empty)
             param_counts = catalog_mod.param_counts(self.regulation(), self.catalog(), self.index)
@@ -3074,12 +3350,21 @@ class Handler(BaseHTTPRequestHandler):
         # which of these the model in Compare with has too (?vsmodel=<key>): matched, with what the match rests on
         vs_other = None
         if qs.get("vsmodel") and kind in matching_mod.KINDS:
-            got = self._matched(qs["vsmodel"])
+            got = self._matched_for(qs["vsmodel"], qs)
             if got is not None:
                 matched, this_name, other_name = got
                 built = catalog_mod.overlay_model(built, matched[kind], this_name, other_name)
                 vs_other = {"name": other_name, "n": len(matched[kind]["only_b"]),
                             "items": matched[kind]["only_b"][:500]}
+        elif qs.get("vsmodel") and kind == "parameters":
+            got = self._matched_for(qs["vsmodel"], qs)
+            pm = self._param_pairs(qs["vsmodel"], got[0], dict(qs, sub=param_sub)) if got is not None else None
+            if pm is not None:
+                this_name, other_name = got[1], got[2]
+                built = catalog_mod.overlay_model(built, pm, this_name, other_name)
+                built = catalog_mod.overlay_model_value(built, other_name)
+                vs_other = {"name": other_name, "n": len(pm["only_b"]), "items": pm["only_b"][:500]}
+                qs = dict(qs, sub=param_sub)          # the other model's own rows: the same list
         met_subs = None
         if kind == "metabolites":
             built, met_subs = self._met_sub(built, qs, run_name)
@@ -3097,6 +3382,7 @@ class Handler(BaseHTTPRequestHandler):
                "summary": summary, "total": total, "page": page, "size": size, "rows": page_rows,
                "run": run_name, "new_missing": nm}
         if vs_other is not None:
+            vs_other["table"] = self._other_only_table(kind, qs, vs_other)
             out["vs_only_other"] = vs_other
         if met_subs is not None:
             out["sub"], out["subs"] = met_subs
@@ -3106,7 +3392,27 @@ class Handler(BaseHTTPRequestHandler):
             out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0), "differ": differ_by_sub.get(k, 0)}
                            for k, lab, h in catalog_mod.PARAM_SUBS
                            if param_counts is None or counts.get(k) or k == param_sub]
+            # comparing with another model: how many of each it has, so a list only this model has says so
+            if qs.get("vsmodel") in self.models.compared:
+                theirs = self._param_counts_of(qs["vsmodel"])
+                if theirs is not None:
+                    for x in out["subs"]:
+                        x["vs_count"] = theirs.get(x["key"], 0)
+                    out["vs_names"] = [self._model_name(), checkout_mod.model_name(
+                        self.models.compared[qs["vsmodel"]].code()["checkout"])]
         return out, 200
+
+    def _param_counts_of(self, key) -> "dict | None":
+        """How many parameters of each list the compared model ``key`` has (as its own Parameters page counts)."""
+        mine = self.model
+        try:
+            self._use(self.models.compared[key])
+            return catalog_mod.param_counts(self.regulation(), self.catalog(), self.index)
+        except Exception:                     # noqa: BLE001 -- not known: nothing is marked
+            traceback.print_exc()
+            return None
+        finally:
+            self._use(mine)
 
     # Metabolites, by the groups the model itself defines (sim_data): one table, one tab per group
     MET_SUBS = [("all", "All", "Every small molecule in the model"),
@@ -3124,13 +3430,24 @@ class Handler(BaseHTTPRequestHandler):
         flags (is_mRNA / is_tRNA / is_rRNA / is_miscRNA, is_unprocessed), and for an unprocessed
         unit the mature RNAs RNA maturation makes from it (rna_maturation_stoich_matrix:
         mature RNAs x unprocessed units). Keyed by id without compartment."""
-        cache = str(Path(self.models.default.cache).resolve())
+        cache = str(Path(self.model.cache).resolve())
         if cache not in self._rna_roles_cache:
-            roles = self.models.default.facts().get("rna_roles")
+            roles = self.model.facts().get("rna_roles")
             out = (dict(roles, mature=set(roles.get("mature") or ())) if roles else      # without it: no roles shown
                    {"tu": {}, "made_from": {}, "cistrons": {}, "mature": set()})
             self._rna_roles_cache[cache] = out
         return self._rna_roles_cache[cache]
+
+    def _tu_from_flags(self, b: str) -> "dict | None":
+        """A transcription unit's type from its own flags in the regulation view (is_mRNA / is_rRNA / is_tRNA),
+        for a model whose facts say nothing more: no processing, nothing it is cut into."""
+        reg = self.regulation() if self.regulation else None
+        u = (reg or {}).get("tu_index", {}).get(b)
+        if u is None:
+            return None
+        t = reg["tus"][u]
+        ty = "mRNA" if t.get("is_mRNA") else "rRNA" if t.get("is_rRNA") else "tRNA" if t.get("is_tRNA") else "RNA"
+        return {"type": ty, "unprocessed": False, "makes": []}
 
     def _rna_role(self, eid: str) -> dict:
         """For a molecule page: {"tu": {type, unprocessed, makes:[{id,name}]}} when the id is a
@@ -3139,7 +3456,7 @@ class Handler(BaseHTTPRequestHandler):
         b = eid.rsplit("[", 1)[0]
         named = lambda x: {"id": x, "name": self.index.entries.get(x, {}).get("short") or x}   # noqa: E731
         out = {}
-        t = roles["tu"].get(b)
+        t = roles["tu"].get(b) or self._tu_from_flags(b)
         if t:
             out["tu"] = dict(t, makes=[named(x) for x in t["makes"]])
         if b in roles["made_from"]:
@@ -3221,7 +3538,7 @@ class Handler(BaseHTTPRequestHandler):
                                                  source={"kind": "run", "label": ref_run.name}, ref_label=ref_run.name,
                                                  compared_with=f"what {ref_run.name} recorded")
             return hit
-        if not _supports()["parca"]:
+        if not self._supports()["parca"]:
             # the baseline is what v2ecoli's own code records (baseline.py): there is none for another model
             return {"status": "unavailable", "reason": "no baseline recording for this model"}
         mb = self.models.default
@@ -3654,12 +3971,16 @@ class Handler(BaseHTTPRequestHandler):
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         run = self._run(qs)
         series = None
+        # a model whose runs do not record the expression listeners (outside the ParCa lineage): what its
+        # verified counts say (mRNA and protein copies), from any replayed run of it
+        counts_only = not self._supports()["parca"] and hasattr(run, "offsets")
         if run is not None and run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256") \
-                and regulation_mod.ExpressionSeries.available(run):
+                and (regulation_mod.ExpressionSeries.available(run) or counts_only):
             series = self._expr_cache.get(run.name)
             if series is None:
                 try:
-                    series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(run, reg)
+                    series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(
+                        run, reg, counts_only=counts_only and not regulation_mod.ExpressionSeries.available(run))
                 except Exception as exc:
                     series = None
                     flags = dict(flags, series_error=f"{type(exc).__name__}: {exc}")
@@ -3713,6 +4034,10 @@ class Handler(BaseHTTPRequestHandler):
                                                        and k not in reg["membership"].get(eid, [])
                                                        and not any(k == sid for sid, _ in reg["membership"].get(eid, []))})
         v["flags"] = {k: x for k, x in flags.items() if k != "kinetic_reactions"}
+        # where this model's protein copies can be, besides free: what the caption says they include
+        v["copies_include"] = [w for w, have in (("complexes", any(len(x) > 1 for x in reg["membership"].values())),
+                                                 ("active machinery", bool(reg.get("machinery"))),
+                                                 ("promoter-bound TFs", bool(reg.get("tf_parts")))) if have]
         v["run"] = run.summary() if series is not None else None
         v["not_unpacked"] = reg.get("not_unpacked", [])
         return v, 200
@@ -3877,6 +4202,22 @@ def _organism_of(model) -> "dict | None":
     return org or None
 
 
+def _part_kinds(catalog) -> "dict | None":
+    """kind -> how many of the model's parts are of it (process, step, listener ...); None while its catalog
+    is not ready."""
+    try:
+        cat = catalog() if callable(catalog) else catalog
+    except Exception:                         # noqa: BLE001 -- not known yet
+        return None
+    procs = (cat or {}).get("processes") or {}
+    if not procs or (cat or {}).get("unavailable"):
+        return None
+    out: dict = {}
+    for p in procs.values():
+        out[p.get("kind") or "process"] = out.get(p.get("kind") or "process", 0) + 1
+    return out
+
+
 def _not_recorded(run, e: dict) -> str:
     """Why a run has nothing for a molecule: a gene the model keeps under a key it shares with others (the
     recording says which), a name not in the model, or something outside what the recording covers (it
@@ -3912,7 +4253,7 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     (the family has a recorder), and the pages that read a ParCa build -- the model pipeline, media and
     conditions, ParCa's parameter tables -- which only the ParCa lineage (v2ecoli, vEcoli) has. The page
     hides what is not supported."""
-    from viva_wholecell_explorer_builders import PARCA_LINEAGE
+    from viva_wholecell_explorer_builders import PARCA_LINEAGE, whole_cell
     if family is _DEFAULT_FAMILY:
         try:
             family = checkout_mod.family_of(checkout_mod.default())
@@ -3921,8 +4262,11 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     parca = family in PARCA_LINEAGE
     # the whole-cell page reads the E. coli models' own listeners (mass, replication, ppGpp ...), and a
     # replay re-runs a generation with their runners: both only for the ParCa lineage so far
-    return {"runs": replay_jobs.can_record(family), "pipeline": parca, "media": parca, "parca": parca,
-            "cell": parca, "replays": parca}
+    import importlib.util
+    own_pipeline = bool(family) and family not in PARCA_LINEAGE and importlib.util.find_spec(
+        f"viva_wholecell_explorer_builders.{family}.model_pipeline") is not None
+    return {"runs": replay_jobs.can_record(family), "pipeline": parca or own_pipeline, "media": parca, "parca": parca,
+            "cell": whole_cell(family) is not None, "replays": parca}
 
 
 def _identity_of(model) -> dict:
@@ -3965,8 +4309,9 @@ STARTED: dict = {}
 def main(argv=None):
     p = argparse.ArgumentParser(description="viva-wholecell-explorer: explore a whole-cell model and its runs")
     p.add_argument("--model-repo", default=None,
-                   help="the model's checkout (a v2ecoli git checkout), whose code and files describe "
-                        "the model; default: the checkout the cache lies in, else the current folder's")
+                   help="the model: its checkout, whose code and files describe it, or package:<name> for a "
+                        "model installed in this environment (package:<name>@<python> for another's); "
+                        "default: the checkout the cache lies in, else the current folder's")
     p.add_argument("--cache", default=None,
                    help="ParCa cache dir (simData.cPickle + initial_state.json); default: out/cache, "
                         "where scripts/build_cache.py writes one")
@@ -3980,8 +4325,8 @@ def main(argv=None):
     p.add_argument("--run", action="append", default=[], help="an extra recorded run dir (repeatable)")
     p.add_argument("--compare-with", action="append", nargs="+", default=[], metavar=("CHECKOUT", "BUILD"),
                    help="another model to compare with (repeatable): its checkout -- any model, or another "
-                        "branch of this one -- and its build; the build defaults to where the model keeps it "
-                        "(v2ecoli: out/cache, viva-mgen: datasets)")
+                        "branch of this one -- or package:<name>[@<python>] for an installed one, and its build; "
+                        "the build defaults to where the model keeps it, as its builders declare")
     p.add_argument("--workspace", action="append", default=[],
                    help="a workspace whose studies' runs (runs.db, study.yaml) to list; repeatable "
                         "(this checkout's, and those of lineages opened by path, are added anyway)")
@@ -3991,6 +4336,11 @@ def main(argv=None):
     from viva_wholecell_explorer import checkout
     repo = (a.model_repo or checkout.env_repo() or (a.cache and checkout.find(a.cache))
             or checkout.find(Path.cwd()))
+    if repo and str(repo).startswith("package:"):        # a model installed in an environment
+        try:
+            repo = checkout.resolve(repo, under=a.index_dir)
+        except checkout.NoCheckout as e:
+            sys.exit(str(e))
     if not repo:
         sys.exit(f"No model checkout: pass --model-repo <a {checkout.PACKAGE} checkout>, set "
                  f"{checkout.ENV}, or start the Explorer inside one.")
@@ -4000,6 +4350,8 @@ def main(argv=None):
         sys.exit(str(e))
     STARTED.update(fingerprint=replay_jobs.code_fingerprint(),
                    commit=(replay_jobs._git("rev-parse", "HEAD") or "").strip() or None, pid=os.getpid())
+    if a.cache is None and checkout.is_installed(checkout.default()) and checkout.default_build(checkout.default()):
+        a.cache = str(checkout.default_build(checkout.default()))      # an installed model: where its package keeps it
     if a.cache is None:                   # the baseline model: build_cache.py's default cache
         from viva_wholecell_explorer import parca_source
         a.cache = str(parca_source.DEFAULT_CACHE)
@@ -4018,7 +4370,11 @@ def main(argv=None):
     for spec in a.compare_with:
         if len(spec) > 2:
             sys.exit(f"--compare-with takes a checkout and, optionally, its build: got {' '.join(spec)}")
-        other = Path(spec[0]).expanduser()
+        try:
+            other = checkout.resolve(Path(spec[0]).expanduser() if not spec[0].startswith("package:") else spec[0],
+                                     under=a.index_dir)
+        except checkout.NoCheckout as e:
+            sys.exit(f"--compare-with: {e}")
         if not checkout.is_checkout(other):
             sys.exit(f"--compare-with: {other} is not a checkout of a model the Explorer reads")
         build = Path(spec[1]).expanduser() if len(spec) > 1 else checkout.default_build(other)

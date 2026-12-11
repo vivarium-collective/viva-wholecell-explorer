@@ -12,7 +12,7 @@ A builder writes one view file: JSON with a header (``view``, ``schema``, ``fami
 
 #: view name -> (family module, schema). The schema rises whenever a view's content changes shape.
 VIEWS = {
-    "process_catalog": ("viva_wholecell_explorer_builders.v2ecoli.process_catalog", 5),
+    "process_catalog": ("viva_wholecell_explorer_builders.v2ecoli.process_catalog", 7),
     "name_index": ("viva_wholecell_explorer_builders.v2ecoli.name_index", 4),
     "regulation": ("viva_wholecell_explorer_builders.v2ecoli.regulation", 5),
     "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 2),
@@ -20,15 +20,44 @@ VIEWS = {
     "cache_check": ("viva_wholecell_explorer_builders.v2ecoli.cache_check", 1),
     "workflow_branch": ("viva_wholecell_explorer_builders.v2ecoli.workflow_branch", 1),
     "model_identity": ("viva_wholecell_explorer_builders.v2ecoli.model_identity", 1),
+    # how a model without ParCa is made (data files -> loaders -> processes): only a family that builds it
+    # has it (the ParCa lineage's pipeline is read by the Explorer itself, model_flow.py)
+    "model_pipeline": ("viva_wholecell_explorer_builders.mgen.model_pipeline", 1),
 }
 #: views of the model's code alone, the same for every model build: built without a cache
 CODE_ONLY = {"parca_sources", "workflow_branch"}
 # family -> the model package it reads. vEcoli shares v2ecoli's ParCa lineage (sim_data, flat files), so
 # the v2ecoli model-page builders read it too (they load sim_data through either model's loader)
 FAMILIES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli", "mgen": "viva_mgen"}
+#: what the viewer needs to know of each family, beyond its package: how the model calls itself; the file
+#: that is its model build (none: every file of the build folder is); where a checkout of it keeps its build
+#: by default (``build``), and where an installed package of it does (``installed_build``, inside the
+#: package's folder); none: the build is given; and how to make one (``build_hint``: ``{py}`` the Python,
+#: ``{cache}`` the folder). Plain data: the viewer reads it without the model's code.
+FAMILY_INFO = {
+    "v2ecoli": {"name": "v2ecoli", "build_file": "simData.cPickle", "build": "out/cache",
+                "build_hint": "{py} scripts/build_cache.py (a few seconds)"},
+    "vecoli": {"name": "vEcoli", "build_file": "simData.cPickle", "build": "out/kb",
+               "build_hint": "vEcoli's parameter calculator, {py} runscripts/parca.py, writing to {cache}"},
+    "mgen": {"name": "viva-mgen", "build": "datasets", "installed_build": "viva_mgen/datasets",
+             "build_hint": "its datasets/ folder comes with the viva-mgen repository: check {cache} is there"},
+}
 #: families whose models come from v2ecoli's ParCa lineage, so v2ecoli's builders read them where they
 #: have none of their own; any other family has only the views it builds itself
 PARCA_LINEAGE = {"v2ecoli", "vecoli"}
+
+
+def whole_cell(family: "str | None") -> "dict | None":
+    """What the whole-cell page draws for a model ``family``: its ``whole_cell`` module's panels (plain data,
+    read without the model's code), the ParCa lineage's where a family of it has none; None when it has none."""
+    import importlib
+    import importlib.util
+    for fam in [family] + (["v2ecoli"] if family in PARCA_LINEAGE else []):
+        name = f"viva_wholecell_explorer_builders.{fam}.whole_cell"
+        if fam and importlib.util.find_spec(name) is not None:
+            m = importlib.import_module(name)
+            return {"panels": m.PANELS, "extra": list(getattr(m, "EXTRA", [])), "sources": list(getattr(m, "SOURCES", []))}
+    return None
 
 
 class NotProvided(LookupError):

@@ -708,7 +708,8 @@ def test_unique_catalog_and_cell_series_match_the_run(run, tmp_path):
     assert by["active_ribosome"]["created"] - by["active_ribosome"]["removed"] == int(rib[-1]) - int(run.uniq_initial[run.unique_types.index("active_ribosome")])
     assert not any("<" in (e.get("short") or "") for e in idx.entries.values() if "<" not in e["name"])
 
-    cs = CellSeries(run)
+    from viva_wholecell_explorer_builders import whole_cell
+    cs = CellSeries(run, whole_cell("v2ecoli"))
     assert len(cs.time) == len(cs.series["dry_mass"]) and len(cs.time) <= len(run.times)
     dm = _listener(run, "listeners__mass__dry_mass")
     k = [float(x) for x in run.times].index(float(cs.time[-1]))

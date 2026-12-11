@@ -10,7 +10,7 @@ import importlib
 import inspect
 from pathlib import Path
 
-VERSION = 7
+VERSION = 9
 
 
 #: which of the general measurement areas (the Explorer's, shared by every model: Mass & growth, Replication,
@@ -23,6 +23,43 @@ AREAS = {
     "ribosome": "Translation",          # 30S and 50S subunits, assembly factor
     "metabolism": "Metabolism",         # ATP, GTP, NTP and amino-acid pools and supply
     "budget": "Metabolism",             # each process's ATP / GTP / NTP / amino-acid demand
+}
+
+
+#: what each process is for, in the Explorer's role vocabulary (matching.ROLES), with the reason: its own
+#: docstring. A process the table does not know gets no role.
+ROLES = {
+    "replication": (["replication"], 'its description: "dNTP-buffered three-phase replication"'),
+    "replication_initiation": (["replication_initiation"], 'its description: "DnaA-ATP monomers bind the oriC boxes ... when it reaches threshold, replication initiation fires"'),
+    "chromosome": (["chromosome"], 'its description: "Coordinate-resolved chromosome occupancy, polymerase motion, and collisions"'),
+    "supercoiling": (["chromosome"], 'its description: "Gyrase (and topoisomerases) set the superhelical density"'),
+    "condensation": (["chromosome"], 'its description: "SMC complexes bind DNA and compact it"'),
+    "segregation": (["chromosome"], 'its description: "Decatenation/segregation of the daughter chromosomes"'),
+    "dna_damage": (["chromosome"], 'its description: "Stochastic introduction of DNA lesions"'),
+    "dna_repair": (["chromosome"], 'its description: "excision and recombination repair of lesions"'),
+    "transcription": (["transcription"], 'its description: "Stochastic mRNA synthesis over the full M. genitalium gene set"'),
+    "transcriptional_regulation": (["transcriptional_regulation"], 'its description: "TF binding → per-gene RNA-pol binding-probability fold change"'),
+    "rna_processing": (["rna_processing"], 'its description: "RNase cleavage of nascent r/t/tmRNA transcripts into mature species"'),
+    "rna_modification": (["rna_processing"], 'its description: "Enzymatic modification of unmodified rRNA/tRNA"'),
+    "rna_decay": (["rna_decay"], 'its description: "Poisson decay of mRNA species"'),
+    "translation": (["translation"], 'its description: "Stochastic protein synthesis proportional to mRNA copy number"'),
+    "trna_aminoacylation": (["trna_charging"], 'its description: "Synthetases charge free tRNAs with amino acids"'),
+    "protein_processing_i": (["protein_maturation"], 'its description: "N-terminal maturation of nascent peptides"'),
+    "protein_translocation": (["protein_maturation"], 'its description: "Translocation of membrane/secreted proteins across the membrane"'),
+    "protein_processing_ii": (["protein_maturation"], 'its description: "Signal-peptide cleavage / lipoprotein anchoring of translocated proteins"'),
+    "protein_folding": (["protein_maturation"], 'its description: "Chaperone-assisted + spontaneous folding of monomers"'),
+    "protein_modification": (["protein_maturation"], 'its description: "Covalent modification of folded monomers"'),
+    "protein_activation": (["protein_maturation"], 'its description: "Allosteric activation of regulatable proteins"'),
+    "complexation": (["complexation"], 'its description: "Stoichiometric assembly of monomers into complexes"'),
+    "ribosome_assembly": (["complexation"], 'its description: "Assembly of 30S and 50S ribosomal subunits" (from ribosomal proteins and rRNAs)'),
+    "protein_decay": (["protein_decay"], 'its description: "Poisson decay of protein species"'),
+    "metabolism": (["metabolism"], 'its description: "FBA metabolism over iPS189"'),
+    "mass": (["growth_division"], 'its description: "Integrate calibrated growth into cell mass, fractions, volume, division"'),
+    "ftsz": (["growth_division"], 'its description: "GTP-driven assembly of FtsZ monomers into the contractile Z-ring"'),
+    "cytokinesis": (["growth_division"], 'its description: "Z-ring contraction pinches the septum to zero → cell divides"'),
+    "terminal_organelle_assembly": (["envelope_host"], 'its description: "Ordered localization of adhesins to the terminal organelle"'),
+    "host_interaction": (["envelope_host"], 'its description: "Terminal-organelle-mediated adhesion of M. genitalium to host epithelium"'),
+    "allocator": (["allocation"], 'its description: "Central resource allocator ... partitions it among the consumers\' demands"'),
 }
 
 
@@ -86,6 +123,7 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
                                        & groups),
             "writes_fields": {},
             "settings": _plain(node.get("config") or {}),
+            "roles": ROLES.get(name, ([], None))[0], "role_basis": ROLES.get(name, ([], None))[1],
         }
     return {"version": VERSION, "agent_id": "cell", "processes": processes, "flags": {},
             "zero_reasons": {"reasons": [], "not_given": {}}, "listener_fields": fields}

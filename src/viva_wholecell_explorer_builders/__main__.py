@@ -27,9 +27,12 @@ def main(argv=None) -> int:
                     help="a builder option (e.g. flat_dir=...); repeatable")
     a = ap.parse_args(argv)
     package = importlib.import_module(FAMILIES[a.family])
-    got = Path(package.__file__).resolve().parents[1]
-    if got != Path(a.repo).resolve():
-        print(f"refusing: {FAMILIES[a.family]} comes from {got}, not {a.repo}", file=sys.stderr)
+    # the package must be the one in --repo: a checkout's, or, for an installed model, the one its folder
+    # links to (viva_wholecell_explorer.checkout.installed_root)
+    got = Path(package.__file__).resolve().parent
+    want = (Path(a.repo) / FAMILIES[a.family]).resolve()
+    if got != want:
+        print(f"refusing: {FAMILIES[a.family]} comes from {got}, not {want}", file=sys.stderr)
         return 2
     _, schema = VIEWS[a.view]
     try:

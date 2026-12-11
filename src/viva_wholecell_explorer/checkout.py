@@ -13,21 +13,25 @@ importing the Explorer never needs one.
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
 ENV = "VIVA_WHOLECELL_EXPLORER_MODEL_REPO"
 LEGACY_ENV = "VIVA_ECOLI_EXPLORER_MODEL_REPO"   # the package's earlier name: still read, so a set-up made then works
 PACKAGE = "v2ecoli"                    # the default family's package (messages, and checkouts of it)
-# each model family the builders read -> its package, the folder that marks a checkout of it
-FAMILY_PACKAGES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli", "mgen": "viva_mgen"}
-FAMILY_NAMES = {"v2ecoli": "v2ecoli", "vecoli": "vEcoli", "mgen": "viva-mgen"}      # how each model calls itself
-# the file that is a family's model build (its fitted parameters); a family not listed here has no single
-# file: its build is the folder it is given (viva-mgen's datasets/), every file in it
-BUILD_FILE = {"v2ecoli": "simData.cPickle", "vecoli": "simData.cPickle"}
-#: where a family's checkout keeps its model build by default (a family not listed has no default: its
-#: build is given)
-DEFAULT_BUILD = {"v2ecoli": "out/cache", "mgen": "datasets"}
+# what each model family is, as the builders declare it (viva_wholecell_explorer_builders.FAMILY_INFO):
+# its package, the folder that marks a checkout of it; how it calls itself; the file that is its model build
+# (a family without one: every file of its build folder); where a checkout, or an installed package, keeps
+# its build by default
+from viva_wholecell_explorer_builders import FAMILIES as FAMILY_PACKAGES, FAMILY_INFO  # noqa: E402 -- plain data
+
+FAMILY_NAMES = {f: i["name"] for f, i in FAMILY_INFO.items()}
+BUILD_FILE = {f: i["build_file"] for f, i in FAMILY_INFO.items() if i.get("build_file")}
+DEFAULT_BUILD = {f: i["build"] for f, i in FAMILY_INFO.items() if i.get("build")}
+INSTALLED_BUILD = {f: i["installed_build"] for f, i in FAMILY_INFO.items() if i.get("installed_build")}
+#: the file that makes a folder an installed model's root (``installed_root``)
+INSTALLED_MARK = ".viva-installed-model.json"
 
 
 def model_name(path=None) -> str:
@@ -45,11 +49,76 @@ class NoCheckout(LookupError):
 
 
 def family_of(path) -> "str | None":
-    """Which model family a checkout holds (its package folder says), or None."""
+    """Which model family a model root holds, or None: a checkout's (its package folder says), or an
+    installed model's (its mark says)."""
     p = Path(path)
+    mark = installed_mark(p)
+    if mark is not None:
+        return mark.get("family") if (p / mark.get("package", "") / "__init__.py").exists() else None
     if not (p / ".git").exists():
         return None
     return next((fam for fam, pkg in FAMILY_PACKAGES.items() if (p / pkg / "__init__.py").exists()), None)
+
+
+def installed_mark(path) -> "dict | None":
+    """An installed model's root (``installed_root``): its package, family and Python; None for any other folder."""
+    try:
+        return json.loads((Path(path) / INSTALLED_MARK).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def installed_root(package: str, python, under) -> Path:
+    """A model installed as a package in an environment (a workspace's: the workbench installs model
+    packages so), as a folder the Explorer reads as it reads a checkout: a link to the installed package and
+    a mark naming its family and the Python that runs it. Builders, recordings and views then work as for a
+    checkout. Made in ``under`` (the Explorer's index folder); raises NoCheckout when no builders read that
+    package or ``python`` cannot import it."""
+    import hashlib
+    import subprocess
+    fam = next((f for f, p in FAMILY_PACKAGES.items() if p == package), None)
+    if fam is None:
+        raise NoCheckout(f"no builders read a package {package!r} (they read {', '.join(sorted(FAMILY_PACKAGES.values()))})")
+    python = str(Path(python))
+    probe = ("import importlib.util, sys; s = importlib.util.find_spec(sys.argv[1]); "
+             "print(list(s.submodule_search_locations)[0] if s and s.submodule_search_locations else '')")
+    # asked from a folder of no package (``-c`` looks in the current folder first): where the environment
+    # has it installed, never a same-named folder the Explorer happens to be started in
+    neutral = Path(under) / "installed"
+    neutral.mkdir(parents=True, exist_ok=True)
+    try:
+        where = subprocess.run([python, "-c", probe, package], capture_output=True, text=True, timeout=120,
+                               cwd=str(neutral)).stdout.strip()
+    except (OSError, subprocess.SubprocessError) as e:
+        raise NoCheckout(f"could not ask {python} where {package} is: {e}") from e
+    if not where or not (Path(where) / "__init__.py").exists():
+        raise NoCheckout(f"{package} is not installed for {python}")
+    root = Path(under) / "installed" / f"{package}-{hashlib.sha256(python.encode()).hexdigest()[:8]}"
+    root.mkdir(parents=True, exist_ok=True)
+    link = root / package
+    if link.is_symlink() and link.resolve() != Path(where).resolve():
+        link.unlink()                           # reinstalled elsewhere: point at where it is now
+    if not link.exists():
+        link.symlink_to(Path(where).resolve(), target_is_directory=True)
+    (root / INSTALLED_MARK).write_text(json.dumps({"package": package, "family": fam, "python": python,
+                                                   "installed_at": str(Path(where).resolve())}, indent=1),
+                                       encoding="utf-8")
+    return root.resolve()
+
+
+def resolve(spec, under, python=None) -> Path:
+    """A model as the command line or a workspace names it: a checkout's path, or ``package:<name>`` for a
+    model installed in an environment (``package:<name>@<python>``; default: the Python running this)."""
+    import sys
+    s = str(spec)
+    if s.startswith("package:"):
+        name, _, py = s[len("package:"):].partition("@")
+        return installed_root(name, py or python or sys.executable, under)
+    return Path(s).resolve()
+
+
+def is_installed(path) -> bool:
+    return installed_mark(path) is not None
 
 
 def package_of(path) -> str:
@@ -157,7 +226,16 @@ def has_build(cache, path=None) -> bool:
 
 
 def default_build(path) -> "Path | None":
-    """Where the checkout at ``path`` keeps its model build by default (``DEFAULT_BUILD``); None when its
-    family has no default."""
-    rel = DEFAULT_BUILD.get(family_of(path) or "")
-    return Path(path).resolve() / rel if rel else None
+    """Where the model at ``path`` keeps its build by default: a checkout's (``DEFAULT_BUILD``), an installed
+    package's (``INSTALLED_BUILD``, inside it); None when its family has no default."""
+    fam = family_of(path) or ""
+    mark = installed_mark(path)
+    if mark is None:
+        rel = DEFAULT_BUILD.get(fam)
+        return Path(path).resolve() / rel if rel else None
+    # installed: inside the package (a wheel carries it there), else beside the source the package is
+    # installed from (an editable install's tree keeps it where a checkout does); the first that exists
+    found = [Path(path).resolve() / INSTALLED_BUILD[fam]] if fam in INSTALLED_BUILD else []
+    if fam in DEFAULT_BUILD and mark.get("installed_at"):
+        found.append(Path(mark["installed_at"]).parent / DEFAULT_BUILD[fam])
+    return next((f for f in found if f.exists()), found[0] if found else None)
