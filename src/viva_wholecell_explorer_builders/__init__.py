@@ -29,6 +29,19 @@ CODE_ONLY = {"parca_sources", "workflow_branch"}
 # family -> the model package it reads. vEcoli shares v2ecoli's ParCa lineage (sim_data, flat files), so
 # the v2ecoli model-page builders read it too (they load sim_data through either model's loader)
 FAMILIES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli", "mgen": "viva_mgen"}
+#: what the viewer needs to know of each family, beyond its package: how the model calls itself; the file
+#: that is its model build (none: every file of the build folder is); where a checkout of it keeps its build
+#: by default (``build``), and where an installed package of it does (``installed_build``, inside the
+#: package's folder); none: the build is given; and how to make one (``build_hint``: ``{py}`` the Python,
+#: ``{cache}`` the folder). Plain data: the viewer reads it without the model's code.
+FAMILY_INFO = {
+    "v2ecoli": {"name": "v2ecoli", "build_file": "simData.cPickle", "build": "out/cache",
+                "build_hint": "{py} scripts/build_cache.py (a few seconds)"},
+    "vecoli": {"name": "vEcoli", "build_file": "simData.cPickle", "build": "out/kb",
+               "build_hint": "vEcoli's parameter calculator, {py} runscripts/parca.py, writing to {cache}"},
+    "mgen": {"name": "viva-mgen", "build": "datasets", "installed_build": "viva_mgen/datasets",
+             "build_hint": "its datasets/ folder comes with the viva-mgen repository: check {cache} is there"},
+}
 #: families whose models come from v2ecoli's ParCa lineage, so v2ecoli's builders read them where they
 #: have none of their own; any other family has only the views it builds itself
 PARCA_LINEAGE = {"v2ecoli", "vecoli"}

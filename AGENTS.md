@@ -37,6 +37,9 @@ What a model provides today (see README, *Adding a model*):
 - declarations: `whole_cell` (the whole-cell page);
 - a recorder that writes the run ledger.
 
+How a workspace says which models it reads (installed packages or checkouts, and comparing them): README,
+*Using the Explorer in a workspace*.
+
 Model names still in the viewer from before this rule are counted per file in `tests/model_literals.json`.
 `tests/test_viewer_names_no_model.py` is a ratchet: a file may not gain one, and when you remove one you
 lower its count. When a page needs something about a model, add it to the builders' contract. Never add a

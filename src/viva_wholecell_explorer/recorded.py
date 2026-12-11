@@ -181,12 +181,18 @@ class RecordedRun:
         from viva_wholecell_explorer.integrity import check_parquet
         path = check_parquet(self.lineage, [self.lineage / "distilled.pq"])[0]
         have = set(pq.read_schema(path).names)
-        cols = [c for c in dict.fromkeys(columns) if c in have]
+        # a study's own distilled table may name its clock "time": read as the runner's global_time
+        clock = "time" if "global_time" not in have and "time" in have else None
+        want = [clock if (c == "global_time" and clock) else c for c in dict.fromkeys(columns)]
+        cols = [c for c in want if c in have]
         t = pq.read_table(path, columns=cols + [c for c in ("generation", "agent_id") if c not in cols and c in have],
                           filters=[("generation", "=", self.generation)])
         if "agent_id" in t.column_names:      # the followed daughter, not the sub-minute stub
             t = t.filter(pc.equal(t["agent_id"], self.agent))
-        return t.select(cols).sort_by("global_time")
+        t = t.select(cols)
+        if clock:
+            t = t.rename_columns(["global_time" if c == clock else c for c in t.column_names])
+        return t.sort_by("global_time")
 
     def history_schema(self):
         import pyarrow.parquet as pq

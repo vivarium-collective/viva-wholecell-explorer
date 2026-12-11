@@ -344,11 +344,16 @@ class Models:
         self.compared: dict = {}
 
     def key_of(self, cache) -> "str | None":
-        """Which model a build is: "this" (the Explorer's own), a compared model's key, or None (another)."""
+        """Which model a build is: "this" (the Explorer's own), a compared model's key, or None (another).
+        A compared model's build is its folder, or a copy of it: a run often keeps the build it ran with
+        beside its output (vEcoli's runs, ``<run>/parca/kb``), the same files in another place."""
         path = Path(cache).resolve()
         if path == self.default.cache:
             return "this"
-        return next((k for k, m in self.compared.items() if m.cache == path), None)
+        key = next((k for k, m in self.compared.items() if m.cache == path), None)
+        if key is None:
+            key = next((k for k, m in self.compared.items() if _same_build(path, m)), None)
+        return key
 
     def add_compared(self, checkout, cache) -> str:
         """Another model to compare with -- any model, or another build (branch) of this one: its build
@@ -370,10 +375,10 @@ class Models:
         """The model of a cache, as run with ``settings`` (a run's recorded model settings): one per
         (cache, settings), so two runs of one build with different settings each get their own."""
         path = Path(cache).resolve()
-        if not settings:                      # a build of a model compared with: that model, read by its own code
-            for m in self.compared.values():
-                if m.cache == path:
-                    return m
+        if not settings:                      # a build of a model compared with (or a copy): that model, read by its own code
+            key = self.key_of(path)
+            if key not in (None, "this"):
+                return self.compared[key]
         key = (path, tuple(sorted((settings or {}).items()))) if settings else path
         with self._lock:
             m = self._by_cache.get(key)
@@ -398,6 +403,36 @@ class Models:
         if not settings and Path(cache).resolve() == self.default.cache:
             return self.default
         return self.for_cache(cache, settings)
+
+
+_BUILD_SHA: dict = {}
+
+
+def _same_build(path: Path, model) -> bool:
+    """Whether the build folder ``path`` holds the same files as ``model``'s build (by content: name, size, then
+    SHA-256; each file's hash kept by its path, size and time, so a large build is read once)."""
+    import hashlib
+    try:
+        mine = checkout_mod.build_files(path, model.checkout)
+        theirs = checkout_mod.build_files(model.cache, model.checkout)
+        if [f.name for f in mine] != [f.name for f in theirs] or not all(f.exists() for f in mine + theirs):
+            return False
+        if [f.stat().st_size for f in mine] != [f.stat().st_size for f in theirs]:
+            return False
+
+        def sha(f):
+            st = f.stat()
+            key = (str(f.resolve()), st.st_size, st.st_mtime)
+            if key not in _BUILD_SHA:
+                h = hashlib.sha256()
+                with open(f, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(1 << 20), b""):
+                        h.update(chunk)
+                _BUILD_SHA[key] = h.hexdigest()
+            return _BUILD_SHA[key]
+        return all(sha(a) == sha(b) for a, b in zip(mine, theirs))
+    except (OSError, checkout_mod.NoCheckout):
+        return False
 
 
 def _cache_media(cache: Path) -> "str | None":
@@ -4274,8 +4309,9 @@ STARTED: dict = {}
 def main(argv=None):
     p = argparse.ArgumentParser(description="viva-wholecell-explorer: explore a whole-cell model and its runs")
     p.add_argument("--model-repo", default=None,
-                   help="the model's checkout (a v2ecoli git checkout), whose code and files describe "
-                        "the model; default: the checkout the cache lies in, else the current folder's")
+                   help="the model: its checkout, whose code and files describe it, or package:<name> for a "
+                        "model installed in this environment (package:<name>@<python> for another's); "
+                        "default: the checkout the cache lies in, else the current folder's")
     p.add_argument("--cache", default=None,
                    help="ParCa cache dir (simData.cPickle + initial_state.json); default: out/cache, "
                         "where scripts/build_cache.py writes one")
@@ -4289,8 +4325,8 @@ def main(argv=None):
     p.add_argument("--run", action="append", default=[], help="an extra recorded run dir (repeatable)")
     p.add_argument("--compare-with", action="append", nargs="+", default=[], metavar=("CHECKOUT", "BUILD"),
                    help="another model to compare with (repeatable): its checkout -- any model, or another "
-                        "branch of this one -- and its build; the build defaults to where the model keeps it "
-                        "(v2ecoli: out/cache, viva-mgen: datasets)")
+                        "branch of this one -- or package:<name>[@<python>] for an installed one, and its build; "
+                        "the build defaults to where the model keeps it, as its builders declare")
     p.add_argument("--workspace", action="append", default=[],
                    help="a workspace whose studies' runs (runs.db, study.yaml) to list; repeatable "
                         "(this checkout's, and those of lineages opened by path, are added anyway)")
@@ -4300,6 +4336,11 @@ def main(argv=None):
     from viva_wholecell_explorer import checkout
     repo = (a.model_repo or checkout.env_repo() or (a.cache and checkout.find(a.cache))
             or checkout.find(Path.cwd()))
+    if repo and str(repo).startswith("package:"):        # a model installed in an environment
+        try:
+            repo = checkout.resolve(repo, under=a.index_dir)
+        except checkout.NoCheckout as e:
+            sys.exit(str(e))
     if not repo:
         sys.exit(f"No model checkout: pass --model-repo <a {checkout.PACKAGE} checkout>, set "
                  f"{checkout.ENV}, or start the Explorer inside one.")
@@ -4309,6 +4350,8 @@ def main(argv=None):
         sys.exit(str(e))
     STARTED.update(fingerprint=replay_jobs.code_fingerprint(),
                    commit=(replay_jobs._git("rev-parse", "HEAD") or "").strip() or None, pid=os.getpid())
+    if a.cache is None and checkout.is_installed(checkout.default()) and checkout.default_build(checkout.default()):
+        a.cache = str(checkout.default_build(checkout.default()))      # an installed model: where its package keeps it
     if a.cache is None:                   # the baseline model: build_cache.py's default cache
         from viva_wholecell_explorer import parca_source
         a.cache = str(parca_source.DEFAULT_CACHE)
@@ -4327,7 +4370,11 @@ def main(argv=None):
     for spec in a.compare_with:
         if len(spec) > 2:
             sys.exit(f"--compare-with takes a checkout and, optionally, its build: got {' '.join(spec)}")
-        other = Path(spec[0]).expanduser()
+        try:
+            other = checkout.resolve(Path(spec[0]).expanduser() if not spec[0].startswith("package:") else spec[0],
+                                     under=a.index_dir)
+        except checkout.NoCheckout as e:
+            sys.exit(f"--compare-with: {e}")
         if not checkout.is_checkout(other):
             sys.exit(f"--compare-with: {other} is not a checkout of a model the Explorer reads")
         build = Path(spec[1]).expanduser() if len(spec) > 1 else checkout.default_build(other)

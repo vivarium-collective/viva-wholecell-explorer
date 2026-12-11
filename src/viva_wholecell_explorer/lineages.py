@@ -166,10 +166,13 @@ def _distilled_meta(d: Path) -> "dict | None":
     if key in _META_CACHE:
         return _META_CACHE[key]
     names = set(pq.read_schema(path).names)
-    if not {"generation", "global_time"} <= names:
+    clock = "global_time" if "global_time" in names else "time"     # a runner's clock, or a study's own table's
+    if not {"generation", clock} <= names:
         return None
-    cols = ["generation", "global_time"] + [c for c in ("agent_id", "listeners__mass__dry_mass") if c in names]
+    cols = ["generation", clock] + [c for c in ("agent_id", "listeners__mass__dry_mass") if c in names]
     t = pq.read_table(path, columns=cols)
+    if clock != "global_time":
+        t = t.rename_columns(["global_time" if c == clock else c for c in t.column_names])
     present = sorted(int(g) for g in set(t["generation"].to_pylist()) if g is not None)
     gens = []
     for g in present:
@@ -196,13 +199,23 @@ def _distilled_meta(d: Path) -> "dict | None":
     except (OSError, ValueError):
         man = {}
     name = d.name
+    cache = man.get("cache_dir") or kept_build(d)
     meta = {"layout": "distilled", "path": str(d), "name": name, "experiment_id": name, "label": name,
-            "variant": None, "seed": None, "cfg": {"experiment_id": name, "cache_dir": man.get("cache_dir"),
-                                                    "seed": None},
-            "summary": {}, "gens": gens, "max_min": None, "cache_dir": man.get("cache_dir"),
+            "variant": None, "seed": None, "cfg": {"experiment_id": name, "cache_dir": cache, "seed": None},
+            "summary": {}, "gens": gens, "max_min": None, "cache_dir": cache,
             "out_dir": None, "perturbations": {}, "kept": "distilled"}
     _META_CACHE[key] = meta
     return meta
+
+
+def kept_build(d: Path) -> "str | None":
+    """The model build a run kept beside its output (a workflow keeps the build it ran with in the run's
+    folder): the folder of a build file, as the model families declare theirs (FAMILY_INFO ``build_file``),
+    one or two levels down; None when it kept none, or more than one (then which one it ran is not known)."""
+    from viva_wholecell_explorer_builders import FAMILY_INFO
+    names = {i["build_file"] for i in FAMILY_INFO.values() if i.get("build_file")}
+    found = sorted({f.parent.resolve() for n in names for f in list(d.glob(f"*/{n}")) + list(d.glob(f"*/*/{n}"))})
+    return str(found[0]) if len(found) == 1 else None
 
 
 def _workflow_gens(d: Path) -> list:

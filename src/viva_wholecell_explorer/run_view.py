@@ -1594,13 +1594,17 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
         if src not in pq.read_schema(distilled).names:
             return {"column": column, "label": _column_label(column), "unit": _column_unit(column), "time": [],
                     "values": [], "generations": [], "divisions": [], "not_kept": True}
-        t = pq.read_table(distilled, columns=["global_time", "generation", "agent_id", src])
-        if src != column:
-            t = t.rename_columns([column if c == src else c for c in t.column_names])
+        # a distilled table names its clock global_time (a runner's) or time (a study's own); one cell per
+        # generation keeps no agent_id. Read what it has, as the lineage's summary does.
+        have = set(pq.read_schema(distilled).names)
+        clock = "global_time" if "global_time" in have else "time"
+        t = pq.read_table(distilled, columns=[clock, "generation", src] + (["agent_id"] if "agent_id" in have else []))
+        names = {src: column, clock: "global_time"}
+        t = t.rename_columns([names.get(c, c) for c in t.column_names])
         for gen in sorted(set(t["generation"].to_pylist())):
             sub = t.filter(pc.equal(t["generation"], gen))
             agent = agent_of.get(gen) or "0" * int(gen)
-            mine = sub.filter(pc.equal(sub["agent_id"], agent))
+            mine = sub.filter(pc.equal(sub["agent_id"], agent)) if "agent_id" in t.column_names else sub
             per_gen[int(gen)] = (mine if mine.num_rows else sub).sort_by("global_time")
     else:
         from viva_wholecell_explorer.integrity import check_parquet

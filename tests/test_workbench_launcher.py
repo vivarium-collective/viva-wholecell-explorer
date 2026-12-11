@@ -10,6 +10,7 @@ import yaml
 
 from viva_wholecell_explorer import workbench_runs
 from viva_wholecell_explorer.workbench_viewers import (
+    DEFAULT_CACHE,
     _explorer_settings, _explorer_targets, _runs_dbs, find_run_output, get_viewers,
 )
 
@@ -34,27 +35,35 @@ def test_registered_as_a_launcher(tmp_path):
     assert v["kind"] == "launcher" and callable(v["launch"])
 
 
-def test_cache_defaults_to_out_cache(tmp_path):
+def test_a_workspace_that_names_no_model_has_no_build(tmp_path):
+    # not a model's checkout, and no ui.explorer in workspace.yaml: no model's build is assumed
     s = _explorer_settings(tmp_path)
-    assert s["cache"] == tmp_path / "out" / "cache" and s["cache_source"] == "default"
-    assert s["port"] == 8334
+    assert s["cache"] is None and s["port"] == 8334
+    assert not {x["id"]: x for x in get_viewers(tmp_path)}["molecule-browser"]["applies"](tmp_path)
+    out = __import__("viva_wholecell_explorer.workbench_viewers", fromlist=["x"])._explorer_launch(tmp_path)
+    assert out["status"] == 404 and "ui.explorer.models" in out["error"]
 
 
 def test_the_cache_is_not_taken_from_recorded_runs(tmp_path):
     # the newest run could be a variant with its own ParCa; it must not become the baseline
     _run(tmp_path, "b", "/caches/variant")
-    s = _explorer_settings(tmp_path)
-    assert s["cache"] == tmp_path / "out" / "cache" and s["cache_source"] == "default"
+    assert _explorer_settings(tmp_path)["cache"] is None
+    ws = _checkout(tmp_path / "m", next(iter(DEFAULT_CACHE)))
+    _run(ws, "b", "/caches/variant")
+    s = _explorer_settings(ws)
+    assert s["cache"] == ws / DEFAULT_CACHE[next(iter(DEFAULT_CACHE))] and s["cache_source"] == "default"
 
 
 def test_no_folder_of_its_own_is_looked_in(tmp_path):
     # a cache in any other folder (a fresh ParCa's, say) is the model only when workspace.yaml says so
-    _run(tmp_path, "b", "/caches/new")
-    other = tmp_path / "out" / "cache_fresh"
+    fam = next(iter(DEFAULT_CACHE))
+    ws = _checkout(tmp_path / "m", fam)
+    _run(ws, "b", "/caches/new")
+    other = ws / "out" / "cache_fresh"
     other.mkdir(parents=True)
     (other / "simData.cPickle").write_bytes(b"")
-    s = _explorer_settings(tmp_path)
-    assert s["cache"] == tmp_path / "out" / "cache" and s["cache_source"] == "default"
+    s = _explorer_settings(ws)
+    assert s["cache"] == ws / DEFAULT_CACHE[fam] and s["cache_source"] == "default"
 
 
 def test_workspace_yaml_wins(tmp_path):
@@ -275,6 +284,7 @@ def test_an_explorer_running_older_code_is_restarted_unless_a_replay_needs_it(mo
 
 
 def test_the_launcher_restarts_a_stale_explorer_on_the_same_port(tmp_path, monkeypatch):
+    _checkout(tmp_path)                      # a model's workspace: its checkout
     import viva_wholecell_explorer.workbench_viewers as wv
     cache = tmp_path / "out" / "cache"
     cache.mkdir(parents=True)
@@ -299,6 +309,7 @@ def test_the_launcher_restarts_a_stale_explorer_on_the_same_port(tmp_path, monke
 def test_a_stale_explorer_slow_to_free_its_port_is_replaced_on_the_next_one(tmp_path, monkeypatch):
     """Stopping it can outlast the wait for its port: the launch then starts the new Explorer on
     the next free port, rather than returning the address of the one it just stopped."""
+    _checkout(tmp_path)                      # a model's workspace: its checkout
     import subprocess
     import viva_wholecell_explorer.workbench_viewers as wv
     cache = tmp_path / "out" / "cache"
@@ -321,6 +332,7 @@ def test_a_launch_whose_explorer_exits_says_why_at_once(tmp_path, monkeypatch):
     the launch says so at once, with what it printed, instead of asking until its tries run out.
     The launch runs in the workbench's one worker for the workspace, so that wait held every other
     workbench call (EnvWorkerUnavailable)."""
+    _checkout(tmp_path)                      # a model's workspace: its checkout
     import subprocess
     import sys
     import viva_wholecell_explorer.workbench_viewers as wv
@@ -556,3 +568,33 @@ def test_each_model_opens_its_own_cache_and_is_named_after_itself(tmp_path):
         out = _explorer_launch(ws)
         hint = BUILD_HINT[family].format(py="", cache=s["cache"]).split()[0]
         assert out["status"] == 404 and str(s["cache"]) in out["error"] and hint in out["error"]
+
+
+def test_a_workspace_names_the_models_it_reads_installed_or_checked_out(tmp_path, monkeypatch):
+    """``ui.explorer.models``: the first opens (here a package installed in the workspace's environment), the
+    rest are offered to compare (here a checkout, with its build). The Explorer is started with exactly those."""
+    import subprocess
+    import viva_wholecell_explorer.workbench_viewers as wv
+    from viva_wholecell_explorer.checkout import FAMILY_NAMES, FAMILY_PACKAGES
+    fams = sorted(FAMILY_PACKAGES)
+    first, second = fams[0], fams[1]
+    other = _checkout(tmp_path / "other", second)
+    (tmp_path / "workspace.yaml").write_text(yaml.safe_dump({"ui": {"explorer": {"models": [
+        {"package": FAMILY_PACKAGES[first]},
+        {"checkout": "other", "build": "other/its_build"},
+        {"neither": "ignored"}]}}}))
+    s = _explorer_settings(tmp_path)
+    assert s["model"] == f"package:{FAMILY_PACKAGES[first]}" and s["cache"] is None
+    assert s["compare"] == [[str(other.resolve()), str(tmp_path / "other/its_build")]]
+    card = {x["id"]: x for x in get_viewers(tmp_path)}["molecule-browser"]
+    assert card["applies"](tmp_path) and card["title"] == f"{FAMILY_NAMES[first]} Explorer"
+    started = []
+    monkeypatch.setattr(wv, "_explorer_port", lambda ws, port: (port, False))
+    monkeypatch.setattr(wv, "_explorer_up", lambda port: bool(started))
+    monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: started.append(cmd))
+    wv._explorer_launch(tmp_path)
+    cmd = started[0]
+    assert "--cache" not in cmd                                     # the installed model finds its own build
+    assert cmd[cmd.index("--model-repo") + 1] == s["model"]
+    i = cmd.index("--compare-with")
+    assert cmd[i + 1: i + 3] == s["compare"][0]

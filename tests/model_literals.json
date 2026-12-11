@@ -16,7 +16,7 @@
   "recorded column": 5
  },
  "checkout.py": {
-  "model name": 18
+  "model name": 2
  },
  "data_routes.py": {
   "model name": 4
@@ -64,8 +64,5 @@
   "recorded column": 40,
   "reference database": 12,
   "unique-molecule type": 5
- },
- "workbench_viewers.py": {
-  "model name": 8
  }
 }
