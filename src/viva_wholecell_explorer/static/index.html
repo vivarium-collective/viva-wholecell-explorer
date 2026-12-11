@@ -10051,8 +10051,9 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     try {
       let a = f.args || {};
       if (typeof a === "string") { try { a = JSON.parse(a); } catch (e) { a = {}; } }
-      const tool = String(f.tool_name || "").replace(/^mcp__\w+?__/, "");
-      const op = String(a.operation_id || "").replace(/^mcp__\w+?__/, "").split("_api_")[0].replace(/^.*_explorer_/, "");
+      // mcp__<server>__<tool>: a server registered under any name, hyphens included (wholecell-explorer)
+      const tool = String(f.tool_name || "").replace(/^mcp__.+?__/, "");
+      const op = String(a.operation_id || "").replace(/^mcp__.+?__/, "").split("_api_")[0].replace(/^.*_explorer_/, "");
       if (/list_operations/.test(tool)) return "Found the Explorer's tools";
       if (/describe_operation/.test(tool)) return `Read how to use <code>${esc(op || "a tool")}</code>`;
       if (/wait_seconds/.test(tool)) return "Waited";
@@ -10291,7 +10292,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       const mcpUrl = `${location.origin}/mcp`;
       dock.innerHTML = `<header><h3>Chat</h3><button type="button" class="x askib" aria-label="Close" title="Close">${IC.x}</button></header>
         <div class="askctx"></div><div class="asklog" aria-live="polite"><div class="askempty"><div class="askhello">${IC.bot}<div><b>Ask with your own assistant</b><span>This Explorer is running without the workbench, so it has no chat of its own. Connect an assistant you already use to its read-only tools: it gets the same answers, citations and rules as the workbench chat.</span></div></div>
-        <div class="asksetup"><b>Claude Code</b><pre>claude mcp add --transport http v2ecoli-explorer ${esc(mcpUrl)}</pre>
+        <div class="asksetup"><b>Claude Code</b><pre>claude mcp add --transport http wholecell-explorer ${esc(mcpUrl)}</pre>
         <b>Other MCP clients (Claude Desktop, …)</b><p>Add a server of type <b>http</b> at:</p><pre>${esc(mcpUrl)}</pre>
         <p>Then ask it about this run: it can see what this page shows. Paste its answer below to check every number against the data it cites.</p></div>
         <p class="askvia">Or open the Explorer from the workbench (its entry under Extensions in the sidebar) to chat here.</p></div></div>

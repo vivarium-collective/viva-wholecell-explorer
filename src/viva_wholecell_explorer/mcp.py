@@ -3,7 +3,7 @@
 So the Explorer can be asked about without the workbench: an assistant the user already runs (Claude Code,
 Claude Desktop, any MCP client) connects to it by URL, e.g.::
 
-    claude mcp add --transport http v2ecoli-explorer http://127.0.0.1:8334/mcp
+    claude mcp add --transport http wholecell-explorer http://127.0.0.1:8334/mcp
 
 The tools are the ones the workbench chat gets through the v2ecoli plugin -- the same answers, refusals,
 citations and RULES (:data:`viva_wholecell_explorer.ask.TOOLS`) -- including ``check_answer``, which checks a written
@@ -21,8 +21,9 @@ from urllib.parse import urlparse
 from viva_wholecell_explorer import ask, ask_routes
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")     # newest first
-# the server's name stays: an assistant registered with it (`claude mcp add ... v2ecoli-explorer`) keeps working
-SERVER_INFO = {"name": "v2ecoli-explorer", "title": "Whole-Cell Explorer", "version": "1"}
+# the server's own name; an assistant names it as it was registered (``claude mcp add <name> ...``), so one
+# registered under an earlier name (v2ecoli-explorer) keeps working
+SERVER_INFO = {"name": "wholecell-explorer", "title": "Whole-Cell Explorer", "version": "1"}
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]"}
 
 _TYPES = {"t0": "number", "t1": "number", "limit": "integer"}

@@ -530,10 +530,15 @@ def _explorer_launch(ws_root, study=None, run=None, ctx=None) -> dict:
 
 
 
+#: the Explorer's id among the workbench's viewers (its UID: ``<package>::wholecell-explorer``). It was
+#: ``molecule-browser`` before 0.2: a link or a pinned panel that named that opens it again from the sidebar.
+VIEWER_ID = "wholecell-explorer"
+
+
 def explorer_viewer(ws_root) -> dict:
     """The Explorer's launcher, as the workbench's analysis-viewer contract has it."""
     return {
-        "id": "molecule-browser",          # kept: existing workspaces refer to it
+        "id": VIEWER_ID,
         "icon": "molecule",
         "title": f"Whole-Cell Explorer ({_model_name(ws_root)})",
         "description": (

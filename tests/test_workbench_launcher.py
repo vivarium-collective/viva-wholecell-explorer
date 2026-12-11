@@ -10,7 +10,7 @@ import yaml
 
 from viva_wholecell_explorer import workbench_runs
 from viva_wholecell_explorer.workbench_viewers import (
-    DEFAULT_CACHE,
+    DEFAULT_CACHE, VIEWER_ID,
     _explorer_settings, _explorer_targets, _runs_dbs, find_run_output, get_viewers,
 )
 
@@ -31,7 +31,7 @@ def _run(ws, name, cache):
 
 
 def test_registered_as_a_launcher(tmp_path):
-    v = {x["id"]: x for x in get_viewers(tmp_path)}["molecule-browser"]
+    v = {x["id"]: x for x in get_viewers(tmp_path)}[VIEWER_ID]
     assert v["kind"] == "launcher" and callable(v["launch"])
 
 
@@ -39,7 +39,7 @@ def test_a_workspace_that_names_no_model_has_no_build(tmp_path):
     # not a model's checkout, and no ui.explorer in workspace.yaml: no model's build is assumed
     s = _explorer_settings(tmp_path)
     assert s["cache"] is None and s["port"] == 8334
-    assert not {x["id"]: x for x in get_viewers(tmp_path)}["molecule-browser"]["applies"](tmp_path)
+    assert not {x["id"]: x for x in get_viewers(tmp_path)}[VIEWER_ID]["applies"](tmp_path)
     out = __import__("viva_wholecell_explorer.workbench_viewers", fromlist=["x"])._explorer_launch(tmp_path)
     assert out["status"] == 404 and "ui.explorer.models" in out["error"]
 
@@ -152,7 +152,7 @@ def test_explorer_card_lists_every_workspace_run(tmp_path):
     con.commit(); con.close()
     rec = _explorer_settings(tmp_path)["runs_dir"] / "rec1"
     rec.mkdir(parents=True); (rec / "meta.json").write_text("{}")
-    v = {x["id"]: x for x in get_viewers(tmp_path)}["molecule-browser"]
+    v = {x["id"]: x for x in get_viewers(tmp_path)}[VIEWER_ID]
     assert "requires" not in v
     t = v["targets"](tmp_path)
     runs = ["dnaa_y_s0", "not_a_lineage"]                   # the study's runs.db above; dnaa_y_s0's output is here
@@ -234,7 +234,7 @@ def test_a_workspace_with_no_runs_opens_the_explorer_with_no_run(tmp_path, monke
     # workbench's picker offers that first ("(default — no run)"), so the rows are only runs
     from viva_wholecell_explorer.workbench_viewers import _explorer_launch
     _checkout(tmp_path)
-    card = {x["id"]: x for x in get_viewers(tmp_path)}["molecule-browser"]
+    card = {x["id"]: x for x in get_viewers(tmp_path)}[VIEWER_ID]
     assert card["targets"](tmp_path) == []
     # no cache here: the launch says how to build one instead of failing
     r = _explorer_launch(tmp_path)
@@ -563,7 +563,7 @@ def test_each_model_opens_its_own_cache_and_is_named_after_itself(tmp_path):
         (ws / "workspace.yaml").write_text(f"ui:\n  explorer:\n    port: {port}\n")
         s = _explorer_settings(ws)
         assert s["cache"] == ws / DEFAULT_CACHE[family] and s["cache_source"] == "default"
-        card = {x["id"]: x for x in get_viewers(ws)}["molecule-browser"]
+        card = {x["id"]: x for x in get_viewers(ws)}[VIEWER_ID]
         assert card["title"] == f"Whole-Cell Explorer ({checkout.FAMILY_NAMES[family]})" and card["applies"](ws)
         out = _explorer_launch(ws)
         hint = BUILD_HINT[family].format(py="", cache=s["cache"]).split()[0]
@@ -586,7 +586,7 @@ def test_a_workspace_names_the_models_it_reads_installed_or_checked_out(tmp_path
     s = _explorer_settings(tmp_path)
     assert s["model"] == f"package:{FAMILY_PACKAGES[first]}" and s["cache"] is None
     assert s["compare"] == [[str(other.resolve()), str(tmp_path / "other/its_build")]]
-    card = {x["id"]: x for x in get_viewers(tmp_path)}["molecule-browser"]
+    card = {x["id"]: x for x in get_viewers(tmp_path)}[VIEWER_ID]
     assert card["applies"](tmp_path) and card["title"] == f"Whole-Cell Explorer ({FAMILY_NAMES[first]})"
     started = []
     monkeypatch.setattr(wv, "_explorer_port", lambda ws, port: (port, False))
