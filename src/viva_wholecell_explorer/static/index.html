@@ -468,8 +468,6 @@ a.bcard.behavc { border-color: var(--behav); }
 .fact .v .na { color: var(--run-a); } .fact .v .nb { color: var(--run-b); } .fact .v .nsep { color: var(--muted); margin: 0 .3em; }
 #app.vsother { box-shadow: inset 0 0 0 3px var(--run-b); }
 #vsbanner { background: color-mix(in srgb, var(--run-b) 10%, transparent); color: var(--text); padding: 6px 16px; font-size: 13.5px; border-bottom: 1px solid var(--run-b); }
-.vsshowlbl { margin: 0 6px 0 12px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-.vsshow button[data-show="1"][aria-pressed="true"] { color: var(--run-b); font-weight: 600; }
 .hero h1 .vsorg { display: block; font-size: .5em; font-weight: 500; color: var(--muted); margin-top: .25em; }
 .hero h1 .vsorg b { color: var(--run-b); font-weight: 600; }
 .behavdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--behav); background: transparent; margin-left: 6px; vertical-align: middle; cursor: help; box-sizing: border-box; }
@@ -1367,7 +1365,7 @@ async function showCounterpart(e) {
   const B = (MODELS.compare || []).find((m) => m.key === comparingModel());
   const who = `${esc(vs.other)}${B && B.organism && B.organism.short ? ` (<i>${esc(B.organism.short)}</i>)` : ""}`;
   h1.insertAdjacentHTML("afterend", vs.pair
-    ? `<div class="vsline"><span class="dot"></span>In ${who}: <b>${esc(vs.pair.name)}</b> <span class="mono cat">${esc(vs.pair.id)}</span><br><span class="cat">matched by ${esc(vs.pair.basis)}</span></div>`
+    ? `<div class="vsline"><span class="dot"></span>In ${who}: <a class="plink vsopen" href="#" data-vsid="${esc(vs.pair.id)}"><b>${esc(vs.pair.name)}</b></a> <span class="mono cat">${esc(vs.pair.id)}</span><br><span class="cat">matched by ${esc(vs.pair.basis)}</span></div>`
     : `<div class="vsline none">${vs.ambiguous ? `More than one candidate in ${who}: not paired` : `No counterpart in ${who}`}</div>`);
   if (!vs.pair || !vs.e) return;
   vsIdentifiers(vs);
@@ -1378,65 +1376,13 @@ async function showCounterpart(e) {
     if (v && t != null) v.innerHTML = `<span class="na">${v.textContent}</span><span class="nsep">|</span><span class="nb">${t}</span>`;
   });
 }
-// ---- a card drawn from the model, for either model: while comparing models, a switch in its header (this
-// model | the compared one) redraws it for the molecule's counterpart there (from its run, picked under "its
-// run…"); showing that, its title says so and it is outlined in aqua. Switching back puts this model's card
-// back as it was (its run switch and charts with it). One switch, for every such card.
-function vsSegHTML(on) {
-  const [a, b] = modelNames();
-  return `<div class="seg vsseg" role="group" aria-label="Which model this card shows" style="margin-top:8px">
-    <button type="button" data-vs="0" aria-pressed="${!on}">${esc(a)}</button>
-    <button type="button" data-vs="1" aria-pressed="${on}">${esc(b)}</button></div>`;
-}
-function wireVsSeg(root, pick) {
-  root.querySelectorAll(".vsseg button").forEach((x) => x.addEventListener("click", () => {
-    if (x.getAttribute("aria-pressed") !== "true") pick(x.dataset.vs === "1");
-  }));
-}
-// drawOther(sec, {id, e, model, run}) fills sec for the counterpart; a card it leaves empty says so
-async function modelCard(sec, e, drawOther) {
-  if (!sec || sec.dataset.vscard) return;
-  const vs = await vsCounterpart(e);
-  if (!vs || !vs.pair || !sec.isConnected || side.dataset.eid !== e.id) return;
-  sec.dataset.vscard = "1";
-  const other = {id: vs.pair.id, e: vs.e || {id: vs.pair.id, name: vs.pair.name}, model: comparingModel(), run: VS_RUN || null};
-  let on = false, mine = null;
-  const deco = () => {
-    sec.querySelectorAll(".vsseg").forEach((x) => x.remove());
-    const title = sec.querySelector(".ptitle"), head = title && (title.closest(".phead > div") || title.parentElement);
-    if (!title) return;
-    if (!on) sec.dataset.vstitle = title.textContent;              // its own title, as this model's draw left it
-    else title.textContent = `${sec.dataset.vstitle}: in ${modelNames()[1]}`;
-    sec.classList.toggle("cmpview", on);
-    head.insertAdjacentHTML("beforeend", vsSegHTML(on));
-    wireVsSeg(sec, pick);
-  };
-  const pick = async (o) => {
-    if (o) {
-      mine = document.createDocumentFragment();
-      mine.append(...sec.childNodes);
-      on = true;
-      await drawOther(sec, other);
-      if (!sec.querySelector(".ptitle")) sec.innerHTML = `<section class="panel"><div class="phead"><div><h2 class="ptitle">${esc(sec.dataset.vstitle || "")}</h2></div></div>
-        <p class="cat">Nothing to show for ${esc(other.e.name || other.id)} in ${esc(modelNames()[1])}.</p></section>`;
-    } else {
-      on = false;
-      sec.replaceChildren(mine);
-      mine = null;
-    }
-    deco();
-  };
-  // a redraw from elsewhere (the run switch) drops the header's switch: put it back
-  new MutationObserver(() => { if (sec.isConnected && !sec.querySelector(".vsseg")) deco(); }).observe(sec, {childList: true});
-  deco();
-}
-// the unit on the chromosome, and its counterpart's on that model's own chromosome
-async function tuSchematicCard(e) {
-  await drawTuSchematic(e.id);
-  modelCard(document.getElementById("tu-schematic"), e, async (sec, o) => {
-    sec.replaceChildren(document.createElement("div"));
-    await drawTuSchematic(o.id, sec.firstChild, o.model);
-  });
+// the unit on the chromosome: the model's, so the same whichever of its runs; switched to the compared model's
+// run, its counterpart on that model's own chromosome
+function tuSchematicCard(e) {
+  const sec = document.getElementById("tu-schematic");
+  if (!sec) return;
+  if (!runState.run || comparing()) { drawTuSchematic(e.id); return; }     // another run of this model: the same unit
+  switchablePanel(sec, (el, name) => drawTuSchematic(e.id, el, null, name === runState.run ? null : name));
 }
 // ---- a molecule over the cell cycle in both models: this model's run (ink) and the compared model's (aqua),
 // aligned from birth (0) to division (1), each model's own time on its own axis (bottom: this one, top: the
@@ -1603,7 +1549,11 @@ let runState = {runs: [], lineages: [], run: null, compare: null, data: null, sp
 // this run ink (--run-a), the compared run aqua (--run-b). A chart draws one quantity; several
 // quantities are small charts, named by their labels (drawEach), never by a colour. Where made/used
 // already take the colour (What changed it), the compared run is an outlined bar instead of aqua.
-const labelOf = (name) => { const x = runState.runs.find((y) => y.name === name); return x ? runLabel(x) : name; };
+const labelOf = (name) => {
+  const x = runState.runs.find((y) => y.name === name), l = x ? runLabel(x) : name;
+  if (!x || !vsKey() || SHOW_OTHER) return l;
+  return `${modelNames()[x.model_key === vsKey() ? 1 : 0]} · ${l}`;      // comparing models: whose run it is, first
+};
 // ---- Plots: the fields and molecules collected with "+ Plot", as panels (a panel may overlay several of one
 // unit). Kept in this browser; the Plots page mirrors the list in its address, so a link opens the same plots.
 const PLOTS = (() => {
@@ -1651,6 +1601,19 @@ const PLOTS = (() => {
   return P;
 })();
 const comparing = () => runState.compare && runState.compare !== runState.run ? runState.compare : null;
+// the run a molecule page's cards are compared with: another run of this model (Compare with) or, comparing
+// models, the compared model's run (picked under "its run…"). The server answers a card's request about a run
+// of the compared model for the molecule's counterpart there, so each card's run switch switches the model.
+const cmpRun = () => comparing() || (VS_RUN && runState.run && !SHOW_OTHER && vsKey() && location.hash.startsWith("#id=") ? VS_RUN : null);
+// the compared run is the compared model's (not another run of this one)
+const cmpOtherModel = () => { const x = runState.runs.find((y) => y.name === cmpRun()); return !!(x && vsKey() && x.model_key === vsKey()); };
+// a species' record in the compared run: the same species, or (another model's run: its counterpart's) the one
+// in the same compartment, or its only one
+function pairSpecies(d, s) {
+  const sp = (d && d.species) || [], tag = (x) => (x.match(/\[([a-z]{1,3})\]$/) || [])[1];
+  return sp.find((x) => x.species === s.species) || sp.find((x) => tag(x.species) && tag(x.species) === tag(s.species))
+    || (sp.length === 1 ? sp[0] : null);
+}
 // another model (or another branch of this one) to compare with, chosen in Compare with: its key in
 // /api/models; the models themselves, once read
 let VS_MODEL = null, MODELS = null, VS_DATA = null, VS_RUN = null;   // VS_RUN: a run of the compared model
@@ -1681,7 +1644,7 @@ async function setShowOther(on, goto) {
   let target = location.hash, note = "";
   if (on && goto) {
     BACK_HASH = {from: location.hash, to: goto}; BACK_ID = null;
-    target = `#id=${encodeURIComponent(goto)}`;
+    target = goto.startsWith("#") ? goto : `#id=${encodeURIComponent(goto)}`;
     THIS_RUN = runState.run; runState.run = VS_RUN || null;
   } else if (on) {
     BACK_HASH = null;
@@ -1692,7 +1655,7 @@ async function setShowOther(on, goto) {
       if (!(d && d.pair)) note = d && d.ambiguous ? "more than one candidate there, so not paired" : "no counterpart there";
     }
     THIS_RUN = runState.run; runState.run = VS_RUN || null;
-  } else if (BACK_HASH && BACK_HASH.to === id) {
+  } else if (BACK_HASH && (BACK_HASH.to === id || BACK_HASH.to === location.hash)) {
     target = BACK_HASH.from; BACK_HASH = null;
     VS_RUN = runState.run; runState.run = THIS_RUN;
   } else {
@@ -1712,10 +1675,43 @@ async function setShowOther(on, goto) {
   renderLinbar(curRun());
   loadBrowseRow();
   const bn = document.getElementById("vsbanner");
-  if (bn) bn.innerHTML = on ? `Showing <b>${esc(modelNames()[1])}</b>, the model compared with${note ? ` (${esc(BACK_ID.from)}: ${esc(note)})` : ""}. Switch back with <b>Showing</b>.` : "";
+  if (bn) bn.innerHTML = on ? vsBanner(note ? ` (${esc(BACK_ID.from)}: ${esc(note)})` : "") : "";
   if (bn) bn.hidden = !on;
   if (target !== location.hash) location.hash = target; else if (!location.hash || location.hash === "#") showLanding(); else fromHash();
 }
+// the other model's pages are reached by following a link to one (a counterpart, a row only it has, its
+// own pages from the comparison overview); this banner says whose they are and leads back
+function vsBanner(note) {
+  const [a, b] = modelNames();
+  return `Showing <b>${esc(b)}</b>, the model compared with${note}. <a href="#" class="vsback">Back to ${esc(a)}</a>`;
+}
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest && ev.target.closest("a.vsback, a.vsgo");
+  if (!a) return;
+  ev.preventDefault();
+  if (a.classList.contains("vsback")) setShowOther(false);
+  else {
+    // from the comparison overview: compare with that model first, if not already
+    (a.dataset.key && VS_MODEL !== a.dataset.key ? setCompareModel(a.dataset.key) : loadModels())
+      .then(() => setShowOther(true, a.dataset.hash));
+  }
+});
+// a page of the whole model (process map, model pipeline, whole cell, media): while comparing models, a switch in
+// its header (this model | the compared one) redraws the page from the model picked, as its own Explorer
+// draws it, from the run picked for it. One switch, put in whatever such page is drawn.
+const WHOLE_MODEL_PAGE = /^#(map|how|cell|media)(&|=|$)/;
+function pageModelSwitch() {
+  const head = content.querySelector(".runhead");
+  if (!head || !vsKey() || !WHOLE_MODEL_PAGE.test(location.hash) || head.querySelector(".pageseg")) return;
+  const [a, b] = modelNames();
+  head.insertAdjacentHTML("beforeend", `<div class="seg pageseg" role="group" aria-label="Which model this page shows" style="margin-left:12px">
+    <button type="button" data-other="0" aria-pressed="${!SHOW_OTHER}">${esc(a)}</button>
+    <button type="button" data-other="1" aria-pressed="${SHOW_OTHER}">${esc(b)}</button></div>`);
+  head.querySelectorAll(".pageseg button").forEach((x) => x.addEventListener("click", () => {
+    if (x.getAttribute("aria-pressed") !== "true") setShowOther(x.dataset.other === "1");
+  }));
+}
+new MutationObserver(pageModelSwitch).observe(content, {childList: true, subtree: true});
 // the compared model's own rows (what only it has), drawn as this list's rows are; a click opens it there
 function vsOtherTable(t) {
   const numk = (c) => c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct";
@@ -1732,19 +1728,12 @@ function vsLinks(r) {
   return ids.map((id, i) => `<a class="plink vsopen" href="#" data-vsid="${esc(id)}">${esc(names[i] || id)}</a>`).join(", ");
 }
 document.addEventListener("click", (ev) => {
-  const a = ev.target.closest && ev.target.closest("a.vsopen, .vsothertab a[href^='#id=']");
-  if (!a) return;
+  // a counterpart, a row only the other model has, or a link in a card showing the compared model's run
+  const a = ev.target.closest && ev.target.closest("a.vsopen, .vsothertab a[href^='#id='], .cmpview a[href^='#id=']");
+  if (!a || (!a.matches("a.vsopen, .vsothertab a") && !cmpOtherModel())) return;
   ev.preventDefault();
   setShowOther(true, a.dataset.vsid || decodeURIComponent(a.getAttribute("href").slice(4)));
 });
-function vsShowSwitch() {
-  if (!vsKey()) return "";
-  const [a, b] = modelNames();
-  return `<span class="vsshowlbl" title="Which model the pages show: this one, or the one compared with (as its own Explorer would, with its run)">Showing</span>
-    <span class="seg vsshow" role="group" aria-label="Which model the pages show">
-      <button type="button" data-show="0" aria-pressed="${!SHOW_OTHER}">${esc(a)}</button>
-      <button type="button" data-show="1" aria-pressed="${SHOW_OTHER}">${esc(b)}</button></span>`;
-}
 async function loadModels() {
   if (!(META && (META.compare_models || []).length)) { MODELS = {model: null, compare: []}; return MODELS; }
   if (!MODELS) MODELS = await fetch("/api/models").then((r) => r.json()).catch(() => ({model: null, compare: []}));
@@ -1759,11 +1748,11 @@ function modelOptions() {
 // with a model in Compare with: which of its runs to draw beside this one's (its own runs only)
 function vsRunPicker() {
   const vs = vsKey();
-  if (!vs || SHOW_OTHER) return vsShowSwitch();
+  if (!vs || SHOW_OTHER) return "";
   const runs = runState.runs.filter((x) => x.model_key === vs);
-  if (!runs.length) return `<span class="cat" style="margin-left:8px" title="Its runs are listed here when the Explorer can read them (its recordings, in a runs folder this Explorer was given)">no run of it here</span>${vsShowSwitch()}`;
+  if (!runs.length) return `<span class="cat" style="margin-left:8px" title="Its runs are listed here when the Explorer can read them (its recordings, in a runs folder this Explorer was given)">no run of it here</span>`;
   return `<label class="runpick cmp" title="A run of the model compared with, drawn in aqua beside this one's"><select id="gvsrun" aria-label="A run of the model compared with">
-    <option value="">its run…</option>${runs.map((x) => `<option value="${esc(x.name)}"${x.name === VS_RUN ? " selected" : ""}>${esc(x.name)}${x.verified_until_s ? ` · ${mins(x.verified_until_s)} min` : ""}</option>`).join("")}</select></label>${vsShowSwitch()}`;
+    <option value="">its run…</option>${runs.map((x) => `<option value="${esc(x.name)}"${x.name === VS_RUN ? " selected" : ""}>${esc(x.name)}${x.verified_until_s ? ` · ${mins(x.verified_until_s)} min` : ""}</option>`).join("")}</select></label>`;
 }
 async function setVsRun(name) {
   VS_RUN = name || null;
@@ -1785,7 +1774,7 @@ async function setCompareModel(key) {
 }
 const CMP_CACHE = {};
 async function fetchCompare(path) {        // the same request, for the compared run (cached)
-  const c = comparing();
+  const c = cmpRun();
   if (!c) return null;
   const url = path + (path.includes("?") ? "&" : "?") + "run=" + encodeURIComponent(c);
   if (!(url in CMP_CACHE)) {
@@ -1795,7 +1784,7 @@ async function fetchCompare(path) {        // the same request, for the compared
 }
 // one quantity in both runs, as drawLines series (the other run's times are its own)
 function runPair(v, t, ov, ot) {
-  return [{name: labelOf(runState.run), v, t, color: css("--run-a")}, ...(ov ? [{name: labelOf(comparing()), v: ov, t: ot, color: css("--run-b")}] : [])];
+  return [{name: labelOf(runState.run), v, t, color: css("--run-a")}, ...(ov ? [{name: labelOf(cmpRun()), v: ov, t: ot, color: css("--run-b")}] : [])];
 }
 // several quantities on one time axis: a small chart each, labelled, in ink unless a colour means made or used
 function drawEach(host, time, items, opt = {}) {
@@ -1809,7 +1798,7 @@ function drawEach(host, time, items, opt = {}) {
 }
 // "What changed it" keeps blue/red for made/used, so its runs are told apart by solid and outlined bars
 const cmpNoteBars = (missing) => cmpNote(missing).replace('<i class="sl"></i>', '<i class="bx"></i>').replace('<i class="ds"></i>', '<i class="bx ol"></i>');
-const cmpNote = (missing) => comparing() ? `<div class="cmpnote"><span><i class="sl"></i>${esc(labelOf(runState.run))}</span><span><i class="ds"></i>${esc(labelOf(comparing()))}</span>${missing ? `<span class="cat">${esc(missing)}</span>` : ""}</div>` : "";
+const cmpNote = (missing) => cmpRun() ? `<div class="cmpnote"><span><i class="sl"></i>${esc(labelOf(runState.run))}</span><span><i class="ds"></i>${esc(labelOf(cmpRun()))}</span>${missing ? `<span class="cat">${esc(missing)}</span>` : ""}</div>` : "";
 async function setCompare(name) {
   if (name && name.startsWith("model:")) return setCompareModel(name.slice(6));
   if (!name && comparingModel()) { await setCompareModel(null); if (!runState.compare) return; }
@@ -2455,7 +2444,6 @@ async function renderLinbar(cur) {
     if (none) offMenu(gc); }
   const gv = bar.querySelector("#gvsrun");
   if (gv) { gv.addEventListener("change", () => setVsRun(gv.value)); dropMenu(gv); }
-  bar.querySelectorAll(".vsshow [data-show]").forEach((b) => b.addEventListener("click", () => setShowOther(b.dataset.show === "1")));
   const sw = bar.querySelector("#lb-swap");
   if (sw) sw.addEventListener("click", async () => { const a = runState.run, b = comparing();
     const ad = runLineageDir(curRun()), L = ad ? await lineageInfo(ad) : null, v = L && L.study && L.study.variant;
@@ -3090,9 +3078,9 @@ async function appendTopic() {
       notKept: `This lineage did not keep ${esc(el.dataset.name)} across its generations.`}));
     return;
   }
-  const cd0 = comparing() ? await fetchCompare(`/api/molecule-recorded?id=${encodeURIComponent(e.id)}`) : null;
+  const cd0 = cmpRun() ? await fetchCompare(`/api/molecule-recorded?id=${encodeURIComponent(e.id)}`) : null;
   const cd = cd0 && !cd0.none ? cd0 : null;
-  if (comparing()) sec.querySelector(".phead").insertAdjacentHTML("afterend", cmpNote(cd ? "" : `nothing recorded about ${d.name} in ${labelOf(comparing())}`));
+  if (cmpRun()) sec.querySelector(".phead").insertAdjacentHTML("afterend", cmpNote(cd ? "" : `nothing recorded about ${d.name} in ${labelOf(cmpRun())}`));
   // a chart per column: this run in ink, and a compared run in aqua (the same column, by its source)
   const otherOf = (src) => { for (const q of (cd ? cd.panels : [])) { const o = q.series.find((y) => y.source === src); if (o) return o; } return null; };
   sec.querySelectorAll("[id^=tp-][data-col]").forEach((host) => {
@@ -3171,13 +3159,13 @@ function renderRunPanel() {
   freeCopiesNote(box, run.name, s);
   if (!quiet) { drawWriters(document.getElementById("c-writers"), s); drawBins(document.getElementById("c-bins"), s); }
   if (run.has_order) loadOrder(run, s);
-  if (comparing() && !quiet) comparePanels(run, s);
-  if (comparing() && quiet && document.getElementById("c-writers-other")) fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`).then((d) => {
+  if (cmpRun() && !quiet) comparePanels(run, s);
+  if (cmpRun() && quiet && document.getElementById("c-writers-other")) fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`).then((d) => {
     // nothing changed it in this run: the compared run's processes, if any changed it there
-    const host = document.getElementById("c-writers-other"), c = d && (d.species || []).find((x) => x.species === s.species);
+    const host = document.getElementById("c-writers-other"), c = d && pairSpecies(d, s);
     if (!host) return;
     if (c && (c.writers || []).length) { host.insertAdjacentHTML("beforebegin", cmpNoteBars()); drawWriters(host, {writers: []}, c); }
-    else host.innerHTML = `<p class="cat">Nor in ${esc(labelOf(comparing()))}.</p>`;
+    else host.innerHTML = `<p class="cat">Nor in ${esc(labelOf(cmpRun()))}.</p>`;
   });
   uniqueListPanels(box, run.name);
   rrnaPanel(box, s);
@@ -3190,16 +3178,16 @@ function renderRunPanel() {
 // a tick" and "When" would be cluttered by a second run, so each gets a toggle that redraws it for
 // either run. A panel showing the compared run says so in its title and is outlined in aqua.
 async function comparePanels(run, s) {
-  const cname = comparing(), cr = runState.runs.find((x) => x.name === cname);
+  const cname = cmpRun(), cr = runState.runs.find((x) => x.name === cname);
   const d = await fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`);
-  if (comparing() !== cname || !document.getElementById("c-writers")) return;
-  const c = d && (d.species || []).find((x) => x.species === s.species) || null;
+  if (cmpRun() !== cname || !document.getElementById("c-writers")) return;
+  const c = d && pairSpecies(d, s) || null;
   const why = !cr ? "" : isRecorded(cr) ? "the compared run is recorded data (not a replay), which keeps no per-process changes; replay that generation to see them"
     : !c ? `${s.species} is not in ${labelOf(cname)}` : !(c.writers || []).length ? `no process changed it in ${labelOf(cname)}` : "";
   const wh = document.getElementById("c-writers");
   wh.insertAdjacentHTML("beforebegin", why ? cmpNote(why) : cmpNoteBars());
   if (!why) drawWriters(wh, s, c);
-  const orderWhy = why || (!cr.has_order ? (supports("parca") ? `${labelOf(cname)} was recorded before the recorder captured call order`
+  const orderWhy = why || (!cr.has_order ? (supports("parca") && !cmpOtherModel() ? `${labelOf(cname)} was recorded before the recorder captured call order`
     : `${labelOf(cname)}'s recording keeps no call order within a step`) : "");
   runToggle(document.getElementById("c-order"), orderWhy, async (mine) => {
     const o = mine ? null : await fetchCompare("/api/run-order");
@@ -3216,9 +3204,9 @@ async function comparePanels(run, s) {
 // the compared run cannot show it); draw(mine) redraws the panel for the run picked
 function runToggle(host, why, draw) {
   const sec = host && host.closest("section.panel");
-  if (!sec || !comparing()) return;
+  if (!sec || !cmpRun()) return;
   const head = sec.querySelector(".phead"), title = sec.querySelector(".ptitle");
-  const base = title.textContent, a = labelOf(runState.run), b = labelOf(comparing());
+  const base = title.textContent, a = labelOf(runState.run), b = labelOf(cmpRun());
   const short = (x) => x.split(" · ")[0];
   head.firstElementChild.insertAdjacentHTML("beforeend", `<div class="seg cmpseg" role="group" aria-label="Which run this panel shows" style="margin-top:8px">
     <button type="button" data-mine="1" aria-pressed="true" title="${esc(a)}">${esc(short(a))}</button>
@@ -3235,7 +3223,7 @@ function runToggle(host, why, draw) {
 // The "which run" switch, for a panel that redraws itself (Network, Reactions): its markup, and
 // wiring that calls pick(other) when a button is clicked
 function cmpSegHTML(other, why) {
-  const a = labelOf(runState.run), b = labelOf(comparing()), short = (x) => x.split(" · ")[0];
+  const a = labelOf(runState.run), b = labelOf(cmpRun()), short = (x) => x.split(" · ")[0];
   return `<div class="seg cmpseg" role="group" aria-label="Which run this panel shows" style="margin-top:8px">
     <button type="button" data-mine="1" aria-pressed="${!other}" title="${esc(a)}">${esc(short(a))}</button>
     <button type="button" data-mine="0" aria-pressed="${other}" ${why ? `disabled title="${esc(why)}"` : `title="${esc(b)}"`}>${esc(short(b))}</button></div>`;
@@ -3245,7 +3233,7 @@ function wireCmpSeg(root, pick) {
     if (!x.disabled && x.getAttribute("aria-pressed") !== "true") pick(x.dataset.mine === "0");
   }));
 }
-const cmpShort = () => labelOf(comparing()).split(" · ")[0];
+const cmpShort = () => labelOf(cmpRun()).split(" · ")[0];
 
 // A panel drawn for either run: draw(sec, runName) fills sec, its header included. While comparing,
 // a switch in its header (this run | the compared run) redraws it for the run picked; showing the
@@ -3295,7 +3283,7 @@ async function switchablePanel(sec, draw, opt = {}) {
     if (!btn || btn.disabled || btn.getAttribute("aria-pressed") === "true") return;
     const other = btn.dataset.mine === "0", before = sec.innerHTML;
     await draw(sec, other ? cname : mine);
-    if (other && sec.innerHTML === before) { why = `${lab(cname)} did not record this: it needs a replay`; await draw(sec, mine); deco(false); return; }
+    if (other && sec.innerHTML === before) { why = cmpOtherModel() ? `${lab(cname)} has nothing for this` : `${lab(cname)} did not record this: it needs a replay`; await draw(sec, mine); deco(false); return; }
     deco(other);
   });
 }
@@ -3361,7 +3349,7 @@ function genOnlyNote(sec, g, other = null) {
 // the run a panel of one generation can show for the comparison: {name} or {name: null, why}; null
 // when nothing is compared
 async function panelCompare() {
-  if (!lineageView()) return comparing() ? {name: comparing()} : null;
+  if (!lineageView()) return cmpRun() ? {name: cmpRun()} : null;
   if (!VIEW.vs) return null;
   const cur = curRun(), dir = runLineageDir(cur), g = genOf(cur);
   const [A, B] = await Promise.all([lineageInfo(dir), lineageInfo(VIEW.vs.path)]);
@@ -3486,7 +3474,7 @@ function renderTuMrna(box, head, run, s) {
     let x = s;
     if (name !== run.name) {
       const d = await fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`);
-      x = d && (d.species || []).find((y) => y.species === s.species);
+      x = d && pairSpecies(d, s);
       if (!x || !x.full) return;
       el.innerHTML = `<div class="phead"><div><h2 class="ptitle">mRNA of this unit over time</h2><div class="psub">Transcripts of <span class="mono">${esc(x.species)}</span>, full-length and still being made: ${fmt(x.initial)} → ${fmt(x.final)}, ${x.mean.toFixed(2)} on average.</div></div></div><div class="chart" id="c-count"></div>`;
     } else if (el.classList.contains("cmpview")) el.innerHTML = first;          // back from the other run
@@ -3684,7 +3672,7 @@ async function tuAccumulation(grid, e, r, time, dt, runName) {
   const host = document.getElementById("c-count");
   // an mRNA unit: the running total under its transcripts chart, on the same time axis, each at
   // its own scale (a few transcripts present against hundreds made), hover linked
-  if (present && host && !comparing()) {
+  if (present && host && !cmpRun()) {
     const madeNote = `every transcript finished, never going down: ${fmt(made[made.length - 1])} by the end${r.cut_short_total ? `, besides ${fmt(r.cut_short_total)} cut short by a fork` : ""}. The ${fmt(s.full[0])} full-length at the start, plus those made, minus those present, is how many RNA degradation removed: ${fmt(s.full[0] + made[made.length - 1] - s.full[s.full.length - 1])} by the end`;
     host.insertAdjacentHTML("afterend", `<div class="rch" style="margin:6px 0 0"><b>made since the start (cumulative)</b> <span class="cat">${esc(madeNote)}</span></div><div class="chart" id="c-mrna-made"></div>`);
     const bot = document.getElementById("c-mrna-made");
@@ -3693,7 +3681,7 @@ async function tuAccumulation(grid, e, r, time, dt, runName) {
     linkHover(host, bot);
     return;
   }
-  if (!present && host && !comparing() && s && s.count) {
+  if (!present && host && !cmpRun() && s && s.count) {
     // a unit transcribed straight into its tRNA: the tRNA is this id uncharged plus its charged
     // form, a separate molecule; most of it is charged
     let charged = null;
@@ -3725,11 +3713,11 @@ async function tuAccumulation(grid, e, r, time, dt, runName) {
   // after the first RNA panel already there (the transcripts present, or the precursor's count)
   const first = at.nextElementSibling && at.nextElementSibling.matches("section") ? at.nextElementSibling : at;
   first.insertAdjacentHTML("afterend", panels.join(""));
-  const cm = comparing() ? await fetchCompare(`/api/made-so-far?id=${encodeURIComponent(e.id)}`) : null;
+  const cm = cmpRun() ? await fetchCompare(`/api/made-so-far?id=${encodeURIComponent(e.id)}`) : null;
   const mh = document.getElementById("c-made");
   if (!mh) return;
-  if (comparing() && !(cm && cm.made)) mh.insertAdjacentHTML("beforebegin", cmpNote(`${labelOf(comparing())} recorded no transcripts of this unit finished`));
-  if (!comparing()) { drawEach(mh, tEnd, [{name: "made since the start (cumulative)", v: made}, present], {h: 180, hEach: 120, zero: true, int: true, label: "transcripts"}); return; }
+  if (cmpRun() && !(cm && cm.made)) mh.insertAdjacentHTML("beforebegin", cmpNote(`${labelOf(cmpRun())} recorded no transcripts of this unit finished`));
+  if (!cmpRun()) { drawEach(mh, tEnd, [{name: "made since the start (cumulative)", v: made}, present], {h: 180, hEach: 120, zero: true, int: true, label: "transcripts"}); return; }
   // comparing: one quantity per chart, the two runs in ink and aqua
   mh.innerHTML = `<div class="rch"><b>made since the start (cumulative)</b></div><div class="cmp-sm"></div>${present ? `<div class="rch"><b>full-length present</b> <span class="cat">${esc(labelOf(runState.run))} only</span></div><div class="cmp-sm"></div>` : ""}`;
   const [m1, m2] = mh.querySelectorAll(".cmp-sm");
@@ -3916,11 +3904,11 @@ function rrnaPanel(box, s) {
   const draw = (c) => drawLines(document.getElementById("c-rrna"), r.time, c ? runPair(r.count, null, c.count, c.time) : [{name: "still being made", v: r.count, color: css("--run-a")}],
     {h: 200, zero: true, int: true, noLegend: true, label: "rRNA still being made"});
   draw(null);
-  if (comparing()) fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`).then((d) => {
+  if (cmpRun()) fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`).then((d) => {
     const host = document.getElementById("c-rrna");
     if (!host) return;
-    const c = d && (d.species || []).find((x) => x.species === s.species), cr = c && c.rrna_partial;
-    host.insertAdjacentHTML("beforebegin", cmpNote(cr ? "" : `not recorded in ${labelOf(comparing())}`));
+    const c = d && pairSpecies(d, s), cr = c && c.rrna_partial;
+    host.insertAdjacentHTML("beforebegin", cmpNote(cr ? "" : `not recorded in ${labelOf(cmpRun())}`));
     if (cr) draw(cr);
   });
 }
@@ -4205,12 +4193,14 @@ window.addEventListener("hashchange", () => srcClose());
 // the other units over any of the same genes. TFs are tags at the promoter: the model has their
 // fitted effects, not where they bind. Hover for numbers; names link to their pages.
 const TU_KIND_COLOR = {"mRNA": "--s1", "tRNA": "--s3", "16S rRNA": "--s2", "23S rRNA": "--s2", "5S rRNA": "--s2", "miscRNA": "--s4", "RNA": "--s4"};
-async function drawTuSchematic(eid, into, modelKey) {
+// run: a run of the compared model (the card switched to it), answered for the unit's counterpart there
+async function drawTuSchematic(eid, into, modelKey, run = null) {
   const host = into || document.getElementById("tu-schematic");
   if (!host) return;
   let d;
-  try { d = await (await fetch(`/api/tu-structure?id=${encodeURIComponent(eid)}${modelKey ? `&model=${encodeURIComponent(modelKey)}` : ""}`)).json(); } catch (err) { d = null; }
+  try { d = await (await fetch(`/api/tu-structure?id=${encodeURIComponent(eid)}${modelKey ? `&model=${encodeURIComponent(modelKey)}` : ""}${run ? `&run=${encodeURIComponent(run)}` : ""}`)).json(); } catch (err) { d = null; }
   if (!host.isConnected) return;
+  if (run && (!d || d.none)) { host.innerHTML = `<div class="phead"><div><h2 class="ptitle">On the chromosome</h2></div></div><p class="cat">Not in ${esc(labelOf(run))}.</p>`; return; }
   if (!d || d.none) { host.remove(); return; }
   const W = Math.max(560, host.clientWidth - 40), m = {l: 16, r: 16};
   const lo0 = Math.min(d.from, ...d.others.map((o) => o.from)), hi0 = Math.max(d.to, ...d.others.map((o) => o.to));
@@ -4641,11 +4631,7 @@ async function loadExpression(e) {
   // each panel on its own, so each can be switched to the compared run
   const kinds = [(v.tus.length || v.monomer) && "chain", v.tf && "tf", v.subunits && "sub"].filter(Boolean);
   box.innerHTML = kinds.map((k) => `<div class="exprwrap" id="expr-${k}"></div>`).join("");
-  kinds.forEach((k) => {
-    const el = document.getElementById(`expr-${k}`);
-    switchablePanel(el, (x, name) => drawExpression(x, k, e, name))
-      .then(() => modelCard(el, e, (x, o) => drawExpression(x, k, o.e, o.run, o.model)));
-  });
+  kinds.forEach((k) => switchablePanel(document.getElementById(`expr-${k}`), (el, name) => drawExpression(el, k, e, name)));
 }
 const EXPR_CACHE = {};
 async function expressionOf(e, run, model = null) {
@@ -5217,11 +5203,11 @@ function tooltip(host) {
 
 async function overlayCount(host, s, tail = null) {
   if (host && comparingModel() && runState.entity) return modelOverlayCount(host, s, tail);
-  if (!host || !comparing() || !runState.entity) return;
+  if (!host || !cmpRun() || !runState.entity) return;
   const d = await fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`);
-  const c = d && (d.species || []).find((x) => x.species === s.species);
+  const c = d && pairSpecies(d, s);
   if (!document.body.contains(host)) return;
-  if (!c) { host.insertAdjacentHTML("beforebegin", cmpNote(`${s.species} is not in ${labelOf(comparing())}`)); return; }
+  if (!c) { host.insertAdjacentHTML("beforebegin", cmpNote(`${s.species} is not in ${labelOf(cmpRun())}`)); return; }
   host.insertAdjacentHTML("beforebegin", cmpNote());
   drawLines(host, s.time, runPair(s.count, null, c.count, c.time), {int: true, label: "count", unit: "count", noLegend: true});
   if (tail) host.insertAdjacentHTML("beforeend", `<div class="cat" style="text-align:right;font-size:11px" title="${esc(tail.title)}">${esc(tail.text)}</div>`);
@@ -5681,7 +5667,7 @@ function drawWriters(host, s, c = null) {
     tr.addEventListener("mousemove", (ev) => {
       const b = host.getBoundingClientRect();
       tip.show(!c ? `<b>${esc(w.label)}</b><br>${one(w)}`
-        : `<b>${esc(w.label)}</b><br><b>${esc(labelOf(runState.run))}</b><br>${w.only_other ? "did not change it" : one(w)}<br><b>${esc(labelOf(comparing()))}</b> (outline)<br>${o ? one(o) : "did not change it"}<br>difference in net ${signed((w.only_other ? 0 : w.net) - (o ? o.net : 0))}`,
+        : `<b>${esc(w.label)}</b><br><b>${esc(labelOf(runState.run))}</b><br>${w.only_other ? "did not change it" : one(w)}<br><b>${esc(labelOf(cmpRun()))}</b> (outline)<br>${o ? one(o) : "did not change it"}<br>difference in net ${signed((w.only_other ? 0 : w.net) - (o ? o.net : 0))}`,
                ev.clientX - b.left, ev.clientY - b.top);
     });
     tr.addEventListener("mouseleave", () => tip.hide());
@@ -5751,42 +5737,25 @@ let rx = {all: [], role: null, type: null, text: "", shown: 30, self: null};
 // the run whose rates the reactions table shows (the compared run's, when switched to it)
 const rxRun = () => rx.showOther && rx.other ? rx.other.run : rx.run;
 
-// vs: the Reactions and Network switch between models ({self, pair, model, on}), kept while it is used
-async function loadReactions(id, model = null, vs = null) {
+async function loadReactions(id, model = null) {
   if (!runState.runs.length) runState.runs = await loadRuns();
-  // no run open: the model's reactions; the compared model's: from its run (picked under "its run…")
-  const run = model ? (vs && VS_RUN) || null : runState.run || null;
+  const run = model ? null : runState.run || null;  // no run open: the model's reactions; another model's: its own
   const r = await fetch(`/api/reactions?id=${encodeURIComponent(id)}${run ? `&run=${encodeURIComponent(run)}` : ""}${model ? `&model=${encodeURIComponent(model)}` : ""}`).then((x) => x.json());
   rx = {all: r.reactions || [], role: null, type: null, kin: null, sort: null, text: "", shown: 30, self: id, run: r.run, kw: r.kinetic_objective_weight, removed: r.removed || []};
   // while comparing: the compared run's rates too, for the Network and Reactions switches
   rx.mine = {all: rx.all, run: rx.run};
-  rx.other = null; rx.otherWhy = ""; rx.showOther = false; NET.other = false;
-  rx.vs = vs;
-  if (comparing() && !model) {
+  rx.other = null; rx.otherWhy = ""; rx.netWhy = ""; rx.showOther = false; NET.other = false;
+  if (cmpRun() && !model) {
     const o = await fetchCompare(`/api/reactions?id=${encodeURIComponent(id)}`);
-    if (o && (o.reactions || []).some((x) => x.rate)) rx.other = {all: o.reactions, run: o.run};
-    else rx.otherWhy = `${labelOf(comparing())} recorded no reaction fluxes for this molecule`;
+    const rated = o && (o.reactions || []).some((x) => x.rate);
+    // the compared model's reactions are its own, rates or none; another run of this model only adds rates
+    if (rated || (o && (o.reactions || []).length && cmpOtherModel())) rx.other = {all: o.reactions, run: o.run, rated};
+    else rx.otherWhy = cmpOtherModel() ? `${labelOf(cmpRun())} has no reactions for its counterpart` : `${labelOf(cmpRun())} recorded no reaction fluxes for this molecule`;
+    if (!rated) rx.netWhy = `${labelOf(cmpRun())} recorded no reaction fluxes for this molecule`;
   }
   renderReactions();
   renderNetwork();
-  if (!vs && !model) reactionsCounterpart(id);
 }
-// while comparing models: the switch in Reactions and Network, once the molecule's counterpart is known
-async function reactionsCounterpart(id) {
-  const key = comparingModel();
-  if (!key) return;
-  const d = await vsCounterpart({id});
-  if (!d || !d.pair || !d.e || !(d.e.n_reactions || d.e.n_catalyzed) || rx.self !== id) return;
-  rx.vs = {self: id, pair: d.pair, model: key, on: false};
-  renderReactions();
-  renderNetwork();
-}
-async function rxModel(on) {
-  const vs = rx.vs;
-  if (!vs) return;
-  await loadReactions(on ? vs.pair.id : vs.self, on ? vs.model : null, {...vs, on});
-}
-const rxOn = () => !!(rx.vs && rx.vs.on);
 
 function participant(p, withComp) {
   const comp = withComp ? `<sub>${esc(p.compartment)}</sub>` : "";
@@ -5927,21 +5896,18 @@ const netSrc = () => NET.other && rx.other ? rx.other : rx;
 function renderNetwork() {
   const box = document.getElementById("net");
   if (!box) return;
-  const cmp = comparing() && rx.mine && !rxOn(), other = !!(NET.other && rx.other);
+  const cmp = cmpRun() && rx.mine, other = !!(NET.other && rx.other);
   const {flows, transport} = networkModel();
   if (!flows.length) {
-    // the compared model with no flows for it: the card stays, with its switch back
-    box.innerHTML = rxOn() ? `<section class="panel cmpview" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">Network: in ${esc(modelNames()[1])}</h2>
-      <div class="psub">${esc(modelNames()[1])}${rx.run ? `'s run ${esc(rx.run)}` : ""} has no reaction fluxes that make or use it.</div>${vsSegHTML(true)}</div></div></section>` : "";
-    wireVsSeg(box, rxModel);
+    box.innerHTML = "";
     return;
   }
   const make = flows.filter((f) => f.flow > 0).sort((a, b) => b.flow - a.flow);
   const use = flows.filter((f) => f.flow < 0).sort((a, b) => a.flow - b.flow);
   const totMake = make.reduce((a, f) => a + f.flow, 0), totUse = -use.reduce((a, f) => a + f.flow, 0);
-  box.innerHTML = `<section class="panel${other || rxOn() ? " cmpview" : ""}" style="margin-top:20px">
-    <div class="phead"><div><h2 class="ptitle">Network${other ? `: in ${esc(cmpShort())}` : rxOn() ? `: in ${esc(modelNames()[1])}` : ""}</h2>
-      <div class="psub">Where it comes from and where it goes in ${esc(netSrc().run)}: the FBA reactions that made it (left) and used it (right), with the molecules they take in and give out. Width = mean molecules per second; ${make.length} reactions made ${perS(totMake)}/s, ${use.length} used ${perS(totUse)}/s${transport ? `; ${transport} transport reactions not shown` : ""}. Only metabolism's FBA reactions are drawn — other processes that make or use it (translation, transcription, complexation…) are under “What changed it”, so the two sides need not balance. Hover to trace, click to open.</div>${cmp ? cmpSegHTML(other, rx.otherWhy) : ""}${rx.vs ? vsSegHTML(rx.vs.on) : ""}</div>
+  box.innerHTML = `<section class="panel${other ? " cmpview" : ""}" style="margin-top:20px">
+    <div class="phead"><div><h2 class="ptitle">Network${other ? `: in ${esc(cmpShort())}` : ""}</h2>
+      <div class="psub">Where it comes from and where it goes in ${esc(netSrc().run)}: the FBA reactions that made it (left) and used it (right), with the molecules they take in and give out. Width = mean molecules per second; ${make.length} reactions made ${perS(totMake)}/s, ${use.length} used ${perS(totUse)}/s${transport ? `; ${transport} transport reactions not shown` : ""}. Only metabolism's FBA reactions are drawn — other processes that make or use it (translation, transcription, complexation…) are under “What changed it”, so the two sides need not balance. Hover to trace, click to open.</div>${cmp ? cmpSegHTML(other, rx.netWhy || rx.otherWhy) : ""}</div>
       <div class="mapctl" style="margin:0">
         <label class="chk"><input type="checkbox" id="net-hide" ${NET.hide ? "checked" : ""}> hide carrier molecules (ATP, NADH, H₂O, H⁺ …)</label>
         <label class="chk">reactions per side <input type="range" id="net-top" min="3" max="12" value="${NET.top}" style="width:90px"> <b id="net-top-v">${NET.top}</b></label>
@@ -5951,7 +5917,6 @@ function renderNetwork() {
   drawNetwork(document.getElementById("net-host"), make, use);
   document.getElementById("net-hide").addEventListener("change", (e) => { NET.hide = e.target.checked; renderNetwork(); });
   wireCmpSeg(box, (o) => { NET.other = o; renderNetwork(); });
-  wireVsSeg(box, rxModel);
   const t = document.getElementById("net-top");
   t.addEventListener("input", () => { document.getElementById("net-top-v").textContent = t.value; });
   t.addEventListener("change", () => { NET.top = +t.value; renderNetwork(); });
@@ -6043,10 +6008,9 @@ function renderReactions() {
   const other = !!(rx.showOther && rx.other), all = other ? rx.other.all : rx.all, run = other ? rx.other.run : rx.run;
   const panel = document.getElementById("rx-panel");
   if (panel) {
-    panel.classList.toggle("cmpview", other || rxOn());
-    panel.querySelectorAll(".phead .cmpseg, .phead .vsseg").forEach((x) => x.remove());
-    if (rx.vs) { panel.querySelector(".phead").insertAdjacentHTML("beforeend", vsSegHTML(rx.vs.on)); wireVsSeg(panel.querySelector(".phead"), rxModel); }
-    if (!rxOn() && comparing() && rx.mine && (rx.other || rx.mine.all.some((r) => r.rate))) { panel.querySelector(".phead").insertAdjacentHTML("beforeend", cmpSegHTML(other, rx.otherWhy));
+    panel.classList.toggle("cmpview", other);
+    panel.querySelectorAll(".phead .cmpseg:not(.vsseg)").forEach((x) => x.remove());   // the run switch, not the model one
+    if (cmpRun() && rx.mine && (rx.other || rx.mine.all.some((r) => r.rate))) { panel.querySelector(".phead").insertAdjacentHTML("beforeend", cmpSegHTML(other, rx.otherWhy));
       wireCmpSeg(panel.querySelector(".phead"), (o) => { rx.showOther = o; renderReactions(); }); }
   }
   const count = (key, val) => all.filter((r) => r[key] === val).length;
@@ -6062,7 +6026,7 @@ function renderReactions() {
                                    && matchesText(r, rx.text));
   const act = (r) => r.rate ? Math.max(Math.abs(r.rate.forward || 0), Math.abs(r.rate.reverse || 0)) : -1;
   if (rx.sort === "rate") list = [...list].sort((a, b) => act(b) - act(a));
-  document.getElementById("rx-title").textContent = `Reactions (${all.length.toLocaleString()})${other ? `: in ${cmpShort()}` : rxOn() ? `: in ${modelNames()[1]}` : ""}`;
+  document.getElementById("rx-title").textContent = `Reactions (${all.length.toLocaleString()})${other ? `: in ${cmpShort()}` : ""}`;
 
   const filt = (kind, val, label, n) =>
     `<button class="filt" data-k="${kind}" data-v="${esc(val)}" aria-pressed="${rx[kind] === val}"
@@ -7571,6 +7535,8 @@ async function showCompare(key) {
         <tr><td>Model code</td><td>${code(A)}</td><td>${code(B)}</td></tr>
         <tr><td>Model build</td><td title="${esc(A.build_path)}">${esc(A.build)}</td><td title="${esc(B.build_path)}">${esc(B.build)}</td></tr>
       </tbody></table></div></section>
+    ${`<section class="panel"><h2>${esc(B.name)}'s own pages</h2>
+      <p class="cat">Open in ${esc(B.name)}, as its own Explorer shows them (the banner leads back): <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#">front page</a> · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#map">process map</a> · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#how">model pipeline</a>${D.sizes.filter((x) => x.b).map((x) => ` · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#browse=${esc(x.key)}">${esc(x.label.toLowerCase())}</a>`).join("")}</p></section>`}
     <section class="panel"><h2>What each model holds</h2><p class="cat">Counted as each model's front page counts them.</p>
       <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th class="num">${esc(A.name)}</th><th class="num">${esc(B.name)}</th></tr></thead><tbody>
       ${D.sizes.map((x) => `<tr><td>${esc(x.label)}</td><td class="num">${num(x.a)}</td><td class="num">${num(x.b)}</td></tr>`).join("")}
@@ -9660,7 +9626,7 @@ $("#examples").addEventListener("click", (e) => {
   if (SHOW_OTHER) {                       // a link to the other model's pages: say whose they are
     await loadModels();
     const bn = document.getElementById("vsbanner");
-    if (bn) { bn.innerHTML = `Showing <b>${esc(modelNames()[1])}</b>, the model compared with. Switch back with <b>Showing</b>.`; bn.hidden = false; }
+    if (bn) { bn.innerHTML = vsBanner(""); bn.hidden = false; }
   }
   const run = pick;
   const stats = [[fmt(m.n_species), "model species"], [fmt(m.n_entries), "searchable names & molecules"],

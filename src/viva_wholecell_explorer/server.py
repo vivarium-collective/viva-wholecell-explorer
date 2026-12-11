@@ -1013,6 +1013,11 @@ class Handler(BaseHTTPRequestHandler):
         elif run is not None:
             # its model (cache and settings); a run whose cache is gone: the Explorer's own (and flagged)
             self._use(self.models.for_run(run))
+            # a molecule of this model asked about in a run of the model compared with (a card switched to
+            # that model): its counterpart there. One with none, or more than one candidate, is not there.
+            key = next((k for k, m in self.models.compared.items() if m is self.model), None)
+            if key is not None and qs.get("id"):
+                qs["id"] = self._counterpart_id(key, qs["id"])
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/how":
@@ -1773,6 +1778,17 @@ class Handler(BaseHTTPRequestHandler):
                                     only_a=[x for x in list(old["pairs"]) + old["only_a"] if x not in new_pairs],
                                     only_b=[{"id": y, "name": label(y.split(":", 1)[1])} for y in dict.fromkeys(ids_b) if y not in taken])
         return matched, got[1], got[2]
+
+    def _counterpart_id(self, key, eid):
+        """A molecule's id in the compared model ``key``: its matched counterpart's; its own when it is not one of
+        this model's (already the other's); none ("") when this model's molecule has no single counterpart."""
+        if eid not in self.models.default.index.entries:
+            return eid
+        got = self._matched(key)
+        for v in (got[0] if got else {}).values():
+            if eid in v["pairs"]:
+                return v["pairs"][eid]["id"]
+        return ""
 
     def _vs_entity(self, qs):
         """A molecule's counterpart in the model in Compare with (``?id=&with=<key>``): the pair and what it

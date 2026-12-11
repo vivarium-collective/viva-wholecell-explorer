@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import subprocess
 import urllib.parse
 from pathlib import Path
 from types import SimpleNamespace
@@ -159,34 +160,18 @@ def test_a_family_keeps_its_build_where_it_says(tmp_path):
 MGEN = Path(os.environ["VIVA_MGEN_REPO"]).expanduser() if os.environ.get("VIVA_MGEN_REPO") else None
 
 
-def _card_switches_model(base, key, eid, their_name):
-    """A matched molecule's From regulation to protein card switches to its counterpart in the compared
-    model, says so, and switches back to this model's card as it was."""
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True)
-        try:
-            page = browser.new_page()
-            errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(f"{base}/?vsmodel={urllib.parse.quote(key)}#id={urllib.parse.quote(eid)}")
-            card = page.locator(".exprwrap").first
-            card.locator(".vsseg").wait_for(timeout=60000)
-            title = card.locator(".ptitle").first
-            own = title.text_content()
-            card.locator(".vsseg button[data-vs='1']").click()
-            page.wait_for_function("(n) => document.querySelector('.exprwrap .ptitle').textContent.endsWith(n)",
-                                   arg=f": in {their_name}", timeout=60000)
-            assert card.evaluate("(el) => !!el.querySelector('.cmpview') || el.classList.contains('cmpview')")
-            card.locator(".vsseg button[data-vs='0']").click()
-            assert title.text_content() == own
-            assert card.locator(".vsseg button[aria-pressed='true']").get_attribute("data-vs") == "0"
-            assert not errors, errors
-        finally:
-            browser.close()
+def _record_mgen(runs_dir):
+    """A short recording of viva-mgen, by its own environment (its name), or None without one."""
+    py = MGEN / ".venv" / "bin" / "python"
+    if not py.exists():
+        return None
+    from viva_wholecell_explorer import ledger_mgen
+    src = Path(ledger_mgen.__file__).resolve().parents[1]
+    subprocess.run([str(py), "-W", "ignore", "-m", "viva_wholecell_explorer.ledger_mgen", "--cache", str(MGEN / "datasets"),
+                    "--out", str(runs_dir / "mgen_run"), "--duration", "120"],
+                   cwd=MGEN, env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(MGEN), str(src)])),
+                   check=True, capture_output=True)
+    return "mgen_run"
 
 
 @pytest.mark.needs_model
@@ -200,7 +185,8 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
     cache = Path(os.environ.get("V2ECOLI_CACHE_DIR") or repo / "out" / "cache")
     if checkout_mod.family_of(repo) != "v2ecoli" or not checkout_mod.has_build(cache, path=repo):
         pytest.skip("no v2ecoli checkout with its model build")
-    with cf.explorer_server(repo, cache, index_dir=tmp_path / "idx",
+    mgen_run = _record_mgen(tmp_path / "runs")
+    with cf.explorer_server(repo, cache, runs_dir=tmp_path / "runs", index_dir=tmp_path / "idx",
                             extra_args=["--compare-with", MGEN]) as base:
         code, models = cf._get(base, "/api/models")
         assert code == 200 and len(models["compare"]) == 1
@@ -239,7 +225,12 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         assert their_meta["supports"] == d["models"][1]["supports"] and own_meta["supports"] == d["models"][0]["supports"]
         assert their_meta["part_kinds"] and sum(their_meta["part_kinds"].values()) == d["models"][1]["sizes"]["processes"]
         assert d["models"][1]["organism"]["short"] == models["compare"][0]["organism"]["short"]
-        _card_switches_model(base, key, row["id"], models["compare"][0]["name"])
+        # a card switched to a run of the other model asks about this model's molecule: answered for its
+        # counterpart there (the run's own species), so each card's run switch switches the model
+        if mgen_run is not None:
+            code, got = cf._get(base, f"/api/run-molecule?id={urllib.parse.quote(row['id'])}&run={mgen_run}")
+            assert code == 200, got
+            assert {x["species"] for x in got["species"]} == {c["species"] for c in theirs_e["compartments"]}
     with cf.explorer_server(MGEN, MGEN / "datasets", index_dir=tmp_path / "idx-mgen") as base:
         code, theirs = cf._get(base, "/api/catalog?kind=counts")
     assert all(r["b"] == theirs[r["key"]] for r in d["sizes"])        # the other: as its own front page counts
