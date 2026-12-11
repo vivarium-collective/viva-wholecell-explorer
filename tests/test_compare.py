@@ -159,6 +159,36 @@ def test_a_family_keeps_its_build_where_it_says(tmp_path):
 MGEN = Path(os.environ["VIVA_MGEN_REPO"]).expanduser() if os.environ.get("VIVA_MGEN_REPO") else None
 
 
+def _card_switches_model(base, key, eid, their_name):
+    """A matched molecule's From regulation to protein card switches to its counterpart in the compared
+    model, says so, and switches back to this model's card as it was."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", headless=True)
+        try:
+            page = browser.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"{base}/?vsmodel={urllib.parse.quote(key)}#id={urllib.parse.quote(eid)}")
+            card = page.locator(".exprwrap").first
+            card.locator(".vsseg").wait_for(timeout=60000)
+            title = card.locator(".ptitle").first
+            own = title.text_content()
+            card.locator(".vsseg button[data-vs='1']").click()
+            page.wait_for_function("(n) => document.querySelector('.exprwrap .ptitle').textContent.endsWith(n)",
+                                   arg=f": in {their_name}", timeout=60000)
+            assert card.evaluate("(el) => !!el.querySelector('.cmpview') || el.classList.contains('cmpview')")
+            card.locator(".vsseg button[data-vs='0']").click()
+            assert title.text_content() == own
+            assert card.locator(".vsseg button[aria-pressed='true']").get_attribute("data-vs") == "0"
+            assert not errors, errors
+        finally:
+            browser.close()
+
+
 @pytest.mark.needs_model
 @pytest.mark.skipif(MGEN is None, reason="set VIVA_MGEN_REPO to a viva-mgen checkout")
 def test_v2ecoli_beside_viva_mgen(tmp_path):
@@ -209,6 +239,7 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         assert their_meta["supports"] == d["models"][1]["supports"] and own_meta["supports"] == d["models"][0]["supports"]
         assert their_meta["part_kinds"] and sum(their_meta["part_kinds"].values()) == d["models"][1]["sizes"]["processes"]
         assert d["models"][1]["organism"]["short"] == models["compare"][0]["organism"]["short"]
+        _card_switches_model(base, key, row["id"], models["compare"][0]["name"])
     with cf.explorer_server(MGEN, MGEN / "datasets", index_dir=tmp_path / "idx-mgen") as base:
         code, theirs = cf._get(base, "/api/catalog?kind=counts")
     assert all(r["b"] == theirs[r["key"]] for r in d["sizes"])        # the other: as its own front page counts

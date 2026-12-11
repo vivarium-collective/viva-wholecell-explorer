@@ -1378,6 +1378,66 @@ async function showCounterpart(e) {
     if (v && t != null) v.innerHTML = `<span class="na">${v.textContent}</span><span class="nsep">|</span><span class="nb">${t}</span>`;
   });
 }
+// ---- a card drawn from the model, for either model: while comparing models, a switch in its header (this
+// model | the compared one) redraws it for the molecule's counterpart there (from its run, picked under "its
+// run…"); showing that, its title says so and it is outlined in aqua. Switching back puts this model's card
+// back as it was (its run switch and charts with it). One switch, for every such card.
+function vsSegHTML(on) {
+  const [a, b] = modelNames();
+  return `<div class="seg vsseg" role="group" aria-label="Which model this card shows" style="margin-top:8px">
+    <button type="button" data-vs="0" aria-pressed="${!on}">${esc(a)}</button>
+    <button type="button" data-vs="1" aria-pressed="${on}">${esc(b)}</button></div>`;
+}
+function wireVsSeg(root, pick) {
+  root.querySelectorAll(".vsseg button").forEach((x) => x.addEventListener("click", () => {
+    if (x.getAttribute("aria-pressed") !== "true") pick(x.dataset.vs === "1");
+  }));
+}
+// drawOther(sec, {id, e, model, run}) fills sec for the counterpart; a card it leaves empty says so
+async function modelCard(sec, e, drawOther) {
+  if (!sec || sec.dataset.vscard) return;
+  const vs = await vsCounterpart(e);
+  if (!vs || !vs.pair || !sec.isConnected || side.dataset.eid !== e.id) return;
+  sec.dataset.vscard = "1";
+  const other = {id: vs.pair.id, e: vs.e || {id: vs.pair.id, name: vs.pair.name}, model: comparingModel(), run: VS_RUN || null};
+  let on = false, mine = null;
+  const deco = () => {
+    sec.querySelectorAll(".vsseg").forEach((x) => x.remove());
+    const title = sec.querySelector(".ptitle"), head = title && (title.closest(".phead > div") || title.parentElement);
+    if (!title) return;
+    if (!on) sec.dataset.vstitle = title.textContent;              // its own title, as this model's draw left it
+    else title.textContent = `${sec.dataset.vstitle}: in ${modelNames()[1]}`;
+    sec.classList.toggle("cmpview", on);
+    head.insertAdjacentHTML("beforeend", vsSegHTML(on));
+    wireVsSeg(sec, pick);
+  };
+  const pick = async (o) => {
+    if (o) {
+      mine = document.createDocumentFragment();
+      mine.append(...sec.childNodes);
+      on = true;
+      await drawOther(sec, other);
+      if (!sec.querySelector(".ptitle")) sec.innerHTML = `<section class="panel"><div class="phead"><div><h2 class="ptitle">${esc(sec.dataset.vstitle || "")}</h2></div></div>
+        <p class="cat">Nothing to show for ${esc(other.e.name || other.id)} in ${esc(modelNames()[1])}.</p></section>`;
+    } else {
+      on = false;
+      sec.replaceChildren(mine);
+      mine = null;
+    }
+    deco();
+  };
+  // a redraw from elsewhere (the run switch) drops the header's switch: put it back
+  new MutationObserver(() => { if (sec.isConnected && !sec.querySelector(".vsseg")) deco(); }).observe(sec, {childList: true});
+  deco();
+}
+// the unit on the chromosome, and its counterpart's on that model's own chromosome
+async function tuSchematicCard(e) {
+  await drawTuSchematic(e.id);
+  modelCard(document.getElementById("tu-schematic"), e, async (sec, o) => {
+    sec.replaceChildren(document.createElement("div"));
+    await drawTuSchematic(o.id, sec.firstChild, o.model);
+  });
+}
 // ---- a molecule over the cell cycle in both models: this model's run (ink) and the compared model's (aqua),
 // aligned from birth (0) to division (1), each model's own time on its own axis (bottom: this one, top: the
 // other); hovering says both times and counts. "Real time" puts both on one axis in minutes instead.
@@ -2938,7 +2998,7 @@ async function loadRun(e, comp) {
       <button type="button" class="secondary rec-open">Record a run of this model</button></p>
       ${e.tu ? `<div class="grid"><section class="panel span-2" id="tu-schematic"><p class="cat">Loading the unit…</p></section></div>` : ""}`;
     box.querySelector(".rec-open").addEventListener("click", openRecordDialog);
-    if (e.tu) drawTuSchematic(e.id);        // the unit on the chromosome is the model's, not a run's: shown either way
+    if (e.tu) tuSchematicCard(e);        // the unit on the chromosome is the model's, not a run's: shown either way
     return;
   }
   const r = await fetch(`/api/run-molecule?id=${encodeURIComponent(e.id)}&run=${encodeURIComponent(runState.run)}`).then((x) => x.json());
@@ -3466,7 +3526,7 @@ async function tuSections(box, runName) {
     : t.type === "tRNA" ? "This unit is transcribed straight into its tRNA: the count below is that tRNA, uncharged and charged." : "Its RNA.";
   // the unit on the chromosome first, right under the run section's header
   grid.insertAdjacentHTML("afterbegin", `<section class="panel span-2" id="tu-schematic"><p class="cat">Loading the unit…</p></section>`);
-  drawTuSchematic(e.id);
+  tuSchematicCard(e);
   grid.querySelector("#tu-schematic").insertAdjacentHTML("afterend", `<h3 class="secthead span-2 rnahead">How much RNA there is</h3>
     <p class="cat span-2" style="margin:-6px 0 0">${rnaNote}</p>`);
   grid.insertAdjacentHTML("beforeend", `<h3 class="secthead span-2">How often it is transcribed</h3>
@@ -4581,7 +4641,11 @@ async function loadExpression(e) {
   // each panel on its own, so each can be switched to the compared run
   const kinds = [(v.tus.length || v.monomer) && "chain", v.tf && "tf", v.subunits && "sub"].filter(Boolean);
   box.innerHTML = kinds.map((k) => `<div class="exprwrap" id="expr-${k}"></div>`).join("");
-  kinds.forEach((k) => switchablePanel(document.getElementById(`expr-${k}`), (el, name) => drawExpression(el, k, e, name)));
+  kinds.forEach((k) => {
+    const el = document.getElementById(`expr-${k}`);
+    switchablePanel(el, (x, name) => drawExpression(x, k, e, name))
+      .then(() => modelCard(el, e, (x, o) => drawExpression(x, k, o.e, o.run, o.model)));
+  });
 }
 const EXPR_CACHE = {};
 async function expressionOf(e, run, model = null) {
@@ -5687,14 +5751,17 @@ let rx = {all: [], role: null, type: null, text: "", shown: 30, self: null};
 // the run whose rates the reactions table shows (the compared run's, when switched to it)
 const rxRun = () => rx.showOther && rx.other ? rx.other.run : rx.run;
 
-async function loadReactions(id, model = null) {
+// vs: the Reactions and Network switch between models ({self, pair, model, on}), kept while it is used
+async function loadReactions(id, model = null, vs = null) {
   if (!runState.runs.length) runState.runs = await loadRuns();
-  const run = model ? null : runState.run || null;  // no run open: the model's reactions; another model's: its own
+  // no run open: the model's reactions; the compared model's: from its run (picked under "its run…")
+  const run = model ? (vs && VS_RUN) || null : runState.run || null;
   const r = await fetch(`/api/reactions?id=${encodeURIComponent(id)}${run ? `&run=${encodeURIComponent(run)}` : ""}${model ? `&model=${encodeURIComponent(model)}` : ""}`).then((x) => x.json());
   rx = {all: r.reactions || [], role: null, type: null, kin: null, sort: null, text: "", shown: 30, self: id, run: r.run, kw: r.kinetic_objective_weight, removed: r.removed || []};
   // while comparing: the compared run's rates too, for the Network and Reactions switches
   rx.mine = {all: rx.all, run: rx.run};
   rx.other = null; rx.otherWhy = ""; rx.showOther = false; NET.other = false;
+  rx.vs = vs;
   if (comparing() && !model) {
     const o = await fetchCompare(`/api/reactions?id=${encodeURIComponent(id)}`);
     if (o && (o.reactions || []).some((x) => x.rate)) rx.other = {all: o.reactions, run: o.run};
@@ -5702,7 +5769,24 @@ async function loadReactions(id, model = null) {
   }
   renderReactions();
   renderNetwork();
+  if (!vs && !model) reactionsCounterpart(id);
 }
+// while comparing models: the switch in Reactions and Network, once the molecule's counterpart is known
+async function reactionsCounterpart(id) {
+  const key = comparingModel();
+  if (!key) return;
+  const d = await vsCounterpart({id});
+  if (!d || !d.pair || !d.e || !(d.e.n_reactions || d.e.n_catalyzed) || rx.self !== id) return;
+  rx.vs = {self: id, pair: d.pair, model: key, on: false};
+  renderReactions();
+  renderNetwork();
+}
+async function rxModel(on) {
+  const vs = rx.vs;
+  if (!vs) return;
+  await loadReactions(on ? vs.pair.id : vs.self, on ? vs.model : null, {...vs, on});
+}
+const rxOn = () => !!(rx.vs && rx.vs.on);
 
 function participant(p, withComp) {
   const comp = withComp ? `<sub>${esc(p.compartment)}</sub>` : "";
@@ -5843,18 +5927,21 @@ const netSrc = () => NET.other && rx.other ? rx.other : rx;
 function renderNetwork() {
   const box = document.getElementById("net");
   if (!box) return;
-  const cmp = comparing() && rx.mine, other = !!(NET.other && rx.other);
+  const cmp = comparing() && rx.mine && !rxOn(), other = !!(NET.other && rx.other);
   const {flows, transport} = networkModel();
   if (!flows.length) {
-    box.innerHTML = "";
+    // the compared model with no flows for it: the card stays, with its switch back
+    box.innerHTML = rxOn() ? `<section class="panel cmpview" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">Network: in ${esc(modelNames()[1])}</h2>
+      <div class="psub">${esc(modelNames()[1])}${rx.run ? `'s run ${esc(rx.run)}` : ""} has no reaction fluxes that make or use it.</div>${vsSegHTML(true)}</div></div></section>` : "";
+    wireVsSeg(box, rxModel);
     return;
   }
   const make = flows.filter((f) => f.flow > 0).sort((a, b) => b.flow - a.flow);
   const use = flows.filter((f) => f.flow < 0).sort((a, b) => a.flow - b.flow);
   const totMake = make.reduce((a, f) => a + f.flow, 0), totUse = -use.reduce((a, f) => a + f.flow, 0);
-  box.innerHTML = `<section class="panel${other ? " cmpview" : ""}" style="margin-top:20px">
-    <div class="phead"><div><h2 class="ptitle">Network${other ? `: in ${esc(cmpShort())}` : ""}</h2>
-      <div class="psub">Where it comes from and where it goes in ${esc(netSrc().run)}: the FBA reactions that made it (left) and used it (right), with the molecules they take in and give out. Width = mean molecules per second; ${make.length} reactions made ${perS(totMake)}/s, ${use.length} used ${perS(totUse)}/s${transport ? `; ${transport} transport reactions not shown` : ""}. Only metabolism's FBA reactions are drawn — other processes that make or use it (translation, transcription, complexation…) are under “What changed it”, so the two sides need not balance. Hover to trace, click to open.</div>${cmp ? cmpSegHTML(other, rx.otherWhy) : ""}</div>
+  box.innerHTML = `<section class="panel${other || rxOn() ? " cmpview" : ""}" style="margin-top:20px">
+    <div class="phead"><div><h2 class="ptitle">Network${other ? `: in ${esc(cmpShort())}` : rxOn() ? `: in ${esc(modelNames()[1])}` : ""}</h2>
+      <div class="psub">Where it comes from and where it goes in ${esc(netSrc().run)}: the FBA reactions that made it (left) and used it (right), with the molecules they take in and give out. Width = mean molecules per second; ${make.length} reactions made ${perS(totMake)}/s, ${use.length} used ${perS(totUse)}/s${transport ? `; ${transport} transport reactions not shown` : ""}. Only metabolism's FBA reactions are drawn — other processes that make or use it (translation, transcription, complexation…) are under “What changed it”, so the two sides need not balance. Hover to trace, click to open.</div>${cmp ? cmpSegHTML(other, rx.otherWhy) : ""}${rx.vs ? vsSegHTML(rx.vs.on) : ""}</div>
       <div class="mapctl" style="margin:0">
         <label class="chk"><input type="checkbox" id="net-hide" ${NET.hide ? "checked" : ""}> hide carrier molecules (ATP, NADH, H₂O, H⁺ …)</label>
         <label class="chk">reactions per side <input type="range" id="net-top" min="3" max="12" value="${NET.top}" style="width:90px"> <b id="net-top-v">${NET.top}</b></label>
@@ -5864,6 +5951,7 @@ function renderNetwork() {
   drawNetwork(document.getElementById("net-host"), make, use);
   document.getElementById("net-hide").addEventListener("change", (e) => { NET.hide = e.target.checked; renderNetwork(); });
   wireCmpSeg(box, (o) => { NET.other = o; renderNetwork(); });
+  wireVsSeg(box, rxModel);
   const t = document.getElementById("net-top");
   t.addEventListener("input", () => { document.getElementById("net-top-v").textContent = t.value; });
   t.addEventListener("change", () => { NET.top = +t.value; renderNetwork(); });
@@ -5955,9 +6043,10 @@ function renderReactions() {
   const other = !!(rx.showOther && rx.other), all = other ? rx.other.all : rx.all, run = other ? rx.other.run : rx.run;
   const panel = document.getElementById("rx-panel");
   if (panel) {
-    panel.classList.toggle("cmpview", other);
-    panel.querySelectorAll(".phead .cmpseg:not(.vsseg)").forEach((x) => x.remove());   // the run switch, not the model one
-    if (comparing() && rx.mine && (rx.other || rx.mine.all.some((r) => r.rate))) { panel.querySelector(".phead").insertAdjacentHTML("beforeend", cmpSegHTML(other, rx.otherWhy));
+    panel.classList.toggle("cmpview", other || rxOn());
+    panel.querySelectorAll(".phead .cmpseg, .phead .vsseg").forEach((x) => x.remove());
+    if (rx.vs) { panel.querySelector(".phead").insertAdjacentHTML("beforeend", vsSegHTML(rx.vs.on)); wireVsSeg(panel.querySelector(".phead"), rxModel); }
+    if (!rxOn() && comparing() && rx.mine && (rx.other || rx.mine.all.some((r) => r.rate))) { panel.querySelector(".phead").insertAdjacentHTML("beforeend", cmpSegHTML(other, rx.otherWhy));
       wireCmpSeg(panel.querySelector(".phead"), (o) => { rx.showOther = o; renderReactions(); }); }
   }
   const count = (key, val) => all.filter((r) => r[key] === val).length;
@@ -5973,7 +6062,7 @@ function renderReactions() {
                                    && matchesText(r, rx.text));
   const act = (r) => r.rate ? Math.max(Math.abs(r.rate.forward || 0), Math.abs(r.rate.reverse || 0)) : -1;
   if (rx.sort === "rate") list = [...list].sort((a, b) => act(b) - act(a));
-  document.getElementById("rx-title").textContent = `Reactions (${all.length.toLocaleString()})${other ? `: in ${cmpShort()}` : ""}`;
+  document.getElementById("rx-title").textContent = `Reactions (${all.length.toLocaleString()})${other ? `: in ${cmpShort()}` : rxOn() ? `: in ${modelNames()[1]}` : ""}`;
 
   const filt = (kind, val, label, n) =>
     `<button class="filt" data-k="${kind}" data-v="${esc(val)}" aria-pressed="${rx[kind] === val}"
