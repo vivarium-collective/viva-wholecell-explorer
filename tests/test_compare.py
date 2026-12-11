@@ -211,6 +211,14 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         code, their_procs = cf._get(base, f"/api/catalog?kind=processes&model={urllib.parse.quote(key)}&size=1")
         assert only["table"]["columns"] == their_procs["columns"]
         assert {r["id"] for r in only["table"]["rows"]} == {x["id"] for x in only["items"]}
+        # a parameter list both models have: each pair's value is the other model's own, as its list says
+        k = urllib.parse.quote(key)
+        code, mine_p = cf._get(base, f"/api/catalog?kind=parameters&sub=protein_half_life&vsmodel={k}&f=vs_both&size=500")
+        code, their_p = cf._get(base, f"/api/catalog?kind=parameters&sub=protein_half_life&model={k}&size=500")
+        theirs_v = {r["id"]: r["value"] for r in their_p["rows"]}
+        assert mine_p["summary"]["vs_both"] > 0 and mine_p["rows"]
+        assert all(r["vs_value"] == theirs_v[r["vs_id"]] for r in mine_p["rows"])
+        assert mine_p["vs_only_other"]["n"] == their_p["total"] - len({r["vs_id"] for r in mine_p["rows"]})
         # a transcription unit of the other model on its own chromosome: its genes placed, its replichores
         code, their_tus = cf._get(base, f"/api/catalog?kind=tus&model={urllib.parse.quote(key)}&size=1")
         tid = their_tus["rows"][0]["id"]
@@ -231,6 +239,14 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
             code, got = cf._get(base, f"/api/run-molecule?id={urllib.parse.quote(row['id'])}&run={mgen_run}")
             assert code == 200, got
             assert {x["species"] for x in got["species"]} == {c["species"] for c in theirs_e["compartments"]}
+            # its whole cell, as its builder declares it: every quantity found in its run, over the run
+            from viva_wholecell_explorer.run_view import CellSeries
+            from viva_wholecell_explorer_builders import whole_cell
+            code, cell = cf._get(base, f"/api/cell?run={mgen_run}")
+            assert code == 200, cell
+            assert set(cell["series"]) == {q["key"] for q in CellSeries.quantities(whole_cell("mgen"))}
+            assert all(len(v) == len(cell["time"]) and any(x is not None for x in v) for v in cell["series"].values())
+            assert [p["title"] for p in cell["panels"]] == [p["title"] for p in whole_cell("mgen")["panels"]]
     with cf.explorer_server(MGEN, MGEN / "datasets", index_dir=tmp_path / "idx-mgen") as base:
         code, theirs = cf._get(base, "/api/catalog?kind=counts")
     assert all(r["b"] == theirs[r["key"]] for r in d["sizes"])        # the other: as its own front page counts

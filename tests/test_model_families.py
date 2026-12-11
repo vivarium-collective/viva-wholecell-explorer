@@ -203,19 +203,19 @@ def test_the_e_coli_models_identity_names_e_coli_and_links_ecocyc():
 
 def test_the_page_is_told_what_a_model_supports(tmp_path, monkeypatch):
     """Runs where the family has a recorder; media and ParCa's tables only for the ParCa lineage; the model
-    pipeline for the ParCa lineage (ParCa's) and for a family that builds its own (model_pipeline). The
-    page hides what is not supported."""
+    pipeline for the ParCa lineage (ParCa's) and for a family that builds its own (model_pipeline); the
+    whole-cell page for a family that declares its panels (whole_cell). The page hides what is not supported."""
     import importlib.util
     from viva_wholecell_explorer import server
     from viva_wholecell_explorer.replays import can_record
-    from viva_wholecell_explorer_builders import PARCA_LINEAGE
+    from viva_wholecell_explorer_builders import PARCA_LINEAGE, whole_cell
     for fam, pkg in checkout.FAMILY_PACKAGES.items():
         (tmp_path / fam).mkdir()
         monkeypatch.setattr(checkout, "_DEFAULT", _repo(tmp_path / fam, pkg))
         parca = fam in PARCA_LINEAGE
         own = importlib.util.find_spec(f"viva_wholecell_explorer_builders.{fam}.model_pipeline") is not None
         assert server._supports() == {"runs": can_record(fam), "pipeline": parca or own, "media": parca, "parca": parca,
-                                      "cell": parca, "replays": parca}, fam
+                                      "cell": whole_cell(fam) is not None, "replays": parca}, fam
     # the families differ: the ParCa lineage's pages are not every family's
     assert {f in PARCA_LINEAGE for f in checkout.FAMILY_PACKAGES} == {True, False}
 
@@ -227,3 +227,21 @@ def test_each_family_has_its_own_longest_recording():
     for fam in checkout.FAMILY_PACKAGES:
         assert record_max_s(fam) == RECORD_MAX_S.get(fam, RECORD_MAX_DEFAULT_S)
     assert record_max_s("mgen") > record_max_s("v2ecoli") == RECORD_MAX_DEFAULT_S
+
+
+def test_each_whole_cell_declaration_names_each_quantity_once_and_where_it_is_read():
+    """A family's whole-cell panels (``whole_cell``): every quantity a key of its own, a label, and either a
+    recorded column or a unique molecule the ledger counts; a family of the ParCa lineage without its own
+    reads v2ecoli's."""
+    from viva_wholecell_explorer.run_view import CellSeries
+    from viva_wholecell_explorer_builders import PARCA_LINEAGE, whole_cell
+    for fam in checkout.FAMILY_PACKAGES:
+        spec = whole_cell(fam)
+        if spec is None:
+            assert fam not in PARCA_LINEAGE, fam
+            continue
+        qs = CellSeries.quantities(spec)
+        keys = [q["key"] for q in qs]
+        assert qs and len(keys) == len(set(keys)), fam
+        assert all(q.get("label") and bool(q.get("column")) != bool(q.get("unique")) for q in qs), fam
+        assert all(p.get("title") and p["series"] for p in spec["panels"]), fam

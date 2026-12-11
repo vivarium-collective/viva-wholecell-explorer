@@ -1022,40 +1022,31 @@ RunLedger.process_map = _process_map
 
 
 class CellSeries:
-    """The whole cell over a run, from the listeners (not reconstructed from
-    bulk counts): masses, volume, growth, ppGpp, tRNA charging and ribosome
-    elongation rate, plus unique-molecule counts from the ledger (oriC,
-    replisomes, chromosomes, active RNAP and ribosomes). Only the verified
-    window (``run.times``) is served."""
+    """The whole cell over a run, as its model records it (not reconstructed from bulk counts): the
+    quantities the model's whole-cell spec names, each a recorded column or a unique molecule the ledger
+    counts (v2ecoli: masses, volume, ppGpp, tRNA charging, elongation rate, oriC, replisomes, chromosomes,
+    active RNAP and ribosomes). Only the verified window (``run.times``) is served."""
 
     FILE = "cell_series.npz"
-    VERSION = 1
-    # name -> (listener column, units, reduce a vector by)
-    COLUMNS = {
-        "dry_mass": ("listeners__mass__dry_mass", "fg", None),
-        "cell_mass": ("listeners__mass__cell_mass", "fg", None),
-        "protein_mass": ("listeners__mass__protein_mass", "fg", None),
-        "rna_mass": ("listeners__mass__rna_mass", "fg", None),
-        "dna_mass": ("listeners__mass__dna_mass", "fg", None),
-        "small_molecule_mass": ("listeners__mass__smallMolecule_mass", "fg", None),
-        "volume": ("listeners__mass__volume", "fL", None),
-        "n_oric": ("listeners__replication_data__number_of_oric", "", None),
-        "ppgpp": ("listeners__growth_limits__ppgpp_conc", "µM", None),
-        "trna_charged": ("listeners__growth_limits__fraction_trna_charged", "", "mean"),
-        "elongation_rate": ("listeners__ribosome_data__effective_elongation_rate", "aa/s", None),
-    }
-    UNIQUE = {"replisomes": "active_replisome", "chromosomes": "full_chromosome",
-              "active_rnap": "active_RNAP", "active_ribosomes": "active_ribosome"}
+    VERSION = 2
 
-    def __init__(self, run: RunLedger):
+    @staticmethod
+    def quantities(spec: dict) -> list:
+        """Every quantity a model's whole-cell spec names (``viva_wholecell_explorer_builders.whole_cell``):
+        its panels' series, then the extra ones read for the page's facts."""
+        return [x for p in spec["panels"] for x in p["series"]] + list(spec.get("extra") or [])
+
+    def __init__(self, run: RunLedger, spec: dict):
+        qs = self.quantities(spec)
         path = run.dir / self.FILE
         z = None
         if path.exists():
             z = np.load(path, allow_pickle=False)
-            if int(z["version"]) != self.VERSION:
+            # built by another version, or for other columns (the spec changed): built again
+            if int(z["version"]) != self.VERSION or str(z["columns"]) != self._key(qs):
                 z = None
         if z is None:
-            self._build(run, path)
+            self._build(run, path, qs)
             z = np.load(path, allow_pickle=False)
         row_of = {float(t): k for k, t in enumerate(z["row_time"])}
         keep = [(i, row_of[float(t)]) for i, t in enumerate(run.times) if float(t) in row_of]
@@ -1063,37 +1054,48 @@ class CellSeries:
         rows = np.array([b for _, b in keep], dtype=int)
         self.time = np.asarray(run.times, dtype=float)[ti]
         self.series = {}
-        for name in self.COLUMNS:
-            if name in z.files:
-                self.series[name] = z[name][rows]
-        for name, utype in self.UNIQUE.items():
-            c = run.unique_counts(utype)
-            if c is not None:
-                # unique molecules can be checked over fewer ticks than the rest: past them, not
-                # checked (null on the page), never extended
-                full = np.full(len(run.times), np.nan)
-                full[: len(c)] = c
-                self.series[name] = full[ti]
-        self.units = {k: u for k, (_, u, _) in self.COLUMNS.items()}
+        for q in qs:
+            if q.get("column") and q["key"] in z.files:
+                self.series[q["key"]] = z[q["key"]][rows]
+            elif q.get("unique"):
+                c = run.unique_counts(q["unique"])
+                if c is not None:
+                    # unique molecules can be checked over fewer ticks than the rest: past them, not
+                    # checked (null on the page), never extended
+                    full = np.full(len(run.times), np.nan)
+                    full[: len(c)] = c
+                    self.series[q["key"]] = full[ti]
+        self.units = {}
+        for p in spec["panels"]:
+            for x in p["series"]:
+                self.units[x["key"]] = p.get("unit", "")
+        self.units.update({x["key"]: x.get("unit", "") for x in spec.get("extra") or []})
+
+    @staticmethod
+    def _key(qs) -> str:
+        return "|".join(f"{q['key']}={q['column']}:{q.get('reduce') or ''}" for q in qs if q.get("column"))
 
     @classmethod
     def available(cls, run: RunLedger) -> bool:
         return bool(run.meta.get("parquet_dir")) or (run.dir / cls.FILE).exists() or hasattr(run, "read_history")
 
     @classmethod
-    def _build(cls, run: RunLedger, path: Path):
+    def _build(cls, run: RunLedger, path: Path, qs: list):
         import os
         import tempfile
-        t = history_table(run, ["global_time"] + [c for c, _, _ in cls.COLUMNS.values()])
-        out = {"row_time": t["global_time"].to_numpy().astype(np.float64), "version": np.array(cls.VERSION)}
-        for name, (c, _, reduce) in cls.COLUMNS.items():
+        cols = [q for q in qs if q.get("column")]
+        t = history_table(run, ["global_time"] + [q["column"] for q in cols])
+        out = {"row_time": t["global_time"].to_numpy().astype(np.float64), "version": np.array(cls.VERSION),
+               "columns": np.array(cls._key(qs))}
+        for q in cols:
+            c = q["column"]
             if c not in t.column_names:
                 continue
-            if reduce == "mean":
+            if q.get("reduce") == "mean":
                 vals = t[c].to_pylist()
-                out[name] = np.array([float(np.mean(v)) if v else np.nan for v in vals])
+                out[q["key"]] = np.array([float(np.mean(v)) if v else np.nan for v in vals])
             else:
-                out[name] = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=np.float64)
+                out[q["key"]] = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=np.float64)
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp.npz")
         os.close(fd)
         np.savez(tmp, **out)

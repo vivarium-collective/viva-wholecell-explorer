@@ -872,6 +872,11 @@ def forget_run_caches(name: str):
                 v.pop(k, None)
 
 
+# what one item of a matched list is called, where a parameter says what it is of
+_ONE_OF = {"metabolites": "metabolite", "proteins": "protein", "complexes": "complex", "tus": "transcription unit",
+           "tfs": "transcription factor", "reactions": "reaction", "processes": "process"}
+
+
 class Handler(BaseHTTPRequestHandler):
     def __init__(self, *args, models: "Models", runs: dict | None = None,
                  jobs: "replay_jobs.ReplayJobs | None" = None, **kwargs):
@@ -1613,16 +1618,25 @@ class Handler(BaseHTTPRequestHandler):
         run = self._run(qs)
         if run is None:
             return self._no_run(qs)
+        from viva_wholecell_explorer_builders import whole_cell
+        spec = whole_cell(self._family())
+        if spec is None:
+            return {"error": f"there is no whole-cell page for {self._model_name()} yet", "run": run.name}, 404
         if not run_view.CellSeries.available(run):
             return {"error": "this run kept no listener history (record it with parquet output)",
                     "run": run.name}, 404
         cs = self._cell_cache.get(run.name)
         if cs is None:
-            cs = self._cell_cache[run.name] = run_view.CellSeries(run)
+            cs = self._cell_cache[run.name] = run_view.CellSeries(run, spec)
         rnd = lambda a: [None if not np.isfinite(v) else round(float(v), 6) for v in a]
         return {"run": run.name, "summary": run.summary(), "time": rnd(cs.time),
                 "series": {k: rnd(v) for k, v in cs.series.items()}, "units": cs.units,
-                "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided"))}, 200
+                "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided")),
+                # what to draw, as the model declares it: each panel's quantities by key (not their columns)
+                "panels": [dict(p, series=[{"key": x["key"], "label": x["label"]} for x in p["series"]])
+                           for p in spec["panels"]],
+                "sources": spec.get("sources") or [],
+                "counts_unique": any(q.get("unique") for q in run_view.CellSeries.quantities(spec))}, 200
 
     _col_names: dict = {}
     _lin_cache: dict = {}
@@ -3160,6 +3174,50 @@ class Handler(BaseHTTPRequestHandler):
             rec = self._rec_cache[run.name] = run_view.recorded_entities(run, self.models.for_run(run).index)
         return run, rec
 
+    def _param_pairs(self, key, matched, qs) -> "dict | None":
+        """One parameter list (``?sub=``) of this model paired with the same list of the compared model ``key``.
+        A parameter's id names what it is of, in parts (a protein; a unit and a TF; a process and a setting):
+        each part that is a matched molecule, reaction or process becomes its counterpart, and the parameter
+        pairs with the other model's parameter of that id. None when the other model has no such list."""
+        mine = self.model
+        try:
+            self._use(self.models.compared[key])
+            theirs, _ = self._catalog_rows("parameters", {"sub": qs.get("sub", "")})
+        except Exception:                     # noqa: BLE001 -- a list the other model cannot build: not compared
+            traceback.print_exc()
+            return None
+        finally:
+            self._use(mine)
+        if theirs is None or not theirs[1]:
+            return None
+        other = {r["id"]: r for r in theirs[1]}
+        to = {}
+        for kind, v in matched.items():
+            for a, pr in v["pairs"].items():
+                to[a] = (pr["id"], kind)
+        rows, _ = self._catalog_rows("parameters", qs)
+        pairs, hit = {}, set()
+        for r in (rows[1] if rows else []):
+            parts, kinds, page = [], [], None
+            for x in str(r.get("id", "")).split("::"):
+                y, k = to.get(x) or to.get(f"process:{x}") or (None, None)
+                if y is None:
+                    parts.append(x)
+                    continue
+                kinds.append(k)
+                parts.append(y[len("process:"):] if y.startswith("process:") and not x.startswith("process:") else y)
+                page = page or y
+            oid = "::".join(parts)
+            if oid in other:
+                o = other[oid]
+                what = " and ".join(dict.fromkeys(_ONE_OF.get(k, k) for k in kinds))
+                pairs[r["id"]] = {"id": oid, "name": str(o.get("name") or oid), "value": o.get("value"),
+                                  "basis": f"the same parameter of the matched {what}" if kinds else "the same parameter",
+                                  "peers": [page] if page else []}
+                hit.add(oid)
+        only_b = [{"id": i, "name": str(o.get("name") or i)} for i, o in other.items() if i not in hit]
+        return {"pairs": pairs, "ambiguous_a": [], "only_b": only_b}
+
     def _other_only_table(self, kind, qs, vs_other) -> "dict | None":
         """The compared model's own list (``kind``), from its run (``?vsrun=``), for what only it has: the same
         columns and rows its own Explorer shows, filtered and sorted as this list is. None when it cannot be built."""
@@ -3263,6 +3321,15 @@ class Handler(BaseHTTPRequestHandler):
                 built = catalog_mod.overlay_model(built, matched[kind], this_name, other_name)
                 vs_other = {"name": other_name, "n": len(matched[kind]["only_b"]),
                             "items": matched[kind]["only_b"][:500]}
+        elif qs.get("vsmodel") and kind == "parameters":
+            got = self._matched_for(qs["vsmodel"], qs)
+            pm = self._param_pairs(qs["vsmodel"], got[0], dict(qs, sub=param_sub)) if got is not None else None
+            if pm is not None:
+                this_name, other_name = got[1], got[2]
+                built = catalog_mod.overlay_model(built, pm, this_name, other_name)
+                built = catalog_mod.overlay_model_value(built, other_name)
+                vs_other = {"name": other_name, "n": len(pm["only_b"]), "items": pm["only_b"][:500]}
+                qs = dict(qs, sub=param_sub)          # the other model's own rows: the same list
         met_subs = None
         if kind == "metabolites":
             built, met_subs = self._met_sub(built, qs, run_name)
@@ -3290,7 +3357,27 @@ class Handler(BaseHTTPRequestHandler):
             out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0), "differ": differ_by_sub.get(k, 0)}
                            for k, lab, h in catalog_mod.PARAM_SUBS
                            if param_counts is None or counts.get(k) or k == param_sub]
+            # comparing with another model: how many of each it has, so a list only this model has says so
+            if qs.get("vsmodel") in self.models.compared:
+                theirs = self._param_counts_of(qs["vsmodel"])
+                if theirs is not None:
+                    for x in out["subs"]:
+                        x["vs_count"] = theirs.get(x["key"], 0)
+                    out["vs_names"] = [self._model_name(), checkout_mod.model_name(
+                        self.models.compared[qs["vsmodel"]].code()["checkout"])]
         return out, 200
+
+    def _param_counts_of(self, key) -> "dict | None":
+        """How many parameters of each list the compared model ``key`` has (as its own Parameters page counts)."""
+        mine = self.model
+        try:
+            self._use(self.models.compared[key])
+            return catalog_mod.param_counts(self.regulation(), self.catalog(), self.index)
+        except Exception:                     # noqa: BLE001 -- not known: nothing is marked
+            traceback.print_exc()
+            return None
+        finally:
+            self._use(mine)
 
     # Metabolites, by the groups the model itself defines (sim_data): one table, one tab per group
     MET_SUBS = [("all", "All", "Every small molecule in the model"),
@@ -4131,7 +4218,7 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     (the family has a recorder), and the pages that read a ParCa build -- the model pipeline, media and
     conditions, ParCa's parameter tables -- which only the ParCa lineage (v2ecoli, vEcoli) has. The page
     hides what is not supported."""
-    from viva_wholecell_explorer_builders import PARCA_LINEAGE
+    from viva_wholecell_explorer_builders import PARCA_LINEAGE, whole_cell
     if family is _DEFAULT_FAMILY:
         try:
             family = checkout_mod.family_of(checkout_mod.default())
@@ -4144,7 +4231,7 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     own_pipeline = bool(family) and family not in PARCA_LINEAGE and importlib.util.find_spec(
         f"viva_wholecell_explorer_builders.{family}.model_pipeline") is not None
     return {"runs": replay_jobs.can_record(family), "pipeline": parca or own_pipeline, "media": parca, "parca": parca,
-            "cell": parca, "replays": parca}
+            "cell": whole_cell(family) is not None, "replays": parca}
 
 
 def _identity_of(model) -> dict:

@@ -978,7 +978,8 @@ def overlay_model(built, matched: dict, this_name: str, other_name: str):
         p = pairs.get(r.get("id"))
         if p:
             r = dict(r, vs=p["name"], vs_id=p["id"], vs_basis=p["basis"], vs_match=True,
-                     vs_ids=p.get("peers") or [p["id"]])
+                     vs_ids=p["peers"] if "peers" in p else [p["id"]],
+                     **({"vs_value": p["value"]} if "value" in p else {}))
         else:
             r = dict(r, vs=None, vs_match=False,
                      vs_basis="more than one candidate: not paired" if r.get("id") in amb else None)
@@ -991,6 +992,16 @@ def overlay_model(built, matched: dict, this_name: str, other_name: str):
     return cols, out, filters, dict(summary, vs_both=n, vs_only=len(out) - n, vs_other=other_name,
                                     vs_this=this_name, vs_other_only=len(matched.get("only_b") or []),
                                     vs_ambiguous=len(amb))
+
+
+def overlay_model_value(built, other_name: str):
+    """A paired parameter's value in the model compared with, beside this model's (after ``overlay_model``)."""
+    cols, rows, filters, summary = built
+    at = next((i for i, c in enumerate(cols) if c["key"] == "value"), len(cols) - 1) + 1
+    kind = next((c["kind"] for c in cols if c["key"] == "value"), "num")
+    cols = cols[:at] + [col("vs_value", f"Value in {other_name}", kind,
+                            help=f"the same parameter's value in {other_name}")] + cols[at:]
+    return cols, rows, filters, summary
 
 
 def _passes(r, f):

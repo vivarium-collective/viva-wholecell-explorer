@@ -34,6 +34,19 @@ FAMILIES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli", "mgen": "viva_mgen"}
 PARCA_LINEAGE = {"v2ecoli", "vecoli"}
 
 
+def whole_cell(family: "str | None") -> "dict | None":
+    """What the whole-cell page draws for a model ``family``: its ``whole_cell`` module's panels (plain data,
+    read without the model's code), the ParCa lineage's where a family of it has none; None when it has none."""
+    import importlib
+    import importlib.util
+    for fam in [family] + (["v2ecoli"] if family in PARCA_LINEAGE else []):
+        name = f"viva_wholecell_explorer_builders.{fam}.whole_cell"
+        if fam and importlib.util.find_spec(name) is not None:
+            m = importlib.import_module(name)
+            return {"panels": m.PANELS, "extra": list(getattr(m, "EXTRA", [])), "sources": list(getattr(m, "SOURCES", []))}
+    return None
+
+
 class NotProvided(LookupError):
     """The family builds no such view: its model has nothing it describes."""
 
