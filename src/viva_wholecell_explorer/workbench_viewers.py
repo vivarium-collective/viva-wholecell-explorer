@@ -488,7 +488,7 @@ def _explorer_launch(ws_root, study=None, run=None, ctx=None) -> dict:
         # one started before the code changed serves the old code: restart it, unless busy
         stale, pid, why = _explorer_stale(port, ws_root)
         if not stale or not pid:
-            return {"url": url, "proxy": True, **({"note": f"The {_model_name(ws_root)} Explorer was not restarted: {why}."} if why else {})}
+            return {"url": url, "proxy": True, **({"note": f"The Whole-Cell Explorer ({_model_name(ws_root)}) was not restarted: {why}."} if why else {})}
         if not _stop_explorer(port, pid):
             # stopped, but its port is not free yet: start the new one on the next free port,
             # rather than returning the address of the one just stopped
@@ -525,7 +525,7 @@ def _explorer_launch(ws_root, study=None, run=None, ctx=None) -> dict:
             cwd=str(ws_root), stdout=fh, stderr=subprocess.STDOUT,
             start_new_session=True)
     # the first start may build the name index
-    why = _await_start(proc, lambda: _explorer_up(s["port"]), log, log_from, f"the {_model_name(ws_root)} Explorer")
+    why = _await_start(proc, lambda: _explorer_up(s["port"]), log, log_from, f"the Whole-Cell Explorer ({_model_name(ws_root)})")
     return {"url": url, "proxy": True} if why is None else {"error": why, "status": 503}
 
 
@@ -535,7 +535,7 @@ def explorer_viewer(ws_root) -> dict:
     return {
         "id": "molecule-browser",          # kept: existing workspaces refer to it
         "icon": "molecule",
-        "title": f"{_model_name(ws_root)} Explorer",
+        "title": f"Whole-Cell Explorer ({_model_name(ws_root)})",
         "description": (
             "Browse the model's species, reactions, regulation and parameters, "
             "each with its source. For recorded runs, break down each molecule's "

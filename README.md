@@ -4,8 +4,11 @@
 [![release](https://img.shields.io/github/v/release/vivarium-collective/viva-wholecell-explorer)](https://github.com/vivarium-collective/viva-wholecell-explorer/releases)
 [![license](https://img.shields.io/github/license/vivarium-collective/viva-wholecell-explorer)](LICENSE)
 
-**An interactive browser for whole-cell models built with [Vivarium](https://github.com/vivarium-collective)
-and process-bigraph, and for their simulation output.** Open the Explorer on a model's repository to
+**The Whole-Cell Explorer: an interactive browser for whole-cell models built with
+[Vivarium](https://github.com/vivarium-collective) and process-bigraph, and for their simulation output.**
+One Explorer for every model: the model it reads is named on its badge, in the top bar (its logo, if its
+builder declares one, its name, organism and build), and a model compared with it has a badge of its own.
+Open the Explorer on a model's repository to
 browse its molecular species, genes, regulation, reactions and processes, each traced to its source data.
 Open a simulation to follow molecule counts over time, and the processes responsible for each change.
 

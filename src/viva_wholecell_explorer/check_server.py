@@ -1,4 +1,4 @@
-"""Check the v2ecoli Explorer works for a new user -- not for whoever developed it.
+"""Check the Whole-Cell Explorer works for a new user -- not for whoever developed it.
 
 It starts the Explorer the way a new user's would be started (the README, or the
 workbench card): no recorded runs, a fresh name index, on a free port. Then it

@@ -1,4 +1,4 @@
-"""Name index for the v2ecoli Explorer: plain-language search over model species.
+"""Name index for the Whole-Cell Explorer: plain-language search over model species.
 
 A user types a common name ("glucose", "DnaA", "b3702", "30S ribosome") and gets
 ranked candidate *molecules*. Each molecule is one base id (``ATP``) that may

@@ -1,4 +1,4 @@
-"""Replay one generation of a recorded lineage with the v2ecoli Explorer's
+"""Replay one generation of a recorded lineage with the Whole-Cell Explorer's
 ledger recorder, so the Explorer can show everything for it -- including
 which process changed each molecule and the order within a tick.
 

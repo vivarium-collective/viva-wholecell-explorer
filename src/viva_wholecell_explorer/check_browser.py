@@ -1,4 +1,4 @@
-"""Walk the v2ecoli Explorer in a real browser, the way a person clicks through it.
+"""Walk the Whole-Cell Explorer in a real browser, the way a person clicks through it.
 
 ``viva_wholecell_explorer.check_server`` checks the Explorer's server answers; this checks what a person
 sees: it starts the Explorer as a new user's would be (no runs, a fresh index, a free port),

@@ -21,13 +21,14 @@ from urllib.parse import urlparse
 from viva_wholecell_explorer import ask, ask_routes
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")     # newest first
-SERVER_INFO = {"name": "v2ecoli-explorer", "title": "v2ecoli Explorer", "version": "1"}
+# the server's name stays: an assistant registered with it (`claude mcp add ... v2ecoli-explorer`) keeps working
+SERVER_INFO = {"name": "v2ecoli-explorer", "title": "Whole-Cell Explorer", "version": "1"}
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]"}
 
 _TYPES = {"t0": "number", "t1": "number", "limit": "integer"}
 _PARAM_DOC = dict(ask.PARAMS, run_a=ask.PARAMS["run"], run_b=ask.PARAMS["run"])
 
-INSTRUCTIONS = ("Read-only tools for the v2ecoli Explorer's recorded simulation data. Find a run with runs, its "
+INSTRUCTIONS = ("Read-only tools for the Whole-Cell Explorer's recorded simulation data. Find a run with runs, its "
                 "fields with signals, then summarize, compare, source or checks. Use focus for 'this' or 'here' "
                 "(what the Explorer page shows). " + ask.RULES)
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>v2ecoli Explorer</title>
+<title>Whole-Cell Explorer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230f766e'/%3E%3Cstop offset='1' stop-color='%232a78d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(4 4)'%3E%3Crect x='1.6' y='6' width='20.8' height='12' rx='6' fill='none' stroke='white' stroke-width='1.8'/%3E%3Cpath d='M7 14.2 12 9.6l5 4.6' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='7' cy='14.2' r='1.9' fill='white'/%3E%3Ccircle cx='12' cy='9.6' r='1.9' fill='white'/%3E%3Ccircle cx='17' cy='14.2' r='1.9' fill='white'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,6 +89,17 @@ code, .mono { font-family: var(--mono); }
   border-radius: 6px; background: var(--panel); color: var(--muted); font: 12px var(--font); cursor: pointer; white-space: nowrap; }
 .mchip:hover, .mchip[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--hover); }
 .mchip .mk { color: var(--muted); }
+/* the model's badge: its mark (logo, else initials), name, organism, build */
+.mchip .mlogo { width: 18px; height: 18px; border-radius: 5px; flex: none; display: grid; place-items: center; overflow: hidden;
+  background: linear-gradient(135deg, var(--accent), #2a78d6); }
+.mchip .mlogo img { width: 18px; height: 18px; display: block; }
+.mchip .mletter { color: #fff; font: 700 9.5px var(--font); letter-spacing: -.02em; }
+.mchip .morg { color: var(--muted); flex: none; }
+.mchip .mbuild { color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 170px; }
+.mchip.vsbadge { border-color: var(--run-b); text-decoration: none; color: var(--muted); }
+/* two badges side by side: each its mark, name and organism; the build and branch are in the details */
+.modelpill.comparing .mchip .mbuild, .modelpill.comparing .mchip .mbranch, .modelpill.comparing .mchip .mcond { display: none; }
+.mchip.vsbadge .mlogo { background: var(--run-b); }
 .mchip b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mchip .mcond { flex: none; }
 .mchip .mbranch { color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 170px; }
@@ -102,7 +113,7 @@ code, .mono { font-family: var(--mono); }
 .mpop .mrow > span, .rec-model .mrow > span { color: var(--muted); font-size: 11.5px; padding-top: 1px; }
 .mpop .mpath, .rec-model .mpath { font: 11px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
 .mpop .mwarn, .rec-model .mwarn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.45; }
-@media (max-width: 900px) { .mchip .mk, .mchip .mcond { display: none; } }
+@media (max-width: 900px) { .mchip .mk, .mchip .mcond, .mchip .mbuild, .mchip .morg { display: none; } }
 
 .dropdown { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
@@ -1090,7 +1101,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 </head>
 <body>
 <header class="topbar">
-  <div class="brand" id="home" title="Back to start"><div class="logo" id="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.6" stroke="#fff" stroke-width="1.5"/><path d="M7.5 14.2 12 9.6l4.5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7.5" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="16.5" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b id="modelname">v2ecoli</b> <span>Explorer</span></div></div>
+  <div class="brand" id="home" title="Back to start"><div class="logo" id="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.6" stroke="#fff" stroke-width="1.5"/><path d="M7.5 14.2 12 9.6l4.5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7.5" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="16.5" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b>Whole-Cell</b> <span>Explorer</span></div></div>
   <div class="search">
     <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" autofocus
@@ -1161,11 +1172,6 @@ function applyIdentity(idn) {
   const org = IDENTITY.organism, h = document.getElementById("herotitle");
   if (h) h.innerHTML = org && org.short ? `Whole-cell model of <i>${esc(org.short)}</i>` : "Whole-cell model";
   if (h && org && org.name) h.title = org.source ? `${org.name}, as ${org.source} names it` : org.name;
-  // the model's logo, as an image: drawn, never run
-  const logo = document.getElementById("logo");
-  if (logo && IDENTITY.logo_svg) {
-    logo.innerHTML = `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(IDENTITY.logo_svg)}" width="24" height="24" alt="">`;
-  }
   if (IDENTITY.cell_icon) CARD_ICON["#cell"] = IDENTITY.cell_icon;
   renderExamples(IDENTITY.examples || []);
 }
@@ -2883,17 +2889,16 @@ async function loadMeta() {
   // the open run's model (its code, cache and settings), else the Explorer's own
   const m = await fetch(runState.run ? `/api/meta?run=${encodeURIComponent(runState.run)}` : "/api/meta").then((r) => r.json());
   META = m;
-  // the Explorer is named after the model it reads (v2ecoli, vEcoli, ...)
-  const mname = m.model_name || "v2ecoli";
-  const nameEl = document.getElementById("modelname");
-  if (nameEl) nameEl.textContent = mname;
-  document.title = `${mname} Explorer`;
+  // the Whole-Cell Explorer, reading a model: the model is named on its badge (and in the tab)
+  const mname = m.model_name || "model";
+  document.title = `${mname} · Whole-Cell Explorer`;
   applyIdentity(m.identity || {});
   applySupports();
   // the models to compare with: read without holding the page up (their views may still be building);
   // the menu lists them, and a comparison asked for by the URL is drawn, once they are read
   if (!MODELS) loadModels().then(() => {
     if (VS_MODEL && !vsKey()) { VS_MODEL = null; syncRunInURL(); return; }
+    vsBadge();                          // the compared model's badge, now that the models are read
     if ((MODELS.compare || []).length) { renderLinbar(curRun()); if (comparingModel()) loadBrowseRow(); }
   });
   else if (VS_MODEL && !vsKey()) { VS_MODEL = null; syncRunInURL(); }
@@ -2947,7 +2952,8 @@ async function loadMeta() {
   ].filter(Boolean);
   $("#modelpill").innerHTML = `<button type="button" class="mchip${warns.length ? " warn" : ""}" aria-haspopup="dialog" aria-expanded="false"
       title="The model: click for its details${warns.length ? ` (${warns.length} note${warns.length === 1 ? "" : "s"})` : ""}">
-      <span class="mk">Model</span><b>${esc(shortName)}</b>${branch ? `<span class="mbranch" title="${esc(mcode.other ? "this run's own code" : "the Explorer's model checkout")}">· ${esc(branch)}${nSets ? ` +${nSets} settings` : ""}</span>` : ""}${cond.text ? `<span class="mcond">· ${esc(cond.text.split(" · ")[0])}</span>` : ""}${warns.length ? '<span class="mdot" aria-label="needs a look"></span>' : ""}<span class="dm-caret">▾</span></button>
+      ${modelMark(m.identity, mname)}<b>${esc(mname)}</b>${(() => { const o = (m.organism && m.organism.short) ? m.organism : (m.identity || {}).organism;
+        return o && o.short ? `<i class="morg">${esc(o.short)}</i>` : ""; })()}<span class="mbuild">· ${esc(shortName)}</span>${branch ? `<span class="mbranch" title="${esc(mcode.other ? "this run's own code" : "the Explorer's model checkout")}">· ${esc(branch)}${nSets ? ` +${nSets} settings` : ""}</span>` : ""}${cond.text ? `<span class="mcond">· ${esc(cond.text.split(" · ")[0])}</span>` : ""}${warns.length ? '<span class="mdot" aria-label="needs a look"></span>' : ""}<span class="dm-caret">▾</span></button>
     <div class="mpop" role="dialog" aria-label="The model" hidden>
       <div class="mrow"><span>Model</span><div>${model}</div></div>
       ${codeRow}${setRow}
@@ -2955,6 +2961,7 @@ async function loadMeta() {
       ${warns.map((w) => `<div class="mwarn">${esc(w)}</div>`).join("")}
       <div class="mrow"><span>Cache</span><div class="mpath">${esc(m.cache_dir)}</div></div>
     </div>`;
+  vsBadge();                    // comparing with another model: its badge beside this one's
   noteCatalogOnChip();          // a catalog problem found before this redraw stays one of its notes
   { const chip = $("#modelpill .mchip"), pop = $("#modelpill .mpop");
     chip.addEventListener("click", (e) => { e.stopPropagation(); pop.hidden = !pop.hidden; chip.setAttribute("aria-expanded", String(!pop.hidden)); });
@@ -2968,6 +2975,38 @@ async function loadMeta() {
     (m.code && m.code.commit ? `\nReplays run with: ${codeText(m.code)}\n${m.code.root}` : "");
   renderLinbar(cur);
   return m;
+}
+
+// a model's mark on its badge: the logo its builder declares (drawn as an image, never run), else its initials
+function modelMark(identity, name) {
+  if (identity && identity.logo_svg)
+    return `<span class="mlogo"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(identity.logo_svg)}" alt=""></span>`;
+  const parts = String(name || "?").split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const initials = (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] || "?").slice(0, 2)).toUpperCase();
+  return `<span class="mlogo mletter" aria-hidden="true">${esc(initials)}</span>`;
+}
+// comparing with another model: its badge (aqua) beside this model's, opening the comparison overview
+const VS_IDENTITY = {};
+async function vsBadge() {
+  const host = $("#modelpill");
+  host.querySelectorAll(".vsbadge").forEach((x) => x.remove());
+  const key = comparingModel();
+  host.classList.toggle("comparing", !!(key && MODELS));
+  if (!key || !MODELS) return;
+  const B = (MODELS.compare || []).find((x) => x.key === key) || {}, name = modelNames()[1];
+  const org = B.organism && B.organism.short ? `<i class="morg">${esc(B.organism.short)}</i>` : "";
+  const draw = (idn) => {
+    host.querySelectorAll(".vsbadge").forEach((x) => x.remove());
+    if (comparingModel() !== key) return;
+    host.insertAdjacentHTML("beforeend", `<a class="mchip vsbadge" href="#compare=${encodeURIComponent(key)}"
+      title="${esc(`Compared with ${name}${B.branch ? ` (${B.branch})` : ""}: the comparison overview`)}">${modelMark(idn, name)}<b>${esc(name)}</b>${org}</a>`);
+  };
+  draw(VS_IDENTITY[key]);
+  if (!(key in VS_IDENTITY)) {
+    VS_IDENTITY[key] = await fetch(`/api/meta?model=${encodeURIComponent(key)}`).then((r) => r.ok ? r.json() : null)
+      .then((x) => (x && x.identity) || null).catch(() => null);
+    draw(VS_IDENTITY[key]);
+  }
 }
 
 function niceTicks(lo, hi, n = 4) {
@@ -6885,7 +6924,7 @@ function exportPlots(kind) {
   const W = Math.max(600, ...svgs.map((x) => x.viewBox.baseVal.width));
   const out = document.createElementNS(ns, "svg"), parts = [];
   const txt = (x, y, s, style) => `<text x="${x}" y="${y}" style="${style}">${esc(s)}</text>`;
-  parts.push(txt(16, 24, `${(META && META.model_name) || "v2ecoli"} Explorer: Plots`, `font:600 15px system-ui,sans-serif;fill:${ink}`),
+  parts.push(txt(16, 24, `${(META && META.model_name) || "model"} · Whole-Cell Explorer: Plots`, `font:600 15px system-ui,sans-serif;fill:${ink}`),
              txt(16, 42, `${run} · ${view}${comparing() && !lineageView() ? ` · vs ${labelOf(comparing())}` : VIEW.vs && lineageView() ? ` · vs ${VIEW.vs.label}` : ""}`, `font:11px system-ui,sans-serif;fill:${muted}`));
   let y = 60;
   const body = [];
@@ -9961,11 +10000,11 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   const wrap = (q) => {
     const v = view();
     const mn = (META && META.model_name) || "v2ecoli";
-    return [`[You are the ${mn} Explorer's assistant, in the chat panel beside the Explorer (the workbench's chat, reading the`
-      + ` Explorer's data); when greeted or asked who you are, introduce yourself as the ${mn} Explorer assistant.`,
-      `The user is looking at the ${mn} Explorer: run ${v.run || "(none)"}`
+    return [`[You are the Whole-Cell Explorer's assistant, for ${mn}, in the chat panel beside the Explorer (the workbench's chat,`
+      + ` reading the Explorer's data); when greeted or asked who you are, introduce yourself as the Whole-Cell Explorer assistant, for ${mn}.`,
+      `The user is looking at the Whole-Cell Explorer, on ${mn}: run ${v.run || "(none)"}`
       + (v.field ? `, field ${v.field}` : "") + `, page ${v.page}.`,
-      `Answer from the ${mn} Explorer tools only (list_operations with query "v2ecoli"; they are read-only),`
+      `Answer from the Whole-Cell Explorer tools only (list_operations with query "v2ecoli"; they are read-only),`
       + " following their RULES: quote only numbers they return, each followed by its [ref:…] exactly. Be brief."
       + " For anything about what is on the page (a card, a colour, a highlight), call the focus tool: it returns the"
       + " page's visible text and what each highlight means. Explain the page only from that; never guess."
