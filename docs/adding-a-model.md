@@ -1,0 +1,75 @@
+# Adding a model to the Whole-Cell Explorer
+
+How the Explorer reads a model, and how to connect a new one through its builders. For using the Explorer,
+see the [README](../README.md).
+
+## How the Explorer reads a model
+
+<img src="img/how-it-works.png" width="920" alt="How the Explorer reads a model. On the model's side, run in the model's own environment: the model repository (v2ecoli, vEcoli, viva-mgen) holds the model build and the simulation. Builders, one per view and per model, export the build as versioned JSON views: name_index (molecules, reactions), process_catalog (processes and their wiring), regulation (genes, RNAs, transcription factors), model_facts (the model's lists) and model_identity (organism, database), keyed by the build and the builders' code. A recorder hooks every process's update during a simulation and writes a recording: every change each process made to each molecule, and the cell's measurements, checked against the cell at every step. On the Explorer's side, with no model code: viva-wholecell-explorer, a local web server and page, reads the views and recordings and serves searchable molecule, gene, reaction and process pages, lists of the model's contents, a molecule's count over a run with the processes that changed it, the process map, measurements, lineages and comparisons, offering only what the model supports. It is read by a browser, the vivarium-workbench, or a chat assistant. A conformance check confirms that the views, a recording and the Explorer's pages agree, for every model.">
+
+The viewer never imports model code. Everything it knows about a model comes from **views**:
+versioned JSON written by the builders, which run inside the model's repository with its own Python.
+Each view is keyed by the model build, the model's code, the builders and the simulation's settings.
+A simulation produced on any branch is therefore displayed with that branch's own processes and
+settings, and a single Explorer can compare simulations from different branches.
+
+| Model | Recognised by | Supported |
+|---|---|---|
+| **v2ecoli** | a v2ecoli checkout | model pages, process catalog, runs (full history and distilled), recording, replays |
+| **vEcoli** | a vEcoli checkout | the same: replays use the run's own Nextflow command, through vEcoli's runner |
+| **viva-mgen** | a viva-mgen checkout; its model build is its `datasets/` folder | model pages: molecules, genes and their RNAs and proteins, complexes, reactions, transcription factors, processes; recording (a whole cell cycle, in minutes), molecule counts over time with the processes that changed them, the process map, plots and measurements, the whole-cell page, the model pipeline. Not yet: replays, media |
+
+## Connecting a new model
+
+A model is added as a **family**: the package that marks a checkout of it (in
+`viva_wholecell_explorer/checkout.py`), and its builders in `viva_wholecell_explorer_builders/<family>/`.
+Each builder writes one view, run with the model's own Python:
+
+| View | What it gives the Explorer |
+|---|---|
+| `name_index` | every molecule and reaction: names, kinds, compartments, starting counts, what catalyses what |
+| `process_catalog` | every process: its class, the stores its ports are wired to, its settings and source |
+| `regulation` | genes, their RNAs and proteins, transcription factors, complexes |
+| `model_facts` | the model's lists (amino acids, NTPs, exchanges ...) that pages group things by |
+
+Three more (`parca_sources`, `cache_check`, `workflow_branch`) describe a ParCa model build and the code
+it was made from.
+
+A family may also declare its whole-cell page in `whole_cell.py` (plain data, no model code): the panels,
+each quantity's recorded column, label and unit, with where in the model each meaning comes from.
+
+A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
+database its ids link to (or none) and a few things to try first. The page assumes no organism.
+
+Models from v2ecoli's ParCa lineage (v2ecoli, vEcoli) share v2ecoli's builders where they have none of
+their own. Any other family has only the views it builds; for a view it does not build, the page goes
+without. viva-mgen (`viva_wholecell_explorer_builders/mgen/`) is the example of such a family.
+
+The page offers only what the model supports (the server says which, in `/api/meta`): simulations where
+the family has a recorder (`replays.RECORDERS`); the whole-cell page where the family declares its panels
+(`whole_cell.py`: each panel's recorded columns, labels and units, read as plain data); and the pages that
+read a ParCa build (media and conditions, ParCa's parameter tables, replays) for the ParCa lineage. For any other model they are hidden, and opened by their
+address they say why.
+
+A family's recorder writes the same ledger as the *E. coli* models': every change each process made to
+each molecule, checked against the model's own amounts at every recorded step. viva-mgen's
+(`ledger_mgen.py`) keeps amounts as real numbers where the model does (its proteins), sums the changes
+over 60-second bins, and writes the cell's scalar observables as `measurements.npz`.
+
+### Checking a model
+
+`python -m viva_wholecell_explorer.conformance` checks that the Explorer shows a model correctly. Run it
+with the model's own Python; it builds the model's views, starts an Explorer, and reads its pages:
+
+```
+python -m viva_wholecell_explorer.conformance --model-repo <checkout> --cache <build> [--run <recording>]
+```
+
+It checks the views (every molecule has a name, a kind and its compartments; every species belongs to one
+entry; reactions, catalysts, complexes and regulation name molecules that have pages; every process is
+wired), a recording (every step closes; every species it recorded has a page, or the recording says why;
+starting amounts are the model's), and the pages themselves (every molecule page loads; a page shows the
+ledger's counts, unrounded; a molecule the run did not record says why, and lists leave it blank).
+What the model's own data says, such as a reaction naming a molecule the cell keeps no amount of, is
+reported as a notice, not a failure. `tests/test_conformance.py` runs it on each model the machine has
+and, in CI, proves each check catches the mistake it is for.

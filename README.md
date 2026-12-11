@@ -12,22 +12,22 @@ Open the Explorer on a model's repository to
 browse its molecular species, genes, regulation, reactions and processes, each traced to its source data.
 Open a simulation to follow molecule counts over time, and the processes responsible for each change.
 
-<img src="docs/img/molecule-page.png" width="920" alt="A molecule page in the Whole-Cell Explorer, for the protein PTS system HPr (ptsH, MG_041) of the M. genitalium whole-cell model, with a recorded simulation of one full cell cycle open. The top bar names the model read, viva-mgen, on its badge. The left column gives the protein's identifiers, gene, initial count (232) and compartment. The main panel shows its count over the cycle, rising from 232 to about 1,250 and ending at 955; a table of what changed it, with translation making 1,791 copies and protein decay removing 1,068; and a bar chart of when, giving each process's net change in every 10-minute window.">
+<img src="docs/img/molecule-page.png" width="920" alt="A molecule page in the Whole-Cell Explorer, for dihydrofolate reductase (folA) of the E. coli whole-cell model v2ecoli, with a recorded simulation of one generation (42 minutes, to division) open. The top bar names the model read on its badge. The left column gives the protein's identifiers, gene, initial count (398) and compartment. The main panel shows its count over the generation, rising in steps from 398 to 720; what changed it, with polypeptide elongation making 355 copies and protein degradation removing 33; and the order in which those two processes act within each time step.">
 
-*A protein of the M. genitalium model over one recorded cell cycle: its count, the processes that changed it,
-and when each acted.*
+*An enzyme of the E. coli model over one recorded generation: its count, the processes that changed it, and
+the order in which they act within a time step.*
 
 The Explorer is meant to contain no model-specific code ([AGENTS.md](AGENTS.md), rule 1): each model is
 connected through its **builders**. Names of models still in the viewer from before that rule are counted,
 file by file, and may only go down (`tests/test_viewer_names_no_model.py`). Builders are
 model-side modules, executed in the model's own environment, that export the model's contents as
-versioned JSON views (see [Adding a model](#adding-a-model)). Builders currently exist for three models:
+versioned JSON views (see [Adding a model](docs/adding-a-model.md)). Builders currently exist for three models:
 two of *E. coli*,
 [v2ecoli](https://github.com/vivarium-collective/v2ecoli) and the Covert lab's
 [vEcoli](https://github.com/CovertLab/vEcoli), and one of *Mycoplasma genitalium*,
 [viva-mgen](https://github.com/vivarium-collective/viva-mgen).
 
-<img src="docs/img/compare-front.png" width="920" alt="The Explorer's front page for the whole-cell model of E. coli K-12 MG1655 (v2ecoli), compared with the whole-cell model of M. genitalium G37 (viva-mgen). The top bar carries a badge for each model. Each card gives both models' numbers, v2ecoli's first: 3,552 and 273 metabolites (175 in both), 4,309 and 482 proteins and genes (266 in both), 1,157 and 201 complexes (66 in both), 3,277 and 525 transcription units (111 in both), 23 and 5 transcription factors (0 in both), 7,983 and 552 reactions (139 in both), 46 and 31 processes (25 in both), 30,012 and 754 parameters, and both models' measurements. Unique molecules and media and conditions are marked v2ecoli only.">
+<img src="docs/img/compare-front.png" width="920" alt="The Explorer's front page for the whole-cell model of E. coli K-12 MG1655 (v2ecoli), compared with the whole-cell model of M. genitalium G37 (viva-mgen), with a recorded run of each open. The top bar carries a badge for each model. Each card gives both models' numbers, v2ecoli's first: 3,552 and 273 metabolites (175 in both), 4,309 and 482 proteins and genes (266 in both), 1,157 and 201 complexes (66 in both), 3,277 and 525 transcription units (111 in both), 23 and 5 transcription factors, 7,983 and 552 reactions (139 in both), 46 and 31 processes (25 in both), 30,012 and 754 parameters, and both models' measurements. Unique molecules and media and conditions are marked v2ecoli only; the whole cell and the process map open the 42-minute recorded run.">
 
 *One Explorer on two models: v2ecoli compared with viva-mgen. Each card gives both models' numbers and how many
 items they have in common; what only one model has is marked as such.*
@@ -46,98 +46,7 @@ items they have in common; what only one model has is marked as such.*
 | **Compare** | Two simulations, two seeds, a variant against its baseline, or two branches of the model; and two models side by side, of one organism or of different ones (Compare with: both models' numbers on the front page, and in each list the items both have, matched one to one, each match with what it rests on). |
 | **Query with a chat assistant** | A set of read-only tools for a chat assistant; every answer cites the data it was derived from. |
 
-## Comparing two models
-
-Start the Explorer on one model with `--compare-with` another (or choose it under *Compare with*). The two can
-be of one organism or of different ones, or two branches of the same model.
-
-- **Badges.** The top bar carries a badge for each model: its name and organism.
-- **Front page and lists.** Every card and list gives both models' numbers, and how many items the two have
-  in common. In each list, items are matched one to one, and each match states what it rests on (for example,
-  the same gene symbol). Pages only one model has are marked as such.
-- **Molecule pages.** A molecule's page shows its counterpart in the other model, with both models' values row
-  by row.
-- **Switching models.** Whole-model pages (the process map, the pipeline, the whole cell, media, measurements)
-  have a switch to the other model's page. When both models have a recorded run, each card on a molecule page
-  switches between the two runs.
-
-<img src="docs/img/compare-molecule.png" width="920" alt="The page for the protein phosphocarrier protein HPr (PTSH-MONOMER) of v2ecoli, with viva-mgen compared. A box under the name gives its counterpart in viva-mgen: PtsH, MG_041_MONOMER, matched by the same gene symbol. Each row of the left column gives both models' values, v2ecoli's first: common name, model id, bulk id, gene (ptsH EG10788 and ptsH MG_041), 13.4k and 232 molecules in the initial state, and 3 and 2 reactions. The main panel shows v2ecoli's regulation of the protein: CRP-cyclic-AMP activates the transcription unit ptsHI-crr, then the ptsH mRNA and the protein, with their rates and sources, and the reactions it takes part in.">
-
-*The same protein in both models: its counterpart in viva-mgen, how the two were matched, and both models'
-values row by row.*
-
 ---
-
-## Architecture
-
-<img src="docs/img/how-it-works.png" width="920" alt="How the Explorer reads a model. On the model's side, run in the model's own environment: the model repository (v2ecoli, vEcoli, viva-mgen) holds the model build and the simulation. Builders, one per view and per model, export the build as versioned JSON views: name_index (molecules, reactions), process_catalog (processes and their wiring), regulation (genes, RNAs, transcription factors), model_facts (the model's lists) and model_identity (organism, database), keyed by the build and the builders' code. A recorder hooks every process's update during a simulation and writes a recording: every change each process made to each molecule, and the cell's measurements, checked against the cell at every step. On the Explorer's side, with no model code: viva-wholecell-explorer, a local web server and page, reads the views and recordings and serves searchable molecule, gene, reaction and process pages, lists of the model's contents, a molecule's count over a run with the processes that changed it, the process map, measurements, lineages and comparisons, offering only what the model supports. It is read by a browser, the vivarium-workbench, or a chat assistant. A conformance check confirms that the views, a recording and the Explorer's pages agree, for every model.">
-
-The viewer never imports model code. Everything it knows about a model comes from **views**:
-versioned JSON written by the builders, which run inside the model's repository with its own Python.
-Each view is keyed by the model build, the model's code, the builders and the simulation's settings.
-A simulation produced on any branch is therefore displayed with that branch's own processes and
-settings, and a single Explorer can compare simulations from different branches.
-
-| Model | Recognised by | Supported |
-|---|---|---|
-| **v2ecoli** | a v2ecoli checkout | model pages, process catalog, runs (full history and distilled), recording, replays |
-| **vEcoli** | a vEcoli checkout | the same: replays use the run's own Nextflow command, through vEcoli's runner |
-| **viva-mgen** | a viva-mgen checkout; its model build is its `datasets/` folder | model pages: molecules, genes and their RNAs and proteins, complexes, reactions, transcription factors, processes; recording (a whole cell cycle, in minutes), molecule counts over time with the processes that changed them, the process map, plots and measurements, the whole-cell page, the model pipeline. Not yet: replays, media |
-
-## Adding a model
-
-A model is added as a **family**: the package that marks a checkout of it (in
-`viva_wholecell_explorer/checkout.py`), and its builders in `viva_wholecell_explorer_builders/<family>/`.
-Each builder writes one view, run with the model's own Python:
-
-| View | What it gives the Explorer |
-|---|---|
-| `name_index` | every molecule and reaction: names, kinds, compartments, starting counts, what catalyses what |
-| `process_catalog` | every process: its class, the stores its ports are wired to, its settings and source |
-| `regulation` | genes, their RNAs and proteins, transcription factors, complexes |
-| `model_facts` | the model's lists (amino acids, NTPs, exchanges ...) that pages group things by |
-
-Three more (`parca_sources`, `cache_check`, `workflow_branch`) describe a ParCa model build and the code
-it was made from.
-
-A family may also declare its whole-cell page in `whole_cell.py` (plain data, no model code): the panels,
-each quantity's recorded column, label and unit, with where in the model each meaning comes from.
-
-A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
-database its ids link to (or none) and a few things to try first. The page assumes no organism.
-
-Models from v2ecoli's ParCa lineage (v2ecoli, vEcoli) share v2ecoli's builders where they have none of
-their own. Any other family has only the views it builds; for a view it does not build, the page goes
-without. viva-mgen (`viva_wholecell_explorer_builders/mgen/`) is the example of such a family.
-
-The page offers only what the model supports (the server says which, in `/api/meta`): simulations where
-the family has a recorder (`replays.RECORDERS`); the whole-cell page where the family declares its panels
-(`whole_cell.py`: each panel's recorded columns, labels and units, read as plain data); and the pages that
-read a ParCa build (media and conditions, ParCa's parameter tables, replays) for the ParCa lineage. For any other model they are hidden, and opened by their
-address they say why.
-
-A family's recorder writes the same ledger as the *E. coli* models': every change each process made to
-each molecule, checked against the model's own amounts at every recorded step. viva-mgen's
-(`ledger_mgen.py`) keeps amounts as real numbers where the model does (its proteins), sums the changes
-over 60-second bins, and writes the cell's scalar observables as `measurements.npz`.
-
-### Checking a model
-
-`python -m viva_wholecell_explorer.conformance` checks that the Explorer shows a model correctly. Run it
-with the model's own Python; it builds the model's views, starts an Explorer, and reads its pages:
-
-```
-python -m viva_wholecell_explorer.conformance --model-repo <checkout> --cache <build> [--run <recording>]
-```
-
-It checks the views (every molecule has a name, a kind and its compartments; every species belongs to one
-entry; reactions, catalysts, complexes and regulation name molecules that have pages; every process is
-wired), a recording (every step closes; every species it recorded has a page, or the recording says why;
-starting amounts are the model's), and the pages themselves (every molecule page loads; a page shows the
-ledger's counts, unrounded; a molecule the run did not record says why, and lists leave it blank).
-What the model's own data says, such as a reaction naming a molecule the cell keeps no amount of, is
-reported as a notice, not a failure. `tests/test_conformance.py` runs it on each model the machine has
-and, in CI, proves each check catches the mistake it is for.
 
 ## Quick start
 
@@ -199,12 +108,52 @@ minutes; later starts reuse them until the model build or its code changes.
 | `--index-dir` | `out/browser` | where the built views are kept |
 | `--compare-with` | | another model to compare with: its checkout -- any model, or another branch of this one -- or `package:<name>[@<python>]`, and, optionally, its build (default: where the model keeps it; repeatable) |
 
+## A molecule's page
+
+Every molecule, gene, reaction and process has a page. For a molecule with a recorded run open, the page
+follows it from its regulation to its reactions:
+
+- **What changed it.** Every process that made or used the molecule over the run, with the totals, and the
+  order in which those processes act within each time step (*Flow within a tick*): which one runs first, and
+  how many copies each adds or removes on average.
+
+<img src="docs/img/molecule-page-changes.png" width="920" alt="What changed dihydrofolate reductase in a recorded v2ecoli run: polypeptide elongation made 355 copies and protein degradation removed 33. Beside it, the flow within a tick: of the processes that run each time step, protein degradation acts first and polypeptide elongation later, removing 0.013 and adding 0.14 copies per tick on average.">
+
+- **From regulation to protein.** The transcription factors and ppGpp that control each transcription unit the
+  gene is on, then the transcription unit, the mRNA and the protein, each with its rates and the file each rate
+  comes from, and what the run recorded for each. Below, the reactions the molecule takes part in, with how fast
+  each ran in the run.
+
+<img src="docs/img/molecule-page-regulation.png" width="920" alt="Further down the same page: from regulation to protein. IHF activates the folA promoter, TyrR binds it with no fitted effect, and ppGpp raises its transcription; then the transcription unit, the mRNA and the protein, each with its rates, their sources, and the values this run recorded. Last, the reaction it catalyses, dihydrofolate to tetrahydrofolate, at a mean of 1,862 per second in this run.">
+
+## Comparing two models
+
+Start the Explorer on one model with `--compare-with` another (or choose it under *Compare with*). The two can
+be of one organism or of different ones, or two branches of the same model.
+
+- **Badges.** The top bar carries a badge for each model: its name and organism.
+- **Front page and lists.** Every card and list gives both models' numbers, and how many items the two have
+  in common. In each list, items are matched one to one, and each match states what it rests on (for example,
+  the same gene symbol). Pages only one model has are marked as such.
+- **Molecule pages.** A molecule's page shows its counterpart in the other model, with both models' values row
+  by row. With a recorded run of each model open, its count over time is drawn for both on one chart, aligned
+  from birth to division (each model's own time on its own axis), and *What changed it* lists both models'
+  processes.
+- **Switching models.** Whole-model pages (the process map, the pipeline, the whole cell, media, measurements)
+  have a switch to the other model's page. When both models have a recorded run, the other cards on a molecule
+  page (the flow within a tick, when each process acted, regulation, reactions) switch between the two runs.
+
+<img src="docs/img/compare-molecule.png" width="920" alt="The page for phosphocarrier protein HPr (PTSH-MONOMER) of v2ecoli, with viva-mgen compared and a recorded run of each open. A box under the name gives its counterpart in viva-mgen: PtsH, MG_041_MONOMER, matched by the same gene symbol. Each row of the left column gives both models' values, v2ecoli's first: common name, model id, bulk id, gene (ptsH EG10788 and ptsH MG_041), 13.4k and 232 molecules in the initial state, and 3 and 2 reactions. The count over time draws both, aligned from birth to division, each on its own axis: in v2ecoli it rises from 13,383 to 22,288 over 42 minutes; in viva-mgen it rises to about 1,250 and falls back over 9 hours 41 minutes. What changed it lists both models' processes: in v2ecoli polypeptide elongation (+15,454) and protein degradation (-6,549), in viva-mgen translation (+1,791) and protein decay (-1,068). The flow within a tick has a switch between the two models.">
+
+*The same protein in both models: how the two were matched, both models' values row by row, and its count in
+each model's recorded run, drawn together from birth to division.*
+
 ## Using the Explorer in a workspace
 
 The Explorer is not part of every workbench workspace. A workspace has it when the Explorer is installed
 in the workspace's environment (`pip install git+https://github.com/vivarium-collective/viva-wholecell-explorer`)
 and the workspace says which models it reads. It reads whole-cell models the builders know (v2ecoli,
-vEcoli, viva-mgen); for any other, see [Adding a model](#adding-a-model).
+vEcoli, viva-mgen); for any other, see [Adding a model](docs/adding-a-model.md).
 
 **A model's own workspace** (its checkout, such as v2ecoli's): nothing to configure. The Explorer opens
 the workspace's model, with its build where the model keeps it.
@@ -252,53 +201,15 @@ the model and those recorded columns; per-process changes to each molecule are n
   molecules, summarise and plot a simulation's recorded variables, and run its data checks. Every
   answer is cited, and the values in an answer can be verified against the cited data.
 
+## Adding a model
+
+Each model is connected through its builders, run in the model's own environment; the Explorer itself contains
+no model code. How the Explorer reads a model, and how to connect a new one: [docs/adding-a-model.md](docs/adding-a-model.md).
+
 ## Development
 
-```
-src/viva_wholecell_explorer/            the viewer: server, pages (static/index.html), runs, replays, recorder
-src/viva_wholecell_explorer_builders/   the builders, run inside a model checkout
-    v2ecoli/                        shared by the two E. coli models (they share ParCa's model data)
-    vecoli/                         vEcoli's own, where it differs (its process catalog)
-    mgen/                           viva-mgen's own (not ParCa: no shared builders)
-tests/
-```
-
-Run the tests with a v2ecoli checkout's Python. By default, the tests that need the model use the
-checkout's `out/cache`:
-
-```bash
-PYTHONPATH=src VIVA_WHOLECELL_EXPLORER_MODEL_REPO=~/code/v2ecoli \
-  ~/code/v2ecoli/.venv/bin/python -m pytest -q
-```
-
-To run quickly without loading the model, set `V2ECOLI_CACHE_DIR` to a folder that doesn't exist;
-the tests that need the model are then skipped. The tests that rebuild model values from ParCa's input
-files also skip, saying why, when the cache is not what the checkout's inputs make (an older cache, or a
-shipped fixture not regenerated since its inputs changed): rebuild the cache to run them. That check runs
-the model's own code, so it is a test helper (`tests/parca_inputs.py`), not part of the viewer.
-viva-mgen's builders are tested end to end when `VIVA_MGEN_REPO` names a viva-mgen checkout with its
-`.venv` (`tests/test_mgen_builders.py`); without one those tests skip.
-
-CI (`.github/workflows/tests.yml`) runs the tests on every pull request with no model checkout, on
-Python 3.11 and 3.12: a test that needs the model's code, build or environment is marked `needs_model`
-or skips by itself, saying what it needed (`tests/conftest.py`). So CI checks everything that runs on
-synthetic data; the tests with a model are yours to run before a pull request.
-
-Before a pull request, also run the two end-to-end
-checks against a v2ecoli checkout:
-
-- `python -m viva_wholecell_explorer.check_server` checks the server's answers;
-- `uv run --with playwright python -m viva_wholecell_explorer.check_browser` clicks through the pages in
-  a headless browser.
-
-A test keeps the viewer free of model imports (`tests/test_viewer_imports_no_model.py`). Anything
-that needs the model belongs in a builder.
-
-### EcoCyc links
-
-Molecules and reactions link to EcoCyc. A few ids the current EcoCyc release lacks are named
-without a link, from a small list made per release (`viva_wholecell_explorer_builders/v2ecoli/ecocyc_missing.json`,
-by `ecocyc_release.py` from that release's data files).
+Code layout, tests, CI and the checks to run before a pull request: [CONTRIBUTING.md](CONTRIBUTING.md). Rules for
+any change, by a person or an agent: [AGENTS.md](AGENTS.md).
 
 ## Licence and history
 

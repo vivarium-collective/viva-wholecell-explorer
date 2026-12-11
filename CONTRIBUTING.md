@@ -1,0 +1,52 @@
+# Contributing to the Whole-Cell Explorer
+
+Read [AGENTS.md](AGENTS.md) first: the rules every change to the Explorer follows. To connect a new model,
+see [Adding a model](docs/adding-a-model.md).
+
+## Development
+
+```
+src/viva_wholecell_explorer/            the viewer: server, pages (static/index.html), runs, replays, recorder
+src/viva_wholecell_explorer_builders/   the builders, run inside a model checkout
+    v2ecoli/                        shared by the two E. coli models (they share ParCa's model data)
+    vecoli/                         vEcoli's own, where it differs (its process catalog)
+    mgen/                           viva-mgen's own (not ParCa: no shared builders)
+tests/
+```
+
+Run the tests with a v2ecoli checkout's Python. By default, the tests that need the model use the
+checkout's `out/cache`:
+
+```bash
+PYTHONPATH=src VIVA_WHOLECELL_EXPLORER_MODEL_REPO=~/code/v2ecoli \
+  ~/code/v2ecoli/.venv/bin/python -m pytest -q
+```
+
+To run quickly without loading the model, set `V2ECOLI_CACHE_DIR` to a folder that doesn't exist;
+the tests that need the model are then skipped. The tests that rebuild model values from ParCa's input
+files also skip, saying why, when the cache is not what the checkout's inputs make (an older cache, or a
+shipped fixture not regenerated since its inputs changed): rebuild the cache to run them. That check runs
+the model's own code, so it is a test helper (`tests/parca_inputs.py`), not part of the viewer.
+viva-mgen's builders are tested end to end when `VIVA_MGEN_REPO` names a viva-mgen checkout with its
+`.venv` (`tests/test_mgen_builders.py`); without one those tests skip.
+
+CI (`.github/workflows/tests.yml`) runs the tests on every pull request with no model checkout, on
+Python 3.11 and 3.12: a test that needs the model's code, build or environment is marked `needs_model`
+or skips by itself, saying what it needed (`tests/conftest.py`). So CI checks everything that runs on
+synthetic data; the tests with a model are yours to run before a pull request.
+
+Before a pull request, also run the two end-to-end
+checks against a v2ecoli checkout:
+
+- `python -m viva_wholecell_explorer.check_server` checks the server's answers;
+- `uv run --with playwright python -m viva_wholecell_explorer.check_browser` clicks through the pages in
+  a headless browser.
+
+A test keeps the viewer free of model imports (`tests/test_viewer_imports_no_model.py`). Anything
+that needs the model belongs in a builder.
+
+### EcoCyc links
+
+Molecules and reactions link to EcoCyc. A few ids the current EcoCyc release lacks are named
+without a link, from a small list made per release (`viva_wholecell_explorer_builders/v2ecoli/ecocyc_missing.json`,
+by `ecocyc_release.py` from that release's data files).
