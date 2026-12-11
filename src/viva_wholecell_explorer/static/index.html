@@ -5070,8 +5070,28 @@ function drawFlow(box, o, s) {
     return;
   }
 
+  // The pool's name, over its band: up to two lines of at most POOL_CHARS characters (the band is centred
+  // near the right edge, so a longer line would run off the drawing); the full name is in its tooltip.
+  const POOL_CHARS = 22;
+  const fullName = s.unique ? s.species.split(":")[1].replace(/_/g, " ") : (runState.entity.name || s.species.split("[")[0]);
+  const poolLines = [];
+  { let line = "";
+    for (const word of fullName.split(/\s+/)) {
+      const next = line ? line + " " + word : word;
+      if (next.length <= POOL_CHARS) { line = next; continue; }
+      if (line) poolLines.push(line);
+      line = word;
+      if (poolLines.length === 2) break;
+    }
+    if (line && poolLines.length < 2) poolLines.push(line);
+    const shown = poolLines.join(" ");
+    poolLines.forEach((l, i) => { if (l.length > POOL_CHARS) poolLines[i] = l.slice(0, POOL_CHARS - 1) + "…"; });
+    if (shown.length < fullName.length && !poolLines[poolLines.length - 1].endsWith("…"))
+      poolLines[poolLines.length - 1] = poolLines[poolLines.length - 1].slice(0, POOL_CHARS - 1).replace(/\s+$/, "") + "…";
+  }
+
   // vertical geometry: the tick runs top to bottom; the pool is a band on the right
-  const W = 640, bx = 92, BW = 218, BH = 38, GH = 20, SP = 10, poolX = 492, poolW = 92, top = 54;
+  const W = 640, bx = 92, BW = 218, BH = 38, GH = 20, SP = 10, poolX = 492, poolW = 92, top = 54 + 15 * (poolLines.length - 1);
   let y = top;
   items.forEach((it) => { it.y = y; it.h = it.step ? BH : GH; y += it.h + SP; });
   const H = y + 30;
@@ -5085,9 +5105,8 @@ function drawFlow(box, o, s) {
 
   // pool band
   g += `<rect x="${poolX}" y="${top - 8}" width="${poolW}" height="${y - top + 6}" rx="10" fill="${C.soft}" stroke="${C.accent}"/>`;
-  const pname = s.unique ? s.species.split(":")[1].replace(/_/g, " ")
-              : runState.entity.name.length > 18 ? (s.species.split("[")[0]) : runState.entity.name;
-  g += `<text x="${poolX + poolW / 2}" y="${top - 30}" text-anchor="middle" style="fill:${C.ink};font-size:12.5px;font-weight:600">${esc(pname)}</text>`;
+  g += `<text x="${poolX + poolW / 2}" y="${top - 30 - 15 * (poolLines.length - 1)}" text-anchor="middle" style="fill:${C.ink};font-size:12.5px;font-weight:600"><title>${esc(fullName)}</title>${
+    poolLines.map((l, i) => `<tspan x="${poolX + poolW / 2}" dy="${i ? 15 : 0}">${esc(l)}</tspan>`).join("")}</text>`;
   g += `<text x="${poolX + poolW / 2}" y="${top - 15}" text-anchor="middle" style="fill:${C.muted};font-size:11px">${s.unique ? "active records" : `pool · ${esc(s.species.slice(s.species.lastIndexOf("[")))}`}</text>`;
   g += `<text x="${poolX + poolW / 2}" y="${y + 12}" text-anchor="middle" style="fill:${C.muted};font-size:11px">${compact(s.initial)} → ${compact(s.final)}</text>`;
   // tick direction
@@ -5166,7 +5185,7 @@ function drawFlow(box, o, s) {
   box.innerHTML = `
     <div class="csub">Processes that touch it, top to bottom in the order they run each tick (same order in ${fmt(o.ticks_with_this_order)} of ${fmt(o.n_ticks)} ticks). Arrows show the average per tick; hover for details.</div>
     <div class="legend"><span><i style="background:var(--made)"></i>${WORDS.made}</span><span><i style="background:var(--used)"></i>${WORDS.used}</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>ask / grant (information)</span></div>
-    <div class="tablewrap"><div class="chart" id="flowhost" style="min-width:540px;max-width:${W}px"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow of ${esc(s.species)} through the processes in one tick">${g}</svg></div></div>`;
+    <div class="tablewrap"><div class="chart" id="flowhost" style="min-width:400px;max-width:${W}px"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow of ${esc(s.species)} through the processes in one tick">${g}</svg></div></div>`;
   const host = document.getElementById("flowhost"), tip = tooltip(host);
   host.querySelectorAll("[data-hit]").forEach((el) => {
     const h = hits.find((x) => x.k === +el.dataset.hit);
