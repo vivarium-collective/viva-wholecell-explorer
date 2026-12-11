@@ -1,4 +1,4 @@
-"""Check the v2ecoli Explorer opens a run whatever emitter recorded it, with the values it recorded.
+"""Check the Whole-Cell Explorer opens a run whatever emitter recorded it, with the values it recorded.
 
 It records the same cell (same cache, same seed) with each emitter v2ecoli offers, the way a
 user would, then opens each through the Explorer's own reader (the code the server runs: it

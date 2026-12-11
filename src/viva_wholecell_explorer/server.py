@@ -1,4 +1,4 @@
-"""Local HTTP server for the v2ecoli Explorer.
+"""Local HTTP server for the Whole-Cell Explorer.
 
     python -m viva_wholecell_explorer --cache out/cache_main_9d146009_minimal
 
@@ -4307,7 +4307,7 @@ STARTED: dict = {}
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="viva-wholecell-explorer: explore a whole-cell model and its runs")
+    p = argparse.ArgumentParser(description="viva-wholecell-explorer: the Whole-Cell Explorer, for a whole-cell model and its runs")
     p.add_argument("--model-repo", default=None,
                    help="the model: its checkout, whose code and files describe it, or package:<name> for a "
                         "model installed in this environment (package:<name>@<python> for another's); "
@@ -4407,7 +4407,7 @@ def main(argv=None):
                      daemon=True).start()
     srv = make_server(host=a.host, port=a.port, runs=runs, models=models, jobs=jobs)
     url = f"http://{a.host}:{a.port}/"
-    print(f"{checkout_mod.model_name()} Explorer: {url}  ({index.meta['n_entries']:,} entries, "
+    print(f"Whole-Cell Explorer ({checkout_mod.model_name()}): {url}  ({index.meta['n_entries']:,} entries, "
           f"sim_data {index.meta['sim_data_sha256'][:12]}; {len(runs)} recorded run(s))")
     if a.open:
         threading.Timer(0.5, webbrowser.open, (url,)).start()
