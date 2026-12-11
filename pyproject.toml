@@ -1,6 +1,6 @@
 [project]
 name = "viva-wholecell-explorer"
-version = "0.2.0"
+version = "0.2.1"
 description = "Interactive browser for whole-cell models built with Vivarium and process-bigraph, and for their simulation output; each model is read by its own code"
 readme = "README.md"
 requires-python = ">=3.11"

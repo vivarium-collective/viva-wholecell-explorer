@@ -564,7 +564,7 @@ def test_each_model_opens_its_own_cache_and_is_named_after_itself(tmp_path):
         s = _explorer_settings(ws)
         assert s["cache"] == ws / DEFAULT_CACHE[family] and s["cache_source"] == "default"
         card = {x["id"]: x for x in get_viewers(ws)}[VIEWER_ID]
-        assert card["title"] == f"Whole-Cell Explorer ({checkout.FAMILY_NAMES[family]})" and card["applies"](ws)
+        assert card["title"] == "Whole-Cell Explorer" and card["applies"](ws)       # one name, whatever the model
         out = _explorer_launch(ws)
         hint = BUILD_HINT[family].format(py="", cache=s["cache"]).split()[0]
         assert out["status"] == 404 and str(s["cache"]) in out["error"] and hint in out["error"]
@@ -587,7 +587,7 @@ def test_a_workspace_names_the_models_it_reads_installed_or_checked_out(tmp_path
     assert s["model"] == f"package:{FAMILY_PACKAGES[first]}" and s["cache"] is None
     assert s["compare"] == [[str(other.resolve()), str(tmp_path / "other/its_build")]]
     card = {x["id"]: x for x in get_viewers(tmp_path)}[VIEWER_ID]
-    assert card["applies"](tmp_path) and card["title"] == f"Whole-Cell Explorer ({FAMILY_NAMES[first]})"
+    assert card["applies"](tmp_path) and card["title"] == "Whole-Cell Explorer"
     started = []
     monkeypatch.setattr(wv, "_explorer_port", lambda ws, port: (port, False))
     monkeypatch.setattr(wv, "_explorer_up", lambda port: bool(started))
