@@ -1357,7 +1357,8 @@ function modelNames() {
   const tag = (m) => same ? `${m.name} (${m.branch || m.build})` : (m.name || "");
   return [tag(a) || "this model", tag(b) || "the other model"];
 }
-async function showCounterpart(e) {
+// pre: what a page id adds to the counterpart's id ("reaction:" for a reaction, whose pairs are its bare id)
+async function showCounterpart(e, pre = "") {
   const vs = await vsCounterpart(e);
   if (!vs || vs.pending || side.dataset.eid !== e.id) return;
   const h1 = side.querySelector("h1");
@@ -1365,7 +1366,7 @@ async function showCounterpart(e) {
   const B = (MODELS.compare || []).find((m) => m.key === comparingModel());
   const who = `${esc(vs.other)}${B && B.organism && B.organism.short ? ` (<i>${esc(B.organism.short)}</i>)` : ""}`;
   h1.insertAdjacentHTML("afterend", vs.pair
-    ? `<div class="vsline"><span class="dot"></span>In ${who}: <a class="plink vsopen" href="#" data-vsid="${esc(vs.pair.id)}"><b>${esc(vs.pair.name)}</b></a> <span class="mono cat">${esc(vs.pair.id)}</span><br><span class="cat">matched by ${esc(vs.pair.basis)}</span></div>`
+    ? `<div class="vsline"><span class="dot"></span>In ${who}: <a class="plink vsopen" href="#" data-vsid="${esc(pre + vs.pair.id)}"><b>${esc(vs.pair.name)}</b></a> <span class="mono cat">${esc(vs.pair.id)}</span><br><span class="cat">matched by ${esc(vs.pair.basis)}</span></div>`
     : `<div class="vsline none">${vs.ambiguous ? `More than one candidate in ${who}: not paired` : `No counterpart in ${who}`}</div>`);
   if (!vs.pair || !vs.e) return;
   vsIdentifiers(vs);
@@ -8417,9 +8418,42 @@ async function showReaction(rid) {
     <table class="idtab">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>
     ${d.instances.length ? `<h3>${d.parent ? "Other instances" : "Instances"} (one per enzyme)</h3>
       <div class="gl">${d.instances.map((x) => `<a href="#id=${encodeURIComponent("reaction:" + x.id)}" title="${esc(x.id)}">${esc(x.catalysts.join(", ") || x.id)}</a>`).join("")}</div>` : ""}`;
-  const s = d.series, st = d.stats, ps = d.participants || [], ez = d.enzymes || [];
   const runHead = d.run ? `<div class="runhead"><h2>${esc(r.type_label.charAt(0).toUpperCase() + r.type_label.slice(1))}</h2>
 </div>` : "";
+  const own = reactionCards(d, rid, "");
+  content.innerHTML = runHead + own.html;
+  own.draw();
+  side.dataset.eid = rid;
+  showCounterpart({id: rid}, "reaction:");
+  // while comparing (another run, or another model's run: its counterpart there), each card switches to it
+  if (!cmpRun() || !runState.run) return;
+  let other = null;                                 // the compared run's reply, read once
+  const otherCards = async () => {
+    if (!other) {
+      const dd = await fetch(`/api/reaction?id=${encodeURIComponent(rid)}&run=${encodeURIComponent(cmpRun())}`).then((x) => x.ok ? x.json() : null).catch(() => null);
+      other = dd && dd.reaction ? reactionCards(dd, dd.reaction.id, "-vs") : {html: "", draw: () => {}};
+      const t = document.createElement("template");
+      t.innerHTML = other.html;
+      other.tpl = t.content;
+    }
+    return other;
+  };
+  content.querySelectorAll("section.panel[data-card]").forEach((sec) => {
+    const k = sec.dataset.card, mine = [...sec.childNodes];
+    switchablePanel(sec, async (el, name) => {
+      if (name === runState.run) { el.replaceChildren(...mine); return; }
+      const o = await otherCards(), x = o.tpl.querySelector(`section[data-card="${k}"]`);
+      if (!x || !el.isConnected) return;               // nothing for it there: its switch says so
+      el.replaceChildren(...x.cloneNode(true).childNodes);
+      o.draw(k);
+    });
+  });
+}
+
+// a reaction's cards (equation, rate, molecules, enzymes, parameters) from its /api/reaction reply; sfx keeps
+// the ids of a second set (the compared run's) apart from the first
+function reactionCards(d, rid, sfx) {
+  const r = d.reaction, s = d.series, st = d.stats, ps = d.participants || [], ez = d.enzymes || [];
   const ran = st && st.turnovers > 0;
   const tiles = ran ? [
     [`${perS(Math.abs(st.mean))}/s`, `mean rate${s.reversible ? (st.mean < 0 ? " (net reverse)" : " (net forward)") : ""}`],
@@ -8439,16 +8473,16 @@ async function showReaction(rid) {
       <td><span class="badge">${x.side}</span></td>
       <td>${x.coeff !== 1 ? `${x.coeff} ` : ""}<a class="plink" href="#id=${encodeURIComponent(x.id)}&c=${encodeURIComponent(x.compartment)}">${esc(x.short)}</a><span class="cat"> [${esc(x.compartment)}]</span></td>
       <td class="num">${x.first != null ? `${compact(x.first)} → ${compact(x.last)}` : "—"}</td>
-      <td style="width:120px">${x.spark ? `<div class="mini" id="mp-${i}"></div>` : ""}</td>
+      <td style="width:120px">${x.spark ? `<div class="mini" id="mp${sfx}-${i}"></div>` : ""}</td>
       <td class="cat">${share(x)}</td></tr>`).join("");
   const enzRows = ez.map((x, i) => `<tr>
       <td><a class="plink" href="#id=${encodeURIComponent(x.id)}">${esc(x.short)}</a></td>
       <td class="num">${compact(x.first)} → ${compact(x.last)}</td>
-      <td style="width:120px"><div class="mini" id="me-${i}"></div></td>
+      <td style="width:120px"><div class="mini" id="me${sfx}-${i}"></div></td>
       <td class="cat">${x.kcat ? `k<sub>cat</sub> ${num(x.kcat)} s⁻¹ × ${compact(x.mean)} copies ≈ ${perS(x.capacity_mean)}/s at most${x.used_frac != null ? ` · used ${x.used_frac < 0.01 ? "<1" : Math.round(100 * x.used_frac)}% of that` : ""}` : ""}</td></tr>`).join("");
-  content.innerHTML = `${runHead}
+  const html = `
     <div class="grid">
-      <section class="panel span-2">
+      <section class="panel span-2" data-card="equation">
         <div class="phead"><div><h2 class="ptitle">Equation</h2><div class="psub mono">${esc(rid)}</div></div></div>
         <div class="eq" style="font-size:17px;margin:6px 0 4px">${equation(r)}</div>
         ${movesHTML(r, st, d.run)}
@@ -8456,28 +8490,32 @@ async function showReaction(rid) {
         ${st && st.turnovers === 0 ? `<div class="callout info">FBA never ran this reaction in ${esc(d.run)}: its flux was zero in every tick.</div>` : ""}
         ${tiles.length ? `<div class="tiles">${tiles.map(([v, k]) => `<div class="fact"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>` : ""}
       </section>
-      ${s && ran ? `<section class="panel span-2">
+      ${s && ran ? `<section class="panel span-2" data-card="rate">
         <div class="phead"><div><h2 class="ptitle">Rate over the run</h2>
           <div class="psub">Reactions per second in each tick (FBA flux ÷ counts-to-molar)${s.reversible ? "; forward minus reverse, so below zero it ran in reverse" : ""}.</div></div></div>
-        <div class="chart" id="c-rate" data-col="reaction:${esc(rid)}"></div></section>` : ""}
-      <section class="panel span-2">
+        <div class="chart" id="c-rate${sfx}" data-col="reaction:${esc(rid)}"></div></section>` : ""}
+      <section class="panel span-2" data-card="molecules">
         <div class="phead"><div><h2 class="ptitle">Molecules</h2>
           <div class="psub">Counts over the run${s ? ". Share: this reaction's flux of each molecule against all FBA reactions making or using it, summed over the run" : ""}.</div></div></div>
         <div class="tablewrap"><table class="rtab"><tbody>${molRows || `<tr><td class="cat">No run to show counts from.</td></tr>`}</tbody></table></div>
       </section>
-      ${ez.length ? `<section class="panel span-2">
+      ${ez.length ? `<section class="panel span-2" data-card="enzymes">
         <div class="phead"><div><h2 class="ptitle">Enzyme${ez.length > 1 ? "s" : ""}</h2>
           <div class="psub">Copies over the run${ez.some((x) => x.kcat) ? "; the maximum ignores substrate saturation, so it is an upper bound" : ""}.</div></div></div>
         <div class="tablewrap"><table class="rtab"><tbody>${enzRows}</tbody></table></div>
       </section>` : ""}
-      <section class="panel span-2">
+      <section class="panel span-2" data-card="params">
         <div class="phead"><div><h2 class="ptitle">Parameters &amp; sources</h2></div></div>
         ${rxExtra(r, true) || `<p class="cat">No parameters recorded for this reaction.</p>`}
       </section>
     </div>`;
-  if (s && ran) drawRate(document.getElementById("c-rate"), s);
-  ps.forEach((x, i) => x.spark && drawMini(document.getElementById(`mp-${i}`), x.spark, x.side === "product" ? "--made" : "--used"));
-  ez.forEach((x, i) => drawMini(document.getElementById(`me-${i}`), x.spark, "--run-a"));
+  // each card's charts, drawn once its card is on the page (k: one card; none: all)
+  const draw = (k) => {
+    if (s && ran && (!k || k === "rate") && document.getElementById(`c-rate${sfx}`)) drawRate(document.getElementById(`c-rate${sfx}`), s);
+    if (!k || k === "molecules") ps.forEach((x, i) => x.spark && drawMini(document.getElementById(`mp${sfx}-${i}`), x.spark, x.side === "product" ? "--made" : "--used"));
+    if (!k || k === "enzymes") ez.forEach((x, i) => drawMini(document.getElementById(`me${sfx}-${i}`), x.spark, "--run-a"));
+  };
+  return {html, draw};
 }
 
 function drawMini(host, v, color) {
@@ -8631,7 +8669,7 @@ async function showProcess(path) {
   if (a && a.molecules.length) drawProcessMolecules(document.getElementById("p-mol"), a);
   if (a) { WORDS = {made: "made", used: "used", pool: "pool", things: "Molecules"}; drawBins(document.getElementById("c-bins"), a); }
   // while comparing, both run panels can be drawn for the compared run (its own /api/process reply)
-  if (a && comparing()) {
+  if (a && cmpRun()) {
     const actOf = async (name) => name === runState.run ? a : ((await fetchCompare(`/api/process?path=${encodeURIComponent(path)}`)) || {}).activity;
     switchablePanel(document.getElementById("p-changes"), async (sec, name) => {
       const x = await actOf(name);
@@ -8650,6 +8688,8 @@ async function showProcess(path) {
     });
   }
   runState.processPage = path;
+  side.dataset.eid = `process:${path}`;
+  showCounterpart({id: side.dataset.eid});
 }
 
 // what a process records: each listener it writes, its fields grouped by where they are drawn

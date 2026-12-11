@@ -1018,6 +1018,8 @@ class Handler(BaseHTTPRequestHandler):
             key = next((k for k, m in self.models.compared.items() if m is self.model), None)
             if key is not None and qs.get("id"):
                 qs["id"] = self._counterpart_id(key, qs["id"])
+            if key is not None and qs.get("path") and url.path == "/api/process":
+                qs["path"] = self._counterpart_id(key, qs["path"], "process:")
         if url.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
         elif url.path == "/api/how":
@@ -1779,16 +1781,17 @@ class Handler(BaseHTTPRequestHandler):
                                     only_b=[{"id": y, "name": label(y.split(":", 1)[1])} for y in dict.fromkeys(ids_b) if y not in taken])
         return matched, got[1], got[2]
 
-    def _counterpart_id(self, key, eid):
-        """A molecule's id in the compared model ``key``: its matched counterpart's; its own when it is not one of
-        this model's (already the other's); none ("") when this model's molecule has no single counterpart."""
-        if eid not in self.models.default.index.entries:
-            return eid
+    def _counterpart_id(self, key, eid, prefix=""):
+        """An id of this model (a molecule, a reaction; a process path with ``prefix`` "process:") in the compared
+        model ``key``: its matched counterpart's; its own when it is not this model's (already the other's); none
+        ("") when this model's has no single counterpart."""
         got = self._matched(key)
         for v in (got[0] if got else {}).values():
-            if eid in v["pairs"]:
-                return v["pairs"][eid]["id"]
-        return ""
+            if prefix + eid in v["pairs"]:
+                return v["pairs"][prefix + eid]["id"][len(prefix):]
+        idx = self.models.default.index
+        mine = bool(prefix) or eid in idx.entries or eid in (getattr(idx, "reactions", None) or {})
+        return "" if mine else eid
 
     def _vs_entity(self, qs):
         """A molecule's counterpart in the model in Compare with (``?id=&with=<key>``): the pair and what it
