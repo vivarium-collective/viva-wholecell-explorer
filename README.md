@@ -12,7 +12,7 @@ Open the Explorer on a model's repository to
 browse its molecular species, genes, regulation, reactions and processes, each traced to its source data.
 Open a simulation to follow molecule counts over time, and the processes responsible for each change.
 
-<img src="docs/img/molecule-page.png" width="920" alt="A molecule page in the Explorer, for the protein PTS system HPr (ptsH, MG_041) of the M. genitalium whole-cell model, with a recorded simulation of one full cell cycle open. The left column gives the protein's identifiers, gene, initial count (232) and compartment. The main panel shows its count over the cycle, rising from 232 to about 1,250 and ending at 955; a table of what changed it, with translation making 1,791 copies and protein decay removing 1,068; and a bar chart of when, giving each process's net change in every 10-minute window.">
+<img src="docs/img/molecule-page.png" width="920" alt="A molecule page in the Whole-Cell Explorer, for the protein PTS system HPr (ptsH, MG_041) of the M. genitalium whole-cell model, with a recorded simulation of one full cell cycle open. The top bar names the model read, viva-mgen, on its badge. The left column gives the protein's identifiers, gene, initial count (232) and compartment. The main panel shows its count over the cycle, rising from 232 to about 1,250 and ending at 955; a table of what changed it, with translation making 1,791 copies and protein decay removing 1,068; and a bar chart of when, giving each process's net change in every 10-minute window.">
 
 *A protein of the M. genitalium model over one recorded cell cycle: its count, the processes that changed it,
 and when each acted.*
@@ -27,10 +27,10 @@ two of *E. coli*,
 [vEcoli](https://github.com/CovertLab/vEcoli), and one of *Mycoplasma genitalium*,
 [viva-mgen](https://github.com/vivarium-collective/viva-mgen).
 
-<img src="docs/img/front-pages.png" width="920" alt="The Explorer's front page for two models side by side. Left, the whole-cell model of E. coli K-12 MG1655 (v2ecoli): a search box and cards for its 3,552 metabolites, 4,309 proteins and genes, 1,157 complexes, 3,277 transcription units, 23 transcription factors, 11 unique molecules, 7,983 reactions, 46 processes, 30,012 parameters, media and conditions, the whole cell, the process map, and its measurements (mass and growth, replication, transcription, translation, metabolism and others). Right, the whole-cell model of M. genitalium G37 (viva-mgen): the same layout, with its 273 metabolites, 482 proteins and genes, 201 complexes, 525 transcription units, 5 transcription factors, 552 reactions, 31 processes, 754 parameters, the process map, and its own measurements (budget, division, envelope, genome, metabolism, physiology and others), without the pages its model does not support.">
+<img src="docs/img/compare-front.png" width="920" alt="The Explorer's front page for the whole-cell model of E. coli K-12 MG1655 (v2ecoli), compared with the whole-cell model of M. genitalium G37 (viva-mgen). The top bar carries a badge for each model. Each card gives both models' numbers, v2ecoli's first: 3,552 and 273 metabolites (175 in both), 4,309 and 482 proteins and genes (266 in both), 1,157 and 201 complexes (66 in both), 3,277 and 525 transcription units (111 in both), 23 and 5 transcription factors (0 in both), 7,983 and 552 reactions (139 in both), 46 and 31 processes (25 in both), 30,012 and 754 parameters, and both models' measurements. Unique molecules and media and conditions are marked v2ecoli only.">
 
-*The same Explorer on two models: each page describes the organism and the contents of the model it reads,
-and offers only what that model supports.*
+*One Explorer on two models: v2ecoli compared with viva-mgen. Each card gives both models' numbers and how many
+items they have in common; what only one model has is marked as such.*
 
 ---
 
@@ -45,6 +45,28 @@ and offers only what that model supports.*
 | **Verify a simulation** | Data checks on every simulation. A replay re-executes one generation with the original command and compares the result with the original at each time step. |
 | **Compare** | Two simulations, two seeds, a variant against its baseline, or two branches of the model; and two models side by side, of one organism or of different ones (Compare with: both models' numbers on the front page, and in each list the items both have, matched one to one, each match with what it rests on). |
 | **Query with a chat assistant** | A set of read-only tools for a chat assistant; every answer cites the data it was derived from. |
+
+## Comparing two models
+
+Start the Explorer on one model with `--compare-with` another (or choose it under *Compare with*). The two can
+be of one organism or of different ones, or two branches of the same model.
+
+- **Badges.** The top bar carries a badge for each model: its name and organism.
+- **Front page and lists.** Every card and list gives both models' numbers, and how many items the two have
+  in common. In each list, items are matched one to one, and each match states what it rests on (for example,
+  the same gene symbol). Pages only one model has are marked as such.
+- **Molecule pages.** A molecule's page shows its counterpart in the other model, with both models' values row
+  by row.
+- **Switching models.** Whole-model pages (the process map, the pipeline, the whole cell, media, measurements)
+  have a switch to the other model's page. When both models have a recorded run, each card on a molecule page
+  switches between the two runs.
+
+<img src="docs/img/compare-molecule.png" width="920" alt="The page for the protein phosphocarrier protein HPr (PTSH-MONOMER) of v2ecoli, with viva-mgen compared. A box under the name gives its counterpart in viva-mgen: PtsH, MG_041_MONOMER, matched by the same gene symbol. Each row of the left column gives both models' values, v2ecoli's first: common name, model id, bulk id, gene (ptsH EG10788 and ptsH MG_041), 13.4k and 232 molecules in the initial state, and 3 and 2 reactions. The main panel shows v2ecoli's regulation of the protein: CRP-cyclic-AMP activates the transcription unit ptsHI-crr, then the ptsH mRNA and the protein, with their rates and sources, and the reactions it takes part in.">
+
+*The same protein in both models: its counterpart in viva-mgen, how the two were matched, and both models'
+values row by row.*
+
+---
 
 ## Architecture
 
