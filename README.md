@@ -14,7 +14,9 @@ Open a simulation to follow molecule counts over time, and the processes respons
 *A protein of the M. genitalium model over one recorded cell cycle: its count, the processes that changed it,
 and when each acted.*
 
-The Explorer contains no model-specific code. Each model is connected through its **builders**:
+The Explorer is meant to contain no model-specific code ([AGENTS.md](AGENTS.md), rule 1): each model is
+connected through its **builders**. Names of models still in the viewer from before that rule are counted,
+file by file, and may only go down (`tests/test_viewer_names_no_model.py`). Builders are
 model-side modules, executed in the model's own environment, that export the model's contents as
 versioned JSON views (see [Adding a model](#adding-a-model)). Builders currently exist for three models:
 two of *E. coli*,
@@ -55,7 +57,7 @@ settings, and a single Explorer can compare simulations from different branches.
 |---|---|---|
 | **v2ecoli** | a v2ecoli checkout | model pages, process catalog, runs (full history and distilled), recording, replays |
 | **vEcoli** | a vEcoli checkout | the same: replays use the run's own Nextflow command, through vEcoli's runner |
-| **viva-mgen** | a viva-mgen checkout; its model build is its `datasets/` folder | model pages: molecules, genes and their RNAs and proteins, complexes, reactions, transcription factors, processes; recording (a whole cell cycle, in minutes), molecule counts over time with the processes that changed them, the process map, plots and measurements. Not yet: the whole-cell page, replays, the model pipeline, media |
+| **viva-mgen** | a viva-mgen checkout; its model build is its `datasets/` folder | model pages: molecules, genes and their RNAs and proteins, complexes, reactions, transcription factors, processes; recording (a whole cell cycle, in minutes), molecule counts over time with the processes that changed them, the process map, plots and measurements, the whole-cell page, the model pipeline. Not yet: replays, media |
 
 ## Adding a model
 
@@ -73,6 +75,9 @@ Each builder writes one view, run with the model's own Python:
 Three more (`parca_sources`, `cache_check`, `workflow_branch`) describe a ParCa model build and the code
 it was made from.
 
+A family may also declare its whole-cell page in `whole_cell.py` (plain data, no model code): the panels,
+each quantity's recorded column, label and unit, with where in the model each meaning comes from.
+
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.
 
@@ -81,9 +86,9 @@ their own. Any other family has only the views it builds; for a view it does not
 without. viva-mgen (`viva_wholecell_explorer_builders/mgen/`) is the example of such a family.
 
 The page offers only what the model supports (the server says which, in `/api/meta`): simulations where
-the family has a recorder (`replays.RECORDERS`), and the pages that read a ParCa build or the *E. coli*
-models' own measurements (the model pipeline, media and conditions, ParCa's parameter tables, the
-whole-cell page, replays) for the ParCa lineage. For any other model they are hidden, and opened by their
+the family has a recorder (`replays.RECORDERS`); the whole-cell page where the family declares its panels
+(`whole_cell.py`: each panel's recorded columns, labels and units, read as plain data); and the pages that
+read a ParCa build (media and conditions, ParCa's parameter tables, replays) for the ParCa lineage. For any other model they are hidden, and opened by their
 address they say why.
 
 A family's recorder writes the same ledger as the *E. coli* models': every change each process made to

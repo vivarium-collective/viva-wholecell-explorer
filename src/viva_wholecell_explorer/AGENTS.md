@@ -1,7 +1,9 @@
-# The v2ecoli Explorer: display only what exists
+# The Explorer: display only what exists
+
+The repository's rules are in [AGENTS.md](../../AGENTS.md) at its root; this is rule 2 in full.
 
 The Explorer is a viewer. Every number it shows is either recorded by a run (its ledger, listeners,
-saved states) or defined by the model (the ParCa cache, the flat files). It computes nothing that
+saved states) or defined by the model (its build, as its builders export it). It computes nothing that
 was not recorded, and it never fills a gap. This applies to its code and to any answer you give
 about what it shows.
 
