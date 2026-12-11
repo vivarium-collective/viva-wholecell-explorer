@@ -540,7 +540,9 @@ def explorer_viewer(ws_root) -> dict:
     return {
         "id": VIEWER_ID,
         "icon": "molecule",
-        "title": f"Whole-Cell Explorer ({_model_name(ws_root)})",
+        # one name in the sidebar whatever the model: the model is on its badge inside, and a workspace
+        # that compares models reads more than one
+        "title": "Whole-Cell Explorer",
         "description": (
             "Browse the model's species, reactions, regulation and parameters, "
             "each with its source. For recorded runs, break down each molecule's "
