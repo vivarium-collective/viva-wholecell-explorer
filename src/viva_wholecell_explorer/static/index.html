@@ -1097,7 +1097,20 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
   .howflow, .howflow.hops.hops4 { grid-template-columns: 1fr; }
   .howflow > .arrow { transform: rotate(90deg); padding: 4px 0; align-self: center; }
 }
+/* the online demo (static_site.py): a saved copy, no server. What needs one is hidden */
+.demobar { padding: 7px 18px; font-size: .86em; background: #eef6f5; border-bottom: 1px solid #cfe3e0; color: #24524d; }
+.demobar a { color: inherit; font-weight: 600; }
+.static-demo .rec-open, .static-demo .lb-rec, .static-demo #asklink, .static-demo #plotslink,
+.static-demo .lb-acts, .static-demo .linbar a.lb-all[href="#runs"] { display: none !important; }
+.demopages { margin: 26px auto 0; max-width: 900px; text-align: left; }
+.demopages h2 { font-size: .95em; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.demopages .dgroup { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: baseline; margin: 0 0 8px; }
+.demopages .dgroup b { font-size: .82em; color: var(--muted); font-weight: 600; min-width: 11em; }
+.demopages .dgroup a { font-size: .86em; padding: 2px 9px; border: 1px solid var(--line, #e5e7eb); border-radius: 999px; text-decoration: none; color: inherit; }
+.demopages .dgroup a:hover { border-color: currentColor; }
+.notsaved { padding: 18px 4px; }
 .nopage { color: var(--muted); border-bottom: 1px dotted currentColor; cursor: help; }
+.btab tr.demorow td { background: #f0f7f6; }
 </style>
 </head>
 <body>
@@ -1121,6 +1134,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 <div class="catbanner" id="catbanner" hidden></div>
 <div class="catbanner" id="runbanner" role="alert" hidden></div>
 <div id="vsbanner" hidden></div>
+<div class="demobar" id="demobar" hidden></div>
 <div class="app landing" id="app">
   <aside class="side" id="side" hidden></aside>
   <main class="main" id="main">
@@ -1130,12 +1144,102 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
       <div class="hero-search" id="hero-search"></div>
       <div class="tryline" id="examples"></div>
       <div class="bgroups" id="browse-row"></div>
+      <div class="demopages" id="demopages" hidden></div>
     </section>
     <div id="content" hidden></div>
   </main>
 </div>
 
 <script>
+// The online demo: a saved copy of this page with no server behind it (static_site.py writes it and sets
+// window.EXPLORER_STATIC). Every GET the page makes was saved as a file while the exporter clicked through
+// a live Explorer; this answers each request from its file. A request that was not saved answers 404
+// "not part of the demo"; search runs here, over the model's whole name list; anything that changes
+// something (recording, chat) is refused.
+const STATIC = window.EXPLORER_STATIC || null;
+const NOT_SAVED = "This page is not part of the online demo. Install the Explorer to open every page of the model.";
+if (STATIC) document.documentElement.classList.add("static-demo");
+// while static_site.py records the demo, the page talks to the live Explorer it is saving
+if (STATIC && !STATIC.recording) {
+  const real = window.fetch.bind(window);
+  const answer = (obj, status = 200) => new Response(JSON.stringify(obj), {status, headers: {"Content-Type": "application/json"}});
+  let saved = null, names = null;
+  const savedIndex = () => saved || (saved = real("api/index.json").then((r) => r.json()));
+  // a request's key: the path after /api/ and its query, sorted (static_site.request_key writes the same)
+  const sortQuery = (q) => q.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+  const requestKey = (u) => {
+    const url = new URL(u, location.href), p = url.pathname, i = p.lastIndexOf("/api/");
+    if (i < 0) return null;
+    return JSON.stringify([p.slice(i + 5), sortQuery([...url.searchParams])]);
+  };
+  // search: the server's own matching, simplified (name_index.NameIndex.search): an exact name, id, gene or
+  // synonym first, then names holding every word typed. Pages saved in the demo come first.
+  const GREEK = {"α": "alpha", "β": "beta", "γ": "gamma", "δ": "delta", "ε": "epsilon", "κ": "kappa", "σ": "sigma", "ω": "omega", "ψ": "psi"};
+  const clean = (s) => { let t = String(s).replace(/<[^>]+>/g, ""); for (const [g, w] of Object.entries(GREEK)) t = t.split(g).join(w); return t.trim(); };
+  const key = (s) => clean(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const words = (s) => clean(s).toLowerCase().match(/[a-z0-9]+/g) || [];
+  const nameList = () => names || (names = real("search.json").then((r) => r.json()).then((d) => {
+    for (const e of d.entries) e.k = e.texts.map(([how, text]) => [how, text, key(text), words(text)]);
+    for (const p of d.processes) p.w = words(p.label);
+    return d;
+  }));
+  async function search(q, limit) {
+    const d = await nameList(), k = key(q), qw = words(q), hits = [];
+    if (!k) return {q, results: []};
+    const rank = d.how_rank || {}, label = d.how_label || {};
+    for (const e of d.entries) {
+      let best = null;
+      for (const [how, text, tk, tw] of e.k) {
+        const tier = tk === k ? 0 : qw.every((w) => tw.some((t) => t.startsWith(w))) ? 2 : null;
+        if (tier === null) continue;
+        const r = [tier, rank[how] ?? 4];
+        if (!best || r[0] < best.r[0] || (r[0] === best.r[0] && r[1] < best.r[1])) best = {r, how, text};
+      }
+      if (best) hits.push([best, e]);
+    }
+    hits.sort(([a, x], [b, y]) => a.r[0] - b.r[0] || (y.saved - x.saved) || (y.in_medium - x.in_medium)
+      || ((y.total_count > 0) - (x.total_count > 0)) || (y.n_reactions - x.n_reactions) || a.r[1] - b.r[1]);
+    const procs = q.trim().length >= 3 ? d.processes.filter((p) => qw.every((w) => p.w.some((t) => t.startsWith(w)))).map((p) => ({
+      id: "process:" + p.path, name: p.label, kind: "process", process_kind: p.kind, in_model: true, in_medium: false,
+      n_reactions: 0, total_count: 0, compartments: [], saved: !!p.saved, matched: {how: "process", text: p.label, exact: true}})) : [];
+    const mols = hits.slice(0, limit).map(([b, e]) => ({id: e.id, name: e.name, kind: e.kind, in_model: e.in_model, reaction_only: !!e.reaction_only,
+      in_medium: e.in_medium, medium_mM: e.medium_mM, medium_unlimited: e.medium_unlimited, n_reactions: e.n_reactions,
+      total_count: e.total_count, compartments: [], saved: !!e.saved, matched: {how: label[b.how] || b.how, text: b.text, exact: b.r[0] === 0}}));
+    return {q, results: [...procs.filter((p) => p.saved), ...mols, ...procs.filter((p) => !p.saved)].slice(0, limit)};
+  }
+  window.fetch = async (u, o) => {
+    const k = typeof u === "string" ? requestKey(u) : null;
+    if (k === null) return real(u, o);
+    if (o && o.method && o.method.toUpperCase() !== "GET") return answer({error: "The online demo is read-only."}, 403);
+    const [path, q] = JSON.parse(k);
+    if (path === "search") { const p = Object.fromEntries(q); return answer(await search(p.q || "", +(p.limit || 12))); }
+    const idx = await savedIndex();
+    // the demo has one run: a request made before the page opened it (or after) is the same answer
+    const other = q.some(([n]) => n === "run") ? JSON.stringify([path, q.filter(([n]) => n !== "run")])
+      : JSON.stringify([path, sortQuery([...q, ["run", STATIC.run]])]);
+    const hit = idx[k] || idx[other];
+    if (!hit) { (window.EXPLORER_MISSING ||= []).push(k); return answer({error: NOT_SAVED, not_saved: true}, 404); }   // static_site.py check lists these
+    const r = await real("api/" + hit.f);
+    return new Response(await r.blob(), {status: hit.s, headers: {"Content-Type": "application/json"}});
+  };
+}
+// the page shown for a link to something the demo did not save
+const notSavedHTML = () => `<section class="panel notsaved"><h2>Not in the online demo</h2>
+  <p>${esc(NOT_SAVED)}</p>${STATIC && STATIC.install_url ? `<p><a href="${esc(STATIC.install_url)}">How to install the Explorer</a></p>` : ""}
+  <p><a href="#">Back to the start page</a>, or pick a page below it.</p></section>`;
+// the demo's bar under the top bar, and its list of saved pages on the start page
+function showDemo() {
+  if (!STATIC) return;
+  const bar = document.getElementById("demobar");
+  bar.innerHTML = `<b>Online demo.</b> ${esc(STATIC.about || "A saved copy of the Explorer.")}`
+    + (STATIC.install_url ? ` <a href="${esc(STATIC.install_url)}">Install the Explorer</a> to open every page.` : "");
+  bar.hidden = false;
+  const box = document.getElementById("demopages"), groups = {};
+  for (const p of STATIC.pages || []) (groups[p.group || "Pages"] ||= []).push(p);
+  box.innerHTML = `<h2>Pages saved in this demo</h2>` + Object.entries(groups).map(([g, ps]) => `<div class="dgroup"><b>${esc(g)}</b>`
+    + ps.map((p) => `<a href="${esc(p.hash)}">${esc(p.label)}</a>`).join("") + `</div>`).join("");
+  box.hidden = !(STATIC.pages || []).length;
+}
 const $ = (s) => document.querySelector(s);
 const input = $("#q"), dd = $("#dd"), side = $("#side"), content = $("#content");
 let META = null;
@@ -1180,6 +1284,7 @@ let results = [], active = -1, seq = 0, timer = null, lastMatch = {};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+showDemo();
 // a value not recorded (null, undefined, NaN) prints as "—", never "0" (Number(null) is 0)
 const fmt = (n) => n == null || (typeof n === "number" && isNaN(n)) ? "—" : Number(n).toLocaleString();
 
@@ -1193,6 +1298,7 @@ function highlight(text, q) {
 function usage(r) {
   const b = [];
   if (r.kind === "reaction") return r.catalysts && r.catalysts.length ? `<span class="badge">${esc(r.catalysts.join(", "))}</span>` : "";
+  if (STATIC && r.saved === false) b.push(`<span class="badge absent" title="${esc(NOT_SAVED)}">not in the demo</span>`);
   if (r.reaction_only) b.push(`<span class="badge" title="Named in the model's reactions; the model keeps no count of it">in reactions only</span>`);
   else if (!r.in_model) return `<span class="badge absent">not in model</span>`;
   if (r.in_medium) b.push(`<span class="badge medium">in medium · ${r.medium_unlimited ? "unlimited" : `${r.medium_mM} mM`}</span>`);
@@ -1287,7 +1393,10 @@ async function showEntity(id, comp) {
   const res = await fetch(`/api/entity?id=${encodeURIComponent(id)}`);
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
-  if (!res.ok) { side.innerHTML = `<p>Unknown molecule <code>${esc(id)}</code>.</p>`; content.innerHTML = ""; return; }
+  if (!res.ok) {
+    if (STATIC) { side.innerHTML = `<p class="notsaved"><code>${esc(id)}</code></p>`; content.innerHTML = notSavedHTML(); return; }
+    side.innerHTML = `<p>Unknown molecule <code>${esc(id)}</code>.</p>`; content.innerHTML = ""; return;
+  }
   const e = await res.json(), m = lastMatch[id];
   NET.entity = e;
   side.dataset.eid = e.id;                        // which molecule the page shows (a later answer for another is dropped)
@@ -6686,13 +6795,13 @@ function renderBrowse() {
     <section class="panel">
       <div class="phead"><div><h2 class="ptitle">${esc(title)}</h2>
         <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. ${(() => { const x = d.vs_names && (d.subs || []).find((y) => y.key === d.sub);
-          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "show the whole table" : "show them"}</a></div>` : ""}</div>
+          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "show the whole table" : "show them"}</a></div>` : ""}</div>
         <div class="bhead-tools"><a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
         <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
         `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
         <tbody>${d.rows.map((r, i) => `${!BROWSE.sort && r.group && (i === 0 || d.rows[i - 1].group !== r.group)
-          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}${r.vs_match ? " vsrow" : r.vs_match === false ? " vsno" : ""}">${d.columns.map((c, i) => {
+          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}${r.demo_saved ? " demorow" : ""}${r.vs_match ? " vsrow" : r.vs_match === false ? " vsno" : ""}">${d.columns.map((c, i) => {
             let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
             // set up differently (highlighting on): a dot by the name, how on hover -- no extra column
             // recorded differently from the compared run: its own dot, how on hover
@@ -9709,7 +9818,7 @@ $("#examples").addEventListener("click", (e) => {
 });
 (async () => {
   runState.runs = await loadRuns();
-  const askedRun = new URLSearchParams(location.search).get("run");
+  const askedRun = new URLSearchParams(location.search).get("run") || (STATIC && STATIC.run) || null;
   let runError = null;                    // why the run this link names could not be opened
   if (askedRun && !runState.runs.find((x) => x.name === askedRun)) {
     const am = await fetch(`/api/meta?run=${encodeURIComponent(askedRun)}`).then((x) => x.json()).catch(() => null);
@@ -9720,7 +9829,8 @@ $("#examples").addEventListener("click", (e) => {
   let saved = null;
   try { saved = localStorage.getItem("v2e-run"); } catch (e) { /* private window */ }
   // a link may name the run (?run=<name>, e.g. from the workbench); it wins
-  const asked = new URLSearchParams(location.search).get("run");
+  // the online demo opens its one saved run
+  const asked = new URLSearchParams(location.search).get("run") || (STATIC && STATIC.run) || null;
   // only a run the link names opens (the workbench's run buttons do); otherwise no run is open, and
   // the pages show the model's values until one is picked or recorded. Never a recording on its own:
   // the first one may be weeks old, of another model.
