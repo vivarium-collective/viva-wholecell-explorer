@@ -41,6 +41,10 @@ from viva_wholecell_explorer_builders.v2ecoli.names import (  # noqa: F401 -- sh
     INDEX_VERSION, REACTION_TYPES, COMPARTMENTS, UNIQUE_MOLECULES, GREEK, HOW_LABEL, HOW_RANK, KIND_WORDS, clean, key, _STEREO, loose_key, stem, words, _PROTEIN_NAME, short_label, ECOCYC_URL, ecocyc_ref, base_of, compartment_of)
 
 
+# the kind of an entry for a name only the model's reactions use (NameIndex._add_reaction_only)
+REACTION_ONLY_KIND = "in reactions only"
+
+
 @dataclass
 class NameIndex:
     """Searchable catalogue of model molecules, over the name-index view (:func:`load_or_build`)."""
@@ -59,6 +63,7 @@ class NameIndex:
                 self._takes_part[b].append(rid)
             for b in dict.fromkeys(base_of(c) for c in r["catalysts"]):
                 self._catalyses[b].append(rid)
+        self._add_reaction_only()
         self._exact = collections.defaultdict(list)   # key -> [(entry_id, how, text)]
         self._loose = collections.defaultdict(list)
         self._texts = []                               # (entry_id, how, text, words)
@@ -78,6 +83,32 @@ class NameIndex:
                     self._vocab[w].add(ti)
         self._vocab_sorted = sorted(self._vocab)
 
+    def _add_reaction_only(self) -> None:
+        """An entry for each name the model's reactions use that the model does not list as a molecule.
+
+        A reaction may name a generic class ("Acceptor"), a carrier-bound or a modified form that the model
+        keeps no count of: it takes part in the reactions but has no amount of its own. Its entry says only
+        what the model gives: its id, the compartments and reactions it appears in, and ``total_count``
+        None (no count, which is not a count of 0). ``reaction_only`` marks it; ``in_model`` stays False,
+        so nothing that reads the model's molecules counts it among them."""
+        self.entries = dict(self.entries)                # the loaded view stays as the model built it
+        species: dict[str, set] = {}
+        for r in self.reactions.values():
+            for sp in list(r["stoich"]) + list(r["catalysts"]):
+                b = base_of(sp)
+                if b not in self.entries:
+                    species.setdefault(b, set()).add(sp)
+        for b, sps in species.items():
+            self.entries[b] = {
+                "name": b, "short": b, "kind": REACTION_ONLY_KIND, "reaction_only": True,
+                "in_model": False, "in_medium": False, "medium_mM": None, "medium_unlimited": False,
+                "exchangeable": False, "exchange_species": [], "total_count": None,
+                "n_reactions": len(self._takes_part.get(b, ())), "n_catalyzed": len(self._catalyses.get(b, ())),
+                "compartments": [{"tag": compartment_of(sp), "label": COMPARTMENTS.get(compartment_of(sp), compartment_of(sp)),
+                                  "species": sp, "count": None} for sp in sorted(sps)],
+                "texts": [["id", b]],
+            }
+
     # -- persistence -------------------------------------------------------- #
 
     def save(self, path: Path) -> None:
@@ -86,8 +117,8 @@ class NameIndex:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
         with os.fdopen(fd, "w") as fh:
-            json.dump({"meta": self.meta, "entries": self.entries,
-                       "reactions": self.reactions}, fh)
+            json.dump({"meta": self.meta, "reactions": self.reactions,     # the model's own entries only
+                       "entries": {k: e for k, e in self.entries.items() if not e.get("reaction_only")}}, fh)
         with open(tmp, encoding="utf-8") as fh:   # verify it parses before replacing anything
             json.load(fh)
         os.replace(tmp, path)
@@ -190,6 +221,7 @@ class NameIndex:
                 "name": e["name"],
                 "kind": e["kind"],
                 "in_model": e["in_model"],
+                "reaction_only": e.get("reaction_only", False),
                 "in_medium": e["in_medium"],
                 "medium_mM": e["medium_mM"],
                 "medium_unlimited": e.get("medium_unlimited", False),
