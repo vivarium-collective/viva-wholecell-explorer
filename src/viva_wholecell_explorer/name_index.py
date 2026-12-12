@@ -215,8 +215,11 @@ class NameIndex:
         b = base_of(species)
         e = self.entries.get(b, {})
         tag = compartment_of(species)
+        # has_page: the model lists it as a molecule, so the Explorer has a page for it. A reaction may name
+        # something the model does not (a generic "Acceptor", a carrier-bound or modified form): the page
+        # shows it as written, without a link
         out = {"species": species, "id": b, "name": e.get("name", b),
-               "short": e.get("short", e.get("name", b)),
+               "short": e.get("short", e.get("name", b)), "has_page": b in self.entries,
                "compartment": tag, "compartment_label": COMPARTMENTS.get(tag, tag)}
         if coeff is not None:
             out["coeff"] = abs(coeff)
@@ -263,7 +266,7 @@ class NameIndex:
             if not src or not dst or set(src) == set(dst):
                 continue
             e = self.entries.get(b) or {}
-            out.append({"id": b, "name": e.get("short") or e.get("name") or b,
+            out.append({"id": b, "name": e.get("short") or e.get("name") or b, "has_page": b in self.entries,
                         "from": src[0], "to": dst[0],
                         "from_label": COMPARTMENTS.get(src[0], src[0]), "to_label": COMPARTMENTS.get(dst[0], dst[0]),
                         "membrane": "-".join(sorted({src[0], dst[0]}))})
@@ -307,8 +310,8 @@ class NameIndex:
         nm = lambda s: (self.entries.get(base_of(s)) or {}).get("short") or base_of(s)
         return {"from": f, "to": t, "from_label": COMPARTMENTS.get(f, f), "to_label": COMPARTMENTS.get(t, t),
                 "membrane": "-".join(sorted({f, t})),
-                "taken": [{"id": base_of(s), "name": nm(s)} for s in taken],
-                "given": [{"id": base_of(s), "name": nm(s)} for s in given]}
+                "taken": [{"id": base_of(s), "name": nm(s), "has_page": base_of(s) in self.entries} for s in taken],
+                "given": [{"id": base_of(s), "name": nm(s), "has_page": base_of(s) in self.entries} for s in given]}
 
     # ---------------------------------------------------------------- compartment checks
     MEMBRANE_COMPARTMENTS = {"i", "m", "o"}

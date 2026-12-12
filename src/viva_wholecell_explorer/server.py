@@ -3904,7 +3904,7 @@ class Handler(BaseHTTPRequestHandler):
             for p in ps:
                 c = run.bulk_counts(p["species"])
                 row = {"species": p["species"], "id": p["id"], "short": p["short"], "side": side,
-                       "coeff": p.get("coeff", 1), "compartment": p["compartment"]}
+                       "coeff": p.get("coeff", 1), "compartment": p["compartment"], "has_page": p.get("has_page", True)}
                 if c is not None and len(c):
                     row.update(first=float(c[0]), last=float(c[-1]), spark=self._bins(c))
                 if series and mf is not None:
