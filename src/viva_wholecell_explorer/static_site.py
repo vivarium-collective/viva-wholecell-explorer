@@ -1,0 +1,241 @@
+"""Save an online demo of the Explorer: a static site with no server behind it.
+
+The Explorer's page asks its server for everything it shows (``/api/...``). This opens a list of
+pages in a headless browser against a live Explorer, saves every answer the page asked for, and
+writes a folder any static host can serve (GitHub Pages)::
+
+    site/
+      index.html     the Explorer's own page, told it is a demo (window.EXPLORER_STATIC)
+      api/index.json request key -> saved answer file and status
+      api/<n>.json   the saved answers
+      search.json    the model's name list, so search works over every molecule
+      .nojekyll
+
+In the demo the page answers each request from its file (index.html, ``STATIC``); a request the
+crawl never made gets "not part of the demo". The crawl records the page in demo mode itself, so
+its requests are exactly the ones the demo will make. It never changes anything: every request
+other than a GET is blocked while it runs.
+
+Usage::
+
+    python -m viva_wholecell_explorer.static_site --url http://127.0.0.1:8396 \\
+        --pages demo.toml --index-dir <the Explorer's index dir> --out site
+
+``demo.toml`` names the run and the pages (see ``docs/online-demo.md``). Needs Playwright with
+Chrome or Chromium (``pip install playwright``); it is not a dependency of the Explorer itself.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+import time
+import tomllib
+import urllib.request
+from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
+
+STATIC = Path(__file__).parent / "static"
+
+
+def request_key(url: str) -> str | None:
+    """The key the demo page files a request under: the path after ``/api/`` and its query, sorted.
+
+    Must match ``requestKey`` in index.html: JSON of ``[path, [[name, value], ...]]``."""
+    parts = urlsplit(url)
+    i = parts.path.rfind("/api/")
+    if i < 0:
+        return None
+    query = sorted(parse_qsl(parts.query, keep_blank_values=True))
+    return json.dumps([parts.path[i + 5:], [list(p) for p in query]], separators=(",", ":"), ensure_ascii=False)
+
+
+def load_config(path: Path) -> dict:
+    """The demo's settings: the run, what the bar says, the install link and the pages, by group."""
+    cfg = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    pages = []
+    for g in cfg.get("group", []):
+        for p in g.get("pages", []):
+            pages.append({"group": g.get("name", "Pages"), "label": p["label"], "hash": p["hash"]})
+    if not cfg.get("run"):
+        raise SystemExit(f"{path}: name the run to save (run = \"...\")")
+    return {"run": cfg["run"], "about": cfg.get("about", ""), "install_url": cfg.get("install_url", ""),
+            "pages": pages, "wait_s": float(cfg.get("wait_s", 2.0)), "timeout_s": float(cfg.get("timeout_s", 120)),
+            "start_page_links": bool(cfg.get("start_page_links", True)), "click": list(cfg.get("click", []))}
+
+
+def page_config(cfg: dict, recording: bool) -> dict:
+    """What the page is told (window.EXPLORER_STATIC)."""
+    return {"run": cfg["run"], "about": cfg["about"], "install_url": cfg["install_url"],
+            "pages": [{k: p[k] for k in ("group", "label", "hash")} for p in cfg["pages"]], "recording": recording}
+
+
+def with_config(html: str, conf: dict) -> str:
+    """The Explorer's page with ``window.EXPLORER_STATIC`` set before its own scripts run."""
+    tag = "<script>window.EXPLORER_STATIC = " + json.dumps(conf).replace("</", "<\\/") + ";</script>\n"
+    if "</head>" not in html:
+        raise ValueError("the Explorer's index.html has no </head>")
+    return html.replace("</head>", tag + "</head>", 1)
+
+
+def _get_json(url: str):
+    with urllib.request.urlopen(url, timeout=300) as r:
+        return json.load(r)
+
+
+def crawl(base: str, cfg: dict, log=print) -> dict[str, tuple[int, bytes]]:
+    """Open every page of the demo against the live Explorer at *base*; return every GET answer by key."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        raise SystemExit("saving a demo needs Playwright: pip install playwright (and Chrome, or "
+                         "`playwright install chromium`)")
+    html = with_config((STATIC / "index.html").read_text(encoding="utf-8"), page_config(cfg, recording=True))
+    saved: dict[str, tuple[int, bytes]] = {}
+    pending: set = set()
+    with sync_playwright() as p:
+        try:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+        except Exception:
+            browser = p.chromium.launch(headless=True)
+        try:
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+
+            def route(r):
+                req = r.request
+                if req.method != "GET":                  # never record, chat or change anything
+                    return r.abort()
+                if urlsplit(req.url).path in ("/", "/index.html"):
+                    return r.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
+                return r.continue_()
+            page.route("**/*", route)
+            page.on("request", lambda req: pending.add(req) if "/api/" in req.url else None)
+            page.on("requestfailed", lambda req: pending.discard(req))
+
+            def done(resp):
+                req = resp.request
+                pending.discard(req)
+                k = request_key(resp.url)
+                if k is None or req.method != "GET":
+                    return
+                try:
+                    saved[k] = (resp.status, resp.body())
+                except Exception:                        # a body the browser dropped: the demo says "not saved"
+                    pass
+            page.on("response", done)
+
+            def settle():
+                quiet_since, start = None, time.monotonic()
+                while time.monotonic() - start < cfg["timeout_s"]:
+                    page.wait_for_timeout(250)
+                    if pending:
+                        quiet_since = None
+                    elif quiet_since is None:
+                        quiet_since = time.monotonic()
+                    elif time.monotonic() - quiet_since >= cfg["wait_s"]:
+                        return True
+                return False
+
+            visits = [{"label": "start page", "hash": ""}] + cfg["pages"]
+            seen = {v["hash"] for v in visits}
+            i = 0
+            while i < len(visits):
+                v = visits[i]
+                i += 1
+                page.goto(base.rstrip("/") + "/" + v["hash"], wait_until="load", timeout=cfg["timeout_s"] * 1000)
+                ok = settle()
+                h = page.evaluate("() => document.documentElement.scrollHeight")
+                for y in range(0, h, 700):                  # cards drawn as they scroll into view
+                    page.evaluate(f"() => window.scrollTo(0, {y})")
+                    page.wait_for_timeout(150)
+                ok = settle() and ok
+                # controls that load more without changing the address (a browse table's subcategories):
+                # click each once, so what they load is saved too
+                for sel in cfg["click"]:
+                    for n in range(page.locator(sel).count()):
+                        try:
+                            page.locator(sel).nth(n).click(timeout=5000)
+                        except Exception:
+                            continue
+                        ok = settle() and ok
+                log(f"  {v['label']:<34} {len(saved):>5} answers saved" + ("" if ok else "  (still loading at the time limit)"))
+                if v["hash"] == "" and cfg["start_page_links"]:
+                    # the start page's own cards (the model's categories, measurements, the whole cell, the
+                    # map): what a visitor clicks first, so their pages are saved too
+                    page.evaluate("() => window.scrollTo(0, 0)")
+                    for href, text in page.eval_on_selector_all(
+                            "#browse-row a[href^='#']", "els => els.map(e => [e.getAttribute('href'), e.textContent])"):
+                        if href not in seen:
+                            seen.add(href)
+                            visits.append({"label": " ".join(text.split())[:30], "hash": href})
+        finally:
+            browser.close()
+    return saved
+
+
+def search_list(base: str, cfg: dict, index_dir: Path, saved: dict) -> dict:
+    """The model's names for search in the demo, each marked saved or not."""
+    meta = _get_json(base.rstrip("/") + "/api/meta")
+    sha = (meta.get("sim_data_sha256") or "")[:16]
+    views = sorted(Path(index_dir).glob(f"views/name_index_{sha}_*.json"), key=lambda f: f.stat().st_mtime)
+    if not sha or not views:
+        raise SystemExit(f"no name index for this model's build ({sha or 'unknown'}) in {index_dir}/views")
+    view = json.loads(views[-1].read_text(encoding="utf-8"))
+    opened = {dict(q).get("id") for path, q in map(json.loads, saved) if path == "entity" and saved_ok(saved, path, q)}
+    keep = ("name", "kind", "in_model", "in_medium", "medium_mM", "medium_unlimited", "n_reactions", "total_count", "texts")
+    entries = [dict({k: e.get(k) for k in keep}, id=eid, saved=eid in opened) for eid, e in view["entries"].items()]
+    procs = _get_json(base.rstrip("/") + "/api/processes?run=" + urllib.request.quote(cfg["run"])).get("processes", [])
+    page_ids = {p["hash"][len("#id="):] for p in cfg["pages"] if p["hash"].startswith("#id=")}
+    from viva_wholecell_explorer.name_index import HOW_LABEL, HOW_RANK
+    return {"entries": entries, "how_rank": HOW_RANK, "how_label": HOW_LABEL,
+            "processes": [{"path": p["path"], "label": p["label"], "kind": p["kind"],
+                           "saved": ("process:" + p["path"]) in page_ids} for p in procs]}
+
+
+def saved_ok(saved: dict, path: str, q: list) -> bool:
+    k = json.dumps([path, q], separators=(",", ":"), ensure_ascii=False)
+    return k in saved and saved[k][0] == 200
+
+
+def write_site(out: Path, cfg: dict, saved: dict, names: dict) -> dict:
+    """Write the demo folder; returns its size and counts."""
+    out = Path(out)
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "api").mkdir(parents=True)
+    index = {}
+    for n, (k, (status, body)) in enumerate(sorted(saved.items())):
+        f = f"{n}.json"
+        (out / "api" / f).write_bytes(body)
+        index[k] = {"f": f, "s": status}
+    (out / "api" / "index.json").write_text(json.dumps(index, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    (out / "search.json").write_text(json.dumps(names, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    html = with_config((STATIC / "index.html").read_text(encoding="utf-8"), page_config(cfg, recording=False))
+    (out / "index.html").write_text(html, encoding="utf-8")
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+    size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
+    return {"answers": len(index), "bytes": size, "errors": sum(1 for v in index.values() if v["s"] >= 400)}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--url", required=True, help="a running Explorer with the demo's run (its --run)")
+    ap.add_argument("--pages", required=True, type=Path, help="the demo's settings and pages (TOML)")
+    ap.add_argument("--index-dir", required=True, type=Path, help="that Explorer's --index-dir (for the name list)")
+    ap.add_argument("--out", required=True, type=Path, help="the folder to write (replaced)")
+    a = ap.parse_args(argv)
+    cfg = load_config(a.pages)
+    runs = [r["name"] for r in _get_json(a.url.rstrip("/") + "/api/runs").get("runs", [])]
+    if cfg["run"] not in runs:
+        raise SystemExit(f"the Explorer at {a.url} has no run {cfg['run']!r} (it has: {', '.join(runs) or 'none'})")
+    print(f"saving {len(cfg['pages'])} pages of run {cfg['run']} from {a.url}")
+    saved = crawl(a.url, cfg)
+    names = search_list(a.url, cfg, a.index_dir, saved)
+    info = write_site(a.out, cfg, saved, names)
+    print(f"wrote {a.out}: {info['answers']} answers ({info['errors']} errors), {info['bytes'] / 1e6:.1f} MB")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

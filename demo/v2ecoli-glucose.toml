@@ -1,0 +1,88 @@
+# The online demo: one v2ecoli cell on glucose, and the pages saved from it.
+# Build it with  python -m viva_wholecell_explorer.static_site  (docs/online-demo.md).
+
+run = "model_s0"
+about = "One v2ecoli cell (seed 0) recorded on glucose minimal medium for one generation, birth to division (42 min). A chosen set of pages is saved; search covers every molecule."
+install_url = "https://github.com/vivarium-collective/viva-wholecell-explorer#quick-start"
+# also save every card on the start page (categories, measurements): what a visitor clicks first
+start_page_links = true
+# on every page, also click these (each match once): a browse table's subcategories load without a new address
+click = ["#side a[data-sub]"]
+
+[[group]]
+name = "The whole cell"
+pages = [
+  { label = "The whole cell", hash = "#cell" },
+  { label = "Process map", hash = "#map" },
+  { label = "Model pipeline", hash = "#how" },
+  { label = "Mass and growth charts", hash = "#listener=mass" },
+  { label = "Runs", hash = "#runs" },
+]
+
+[[group]]
+name = "Glucose and sugar regulation"
+pages = [
+  { label = "β-D-glucose", hash = "#id=GLC" },
+  { label = "Glucose PTS IIBC (PtsG)", hash = "#id=PTSG-MONOMER" },
+  { label = "HPr", hash = "#id=PTSH-MONOMER" },
+  { label = "CRP", hash = "#id=PD00257" },
+  { label = "cAMP", hash = "#id=CAMP" },
+  { label = "β-galactosidase (LacZ)", hash = "#id=BETAGALACTOSID-MONOMER" },
+  { label = "Lac repressor", hash = "#id=PD00763" },
+]
+
+[[group]]
+name = "Metabolism"
+pages = [
+  { label = "ATP", hash = "#id=ATP" },
+  { label = "GTP", hash = "#id=GTP" },
+  { label = "L-leucine", hash = "#id=LEU" },
+  { label = "ppGpp", hash = "#id=GUANOSINE-5DP-3DP" },
+  { label = "Dihydrofolate reductase (FolA)", hash = "#id=DIHYDROFOLATEREDUCT-MONOMER" },
+]
+
+[[group]]
+name = "Replication and DNA"
+pages = [
+  { label = "DnaA", hash = "#id=PD03831" },
+  { label = "oriC", hash = "#id=unique:oriC" },
+  { label = "Active replisome", hash = "#id=unique:active_replisome" },
+  { label = "Full chromosome", hash = "#id=unique:full_chromosome" },
+  { label = "DnaG", hash = "#id=EG10239-MONOMER" },
+  { label = "RecA", hash = "#id=EG10823-MONOMER" },
+  { label = "LexA", hash = "#id=PD00205" },
+]
+
+[[group]]
+name = "Transcription"
+pages = [
+  { label = "RNA polymerase core", hash = "#id=APORNAP-CPLX" },
+  { label = "Active RNA polymerase", hash = "#id=unique:active_RNAP" },
+  { label = "σ70 (RpoD)", hash = "#id=RPOD-MONOMER" },
+  { label = "rpsU-dnaG-rpoD operon", hash = "#id=TU00352" },
+]
+
+[[group]]
+name = "Translation"
+pages = [
+  { label = "Active ribosome", hash = "#id=unique:active_ribosome" },
+  { label = "EF-Tu", hash = "#id=EG11036-MONOMER" },
+  { label = "5S rRNA", hash = "#id=RRFA-RRNA" },
+  { label = "tRNA-Leu", hash = "#id=leuT-tRNA" },
+]
+
+[[group]]
+name = "Cell division"
+pages = [
+  { label = "FtsZ", hash = "#id=EG10347-MONOMER" },
+]
+
+[[group]]
+name = "Processes"
+pages = [
+  { label = "Metabolism", hash = "#id=process:agents/0/ecoli-metabolism" },
+  { label = "Transcript elongation", hash = "#id=process:agents/0/ecoli-transcript-elongation_evolver" },
+  { label = "Polypeptide elongation", hash = "#id=process:agents/0/ecoli-polypeptide-elongation_evolver" },
+  { label = "Chromosome replication", hash = "#id=process:agents/0/ecoli-chromosome-replication" },
+  { label = "ppGpp initiation", hash = "#id=process:agents/0/ppgpp-initiation" },
+]

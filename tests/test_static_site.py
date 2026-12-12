@@ -1,0 +1,112 @@
+"""The online demo (static_site.py): how requests are filed, what the page is told, what is written.
+
+Needs no model, no server and no browser: the crawl itself is checked by building a demo
+(docs/online-demo.md), these check the parts both sides of the demo must agree on.
+"""
+import json
+from pathlib import Path
+
+import pytest
+
+from viva_wholecell_explorer import static_site
+from viva_wholecell_explorer.static_site import request_key
+
+PAGE = (static_site.STATIC / "index.html").read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- #
+# request keys: the page files a request under the same key the crawl saved it with
+# --------------------------------------------------------------------------- #
+
+def test_key_ignores_host_base_path_and_query_order():
+    a = request_key("http://127.0.0.1:1/api/entity?run=r1&id=X")
+    b = request_key("https://example.org/some/base/api/entity?id=X&run=r1")
+    assert a == b
+    path, query = json.loads(a)
+    assert path == "entity"
+    assert query == sorted(query)
+
+
+def test_key_decodes_the_query_as_the_browser_does():
+    # URLSearchParams reads "+" and "%20" as a space, and percent-escapes as their characters
+    assert request_key("/api/search?q=a+b") == request_key("/api/search?q=a%20b")
+    assert json.loads(request_key("/api/entity?id=PTSH%2DMONOMER%5Bc%5D"))[1] == [["id", "PTSH-MONOMER[c]"]]
+
+
+def test_key_keeps_repeated_and_empty_parameters():
+    path, query = json.loads(request_key("/api/catalog?f=&f=x&q="))
+    assert query == [["f", ""], ["f", "x"], ["q", ""]]
+
+
+def test_only_api_requests_have_keys():
+    assert request_key("http://127.0.0.1:1/index.html") is None
+    assert request_key("http://127.0.0.1:1/search.json") is None
+
+
+def test_page_files_requests_the_same_way():
+    """index.html's requestKey must build JSON of [path after /api/, sorted [name, value] pairs]."""
+    assert "const requestKey" in PAGE and 'p.lastIndexOf("/api/")' in PAGE
+    assert "JSON.stringify([p.slice(i + 5), sortQuery([...url.searchParams])])" in PAGE
+
+
+# --------------------------------------------------------------------------- #
+# the demo's settings and what the page is told
+# --------------------------------------------------------------------------- #
+
+def _write_cfg(tmp_path, text):
+    f = tmp_path / "demo.toml"
+    f.write_text(text, encoding="utf-8")
+    return f
+
+
+def test_config_keeps_page_order_and_groups(tmp_path):
+    groups = {"First": ["#a", "#b"], "Second": ["#c"]}
+    body = 'run = "r"\n' + "".join(
+        f'[[group]]\nname = "{g}"\npages = [' + ", ".join(f'{{ label = "{h}", hash = "{h}" }}' for h in hs) + "]\n"
+        for g, hs in groups.items())
+    cfg = static_site.load_config(_write_cfg(tmp_path, body))
+    assert [p["hash"] for p in cfg["pages"]] == [h for hs in groups.values() for h in hs]
+    assert [p["group"] for p in cfg["pages"]] == [g for g, hs in groups.items() for _ in hs]
+
+
+def test_config_needs_a_run(tmp_path):
+    with pytest.raises(SystemExit):
+        static_site.load_config(_write_cfg(tmp_path, '[[group]]\nname = "x"\npages = []\n'))
+
+
+def test_the_shipped_demo_config_loads():
+    cfg = static_site.load_config(Path(__file__).parents[1] / "demo" / "v2ecoli-glucose.toml")
+    assert cfg["run"] and cfg["pages"]
+    assert all(p["hash"].startswith("#") for p in cfg["pages"])
+
+
+def test_config_is_set_before_the_page_scripts_and_cannot_close_its_tag():
+    conf = {"run": "r", "about": "</script><script>alert(1)</script>", "pages": [], "recording": False}
+    html = static_site.with_config(PAGE, conf)
+    # set in <head>, so the page's own script (in <body>) reads it when it starts
+    assert html.index("window.EXPLORER_STATIC") < html.index("</head>") < html.index("const STATIC = window.EXPLORER_STATIC")
+    assert "</script><script>alert" not in html
+    tag = html[html.index("window.EXPLORER_STATIC"):html.index("</head>")]
+    assert json.loads(tag[tag.index("=") + 1:tag.rindex(";</script>")].replace("<\\/", "</")) == conf
+
+
+def test_page_reads_the_files_the_site_writes(tmp_path):
+    cfg = {"run": "r", "about": "", "install_url": "", "pages": []}
+    body = b'{"ok": true}'
+    key = request_key("/api/meta?run=r")
+    info = static_site.write_site(tmp_path / "site", cfg, {key: (200, body)}, {"entries": [], "processes": []})
+    site = tmp_path / "site"
+    index = json.loads((site / "api" / "index.json").read_text(encoding="utf-8"))
+    assert (site / "api" / index[key]["f"]).read_bytes() == body and index[key]["s"] == 200
+    assert info["answers"] == len(index) and info["errors"] == 0
+    for name in ("api/index.json", "search.json"):            # the names the page asks for
+        assert (site / name).exists() and f'"{name}"' in PAGE
+    assert (site / ".nojekyll").exists()
+    assert "window.EXPLORER_STATIC" in (site / "index.html").read_text(encoding="utf-8")
+
+
+def test_saved_errors_are_counted(tmp_path):
+    cfg = {"run": "r", "about": "", "install_url": "", "pages": []}
+    saved = {request_key("/api/entity?id=A"): (200, b"{}"), request_key("/api/entity?id=B"): (404, b"{}")}
+    info = static_site.write_site(tmp_path / "site", cfg, saved, {"entries": [], "processes": []})
+    assert info["errors"] == sum(1 for s, _ in saved.values() if s >= 400)
