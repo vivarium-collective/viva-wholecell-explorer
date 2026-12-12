@@ -27,6 +27,10 @@ about = "One v2ecoli cell (seed 0) ..."   # the line in the demo's bar
 install_url = "https://github.com/vivarium-collective/viva-wholecell-explorer#quick-start"
 start_page_links = true                   # also save every card on the start page
 click = ["#side a[data-sub]"]             # also click these on every page (each match once)
+follow_links = 1                          # also save the pages these link to, one link away ...
+follow_cap = 40                           # ... at most this many from each page
+wait_s = 2.0                              # a page is done once no request has been made for this long
+timeout_s = 120                           # give up on a page after this long
 
 [[group]]
 name = "Glucose and sugar regulation"
@@ -35,8 +39,9 @@ pages = [
 ]
 ```
 
-A page is the part of its address after `#`, as the Explorer shows it. A molecule's links to
-other molecules work only for the molecules on the list; the rest open "Not in the online demo".
+A page is the part of its address after `#`, as the Explorer shows it. A link works if the page
+it opens was saved: one on the list, or, with `follow_links`, one a listed page links to (up to
+`follow_cap` from each page). The rest open "Not in the online demo".
 In search and in every browse table the saved pages come first (shaded in the tables).
 
 ## Build it
@@ -57,6 +62,17 @@ In search and in every browse table the saved pages come first (shaded in the ta
    ```
 
    It prints each page and how many answers it has saved so far, then the size of the folder.
+   A large demo takes hours: v2ecoli's, 880 pages with the links one away, took about 2 hours.
+
+   **If it stops** (the browser dies, the machine sleeps, you press Ctrl-C), run the same command
+   again: it carries on from the page it was on, with what it had saved, which it keeps in
+   `<out>.partial/` until the site is written. It refuses progress saved with other settings or
+   from another Explorer; `--fresh` starts over. If no page finishes for 10 minutes (at least
+   three times `timeout_s`), it stops by itself with exit status 75, so a script can rerun it:
+
+   ```bash
+   until python -u -m viva_wholecell_explorer.static_site ...; [ $? -ne 75 ]; do :; done
+   ```
 
 3. Look at it before publishing: `python -m http.server -d site 8397` and open
    http://127.0.0.1:8397/. In the browser console, `window.EXPLORER_MISSING` lists every
