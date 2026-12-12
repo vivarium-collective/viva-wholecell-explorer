@@ -111,9 +111,20 @@ def test_unique_molecules_are_searchable(index):
 
 
 def test_names_outside_the_model_are_flagged_not_dropped(index):
-    absent = [e for e in index.entries.values() if not e["in_model"]]
+    absent = [e for e in index.entries.values() if not e["in_model"] and not e.get("reaction_only")]
     assert absent, "expected EcoCyc names that are not model species"
     assert all(not e["compartments"] for e in absent)
+
+
+def test_names_only_reactions_use_are_never_counted_species(index):
+    """Their own pages (in reactions only): each is named by a reaction, and none is a species the model counts."""
+    counted = {c["species"] for e in index.entries.values() if not e.get("reaction_only") for c in e["compartments"]}
+    named = {sp for r in index.reactions.values() for sp in list(r["stoich"]) + list(r["catalysts"])}
+    only = [e for e in index.entries.values() if e.get("reaction_only")]
+    for e in only:
+        species = {c["species"] for c in e["compartments"]}
+        assert species <= named and not species & counted, e["name"]
+        assert e["total_count"] is None and e["n_reactions"] + e["n_catalyzed"] > 0
 
 
 def test_in_model_outranks_absent(index):
@@ -123,7 +134,7 @@ def test_in_model_outranks_absent(index):
 
 
 def test_every_bulk_species_is_indexed_once(index):
-    species = [c["species"] for e in index.entries.values() for c in e["compartments"]]
+    species = [c["species"] for e in index.entries.values() if not e.get("reaction_only") for c in e["compartments"]]
     assert len(species) == len(set(species)) == index.meta["n_species"]
 
 

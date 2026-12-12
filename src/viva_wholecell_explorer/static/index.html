@@ -1097,6 +1097,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
   .howflow, .howflow.hops.hops4 { grid-template-columns: 1fr; }
   .howflow > .arrow { transform: rotate(90deg); padding: 4px 0; align-self: center; }
 }
+.nopage { color: var(--muted); border-bottom: 1px dotted currentColor; cursor: help; }
 </style>
 </head>
 <body>
@@ -1192,7 +1193,8 @@ function highlight(text, q) {
 function usage(r) {
   const b = [];
   if (r.kind === "reaction") return r.catalysts && r.catalysts.length ? `<span class="badge">${esc(r.catalysts.join(", "))}</span>` : "";
-  if (!r.in_model) return `<span class="badge absent">not in model</span>`;
+  if (r.reaction_only) b.push(`<span class="badge" title="Named in the model's reactions; the model keeps no count of it">in reactions only</span>`);
+  else if (!r.in_model) return `<span class="badge absent">not in model</span>`;
   if (r.in_medium) b.push(`<span class="badge medium">in medium · ${r.medium_unlimited ? "unlimited" : `${r.medium_mM} mM`}</span>`);
   if (r.n_reactions) b.push(`<span class="badge used">${r.n_reactions} reaction${r.n_reactions === 1 ? "" : "s"}</span>`);
   if (r.kind === "unique molecule") b.push(`<span class="badge used">${fmt(r.total_count)} at t=0</span>`);
@@ -1310,7 +1312,8 @@ async function showEntity(id, comp) {
     ${rnaRoleHTML(e)}
     ${identifiers(e)}
     ${m && m.text.toLowerCase() !== e.name.toLowerCase() ? `<div class="why">Matched ${esc(m.how)} “${esc(m.text)}”</div>` : ""}
-    ${!e.in_model ? `<div class="note">EcoCyc knows this molecule, but it is not a species in the model — nothing in a simulation produces or consumes it.</div>` : ""}
+    ${e.reaction_only ? `<div class="note">Named in the model's reactions, but the model keeps no count of it: in a simulation it has no amount, and so no mass, of its own. Below are the reactions it takes part in and, in a run, the flux through them.</div>`
+      : !e.in_model ? `<div class="note">EcoCyc knows this molecule, but it is not a species in the model — nothing in a simulation produces or consumes it.</div>` : ""}
     ${isUnique ? `<div class="note" style="background:var(--accent-soft);color:var(--accent)">Tracked as individual records (each with its own position or state), not as a bulk count.</div>` : ""}
     ${facts.length ? `<div class="facts">${facts.map(([v, k, key]) => `<div class="fact"${key ? ` data-k="${key}"` : ""}><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>` : ""}
     ${e.compartments.length ? `
@@ -1523,7 +1526,7 @@ function identifierRows(e, db) {
   const ec = e.ecocyc || {};
   if (db) rows.push([db.name, ec.url
     ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}${ec.note ? `<span class="idnote">${esc(ec.note)}</span>` : ""}`
-    : `<span class="cat">${ec.id ? `<span class="mono">${esc(ec.id)}</span>` : "—"}</span>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}<span class="idnote">${esc(ec.note || db.missing || "")}</span>`]);
+    : `<span class="cat">${ec.id ? `<span class="mono">${esc(ec.id)}</span>` : "—"}</span>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="the unphosphorylated form">${esc(ec.also.id)}</a>` : ""}<span class="idnote">${esc(ec.note || (e.reaction_only ? "Not looked up: only the model's reactions name it." : db.missing) || "")}</span>`]);
   if (e.gene) rows.push(["Gene", `<i>${esc(e.gene.symbol || "")}</i> ${e.gene.url ? `<a class="ext" href="${esc(e.gene.url)}" target="_blank" rel="noopener">${esc(e.gene.id)}</a>` : `<span class="mono">${esc(e.gene.id)}</span>`}`]);
   return rows;
 }
@@ -5826,9 +5829,14 @@ async function loadReactions(id, model = null) {
   renderNetwork();
 }
 
+// a molecule a reaction names but the model does not list (a generic "Acceptor", a carrier-bound or modified
+// form): shown as written, without a link, since the Explorer has no page for it
+const NO_PAGE = "named in the model's reaction; the Explorer has no page for it";
+const noPage = (x) => x && x.has_page === false;
 function participant(p, withComp) {
   const comp = withComp ? `<sub>${esc(p.compartment)}</sub>` : "";
   const co = p.coeff && p.coeff !== 1 ? `<span class="co">${p.coeff}</span>` : "";
+  if (noPage(p)) return `<span class="p">${co}<span class="nopage" title="${esc(p.name)} — ${esc(p.species)}: ${NO_PAGE}">${esc(p.short)}</span>${comp}</span>`;
   return `<span class="p">${co}<a href="#id=${encodeURIComponent(p.id)}&c=${encodeURIComponent(p.compartment)}"
     class="${p.id === rx.self ? "self" : ""}" title="${esc(p.name)} — ${esc(p.species)} (${esc(p.compartment_label)})">${esc(p.short)}</a>${comp}</span>`;
 }
@@ -6006,7 +6014,7 @@ function drawNetwork(host, make, use) {
       if (NET.hide && CARRIERS.has(p.id)) return;
       const w = Math.abs((p.coeff || 1) * f.v);
       const k = p.id;
-      if (!m.has(k)) m.set(k, {id: p.id, short: p.short, name: p.name, comp: p.compartment, w: 0, links: []});
+      if (!m.has(k)) m.set(k, {id: p.id, short: p.short, name: p.name, comp: p.compartment, has_page: p.has_page, w: 0, links: []});
       const n = m.get(k); n.w += w; n.links.push({i, w});
     }));
     return [...m.values()].sort((a, b) => b.w - a.w).slice(0, Math.max(N, 6));
@@ -6039,7 +6047,7 @@ function drawNetwork(host, make, use) {
   UP.forEach((n, j) => {
     const y = yOf(j, UP.length);
     n.links.forEach((l) => { if (l.i < L.length) edge(`u${j} r${l.i}L`, cx[0] + nodeW / 2, y, cx[1] - nodeW / 2, yOf(l.i, L.length), l.w, "--s-other", `${n.short} → ${label(L[l.i])}: ${perS(l.w)}/s`); });
-    box(`u${j}`, cx[0], y, n.short, `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s into the reactions that make it`);
+    box(`u${j}`, cx[0], y, n.short, noPage(n) ? null : `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s into the reactions that make it`);
   });
   R.forEach((f, i) => {
     const y = yOf(i, R.length);
@@ -6049,7 +6057,7 @@ function drawNetwork(host, make, use) {
   DN.forEach((n, j) => {
     const y = yOf(j, DN.length);
     n.links.forEach((l) => { if (l.i < R.length) edge(`d${j} r${l.i}R`, cx[3] + nodeW / 2, yOf(l.i, R.length), cx[4] - nodeW / 2, y, l.w, "--s-other", `${label(R[l.i])} → ${n.short}: ${perS(l.w)}/s`); });
-    box(`d${j}`, cx[4], y, n.short, `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s out of the reactions that use it`);
+    box(`d${j}`, cx[4], y, n.short, noPage(n) ? null : `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s out of the reactions that use it`);
   });
   const selfName = (NET.entity && NET.entity.id === rx.self && (NET.entity.short || NET.entity.name)) || rx.self;
   box("self", cx[2], selfY, selfName, "", `${selfName}: ${perS(make.reduce((a, f) => a + f.flow, 0))}/s made, ${perS(-use.reduce((a, f) => a + f.flow, 0))}/s used`, true);
@@ -8454,14 +8462,14 @@ function movesHTML(r, st, run) {
   const mv = r.moves || [];
   const x = r.crosses;
   if (x) {
-    const lk = (m) => `<a class="plink" href="#id=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
+    const lk = (m) => noPage(m) ? `<span class="nopage" title="${esc(m.id)}: ${NO_PAGE}">${esc(m.name)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
     return `<div class="rxk" style="margin:6px 0 8px"><div class="ln"><span class="lab">Crosses</span><span>${x.taken.map(lk).join(", ")} (${esc(x.from_label)})
         ${r.reversible ? "⇄" : "→"} ${x.given.map(lk).join(", ")} (${esc(x.to_label)}) <span class="cat">· across the ${esc(MEMBRANE[x.membrane] || x.membrane)}</span></span></div>
       <div class="ln"><span class="lab"></span><span class="cat">Converted as it crosses, so it is not on the model's transport list (ParCa counts only a molecule that keeps its id). This is the Explorer's classification.</span></div></div>`;
   }
   if (!mv.length) return "";
   const back = st && r.reversible && st.net < 0;          // net reverse over the run
-  const row = (m) => `<div class="ln"><span class="lab">Moves</span><span><a class="plink" href="#id=${encodeURIComponent(m.id)}&c=${m.from}">${esc(m.name)}</a>
+  const row = (m) => `<div class="ln"><span class="lab">Moves</span><span>${noPage(m) ? `<span class="nopage" title="${esc(m.id)}: ${NO_PAGE}">${esc(m.name)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(m.id)}&c=${m.from}">${esc(m.name)}</a>`}
       ${esc(m.from_label)} ${r.reversible ? "⇄" : "→"} ${esc(m.to_label)} <span class="cat">· across the ${esc(MEMBRANE[m.membrane] || m.membrane)}</span>
       ${back ? `<span class="cat">· in ${esc(run)} net ${esc(m.to_label)} → ${esc(m.from_label)}</span>` : ""}</span></div>`;
   return `<div class="rxk" style="margin:6px 0 8px">${mv.map(row).join("")}</div>`;
@@ -8549,7 +8557,7 @@ function reactionCards(d, rid, sfx) {
   };
   const molRows = ps.map((x, i) => `<tr>
       <td><span class="badge">${x.side}</span></td>
-      <td>${x.coeff !== 1 ? `${x.coeff} ` : ""}<a class="plink" href="#id=${encodeURIComponent(x.id)}&c=${encodeURIComponent(x.compartment)}">${esc(x.short)}</a><span class="cat"> [${esc(x.compartment)}]</span></td>
+      <td>${x.coeff !== 1 ? `${x.coeff} ` : ""}${noPage(x) ? `<span class="nopage" title="${esc(x.species)}: ${NO_PAGE}">${esc(x.short)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(x.id)}&c=${encodeURIComponent(x.compartment)}">${esc(x.short)}</a>`}<span class="cat"> [${esc(x.compartment)}]</span></td>
       <td class="num">${x.first != null ? `${compact(x.first)} → ${compact(x.last)}` : "—"}</td>
       <td style="width:120px">${x.spark ? `<div class="mini" id="mp${sfx}-${i}"></div>` : ""}</td>
       <td class="cat">${share(x)}</td></tr>`).join("");
