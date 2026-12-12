@@ -4676,6 +4676,7 @@ async function loadExpression(e) {
   if (!runState.runs.length) runState.runs = await loadRuns();
   const run = runState.run || null;                // no run open: the model's values
   const v = await expressionOf(e, run);
+  if (!box.isConnected) return;                    // the page was redrawn while it waited: its panels are not on it
   if (!v || v.none) { box.innerHTML = ""; return; }
   // each panel on its own, so each can be switched to the compared run
   const kinds = [(v.tus.length || v.monomer) && "chain", v.tf && "tf", v.subunits && "sub"].filter(Boolean);
