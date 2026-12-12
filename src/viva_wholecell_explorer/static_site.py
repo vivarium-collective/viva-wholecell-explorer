@@ -199,7 +199,7 @@ def saved_first(base: str, cfg: dict, saved: dict, log=print) -> int:
 
     A table's first page holds the model's first hundred rows, which may hold none of the pages the demo
     saved. Each saved page that belongs in the table is moved to the top, marked ``demo_saved`` (the page
-    tags it "in the demo"), with its row as the live Explorer gives it (asked for by id); the rest follow
+    shades it), with its row as the live Explorer gives it (asked for by id); the rest follow
     as they were. Returns how many rows were moved up."""
     ids = [p["hash"][len("#id="):] for p in cfg["pages"] if p["hash"].startswith("#id=")]
     moved = 0
@@ -220,7 +220,7 @@ def saved_first(base: str, cfg: dict, saved: dict, log=print) -> int:
                 url = base.rstrip("/") + "/api/catalog?" + urllib.parse.urlencode(ask)
                 row = next((r for r in _get_json(url).get("rows") or [] if r.get("id") == eid), None)
             if row is not None:
-                top.append(dict(row, demo_saved=True))           # the page tags it "in the demo"
+                top.append(dict(row, demo_saved=True))           # the page shades it
         if not top:
             continue
         first = {r["id"] for r in top}

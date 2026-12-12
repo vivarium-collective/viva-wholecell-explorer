@@ -1109,6 +1109,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 .demopages .dgroup a { font-size: .86em; padding: 2px 9px; border: 1px solid var(--line, #e5e7eb); border-radius: 999px; text-decoration: none; color: inherit; }
 .demopages .dgroup a:hover { border-color: currentColor; }
 .notsaved { padding: 18px 4px; }
+.btab tr.demorow td { background: #f0f7f6; }
 </style>
 </head>
 <body>
@@ -6785,18 +6786,17 @@ function renderBrowse() {
     <section class="panel">
       <div class="phead"><div><h2 class="ptitle">${esc(title)}</h2>
         <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. ${(() => { const x = d.vs_names && (d.subs || []).find((y) => y.key === d.sub);
-          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first. " : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "show the whole table" : "show them"}</a></div>` : ""}</div>
+          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "show the whole table" : "show them"}</a></div>` : ""}</div>
         <div class="bhead-tools"><a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
         <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
         `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
         <tbody>${d.rows.map((r, i) => `${!BROWSE.sort && r.group && (i === 0 || d.rows[i - 1].group !== r.group)
-          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}${r.vs_match ? " vsrow" : r.vs_match === false ? " vsno" : ""}">${d.columns.map((c, i) => {
+          ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}${r.demo_saved ? " demorow" : ""}${r.vs_match ? " vsrow" : r.vs_match === false ? " vsno" : ""}">${d.columns.map((c, i) => {
             let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
             // set up differently (highlighting on): a dot by the name, how on hover -- no extra column
             // recorded differently from the compared run: its own dot, how on hover
             if (i === 0 && r.behav_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="behavdot" title="Differentially abundant vs the compared ${lineageView() && VIEW.vs ? "variant" : "run (one cell each, so it may include seed noise)"}:\n${esc(r.behav.replace(/; /g, "\n"))}"></span>${m === "</td>" ? m : ""}`);
-            if (i === 0 && r.demo_saved) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""} <span class="nmtag" title="Saved in this online demo: its page opens here">in the demo</span>${m === "</td>" ? m : ""}`);
             if (i === 0 && r.setup_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="setupdot" title="Parameter difference: ${esc(r.setup)}"></span>${m === "</td>" ? m : ""}`);
             return h; }).join("")}</tr>`).join("") ||
           `<tr><td class="cat" colspan="${d.columns.length}">Nothing matches.</td></tr>`}</tbody></table></div></div>
