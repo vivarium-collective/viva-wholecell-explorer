@@ -205,8 +205,10 @@ def search_list(base: str, cfg: dict, index_dir: Path, saved: dict) -> dict:
     if not sha or not views:
         raise SystemExit(f"no name index for this model's build ({sha or 'unknown'}) in {index_dir}/views")
     view = json.loads(views[-1].read_text(encoding="utf-8"))
+    from viva_wholecell_explorer.name_index import NameIndex      # as the server reads it: with the reaction-only names
+    view["entries"] = NameIndex(entries=view["entries"], meta=view.get("meta", {}), reactions=view.get("reactions", {})).entries
     opened = {dict(q).get("id") for path, q in map(json.loads, saved) if path == "entity" and saved_ok(saved, path, q)}
-    keep = ("name", "kind", "in_model", "in_medium", "medium_mM", "medium_unlimited", "n_reactions", "total_count", "texts")
+    keep = ("name", "kind", "in_model", "reaction_only", "in_medium", "medium_mM", "medium_unlimited", "n_reactions", "total_count", "texts")
     entries = [dict({k: e.get(k) for k in keep}, id=eid, saved=eid in opened) for eid, e in view["entries"].items()]
     procs = _get_json(base.rstrip("/") + "/api/processes?run=" + urllib.request.quote(cfg["run"])).get("processes", [])
     page_ids = {p["hash"][len("#id="):] for p in cfg["pages"] if p["hash"].startswith("#id=")}
