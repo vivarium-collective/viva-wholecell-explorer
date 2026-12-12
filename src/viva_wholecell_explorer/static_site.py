@@ -27,9 +27,12 @@ Chrome or Chromium (``pip install playwright``); it is not a dependency of the E
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import shutil
 import sys
+import threading
 import time
 import tomllib
 import urllib.parse
@@ -93,8 +96,75 @@ def _get_json(url: str):
         return json.load(r)
 
 
-def crawl(base: str, cfg: dict, log=print) -> dict[str, tuple[int, bytes]]:
-    """Open every page of the demo against the live Explorer at *base*; return every GET answer by key."""
+class Checkpoint:
+    """A crawl's progress on disk, so a crawl that stops (a browser that dies, a killed build) carries on.
+
+    Each answer is written as it arrives (its body file first, then a line naming it, so a line always has
+    its file); the pages still to open are rewritten after each page. A checkpoint belongs to one demo:
+    the settings and the Explorer it was saved from (``fingerprint``); one for other settings is refused."""
+
+    def __init__(self, folder: Path, base: str, cfg: dict):
+        self.dir = Path(folder)
+        self.fingerprint = hashlib.sha256(json.dumps([base.rstrip("/"), cfg], sort_keys=True).encode()).hexdigest()[:16]
+        self._n = 0
+
+    def load(self) -> dict | None:
+        """``{"saved", "visits", "done", "seen"}`` from an earlier crawl of this demo; None if there is none."""
+        prog = self.dir / "progress.json"
+        if not prog.exists():                        # stopped before its first page finished: nothing to keep
+            self.clear()
+            return None
+        state = json.loads(prog.read_text(encoding="utf-8"))
+        if state.get("fingerprint") != self.fingerprint:
+            raise SystemExit(f"{self.dir} holds a crawl of other settings or another Explorer: "
+                             "rerun with --fresh to start over")
+        saved = {}
+        index = self.dir / "answers.jsonl"
+        for line in (index.read_text(encoding="utf-8").splitlines() if index.exists() else []):
+            try:
+                k, status, f = json.loads(line)
+            except ValueError:                       # a line cut short when the crawl stopped
+                continue
+            saved[k] = (status, (self.dir / "bodies" / f).read_bytes())
+            self._n = max(self._n, int(f) + 1)
+        return {"saved": saved, "visits": state["visits"], "done": state["done"], "seen": set(state["seen"])}
+
+    def answer(self, key: str, status: int, body: bytes) -> None:
+        (self.dir / "bodies").mkdir(parents=True, exist_ok=True)
+        f = str(self._n)
+        self._n += 1
+        (self.dir / "bodies" / f).write_bytes(body)
+        with open(self.dir / "answers.jsonl", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps([key, status, f], ensure_ascii=False) + "\n")
+
+    def progress(self, visits: list, done: int, seen: set) -> None:
+        self.dir.mkdir(parents=True, exist_ok=True)
+        tmp = self.dir / "progress.json.tmp"
+        tmp.write_text(json.dumps({"fingerprint": self.fingerprint, "visits": visits, "done": done,
+                                   "seen": sorted(seen)}, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, self.dir / "progress.json")
+
+    def clear(self) -> None:
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def _watchdog(limit_s: float, last: list) -> None:
+    """Stop the process if no page finishes for *limit_s*: a browser that dies can leave the crawl waiting
+    for ever with no error. Exits 75 (try again); the checkpoint lets the rerun carry on."""
+    def run():
+        while True:
+            time.sleep(min(30.0, limit_s))
+            if time.monotonic() - last[0] > limit_s:
+                print(f"no page finished in {limit_s:.0f} s: stopping; rerun to carry on", file=sys.stderr, flush=True)
+                os._exit(75)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def crawl(base: str, cfg: dict, log=print, checkpoint: Checkpoint | None = None) -> dict[str, tuple[int, bytes]]:
+    """Open every page of the demo against the live Explorer at *base*; return every GET answer by key.
+
+    With a *checkpoint*, answers and the pages still to open are kept on disk as it goes, and a crawl
+    that stopped carries on from the page it was on."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -131,7 +201,9 @@ def crawl(base: str, cfg: dict, log=print) -> dict[str, tuple[int, bytes]]:
                 try:
                     saved[k] = (resp.status, resp.body())
                 except Exception:                        # a body the browser dropped: the demo says "not saved"
-                    pass
+                    return
+                if checkpoint is not None:
+                    checkpoint.answer(k, *saved[k])
             page.on("response", done)
 
             def settle():
@@ -149,6 +221,13 @@ def crawl(base: str, cfg: dict, log=print) -> dict[str, tuple[int, bytes]]:
             visits = [{"label": "start page", "hash": "", "hop": 0}] + [dict(v, hop=0) for v in cfg["pages"]]
             seen = {page_id(v["hash"]) or v["hash"] for v in visits}
             i = 0
+            earlier = checkpoint.load() if checkpoint is not None else None
+            if earlier:
+                saved.update(earlier["saved"])
+                visits, i, seen = earlier["visits"], earlier["done"], earlier["seen"]
+                log(f"carrying on from page {i + 1} of {len(visits)} so far ({len(saved)} answers already saved)")
+            last = [time.monotonic()]
+            _watchdog(max(600.0, 3 * cfg["timeout_s"]), last)
             while i < len(visits):
                 v = visits[i]
                 i += 1
@@ -192,6 +271,9 @@ def crawl(base: str, cfg: dict, log=print) -> dict[str, tuple[int, bytes]]:
                         if href not in seen:
                             seen.add(href)
                             visits.append({"label": " ".join(text.split())[:30], "hash": href, "hop": cfg["follow"]})
+                last[0] = time.monotonic()
+                if checkpoint is not None:
+                    checkpoint.progress(visits, i, seen)
         finally:
             browser.close()
     return saved
@@ -286,16 +368,22 @@ def main(argv=None) -> int:
     ap.add_argument("--pages", required=True, type=Path, help="the demo's settings and pages (TOML)")
     ap.add_argument("--index-dir", required=True, type=Path, help="that Explorer's --index-dir (for the name list)")
     ap.add_argument("--out", required=True, type=Path, help="the folder to write (replaced)")
+    ap.add_argument("--fresh", action="store_true",
+                    help="start over, discarding the progress an earlier, unfinished crawl kept in <out>.partial")
     a = ap.parse_args(argv)
     cfg = load_config(a.pages)
     runs = [r["name"] for r in _get_json(a.url.rstrip("/") + "/api/runs").get("runs", [])]
     if cfg["run"] not in runs:
         raise SystemExit(f"the Explorer at {a.url} has no run {cfg['run']!r} (it has: {', '.join(runs) or 'none'})")
     print(f"saving {len(cfg['pages'])} pages of run {cfg['run']} from {a.url}")
-    saved = crawl(a.url, cfg)
+    checkpoint = Checkpoint(a.out.with_name(a.out.name + ".partial"), a.url, cfg)
+    if a.fresh:
+        checkpoint.clear()
+    saved = crawl(a.url, cfg, checkpoint=checkpoint)
     saved_first(a.url, cfg, saved)
     names = search_list(a.url, cfg, a.index_dir, saved)
     info = write_site(a.out, cfg, saved, names)
+    checkpoint.clear()
     print(f"wrote {a.out}: {info['answers']} answers ({info['errors']} errors), {info['bytes'] / 1e6:.1f} MB")
     return 0
 

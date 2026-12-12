@@ -145,3 +145,63 @@ def test_a_link_and_its_variants_name_one_page():
     variants = [f"#id={pid}", f"#id={quote(pid, safe='')}", f"#id={quote(pid, safe='')}&c=c"]
     assert {static_site.page_id(v) for v in variants} == {pid}
     assert static_site.page_id("#map") is None and static_site.page_id("#id=") is None
+
+
+# --- carrying on after a crawl stops ---------------------------------------------------------------
+
+DEMO = {"run": "r", "pages": [{"label": "a", "hash": "#id=A"}], "follow": 1}
+
+
+def _progress(ck, n_pages, done):
+    visits = [{"label": f"p{n}", "hash": f"#id=P{n}", "hop": 0} for n in range(n_pages)]
+    ck.progress(visits, done, {v["hash"][4:] for v in visits})
+    return visits
+
+
+def test_a_checkpoint_gives_back_what_the_crawl_kept(tmp_path):
+    ck = static_site.Checkpoint(tmp_path / "out.partial", "http://x/", DEMO)
+    answers = {'["entity",[["id","A"]]]': (200, b'{"a":1}'), '["entity",[["id","B"]]]': (404, b"no")}
+    for k, (status, body) in answers.items():
+        ck.answer(k, status, body)
+    visits = _progress(ck, 3, 2)
+    back = static_site.Checkpoint(tmp_path / "out.partial", "http://x", DEMO).load()
+    assert back["saved"] == answers
+    assert back["visits"] == visits and back["done"] == 2
+    assert back["seen"] == {v["hash"][4:] for v in visits}
+
+
+def test_a_later_answer_to_the_same_request_wins(tmp_path):
+    ck = static_site.Checkpoint(tmp_path / "p", "http://x", DEMO)
+    k = '["entity",[["id","A"]]]'
+    ck.answer(k, 200, b"old")
+    ck.answer(k, 200, b"new")
+    _progress(ck, 1, 1)
+    again = static_site.Checkpoint(tmp_path / "p", "http://x", DEMO)
+    assert again.load()["saved"][k] == (200, b"new")
+    again.answer('["meta",[]]', 200, b"m")            # numbering carries on: nothing written earlier is overwritten
+    assert static_site.Checkpoint(tmp_path / "p", "http://x", DEMO).load()["saved"][k] == (200, b"new")
+
+
+def test_a_line_cut_short_is_skipped(tmp_path):
+    ck = static_site.Checkpoint(tmp_path / "p", "http://x", DEMO)
+    ck.answer('["meta",[]]', 200, b"m")
+    _progress(ck, 1, 1)
+    with open(tmp_path / "p" / "answers.jsonl", "a", encoding="utf-8") as fh:
+        fh.write('["entity",[["id"')
+    assert list(static_site.Checkpoint(tmp_path / "p", "http://x", DEMO).load()["saved"]) == ['["meta",[]]']
+
+
+def test_a_checkpoint_of_other_settings_is_refused(tmp_path):
+    ck = static_site.Checkpoint(tmp_path / "p", "http://x", DEMO)
+    _progress(ck, 1, 1)
+    with pytest.raises(SystemExit, match="--fresh"):
+        static_site.Checkpoint(tmp_path / "p", "http://x", dict(DEMO, follow=0)).load()
+    with pytest.raises(SystemExit, match="--fresh"):
+        static_site.Checkpoint(tmp_path / "p", "http://other", DEMO).load()
+
+
+def test_answers_from_before_the_first_page_finished_are_dropped(tmp_path):
+    ck = static_site.Checkpoint(tmp_path / "p", "http://x", DEMO)
+    ck.answer('["meta",[]]', 200, b"m")               # no page finished: no progress written
+    assert static_site.Checkpoint(tmp_path / "p", "http://x", DEMO).load() is None
+    assert not (tmp_path / "p").exists()
