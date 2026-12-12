@@ -63,7 +63,8 @@ def load_config(path: Path) -> dict:
         raise SystemExit(f"{path}: name the run to save (run = \"...\")")
     return {"run": cfg["run"], "about": cfg.get("about", ""), "install_url": cfg.get("install_url", ""),
             "pages": pages, "wait_s": float(cfg.get("wait_s", 2.0)), "timeout_s": float(cfg.get("timeout_s", 120)),
-            "start_page_links": bool(cfg.get("start_page_links", True)), "click": list(cfg.get("click", []))}
+            "start_page_links": bool(cfg.get("start_page_links", True)), "click": list(cfg.get("click", [])),
+            "follow": int(cfg.get("follow_links", 0)), "follow_cap": int(cfg.get("follow_cap", 40))}
 
 
 def page_config(cfg: dict, recording: bool) -> dict:
@@ -78,6 +79,13 @@ def with_config(html: str, conf: dict) -> str:
     if "</head>" not in html:
         raise ValueError("the Explorer's index.html has no </head>")
     return html.replace("</head>", tag + "</head>", 1)
+
+
+def page_id(hash_: str) -> str | None:
+    """The page a ``#id=...`` address opens (decoded, without its other parts such as ``&c=``); else None."""
+    if not hash_.startswith("#id="):
+        return None
+    return urllib.parse.unquote(hash_[len("#id="):].split("&")[0]) or None
 
 
 def _get_json(url: str):
@@ -138,8 +146,8 @@ def crawl(base: str, cfg: dict, log=print) -> dict[str, tuple[int, bytes]]:
                         return True
                 return False
 
-            visits = [{"label": "start page", "hash": ""}] + cfg["pages"]
-            seen = {v["hash"] for v in visits}
+            visits = [{"label": "start page", "hash": "", "hop": 0}] + [dict(v, hop=0) for v in cfg["pages"]]
+            seen = {page_id(v["hash"]) or v["hash"] for v in visits}
             i = 0
             while i < len(visits):
                 v = visits[i]
@@ -161,6 +169,20 @@ def crawl(base: str, cfg: dict, log=print) -> dict[str, tuple[int, bytes]]:
                             continue
                         ok = settle() and ok
                 log(f"  {v['label']:<34} {len(saved):>5} answers saved" + ("" if ok else "  (still loading at the time limit)"))
+                if v["hop"] < cfg["follow"] and v["hash"].startswith("#id="):
+                    # the pages this one links to (its gene, mRNA, regulators, reactions...), so a visitor can
+                    # follow a molecule; the first follow_cap in page order, so a long list (every gene a
+                    # regulator controls) stays bounded
+                    links = page.eval_on_selector_all("#side a[href^='#id='], #content a[href^='#id=']",
+                                                      "els => els.map(e => [e.getAttribute('href'), e.textContent])")
+                    new = []
+                    for href, text in links:
+                        pid = page_id(href)
+                        if pid and pid not in seen and len(new) < cfg["follow_cap"]:
+                            seen.add(pid)
+                            new.append({"label": "→ " + " ".join(text.split())[:30], "hash": "#id=" + urllib.parse.quote(pid, safe=""),
+                                        "hop": v["hop"] + 1})
+                    visits.extend(new)
                 if v["hash"] == "" and cfg["start_page_links"]:
                     # the start page's own cards (the model's categories, measurements, the whole cell, the
                     # map): what a visitor clicks first, so their pages are saved too
@@ -169,7 +191,7 @@ def crawl(base: str, cfg: dict, log=print) -> dict[str, tuple[int, bytes]]:
                             "#browse-row a[href^='#']", "els => els.map(e => [e.getAttribute('href'), e.textContent])"):
                         if href not in seen:
                             seen.add(href)
-                            visits.append({"label": " ".join(text.split())[:30], "hash": href})
+                            visits.append({"label": " ".join(text.split())[:30], "hash": href, "hop": cfg["follow"]})
         finally:
             browser.close()
     return saved

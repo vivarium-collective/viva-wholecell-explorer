@@ -136,3 +136,12 @@ def test_saved_pages_lead_each_browse_table(monkeypatch):
     assert [bool(r.get("demo_saved")) for r in got] == [True, True] + [False] * (len(rows) - 1)
     assert moved == 2 and len(asked) == 1 and f"q={further}" in asked[0]
     assert json.loads(saved[filtered][1])["rows"] == rows
+
+
+def test_a_link_and_its_variants_name_one_page():
+    """A followed link is saved once: encoded or not, with or without a compartment, it is the same page."""
+    pid = "process:agents/0/x"
+    from urllib.parse import quote
+    variants = [f"#id={pid}", f"#id={quote(pid, safe='')}", f"#id={quote(pid, safe='')}&c=c"]
+    assert {static_site.page_id(v) for v in variants} == {pid}
+    assert static_site.page_id("#map") is None and static_site.page_id("#id=") is None

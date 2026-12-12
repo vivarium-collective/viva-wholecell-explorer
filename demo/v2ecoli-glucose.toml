@@ -8,6 +8,10 @@ install_url = "https://github.com/vivarium-collective/viva-wholecell-explorer#qu
 start_page_links = true
 # on every page, also click these (each match once): a browse table's subcategories load without a new address
 click = ["#side a[data-sub]"]
+# also save every page the pages above link to (one link away), at most follow_cap per page, so a
+# visitor can follow a molecule to its gene, mRNA, regulators and reactions
+follow_links = 1
+follow_cap = 40
 
 [[group]]
 name = "The whole cell"
@@ -24,10 +28,17 @@ name = "Glucose and sugar regulation"
 pages = [
   { label = "β-D-glucose", hash = "#id=GLC" },
   { label = "Glucose PTS IIBC (PtsG)", hash = "#id=PTSG-MONOMER" },
+  { label = "Glucose PTS enzyme II (complex)", hash = "#id=CPLX-157" },
+  { label = "ptsG operon", hash = "#id=TU0-1141" },
   { label = "HPr", hash = "#id=PTSH-MONOMER" },
+  { label = "HPr phosphorylation (reaction)", hash = "#id=reaction:RXN0-6718" },
+  { label = "ptsHI-crr operon", hash = "#id=TU0-45232" },
   { label = "CRP", hash = "#id=PD00257" },
   { label = "cAMP", hash = "#id=CAMP" },
+  { label = "CRP-cAMP (transcription factor)", hash = "#id=CPLX0-226" },
   { label = "β-galactosidase (LacZ)", hash = "#id=BETAGALACTOSID-MONOMER" },
+  { label = "β-galactosidase (complex)", hash = "#id=BETAGALACTOSID-CPLX" },
+  { label = "lacZYA operon", hash = "#id=TU0-4701" },
   { label = "Lac repressor", hash = "#id=PD00763" },
 ]
 
@@ -36,21 +47,35 @@ name = "Metabolism"
 pages = [
   { label = "ATP", hash = "#id=ATP" },
   { label = "GTP", hash = "#id=GTP" },
+  { label = "CTP", hash = "#id=CTP" },
+  { label = "ATP synthase (reaction)", hash = "#id=reaction:ATPSYN-RXN" },
   { label = "L-leucine", hash = "#id=LEU" },
+  { label = "L-glutamate", hash = "#id=GLT" },
+  { label = "L-glutamine", hash = "#id=GLN" },
+  { label = "Ammonium", hash = "#id=AMMONIUM" },
+  { label = "Putrescine", hash = "#id=PUTRESCINE" },
+  { label = "Spermidine", hash = "#id=SPERMIDINE" },
+  { label = "Cardiolipin (16:0)", hash = "#id=CPD-12824" },
+  { label = "Phosphatidylethanolamine (16:0)", hash = "#id=CPD-12819" },
   { label = "ppGpp", hash = "#id=GUANOSINE-5DP-3DP" },
   { label = "Dihydrofolate reductase (FolA)", hash = "#id=DIHYDROFOLATEREDUCT-MONOMER" },
+  { label = "Dihydrofolate reduction (reaction)", hash = "#id=reaction:RXN-19329" },
 ]
 
 [[group]]
 name = "Replication and DNA"
 pages = [
   { label = "DnaA", hash = "#id=PD03831" },
+  { label = "DnaA-ATP (transcription factor)", hash = "#id=MONOMER0-160" },
+  { label = "dnaAN-recF operon", hash = "#id=TU00259" },
+  { label = "DnaA boxes", hash = "#id=unique:DnaA_box" },
   { label = "oriC", hash = "#id=unique:oriC" },
   { label = "Active replisome", hash = "#id=unique:active_replisome" },
   { label = "Full chromosome", hash = "#id=unique:full_chromosome" },
   { label = "DnaG", hash = "#id=EG10239-MONOMER" },
   { label = "RecA", hash = "#id=EG10823-MONOMER" },
   { label = "LexA", hash = "#id=PD00205" },
+  { label = "LexA dimer (transcription factor)", hash = "#id=PC00010" },
 ]
 
 [[group]]
@@ -58,6 +83,8 @@ name = "Transcription"
 pages = [
   { label = "RNA polymerase core", hash = "#id=APORNAP-CPLX" },
   { label = "Active RNA polymerase", hash = "#id=unique:active_RNAP" },
+  { label = "Promoters", hash = "#id=unique:promoter" },
+  { label = "RNA transcripts", hash = "#id=unique:RNA" },
   { label = "σ70 (RpoD)", hash = "#id=RPOD-MONOMER" },
   { label = "rpsU-dnaG-rpoD operon", hash = "#id=TU00352" },
 ]
@@ -66,6 +93,7 @@ pages = [
 name = "Translation"
 pages = [
   { label = "Active ribosome", hash = "#id=unique:active_ribosome" },
+  { label = "30S ribosomal subunit", hash = "#id=CPLX0-3953" },
   { label = "EF-Tu", hash = "#id=EG11036-MONOMER" },
   { label = "5S rRNA", hash = "#id=RRFA-RRNA" },
   { label = "tRNA-Leu", hash = "#id=leuT-tRNA" },
