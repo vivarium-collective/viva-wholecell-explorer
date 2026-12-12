@@ -1109,6 +1109,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 .demopages .dgroup a { font-size: .86em; padding: 2px 9px; border: 1px solid var(--line, #e5e7eb); border-radius: 999px; text-decoration: none; color: inherit; }
 .demopages .dgroup a:hover { border-color: currentColor; }
 .notsaved { padding: 18px 4px; }
+.nopage { color: var(--muted); border-bottom: 1px dotted currentColor; cursor: help; }
 .btab tr.demorow td { background: #f0f7f6; }
 </style>
 </head>
@@ -5934,9 +5935,14 @@ async function loadReactions(id, model = null) {
   renderNetwork();
 }
 
+// a molecule a reaction names but the model does not list (a generic "Acceptor", a carrier-bound or modified
+// form): shown as written, without a link, since the Explorer has no page for it
+const NO_PAGE = "named in the model's reaction, but not one of the model's molecules, so it has no page";
+const noPage = (x) => x && x.has_page === false;
 function participant(p, withComp) {
   const comp = withComp ? `<sub>${esc(p.compartment)}</sub>` : "";
   const co = p.coeff && p.coeff !== 1 ? `<span class="co">${p.coeff}</span>` : "";
+  if (noPage(p)) return `<span class="p">${co}<span class="nopage" title="${esc(p.name)} — ${esc(p.species)}: ${NO_PAGE}">${esc(p.short)}</span>${comp}</span>`;
   return `<span class="p">${co}<a href="#id=${encodeURIComponent(p.id)}&c=${encodeURIComponent(p.compartment)}"
     class="${p.id === rx.self ? "self" : ""}" title="${esc(p.name)} — ${esc(p.species)} (${esc(p.compartment_label)})">${esc(p.short)}</a>${comp}</span>`;
 }
@@ -6114,7 +6120,7 @@ function drawNetwork(host, make, use) {
       if (NET.hide && CARRIERS.has(p.id)) return;
       const w = Math.abs((p.coeff || 1) * f.v);
       const k = p.id;
-      if (!m.has(k)) m.set(k, {id: p.id, short: p.short, name: p.name, comp: p.compartment, w: 0, links: []});
+      if (!m.has(k)) m.set(k, {id: p.id, short: p.short, name: p.name, comp: p.compartment, has_page: p.has_page, w: 0, links: []});
       const n = m.get(k); n.w += w; n.links.push({i, w});
     }));
     return [...m.values()].sort((a, b) => b.w - a.w).slice(0, Math.max(N, 6));
@@ -6147,7 +6153,7 @@ function drawNetwork(host, make, use) {
   UP.forEach((n, j) => {
     const y = yOf(j, UP.length);
     n.links.forEach((l) => { if (l.i < L.length) edge(`u${j} r${l.i}L`, cx[0] + nodeW / 2, y, cx[1] - nodeW / 2, yOf(l.i, L.length), l.w, "--s-other", `${n.short} → ${label(L[l.i])}: ${perS(l.w)}/s`); });
-    box(`u${j}`, cx[0], y, n.short, `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s into the reactions that make it`);
+    box(`u${j}`, cx[0], y, n.short, noPage(n) ? null : `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s into the reactions that make it`);
   });
   R.forEach((f, i) => {
     const y = yOf(i, R.length);
@@ -6157,7 +6163,7 @@ function drawNetwork(host, make, use) {
   DN.forEach((n, j) => {
     const y = yOf(j, DN.length);
     n.links.forEach((l) => { if (l.i < R.length) edge(`d${j} r${l.i}R`, cx[3] + nodeW / 2, yOf(l.i, R.length), cx[4] - nodeW / 2, y, l.w, "--s-other", `${label(R[l.i])} → ${n.short}: ${perS(l.w)}/s`); });
-    box(`d${j}`, cx[4], y, n.short, `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s out of the reactions that use it`);
+    box(`d${j}`, cx[4], y, n.short, noPage(n) ? null : `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s out of the reactions that use it`);
   });
   const selfName = (NET.entity && NET.entity.id === rx.self && (NET.entity.short || NET.entity.name)) || rx.self;
   box("self", cx[2], selfY, selfName, "", `${selfName}: ${perS(make.reduce((a, f) => a + f.flow, 0))}/s made, ${perS(-use.reduce((a, f) => a + f.flow, 0))}/s used`, true);
@@ -8562,14 +8568,14 @@ function movesHTML(r, st, run) {
   const mv = r.moves || [];
   const x = r.crosses;
   if (x) {
-    const lk = (m) => `<a class="plink" href="#id=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
+    const lk = (m) => noPage(m) ? `<span class="nopage" title="${esc(m.id)}: ${NO_PAGE}">${esc(m.name)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
     return `<div class="rxk" style="margin:6px 0 8px"><div class="ln"><span class="lab">Crosses</span><span>${x.taken.map(lk).join(", ")} (${esc(x.from_label)})
         ${r.reversible ? "⇄" : "→"} ${x.given.map(lk).join(", ")} (${esc(x.to_label)}) <span class="cat">· across the ${esc(MEMBRANE[x.membrane] || x.membrane)}</span></span></div>
       <div class="ln"><span class="lab"></span><span class="cat">Converted as it crosses, so it is not on the model's transport list (ParCa counts only a molecule that keeps its id). This is the Explorer's classification.</span></div></div>`;
   }
   if (!mv.length) return "";
   const back = st && r.reversible && st.net < 0;          // net reverse over the run
-  const row = (m) => `<div class="ln"><span class="lab">Moves</span><span><a class="plink" href="#id=${encodeURIComponent(m.id)}&c=${m.from}">${esc(m.name)}</a>
+  const row = (m) => `<div class="ln"><span class="lab">Moves</span><span>${noPage(m) ? `<span class="nopage" title="${esc(m.id)}: ${NO_PAGE}">${esc(m.name)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(m.id)}&c=${m.from}">${esc(m.name)}</a>`}
       ${esc(m.from_label)} ${r.reversible ? "⇄" : "→"} ${esc(m.to_label)} <span class="cat">· across the ${esc(MEMBRANE[m.membrane] || m.membrane)}</span>
       ${back ? `<span class="cat">· in ${esc(run)} net ${esc(m.to_label)} → ${esc(m.from_label)}</span>` : ""}</span></div>`;
   return `<div class="rxk" style="margin:6px 0 8px">${mv.map(row).join("")}</div>`;
@@ -8657,7 +8663,7 @@ function reactionCards(d, rid, sfx) {
   };
   const molRows = ps.map((x, i) => `<tr>
       <td><span class="badge">${x.side}</span></td>
-      <td>${x.coeff !== 1 ? `${x.coeff} ` : ""}<a class="plink" href="#id=${encodeURIComponent(x.id)}&c=${encodeURIComponent(x.compartment)}">${esc(x.short)}</a><span class="cat"> [${esc(x.compartment)}]</span></td>
+      <td>${x.coeff !== 1 ? `${x.coeff} ` : ""}${noPage(x) ? `<span class="nopage" title="${esc(x.species)}: ${NO_PAGE}">${esc(x.short)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(x.id)}&c=${encodeURIComponent(x.compartment)}">${esc(x.short)}</a>`}<span class="cat"> [${esc(x.compartment)}]</span></td>
       <td class="num">${x.first != null ? `${compact(x.first)} → ${compact(x.last)}` : "—"}</td>
       <td style="width:120px">${x.spark ? `<div class="mini" id="mp${sfx}-${i}"></div>` : ""}</td>
       <td class="cat">${share(x)}</td></tr>`).join("");
