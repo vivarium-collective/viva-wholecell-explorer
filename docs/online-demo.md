@@ -37,6 +37,7 @@ pages = [
 
 A page is the part of its address after `#`, as the Explorer shows it. A molecule's links to
 other molecules work only for the molecules on the list; the rest open "Not in the online demo".
+In search and in every browse table the saved pages come first, tagged "in the demo".
 
 ## Build it
 

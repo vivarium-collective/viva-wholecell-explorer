@@ -32,6 +32,7 @@ import shutil
 import sys
 import time
 import tomllib
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
@@ -193,6 +194,43 @@ def search_list(base: str, cfg: dict, index_dir: Path, saved: dict) -> dict:
                            "saved": ("process:" + p["path"]) in page_ids} for p in procs]}
 
 
+def saved_first(base: str, cfg: dict, saved: dict, log=print) -> int:
+    """Put the demo's own pages first in every saved browse table (its first page, unfiltered).
+
+    A table's first page holds the model's first hundred rows, which may hold none of the pages the demo
+    saved. Each saved page that belongs in the table is moved to the top, marked ``demo_saved`` (the page
+    tags it "in the demo"), with its row as the live Explorer gives it (asked for by id); the rest follow
+    as they were. Returns how many rows were moved up."""
+    ids = [p["hash"][len("#id="):] for p in cfg["pages"] if p["hash"].startswith("#id=")]
+    moved = 0
+    for k in list(saved):
+        path, query = json.loads(k)
+        status, body = saved[k]
+        q = dict(query)
+        if path != "catalog" or status != 200 or q.get("q") or q.get("page", "0") != "0":
+            continue
+        d = json.loads(body)
+        rows = d.get("rows") or []
+        by_id = {r.get("id"): r for r in rows}
+        top = []
+        for eid in ids:
+            row = by_id.get(eid)
+            if row is None:                                  # not on the first page: ask for it by id
+                ask = dict(q, q=eid)
+                url = base.rstrip("/") + "/api/catalog?" + urllib.parse.urlencode(ask)
+                row = next((r for r in _get_json(url).get("rows") or [] if r.get("id") == eid), None)
+            if row is not None:
+                top.append(dict(row, demo_saved=True))           # the page tags it "in the demo"
+        if not top:
+            continue
+        first = {r["id"] for r in top}
+        d["rows"] = top + [r for r in rows if r.get("id") not in first]
+        saved[k] = (status, json.dumps(d, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        moved += len(top)
+        log(f"  {q.get('kind', '?')}{'/' + q['sub'] if q.get('sub') else ''}: {len(top)} saved pages listed first")
+    return moved
+
+
 def saved_ok(saved: dict, path: str, q: list) -> bool:
     k = json.dumps([path, q], separators=(",", ":"), ensure_ascii=False)
     return k in saved and saved[k][0] == 200
@@ -231,6 +269,7 @@ def main(argv=None) -> int:
         raise SystemExit(f"the Explorer at {a.url} has no run {cfg['run']!r} (it has: {', '.join(runs) or 'none'})")
     print(f"saving {len(cfg['pages'])} pages of run {cfg['run']} from {a.url}")
     saved = crawl(a.url, cfg)
+    saved_first(a.url, cfg, saved)
     names = search_list(a.url, cfg, a.index_dir, saved)
     info = write_site(a.out, cfg, saved, names)
     print(f"wrote {a.out}: {info['answers']} answers ({info['errors']} errors), {info['bytes'] / 1e6:.1f} MB")

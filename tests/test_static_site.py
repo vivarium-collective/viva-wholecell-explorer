@@ -110,3 +110,29 @@ def test_saved_errors_are_counted(tmp_path):
     saved = {request_key("/api/entity?id=A"): (200, b"{}"), request_key("/api/entity?id=B"): (404, b"{}")}
     info = static_site.write_site(tmp_path / "site", cfg, saved, {"entries": [], "processes": []})
     assert info["errors"] == sum(1 for s, _ in saved.values() if s >= 400)
+
+
+# --------------------------------------------------------------------------- #
+# browse tables: the demo's own pages first
+# --------------------------------------------------------------------------- #
+
+def test_saved_pages_lead_each_browse_table(monkeypatch):
+    """A saved page on the table's first page moves up; one further down is asked for by id; others keep order."""
+    on_page, further, unsaved = "ON-PAGE", "FURTHER", "NOT-SAVED"
+    rows = [{"id": f"row{i}"} for i in range(3)] + [{"id": on_page}] + [{"id": unsaved}]
+    cfg = {"pages": [{"hash": f"#id={further}"}, {"hash": f"#id={on_page}"}, {"hash": "#map"}]}
+    asked = []
+
+    def fake_get(url):
+        asked.append(url)
+        return {"rows": [{"id": further + "-LOOKALIKE"}, {"id": further}]}    # a filter may match more than the id
+    monkeypatch.setattr(static_site, "_get_json", fake_get)
+    table = request_key("/api/catalog?kind=k&page=0&q=&run=r")
+    filtered = request_key("/api/catalog?kind=k&page=0&q=x&run=r")         # a visitor's filter: left as saved
+    saved = {table: (200, json.dumps({"rows": rows}).encode()), filtered: (200, json.dumps({"rows": rows}).encode())}
+    moved = static_site.saved_first("http://x", cfg, saved, log=lambda *_: None)
+    got = json.loads(saved[table][1])["rows"]
+    assert [r["id"] for r in got] == [further, on_page] + [r["id"] for r in rows if r["id"] != on_page]
+    assert [bool(r.get("demo_saved")) for r in got] == [True, True] + [False] * (len(rows) - 1)
+    assert moved == 2 and len(asked) == 1 and f"q={further}" in asked[0]
+    assert json.loads(saved[filtered][1])["rows"] == rows
