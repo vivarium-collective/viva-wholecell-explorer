@@ -55,7 +55,7 @@ from viva_wholecell_explorer import model_flow as model_flow_mod
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
-from viva_wholecell_explorer import ask, ask_routes, chat, mcp
+from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp
 from viva_wholecell_explorer.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
 STATIC = Path(__file__).parent / "static"
@@ -998,6 +998,12 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     return self._json({"error": "body is not JSON"}, 400)
                 return chat.stream(self, body if isinstance(body, dict) else {})
+            if url.path in ("/api/comparison", "/api/comparison-delete"):   # groups of runs compared; kept or removed
+                try:
+                    body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                except ValueError:
+                    return self._json({"error": "body is not JSON"}, 400)
+                return comparison_routes.post(self, url.path, body if isinstance(body, dict) else {})
             if url.path not in ("/api/replay", "/api/replay-delete", "/api/replay-unqueue", "/api/record",
                                 "/api/ask/focus", "/api/ask/check"):
                 return self._json({"error": "not found"}, 404)
@@ -1443,6 +1449,8 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path.startswith("/api/ask/"):
             # small cited answers for a chat (ask.py); the workbench plugin forwards to these
             ask_routes.get(self, url.path, qs)
+        elif url.path in ("/api/comparisons", "/api/comparison", "/api/comparison.csv", "/api/comparison-molecule"):
+            comparison_routes.get(self, url.path, qs)          # groups of runs compared (comparisons.py)
         else:
             self._json({"error": "not found"}, 404)
 
@@ -4488,6 +4496,9 @@ def main(argv=None):
     integrity.ROOT = Path(a.index_dir) / "fingerprints"   # what each run's output was when first read
     ask_routes.REFS = ask.Refs(Path(a.index_dir) / "ask" / "refs.json")   # cited answers, checkable later
     WORKSPACES[:] = [Path(w) for w in a.workspace]
+    # saved comparisons of groups of runs: in the workspace served, else beside the Explorer's own index
+    comparison_routes.FOLDER = (WORKSPACES[0] / ".explorer" / "comparisons" if WORKSPACES
+                                else Path(a.index_dir) / "comparisons")
     wb_runs.warm(known_workspaces())      # the workbench's run list takes a while for a big workspace
     jobs = replay_jobs.ReplayJobs(a.runs_dir, on_done=runs.refresh)
     # the cache checks take a second or two each; do them before the first page asks

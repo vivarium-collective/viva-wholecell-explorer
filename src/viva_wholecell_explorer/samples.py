@@ -1,0 +1,196 @@
+"""One value per molecule for one sample (a seed's lineage, or one run), made the way a comparison asks.
+
+A comparison fixes how every sample's value is made, so all groups are measured alike:
+
+* ``at``: ``mean`` (the average over each generation's ticks), ``birth`` (its first recorded tick) or
+  ``division`` (its last);
+* ``per``: ``cell`` (molecules per cell) or ``um3`` (per µm³: each tick's count by that tick's volume, from the
+  quantity the model's whole-cell spec names ``volume``, only when it is recorded in fL = µm³);
+* ``first_gen`` / ``last_gen``: the generations used (a window that leaves out a start-up transient).
+
+Only the followed cell of each generation is read (not the daughter stubs written after a division), and
+each generation weighs the same. What a sample did not record is absent from its values, never 0.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+AT = ("mean", "birth", "division")
+PER = ("cell", "um3")
+DEFAULT = {"at": "mean", "per": "cell", "first_gen": None, "last_gen": None}
+
+
+class NotRecorded(ValueError):
+    """The sample did not record what the settings need (molecule counts, or the cell's volume)."""
+
+
+def settings(d: "dict | None") -> dict:
+    """The value settings, checked; anything not given takes its default."""
+    s = dict(DEFAULT, **{k: v for k, v in (d or {}).items() if k in DEFAULT and v not in ("", None)})
+    if s["at"] not in AT:
+        raise ValueError(f"'at' must be one of {', '.join(AT)}")
+    if s["per"] not in PER:
+        raise ValueError(f"'per' must be one of {', '.join(PER)}")
+    for k in ("first_gen", "last_gen"):
+        if s[k] is not None:
+            try:
+                s[k] = int(s[k])
+            except (TypeError, ValueError):
+                raise ValueError(f"{k} must be a whole number") from None
+    if s["first_gen"] is not None and s["last_gen"] is not None and s["first_gen"] > s["last_gen"]:
+        raise ValueError("first_gen is after last_gen")
+    return s
+
+
+def describe(s: dict) -> str:
+    """The settings in words, for a methods line."""
+    what = {"mean": "mean count over each generation", "birth": "count at birth (first recorded tick)",
+            "division": "count at division (last recorded tick)"}[s["at"]]
+    if s["per"] == "um3":
+        what = what.replace("count", "count per µm³ (each tick's count by its volume)", 1)
+    gens = ("all generations" if s["first_gen"] is None and s["last_gen"] is None else
+            f"generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
+            f"–{s['last_gen'] if s['last_gen'] is not None else 'last'}")
+    return f"{what}, then averaged over {gens}, each weighing the same"
+
+
+def volume_column(spec: "dict | None") -> "tuple | None":
+    """(recorded column, unit) of the quantity a whole-cell spec names ``volume``, or None."""
+    for p in (spec or {}).get("panels") or []:
+        for x in p.get("series") or []:
+            if x.get("key") == "volume" and x.get("column"):
+                return x["column"], p.get("unit", "")
+    for x in (spec or {}).get("extra") or []:
+        if x.get("key") == "volume" and x.get("column"):
+            return x["column"], x.get("unit", "")
+    return None
+
+
+def _pick(arr: np.ndarray, at: str) -> np.ndarray:
+    """ticks × species -> one row: the mean, the first tick or the last."""
+    return arr.mean(axis=0) if at == "mean" else arr[0] if at == "birth" else arr[-1]
+
+
+def _gens(meta: dict, s: dict) -> list:
+    g = [x for x in meta["gens"] if (s["first_gen"] is None or x["gen"] >= s["first_gen"])
+         and (s["last_gen"] is None or x["gen"] <= s["last_gen"])]
+    if not g:
+        raise NotRecorded("no recorded generation in the window asked for")
+    return g
+
+
+def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
+    """species id -> value for one lineage, under settings ``s`` (``settings``). ``volume``: the model's
+    (column, unit) for per-µm³ values. Raises NotRecorded when the lineage cannot give what is asked."""
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    from viva_wholecell_explorer.integrity import check_parquet
+    from viva_wholecell_explorer.lineages import bulk_ids, history_files, lineage_meta
+    from viva_wholecell_explorer.run_view import column_species
+    meta = lineage_meta(lineage)
+    if meta is None:
+        raise NotRecorded("not a lineage")
+    vcol = None
+    if s["per"] == "um3":
+        if volume is None:
+            raise NotRecorded("its model's whole-cell spec names no volume")
+        if volume[1] not in ("fL", "µm³"):
+            raise NotRecorded(f"its volume is recorded in {volume[1] or 'an undeclared unit'}, not fL")
+        vcol = volume[0]
+    gens = _gens(meta, s)
+    per_gen = []
+    if meta["kept"] == "full history":
+        ids = None
+        for g in gens:
+            rows = []
+            for f in check_parquet(lineage, history_files(lineage, g["gen"], g.get("agent_id"))):
+                have = set(pq.read_schema(f).names)
+                if vcol is not None and vcol not in have:
+                    raise NotRecorded(f"generation {g['gen']} recorded no volume")
+                cols = ["global_time", "bulk__count"] + ([vcol] if vcol else [])
+                t = pq.read_table(f, columns=[c for c in cols if c in have])
+                if ids is None:
+                    ids = bulk_ids(f) or []
+                c = t["bulk__count"].combine_chunks()
+                if not len(c):
+                    continue
+                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1).astype(float)
+                if vcol:
+                    v = np.asarray(t[vcol].to_numpy(zero_copy_only=False), dtype=float)
+                    ok = np.isfinite(v) & (v > 0)
+                    arr, v = arr[ok], v[ok]
+                    arr = arr / v[:, None]
+                tt = (np.asarray(t["global_time"].to_numpy(), dtype=float) if "global_time" in t.column_names
+                      else np.arange(len(c), dtype=float))
+                rows.append((tt[:len(arr)] if not vcol else tt[ok], arr))
+            if rows:
+                tt = np.concatenate([r[0] for r in rows])
+                arr = np.vstack([r[1] for r in rows])[np.argsort(tt, kind="stable")]
+                if len(arr):
+                    per_gen.append(_pick(arr, s["at"]))
+        if ids is None or not per_gen:
+            raise NotRecorded("no molecule counts in the generations asked for")
+        m = np.mean(per_gen, axis=0)
+        return {sp: float(m[i]) for i, sp in enumerate(ids)}
+    if meta["kept"] == "distilled":
+        sp = column_species(lineage)
+        path = Path(lineage) / "distilled.pq"
+        if not sp or not path.exists():
+            raise NotRecorded("its distilled table names no molecule counts")
+        check_parquet(lineage, [path])
+        have = set(pq.read_schema(path).names)
+        cols = [c for c in sp if c in have]
+        if vcol is not None and vcol not in have:
+            raise NotRecorded("its distilled table kept no volume")
+        clock = "global_time" if "global_time" in have else "time" if "time" in have else None
+        extra = ["agent_id"] if "agent_id" in have else []
+        t = pq.read_table(path, columns=["generation"] + extra + ([clock] if clock else []) + cols
+                          + ([vcol] if vcol else []))
+        vals = {c: [] for c in cols}
+        for g in gens:
+            sub = t.filter(pc.equal(t["generation"], g["gen"]))
+            if g.get("agent_id") and "agent_id" in t.column_names:
+                mine = sub.filter(pc.equal(sub["agent_id"], g["agent_id"]))
+                sub = mine if mine.num_rows else sub
+            if clock:
+                sub = sub.sort_by(clock)
+            if not sub.num_rows:
+                continue
+            v = np.asarray(sub[vcol].to_numpy(zero_copy_only=False), dtype=float) if vcol else None
+            for c in cols:
+                x = np.asarray(sub[c].to_numpy(zero_copy_only=False), dtype=float)
+                ok = np.isfinite(x) & (np.isfinite(v) & (v > 0) if vcol else True)
+                x = x[ok] / (v[ok] if vcol else 1.0)
+                if x.size:
+                    vals[c].append(_pick(x[:, None], s["at"])[0])
+        out = {sp[c]: float(np.mean(v)) for c, v in vals.items() if v}
+        if not out:
+            raise NotRecorded("no molecule counts in the generations asked for")
+        return out
+    raise NotRecorded(f"it kept {meta['kept'] or 'no history'}, not molecule counts")
+
+
+def run_values(run, s: dict) -> dict:
+    """species id -> value for one run (one generation of one cell). Per µm³ is not offered for a single run
+    here (its volume is read per tick only for lineages): raises NotRecorded."""
+    if s["per"] == "um3":
+        raise NotRecorded("per µm³ is computed for lineages; this sample is a single run")
+    bulk = getattr(run, "_bulk", None)
+    if bulk is not None and getattr(run, "bulk_ids", None):          # a full history: species × ticks
+        arr = np.asarray(bulk, dtype=float).T
+        row = _pick(arr, s["at"])
+        return {sp: float(row[i]) for i, sp in enumerate(run.bulk_ids)}
+    out = {}
+    ids = list(getattr(run, "column_of", {}) or {}) or list(getattr(run, "bulk_ids", []) or [])
+    for sp in ids:
+        c = run.bulk_counts(sp)
+        if c is not None and len(c):
+            x = np.asarray(c, dtype=float)
+            x = x[np.isfinite(x)]
+            if x.size:
+                out[sp] = float(_pick(x[:, None], s["at"])[0])
+    if not out:
+        raise NotRecorded("it recorded no molecule counts")
+    return out

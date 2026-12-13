@@ -1,0 +1,274 @@
+"""Groups of runs compared (samples.py, comparisons.py, comparison_routes.py): how each sample's value is made,
+what a comparison is and where it is kept, and what the server answers -- on synthetic lineages."""
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import numpy as np
+import pytest
+
+pytest.importorskip("scipy")
+from viva_wholecell_explorer import comparisons as cmp_mod  # noqa: E402
+from viva_wholecell_explorer import samples as samples_mod  # noqa: E402
+from viva_wholecell_explorer import stats  # noqa: E402
+
+VOL = "vol_fl"
+#: per generation, per tick: two molecules' counts and the cell's volume, not monotone, not in step
+TICKS = {1: {"X[c]": [10.0, 40.0, 25.0], "Y[c]": [7.0, 3.0, 9.0], VOL: [1.0, 2.0, 1.5]},
+         2: {"X[c]": [30.0, 12.0, 60.0, 18.0], "Y[c]": [0.0, 5.0, 2.0, 4.0], VOL: [1.2, 0.8, 2.4, 1.6]},
+         3: {"X[c]": [5.0, 90.0], "Y[c]": [11.0, 1.0], VOL: [0.5, 3.0]}}
+SPECIES = ("X[c]", "Y[c]")
+
+
+def _lineage(d, ticks=TICKS, scale=1.0, seed=0, volume=True):
+    """A distilled lineage (as a runner writes one): its table, the manifest naming its counts, its summary."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    d.mkdir(parents=True)
+    cols = {"global_time": [], "generation": [], "agent_id": [], "x_count": [], "y_count": []}
+    if volume:
+        cols[VOL] = []
+    for g, t in ticks.items():
+        for k in range(len(t["X[c]"])):
+            cols["global_time"].append(60.0 * k)
+            cols["generation"].append(g)
+            cols["agent_id"].append("0" * g)
+            cols["x_count"].append(t["X[c]"][k] * scale)
+            cols["y_count"].append(t["Y[c]"][k] * scale)
+            if volume:
+                cols[VOL].append(t[VOL][k])
+    pq.write_table(pa.table(cols), d / "distilled.pq")
+    (d / "distilled_manifest.json").write_text(json.dumps({"bulk_species_extracted": {"x_count": "X[c]", "y_count": "Y[c]"}}))
+    (d / "lin_summary.json").write_text(json.dumps({"run_config": {"experiment_id": d.name, "seed": seed},
+        "gens": [{"gen": g, "agent_id": "0" * g, "divided": True} for g in ticks]}))
+    return d
+
+
+def _expect(at="mean", per="cell", first=None, last=None):
+    out = {}
+    for sp in SPECIES:
+        vals = []
+        for g, t in TICKS.items():
+            if (first is not None and g < first) or (last is not None and g > last):
+                continue
+            x = np.array(t[sp]) / (np.array(t[VOL]) if per == "um3" else 1.0)
+            vals.append(x.mean() if at == "mean" else x[0] if at == "birth" else x[-1])
+        out[sp] = float(np.mean(vals))
+    return out
+
+
+@pytest.mark.parametrize("value", [{}, {"at": "birth"}, {"at": "division"}, {"per": "um3"},
+                                   {"first_gen": 2}, {"last_gen": 2, "at": "division", "per": "um3"}])
+def test_a_lineage_value_is_made_as_the_settings_say(tmp_path, value):
+    lin = _lineage(tmp_path / "lin")
+    s = samples_mod.settings(value)
+    got = samples_mod.lineage_values(lin, s, (VOL, "fL"))
+    want = _expect(s["at"], s["per"], s["first_gen"], s["last_gen"])
+    assert got == pytest.approx(want)
+
+
+def test_the_default_value_is_the_lineage_mean_the_explorer_already_used(tmp_path):
+    from viva_wholecell_explorer.behaviour import lineage_species_means
+    lin = _lineage(tmp_path / "lin")
+    assert samples_mod.lineage_values(lin, samples_mod.settings(None)) == pytest.approx(lineage_species_means(lin))
+
+
+def test_per_um3_needs_a_recorded_volume_in_fl(tmp_path):
+    s = samples_mod.settings({"per": "um3"})
+    with pytest.raises(samples_mod.NotRecorded, match="no volume"):
+        samples_mod.lineage_values(_lineage(tmp_path / "a", volume=False), s, (VOL, "fL"))
+    with pytest.raises(samples_mod.NotRecorded, match="not fL"):
+        samples_mod.lineage_values(_lineage(tmp_path / "b"), s, (VOL, "nm3"))
+    with pytest.raises(samples_mod.NotRecorded, match="names no volume"):
+        samples_mod.lineage_values(_lineage(tmp_path / "c"), s, None)
+    with pytest.raises(samples_mod.NotRecorded, match="window"):
+        samples_mod.lineage_values(_lineage(tmp_path / "d"), samples_mod.settings({"first_gen": max(TICKS) + 1}))
+
+
+def test_bad_settings_are_refused():
+    for bad in ({"at": "noon"}, {"per": "litre"}, {"first_gen": "x"}, {"first_gen": 3, "last_gen": 2}):
+        with pytest.raises(ValueError):
+            samples_mod.settings(bad)
+
+
+def test_the_volume_is_found_from_a_whole_cell_spec():
+    spec = {"panels": [{"unit": "fL", "series": [{"key": "mass", "column": "m"}, {"key": "volume", "column": VOL}]}]}
+    assert samples_mod.volume_column(spec) == (VOL, "fL")
+    assert samples_mod.volume_column({"panels": []}) is None
+
+
+# -- what a comparison is ----------------------------------------------------------------------------------------
+
+def _spec(**kw):
+    base = {"name": "knockouts", "groups": [{"name": "wt", "samples": [{"lineage": "/a"}, {"lineage": "/b"}]},
+                                            {"name": "ko", "samples": [{"lineage": "/c"}, {"run": "r1"}]}]}
+    base.update(kw)
+    return base
+
+
+def test_a_comparison_is_checked():
+    ok = cmp_mod.normalize(_spec())
+    assert ok["design"] == {"preset": "reference", "reference": "wt"} and ok["value"] == samples_mod.DEFAULT
+    bad = [_spec(groups=[{"name": "wt", "samples": [{"lineage": "/a"}]}]),
+           _spec(groups=[{"name": "wt", "samples": [{"lineage": "/a"}]}, {"name": "wt", "samples": [{"lineage": "/b"}]}]),
+           _spec(groups=[{"name": "wt", "samples": [{"lineage": "/a"}]}, {"name": "ko", "samples": []}]),
+           _spec(groups=[{"name": "wt", "samples": [{"lineage": "/a"}]}, {"name": "ko", "samples": [{"lineage": "/a"}]}]),
+           _spec(design={"preset": "reference", "reference": "nope"}),
+           _spec(design={"preset": "steps", "order": ["wt"]}),
+           _spec(design={"preset": "sideways"}),
+           _spec(stats={"alpha": 2})]
+    for b in bad:
+        with pytest.raises(ValueError):
+            cmp_mod.normalize(b)
+
+
+def test_presets_give_the_contrasts_they_name():
+    names = ["low", "mid", "high", "none"]
+    groups = [{"name": n, "samples": [{"lineage": f"/{n}"}]} for n in names]
+    pairs = cmp_mod.contrasts(cmp_mod.normalize(_spec(groups=groups, design={"preset": "pairs"})))
+    assert len(pairs) == len(names) * (len(names) - 1) // 2
+    ref = cmp_mod.contrasts(cmp_mod.normalize(_spec(groups=groups, design={"preset": "reference", "reference": "none"})))
+    assert all(w["none"] == -1.0 for w in ref.values()) and len(ref) == len(names) - 1
+    order = ["none", "low", "mid", "high"]
+    (tr,) = cmp_mod.contrasts(cmp_mod.normalize(_spec(groups=groups, design={"preset": "trend", "order": order}))).values()
+    slope = 0.7                                       # group means on an exact line: the contrast gives its slope
+    assert sum(tr[g] * (slope * i) for i, g in enumerate(order)) == pytest.approx(slope)
+
+
+def test_a_saved_comparison_is_its_recipe_and_comes_back_the_same(tmp_path):
+    store = cmp_mod.Store(tmp_path / "cmp")
+    saved = store.save(_spec(value={"at": "birth"}))
+    assert (tmp_path / "cmp" / f"{saved['slug']}.yaml").exists()
+    assert store.get("knockouts") == cmp_mod.normalize(_spec(value={"at": "birth"}))
+    (listed,) = store.list()
+    assert listed["groups"] == ["wt", "ko"] and listed["samples"] == 4
+    assert store.delete("knockouts") and store.list() == []
+
+
+def test_the_groups_the_runs_already_form_are_found_once_each():
+    sets = {"/x/exp_seed0": ["/x/exp_seed0", "/x/exp_seed1"], "/x/exp_seed1": ["/x/exp_seed0", "/x/exp_seed1"],
+            "/y/alone_s3": ["/y/alone_s3"], "/z/states": ["/z/states"]}
+    lins = [{"path": p, "label": p.rsplit("/", 1)[1]} for p in sets]
+    got = cmp_mod.auto_groups(lins, lambda p: {"seeds": [{"path": q, "seed": i} for i, q in enumerate(sets[p])]},
+                              lambda p: "saved states only" if p == "/z/states" else "full history")
+    assert [(g["name"], len(g["samples"])) for g in got] == [("exp", 2), ("alone", 1)]
+
+
+# -- results -----------------------------------------------------------------------------------------------------
+
+#: per-sample values: two groups of three seeds; A raised 6-fold in "ko", B the same, a third group of one run
+RNG = np.random.default_rng(1213)
+BASE = {f"M{i}[c]": float(RNG.lognormal(4, 1.5)) for i in range(60)}
+
+
+def _values(group, i):
+    v = {m: b * float(np.exp(RNG.normal(0, 0.08))) for m, b in BASE.items()}
+    if group == "ko":
+        v["M0[c]"] *= 6
+    return v
+
+
+def test_results_name_groups_contrasts_and_how_they_were_made(tmp_path):
+    vals = {f"/{g}{i}": _values(g, i) for g in ("wt", "ko") for i in range(3)}
+    vals["run:one"] = _values("wt", 9)
+    spec = {"name": "t", "groups": [{"name": "wt", "samples": [{"lineage": f"/wt{i}"} for i in range(3)]},
+                                    {"name": "ko", "samples": [{"lineage": f"/ko{i}"} for i in range(3)] + [{"lineage": "/gone"}]},
+                                    {"name": "single", "samples": [{"run": "one"}]}]}
+
+    def read(x):
+        if x.get("lineage") == "/gone":
+            raise samples_mod.NotRecorded("no lineage there")
+        return vals[x["lineage"]] if x.get("lineage") else vals[f"run:{x['run']}"]
+    res = cmp_mod.compute(spec, read)
+    assert [g["n"] for g in res["groups"]] == [3, 3, 1]
+    gone = [s for s in res["groups"][1]["samples"] if not s["ok"]]
+    assert len(gone) == 1 and "no lineage" in gone[0]["problem"]
+    ko = [c["name"] for c in res["contrasts"]].index("ko vs wt")
+    i = res["molecules"].index("M0[c]")
+    assert res["call"][ko][i] == 1 and res["status"][ko][i] == stats.TESTED
+    assert res["contrasts"][ko]["up"] >= 1
+    assert "wt (n=3)" in res["methods"] and "moderated t" in res["methods"] and "mean count over each generation" in res["methods"]
+    text = cmp_mod.to_csv(res)
+    assert text.startswith("# t: Value per sample") and len(text.strip().splitlines()) == 2 + len(BASE)
+    one = cmp_mod.molecule(res, {cmp_mod.sample_key(x): read(x) for g in spec["groups"] for x in g["samples"]
+                                 if x.get("lineage") != "/gone"}, "M0[c]")
+    assert [len(g["samples"]) for g in one["groups"]] == [3, 3, 1]
+    assert one["groups"][1]["samples"][0]["value"] == pytest.approx(vals["/ko0"]["M0[c]"], rel=1e-3)
+
+
+def test_a_group_with_no_readable_sample_is_refused():
+    spec = {"name": "t", "groups": [{"name": "a", "samples": [{"lineage": "/a"}]}, {"name": "b", "samples": [{"lineage": "/b"}]}]}
+
+    def read(x):
+        if x["lineage"] == "/b":
+            raise samples_mod.NotRecorded("nothing")
+        return {"M[c]": 1.0}
+    with pytest.raises(ValueError, match="no sample of b"):
+        cmp_mod.compute(spec, read)
+
+
+# -- through the server ------------------------------------------------------------------------------------------
+
+def _server(tmp_path, monkeypatch):
+    import threading
+
+    from viva_wholecell_explorer import comparison_routes, server
+    monkeypatch.setattr(comparison_routes, "FOLDER", tmp_path / "ws" / ".explorer" / "comparisons")
+    monkeypatch.setattr(server, "LINEAGE_ROOTS", [tmp_path / "out"])
+
+    class _Index:
+        meta = {"cache_dir": ""}
+        entries = {"X": {"name": "made-up X"}}
+
+        def search(self, q, limit=12):
+            return []
+    model = server.Model(tmp_path, index_dir=str(tmp_path / "idx"), index=_Index(),
+                         catalog=lambda: {"processes": {}, "listener_fields": []}, regulation=lambda: {})
+    models = server.Models(model)
+    srv = server.make_server(models=models, port=0, runs=server.RunRegistry(models=models))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+
+def test_the_server_compares_saves_lists_exports_and_deletes(tmp_path, monkeypatch):
+    wt = [_lineage(tmp_path / "out" / f"wt_s{i}", seed=i, scale=1 + 0.05 * i) for i in range(3)]
+    ko = [_lineage(tmp_path / "out" / f"ko_s{i}", seed=i, scale=4 + 0.1 * i) for i in range(3)]
+    srv, base = _server(tmp_path, monkeypatch)
+    spec = {"name": "ko vs wt", "groups": [{"name": "wt", "samples": [{"lineage": str(p)} for p in wt]},
+                                           {"name": "ko", "samples": [{"lineage": str(p)} for p in ko]}]}
+
+    def post(path, body, origin=base):
+        req = urllib.request.Request(f"{base}{path}", data=json.dumps(body).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", **({"Origin": origin} if origin else {})})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+
+    def get(path, **q):
+        with urllib.request.urlopen(f"{base}{path}?{urllib.parse.urlencode(q)}", timeout=60) as r:
+            return r.read()
+    try:
+        for origin in (None, "https://elsewhere.example"):              # only the Explorer's own page
+            with pytest.raises(urllib.error.HTTPError) as e:
+                post("/api/comparison", {"spec": spec}, origin)
+            assert e.value.code == 403
+        res = post("/api/comparison", {"spec": spec, "save": True})
+        assert res["slug"] and [g["n"] for g in res["groups"]] == [3, 3]
+        assert res["names"]["X[c]"]["name"] == "made-up X"
+        listed = json.loads(get("/api/comparisons"))
+        assert [s["name"] for s in listed["saved"]] == ["ko vs wt"]
+        again = json.loads(get("/api/comparison", name=res["slug"]))
+        assert again["lfc"] == res["lfc"] and again["methods"] == res["methods"]
+        text = get("/api/comparison.csv", name=res["slug"]).decode()
+        assert text.startswith(f"# ko vs wt: {res['methods']}")
+        one = json.loads(get("/api/comparison-molecule", name=res["slug"], species="X[c]"))
+        assert [len(g["samples"]) for g in one["groups"]] == [3, 3]
+        with pytest.raises(urllib.error.HTTPError) as e:
+            get("/api/comparison", name="never-saved")
+        assert e.value.code == 404
+        assert post("/api/comparison-delete", {"name": res["slug"]})["deleted"]
+        assert json.loads(get("/api/comparisons"))["saved"] == []
+    finally:
+        srv.shutdown()

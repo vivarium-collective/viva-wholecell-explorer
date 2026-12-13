@@ -44,6 +44,7 @@ items they have in common; what only one model has is marked as such.*
 | **Attribute changes to processes** | A recorded simulation stores every change each process made to each molecule, so the processes that produced or consumed a molecule can be identified at each time step. |
 | **Verify a simulation** | Data checks on every simulation. A replay re-executes one generation with the original command and compares the result with the original at each time step. |
 | **Compare** | Two simulations, two seeds, a variant against its baseline, or two branches of the model; and two models side by side, of one organism or of different ones (Compare with: both models' numbers on the front page, and in each list the items both have, matched one to one, each match with what it rests on). |
+| **Compare groups of runs** | Any number of groups (variants, knockouts, doses), each a set of seeds or runs, compared molecule by molecule with a moderated t test and false-discovery-rate control; volcano plots, a heatmap, every sample's value, and a methods line saying what was done. |
 | **Query with a chat assistant** | A set of read-only tools for a chat assistant; every answer cites the data it was derived from. |
 
 ---
@@ -147,6 +148,30 @@ be of one organism or of different ones, or two branches of the same model.
 
 *The same protein in both models: how the two were matched, both models' values row by row, and its count in
 each model's recorded run, drawn together from birth to division.*
+
+## Comparing groups of runs
+
+*Compare groups* (top bar) compares any number of groups of runs, molecule by molecule: a panel of knockouts
+against wild type, a dose series, several variants with several seeds each.
+
+- **Samples and groups.** A sample is one independent replicate: a seed's lineage, or a single run. A group is a
+  set of samples given one treatment. The seeds of each variant on this machine are offered as ready-made
+  groups; any lineage or run can be added by hand.
+- **Contrasts.** Each group against a reference, every pair, each group against the one before it, or a linear
+  trend over the groups in order.
+- **The value compared.** One number per sample per molecule: the mean over each generation, or the value at
+  birth or at division; per cell or per µm³; over all generations or a window. Every group is measured the same way.
+- **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
+  3-5 seeds per group give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
+  sample in every group there is nothing to test against: fold changes only, said so. A molecule absent from one
+  side is on/off; one too rare everywhere is not tested.
+- **The result.** A methods line saying exactly what was done; for each contrast the numbers up and down and a
+  volcano plot; a heatmap of the molecules called; every molecule with its group means, fold changes and q, and
+  each sample's value on request. It downloads as CSV with the methods line first.
+- **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
+  a small YAML file: the recipe, not the results. Opening it reads its samples again and says if one has gone.
+
+Compare with and Multiseed use the same test for two groups.
 
 ## Using the Explorer in a workspace
 
