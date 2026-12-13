@@ -10121,7 +10121,8 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   const ctxHTML = () => {
     const v = view();
     return v.run ? `Asking about <b>${esc(v.lineage || v.run)}</b>${v.generation ? ` · gen <b>${v.generation}</b>` : ""}`
-      + (v.field ? ` · <b>${esc(v.field.replace(/^listeners__/, "").replace(/__/g, " › "))}</b>` : "") : "No run picked: pick one to ask about its data.";
+      + (v.field ? ` · <b>${esc(v.field.replace(/^listeners__/, "").replace(/__/g, " › "))}</b>` : "")
+      : "No run open: ask about the model (what controls a gene); pick a run to ask about a run's data.";
   };
   // what each highlight on the page means, as the code that draws it says (the landing cards' teal and faded
   // look, the amber "differs from the baseline" and purple "differentially abundant" borders). The chat explains
@@ -10166,13 +10167,18 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   const PROVIDER_NAMES = {"claude-code": "Claude Code", anthropic: "Anthropic", openai: "OpenAI", google: "Google",
     bedrock: "Bedrock", ollama: "Ollama", opencode: "OpenCode", "openai-compatible": "an OpenAI-compatible server"};
   const EXAMPLES = ["What does this page show?", "How did the cell's dry mass change over this generation?", "Did any data checks fail for this run?"];
+  // with no run open: questions about the model, and finding a run
+  const EXAMPLES_NO_RUN = ["What does this page show?", "What controls the gene of the protein on this page?", "Which runs can I open?"];
   const wrap = (q) => {
     const v = view();
     const mn = (META && META.model_name) || "v2ecoli";
     return [`[You are the Whole-Cell Explorer's assistant, for ${mn}, in the chat panel beside the Explorer (the workbench's chat,`
       + ` reading the Explorer's data); when greeted or asked who you are, introduce yourself as the Whole-Cell Explorer assistant, for ${mn}.`,
       `The user is looking at the Whole-Cell Explorer, on ${mn}: run ${v.run || "(none)"}`
-      + (v.field ? `, field ${v.field}` : "") + `, page ${v.page}.`,
+      + (v.field ? `, field ${v.field}` : "") + `, page ${v.page}.`
+      + (v.run ? "" : " No run is open: answer questions about the model itself (regulated_by, with no run); for"
+        + " one about what a run did, say it needs a run and ask the user to pick one (Pick a run) or record one;"
+        + " never choose a run for them."),
       `Answer from the Whole-Cell Explorer tools only (list_operations with query "v2ecoli"; they are read-only),`
       + " following their RULES: quote only numbers they return, each followed by its [ref:…] exactly. Be brief."
       + " For anything about what is on the page (a card, a colour, a highlight), call the focus tool: it returns the"
@@ -10352,11 +10358,12 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       const key = `${r.kind} ${r.run} ${r.column} ${r.t0} ${r.t1}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const [, lin, gen] = /^recorded:(.*):(\d+)$/.exec(r.run) || [null, r.run, null];
+      const [, lin, gen] = /^recorded:(.*):(\d+)$/.exec(r.run || "") || [null, r.run, null];
       const what = r.kind === "writers" ? `What changed ${r.column.replace(/^bulk:/, "")}`
         : r.kind === "regulation" ? `Regulation of ${r.column.replace(/^regulation:/, "")}`
         : r.column.startsWith("bulk:") ? `${r.column.slice(5)} count` : shortField(r.column);
-      const where = (here && here.split(":").slice(0, -1).join(":") !== `recorded:${lin}` ? ` · ${lin}` : "") + (gen ? ` · gen ${gen}` : "");
+      const where = String(r.run || "").startsWith("model:") ? ""            // the model's own data: no run to name
+        : (here && here.split(":").slice(0, -1).join(":") !== `recorded:${lin}` ? ` · ${lin}` : "") + (gen ? ` · gen ${gen}` : "");
       out.push({id, label: what + where});
     }
     return out.slice(0, 8);
@@ -10382,7 +10389,6 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     const box = dock.querySelector("textarea"), q = box.value.trim();
     if (!q || busy) return;
     if (AI_STATUS !== undefined && !aiReady(AI_STATUS)) return;   // the welcome says what to set up
-    if (!runState.run) { add("bot", '<div class="askerr">Pick a run first: the chat answers about a run\'s data.</div>'); return; }
     busy = true; box.value = ""; box.style.height = ""; dock.querySelector(".askcompose button").disabled = true;
     shown.push({who: "user", html: esc(q)}); add("user", esc(q));
     dock.querySelectorAll(".askempty").forEach((x) => x.remove());
@@ -10520,7 +10526,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
         else if (!aiReady(st)) html = intro + `<div class="asksetup"><b>Connect a model to start</b>
           <p>The chat needs a model to answer with. In the workbench, open <b>Chat</b> and click the gear to add a key (Anthropic, OpenAI, Google, Bedrock, or a local Ollama), or sign in to Claude Code on this computer.</p>
           <a href="${esc(WB || "")}/" target="_blank" rel="noopener">Open the workbench</a></div>`;
-        else html = intro + `<div class="askex">${EXAMPLES.map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`
+        else html = intro + `<div class="askex">${(runState.run ? EXAMPLES : EXAMPLES_NO_RUN).map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`
           + `<p class="askvia">Using ${esc(PROVIDER_NAMES[st.selected.provider] || st.selected.provider)}${st.selected.model ? ` · ${esc(st.selected.model)}` : ""}, set in the workbench's chat</p>`;
         ready = aiReady(st);
         const d = add("bot", html);
@@ -10655,8 +10661,12 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       say(`Cited: read from the Explorer page${d.title ? ` "${d.title}"` : ""}${d.page && d.page !== "#" ? ` (${d.page})` : ""} as it was shown at ${d.at || "an earlier time"}.`);
       return;
     }
-    await switchRun(r.ref.run, false);
-    if (runState.run !== r.ref.run) { say(`The cited run ${r.ref.run} cannot be opened here.`); return; }
+    // the model's own data, cited with no run: the molecule's page, whatever run is open (none is needed)
+    const ofModel = String(r.ref.run || "").startsWith("model:");
+    if (!ofModel) {
+      await switchRun(r.ref.run, false);
+      if (runState.run !== r.ref.run) { say(`The cited run ${r.ref.run} cannot be opened here.`); return; }
+    }
     const col = r.ref.column || "", gen = r.ref.run.split(":").pop();
     const win = r.ref.t0 != null && r.ref.t1 != null ? `&win=${r.ref.t0},${r.ref.t1}` : "";
     if (r.ref.kind === "writers" || r.ref.kind === "regulation") {   // a molecule's page, at "What changed it" or its regulation
