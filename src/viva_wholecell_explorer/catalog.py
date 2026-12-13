@@ -361,7 +361,8 @@ def processes(cat, run=None):
         run = None                        # opened without a replay: per-process counts need the recorder
     if run is not None:
         cols += [col("made", "Molecules made", "num", True), col("used", "Molecules used", "num", True),
-                 col("touched", "Species touched", "num", True)]
+                 # distinct species: two processes' counts do not add up (one touched by both counts once)
+                 dict(col("touched", "Species touched", "num", True), sums=False)]
         n = len(run.times)
         keep = run.tick < n
         w, d = run.writer[keep], run.delta[keep]
@@ -1004,6 +1005,59 @@ def overlay_model_value(built, other_name: str):
     return cols, rows, filters, summary
 
 
+#: the kinds of run column that get the compared model's value beside them: numbers only (a text column such as
+#: "Fewest free subunits" or "Created / removed by" names molecules of its own model, not a figure to set beside)
+PAIRED_KINDS = ("num", "signed")
+
+
+def overlay_model_run(built, theirs, other_name: str, other_run: str):
+    """Beside each run column of this list (after ``overlay_model``), the same column from a run of the model
+    compared with (``theirs``: that model's own list of this category, built with its run, as its own Explorer
+    shows it), in ``vs_<key>``. Each figure is its own run's: Start and End are each run's own start and end,
+    totals are over each run.
+
+    A row with several counterparts (``vs_ids``: a process paired by its role) gets their sum, and ``vs_sum``
+    says so; or None in a column whose figures do not add up (``sums=False``: a count of distinct species), with
+    ``vs_nosum_<key>`` saying why. A row with no counterpart, or one the other run has no figure for, gets None
+    (shown "—"), never 0.
+    A column the other model's list does not have is not paired. Unchanged when no column pairs."""
+    cols, rows, filters, summary = built
+    tcols, trows = theirs[0], theirs[1]
+    have = {c["key"] for c in tcols if c.get("run") and c.get("kind") in PAIRED_KINDS}
+    paired = [c for c in cols if c.get("run") and c.get("kind") in PAIRED_KINDS and c["key"] in have]
+    if not paired:
+        return built
+    by_id = {r.get("id"): r for r in trows}
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+    out = []
+    for r in rows:
+        if r.get("vs_match"):
+            got = [by_id[i] for i in dict.fromkeys(r.get("vs_ids") or []) if i in by_id]
+            extra = {}
+            for c in paired:
+                vals = [g[c["key"]] for g in got if num(g.get(c["key"]))]
+                if len(got) > 1 and c.get("sums") is False:
+                    extra[f"vs_{c['key']}"] = None
+                    extra[f"vs_nosum_{c['key']}"] = (f"Not summed: {c['label'].lower()} of its {len(got)} counterparts "
+                                                     f"in {other_name}'s run would count what they share more than once")
+                    continue
+                extra[f"vs_{c['key']}"] = sum(vals) if vals else None
+            if len(got) > 1:
+                extra["vs_sum"] = (f"the sum of its {len(got)} counterparts in {other_name}'s run: "
+                                   + ", ".join(str(g.get("name") or g.get("id")) for g in got))
+            r = dict(r, **extra)
+        out.append(r)
+    new_cols = []
+    for c in cols:
+        new_cols.append(c)
+        if c in paired:
+            new_cols.append(dict(col(f"vs_{c['key']}", f"{c['label']} · {other_name}", c["kind"], True,
+                                     f"{c['label']} of its counterpart in {other_name}'s run {other_run}"
+                                     + (f" ({c['help']})" if c.get("help") else "")), vs_of=c["key"], vs_name=other_name,
+                                 short=other_name))              # the page: beside its column, in aqua
+    return new_cols, out, filters, dict(summary, vs_run=other_run, vs_paired=len(paired))
+
+
 def _passes(r, f):
     if f == "vs_both":
         return r.get("vs_match")
@@ -1127,7 +1181,7 @@ def query(rows, q="", filters=(), sort=None, desc=True, page=0, size=100):
                 return (0, float(v))
             if isinstance(v, str):
                 return (0, v.lower()) if sort != "value" else (1, 0)
-            return (0, abs(v) if sort in ("net", "rate") else v)
+            return (0, abs(v) if sort in ("net", "rate", "vs_net", "vs_rate") else v)
         present = [r for r in out if key(r)[0] == 0]
         blank = [r for r in out if key(r)[0] == 1]
         out = sorted(present, key=key, reverse=desc) + blank

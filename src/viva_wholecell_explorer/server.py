@@ -3253,24 +3253,50 @@ class Handler(BaseHTTPRequestHandler):
         only_b = [{"id": i, "name": str(o.get("name") or i)} for i, o in other.items() if i not in hit]
         return {"pairs": pairs, "ambiguous_a": [], "only_b": only_b}
 
-    def _other_only_table(self, kind, qs, vs_other) -> "dict | None":
-        """The compared model's own list (``kind``), from its run (``?vsrun=``), for what only it has: the same
-        columns and rows its own Explorer shows, filtered and sorted as this list is. None when it cannot be built."""
-        ids = {x["id"] for x in vs_other["items"]}
-        if not ids:
-            return None
+    def _other_rows(self, kind, qs):
+        """(built, run name) of the compared model's own list (``kind``), from its run (``?vsrun=``) when one is
+        picked: the same columns and rows its own Explorer shows. (None, None) when it cannot be built."""
         mine = self.model
         try:
             self._use(self.models.compared[qs["vsmodel"]])
             oq = {k: v for k, v in qs.items() if k not in ("run", "cmp", "vsl", "ref", "vsmodel", "vsrun")}
             if qs.get("vsrun"):
                 oq["run"] = qs["vsrun"]
-            built, run_name = self._catalog_rows(kind, oq)
-        except Exception:                     # noqa: BLE001 -- the names alone still show
+            return self._catalog_rows(kind, oq)
+        except Exception:                     # noqa: BLE001 -- not built: nothing of it is shown
             traceback.print_exc()
-            return None
+            return None, None
         finally:
             self._use(mine)
+
+    def _vs_run_columns(self, kind, qs, built, run_name):
+        """This list's run columns with the compared model's run's beside them (``catalog.overlay_model_run``),
+        after ``overlay_model``. When none pair, ``vs_run_wanted`` in the summary says why, for the page to tell:
+        ``other`` (no run of the other model picked), ``this`` (no run of this one open), ``this_none`` or
+        ``other_none`` (that model's run records none of this list's figures)."""
+        if kind not in matching_mod.KINDS:
+            return built
+        mine = any(c.get("run") and c.get("kind") in catalog_mod.PAIRED_KINDS for c in built[0])
+        say = lambda why, **k: built[:3] + (dict(built[3], vs_run_wanted=why, **k),)  # noqa: E731
+        if not qs.get("vsrun"):
+            return say("other") if run_name and mine else built
+        theirs, their_run = self._other_rows(kind, qs)
+        if theirs is None or their_run is None:
+            return built
+        if not run_name:
+            return say("this", vs_run=their_run)
+        if not mine:
+            return say("this_none", vs_run=their_run)
+        got = catalog_mod.overlay_model_run(built, theirs, built[3].get("vs_other") or qs["vsmodel"], their_run)
+        return got if got is not built else say("other_none", vs_run=their_run)
+
+    def _other_only_table(self, kind, qs, vs_other) -> "dict | None":
+        """The compared model's own list (``kind``), from its run (``?vsrun=``), for what only it has: the same
+        columns and rows its own Explorer shows, filtered and sorted as this list is. None when it cannot be built."""
+        ids = {x["id"] for x in vs_other["items"]}
+        if not ids:
+            return None
+        built, run_name = self._other_rows(kind, qs)          # the names alone still show
         if built is None:
             return None
         cols, rows = built[0], [r for r in built[1] if r.get("id") in ids]
@@ -3354,6 +3380,7 @@ class Handler(BaseHTTPRequestHandler):
             if got is not None:
                 matched, this_name, other_name = got
                 built = catalog_mod.overlay_model(built, matched[kind], this_name, other_name)
+                built = self._vs_run_columns(kind, qs, built, run_name)   # beside each run column, the other run's
                 vs_other = {"name": other_name, "n": len(matched[kind]["only_b"]),
                             "items": matched[kind]["only_b"][:500]}
         elif qs.get("vsmodel") and kind == "parameters":
@@ -3707,6 +3734,12 @@ class Handler(BaseHTTPRequestHandler):
         rrun, rec = self._recorded_for(qs)
         built = self._overlaid(kind, qs, rrun, rec) if rec is not None and kind != "parameters" \
             else self._catalog_rows(kind, qs)[0]
+        # comparing with another model: its counterpart, and its run's figures beside this run's, as on the page
+        if qs.get("vsmodel") and kind in matching_mod.KINDS:
+            got = self._matched_for(qs["vsmodel"], qs)
+            if got is not None:
+                built = catalog_mod.overlay_model(built, got[0][kind], got[1], got[2])
+                built = self._vs_run_columns(kind, qs, built, out.get("run"))
         if kind == "metabolites":
             built = self._met_sub(built, qs, out.get("run"))[0]
         cols, rows = built[0], built[1]

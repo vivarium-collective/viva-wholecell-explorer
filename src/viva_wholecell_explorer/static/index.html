@@ -751,6 +751,8 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 /* comparing with another model: rows with a counterpart there in aqua, the rest faded */
 .btab tr.vsrow td { background: color-mix(in srgb, var(--run-b) 7%, transparent); }
 .btab tr.vsrow td.vscell { color: var(--run-b); font-weight: 600; }
+.btab td.vsrun, .btab th.vsrun { color: var(--run-b); }   /* the compared model's run, beside this one's */
+.btab th.vsrun { font-weight: 600; }
 .btab td.vscell a.vsopen, .vsonly a.vsopen { color: var(--run-b); }
 .vsothertab .btab tr.vsotherrow td:first-child { box-shadow: inset 3px 0 0 var(--run-b); }
 .btab tr.vsno td { color: var(--muted); }
@@ -6672,6 +6674,13 @@ function browseCell(c, r) {
   return browseCell0(c, r).replace(/<\/a>|<\/td>$/, (m) => `${m === "</a>" ? m : ""} <span class="nmtag" title="In this run's model, not in main's">new</span>${m === "</a>" ? "" : m}`);
 }
 function browseCell0(c, r) {
+  // the compared model's run, beside this run's column: aqua; hover says whose figure it is, or why there is none
+  if (c.vs_of) {
+    const why = !r.vs_match ? `No counterpart in ${c.vs_name}` : r[`vs_nosum_${c.vs_of}`] ? r[`vs_nosum_${c.vs_of}`]
+      : r[c.key] == null ? `${c.vs_name}'s run has no figure for ${r.vs}`
+      : r.vs_sum ? r.vs_sum[0].toUpperCase() + r.vs_sum.slice(1) : `${r.vs}, in ${c.vs_name}'s run`;
+    return browseCell0({...c, vs_of: null}, r).replace("<td", `<td title="${esc(why)}"`).replace(/class="/, 'class="vsrun ');
+  }
   const v = r[c.key];
   if (c.kind === "src") return `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" style="font-size:11.5px" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(v)}</a>` : `<span class="cat">${esc(v || "—")}</span>`}${r.src_rec ? srcBtn(r.src_rec) : ""}</td>`;
   if (c.kind === "plink") return `<td>${r.where_href ? `<a class="plink" href="${esc(r.where_href)}">${esc(v)}</a>` : esc(v)}</td>`;
@@ -6754,6 +6763,12 @@ function renderBrowse() {
     facts.push([fmt(sm.vs_both), `also in ${esc(sm.vs_other)} (listed first, highlighted; its counterpart in the column, what the match rests on by hovering)`]);
     facts.push([fmt(sm.vs_only), `only in ${esc(sm.vs_this)}${sm.vs_ambiguous ? `, ${fmt(sm.vs_ambiguous)} of them with more than one candidate, so not paired` : ""}`]);
     facts.push([fmt(sm.vs_other_only), `only in ${esc(sm.vs_other)} (listed below the table)`]);
+    // beside each run column, the same figure from a run of the other model (catalog.overlay_model_run)
+    if (sm.vs_paired) facts.push([`<span style="color:var(--run-b)">${fmt(sm.vs_paired)}</span>`, `run column${sm.vs_paired === 1 ? "" : "s"} with ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} beside them, in aqua: each run's own figures (Start and End: each run's own); several counterparts summed (hover a figure); — where there is no counterpart`]);
+    else if (sm.vs_run_wanted === "other") facts.push(["—", `Pick a run of ${esc(sm.vs_other)} (<b>its run…</b>, beside Compare with) to see its figures beside this run's`]);
+    else if (sm.vs_run_wanted === "this") facts.push(["—", `Open a run of ${esc(sm.vs_this)} to see its figures beside ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)}`]);
+    else if (sm.vs_run_wanted === "this_none") facts.push(["—", `This run of ${esc(sm.vs_this)} records none of this list's figures, so ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} has nothing to stand beside`]);
+    else if (sm.vs_run_wanted === "other_none") facts.push(["—", `${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} records none of this list's figures`]);
   }
   if (sm.fba_active != null) facts.push([fmt(sm.fba_active), "made or used by FBA in the run"]);
   if (sm.never_transcribed != null) facts.push([fmt(sm.never_transcribed), "never transcribed in the run"]);
@@ -6800,7 +6815,7 @@ function renderBrowse() {
         <div class="bhead-tools"><a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
         <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
-        `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
+        `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}${c.vs_of ? " vsrun" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.short || c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
         <tbody>${d.rows.map((r, i) => `${!BROWSE.sort && r.group && (i === 0 || d.rows[i - 1].group !== r.group)
           ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}${r.demo_saved ? " demorow" : ""}${r.vs_match ? " vsrow" : r.vs_match === false ? " vsno" : ""}">${d.columns.map((c, i) => {
             let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
