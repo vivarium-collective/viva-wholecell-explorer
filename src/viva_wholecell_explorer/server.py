@@ -1523,17 +1523,19 @@ class Handler(BaseHTTPRequestHandler):
                 got = list(pool.map(self._lineage_means, [*A, *B]))
             ma = [m for m in got[:len(A)] if m]
             mb = [m for m in got[len(A):] if m]
-            diff, n = behaviour_mod.compare_sets(ma, mb) if ma and mb else ({}, 0)
+            res = behaviour_mod.compare_samples(ma, mb, behaviour_mod.LINEAGE_VALUE)
             label = (lineages_mod.lineage_meta(other) or {}).get("label") or Path(other).name
-            hit = self._behav_cache[key] = (behaviour_mod.by_entity_sets(diff, self.index),
-                                            qs.get("vslabel") or label, n, len(ma), len(mb))
+            hit = self._behav_cache[key] = (behaviour_mod.by_entity(res, self.index),
+                                            qs.get("vslabel") or label, res["compared"], len(ma), len(mb),
+                                            res["methods"], res["tested"])
         return hit
 
     def _behaviour(self, qs):
         if qs.get("vsl"):
             got = self._behaviour_lineages(qs)
             return None if got is None else got[:3] + ({"mode": "seeds" if qs.get("seeds") == "1" else "lineage",
-                                                         "n_mine": got[3], "n_ref": got[4]},)
+                                                         "n_mine": got[3], "n_ref": got[4],
+                                                         "methods": got[5], "tested": got[6]},)
         run = self._run(qs)
         name = qs.get("cmp", "")
         ref = self.runs.get(name) or (self.runs.open_recorded(name) if hasattr(self.runs, "open_recorded") else None)
@@ -1542,9 +1544,10 @@ class Handler(BaseHTTPRequestHandler):
         key = (run.name, ref.name)
         hit = self._behav_cache.get(key)
         if hit is None:
-            diff, n = behaviour_mod.compare(self._means(run), self._means(ref))
-            hit = self._behav_cache[key] = (behaviour_mod.by_entity(diff, self.index), ref.name, n)
-        return hit + ({"mode": "generation", "n_mine": 1, "n_ref": 1},)
+            res = behaviour_mod.compare_samples([self._means(run)], [self._means(ref)], behaviour_mod.RUN_VALUE)
+            hit = self._behav_cache[key] = (behaviour_mod.by_entity(res, self.index), ref.name, res["compared"],
+                                            res["methods"], res["tested"])
+        return hit[:3] + ({"mode": "generation", "n_mine": 1, "n_ref": 1, "methods": hit[3], "tested": hit[4]},)
 
     # ---- what differs between the open run and a reference (the baseline model, or another run)
     _diff_cache: dict = {}
@@ -2332,7 +2335,7 @@ class Handler(BaseHTTPRequestHandler):
         tus = {differences_mod.entity_of(t["id"]) for t in reg.get("tus") or []}
         mons, tfs = set(reg.get("monomers") or {}), {str(t.get("id")) for t in reg.get("tfs") or []}
         kind_of = lambda e: (self.index.entries.get(e) or {}).get("kind")        # noqa: E731
-        return {"ref": got[1], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
+        return {"ref": got[1], "methods": got[3]["methods"], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
                 "tfs": sum(e in tfs for e in ents),
                 "complexes": sum("complex" in str(kind_of(e) or "") for e in ents),
                 "metabolites": sum(kind_of(e) in catalog_mod.METABOLITE_KINDS for e in ents)}, 200
@@ -3421,7 +3424,8 @@ class Handler(BaseHTTPRequestHandler):
                 ents, label, n_compared, how = got
                 built = catalog_mod.overlay_behaviour(built, ents, label, n_compared)
                 built = built[:3] + (dict(built[3], behav_mode=how["mode"], behav_n_mine=how["n_mine"],
-                                          behav_n_ref=how["n_ref"]),)
+                                          behav_n_ref=how["n_ref"], behav_methods=how["methods"],
+                                          behav_tested=how["tested"]),)
         # which of these the model in Compare with has too (?vsmodel=<key>): matched, with what the match rests on
         vs_other = None
         if qs.get("vsmodel") and kind in matching_mod.KINDS:

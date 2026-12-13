@@ -6543,7 +6543,7 @@ async function markLandingDiffs(row, M, gen) {
       const sp = document.createElement("span");
       sp.className = "behavn"; sp.textContent = b;
       const d = el.querySelector(".d");
-      sp.title = `${d ? d.textContent.trim() + "\n" : ""}Differentially abundant vs ${bc.ref}: mean count over the run at least 2-fold and 10 molecules apart`;
+      sp.title = `${d ? d.textContent.trim() + "\n" : ""}Differentially abundant vs ${bc.ref}. ${bc.methods || ""}`;
       if (d) d.replaceWith(sp); else el.append(sp);
     }
     const t = notes[el.getAttribute("href")];
@@ -6750,14 +6750,11 @@ function renderBrowse() {
       facts.push(["—", `molecule counts in this run: it recorded its listeners only (see <a href="#measure">Measurements</a>)<div class="recmore" id="recmore"></div>`]);
   }
   const behavRef = sm.behav_ref ? ((runState.runs.find((x) => x.name === sm.behav_ref) && runLabel(runState.runs.find((x) => x.name === sm.behav_ref))) || sm.behav_ref) : "";
-  // what was compared, and how far it can be trusted
-  const howTxt = sm.behav_mode === "seeds"
-    ? `averaged over every generation, ${sm.behav_n_mine} seed${sm.behav_n_mine === 1 ? "" : "s"} vs ${sm.behav_n_ref}; marked only beyond twice the seed-to-seed uncertainty${sm.behav_n_mine < 2 || sm.behav_n_ref < 2 ? " (one side has a single seed, so that test could not be applied: some may be seed noise)" : ""}`
-    : sm.behav_mode === "lineage" ? "averaged over every generation of each lineage; one seed each, so some may be seed noise"
-    : "one cell each, so some may be seed noise";
+  // what was compared, and how far it can be trusted: the server's methods line (behaviour.compare_samples)
+  const howTxt = esc(sm.behav_methods || "");
   if (sm.behav != null) facts.push([fmt(sm.behav), sm.behav
-      ? `differentially abundant vs ${esc(behavRef)} (<span class="behavdot" style="margin:0"></span> by the name; hover for the counts): mean count over the run at least 2-fold and 10 molecules apart, of ${fmt(sm.behav_compared)} recorded by both; ${howTxt}`
-      : `of ${fmt(sm.behav_compared)} molecules recorded by both are differentially abundant vs ${esc(behavRef)} (${howTxt})`]);
+      ? `differentially abundant vs ${esc(behavRef)} (<span class="behavdot" style="margin:0"></span> by the name; hover for the counts${sm.behav_tested ? ", fold change and q" : ""}), of ${fmt(sm.behav_compared)} recorded by both. ${howTxt}`
+      : `of ${fmt(sm.behav_compared)} molecules recorded by both are differentially abundant vs ${esc(behavRef)}. ${howTxt}`]);
   // only when there is another run to pick: a single run has nothing to compare with
   else if (comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
            && (runState.runs.length > 1 || (runState.lineages || []).length > 0))
@@ -6831,7 +6828,7 @@ function renderBrowse() {
             let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
             // set up differently (highlighting on): a dot by the name, how on hover -- no extra column
             // recorded differently from the compared run: its own dot, how on hover
-            if (i === 0 && r.behav_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="behavdot" title="Differentially abundant vs the compared ${lineageView() && VIEW.vs ? "variant" : "run (one cell each, so it may include seed noise)"}:\n${esc(r.behav.replace(/; /g, "\n"))}"></span>${m === "</td>" ? m : ""}`);
+            if (i === 0 && r.behav_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="behavdot" title="Differentially abundant vs the compared ${lineageView() && VIEW.vs ? "variant" : "run"}${sm.behav_tested ? "" : " (not tested: one sample a side, so it may be seed noise)"}:\n${esc(r.behav.replace(/; /g, "\n"))}"></span>${m === "</td>" ? m : ""}`);
             if (i === 0 && r.setup_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="setupdot" title="Parameter difference: ${esc(r.setup)}"></span>${m === "</td>" ? m : ""}`);
             return h; }).join("")}</tr>`).join("") ||
           `<tr><td class="cat" colspan="${d.columns.length}">Nothing matches.</td></tr>`}</tbody></table></div></div>
@@ -10135,7 +10132,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     [".bcard.dim", "faded", "this run recorded nothing in this category (\"none recorded in this run\")"],
     [".bcard.off", "grey number", "not available here; the card says why (\"needs a replay\", \"needs a run\", \"unavailable\")"],
     ["a.bcard.diffc", "amber border", "differs from the compared baseline model (shown while \"Show the differences\" is on); the amber line says what differs, e.g. \"1 missing\""],
-    ["a.bcard.behavc", "purple border", "differentially abundant against the compared run: mean count over the run at least 2-fold and 10 molecules apart"],
+    ["a.bcard.behavc", "purple border", "differentially abundant against the compared run or seeds: with two or more seeds a side, a moderated t test at q < 0.05; with one a side, not tested, at least 2-fold and 10 molecules apart. The page's methods line says which"],
     [".arstudy.focus", "outlined study", "the study opened from the workbench card or a link"],
   ];
   const visible = (el) => { const r = el.getBoundingClientRect();

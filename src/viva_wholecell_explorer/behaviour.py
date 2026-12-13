@@ -1,18 +1,29 @@
-"""Which molecules came out differently in two runs: recorded counts, compared.
+"""Which molecules came out differently in two runs, or two sets of seeds: recorded counts, compared.
 
-A setup difference (differences.py) says how a run was configured; this says
-what happened. For each bulk species both runs recorded, the average count over
-the run is compared; a molecule is marked when the two differ at least
-``FOLD``-fold and by at least ``MIN_DIFF`` molecules (so 1 -> 2 is not a
-difference). One generation of one cell against another is one sample each:
-what is marked may be seed noise, and the page says so.
+A setup difference (differences.py) says how a run was configured; this says what happened. Each side is a
+list of samples -- one run, or one lineage per seed -- each giving its average count of every bulk species it
+recorded. The two sides are compared with ``stats.compare`` (limma's moderated t, Benjamini-Hochberg q):
+
+* with two or more samples on a side, a molecule is marked when its q is below ``stats``' alpha;
+* with one sample on each side there is no seed-to-seed spread to test against: a molecule is shown, as
+  "not tested", when the two differ at least ``FOLD``-fold and by at least ``MIN_DIFF`` molecules (so 1 -> 2
+  is not a difference), and the page says it may be seed noise;
+* a molecule present on one side and absent (0) from the other is on/off, shown when the side that has it
+  averages at least ``MIN_DIFF``.
+
+Every comparison carries a methods line saying which of these applied.
 """
 from __future__ import annotations
+
+import warnings
 
 import numpy as np
 
 FOLD = 2.0
 MIN_DIFF = 10.0
+#: what one sample's value is, for the methods line (species_means; lineage_species_means)
+RUN_VALUE = "mean count over the run"
+LINEAGE_VALUE = "mean count over each generation of the followed cell, then over the lineage's generations"
 
 
 def species_means(run) -> dict:
@@ -32,17 +43,55 @@ def species_means(run) -> dict:
     return out
 
 
-def compare(mine: dict, ref: dict) -> tuple:
-    """(species id -> {mine, ref, ratio}, number compared) for the species both
-    runs recorded that differ by FOLD and MIN_DIFF."""
-    both = set(mine) & set(ref)
+def compare_samples(mine: list, ref: list, value: str = RUN_VALUE) -> dict:
+    """Two sides, each a list of samples (species id -> average count). Returns {"species": {id: how it
+    differs}, for the molecules marked; "compared": how many both sides recorded; "tested": whether a test
+    was possible; "methods": one line saying what was done}."""
+    from viva_wholecell_explorer import stats
+    mine, ref = [d for d in mine if d], [d for d in ref if d]
+    if not mine or not ref:
+        return {"species": {}, "compared": 0, "tested": False, "methods": ""}
+    ids = sorted(set().union(*mine, *ref))
+    x = np.array([[d.get(s, np.nan) for s in ids] for d in mine + ref], dtype=float)
+    groups = ["here"] * len(mine) + ["compared"] * len(ref)
+    r = stats.compare(x, groups, {"here vs compared": {"here": 1.0, "compared": -1.0}}, ids)
+    st, called = r.status[:, 0], r.called()[:, 0]
+    tested = bool(np.any(st == stats.TESTED))
+    sd = {}
+    for j, g in enumerate(r.groups):                     # seed-to-seed spread, where a side has two or more
+        with np.errstate(invalid="ignore", divide="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            sd[g] = np.where(r.n[:, j] > 1, np.nanstd(x[[k == g for k in groups]], axis=0, ddof=1), np.nan)
     out = {}
-    for s in both:
-        a, b = mine[s], ref[s]
+    for i, s in enumerate(ids):
+        a, b = float(r.means[i, 0]), float(r.means[i, 1])
         hi, lo = max(a, b), min(a, b)
-        if hi - lo >= MIN_DIFF and (lo <= 0 or hi / lo >= FOLD):
-            out[s] = {"mine": a, "ref": b, "ratio": (a / b) if b > 0 else None}
-    return out, len(both)
+        if st[i] == stats.TESTED:
+            keep, how = called[i] != 0, "tested"
+        elif st[i] == stats.ON_OFF:
+            keep, how = hi >= MIN_DIFF, "on/off"
+        elif st[i] == stats.NO_VARIANCE:
+            keep, how = hi - lo >= MIN_DIFF and (lo <= 0 or hi / lo >= FOLD), "not tested"
+        else:
+            keep = False
+        if keep:
+            out[s] = {"mine": a, "ref": b, "ratio": (a / b) if b > 0 else None, "how": how,
+                      "fold": float(2 ** r.lfc[i, 0]), "q": float(r.q[i, 0]) if how == "tested" else None,
+                      "ci": (float(2 ** r.ci[0][i, 0]), float(2 ** r.ci[1][i, 0])) if how == "tested" else None,
+                      "sd_mine": None if np.isnan(sd["here"][i]) else float(sd["here"][i]),
+                      "sd_ref": None if np.isnan(sd["compared"][i]) else float(sd["compared"][i]),
+                      "n_mine": int(r.n[i, 0]), "n_ref": int(r.n[i, 1])}
+    compared = int(np.sum(st != stats.MISSING))
+    if tested:
+        rule = (f"marked at q < {r.settings['alpha']:g}; a molecule absent from one side is on/off, shown when the "
+                f"other averages at least {MIN_DIFF:g}")
+    else:
+        rule = (f"one sample a side, so not tested: shown when at least {FOLD:g}-fold and {MIN_DIFF:g} molecules "
+                "apart, and some may be seed noise")
+    methods = (f"Value: {value}. {len(mine)} sample{'s' if len(mine) != 1 else ''} here vs {len(ref)}. "
+               + (f"Test on log2(count + {r.settings['pseudo']:g}): {r.test()}; {rule}." if tested
+                  else f"{rule[0].upper()}{rule[1:]}."))
+    return {"species": out, "compared": compared, "tested": tested, "methods": methods}
 
 
 def _n(x: float) -> str:
@@ -54,14 +103,27 @@ def entity_of_species(species: str) -> str:
     return species.split("[")[0]
 
 
-def by_entity(diff: dict, index=None) -> dict:
-    """entity id -> one line per differing species (its compartments), and the
-    gene symbol's key (a TF row finds its protein by gene)."""
+def _line(s: str, d: dict) -> str:
+    def side(m, sd, n):
+        spread = f" ± {_n(sd)}" if sd is not None else ""
+        return f"{_n(m)}{spread}" + (f" ({n} seeds)" if n > 1 else "")
+    here, there = side(d["mine"], d["sd_mine"], d["n_mine"]), side(d["ref"], d["sd_ref"], d["n_ref"])
+    if d["how"] == "tested":
+        lo, hi = d["ci"]
+        return f"{s}: mean {here} here vs {there} (×{d['fold']:.2g}, 95% CI ×{lo:.2g}–×{hi:.2g}; q = {d['q']:.2g})"
+    if d["how"] == "on/off":
+        gone = "none in the compared run" if d["ref"] == 0 else "none here"
+        return f"{s}: mean {here} here vs {there} ({gone}: on/off, not tested)"
+    r = f"×{d['ratio']:.2g}" if d["ratio"] else "none in the compared run"
+    return f"{s}: mean {here} here vs {there} ({r}, not tested)"
+
+
+def by_entity(result: dict, index=None) -> dict:
+    """entity id -> one line per marked species (its compartments), and the gene symbol's key (a TF row finds
+    its protein by gene)."""
     out: dict = {}
-    for s, d in sorted(diff.items()):
-        r = f"×{d['ratio']:.2g}" if d["ratio"] else "none in the compared run"
-        out.setdefault(entity_of_species(s), []).append(
-            f"{s}: mean {_n(d['mine'])} here vs {_n(d['ref'])} ({r})")
+    for s, d in sorted(result["species"].items()):
+        out.setdefault(entity_of_species(s), []).append(_line(s, d))
     if index is not None:
         for eid in list(out):
             sym = ((index.entries.get(eid) or {}).get("gene") or {}).get("symbol")
@@ -173,45 +235,3 @@ def lineage_species_means_saved(lineage, changed: float, store_dir) -> dict:
         except OSError:
             pass                                   # an unwritable index dir: just not kept
     return m
-
-
-def compare_sets(mine: list, ref: list) -> tuple:
-    """Two sets of per-lineage averages (one dict per seed). A species is marked
-    when the means differ by FOLD and MIN_DIFF and -- with at least two seeds on
-    each side -- by more than twice the standard error of their difference
-    (seed-to-seed spread). Returns (species -> stats, number compared)."""
-    both = set.intersection(*(set(d) for d in mine + ref)) if mine and ref else set()
-    out = {}
-    for s in both:
-        a = np.array([d[s] for d in mine]); b = np.array([d[s] for d in ref])
-        ma, mb = float(a.mean()), float(b.mean())
-        hi, lo = max(ma, mb), min(ma, mb)
-        if hi - lo < MIN_DIFF or (lo > 0 and hi / lo < FOLD):
-            continue
-        sa = float(a.std(ddof=1)) if len(a) > 1 else None
-        sb = float(b.std(ddof=1)) if len(b) > 1 else None
-        if sa is not None and sb is not None:
-            se = (sa ** 2 / len(a) + sb ** 2 / len(b)) ** 0.5
-            if abs(ma - mb) <= 2 * se:
-                continue                      # within the seeds' own spread
-        out[s] = {"mine": ma, "ref": mb, "ratio": (ma / mb) if mb > 0 else None,
-                  "sd_mine": sa, "sd_ref": sb, "n_mine": len(a), "n_ref": len(b)}
-    return out, len(both)
-
-
-def by_entity_sets(diff: dict, index=None) -> dict:
-    """Like by_entity, with each side's spread across seeds and its n."""
-    def side(m, sd, n):
-        return f"{_n(m)}{f' ± {_n(sd)}' if sd is not None else ''} ({n} {'seed' if n == 1 else 'seeds'})"
-    out: dict = {}
-    for s, d in sorted(diff.items()):
-        r = f"×{d['ratio']:.2g}" if d["ratio"] else "none in the compared variant"
-        out.setdefault(entity_of_species(s), []).append(
-            f"{s}: average {side(d['mine'], d['sd_mine'], d['n_mine'])} here vs "
-            f"{side(d['ref'], d['sd_ref'], d['n_ref'])} ({r})")
-    if index is not None:
-        for eid in list(out):
-            sym = ((index.entries.get(eid) or {}).get("gene") or {}).get("symbol")
-            if sym:
-                out.setdefault(f"gene:{sym.lower()}", out[eid])
-    return out
