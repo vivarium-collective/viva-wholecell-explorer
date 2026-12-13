@@ -3290,6 +3290,45 @@ class Handler(BaseHTTPRequestHandler):
         got = catalog_mod.overlay_model_run(built, theirs, built[3].get("vs_other") or qs["vsmodel"], their_run)
         return got if got is not built else say("other_none", vs_run=their_run)
 
+    _vol_cache: dict = {}
+
+    def _run_volume(self, run_name) -> "dict | None":
+        """A run's recorded cell volume, for figures per µm³: ``{"start", "end", "mean", "unit"}`` over its verified
+        window, from the quantity its model's whole-cell spec names ``volume`` (read as the whole-cell page reads
+        it). None when the run is not found, recorded no volume, or gives it in a unit other than fL (= µm³)."""
+        if not run_name:
+            return None
+        if run_name in self._vol_cache:
+            return self._vol_cache[run_name]
+        got = None
+        try:
+            run = self._run({"run": run_name})
+            from viva_wholecell_explorer_builders import whole_cell
+            spec = whole_cell(getattr(self._model_of(run), "family", None)) if run is not None else None
+            if spec is not None and run_view.CellSeries.available(run):
+                cs = self._cell_cache.get(run.name)
+                if cs is None:
+                    cs = self._cell_cache[run.name] = run_view.CellSeries(run, spec)
+                v = cs.series.get("volume")
+                v = v[np.isfinite(v)] if v is not None else None
+                if v is not None and len(v) and float(v.min()) > 0 and cs.units.get("volume") in ("fL", "µm³"):
+                    got = {"start": float(v[0]), "end": float(v[-1]), "mean": float(v.mean()), "unit": "µm³"}
+        except Exception:                     # noqa: BLE001 -- no volume: the figures stay per cell
+            traceback.print_exc()
+        self._vol_cache[run_name] = got
+        return got
+
+    def _per_volume(self, qs, built, run_name):
+        """The list per µm³ of cell when asked (``?per=um3``): each run's figures by its own run's volume
+        (``catalog.per_volume``); ``per_volume_missing`` names a run that recorded none."""
+        if qs.get("per") != "um3":
+            return built
+        other = built[3].get("vs_run")
+        own_v, other_v = self._run_volume(run_name), self._run_volume(other) if other and built[3].get("vs_paired") else None
+        out = catalog_mod.per_volume(built, own_v, other_v)
+        missing = [n for n, v in ((run_name, own_v), (other if built[3].get("vs_paired") else None, other_v)) if n and v is None]
+        return out[:3] + (dict(out[3], per_volume_asked=True, per_volume_missing=missing),)
+
     def _other_only_table(self, kind, qs, vs_other) -> "dict | None":
         """The compared model's own list (``kind``), from its run (``?vsrun=``), for what only it has: the same
         columns and rows its own Explorer shows, filtered and sorted as this list is. None when it cannot be built."""
@@ -3392,6 +3431,7 @@ class Handler(BaseHTTPRequestHandler):
                 built = catalog_mod.overlay_model_value(built, other_name)
                 vs_other = {"name": other_name, "n": len(pm["only_b"]), "items": pm["only_b"][:500]}
                 qs = dict(qs, sub=param_sub)          # the other model's own rows: the same list
+        built = self._per_volume(qs, built, run_name)     # per µm³ of cell, when asked
         met_subs = None
         if kind == "metabolites":
             built, met_subs = self._met_sub(built, qs, run_name)
@@ -3740,6 +3780,7 @@ class Handler(BaseHTTPRequestHandler):
             if got is not None:
                 built = catalog_mod.overlay_model(built, got[0][kind], got[1], got[2])
                 built = self._vs_run_columns(kind, qs, built, out.get("run"))
+        built = self._per_volume(qs, built, out.get("run"))
         if kind == "metabolites":
             built = self._met_sub(built, qs, out.get("run"))[0]
         cols, rows = built[0], built[1]

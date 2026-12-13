@@ -6323,7 +6323,8 @@ function siteNav(cur = {}) {
     <h3>Measurements</h3><div class="bnav" id="sitenav-areas">${navAreas(cur, M)}</div></nav>`;
 }
 
-const BROWSE = {kind: null, sub: null, q: "", f: new Set(), sort: null, dir: "desc", page: 0, data: null};
+const BROWSE = {kind: null, sub: null, q: "", f: new Set(), sort: null, dir: "desc", page: 0, data: null,
+                per: (() => { try { return localStorage.getItem("v2e-per") === "um3" ? "um3" : null; } catch (e) { return null; } })()};   // per µm³ of cell
 const LANDING_DESC = {metabolites: "small molecules; what FBA made and used",
   proteins: "genes, regulators and rates", complexes: "subunits, and how each forms",
   tus: "operons: genes and regulators", tfs: "what each activates and represses",
@@ -6627,6 +6628,7 @@ async function fetchBrowse() {
   if (lineageView() && VIEW.vs) { qs.set("vsl", VIEW.vs.path); qs.set("vslabel", VIEW.vs.label); if (VIEW.mode === "multiseed") qs.set("seeds", "1"); }
   else if (comparing()) qs.set("cmp", comparing());
   if (comparingModel()) { qs.set("vsmodel", comparingModel()); if (VS_RUN) qs.set("vsrun", VS_RUN); }   // which rows the compared model has too
+  if (BROWSE.per) qs.set("per", BROWSE.per);
   // the first comparison of long lineages reads every generation of every seed: say so, with the
   // time so far, rather than a bare "Loading…" for half a minute (later it is kept, and instant)
   let waited = null;
@@ -6728,6 +6730,8 @@ function browseCsvHref(d) {
   if (DIFF_ON) qs.set("ref", diffRef());
   if (comparing()) qs.set("cmp", comparing());
   if (browseRun()) qs.set("run", browseRun());
+  if (comparingModel()) { qs.set("vsmodel", comparingModel()); if (VS_RUN) qs.set("vsrun", VS_RUN); }   // the pairs, as shown
+  if (BROWSE.per) qs.set("per", BROWSE.per);
   return apiUrl(`/api/catalog?${qs}`);
 }
 function restoreBrowseScroll() {
@@ -6769,6 +6773,12 @@ function renderBrowse() {
     else if (sm.vs_run_wanted === "this") facts.push(["—", `Open a run of ${esc(sm.vs_this)} to see its figures beside ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)}`]);
     else if (sm.vs_run_wanted === "this_none") facts.push(["—", `This run of ${esc(sm.vs_this)} records none of this list's figures, so ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} has nothing to stand beside`]);
     else if (sm.vs_run_wanted === "other_none") facts.push(["—", `${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} records none of this list's figures`]);
+  }
+  if (sm.per_volume_asked) {
+    const pv = sm.per_volume || {}, vol = (v) => `${(+v.start).toPrecision(3)} → ${(+v.end).toPrecision(3)} µm³`;
+    const said = [pv.own && `this run's ${vol(pv.own)}`, pv.other && `${esc(sm.vs_other)}'s run's ${vol(pv.other)}`].filter(Boolean).join("; ");
+    facts.push(["/µm³", (said ? `run figures per µm³ of cell, each by its own run's volume (${said}): Start by the volume at the start, End at the end, Net the difference of the two; totals and means by the run's mean volume. Shares and counts of species stay as they are` : "Per µm³ asked")
+      + ((sm.per_volume_missing || []).length ? `. <b>Per cell still</b> for ${(sm.per_volume_missing).map(esc).join(", ")}: no cell volume recorded` : "")]);
   }
   if (sm.fba_active != null) facts.push([fmt(sm.fba_active), "made or used by FBA in the run"]);
   if (sm.never_transcribed != null) facts.push([fmt(sm.never_transcribed), "never transcribed in the run"]);
@@ -6812,10 +6822,10 @@ function renderBrowse() {
       <div class="phead"><div><h2 class="ptitle">${esc(title)}</h2>
         <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. ${(() => { const x = d.vs_names && (d.subs || []).find((y) => y.key === d.sub);
           return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "show the whole table" : "show them"}</a></div>` : ""}</div>
-        <div class="bhead-tools"><a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
+        <div class="bhead-tools">${d.columns.some((c) => c.run && (c.kind === "num" || c.kind === "signed")) ? `<div class="seg" role="group" aria-label="Run figures" style="white-space:nowrap"><button type="button" data-per="" aria-pressed="${!BROWSE.per}" title="The run's figures as it recorded them: per cell">Per cell</button><button type="button" data-per="um3" aria-pressed="${BROWSE.per === "um3"}" title="Each run's figures divided by its own cell volume: Start by the volume at the start, End at the end, the rest by its mean volume">Per µm³</button></div>` : ""}<a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
         <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
-        `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}${c.vs_of ? " vsrun" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.short || c.label)}${arrow(c.key)}</th>`).join("")}</tr></thead>
+        `<th class="${c.kind === "num" || c.kind === "signed" || c.kind === "bool" || c.kind === "pct" ? "num" : ""} ${isRunCol(c) ? "runcol" : ""}${c.vs_of ? " vsrun" : ""}" data-sort="${esc(c.key)}" title="${esc(c.help || "Sort")}">${esc(c.short || c.label)}${c.per ? ` <span class="cat" style="font-weight:400">/µm³</span>` : ""}${arrow(c.key)}</th>`).join("")}</tr></thead>
         <tbody>${d.rows.map((r, i) => `${!BROWSE.sort && r.group && (i === 0 || d.rows[i - 1].group !== r.group)
           ? `<tr class="grouprow"><td colspan="${d.columns.length}">${esc(r.group)} <span class="cat">${fmt(d.rows.filter((x) => x.group === r.group).length)}</span></td></tr>` : ""}<tr class="${r.recorded ? "recrow" : r.recorded === false ? "norec" : ""}${r.setup_diff ? " setuprow" : ""}${r.demo_saved ? " demorow" : ""}${r.vs_match ? " vsrow" : r.vs_match === false ? " vsno" : ""}">${d.columns.map((c, i) => {
             let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
@@ -6852,6 +6862,11 @@ function renderBrowse() {
     if (BROWSE.sort === k) BROWSE.dir = BROWSE.dir === "asc" ? "desc" : "asc";
     else { BROWSE.sort = k; BROWSE.dir = ["name", "gene", "tu", "regulators", "type", "enzymes", "compartments", "hl_kind", "kind", "class", "subunits", "formed_by", "limiting", "genes", "rna", "tfs", "group", "where", "status", "note", "units"].includes(k) ? "asc" : "desc"; }
     BROWSE.page = 0; fetchBrowse();
+  }));
+  content.querySelectorAll("[data-per]").forEach((b) => b.addEventListener("click", () => {
+    BROWSE.per = b.dataset.per || null;
+    try { localStorage.setItem("v2e-per", BROWSE.per || ""); } catch (e) { /* private */ }
+    fetchBrowse();
   }));
   const q = document.getElementById("b-q");
   let t = null;

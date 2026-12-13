@@ -362,7 +362,8 @@ def processes(cat, run=None):
     if run is not None:
         cols += [col("made", "Molecules made", "num", True), col("used", "Molecules used", "num", True),
                  # distinct species: two processes' counts do not add up (one touched by both counts once)
-                 dict(col("touched", "Species touched", "num", True), sums=False)]
+                 # how many species, not an amount of them: not summed, nor divided by the cell's volume
+                 dict(col("touched", "Species touched", "num", True), sums=False, scales=False)]
         n = len(run.times)
         keep = run.tick < n
         w, d = run.writer[keep], run.delta[keep]
@@ -466,8 +467,9 @@ def tus(index, reg, series=None):
             col("n_genes", "No. of genes", "num"), col("rna", "RNA")]
     if series is not None:
         cols += [col("initiations", "Initiations", "num", True, "transcription initiations over the run"),
-                 col("share", "Mean share of initiation", "num", True,
-                     "mean of its target synthesis probability (all units sum to 1 each tick)")]
+                 # a share (all units sum to 1), not an amount: never divided by the cell's volume
+                 dict(col("share", "Mean share of initiation", "num", True,
+                          "mean of its target synthesis probability (all units sum to 1 each tick)"), scales=False)]
     cols += [col("tfs", "Transcription factors", "clip"), col("ppgpp", "ppGpp ×", "num",
                                                                   help="expression with all RNAP ppGpp-bound vs none"),
              col("attenuated", "Attenuated", "bool"), col("basal", "Basal probability", "num")]
@@ -1054,9 +1056,57 @@ def overlay_model_run(built, theirs, other_name: str, other_run: str):
             new_cols.append(dict(col(f"vs_{c['key']}", f"{c['label']} · {other_name}", c["kind"], True,
                                      f"{c['label']} of its counterpart in {other_name}'s run {other_run}"
                                      + (f" ({c['help']})" if c.get("help") else "")), vs_of=c["key"], vs_name=other_name,
-                                 short=other_name))              # the page: beside its column, in aqua
+                                 short=other_name,               # the page: beside its column, in aqua
+                                 **{k: c[k] for k in ("sums", "scales") if k in c}))   # what its partner is
     return new_cols, out, filters, dict(summary, vs_run=other_run, vs_paired=len(paired))
 
+
+
+def per_volume(built, own: "dict | None", other: "dict | None" = None):
+    """The list's run figures per µm³ of cell: each divided by its own run's recorded volume (``own``: this run's,
+    ``other``: the compared model's run's, for the ``vs_`` columns; each ``{"start", "end", "mean"}`` in µm³, or None
+    when that run recorded none, and its columns stay as they were).
+
+    Start is divided by the volume at the start, End by the volume at the end, and Net is End's density minus
+    Start's (the volume grows, so it is not Net over any one volume). A total or mean over the run (made, used,
+    initiations, a rate ...) is divided by the run's mean volume. A column that is not an amount (``scales=False``:
+    a share, a count of distinct species) is left as it is. Scaled columns carry ``per`` ("µm³")."""
+    cols, rows, filters, summary = built
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
+    sides = []                                     # (volume, [(column key, its own key: start, end, net, ...)])
+    for vol, mine in ((own, True), (other, False)):
+        if not vol:
+            continue
+        keys = [(c["key"], c.get("vs_of") or c["key"]) for c in cols
+                if c.get("run") and c.get("kind") in PAIRED_KINDS and c.get("scales", True)
+                and (not c.get("vs_of")) == mine]
+        if keys:
+            sides.append((vol, keys))
+    if not sides:
+        return built
+
+    def scaled(r):
+        r = dict(r)
+        for vol, keys in sides:
+            raw = {own_key: r.get(key) for key, own_key in keys}
+            start, end = raw.get("start"), raw.get("end")
+            for key, own_key in keys:
+                x = r.get(key)
+                if not num(x):
+                    continue
+                if own_key == "start":
+                    r[key] = x / vol["start"]
+                elif own_key == "end":
+                    r[key] = x / vol["end"]
+                elif own_key == "net" and num(start) and num(end):
+                    r[key] = end / vol["end"] - start / vol["start"]
+                else:
+                    r[key] = x / vol["mean"]
+        return r
+
+    done = {key for _, keys in sides for key, _ in keys}
+    cols = [dict(c, per="µm³") if c["key"] in done else c for c in cols]
+    return cols, [scaled(r) for r in rows], filters, dict(summary, per_volume={"own": own, "other": other})
 
 def _passes(r, f):
     if f == "vs_both":
