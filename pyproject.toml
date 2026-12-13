@@ -14,7 +14,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest"]
+# differential abundance between groups of runs (stats.py): scipy's digamma and t distribution
+stats = ["scipy"]
+test = ["pytest", "scipy"]
 
 [project.scripts]
 viva-wholecell-explorer = "viva_wholecell_explorer.server:main"

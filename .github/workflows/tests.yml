@@ -25,6 +25,9 @@ jobs:
         run: |
           uv venv --python ${{ matrix.python }}
           uv pip install -e ".[test]"
+      # limma as InMoose ports it, only to check stats.py against (GPL: tested against, never shipped)
+      - name: Install InMoose for the statistics cross-check
+        run: uv pip install inmoose
       - name: Run the tests
         run: .venv/bin/python -m pytest -q -rs
 
