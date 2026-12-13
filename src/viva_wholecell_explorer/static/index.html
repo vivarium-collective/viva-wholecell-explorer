@@ -6668,6 +6668,7 @@ async function fetchBrowse() {
   else if (comparing()) qs.set("cmp", comparing());
   if (comparingModel()) { qs.set("vsmodel", comparingModel()); if (VS_RUN) qs.set("vsrun", VS_RUN); }   // which rows the compared model has too
   if (BROWSE.per) qs.set("per", BROWSE.per);
+  if (BROWSE.cmpg) qs.set("comparison", BROWSE.cmpg);     // a saved comparison of groups: its columns
   // the first comparison of long lineages reads every generation of every seed: say so, with the
   // time so far, rather than a bare "Loading…" for half a minute (later it is kept, and instant)
   let waited = null;
@@ -6771,6 +6772,7 @@ function browseCsvHref(d) {
   if (browseRun()) qs.set("run", browseRun());
   if (comparingModel()) { qs.set("vsmodel", comparingModel()); if (VS_RUN) qs.set("vsrun", VS_RUN); }   // the pairs, as shown
   if (BROWSE.per) qs.set("per", BROWSE.per);
+  if (BROWSE.cmpg) qs.set("comparison", BROWSE.cmpg);
   return apiUrl(`/api/catalog?${qs}`);
 }
 function restoreBrowseScroll() {
@@ -6798,6 +6800,8 @@ function renderBrowse() {
   else if (comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
            && (runState.runs.length > 1 || (runState.lineages || []).length > 0))
     facts.push(["—", `Pick a run in <b>Compare with</b> to see which of these are differentially abundant`]);
+  if (sm.cmpg) facts.push([fmt(sm.cmpg_called), `called in the comparison <a href="#groups=${encodeURIComponent(BROWSE.cmpg)}">${esc(sm.cmpg)}</a> (a log2 fold change and q column per contrast, at the right). ${esc(sm.cmpg_methods)} <a href="#" id="cmpg-off">Remove the columns</a>`]);
+  else if (sm.cmpg_error) facts.push(["—", `${esc(sm.cmpg_error)} <a href="#" id="cmpg-off">Remove</a>`]);
   if (sm.setup) facts.push([fmt(sm.setup), `parameter${sm.setup === 1 ? "" : "s"} differ${sm.setup === 1 ? "s" : ""} from ${esc(diffRef() === "main" ? "the baseline model" : "the compared run")} (<span class="setupdot" style="margin:0"></span> by the name; hover for how, or <a href="#differs">see all</a>)`]);
   if (sm.vs_both != null) {
     facts.push([fmt(sm.vs_both), `also in ${esc(sm.vs_other)} (listed first, highlighted; its counterpart in the column, what the match rests on by hovering)`]);
@@ -6899,6 +6903,11 @@ function renderBrowse() {
     else { BROWSE.sort = k; BROWSE.dir = ["name", "gene", "tu", "regulators", "type", "enzymes", "compartments", "hl_kind", "kind", "class", "subunits", "formed_by", "limiting", "genes", "rna", "tfs", "group", "where", "status", "note", "units"].includes(k) ? "asc" : "desc"; }
     BROWSE.page = 0; fetchBrowse();
   }));
+  side.querySelector("#cmpg-off")?.addEventListener("click", (e) => {   // the comparison's columns taken off
+    e.preventDefault(); BROWSE.cmpg = null;
+    history.replaceState(null, "", location.pathname + location.search + location.hash.replace(/&comparison=[^&]*/, ""));
+    fetchBrowse();
+  });
   content.querySelectorAll("[data-per]").forEach((b) => b.addEventListener("click", () => {
     BROWSE.per = b.dataset.per || null;
     try { localStorage.setItem("v2e-per", BROWSE.per || ""); } catch (e) { /* private */ }
@@ -7353,6 +7362,7 @@ function gRenderResult(res, el, slug) {
       <div class="gcounts">${c.tested ? `<span><b class="gup">${fmt(c.up)}</b> up</span><span><b class="gdown">${fmt(c.down)}</b> down</span><span>${fmt(c.tested)} tested</span>` : `<span>not tested: fold changes only</span>`}
         ${c.on_off ? `<span>${fmt(c.on_off)} on/off</span>` : ""}${c.too_rare ? `<span>${fmt(c.too_rare)} too rare</span>` : ""}${c.missing ? `<span>${fmt(c.missing)} missing</span>` : ""}</div>
       ${c.tested ? `<canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>` : ""}</div>`).join("")}</div></section>
+    ${slug ? `<p class="cat">On the lists, as a column per contrast: ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
     <section class="panel"><h3 class="gh">${tested ? "Molecules called" : "Largest changes"}</h3>${gHeatmap(res)}</section>
     <section class="panel"><div class="gtools"><h3 class="gh">Every molecule</h3>
       <input id="g-q" type="search" placeholder="Filter by name or id" value="${esc(GROUPS.q)}">
@@ -10026,6 +10036,7 @@ function fromHash() {
   if (location.hash === "#recorded" || p.has("recorded")) return p.get("recorded") ? showRecorded(p.get("recorded"), "*") : showMeasure(null);
   if (p.get("lineage")) showLineage(p.get("lineage"), p.get("pick") ? +p.get("pick") : null, p.get("col"));
   else if (p.get("browse")) { const k = p.get("browse"), sub = p.get("sub");
+    if (p.has("comparison")) { BROWSE.cmpg = p.get("comparison") || null; BROWSE.data = null; }
     if (p.get("nm") === "1") { if (BROWSE.kind !== k) Object.assign(BROWSE, {kind: k, q: "", f: new Set(), page: 0, data: null});
       Object.assign(BROWSE, {nm: true, sub: sub || BROWSE.sub, page: 0}); }
     else if (sub) {                     // a link straight to a subcategory (#browse=metabolites&sub=amino_acids)

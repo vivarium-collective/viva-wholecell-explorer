@@ -18,7 +18,7 @@ from viva_wholecell_explorer import workbench_plugin               # noqa: E402
 from test_browser_ask import OUT, SERIES, TIME, _lineage, expected   # noqa: E402 -- the chat tests' synthetic run
 
 BASE = f"/api/plugins/{workbench_plugin.NAME}/explorer"
-OPS = {"runs", "focus", "signals", "summarize", "compare", "source", "checks", "check_answer", "changed_by", "regulated_by", "causes", "plot"}
+OPS = {"runs", "focus", "signals", "summarize", "compare", "source", "checks", "check_answer", "changed_by", "regulated_by", "causes", "groups", "plot"}
 DESCRIBE_LIMIT = 1500       # describe_operation shows this much of an operation's description
 
 

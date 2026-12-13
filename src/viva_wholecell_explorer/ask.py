@@ -59,6 +59,7 @@ PARAMS = {
     "text": "The answer to check, with its [ref:...] exactly as written.",
     "panels": "What to plot: panels separated by ';', items overlaid on one panel by ','. Each item an exact "
               "field_path, bulk:<species> (a molecule's count), unique:<type> or reaction:<id> (its rate).",
+    "comparison": "A saved comparison's name, exactly as groups lists it.",
     "molecule": "A molecule's exact id, compartment included (e.g. MONOMER0-160[c], as signals lists it, with or "
                 "without bulk:); for regulated_by also a gene's protein id or a transcription unit id.",
 }
@@ -117,6 +118,11 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
              "metabolic reaction's rate) and returns panels for the Plots page; the user adds them with a button "
              "on the answer. Overlays only within one unit; refuses what the run does not have.",
              ["run", "panels"], ["run", "panels"]),
+    "groups": ("a saved comparison of groups of runs, tested molecule by molecule",
+               "No run needed. With no comparison: the saved ones. With one: its methods line, each contrast's "
+               "counts up and down, and the molecules with the smallest q; with a molecule too: its fold change, "
+               "95% CI and q per contrast, and each sample's value. 'not tested' has no q: say so.",
+               ["comparison", "molecule", "limit"], []),
     "checks": ("the run's failed data checks",
                "Checks that the run's data still means what the Explorer assumes. A failed check means numbers on "
                "the pages it affects may be wrong for this run: say so beside them.",
@@ -222,6 +228,9 @@ def cite(run, refs: Refs, column: "str | None" = None, window: "tuple | None" = 
     rid = refs.make(rec["run"], column, t0, t1, kind or ("summary" if column else "run"))
     return dict(rec, field_path=column, window_s=[t0, t1] if window else None, ref=f"[ref:{rid}]")
 
+
+#: a citation of a saved comparison of groups of runs: its "run" is this prefix and the comparison's name
+COMPARISON_REF = "comparison:"
 
 #: a citation of a model, not a run: its "run" is this prefix and the model's key (``model_key``)
 MODEL_REF = "model:"
@@ -777,6 +786,8 @@ def screen_numbers(screen: dict) -> list:
 def _allowed(summary: dict) -> list:
     if "plot_panels" in summary:                         # a plot result states no number of its own
         return []
+    if "comparison" in summary:                          # a saved comparison of groups: every number it states
+        return _numbers(summary)
     if "processes" in summary or "units" in summary:     # changed_by / regulated_by: every number they state
         v = _numbers(summary)
         return v + [x / 60.0 for x in (summary.get("window_s") or []) if x is not None]

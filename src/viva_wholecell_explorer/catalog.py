@@ -970,6 +970,53 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
     return cols, out, filters, dict(summary, behav=n, behav_compared=n_compared, behav_ref=ref_label)
 
 
+def overlay_comparison(built, res: dict, index=None):
+    """A saved comparison of groups of runs (comparisons.compute) on a list: for each contrast, a log2 fold
+    change column and a q column; a row whose molecule is in several compartments takes the one with the
+    smallest q (tested), else the largest change, and says which on hover. ``cmpg_called`` marks a row called
+    in any contrast (a filter); rows the comparison does not have stay empty, never 0."""
+    from viva_wholecell_explorer.behaviour import entity_of_species
+    cols, rows, filters, summary = built
+    by: dict = {}
+    for i, m in enumerate(res["molecules"]):
+        by.setdefault(entity_of_species(m), []).append(i)
+    if index is not None:
+        for e in list(by):
+            sym = ((index.entries.get(e) or {}).get("gene") or {}).get("symbol")
+            if sym:
+                by.setdefault(f"gene:{sym.lower()}", by[e])
+    K = len(res["contrasts"])
+
+    def rank(k, i):
+        q, lfc = res["q"][k][i], res["lfc"][k][i]
+        return (q is None, q if q is not None else 1.0, -(abs(lfc) if lfc is not None else -1.0))
+    out, n = [], 0
+    for r in rows:
+        ids = by.get(r.get("id")) or by.get(r.get("href_id") or "")
+        if ids is None and r.get("gene"):
+            ids = by.get(f"gene:{str(r['gene']).lower()}")
+        if ids:
+            add, hover, called = {}, [], False
+            for k in range(K):
+                best = min(ids, key=lambda i, k=k: rank(k, i))
+                add[f"cmpg{k}_lfc"], add[f"cmpg{k}_q"] = res["lfc"][k][best], res["q"][k][best]
+                called = called or any(res["call"][k][i] for i in ids)
+                if len(ids) > 1:
+                    hover.append(f"{res['contrasts'][k]['name']}: {res['molecules'][best]}")
+            n += called
+            r = dict(r, **add, cmpg_called=called, **({"cmpg_which": "; ".join(hover)} if hover else {}))
+        out.append(r)
+    new = []
+    for k, c in enumerate(res["contrasts"]):
+        new += [dict(col(f"cmpg{k}_lfc", f"log2FC {c['name']}", "val",
+                         help=f"log2 fold change of (value + 1), {c['name']}, in the comparison {res['name']}"),
+                     short="log2FC"),
+                dict(col(f"cmpg{k}_q", f"q {c['name']}", "val",
+                         help=f"Benjamini-Hochberg q, {c['name']}; empty when not tested"), short="q")]
+    filters = list(filters) + [{"key": "cmpg", "label": f"called in {res['name']}"}]
+    return cols + new, out, filters, dict(summary, cmpg=res["name"], cmpg_called=n, cmpg_methods=res["methods"])
+
+
 def overlay_model(built, matched: dict, this_name: str, other_name: str):
     """Marks the rows that have a counterpart in the model compared with (``matching.match``, one list):
     a column naming it (what the match rests on, on hover), ``vs_match`` on every row, filters and counts."""
@@ -1115,6 +1162,8 @@ def _passes(r, f):
         return r.get("vs_match") is False
     if f == "behav":
         return r.get("behav_diff")
+    if f == "cmpg":
+        return r.get("cmpg_called")
     if f == "setup":
         return r.get("setup_diff")
     if f == "recorded":

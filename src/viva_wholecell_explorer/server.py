@@ -3434,6 +3434,14 @@ class Handler(BaseHTTPRequestHandler):
                 built = built[:3] + (dict(built[3], behav_mode=how["mode"], behav_n_mine=how["n_mine"],
                                           behav_n_ref=how["n_ref"], behav_methods=how["methods"],
                                           behav_tested=how["tested"]),)
+        # a saved comparison of groups of runs (?comparison=<name>): a fold change and q column per contrast
+        if qs.get("comparison") and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
+            try:
+                res = comparison_routes.results(self, comparison_routes.store().get(qs["comparison"]))
+                built = catalog_mod.overlay_comparison(built, res, self.index)
+            except (FileNotFoundError, ValueError) as e:
+                built = built[:3] + (dict(built[3], cmpg_error=f"comparison {qs['comparison']!r}: "
+                                                               f"{'not saved' if isinstance(e, FileNotFoundError) else e}"),)
         # which of these the model in Compare with has too (?vsmodel=<key>): matched, with what the match rests on
         vs_other = None
         if qs.get("vsmodel") and kind in matching_mod.KINDS:
@@ -3803,6 +3811,12 @@ class Handler(BaseHTTPRequestHandler):
                 built = catalog_mod.overlay_model(built, got[0][kind], got[1], got[2])
                 built = self._vs_run_columns(kind, qs, built, out.get("run"))
         built = self._per_volume(qs, built, out.get("run"))
+        if qs.get("comparison") and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
+            try:                                   # a saved comparison's columns, as on the page
+                built = catalog_mod.overlay_comparison(
+                    built, comparison_routes.results(self, comparison_routes.store().get(qs["comparison"])), self.index)
+            except (FileNotFoundError, ValueError):
+                pass                               # the page said why; the table is exported without them
         if kind == "metabolites":
             built = self._met_sub(built, qs, out.get("run"))[0]
         cols, rows = built[0], built[1]

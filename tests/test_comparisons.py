@@ -272,3 +272,67 @@ def test_the_server_compares_saves_lists_exports_and_deletes(tmp_path, monkeypat
         assert json.loads(get("/api/comparisons"))["saved"] == []
     finally:
         srv.shutdown()
+
+
+# -- on the lists, and in the chat -------------------------------------------------------------------------------
+
+def _two_compartment_result():
+    """A comparison result with molecule A in two compartments (the [p] one tested with the smaller q), B tested
+    and not called, and C not tested."""
+    return {"name": "t", "methods": "how", "contrasts": [{"name": "ko vs wt"}],
+            "molecules": ["A[c]", "A[p]", "B[c]", "C[c]"],
+            "lfc": [[0.4, 2.5, -0.1, 3.0]], "q": [[0.3, 0.001, 0.9, None]], "call": [[0, 1, 0, 0]],
+            "status": [["tested", "tested", "tested", "not tested"]]}
+
+
+def test_a_list_gets_a_fold_change_and_q_column_per_contrast():
+    from viva_wholecell_explorer import catalog
+    res = _two_compartment_result()
+    built = ([catalog.col("id", "Id")], [{"id": "A"}, {"id": "B"}, {"id": "C"}, {"id": "NOT_IN_IT"}], [], {})
+    cols, rows, filters, summary = catalog.overlay_comparison(built, res)
+    by = {r["id"]: r for r in rows}
+    k = res["molecules"].index("A[p]")                       # the compartment with the smallest q
+    assert by["A"]["cmpg0_lfc"] == res["lfc"][0][k] and by["A"]["cmpg0_q"] == res["q"][0][k]
+    assert "A[p]" in by["A"]["cmpg_which"] and by["A"]["cmpg_called"]
+    assert by["C"]["cmpg0_q"] is None and not by["C"]["cmpg_called"]
+    assert "cmpg0_lfc" not in by["NOT_IN_IT"]                # not in the comparison: empty, never 0
+    assert [c["key"] for c in cols][-2:] == ["cmpg0_lfc", "cmpg0_q"]
+    assert summary["cmpg_called"] == 1 and {"key": "cmpg", "label": "called in t"} in filters
+    _, shown = catalog.query(rows, "", ["cmpg"], None, True, 0, 100)
+    assert [r["id"] for r in shown] == ["A"]
+
+
+def test_the_chat_reads_a_saved_comparison_and_its_numbers_are_checked(tmp_path, monkeypatch):
+    from viva_wholecell_explorer import ask, ask_routes
+    monkeypatch.setattr(ask_routes, "REFS", ask.Refs(tmp_path / "refs.json"))
+    wt = [_lineage(tmp_path / "out" / f"wt_s{i}", seed=i, scale=1 + 0.05 * i) for i in range(3)]
+    ko = [_lineage(tmp_path / "out" / f"ko_s{i}", seed=i, scale=4 + 0.1 * i) for i in range(3)]
+    srv, base = _server(tmp_path, monkeypatch)
+    spec = {"name": "ko vs wt", "groups": [{"name": "wt", "samples": [{"lineage": str(p)} for p in wt]},
+                                           {"name": "ko", "samples": [{"lineage": str(p)} for p in ko]}]}
+
+    def ask_(name, **q):
+        with urllib.request.urlopen(f"{base}/api/ask/{name}?{urllib.parse.urlencode(q)}", timeout=60) as r:
+            return json.load(r)
+    try:
+        assert "refused" in ask_("groups")                                  # nothing saved yet
+        req = urllib.request.Request(f"{base}/api/comparison", data=json.dumps({"spec": spec, "save": True}).encode(),
+                                     method="POST", headers={"Content-Type": "application/json", "Origin": base})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            slug = json.load(r)["slug"]
+        assert [c["comparison"] for c in ask_("groups")["comparisons"]] == [slug]
+        summ = ask_("groups", comparison=slug)
+        (c,) = summ["contrasts"]
+        assert summ["cite"]["ref"].startswith("[ref:") and "wt (n=3)" in summ["methods"]
+        one = ask_("groups", comparison=slug, molecule="X[c]")
+        (fig,) = one["contrasts"]
+        assert fig["status"] == "tested" and fig["fold_change"] == pytest.approx(2 ** fig["log2_fold_change"], rel=1e-3)
+        assert [len(g["samples"]) for g in one["group_values"]] == [3, 3]
+        ref = one["cite"]["ref"]
+        good = ask_("check_answer", text=f"X is {fig['fold_change']}-fold higher in ko {ref}.")
+        bad = ask_("check_answer", text=f"X is {fig['fold_change'] * 3 + 1}-fold higher in ko {ref}.")
+        assert good["ok"] and good["matched"] == 1 and bad["mismatches"] == 1
+        assert "refused" in ask_("groups", comparison=slug, molecule="NOPE[c]")
+        assert "refused" in ask_("groups", comparison="never-saved")
+    finally:
+        srv.shutdown()

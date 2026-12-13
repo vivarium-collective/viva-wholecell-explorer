@@ -233,6 +233,8 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
             mb, fb = _meas(h, b), _failed(h, b)
             return ask.compare(a, b, REFS, ma, mb, qs.get("field", ""),
                                _float(qs, "t0"), _float(qs, "t1"), fa, fb), 200
+        if name == "groups":                                    # a saved comparison of groups: no run needed
+            return groups(h, qs), 200
         if name == "regulated_by" and not qs.get("run"):         # about the model: no run needed
             return _regulated_by_model(h, h.models.default, qs.get("molecule", "")), 200
         run, refusal = _open(h, qs.get("run", ""))
@@ -377,6 +379,13 @@ def check(h, text: str) -> dict:
         if rec.get("kind") == "screen":            # a page cannot be re-read: check against what it showed
             return {"screen": rec.get("data") or {}}
         key = rec["run"]
+        if str(key).startswith(ask.COMPARISON_REF):  # a saved comparison: read its samples again, as cited
+            q = {"comparison": key[len(ask.COMPARISON_REF):]}
+            if rec.get("column") and rec["column"] != "summary":
+                q["molecule"] = rec["column"]
+            if rec.get("t0") is not None:
+                q["limit"] = str(int(rec["t0"]))
+            return groups(h, q)
         if str(key).startswith(ask.MODEL_REF):     # a model's own data, cited with no run: re-read that model
             m = _model_by_key(h, key[len(ask.MODEL_REF):])
             if m is None:
@@ -403,3 +412,69 @@ def check(h, text: str) -> dict:
             return {"refused": "this citation is a listing, not a value"}
         return ask.summarize(run, REFS, meas, rec["column"], rec["t0"], rec["t1"])
     return ask.check_answer(text, REFS, recompute)
+
+
+def groups(h, qs: dict) -> dict:
+    """The ``groups`` tool: a saved comparison of groups of runs (comparisons.py), cited as a whole."""
+    from viva_wholecell_explorer import comparison_routes
+    from viva_wholecell_explorer import comparisons as cmp_mod
+    store = comparison_routes.store()
+    name = (qs.get("comparison") or "").strip()
+    if not name:
+        saved = [{"comparison": x.get("slug") or x["name"], "groups": x.get("groups"), "samples": x.get("samples")}
+                 for x in store.list() if not x.get("broken")]
+        return {"comparisons": saved, "note": "ask which one" if len(saved) > 1 else None} if saved else \
+            {"refused": "no saved comparison: one is made on the Explorer's Compare groups page"}
+    try:
+        res = comparison_routes.results(h, store.get(name))
+    except FileNotFoundError:
+        return {"refused": f"no saved comparison {name!r}", "candidates": [x.get("slug") or x["name"] for x in store.list()]}
+    slug = cmp_mod.slug(name)
+    mol = (qs.get("molecule") or "").strip().removeprefix("bulk:")
+
+    def figures(k, i):
+        lfc, st = res["lfc"][k][i], res["status"][k][i]
+        out = {"contrast": res["contrasts"][k]["name"], "status": st, "log2_fold_change": lfc,
+               "fold_change": None if lfc is None else float(f"{2 ** lfc:.4g}")}
+        if st == "tested":
+            lo, hi = res["ci"][k][i]
+            out.update(q=res["q"][k][i], ci95_log2=[lo, hi], called={1: "up", -1: "down", 0: "no"}[res["call"][k][i]])
+        return out
+    base = {"comparison": slug, "methods": res["methods"],
+            "groups": [{"name": g["name"], "n": g["n"],
+                        "not_read": [f"{x['label']}: {x['problem']}" for x in g["samples"] if not x["ok"]] or None}
+                       for g in res["groups"]],
+            "note": "fold changes are of (value + 1); q is Benjamini-Hochberg over every molecule and contrast"}
+    if mol:
+        if mol not in res["molecules"]:
+            hits = [m for m in res["molecules"] if m.split("[")[0] == mol.split("[")[0]]
+            return {"refused": f"{mol!r} is not in this comparison", "candidates": hits[:10] or None}
+        i = res["molecules"].index(mol)
+        rid = REFS.make(ask.COMPARISON_REF + slug, mol, None, None, kind="comparison")
+        values = {}
+        read = comparison_routes._reader(h, res["spec"]["value"])
+        for g in res["spec"]["groups"]:
+            for x in g["samples"]:
+                try:
+                    values[cmp_mod.sample_key(x)] = read(x)
+                except Exception:                    # noqa: BLE001 -- listed as not read already
+                    pass
+        one = cmp_mod.molecule(res, values, mol)
+        return dict(base, molecule=mol, contrasts=[figures(k, i) for k in range(len(res["contrasts"]))],
+                    group_values=[{"group": g["name"], "mean": g["mean"],
+                                   "samples": [{"sample": s["label"], "value": s["value"]} for s in g["samples"]]}
+                                  for g in one["groups"]], cite={"ref": f"[ref:{rid}]"})
+    try:
+        limit = max(1, min(ask.MAX_ITEMS, int(qs.get("limit", 10))))
+    except ValueError:
+        limit = 10
+    rid = REFS.make(ask.COMPARISON_REF + slug, "summary", float(limit), None, kind="comparison")
+    top = []
+    for k, c in enumerate(res["contrasts"]):
+        idx = [i for i in range(len(res["molecules"])) if res["call"][k][i] != 0]
+        idx.sort(key=lambda i: res["q"][k][i])
+        top.append({"contrast": c["name"], "tested": c["tested"], "up": c["up"], "down": c["down"],
+                    "on_off": c["on_off"], "not_tested": c["not_tested"], "too_rare": c["too_rare"],
+                    "smallest_q": [dict(figures(k, i), molecule=res["molecules"][i]) for i in idx[:limit]]})
+    return dict(base, contrasts=top, cite={"ref": f"[ref:{rid}]"})
+
