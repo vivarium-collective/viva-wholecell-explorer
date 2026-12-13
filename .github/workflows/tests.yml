@@ -27,3 +27,46 @@ jobs:
           uv pip install -e ".[test]"
       - name: Run the tests
         run: .venv/bin/python -m pytest -q -rs
+
+  # The Explorer on a real model, end to end: viva-mgen (public, its model data in its repository) is checked
+  # out at a pinned commit, the tests that need it run (its builders, a recording of it, its conformance), and
+  # a headless browser clicks through the pages with no run and with a short recorded run
+  # (tests/test_browser_walk.py). Pinned, so a change in viva-mgen cannot turn an Explorer pull request red:
+  # move the pin in its own pull request.
+  model-mgen:
+    name: "model: viva-mgen"
+    runs-on: ubuntu-latest
+    env:
+      VIVA_MGEN_REF: 51be70f00059c30da50836668409c80dd6f677ce    # viva-mgen main, 2026-12-12 (#82)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out viva-mgen
+        uses: actions/checkout@v4
+        with:
+          repository: vivarium-collective/viva-mgen
+          ref: ${{ env.VIVA_MGEN_REF }}
+          path: viva-mgen
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+      - name: viva-mgen's environment
+        run: cd viva-mgen && uv sync --frozen
+      - name: The Explorer, pytest and a browser
+        run: |
+          uv venv --python 3.12
+          uv pip install -e ".[test]" playwright
+          .venv/bin/python -m playwright install --with-deps chromium
+      - name: Run the tests that need viva-mgen
+        env:
+          VIVA_MGEN_REPO: ${{ github.workspace }}/viva-mgen
+          EXPLORER_WALK_SHOTS: ${{ github.workspace }}/walk-shots
+        run: >-
+          .venv/bin/python -m pytest -q -rs
+          tests/test_browser_walk.py tests/test_mgen_builders.py tests/test_mgen_recording.py
+          tests/test_compare.py tests/test_conformance.py
+      - name: Keep the screenshots of a failed page
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walk-shots
+          path: walk-shots
+          if-no-files-found: ignore

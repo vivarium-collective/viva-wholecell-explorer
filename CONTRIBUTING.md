@@ -33,7 +33,15 @@ viva-mgen's builders are tested end to end when `VIVA_MGEN_REPO` names a viva-mg
 CI (`.github/workflows/tests.yml`) runs the tests on every pull request with no model checkout, on
 Python 3.11 and 3.12: a test that needs the model's code, build or environment is marked `needs_model`
 or skips by itself, saying what it needed (`tests/conftest.py`). So CI checks everything that runs on
-synthetic data; the tests with a model are yours to run before a pull request.
+synthetic data. A second job, *model: viva-mgen*, runs the Explorer on a real model: it checks out
+viva-mgen (public) at a pinned commit, runs the tests that need it, and clicks through the pages in a
+headless browser with no run and with a short recorded run (`tests/test_browser_walk.py`), failing on any
+page error. A failed walk keeps a screenshot of the page it was waiting on (the run's `walk-shots`
+artifact). The pin (`VIVA_MGEN_REF` in the workflow) moves in its own pull request. The tests with a
+v2ecoli checkout are yours to run before a pull request.
+
+To walk the pages locally: `VIVA_MGEN_REPO=<viva-mgen checkout> python -m pytest tests/test_browser_walk.py`
+(Playwright's Chromium, `playwright install chromium`, or else the installed Chrome).
 
 Before a pull request, also run the two end-to-end
 checks against a v2ecoli checkout:

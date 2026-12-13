@@ -1,0 +1,297 @@
+"""Click through the Explorer's pages in a headless browser, on a real model, and fail on any page error.
+
+The other tests check what the server answers; this checks that the page draws it. It starts the Explorer
+on a model, opens the pages a person would (the front page and each of its cards, the first row of each
+table, a search, All runs), then records a short run and opens it (the run bar, the whole cell, the process
+map, a molecule's run chart, the Measurements pages). Every page must open without a script error, a server
+error or an error in the console.
+
+What it opens comes from the model's own pages (the front page's cards, the first row of a table), never
+from a name typed here, so it walks any model. CI walks viva-mgen, the public model the Explorer reads:
+``VIVA_MGEN_REPO`` names a viva-mgen checkout with its ``.venv`` (skipped otherwise). It needs Playwright and
+a browser: Playwright's Chromium (``playwright install chromium``), else the installed Chrome.
+"""
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import tempfile
+import urllib.parse
+from pathlib import Path
+
+import pytest
+
+from viva_wholecell_explorer import conformance as cf
+
+pw_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
+
+MGEN = Path(os.environ["VIVA_MGEN_REPO"]).expanduser() if os.environ.get("VIVA_MGEN_REPO") else None
+MGEN_PY = MGEN / ".venv" / "bin" / "python" if MGEN else None
+pytestmark = pytest.mark.skipif(MGEN is None or not MGEN_PY.exists(),
+                                reason="set VIVA_MGEN_REPO to a viva-mgen checkout with its .venv")
+
+#: the recorded run's name and how much cell time it covers (short: the pages, not the biology, are checked)
+RUN = "walk-run"
+RUN_SECONDS = 1200
+#: how long a page may take to show what it is waiting for (the first one builds the model's views)
+FIRST_WAIT_MS = 300_000
+WAIT_MS = 60_000
+
+
+# --------------------------------------------------------------------------- #
+# the browser, the Explorer, and a page that keeps its errors
+# --------------------------------------------------------------------------- #
+
+@pytest.fixture(scope="module")
+def browser():
+    with pw_api.sync_playwright() as pw:
+        b = None
+        why = []
+        for channel in (None, "chrome"):            # Playwright's Chromium (CI), else the installed Chrome
+            try:
+                b = pw.chromium.launch(channel=channel, headless=True)
+                break
+            except Exception as e:                  # noqa: BLE001 -- try the next, then say why neither started
+                why.append(f"{channel or 'chromium'}: {str(e).splitlines()[0][:120]}")
+        if b is None:
+            pytest.skip("no browser: " + "; ".join(why) + " (playwright install chromium)")
+        try:
+            yield b
+        finally:
+            b.close()
+
+
+@pytest.fixture(scope="module")
+def index_dir(tmp_path_factory):
+    return tmp_path_factory.mktemp("walk-index")      # shared: the model's views are built once
+
+
+@pytest.fixture(scope="module")
+def no_run(index_dir, tmp_path_factory):
+    """An Explorer with no recorded runs, as a new user's starts."""
+    with cf.explorer_server(MGEN, MGEN / "datasets", runs_dir=tmp_path_factory.mktemp("walk-no-runs"),
+                            index_dir=index_dir) as base:
+        yield base
+
+
+@pytest.fixture(scope="module")
+def with_run(index_dir, tmp_path_factory):
+    """An Explorer with one short run of the model, recorded by the model's own recorder."""
+    runs = tmp_path_factory.mktemp("walk-runs")
+    src = Path(cf.__file__).resolve().parents[1]
+    subprocess.run([str(MGEN_PY), "-W", "ignore", "-m", "viva_wholecell_explorer.ledger_mgen",
+                    "--cache", str(MGEN / "datasets"), "--out", str(runs / RUN), "--duration", str(RUN_SECONDS)],
+                   cwd=MGEN, env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(MGEN), str(src)])),
+                   check=True, capture_output=True)
+    with cf.explorer_server(MGEN, MGEN / "datasets", runs_dir=runs, index_dir=index_dir) as base:
+        yield base
+
+
+class Page:
+    """A browser page on one Explorer that keeps every error it meets: a script error, a server error
+    (5xx), or an error in the console. A 4xx is not one: the server answers "not found" on purpose (the
+    whole cell with no run open, say) and the page shows why; the browser still logs it, so that line is
+    left out."""
+
+    def __init__(self, browser, base):
+        self.base = base
+        self.errors: list = []
+        self.pg = browser.new_page(viewport={"width": 1440, "height": 900})
+        where = lambda: urllib.parse.unquote(self.pg.url.split(base, 1)[-1])[:80]      # noqa: E731
+        self.pg.on("pageerror", lambda e: self.errors.append(f"{where()}: {str(e)[:200]}"))
+        self.pg.on("response", lambda r: r.status >= 500 and self.errors.append(
+            f"{where()}: {r.status} from {r.url.split(base, 1)[-1][:100]}"))
+        self.pg.on("console", lambda m: m.type == "error" and not m.text.startswith("Failed to load resource")
+                   and self.errors.append(f"{where()}: console: {m.text[:200]}"))
+
+    def wait(self, sel, timeout=WAIT_MS):
+        """Wait for ``sel`` to show; if it never does, keep a screenshot of the page (CI attaches the folder
+        ``EXPLORER_WALK_SHOTS`` names to a failed run) and say where it is."""
+        try:
+            self.pg.locator(f"{sel} >> visible=true").first.wait_for(timeout=timeout)
+        except pw_api.TimeoutError:
+            shots = Path(os.environ.get("EXPLORER_WALK_SHOTS") or Path(tempfile.gettempdir()) / "explorer-walk-shots")
+            shots.mkdir(parents=True, exist_ok=True)
+            shot = shots / (re.sub(r"[^\w.-]+", "_", f"{self.pg.url.split(self.base, 1)[-1]}__{sel}")[:120] + ".png")
+            self.pg.screenshot(path=str(shot), full_page=True)
+            raise AssertionError(f"{sel!r} never showed on {self.pg.url.split(self.base, 1)[-1]!r} "
+                                 f"(screenshot: {shot.resolve()})") from None
+
+    def open(self, path, wait, timeout=WAIT_MS):
+        self.pg.goto(self.base + path, wait_until="commit")
+        self.wait(wait, timeout)
+        self.pg.wait_for_timeout(1000)               # what the page draws after its first answer
+
+    def to(self, hash_, wait=None, timeout=WAIT_MS):
+        self.pg.evaluate(f"location.hash = {hash_!r}")
+        if wait:
+            self.wait(wait, timeout)
+        self.pg.wait_for_timeout(1000)
+
+    def text(self, sel) -> str:
+        loc = self.pg.locator(sel)
+        return loc.first.inner_text().strip() if loc.count() else ""
+
+    def open_first_row(self, table) -> str:
+        """Open the first entry a table links to, as a click does; wait until its page is up (the address is
+        the link's and the title has changed) and return the entry's id."""
+        self.to(table, ".btab tbody tr")
+        link = self.pg.locator(".btab tbody tr a[href^='#id=']").first
+        assert link.count(), f"{table}: no row links to a page"
+        href = link.get_attribute("href")
+        before = self.text("#side h1")
+        link.click()
+        try:
+            self.pg.wait_for_function("([h, b]) => location.hash === h && (document.querySelector('#side h1')"
+                                      " || {}).innerText?.trim() && document.querySelector('#side h1').innerText.trim() !== b",
+                                      arg=[href, before], timeout=WAIT_MS)
+        except pw_api.TimeoutError:
+            raise AssertionError(f"{table}: the first row's page ({href}) did not open; the title is still "
+                                 f"{self.text('#side h1')!r}") from None
+        self.pg.wait_for_timeout(1000)
+        return urllib.parse.unquote(href[len("#id="):])
+
+    def cards(self) -> list:
+        """The front page's cards: (where it leads, what it says)."""
+        return self.pg.evaluate("""[...document.querySelectorAll('.bcard')].map((c) => [
+            c.getAttribute('href') || '', c.innerText.replace(/\\s+/g, ' ').trim()])""")
+
+    def close(self):
+        errors = self.errors
+        self.pg.close()
+        assert not errors, "errors on the page:\n" + "\n".join(errors)
+
+
+@pytest.fixture
+def page(browser):
+    opened = []
+
+    def make(base):
+        p = Page(browser, base)
+        opened.append(p)
+        return p
+    yield make
+    for p in opened:
+        p.close()                                    # fails the test on any error the page met
+
+
+def _count(card_text: str) -> "int | None":
+    """The number a card shows (how many entries it leads to), or None when it shows none."""
+    m = re.search(r"(\d[\d,]*)\s*$", card_text)
+    return int(m.group(1).replace(",", "")) if m else None
+
+
+# --------------------------------------------------------------------------- #
+# with no run
+# --------------------------------------------------------------------------- #
+
+def test_the_front_page_shows_the_models_cards_and_each_opens(page, no_run):
+    p = page(no_run)
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    cards = p.cards()
+    assert cards, "the front page shows no cards"
+    for href, label in cards:
+        assert href.startswith("#"), f"the card {label!r} leads nowhere ({href!r})"
+        n = _count(label)
+        if href.startswith("#browse="):
+            p.to(href, ".btab tbody tr")
+            assert p.pg.locator(".btab tbody tr").count() > 0, f"{label}: the table is empty"
+        elif href.startswith("#measure="):
+            p.to(href, ".mtab tbody tr")
+            assert p.pg.locator(".mtab tbody tr").count() > 0, f"{label}: no measurements listed"
+        else:
+            # a page with no table of its own (the whole cell, the process map): it says something, even
+            # when that is that it needs a run
+            p.to(href, ":is(#side, #content) p")
+            assert p.text("#side"), f"{label}: the page is blank"
+        assert n is None or n > 0 or p.text("#side, #content"), f"{label}: shows nothing"
+
+
+def test_the_first_row_of_each_table_opens_its_page(page, no_run):
+    p = page(no_run)
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    tables = [href for href, _ in p.cards() if href.startswith("#browse=")]
+    assert tables, "the front page lists no tables"
+    for href in tables:
+        p.open_first_row(href)
+
+
+def test_search_finds_an_entry_by_its_name_and_opens_it(page, no_run):
+    p = page(no_run)
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    # the entry to search for: the one the first table's first row leads to, by the name the model gives it
+    eid = p.open_first_row(next(href for href, _ in p.cards() if href.startswith("#browse=")))
+    code, entity = cf._get(no_run, f"/api/entity?id={urllib.parse.quote(eid)}")
+    assert code == 200 and entity.get("name"), (code, entity)
+    name = entity["name"]
+    s = page(no_run)                                # a new page: the front page as a person first sees it
+    s.open("/", ".bcard")
+    s.pg.locator("#q").fill(name)
+    s.wait(".dropdown:not([hidden]) .row")
+    assert name.lower() in s.text(".dropdown:not([hidden])").lower(), f"searching {name!r} does not list it"
+    s.pg.keyboard.press("Enter")
+    s.pg.wait_for_function("location.hash.startsWith('#id=')", timeout=WAIT_MS)
+    s.wait("#side h1")
+    assert s.text("#side h1"), "the search's first result opened a page with no title"
+
+
+def test_all_runs_opens_with_no_runs(page, no_run):
+    p = page(no_run)
+    p.open("/#runs", "#content")
+    p.pg.wait_for_timeout(2000)
+    assert p.text("#content"), "All runs is blank"
+
+
+# --------------------------------------------------------------------------- #
+# with a recorded run
+# --------------------------------------------------------------------------- #
+
+def test_a_recorded_run_opens_and_no_data_check_fails(page, with_run):
+    p = page(with_run)
+    p.open(f"/?run={RUN}", ".bcard", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_timeout(2500)
+    assert RUN in p.text("#linbar"), "the run bar does not name the run"
+    # the run's pill: its text names a problem; its title lists the data checks. A check a model's run
+    # cannot be tested by is said, with why: not tested is not passed, and not failed either
+    chip = p.pg.locator("#linbar .lbstat").first
+    assert chip.count(), "the run bar has no status pill"
+    pill, title = chip.inner_text().strip(), chip.get_attribute("title") or ""
+    # what the pill says when the run or the Explorer's reading of it is wrong (a short run that does not
+    # divide is warned of too, rightly: that is the run, not a fault)
+    for problem in ("data check failed", "not verified", "replay ≠ original"):
+        assert problem not in pill, f"the run's pill says {pill!r}:\n{title}"
+    assert "✗" not in title, f"a data check failed:\n{title}"
+    m = re.search(r"Data checks (\d+)/(\d+)", title)
+    assert not m or m.group(1) == m.group(2), f"data checks {m.group(0)}:\n{title}"
+    for line in title.splitlines():
+        if "cannot be tested" in line:
+            assert line.split("cannot be tested", 1)[1].split(":", 1)[-1].strip(" ."), f"no reason given: {line!r}"
+
+
+def test_with_the_run_every_card_opens(page, with_run):
+    p = page(with_run)
+    p.open(f"/?run={RUN}", ".bcard", timeout=FIRST_WAIT_MS)
+    cards = p.cards()
+    for href, label in cards:
+        if href.startswith("#browse="):
+            p.to(href, ".btab tbody tr")
+        elif href.startswith("#measure="):
+            p.to(href, ".mtab tbody tr")
+        else:
+            # with a run, the whole cell and the process map draw it
+            p.to(href, "#content :is(svg, canvas)")
+            assert p.pg.locator("#content :is(svg, canvas)").count() > 0, f"{label}: nothing drawn with the run"
+
+
+def test_a_recorded_molecule_shows_its_run_chart(page, with_run):
+    p = page(with_run)
+    p.open(f"/?run={RUN}", ".bcard", timeout=FIRST_WAIT_MS)
+    # a molecule the run recorded: the first row with the run's counts in a table that has run columns
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    recorded = [r["id"] for r in cat.get("rows") or [] if r.get("end") is not None]
+    assert recorded, "the run recorded no protein the list can show"
+    p.to(f"#id={urllib.parse.quote(recorded[0])}", "#side h1")
+    p.pg.locator("#run svg").first.wait_for(timeout=WAIT_MS)
+    assert p.pg.locator("#run svg").count() > 0, f"{recorded[0]}: no run chart"
