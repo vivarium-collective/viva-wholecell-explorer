@@ -261,6 +261,9 @@ def test_a_recorded_run_opens_and_no_data_check_fails(page, with_run):
     # divide is warned of too, rightly: that is the run, not a fault)
     for problem in ("data check failed", "not verified", "replay ≠ original"):
         assert problem not in pill, f"the run's pill says {pill!r}:\n{title}"
+    # and it says each thing once (a run that did not divide was "did not divide · ⚠ did not divide")
+    parts = [x.strip(" ⚠") for x in pill.split("·")]
+    assert len(parts) == len(set(parts)), f"the run's pill repeats itself: {pill!r}"
     assert "✗" not in title, f"a data check failed:\n{title}"
     m = re.search(r"Data checks (\d+)/(\d+)", title)
     assert not m or m.group(1) == m.group(2), f"data checks {m.group(0)}:\n{title}"

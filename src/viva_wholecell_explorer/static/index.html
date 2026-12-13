@@ -2182,7 +2182,7 @@ async function refreshRunMenu() {
 function runStatusPill(x) {
   if (!x) return "";
   const lines = [`seed ${x.seed} · ${mins(x.verified_until_s)} min${x.divided ? ", to division" : ", did not divide"}`];
-  let txt = "", cls = "";
+  let txt = "", cls = "", said = null;           // said: the flag the pill's text names, if any
   const cs = (CHECKS[x.name] || []).filter((c) => c.ok !== null), badChecks = cs.filter((c) => c.ok === false);
   const c = (x.replay && x.replay.check) || {};
   if (isRecorded(x)) {
@@ -2238,13 +2238,14 @@ function runStatusPill(x) {
     // a problem the pill doesn't already say becomes its text; more than one adds a count
     const shown = txt === "⚠ replay ≠ original run" ? "replay_differs" : txt === "⚠ not verified" ? "closure" : null;
     const rest = w.filter((f) => f.code !== shown);
-    if (cls !== "bad" && rest.length) { txt = `⚠ ${FLAG_SHORT[rest[0].code] || "read with care"}`; cls = "bad"; rest.shift(); }
+    if (cls !== "bad" && rest.length) { txt = `⚠ ${FLAG_SHORT[rest[0].code] || "read with care"}`; cls = "bad"; said = rest[0].code; rest.shift(); }
     if (rest.length) txt += ` · +${rest.length} more`;
   }
   const dir = runLineageDir(x);
   if (dir) lines.push("Click for the lineage and its other generations.");
   // the status alone; the run's length is in its tooltip's first line (and on the home page's "The whole cell" card)
-  const body = `${x.divided ? "" : "did not divide · "}${txt}`;
+  // "did not divide" once: not before a text that already says it
+  const body = `${x.divided || said === "no_division" ? "" : "did not divide · "}${txt}`;
   const tip = esc(lines.join("\n"));
   return dir ? `<a class="pill lbstat ${cls}" style="text-decoration:none" href="#lineage=${encodeURIComponent(dir)}" title="${tip}">${body}</a>`
     : `<span class="pill lbstat ${cls}" title="${tip}">${body}</span>`;

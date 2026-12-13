@@ -105,7 +105,7 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
         flags.append(_flag("warn", "no_division",
                            f"The cell did not divide: it ran {mins:.0f} min"
                            + (f", to the {limit:.0f}-min limit" if limit and mins >= limit - 1 else "")
-                           + f".{why} Counts late in the run come from a cell past its normal size."))
+                           + f".{why}"))
     elif div_err:
         flags.append(_flag("warn", "division_error", f"An error was printed at division: {div_err}"))
     for e in errors:
