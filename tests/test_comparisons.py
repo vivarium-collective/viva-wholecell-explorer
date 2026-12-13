@@ -192,7 +192,7 @@ def test_results_name_groups_contrasts_and_how_they_were_made(tmp_path):
     assert res["contrasts"][ko]["up"] >= 1
     assert "wt (n=3)" in res["methods"] and "moderated t" in res["methods"] and "mean count over each generation" in res["methods"]
     text = cmp_mod.to_csv(res)
-    assert text.startswith("# t: Value per sample") and len(text.strip().splitlines()) == 2 + len(BASE)
+    assert text.startswith("# t: Molecules: every molecule recorded") and len(text.strip().splitlines()) == 2 + len(BASE)
     one = cmp_mod.molecule(res, {cmp_mod.sample_key(x): read(x) for g in spec["groups"] for x in g["samples"]
                                  if x.get("lineage") != "/gone"}, "M0[c]")
     assert [len(g["samples"]) for g in one["groups"]] == [3, 3, 1]
@@ -336,3 +336,83 @@ def test_the_chat_reads_a_saved_comparison_and_its_numbers_are_checked(tmp_path,
         assert "refused" in ask_("groups", comparison="never-saved")
     finally:
         srv.shutdown()
+
+
+# -- cell properties ---------------------------------------------------------------------------------------------
+
+def _with_fields(d, ticks=TICKS, scale=1.0):
+    """A distilled lineage that also kept a single-number field, an array field and its volume."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    _lineage(d, ticks, scale)
+    t = pq.read_table(d / "distilled.pq")
+    n = t.num_rows
+    growth = [float(scale * (1 + (i % 3))) for i in range(n)]               # not monotone
+    arr = [[float(i), float(i % 2), 2.0 * scale] for i in range(n)]
+    t = t.append_column("rate_field", pa.array(growth)).append_column("arr_field", pa.array(arr))
+    pq.write_table(t, d / "distilled.pq")
+    return d, t
+
+
+def test_cell_properties_are_read_as_the_settings_say(tmp_path):
+    lin, t = _with_fields(tmp_path / "lin")
+    s = samples_mod.settings({"at": "division"})
+    got = samples_mod.lineage_properties(lin, s, ["col:rate_field", "col:arr_field", "col:arr_field|mean", "col:absent",
+                                                 samples_mod.GEN_TIME])
+    gen = np.asarray(t["generation"].to_pylist())
+    last = [np.flatnonzero(gen == g)[-1] for g in TICKS]
+    rate = np.asarray(t["rate_field"].to_pylist())
+    arr = t["arr_field"].to_pylist()
+    assert got["col:rate_field"] == pytest.approx(np.mean(rate[last]))
+    assert got["col:arr_field|mean"] == pytest.approx(np.mean([np.mean(arr[i]) for i in last]))
+    assert "array" in got["col:arr_field!"] and got["col:absent!"] == "not recorded"
+    assert "col:arr_field" not in got and "col:absent" not in got           # never a value for what it lacks
+
+
+def test_properties_are_tested_on_their_own_scale_with_q_across_them(tmp_path):
+    from scipy.stats import ttest_ind
+    a = [{"lineage": f"/a{i}"} for i in range(4)]
+    b = [{"lineage": f"/b{i}"} for i in range(3)]
+    # a positive amount (a ratio), a signed quantity (a difference), and one only group a recorded
+    amount = {"/a0": 10.0, "/a1": 12.0, "/a2": 9.0, "/a3": 11.0, "/b0": 20.0, "/b1": 24.0, "/b2": 19.0}
+    signed = {"/a0": -1.0, "/a1": 0.5, "/a2": -0.2, "/a3": 0.1, "/b0": 2.0, "/b1": 1.5, "/b2": 2.6}
+    only_a = {k: v for k, v in amount.items() if k.startswith("/a")}
+
+    def read_props(x, keys):
+        out = {}
+        for k, src in (("col:amount", amount), ("col:signed", signed), ("col:only_a", only_a)):
+            if x["lineage"] in src:
+                out[k] = src[x["lineage"]]
+            else:
+                out[k + "!"] = "not recorded"
+        return out
+    spec = cmp_mod.normalize({"name": "p", "groups": [{"name": "a", "samples": a}, {"name": "b", "samples": b}],
+                              "properties": ["col:amount", "col:signed", "col:only_a"]})
+    used = a + b
+    got = cmp_mod.properties(spec, used, ["a"] * 4 + ["b"] * 3, read_props)
+    by = {p["key"]: p for p in got["items"]}
+    assert by["col:amount"]["scale"] == "ratio" and by["col:signed"]["scale"] == "difference"
+    assert by["col:only_a"]["scale"] is None and len(by["col:only_a"]["missing"]) == len(b)
+    (c,) = by["col:signed"]["contrasts"]
+    want = ttest_ind([signed[x["lineage"]] for x in b], [signed[x["lineage"]] for x in a])   # pooled variance
+    assert c["estimate"] == pytest.approx(np.mean([signed[x["lineage"]] for x in b]) - np.mean([signed[x["lineage"]] for x in a]), rel=1e-3)
+    assert c["p"] == pytest.approx(want.pvalue, rel=1e-2)
+    (r,) = by["col:amount"]["contrasts"]
+    ratio = np.exp(np.mean(np.log([amount[x["lineage"]] for x in b])) - np.mean(np.log([amount[x["lineage"]] for x in a])))
+    assert r["estimate"] == pytest.approx(ratio, rel=1e-3)
+    ps = [by[k]["contrasts"][0]["p"] for k in ("col:amount", "col:signed")]
+    assert [by[k]["contrasts"][0]["q"] for k in ("col:amount", "col:signed")] == pytest.approx(stats.bh(np.array(ps)), rel=1e-2)
+
+
+def test_a_comparison_can_test_only_some_kinds_of_molecule():
+    vals = {f"/{g}{i}": _values(g, i) for g in ("wt", "ko") for i in range(3)}
+    groups = [{"name": g, "samples": [{"lineage": f"/{g}{i}"} for i in range(3)]} for g in ("wt", "ko")]
+    kind = lambda m: "proteins" if int(m[1:].split("[")[0]) % 2 == 0 else "metabolites"   # noqa: E731
+    every = cmp_mod.compute({"name": "t", "groups": groups}, lambda x: vals[x["lineage"]], kind_of=kind)
+    assert every["kinds"] == [kind(m) for m in every["molecules"]] and "every molecule" in every["methods"]
+    some = cmp_mod.compute({"name": "t", "groups": groups, "molecules": ["proteins"]}, lambda x: vals[x["lineage"]], kind_of=kind)
+    assert set(some["kinds"]) == {"proteins"} and len(some["molecules"]) == sum(kind(m) == "proteins" for m in BASE)
+    assert "only proteins" in some["methods"]
+    assert cmp_mod.normalize({"name": "t", "groups": groups, "molecules": list(cmp_mod.KINDS)})["molecules"] is None
+    with pytest.raises(ValueError):
+        cmp_mod.normalize({"name": "t", "groups": groups, "molecules": ["lipids"]})

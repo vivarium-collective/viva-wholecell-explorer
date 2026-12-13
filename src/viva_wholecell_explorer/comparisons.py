@@ -23,6 +23,10 @@ from viva_wholecell_explorer import stats
 PRESETS = {"reference": "each group against a reference", "pairs": "every pair of groups",
            "steps": "each group against the one before it", "trend": "a linear trend over the groups in order"}
 FILE_VERSION = 1
+#: the categories a molecule falls in (``kind_of``), in the order the page lists them; a comparison tests the
+#: ones it names (all when it names none)
+KINDS = {"proteins": "proteins", "complexes": "complexes", "metabolites": "metabolites", "rnas": "RNAs",
+         "other": "other molecules"}
 
 
 def slug(name: str) -> str:
@@ -84,8 +88,24 @@ def normalize(spec: dict) -> dict:
         raise ValueError("alpha and min_lfc must be numbers") from None
     if not 0 < alpha < 1 or min_lfc < 0:
         raise ValueError("alpha must be between 0 and 1, min_lfc at least 0")
+    props = []
+    for k in spec.get("properties") or []:
+        k = str(k)
+        if not (k.startswith("col:") or k in samples_mod.GEN_PROPERTIES):
+            raise ValueError(f"unknown cell property {k!r}")
+        if k not in props:
+            props.append(k)
+    mols = spec.get("molecules")
+    if mols is not None:
+        mols = [str(k) for k in mols]
+        bad = [k for k in mols if k not in KINDS]
+        if bad:
+            raise ValueError(f"unknown kind of molecule {bad[0]!r}")
+        mols = [k for k in KINDS if k in mols]
+        if len(mols) == len(KINDS):
+            mols = None                        # every kind: the same as naming none
     return {"name": name, "groups": groups, "design": out_design, "value": samples_mod.settings(spec.get("value")),
-            "stats": {"alpha": alpha, "min_lfc": min_lfc}}
+            "stats": {"alpha": alpha, "min_lfc": min_lfc}, "properties": props, "molecules": mols}
 
 
 def contrasts(spec: dict) -> dict:
@@ -190,9 +210,75 @@ def _r(x, digits=4):
     return None if x is None or not np.isfinite(x) else float(f"{x:.{digits}g}")
 
 
-def compute(spec: dict, read) -> dict:
+def properties(spec: dict, used: list, groups_of: list, read_props, labels: "dict | None" = None) -> dict:
+    """The cell properties of a comparison: each tested on its own (a t test with its own variance, no
+    borrowing across quantities in different units), as a ratio when every value is above 0, else as a
+    difference; Benjamini-Hochberg q over every property and contrast. ``read_props(sample, keys)`` -> {key:
+    value, key + '!': why not}."""
+    keys = spec["properties"]
+    if not keys:
+        return {"items": [], "methods": ""}
+    got = []
+    for x in used:
+        try:
+            got.append(read_props(x, keys))
+        except (samples_mod.NotRecorded, ValueError) as e:
+            got.append({k + "!": str(e) for k in keys})
+    cons = contrasts(spec)
+    names = [g["name"] for g in spec["groups"]]
+    items, ps = [], []
+    for key in keys:
+        v = np.array([d.get(key, np.nan) for d in got], dtype=float)
+        lab, unit = (labels or {}).get(key, (key.split(":", 1)[1], ""))
+        missing = [f"{x.get('label') or sample_key(x)}: {d.get(key + '!', 'not recorded')}"
+                   for x, d in zip(used, got) if not np.isfinite(d.get(key, np.nan))]
+        item = {"key": key, "label": lab, "unit": unit, "missing": missing or None,
+                "samples": [{"group": g, "label": x.get("label") or sample_key(x).split(":", 1)[1],
+                             "value": _r(float(val))} for g, x, val in zip(groups_of, used, v) if np.isfinite(val)]}
+        ok = v[np.isfinite(v)]
+        present = {g for g, val in zip(groups_of, v) if np.isfinite(val)}
+        if not ok.size or any(g not in present for g in names):
+            item.update(scale=None, contrasts=[], groups=[{"name": g, "n": sum(1 for gg, val in zip(groups_of, v)
+                                                                               if gg == g and np.isfinite(val))}
+                                                          for g in names])
+            items.append(item)
+            continue
+        ratio = bool(np.all(ok > 0))
+        r = stats.compare(v[:, None], groups_of, cons, [key], pseudo=0.0, min_mean=None, log=ratio, moderate=False,
+                          alpha=spec["stats"]["alpha"])
+        sd = {}
+        for j, g in enumerate(r.groups):
+            vals = v[[gg == g for gg in groups_of]]
+            vals = vals[np.isfinite(vals)]
+            sd[g] = float(vals.std(ddof=1)) if vals.size > 1 else None
+        item.update(scale="ratio" if ratio else "difference",
+                    groups=[{"name": g, "mean": _r(r.means[0, j]), "sd": _r(sd[g]) if sd[g] is not None else None,
+                             "n": int(r.n[0, j])} for j, g in enumerate(r.groups)], contrasts=[])
+        for k, c in enumerate(r.contrasts):
+            est, lo, hi = r.lfc[0, k], r.ci[0][0, k], r.ci[1][0, k]
+            if ratio:
+                est, lo, hi = 2 ** est, 2 ** lo, 2 ** hi
+            item["contrasts"].append({"name": c, "estimate": _r(est), "ci": [_r(lo), _r(hi)],
+                                      "p": _r(r.p[0, k], 3), "status": str(r.status[0, k])})
+            ps.append(r.p[0, k] if r.status[0, k] == stats.TESTED else np.nan)
+        items.append(item)
+    q = stats.bh(np.array(ps, dtype=float)) if ps else np.array([])
+    i = 0
+    for item in items:
+        for c in item["contrasts"]:
+            c["q"] = _r(q[i], 3) if np.isfinite(q[i]) else None
+            c["called"] = bool(c["q"] is not None and c["q"] < spec["stats"]["alpha"])
+            i += 1
+    meth = ("Cell properties: each its own t test (no variance shared across quantities in different units); "
+            "a ratio when every value is above 0, else a difference; Benjamini-Hochberg q over every property "
+            "and contrast; per µm³ does not apply.")
+    return {"items": items, "methods": meth}
+
+
+def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kind_of=None) -> dict:
     """The comparison's results. ``read(sample) -> {species: value}`` reads one sample (raises
-    ``samples.NotRecorded`` or ValueError to say it cannot); such a sample is left out and listed."""
+    ``samples.NotRecorded`` or ValueError to say it cannot); such a sample is left out and listed.
+    ``read_props(sample, keys)`` reads its cell properties (``properties``)."""
     spec = normalize(spec)
     vals, groups_of, used = [], [], []
     report = []
@@ -214,6 +300,12 @@ def compute(spec: dict, read) -> dict:
     if empty:
         raise ValueError(f"no sample of {', '.join(empty)} could be read")
     ids = sorted(set().union(*vals))
+    kinds = [kind_of(m) for m in ids] if kind_of is not None else None
+    if kinds is not None and spec["molecules"] is not None:         # only the kinds of molecule asked for
+        keep = [i for i, k in enumerate(kinds) if k in spec["molecules"]]
+        ids, kinds = [ids[i] for i in keep], [kinds[i] for i in keep]
+    if not ids:
+        raise ValueError("no molecule of the kinds asked for was recorded by these samples")
     x = np.array([[v.get(s, np.nan) for s in ids] for v in vals], dtype=float)
     cons = contrasts(spec)
     r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"])
@@ -226,13 +318,17 @@ def compute(spec: dict, read) -> dict:
                               "on_off": int(np.sum(st == stats.ON_OFF)), "too_rare": int(np.sum(st == stats.TOO_RARE)),
                               "not_tested": int(np.sum(st == stats.NO_VARIANCE)), "missing": int(np.sum(st == stats.MISSING))})
     value = samples_mod.describe(spec["value"])
-    methods = (f"Value per sample: {value}. Groups: "
+    which = ("every molecule recorded" if spec["molecules"] is None
+             else "only " + ", ".join(KINDS[k] for k in spec["molecules"]))
+    methods = (f"Molecules: {which} ({len(ids):,}). Value per sample: {value}. Groups: "
                + ", ".join(f"{g['name']} (n={g['n']})" for g in report)
                + f". Contrasts: {PRESETS[spec['design']['preset']]}. Test on log2(value + {r.settings['pseudo']:g}): "
                + f"{r.test()}. Not tested if every group's mean < {r.settings['min_mean']:g}. "
                + f"Called at q < {r.settings['alpha']:g}.")
+    props = properties(spec, used, groups_of, read_props, labels) if read_props is not None else {"items": [], "methods": ""}
     return {"name": spec["name"], "spec": spec, "methods": methods, "groups": report, "contrasts": out_contrasts,
-            "molecules": ids,
+            "properties": props["items"], "properties_methods": props["methods"],
+            "molecules": ids, "kinds": kinds, "kind_labels": KINDS,
             "lfc": [[_r(v) for v in r.lfc[:, k]] for k in range(len(r.contrasts))],
             "q": [[_r(v, 3) for v in r.q[:, k]] for k in range(len(r.contrasts))],
             "ci": [[[_r(a), _r(b)] for a, b in zip(r.ci[0][:, k], r.ci[1][:, k])] for k in range(len(r.contrasts))],
@@ -261,6 +357,21 @@ def to_csv(result: dict) -> str:
             row += ["" if v is None else v for v in (result["lfc"][k][i], lo, hi, result["q"][k][i])]
             row.append(result["status"][k][i])
         w.writerow(row)
+    if result.get("properties"):
+        buf.write(f"# cell properties: {result.get('properties_methods', '')}\n")
+        w.writerow(["property", "unit", "scale"] + [f"mean {g}" for g in gs] + [f"n {g}" for g in gs]
+                   + [f"{h} {c}" for c in cs for h in ("estimate", "CI low", "CI high", "q")])
+        for p in result["properties"]:
+            by = {g["name"]: g for g in p.get("groups") or []}
+            cby = {c["name"]: c for c in p.get("contrasts") or []}
+            row = [p["key"], p["unit"], p.get("scale") or "not compared"]
+            row += ["" if by.get(g, {}).get("mean") is None else by[g]["mean"] for g in gs]
+            row += [by.get(g, {}).get("n", "") for g in gs]
+            for c in cs:
+                x = cby.get(c) or {}
+                ci = x.get("ci") or [None, None]
+                row += ["" if v is None else v for v in (x.get("estimate"), ci[0], ci[1], x.get("q"))]
+            w.writerow(row)
     return buf.getvalue()
 
 
