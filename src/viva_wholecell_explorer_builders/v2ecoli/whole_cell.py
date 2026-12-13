@@ -37,3 +37,33 @@ EXTRA = [{"key": "cell_mass", "label": "cell mass", "unit": "fg", "column": "lis
 
 #: the listeners these come from, named on the page
 SOURCES = ["mass", "replication_data", "growth_limits", "ribosome_data"]
+
+#: the chromosome at each tick, for the Cell player: where things sit on it, as the listeners write them at the
+#: end of each tick -- a position in bp from oriC (+ clockwise, - counter-clockwise; replication_data's and
+#: rnap_data's convention) and the chromosome domain it is on (a copy made by replication has its own)
+CHROMOSOME = {
+    "origin": "oriC", "terminus": "terminus",
+    "forks": {"label": "replication forks", "coordinate": "listeners__replication_data__fork_coordinates",
+              "domain": "listeners__replication_data__fork_domains"},
+    "layers": [
+        {"key": "rnap", "label": "transcribing RNA polymerases",
+         "coordinate": "listeners__rnap_data__active_rnap_coordinates",
+         "domain": "listeners__rnap_data__active_rnap_domain_indexes"},
+        {"key": "tf", "label": "bound transcription factors",
+         "coordinate": "listeners__rna_synth_prob__bound_TF_coordinates",
+         "domain": "listeners__rna_synth_prob__bound_TF_domains",
+         # which transcription unit's promoter each is bound to, and which factor it is (its index in the
+         # model's TFs): what lets the player keep only the factors on one gene's units
+         "unit": "listeners__rna_synth_prob__bound_TF_TUs",
+         "which": "listeners__rna_synth_prob__bound_TF_indexes"}],
+    "events": [
+        {"key": "headon", "label": "head-on collisions (an RNA polymerase knocked off by a fork)",
+         "coordinate": "listeners__rnap_data__headon_collision_coordinates"},
+        {"key": "codirectional", "label": "co-directional collisions",
+         "coordinate": "listeners__rnap_data__codirectional_collision_coordinates"}],
+}
+
+#: what the Cell player's readouts show, by the keys above: the cell's size, its machinery at work, and the parts
+#: its dry mass is made of
+CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "replisomes", "n_oric", "chromosomes"],
+        "mass_parts": ["protein_mass", "rna_mass", "dna_mass", "small_molecule_mass"], "mass_total": "dry_mass"}
