@@ -1113,6 +1113,44 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 .notsaved { padding: 18px 4px; }
 .nopage { color: var(--muted); border-bottom: 1px dotted currentColor; cursor: help; }
 .btab tr.demorow td { background: #f0f7f6; }
+/* ---------- compare groups (#groups) ---------- */
+:root { --up: #c0392b; --down: #2563eb; }
+@media (prefers-color-scheme: dark) { :root { --up: #ef7564; --down: #6ea3f5; } }
+.gbuild h3, h3.gh, h3.gside { font-size: 13px; margin: 18px 0 8px; font-weight: 600; }
+h3.gh { margin-top: 0; }
+.gbuild label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 14px 6px 0; }
+.gbuild label.grow { display: flex; } .gbuild label.grow input { flex: 1; }
+.gbuild input:not([type=radio]):not([type=checkbox]), .gbuild select, .gtools input, .gtools select { font: 13px var(--font); padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
+.gbuild input[type=number] { width: 80px; }
+.gcards { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.gcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 300px; background: var(--panel-2); }
+.gch { display: flex; gap: 4px; margin-bottom: 6px; } .gch input { flex: 1; min-width: 0; }
+.gcard select { width: 100%; }
+.gsamples { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12.5px; max-height: 180px; overflow: auto; }
+.gsamples li { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; } .gsamples li > span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gx { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 4px; } .gx:hover { color: var(--text); }
+.gdots { border: 1px solid var(--line); border-radius: 6px; font-size: 11px; margin-left: 4px; }
+.gaddg { align-self: center; }
+.gopts { display: flex; flex-wrap: wrap; gap: 4px 0; }
+.gacts { display: flex; gap: 10px; align-items: center; margin-top: 18px; }
+.gbtn { font: 600 13px var(--font); border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.gbtn.sec { background: var(--panel); color: var(--accent); }
+.gerr { color: var(--used); font-size: 13px; }
+.gmethods { font-size: 13px; line-height: 1.55; border-left: 3px solid var(--accent); }
+.ggroups { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
+.gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.gcon { font-size: 13px; max-width: 460px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
+.gup { color: var(--up); } .gdown { color: var(--down); }
+canvas.gvol { width: 100%; height: 190px; display: block; }
+.gheat { max-width: 100%; height: auto; } .gsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.gsw.up { background: var(--up); } .gsw.down { background: var(--down); }
+.gtools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 6px; } .gtools h3 { margin: 0 8px 0 0; }
+.gtable { border-collapse: collapse; font-size: 12.5px; width: 100%; } .gtable th, .gtable td { padding: 5px 8px; border-bottom: 1px solid var(--line-2); text-align: left; vertical-align: top; }
+.gtable th { font-weight: 600; font-size: 12px; } .gtable td:first-child { min-width: 200px; } .gtable .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gpager { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+.gsaved + p .mono, .gside + p .mono { word-break: break-all; }
+.gsaved { list-style: none; padding: 0; margin: 0; font-size: 13px; } .gsaved li { margin-bottom: 8px; } .gsaved a[aria-current] { font-weight: 600; }
+.gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
 </style>
 </head>
 <body>
@@ -1128,6 +1166,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
   </div>
   <a class="navlink" id="maplink" href="#map" title="Process map: how processes pass molecules to each other" aria-label="Process map"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/> <path d="M7 11v4a2 2 0 0 0 2 2h4"/> <rect width="8" height="8" x="13" y="13" rx="2"/></svg><span class="nltxt">Process map</span></a>
   <a class="navlink" id="howlink" href="#how" title="Model pipeline: how the model works, from the data files through ParCa to the cell" aria-label="Model pipeline"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg><span class="nltxt">Model pipeline</span></a>
+  <a class="navlink" id="groupslink" href="#groups" title="Compare groups: sets of runs or seeds, tested molecule by molecule" aria-label="Compare groups"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg><span class="nltxt">Compare groups</span></a>   <!-- icon: Lucide git-compare (ISC) -->
   <a class="navlink" id="plotslink" href="#plots" title="Plots: the fields and molecules you collected with + Plot, stacked on one time axis" aria-label="Plots"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg><span class="nltxt">Plots</span><span class="pcount" hidden></span></a>   <!-- icon: Lucide chart-line (ISC) -->   <!-- icon: Lucide route (ISC) -->
   <div class="modelpill" id="modelpill"></div>
 </header>
@@ -1252,7 +1291,7 @@ const dbInfo = () => IDENTITY.database || null;      // {name, url, missing} or 
 // what the page can offer for this model (/api/meta supports): runs, the model pipeline, media, ParCa's
 // tables. A model that does not support one does not see it; unknown counts as supported.
 const supports = (k) => !(META && META.supports && META.supports[k] === false);
-const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", media: "Media & conditions", cell: "The whole cell"};
+const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare groups", media: "Media & conditions", cell: "The whole cell"};
 const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "cell", how: "pipeline", media: "media"};
 function applySupports() {
   for (const [id, need] of [["maplink", "runs"], ["plotslink", "runs"], ["howlink", "pipeline"]]) {
@@ -7132,6 +7171,265 @@ function exportPlots(kind) {
   };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
 }
+// ---- Compare groups: sets of runs or seeds, tested molecule by molecule (comparisons.py, stats.py) ----------------
+// #groups builds a comparison (groups of samples, contrasts, how each sample's value is made); #groups=<name> opens a
+// saved one. Every result says how it was made (its methods line): the server's words, not the page's.
+const GROUPS = {draft: null, result: null, info: null, sort: "q", only: true, q: "", page: 0};
+const G_PAGE = 100;
+const gNew = () => ({name: "", groups: [{name: "", samples: []}, {name: "", samples: []}], design: {preset: "reference", refIndex: 0},
+  value: {at: "mean", per: "cell"}, stats: {alpha: 0.05, min_lfc: 0}});
+const gEntity = (res, m) => (res.names && res.names[m]) || {id: m.split("[")[0]};
+const gLabel = (res, m) => { const n = gEntity(res, m); return n.name || n.gene || n.id; };
+
+async function gInfo(fresh) {
+  if (!GROUPS.info || fresh) GROUPS.info = await fetch("/api/comparisons").then((r) => r.json()).catch(() => ({saved: [], candidates: [], runs: []}));
+  return GROUPS.info;
+}
+
+async function showGroups(name) {
+  $("#app").classList.remove("landing", "browsing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  if (STATIC) {
+    side.innerHTML = `<span class="kind">compare groups</span><h1>Compare groups</h1>`;
+    content.innerHTML = `<section class="panel"><p>Comparing groups of runs reads the runs themselves: it needs a running Explorer, not this saved page.</p></section>`;
+    return;
+  }
+  const info = await gInfo(true);
+  side.innerHTML = `<span class="kind">compare groups</span><h1>Compare groups</h1>
+    <p class="cat" style="margin-top:4px">Groups of runs or seeds, compared molecule by molecule: each seed's lineage (or a single run) is one sample, and with two or more samples in a group every molecule gets a test, corrected for testing thousands at once.</p>
+    <p><a class="pbtn" href="#groups">New comparison</a></p>
+    ${info.saved && info.saved.length ? `<h3 class="gside">Saved</h3><ul class="gsaved">${info.saved.map((s) => `<li><a href="#groups=${encodeURIComponent(s.slug || s.name)}"${(s.slug || s.name) === name ? ' aria-current="page"' : ""}>${esc(s.name)}</a>${s.broken ? ` <span class="cat">(cannot be read)</span>` : `<br><span class="cat">${s.groups.map(esc).join(" · ")} · ${s.samples} samples</span>`}</li>`).join("")}</ul>` : ""}
+    <p class="cat" style="font-size:12px;word-break:break-all">Saved in <span class="mono">${esc(info.folder || "")}</span>: the recipe, not the results; opening one reads its samples again.</p>`;
+  if (name) {
+    content.innerHTML = `<section class="panel"><p class="cat">Reading every sample of ${esc(name)}… a long lineage takes a few seconds.</p></section>`;
+    const res = await fetch(`/api/comparison?name=${encodeURIComponent(name)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+    if (!location.hash.startsWith("#groups=")) return;
+    if (res.error) { content.innerHTML = `<section class="panel"><h2>${esc(name)}</h2><p class="gerr">${esc(res.error)}</p></section>`; return; }
+    GROUPS.result = res; GROUPS.page = 0;
+    content.innerHTML = `<div id="gres"></div>`;
+    return gRenderResult(res, $("#gres"), name);
+  }
+  if (!GROUPS.draft) GROUPS.draft = gNew();
+  gRenderBuilder(info);
+}
+
+function gRenderBuilder(info) {
+  const d = GROUPS.draft, names = d.groups.map((g) => g.name);
+  const cands = info.candidates || [], runs = info.runs || [];
+  const lins = cands.flatMap((c) => c.samples);
+  const addOpts = `<option value="">+ add samples…</option>
+    ${cands.length ? `<optgroup label="Every seed of">${cands.map((c, i) => `<option value="set:${i}">${esc(c.name)} (${c.samples.length} seed${c.samples.length === 1 ? "" : "s"})</option>`).join("")}</optgroup>` : ""}
+    ${lins.length ? `<optgroup label="One lineage">${lins.map((s, i) => `<option value="lin:${i}">${esc(s.label)}</option>`).join("")}</optgroup>` : ""}
+    ${runs.length ? `<optgroup label="One run">${runs.map((r) => `<option value="run:${esc(r)}">${esc(r)}</option>`).join("")}</optgroup>` : ""}`;
+  const order = d.design.preset === "steps" || d.design.preset === "trend";
+  content.innerHTML = `<div class="runhead"><h2>${d.edit ? `Edit ${esc(d.edit)}` : "New comparison"}</h2></div>
+  <section class="panel gbuild">
+    <label class="grow">Name <input id="g-name" value="${esc(d.name)}" placeholder="e.g. knockouts vs wild type"></label>
+    <h3>Groups <span class="cat">— ${order ? "in this order (top first)" : "each a set of samples given one treatment"}</span></h3>
+    <div class="gcards">${d.groups.map((g, i) => `<div class="gcard">
+      <div class="gch"><input data-gname="${i}" value="${esc(g.name)}" placeholder="Group ${i + 1} name" aria-label="Name of group ${i + 1}">
+        <button class="pbtn" data-mv="${i},-1"${i ? "" : " disabled"} title="Move up">↑</button><button class="pbtn" data-mv="${i},1"${i < d.groups.length - 1 ? "" : " disabled"} title="Move down">↓</button>
+        <button class="pbtn" data-rmg="${i}" title="Remove this group"${d.groups.length > 2 ? "" : " disabled"}>×</button></div>
+      <ul class="gsamples">${g.samples.map((s, j) => `<li><span title="${esc(s.lineage || s.run)}">${esc(s.label || s.lineage || s.run)}</span> <span class="cat">${s.lineage ? "lineage" : "run"}</span><button class="gx" data-rms="${i},${j}" title="Remove">×</button></li>`).join("") || `<li class="cat">No samples yet</li>`}</ul>
+      <select data-add="${i}" aria-label="Add samples to group ${i + 1}">${addOpts}</select></div>`).join("")}
+      <button class="pbtn gaddg" id="g-addg">+ group</button></div>
+    <h3>Contrasts</h3>
+    <div class="gopts">${Object.entries(info.presets || {}).map(([k, v]) => `<label><input type="radio" name="g-preset" value="${k}"${d.design.preset === k ? " checked" : ""}> ${esc(v)}</label>`).join("")}</div>
+    ${d.design.preset === "reference" ? `<label>Reference <select id="g-ref">${names.map((n, i) => `<option value="${i}"${d.design.refIndex === i ? " selected" : ""}>${esc(n || `Group ${i + 1}`)}</option>`).join("")}</select></label>` : ""}
+    <h3>Value per sample</h3>
+    <div class="gopts">
+      <label>Point in the cycle <select id="g-at"><option value="mean">mean over each generation</option><option value="birth">at birth</option><option value="division">at division</option></select></label>
+      <label>Scale <select id="g-per"><option value="cell">per cell</option><option value="um3">per µm³ (lineages that record volume)</option></select></label>
+      <label>Generations <input id="g-g0" type="number" min="0" placeholder="first" value="${d.value.first_gen ?? ""}"> to <input id="g-g1" type="number" min="0" placeholder="last" value="${d.value.last_gen ?? ""}"></label></div>
+    <h3>Test</h3>
+    <div class="gopts"><label>Call at q &lt; <input id="g-alpha" type="number" step="0.01" min="0.001" max="0.5" value="${d.stats.alpha}"></label>
+      <label>Minimum fold change, tested <input id="g-fold" type="number" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}"> <span class="cat">(1: any change)</span></label></div>
+    <div class="gacts"><button class="gbtn" id="g-run">Compare</button><button class="gbtn sec" id="g-save">Save and compare</button><span id="g-err" class="gerr"></span></div>
+  </section>
+  <div id="gres"></div>`;
+  $("#g-at").value = d.value.at; $("#g-per").value = d.value.per;
+  const sync = () => {
+    d.name = $("#g-name").value.trim();
+    content.querySelectorAll("[data-gname]").forEach((el) => { d.groups[+el.dataset.gname].name = el.value.trim(); });
+    const pre = content.querySelector("[name=g-preset]:checked"); d.design.preset = pre ? pre.value : "reference";
+    if ($("#g-ref")) d.design.refIndex = +$("#g-ref").value;
+    d.value = {at: $("#g-at").value, per: $("#g-per").value,
+      first_gen: $("#g-g0").value === "" ? null : +$("#g-g0").value, last_gen: $("#g-g1").value === "" ? null : +$("#g-g1").value};
+    const fold = +$("#g-fold").value || 1;
+    d.stats = {alpha: +$("#g-alpha").value || 0.05, min_lfc: fold > 1 ? Math.log2(fold) : 0};
+  };
+  const redraw = () => { sync(); gRenderBuilder(info); };
+  content.querySelectorAll("input,select").forEach((el) => el.addEventListener("change", () => { if (el.name === "g-preset") redraw(); else sync(); }));
+  content.querySelectorAll("[data-add]").forEach((el) => el.addEventListener("change", () => {
+    sync();
+    const g = d.groups[+el.dataset.add], v = el.value, have = new Set(g.samples.map((s) => s.lineage || s.run));
+    const add = (s) => { if (!have.has(s.lineage || s.run)) { g.samples.push(s); have.add(s.lineage || s.run); } };
+    if (v.startsWith("set:")) { const c = cands[+v.slice(4)]; c.samples.forEach(add); if (!g.name) g.name = c.name; }
+    else if (v.startsWith("lin:")) add(lins[+v.slice(4)]);
+    else if (v.startsWith("run:")) add({run: v.slice(4), label: v.slice(4)});
+    gRenderBuilder(info);
+  }));
+  content.querySelectorAll("[data-rms]").forEach((b) => b.addEventListener("click", () => { sync(); const [i, j] = b.dataset.rms.split(",").map(Number); d.groups[i].samples.splice(j, 1); gRenderBuilder(info); }));
+  content.querySelectorAll("[data-rmg]").forEach((b) => b.addEventListener("click", () => { sync(); d.groups.splice(+b.dataset.rmg, 1); d.design.refIndex = 0; gRenderBuilder(info); }));
+  content.querySelectorAll("[data-mv]").forEach((b) => b.addEventListener("click", () => { sync(); const [i, s] = b.dataset.mv.split(",").map(Number); const [g] = d.groups.splice(i, 1); d.groups.splice(i + s, 0, g);
+    const r = d.design.refIndex; d.design.refIndex = r === i ? i + s : r === i + s ? i : r; gRenderBuilder(info); }));
+  $("#g-addg").addEventListener("click", () => { sync(); d.groups.push({name: "", samples: []}); gRenderBuilder(info); });
+  const go = async (save) => {
+    sync();
+    const err = $("#g-err"); err.textContent = "";
+    const gname = (i) => d.groups[i].name || `Group ${i + 1}`;
+    const spec = {name: d.name || "unsaved", groups: d.groups.map((g, i) => ({name: gname(i), samples: g.samples})),
+      design: {preset: d.design.preset, ...(d.design.preset === "reference" ? {reference: gname(Math.min(d.design.refIndex, d.groups.length - 1))} : {}),
+        ...(d.design.preset === "steps" || d.design.preset === "trend" ? {order: d.groups.map((g, i) => gname(i))} : {})},
+      value: d.value, stats: d.stats};
+    if (save && !d.name) { err.textContent = "Give it a name to save it."; return; }
+    $("#gres").innerHTML = `<section class="panel"><p class="cat">Reading every sample… a long lineage takes a few seconds.</p></section>`;
+    const res = await fetch("/api/comparison", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec, save})})
+      .then((r) => r.json()).catch((e) => ({error: String(e)}));
+    if (res.error) { $("#gres").innerHTML = ""; err.textContent = res.error; return; }
+    if (save && res.slug) { GROUPS.draft = null; GROUPS.info = null; location.hash = `#groups=${encodeURIComponent(res.slug)}`; return; }
+    GROUPS.result = res; GROUPS.page = 0;
+    gRenderResult(res, $("#gres"), null);
+  };
+  $("#g-run").addEventListener("click", () => go(false));
+  $("#g-save").addEventListener("click", () => go(true));
+}
+
+function gVolcano(cv, res, k) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 280, H = cv.clientHeight || 190;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  const lfc = res.lfc[k], q = res.q[k], call = res.call[k];
+  const pts = []; for (let i = 0; i < lfc.length; i++) if (q[i] != null && lfc[i] != null) pts.push(i);
+  const pad = {l: 34, r: 8, t: 8, b: 26};
+  const xm = Math.max(1, ...pts.map((i) => Math.abs(lfc[i]))), ym = Math.max(2, ...pts.map((i) => -Math.log10(Math.max(q[i], 1e-300))));
+  const X = (v) => pad.l + (v + xm) / (2 * xm) * (W - pad.l - pad.r), Y = (v) => H - pad.b - v / ym * (H - pad.t - pad.b);
+  c.strokeStyle = css("--line"); c.lineWidth = 1;
+  c.beginPath(); c.moveTo(pad.l, H - pad.b); c.lineTo(W - pad.r, H - pad.b); c.moveTo(X(0), pad.t); c.lineTo(X(0), H - pad.b); c.stroke();
+  const thr = -Math.log10(res.alpha); c.setLineDash([3, 3]); c.beginPath(); c.moveTo(pad.l, Y(thr)); c.lineTo(W - pad.r, Y(thr)); c.stroke(); c.setLineDash([]);
+  const col = {"1": css("--up"), "-1": css("--down"), "0": css("--s-other")};
+  for (const pass of [0, 1]) for (const i of pts) {
+    if ((call[i] !== 0) !== !!pass) continue;
+    c.fillStyle = col[String(call[i])]; c.globalAlpha = call[i] ? .85 : .35;
+    c.beginPath(); c.arc(X(lfc[i]), Y(-Math.log10(Math.max(q[i], 1e-300))), call[i] ? 2.6 : 1.8, 0, 6.3); c.fill();
+  }
+  c.globalAlpha = 1; c.fillStyle = css("--muted"); c.font = `11px ${css("--font")}`; c.textAlign = "center";
+  c.fillText("log2 fold change", (pad.l + W - pad.r) / 2, H - 6);
+  c.fillText(`−${xm.toFixed(1)}`, X(-xm) + 10, H - pad.b + 12); c.fillText(`+${xm.toFixed(1)}`, X(xm) - 12, H - pad.b + 12);
+  c.save(); c.translate(11, (pad.t + H - pad.b) / 2); c.rotate(-Math.PI / 2); c.fillText("−log10 q", 0, 0); c.restore();
+}
+
+function gHeatmap(res) {
+  const K = res.contrasts.length, M = res.molecules.length;
+  const minq = (i) => Math.min(...res.q.map((qq) => qq[i] == null ? 2 : qq[i]));
+  let rows = [...Array(M).keys()].filter((i) => res.call.some((c) => c[i] !== 0));
+  const tested = res.contrasts.some((c) => c.tested);
+  if (!tested) rows = [...Array(M).keys()].filter((i) => res.lfc.some((l) => l[i] != null && Math.abs(l[i]) >= 1));
+  rows.sort((a, b) => tested ? minq(a) - minq(b) : Math.max(...res.lfc.map((l) => l[b] == null ? -1 : Math.abs(l[b]))) - Math.max(...res.lfc.map((l) => l[a] == null ? -1 : Math.abs(l[a]))));
+  const total = rows.length; rows = rows.slice(0, 60);
+  if (!rows.length) return `<p class="cat">No molecule ${tested ? `is called in any contrast at q &lt; ${res.alpha}` : "changes at least 2-fold"}.</p>`;
+  const cw = 64, rh = 18, lw = 220, top = 70, W = lw + K * cw + 140, H = top + rows.length * rh + 6, lim = 4;
+  const mix = (v) => { const t = Math.min(1, Math.abs(v) / lim); return `color-mix(in srgb, ${v > 0 ? "var(--up)" : "var(--down)"} ${Math.round(12 + 88 * t)}%, var(--panel))`; };
+  const cells = rows.map((i, r) => res.contrasts.map((c, k) => { const v = res.lfc[k][i], st = res.status[k][i];
+    const fill = v == null || (tested && st !== "tested" && st !== "not tested") ? "var(--line-2)" : mix(v);
+    return `<rect x="${lw + k * cw}" y="${top + r * rh}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${fill}" stroke="${res.call[k][i] ? "var(--text)" : "none"}" stroke-width="${res.call[k][i] ? 1 : 0}"><title>${esc(gLabel(res, res.molecules[i]))} · ${esc(c.name)}: log2FC ${v == null ? "—" : v.toFixed(2)}${res.q[k][i] != null ? `, q ${res.q[k][i]}` : ""} (${esc(st)})</title></rect>`; }).join("")).join("");
+  const labels = rows.map((i, r) => `<a href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 8}" y="${top + r * rh + 12}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(gLabel(res, res.molecules[i]).slice(0, 34))}</text></a>`).join("");
+  const heads = res.contrasts.map((c, k) => `<text transform="translate(${lw + k * cw + cw / 2},${top - 6}) rotate(-30)" font-size="11" fill="var(--muted)">${esc(c.name.length > 26 ? c.name.slice(0, 25) + "…" : c.name)}<title>${esc(c.name)}</title></text>`).join("");
+  return `<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Log2 fold change of the molecules called, by contrast">${heads}${labels}${cells}</svg>
+    <p class="cat">${total > rows.length ? `The ${rows.length} with the smallest q of ${fmt(total)}; the table lists all. ` : ""}Colour: log2 fold change (${"<span class='gsw up'></span>"} up, ${"<span class='gsw down'></span>"} down, full at ±${lim}); outlined: called; grey: not tested.</p>`;
+}
+
+function gRenderResult(res, el, slug) {
+  const K = res.contrasts.length;
+  const g = res.groups, tested = res.contrasts.some((c) => c.tested);
+  el.innerHTML = `<div class="runhead"><h2>${esc(slug ? res.name : "Results")}</h2>
+      ${slug ? `<a class="pbtn" href="/api/comparison.csv?name=${encodeURIComponent(slug)}" download>Download CSV</a>
+      <button class="pbtn" id="g-edit">Edit</button><button class="pbtn" id="g-del">Delete</button>` : `<span class="cat">not saved</span>`}</div>
+    <section class="panel gmethods"><b>How this was made.</b> ${esc(res.methods)}</section>
+    <section class="panel"><h3 class="gh">Groups</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
+      <ul>${x.samples.map((s) => `<li${s.ok ? "" : ' class="gerr"'}>${esc(s.label)}${s.ok ? ` <span class="cat">${fmt(s.molecules)} molecules</span>` : `: not used, ${esc(s.problem)}`}</li>`).join("")}</ul></div>`).join("")}</div></section>
+    <section class="panel"><h3 class="gh">Contrasts</h3><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
+      <b>${esc(c.name)}</b>
+      <div class="gcounts">${c.tested ? `<span><b class="gup">${fmt(c.up)}</b> up</span><span><b class="gdown">${fmt(c.down)}</b> down</span><span>${fmt(c.tested)} tested</span>` : `<span>not tested: fold changes only</span>`}
+        ${c.on_off ? `<span>${fmt(c.on_off)} on/off</span>` : ""}${c.too_rare ? `<span>${fmt(c.too_rare)} too rare</span>` : ""}${c.missing ? `<span>${fmt(c.missing)} missing</span>` : ""}</div>
+      ${c.tested ? `<canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>` : ""}</div>`).join("")}</div></section>
+    <section class="panel"><h3 class="gh">${tested ? "Molecules called" : "Largest changes"}</h3>${gHeatmap(res)}</section>
+    <section class="panel"><div class="gtools"><h3 class="gh">Every molecule</h3>
+      <input id="g-q" type="search" placeholder="Filter by name or id" value="${esc(GROUPS.q)}">
+      ${tested ? `<label><input type="checkbox" id="g-only"${GROUPS.only ? " checked" : ""}> called only</label>` : ""}
+      <label>Sort <select id="g-sort"><option value="q">smallest q</option><option value="lfc">largest change</option><option value="name">name</option></select></label></div>
+      <div id="g-table"></div></section>`;
+  el.querySelectorAll("canvas.gvol").forEach((cv) => gVolcano(cv, res, +cv.dataset.k));
+  $("#g-sort").value = GROUPS.sort;
+  const table = () => {
+    const ql = GROUPS.q.toLowerCase();
+    let idx = [...res.molecules.keys()];
+    if (tested && GROUPS.only) idx = idx.filter((i) => res.call.some((c) => c[i] !== 0) || res.status.some((s) => s[i] === "on/off"));
+    if (ql) idx = idx.filter((i) => { const n = gEntity(res, res.molecules[i]); return [res.molecules[i], n.name, n.gene].some((x) => x && x.toLowerCase().includes(ql)); });
+    const minq = (i) => Math.min(...res.q.map((qq) => qq[i] == null ? 2 : qq[i]));
+    const maxl = (i) => Math.max(...res.lfc.map((l) => l[i] == null ? -1 : Math.abs(l[i])));
+    idx.sort(GROUPS.sort === "q" ? (a, b) => minq(a) - minq(b) || maxl(b) - maxl(a) : GROUPS.sort === "lfc" ? (a, b) => maxl(b) - maxl(a) : (a, b) => gLabel(res, res.molecules[a]).localeCompare(gLabel(res, res.molecules[b])));
+    const n = idx.length, pages = Math.max(1, Math.ceil(n / G_PAGE)); GROUPS.page = Math.min(GROUPS.page, pages - 1);
+    const shown = idx.slice(GROUPS.page * G_PAGE, (GROUPS.page + 1) * G_PAGE);
+    const cell = (k, i) => { const v = res.lfc[k][i], st = res.status[k][i], qq = res.q[k][i], cl = res.call[k][i];
+      if (st === "tested") return `<td class="num${cl > 0 ? " gup" : cl < 0 ? " gdown" : ""}">${v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2)}</td><td class="num">${qq == null ? "—" : qq < 1e-3 ? qq.toExponential(1) : qq.toFixed(3)}</td>`;
+      if (st === "not tested") return `<td class="num">${v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2)}</td><td class="cat">not tested</td>`;
+      return `<td class="cat" colspan="2">${esc(st)}</td>`; };
+    $("#g-table").innerHTML = `<p class="cat">${fmt(n)} molecule${n === 1 ? "" : "s"}${n > G_PAGE ? `, ${GROUPS.page * G_PAGE + 1}–${GROUPS.page * G_PAGE + shown.length} shown` : ""}. log2 fold change of (value + 1); q: Benjamini–Hochberg.</p>
+      <div class="tablewrap"><table class="gtable"><thead><tr><th>Molecule</th>${g.map((x) => `<th class="num">Mean ${esc(x.name)}</th>`).join("")}
+        ${res.contrasts.map((c) => `<th class="num" colspan="2">${esc(c.name)}<br><span class="cat">log2FC · q</span></th>`).join("")}</tr></thead>
+      <tbody>${shown.map((i) => { const m = res.molecules[i], e = gEntity(res, m);
+        return `<tr><td><a href="#id=${encodeURIComponent(e.id)}">${esc(gLabel(res, m))}</a><br><span class="cat mono" style="font-size:11px">${esc(m)}</span>${slug ? ` <button class="gx gdots" data-mol="${esc(m)}" title="Every sample's value">samples</button>` : ""}</td>
+          ${g.map((x, j) => `<td class="num">${res.means[j][i] == null ? "—" : fmt(+res.means[j][i].toPrecision(3))}</td>`).join("")}${res.contrasts.map((c, k) => cell(k, i)).join("")}</tr><tr class="gmolrow" hidden><td colspan="${1 + g.length + 2 * K}"></td></tr>`; }).join("")}</tbody></table></div>
+      ${pages > 1 ? `<div class="gpager"><button class="pbtn" id="g-prev"${GROUPS.page ? "" : " disabled"}>← previous</button><span class="cat">page ${GROUPS.page + 1} of ${pages}</span><button class="pbtn" id="g-next"${GROUPS.page < pages - 1 ? "" : " disabled"}>next →</button></div>` : ""}`;
+    $("#g-prev")?.addEventListener("click", () => { GROUPS.page--; table(); });
+    $("#g-next")?.addEventListener("click", () => { GROUPS.page++; table(); });
+    el.querySelectorAll("[data-mol]").forEach((b) => b.addEventListener("click", () => gMolecule(b, slug)));
+  };
+  table();
+  $("#g-q").addEventListener("input", (e) => { GROUPS.q = e.target.value; GROUPS.page = 0; table(); });
+  $("#g-only")?.addEventListener("change", (e) => { GROUPS.only = e.target.checked; GROUPS.page = 0; table(); });
+  $("#g-sort").addEventListener("change", (e) => { GROUPS.sort = e.target.value; GROUPS.page = 0; table(); });
+  $("#g-edit")?.addEventListener("click", () => {
+    const s = res.spec;
+    GROUPS.draft = {name: s.name, edit: s.name, groups: s.groups.map((x) => ({name: x.name, samples: x.samples.map((y) => ({...y}))})),
+      design: {preset: s.design.preset, refIndex: Math.max(0, s.groups.findIndex((x) => x.name === s.design.reference))},
+      value: {...s.value}, stats: {...s.stats}};
+    location.hash = "#groups";
+  });
+  const del = $("#g-del");
+  del?.addEventListener("click", async () => {
+    if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Click again to delete"; return; }
+    await fetch("/api/comparison-delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name: slug})});
+    GROUPS.info = null; location.hash = "#groups";
+  });
+}
+
+async function gMolecule(btn, slug) {
+  const row = btn.closest("tr").nextElementSibling;
+  if (!row.hidden) { row.hidden = true; return; }
+  row.hidden = false; const td = row.firstElementChild; td.innerHTML = `<span class="cat">Reading…</span>`;
+  const d = await fetch(`/api/comparison-molecule?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(btn.dataset.mol)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+  td.innerHTML = d.error ? `<span class="gerr">${esc(d.error)}</span>` : gStrip(d);
+}
+
+function gStrip(d) {
+  // one column per group: every sample's value as a dot, the group mean as a bar; a value-scale axis from 0
+  const vals = d.groups.flatMap((g) => g.samples.map((s) => s.value)).filter((v) => v != null);
+  if (!vals.length) return `<span class="cat">No sample recorded this molecule.</span>`;
+  const top0 = Math.max(...vals, ...d.groups.map((g) => g.mean).filter((v) => v != null)), hi = top0 > 0 ? top0 : 1, cw = 110, H = 150, top = 12, bot = 34, lw = 54;
+  const Y = (v) => top + (1 - v / hi) * (H - top - bot), W = lw + d.groups.length * cw + 10;
+  const ticks = [0, hi / 2, hi];
+  const cols = d.groups.map((g, j) => { const x = lw + j * cw + cw / 2;
+    return `${g.mean != null ? `<line x1="${x - 22}" x2="${x + 22}" y1="${Y(g.mean)}" y2="${Y(g.mean)}" stroke="var(--text)" stroke-width="2"><title>mean ${g.mean}</title></line>` : ""}
+      ${g.samples.map((s, i) => s.value == null ? "" : `<circle cx="${x - 14 + (g.samples.length > 1 ? 28 * i / (g.samples.length - 1) : 14)}" cy="${Y(s.value)}" r="4" fill="var(--run-a)" fill-opacity=".75"><title>${esc(s.label)}: ${s.value}</title></circle>`).join("")}
+      <text x="${x}" y="${H - bot + 16}" text-anchor="middle" font-size="11.5" fill="var(--text)">${esc(g.name.length > 16 ? g.name.slice(0, 15) + "…" : g.name)}<title>${esc(g.name)}</title></text>
+      <text x="${x}" y="${H - bot + 29}" text-anchor="middle" font-size="10.5" fill="var(--muted)">n = ${g.samples.filter((s) => s.value != null).length}</text>`; }).join("");
+  const axis = ticks.map((t) => `<line x1="${lw - 4}" x2="${W - 6}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line-2)"/><text x="${lw - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${fmt(+t.toPrecision(3))}</text>`).join("");
+  return `<div class="gstrip"><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Each sample's value of ${esc(d.molecule)} by group">${axis}${cols}</svg>
+    <div class="cat">${d.contrasts.map((c) => `${esc(c.name)}: ${c.lfc == null ? "—" : `log2FC ${c.lfc > 0 ? "+" : ""}${c.lfc.toFixed(2)}`}${c.ci && c.ci[0] != null ? ` (95% CI ${c.ci[0].toFixed(2)} to ${c.ci[1].toFixed(2)})` : ""}${c.q != null ? `, q ${c.q}` : ` (${esc(c.status)})`}`).join("<br>")}</div></div>`;
+}
+
 async function showPlots(fromLink = false) {      // fromLink: arrived by the address (a link, back, the header)
   $("#app").classList.remove("landing", "browsing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
@@ -9712,6 +10010,8 @@ function fromHash() {
   if (location.hash === "#map") return showMap();
   $("#howlink")?.classList.toggle("active", location.hash === "#how");
   if (location.hash === "#how") return showHow();
+  $("#groupslink")?.classList.toggle("active", /^#groups\b/.test(location.hash));
+  if (/^#groups\b/.test(location.hash)) return showGroups(hashParams().get("groups") || null);
   if (/^#compare\b/.test(location.hash)) return showCompare(hashParams().get("compare") || null);
   $("#plotslink")?.classList.toggle("active", /^#plots\b/.test(location.hash));
   if (/^#plots\b/.test(location.hash)) return showPlots(true);

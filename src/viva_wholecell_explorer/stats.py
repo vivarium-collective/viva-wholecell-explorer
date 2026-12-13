@@ -50,6 +50,15 @@ def steps(order) -> dict:
     return {f"{b} vs {a}": {b: 1.0, a: -1.0} for a, b in zip(o, o[1:])}
 
 
+def trend(order) -> dict:
+    """A linear trend over ordered groups: the least-squares slope of the group means against their position,
+    so its fold change is per step (weights (i - mean i) / sum (i - mean i)^2)."""
+    o = list(order)
+    pos = np.arange(len(o), dtype=float) - (len(o) - 1) / 2
+    w = pos / float((pos ** 2).sum())
+    return {f"trend per step, {o[0]} to {o[-1]}": {g: float(x) for g, x in zip(o, w)}}
+
+
 # -- the prior on the variances ----------------------------------------------------------------------------------
 
 def _trigamma_inverse(x):

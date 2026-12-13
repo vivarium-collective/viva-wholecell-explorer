@@ -287,6 +287,16 @@ def test_with_the_run_every_card_opens(page, with_run):
             assert p.pg.locator("#content :is(svg, canvas)").count() > 0, f"{label}: nothing drawn with the run"
 
 
+def test_compare_groups_opens_and_offers_the_run_as_a_sample(page, with_run):
+    p = page(with_run)
+    p.open("/#groups", "#g-run", timeout=FIRST_WAIT_MS)
+    offered = p.pg.eval_on_selector('select[data-add="0"]', "el => [...el.options].map((o) => o.value)")
+    assert f"run:{RUN}" in offered, f"the recorded run is not offered as a sample: {offered}"
+    p.pg.select_option('select[data-add="0"]', f"run:{RUN}")
+    p.wait(".gsamples li span[title]")
+    assert RUN in p.text(".gcards"), "the run picked is not listed in its group"
+
+
 def test_a_recorded_molecule_shows_its_run_chart(page, with_run):
     p = page(with_run)
     p.open(f"/?run={RUN}", ".bcard", timeout=FIRST_WAIT_MS)
