@@ -46,7 +46,7 @@ RULES = (
     "a draft with numbers to check_answer and fix or drop every number it does not mark as matching; (10) round "
     "to about 4 significant figures (the check accepts rounding); (11) asked where to see something, cite the "
     "source: the chat shows an 'Open in Explorer' link for each one, so point to it, never to a route from the "
-    "home page."
+    "home page; (12) with no run, ask which run (runs); never pick one."
 )
 PARAMS = {
     "run": "A run name exactly as the runs tool lists it, e.g. recorded:<lineage>:<generation>.",
@@ -102,10 +102,11 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
                    "refuses and names any replay of that generation.",
                    ["run", "molecule", "t0", "t1"], ["run", "molecule"]),
     "regulated_by": ("what the model says controls a gene or protein",
-                     "From the run's own model: the transcription units the gene is on, the transcription factors "
-                     "acting on each (fold change when bound; above 1 activates, below represses), the ppGpp "
-                     "response and the basal initiation probability. The model's regulation, not what a run did.",
-                     ["run", "molecule"], ["run", "molecule"]),
+                     "From the run's model, or with no run the Explorer's own (no run needed): the transcription "
+                     "units the gene is on, the transcription factors acting on each (fold change when bound; above "
+                     "1 activates, below represses), the ppGpp response and the basal initiation probability. The "
+                     "model's regulation, not what a run did.",
+                     ["run", "molecule"], ["molecule"]),
     "plot": ("put fields and molecules on the Explorer's Plots page",
              "Checks each item against this run (a recorded field, a molecule's count, a unique molecule or a "
              "metabolic reaction's rate) and returns panels for the Plots page; the user adds them with a button "
@@ -215,6 +216,22 @@ def cite(run, refs: Refs, column: "str | None" = None, window: "tuple | None" = 
     t0, t1 = (window or (None, None))
     rid = refs.make(rec["run"], column, t0, t1, kind or ("summary" if column else "run"))
     return dict(rec, field_path=column, window_s=[t0, t1] if window else None, ref=f"[ref:{rid}]")
+
+
+#: a citation of a model, not a run: its "run" is this prefix and the model's key (``model_key``)
+MODEL_REF = "model:"
+
+
+def model_key(model) -> str:
+    """What a citation of a model with no run names it by: its build, as a resolved path (one build, one model)."""
+    return str(Path(model.cache).resolve())
+
+
+def cite_model(model: str, refs: Refs, column: str, kind: str) -> dict:
+    """A citation of the model itself (asked with no run): the model's key in place of a run, so a check
+    re-reads the same model."""
+    rid = refs.make(MODEL_REF + model, column, None, None, kind)
+    return {"run": None, "model": model, "field_path": column, "window_s": None, "ref": f"[ref:{rid}]"}
 
 
 # --------------------------------------------------------------------------- #
@@ -527,11 +544,13 @@ def changed_by(run, refs: Refs, molecule: str, t0: "float | None" = None, t1: "f
 TF_EFFECT = {"0CS": "always active", "1CS": "active when bound to its ligand", "2CS": "active when phosphorylated"}
 
 
-def regulated_by(run, refs: Refs, reg: "dict | None", molecule: str, resolve, search=None) -> dict:
-    """What the run's own model says controls a gene, its protein or its transcription unit: each
-    transcription unit it is on, the transcription factors acting on each (fold change in the unit's
-    initiation when bound; above 1 activates, below represses), the ppGpp response and the basal
-    initiation probability. Model data, not what a run did."""
+def regulated_by(run, refs: Refs, reg: "dict | None", molecule: str, resolve, search=None,
+                 model: "str | None" = None) -> dict:
+    """What a model says controls a gene, its protein or its transcription unit: each transcription unit it
+    is on, the transcription factors acting on each (fold change in the unit's initiation when bound; above 1
+    activates, below represses), the ppGpp response and the basal initiation probability. Model data, not
+    what a run did. ``run``: the run whose model it is; or None, with ``model`` naming the model (``model_key``),
+    for a question asked with no run."""
     if not reg:
         return {"refused": "the model's regulation is not available here (its cache could not be read)"}
     eid = _species_id(molecule)
@@ -563,7 +582,8 @@ def regulated_by(run, refs: Refs, reg: "dict | None", molecule: str, resolve, se
                            " multiplies the unit's initiation probability while that factor is bound to it; ppgpp_fold "
                            "is the unit's expression with ppGpp relative to without. Say it as what the model says.",
             "where_in_explorer": "the molecule's page, its regulation section (opened by this cite's link)",
-            "cite": cite(run, refs, f"regulation:{eid}", None, kind="regulation")}
+            "cite": cite(run, refs, f"regulation:{eid}", None, kind="regulation") if run is not None
+            else cite_model(model, refs, f"regulation:{eid}", kind="regulation")}
 
 
 # --------------------------------------------------------------------------- #

@@ -232,6 +232,8 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
             mb, fb = _meas(h, b), _failed(h, b)
             return ask.compare(a, b, REFS, ma, mb, qs.get("field", ""),
                                _float(qs, "t0"), _float(qs, "t1"), fa, fb), 200
+        if name == "regulated_by" and not qs.get("run"):         # about the model: no run needed
+            return _regulated_by_model(h, h.models.default, qs.get("molecule", "")), 200
         run, refusal = _open(h, qs.get("run", ""))
         if run is None:
             return refusal, 200
@@ -262,6 +264,20 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
         return {"error": "not found"}, 404
     except ValueError as e:
         return {"refused": str(e)}, 200
+
+
+def _regulated_by_model(h, model, molecule: str) -> dict:
+    """``regulated_by`` asked with no run: from ``model``, cited by it."""
+    h._use(model)
+    return ask.regulated_by(None, REFS, _regulation(h), molecule, regulation_mod._resolve,
+                            search=lambda q: h.index.search(q, 10) if getattr(h, "index", None) else [],
+                            model=ask.model_key(model))
+
+
+def _model_by_key(h, key: str):
+    """The open model a model citation names (``ask.model_key``), or None when this Explorer no longer has it."""
+    ms = [h.models.default] + list(getattr(h.models, "compared", {}).values())
+    return next((m for m in ms if ask.model_key(m) == key), None)
 
 
 def post(h, path: str, body: dict):
@@ -295,6 +311,13 @@ def check(h, text: str) -> dict:
         if rec.get("kind") == "screen":            # a page cannot be re-read: check against what it showed
             return {"screen": rec.get("data") or {}}
         key = rec["run"]
+        if str(key).startswith(ask.MODEL_REF):     # a model's own data, cited with no run: re-read that model
+            m = _model_by_key(h, key[len(ask.MODEL_REF):])
+            if m is None:
+                return {"refused": "the model this cites is not open in this Explorer now"}
+            if rec.get("kind") == "regulation":
+                return _regulated_by_model(h, m, rec["column"].removeprefix("regulation:"))
+            return {"refused": "this citation is a listing, not a value"}
         if key not in opened:
             run, refusal = _open(h, key)
             opened[key] = (run, _meas(h, run) if run is not None else None, refusal)

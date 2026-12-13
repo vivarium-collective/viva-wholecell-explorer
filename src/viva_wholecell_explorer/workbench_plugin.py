@@ -127,7 +127,9 @@ def changed_by(run: str = RUN, molecule: str = MOLECULE, t0: Optional[float] = T
 
 
 @router.get("/explorer/regulated_by", **_doc("regulated_by"))
-def regulated_by(run: str = RUN, molecule: str = MOLECULE, ws: Path = Depends(get_workspace)) -> dict:
+def regulated_by(run: Optional[str] = Query(None, description=PARAMS["run"] + " Omit for the Explorer's own model: "
+                                             "no run is needed for the model's regulation."),
+                 molecule: str = MOLECULE, ws: Path = Depends(get_workspace)) -> dict:
     return _forward(ws, "regulated_by", {"run": run, "molecule": molecule})
 
 

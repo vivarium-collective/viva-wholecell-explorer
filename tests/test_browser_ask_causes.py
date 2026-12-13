@@ -104,3 +104,67 @@ def test_regulated_by_says_what_the_model_says():
                             search=lambda q: [{"id": "PROT-X", "name": "made-up protein"}])
     assert "not a gene" in miss["refused"] and miss["candidates"][0]["id"] == "PROT-X"
     assert "not available" in ask.regulated_by(run, ask.Refs(None), None, "PROT-X", regulation._resolve)["refused"]
+
+
+def test_regulated_by_needs_no_run_and_cites_the_model():
+    """Asked with no run (a question about the model), it answers from the model named and cites the model."""
+    reg, up, down = _model()
+    r = ask.regulated_by(None, ask.Refs(None), reg, "PROT-X", regulation._resolve, model="/builds/made-up")
+    (unit,) = r["units"]
+    assert {t["tf"]: t["fold_when_bound"] for t in unit["transcription_factors"]} == {"TF-UP": up, "TF-DOWN": down}
+    assert r["cite"]["run"] is None and r["cite"]["model"] == "/builds/made-up" and r["cite"]["ref"].startswith("[ref:")
+    with_run = ask.regulated_by(SimpleNamespace(name="run-x", meta={}), ask.Refs(None), reg, "PROT-X", regulation._resolve)
+    assert with_run["cite"]["ref"] != r["cite"]["ref"]                  # a run's model and a model are cited apart
+
+
+def _explorer(tmp_path, monkeypatch, reg):
+    """A real Explorer server on a made-up model whose regulation is ``reg``, and no run at all."""
+    import threading
+
+    from viva_wholecell_explorer import ask_routes, server
+    monkeypatch.setattr(ask_routes, "REFS", ask.Refs(tmp_path / "refs.json"))
+
+    class _Index:
+        meta = {"cache_dir": ""}
+        entries: dict = {}
+
+        def search(self, q, limit=12):
+            return []
+    model = server.Model(tmp_path, index_dir=str(tmp_path / "idx"), index=_Index(),
+                         catalog=lambda: {"processes": {}, "listener_fields": []}, regulation=lambda: reg)
+    models = server.Models(model)
+    srv = server.make_server(models=models, port=0, runs=server.RunRegistry(models=models))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+
+def test_with_no_run_open_the_chat_answers_about_the_model_and_its_answer_is_checked(tmp_path, monkeypatch):
+    import json
+    import urllib.parse
+    import urllib.request
+    reg, up, down = _model()
+    srv, base = _explorer(tmp_path, monkeypatch, reg)
+
+    def get(name, **q):
+        with urllib.request.urlopen(f"{base}/api/ask/{name}?{urllib.parse.urlencode(q)}", timeout=30) as r:
+            return json.load(r)
+
+    def check(text):
+        req = urllib.request.Request(f"{base}/api/ask/check", data=json.dumps({"text": text}).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    try:
+        r = get("regulated_by", molecule="PROT-X")                       # no run: the Explorer's own model
+        (unit,) = r["units"]
+        assert {t["tf"]: t["fold_when_bound"] for t in unit["transcription_factors"]} == {"TF-UP": up, "TF-DOWN": down}
+        ref = r["cite"]["ref"]
+        good = check(f"TF-UP multiplies its initiation by {up} {ref}; TF-DOWN by {down} {ref}.")
+        wrong = up + down + 1                                            # not a fold in the model
+        bad = check(f"TF-UP multiplies its initiation by {wrong} {ref}.")
+        assert good["ok"] and good["matched"] == 2 and bad["mismatches"] == 1
+        # what a run did still needs a run: refused, never answered from some other run
+        assert "refused" in get("summarize", field="listeners__mass__dry_mass")
+        assert "refused" in get("regulated_by", run="no-such-run", molecule="PROT-X")   # a named run must exist
+    finally:
+        srv.shutdown()
