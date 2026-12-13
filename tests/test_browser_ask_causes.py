@@ -168,3 +168,96 @@ def test_with_no_run_open_the_chat_answers_about_the_model_and_its_answer_is_che
         assert "refused" in get("regulated_by", run="no-such-run", molecule="PROT-X")   # a named run must exist
     finally:
         srv.shutdown()
+
+
+# --------------------------------------------------------------------------- #
+# causes: the cited facts bearing on why a molecule changed, gathered from the tools that answer each
+# --------------------------------------------------------------------------- #
+
+# a replay keeping three species: the protein (ROWS above) and its two regulators' counted forms; not monotone
+REG_ROWS = {"TF-UP[c]": [(0, 0, 2), (2, 1, -5), (4, 0, 1)], "TF-DOWN-bound[c]": [(1, 1, 3), (3, 0, -1), (5, 1, 4)]}
+REG_INITIAL = {"TF-UP[c]": 7, "TF-DOWN-bound[c]": 2}
+
+
+class _ReplayRun:
+    """A replay's record of several species (as run_view.RunLedger keeps it): its counts and its writers."""
+
+    def __init__(self, rows: dict, initial: dict):
+        self.name, self.meta, self.dir = "replay-x", {"generation": 1}, "/nowhere"
+        self.times, self.writers = TIMES, WRITERS
+        self.species_index = {sp: i for i, sp in enumerate(rows)}
+        self.initial = np.array([initial[sp] for sp in rows])
+        tick, writer, delta, offsets = [], [], [], [0]
+        for sp in rows:
+            for t, w, d in rows[sp]:
+                tick.append(t); writer.append(w); delta.append(d)
+            offsets.append(len(tick))
+        self.tick, self.writer, self.delta = np.array(tick), np.array(writer), np.array(delta)
+        self.offsets, self._rows, self._initial = np.array(offsets), rows, initial
+
+    def species(self, sp):
+        if sp not in self._rows:
+            return None
+        per_tick = [sum(d for t, _, d in self._rows[sp] if t == k) for k in range(len(TIMES))]
+        return {"time": TIMES, "count": self._initial[sp] + np.cumsum(per_tick)}
+
+    def bulk_counts(self, sp):
+        s = self.species(sp)
+        return None if s is None else s["count"]
+
+
+def _handler(reg, entries):
+    """What causes reads of the Explorer: its name index, the model's regulation, the run's checks and fields."""
+    from viva_wholecell_explorer import ask_routes
+    return SimpleNamespace(index=SimpleNamespace(entries=entries, search=lambda q, n=10: []),
+                           catalog=lambda: {"processes": {}, "listener_fields": []}, regulation=lambda: reg,
+                           _checks=lambda qs: ({"checks": []}, 200), _recorded=lambda qs: ({}, 404),
+                           runs=SimpleNamespace(values=lambda: [])), ask_routes
+
+
+def test_causes_gathers_each_fact_from_the_tool_that_answers_it(monkeypatch):
+    reg, up, down = _model()
+    rows = {SPECIES.replace("SPECIES-A", "PROT-X"): ROWS, **REG_ROWS}
+    run = _ReplayRun(rows, {**{sp: INITIAL for sp in rows}, **REG_INITIAL})
+    entries = {sp.split("[")[0]: {"compartments": [{"species": sp}]} for sp in rows}
+    h, ask_routes = _handler(reg, entries)
+    monkeypatch.setattr(ask_routes, "REFS", ask.Refs(None))
+    got = ask_routes.causes(h, run, "PROT-X")
+    by = {}
+    for f in got["facts"]:
+        by.setdefault(f["fact"], []).append(f)
+    # its count and its writers: exactly what summarize and changed_by answer for it
+    (count,) = by["count"]
+    assert count["values"]["first"]["value"] == run.species("PROT-X[c]")["count"][0]
+    assert count["values"]["last"]["value"] == run.species("PROT-X[c]")["count"][-1]
+    (writers,) = by["processes"]
+    per, _, after = expected()
+    assert {r["process"]: [r["made"], r["used"]] for r in writers["processes"]} == per
+    # its regulation, and each regulator's counted form over the same run
+    (r,) = by["regulation"]
+    assert {t["tf"] for t in r["units"][0]["transcription_factors"]} == {"TF-UP", "TF-DOWN"}
+    regs = {(f["regulator"], f["form"]): f for f in by["regulator count"]}
+    assert set(regs) == {("TF-UP", "free"), ("TF-DOWN", "bound (active)")}
+    for (tf, _), f in regs.items():
+        sp = f["species"]
+        assert f["values"]["last"]["value"] == run.species(sp)["count"][-1]
+    # every fact carries its own citation, as its tool cites it; nothing was left unknown
+    assert all(f["cite"]["ref"].startswith("[ref:") for f in got["facts"]) and got["notes"] == []
+    assert "Interpretation:" in got["how_to_use"]
+
+
+def test_causes_says_what_it_could_not_find(monkeypatch):
+    reg, _, _ = _model()
+    plain = SimpleNamespace(name="recorded:lin:1", meta={"generation": 1}, species_index={"PROT-X[c]": 0},
+                            species=lambda sp: {"time": TIMES, "count": np.arange(len(TIMES)) + INITIAL}
+                            if sp == "PROT-X[c]" else None,
+                            bulk_counts=lambda sp: np.arange(len(TIMES)) if sp == "PROT-X[c]" else None)
+    h, ask_routes = _handler(reg, {"PROT-X": {"compartments": [{"species": "PROT-X[c]"}]}})
+    monkeypatch.setattr(ask_routes, "REFS", ask.Refs(None))
+    got = ask_routes.causes(h, plain, "PROT-X")
+    notes = " | ".join(got["notes"])
+    assert "processes" in notes and "not known" in notes                 # a run's own output: no writers
+    assert "TF-UP" in notes and "TF-DOWN" in notes                         # regulators this run did not count
+    assert [f["fact"] for f in got["facts"]] == ["count", "regulation"]
+    none = ask_routes.causes(h, plain, "NOT-COUNTED")
+    assert any("kept no count" in n for n in none["notes"]) and any("regulation" in n for n in none["notes"])

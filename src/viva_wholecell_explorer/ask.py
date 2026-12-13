@@ -40,8 +40,8 @@ RULES = (
     "(2) give meaning.unit, none when null; (3) on 'refused', say what it says and stop: never estimate, interpolate, "
     "fill in a value or use a similar field; (4) on 'candidates', ask which one; (5) repeat any 'warning', "
     "'caveats' or 'generation_flags'; (6) times are seconds on the generation's own clock; (7) say what the run "
-    "recorded, not why: give a cause only as changed_by (a replay's record of which processes made and used it) "
-    "or regulated_by (the model's regulation) reports it, cited, never more; (8) cite a number read off the page "
+    "recorded; asked why, call causes: give its cited facts, then if you link them, a last paragraph starting "
+    "'Interpretation:' using only those facts and refs, never more; (8) cite a number read off the page "
     "with focus's screen.cite.ref; use summarize's change_percent and fold change, do not compute them; (9) pass "
     "a draft with numbers to check_answer and fix or drop every number it does not mark as matching; (10) round "
     "to about 4 significant figures (the check accepts rounding); (11) asked where to see something, cite the "
@@ -107,6 +107,11 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
                      "1 activates, below represses), the ppGpp response and the basal initiation probability. The "
                      "model's regulation, not what a run did.",
                      ["run", "molecule"], ["molecule"]),
+    "causes": ("the cited facts that bear on why a molecule changed in a run",
+               "Its count over the run, which processes made and used it (a replay only), what regulates its gene, "
+               "and how each regulator's count changed: each fact cited as its own tool cites it, and what could "
+               "not be found in notes. The facts for an 'Interpretation:' paragraph; nothing more.",
+               ["run", "molecule"], ["run", "molecule"]),
     "plot": ("put fields and molecules on the Explorer's Plots page",
              "Checks each item against this run (a recorded field, a molecule's count, a unique molecule or a "
              "metabolic reaction's rate) and returns panels for the Plots page; the user adds them with a button "

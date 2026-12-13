@@ -133,6 +133,11 @@ def regulated_by(run: Optional[str] = Query(None, description=PARAMS["run"] + " 
     return _forward(ws, "regulated_by", {"run": run, "molecule": molecule})
 
 
+@router.get("/explorer/causes", **_doc("causes"))
+def causes(run: str = RUN, molecule: str = MOLECULE, ws: Path = Depends(get_workspace)) -> dict:
+    return _forward(ws, "causes", {"run": run, "molecule": molecule})
+
+
 @router.get("/explorer/plot", **_doc("plot"))
 def plot(run: str = RUN, panels: str = Query(..., description=PARAMS["panels"]), ws: Path = Depends(get_workspace)) -> dict:
     return _forward(ws, "plot", {"run": run, "panels": panels})
