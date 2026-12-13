@@ -297,6 +297,46 @@ def test_compare_groups_opens_and_offers_the_run_as_a_sample(page, with_run):
     assert RUN in p.text(".gcards"), "the run picked is not listed in its group"
 
 
+def test_the_cell_player_plays_the_recorded_run(page, with_run):
+    p = page(with_run)
+    p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)
+    n = int(p.pg.eval_on_selector("#pl-range", "el => +el.max")) + 1
+    assert n > 1, "the player has a single tick"
+    p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
+    p.pg.wait_for_timeout(1500)
+    assert "tick" in p.text("#pl-time")
+    assert p.pg.locator("#pl-cell").inner_text().strip(), "the cell's readouts are empty"
+    p.pg.evaluate("plPlay()")
+    p.pg.wait_for_timeout(2000)
+    assert p.pg.evaluate("PLAYER.i") > n // 2, "playing did not move the timeline on"
+    p.pg.evaluate("plStop()")
+
+
+def test_the_cell_player_follows_a_recorded_protein(page, with_run):
+    """Following a protein the run recorded: the player shows its gene-to-protein steps (the cell drawn, its charts
+    over the run), or says in words why the model cannot be followed so; never a blank or an error on the page."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    recorded = [r["id"] for r in cat.get("rows") or [] if r.get("end") is not None]
+    assert recorded, "the run recorded no protein the list can show"
+    pid = recorded[0]
+    p.open(f"/?run={RUN}#player/{urllib.parse.quote(pid)}", ".plfollow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("typeof PLAYER !== 'undefined' && PLAYER.focus && PLAYER.focus.id", timeout=WAIT_MS)
+    focus = p.pg.evaluate("PLAYER.focus")
+    if focus.get("error"):
+        assert p.text(".plfollow .gerr"), f"{pid}: following failed and the page did not say why"
+        return
+    p.wait("#pl-fcharts svg")
+    assert p.pg.locator("#pl-fcharts svg").count() == len(p.pg.evaluate(
+        "PL_FOCUS_PANELS.filter((x) => x.keys.some((k) => PLAYER.focus.steps.some((s) => s.key === k)))")), \
+        f"{pid}: a recorded step has no chart"
+    p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
+    p.pg.wait_for_timeout(1500)
+    assert p.pg.locator("#pl-cellcv").count() == 1, "the cell is not drawn"
+    assert p.text("#pl-cellleg"), f"{pid}: the cell's key is empty"
+
+
 def test_a_recorded_molecule_shows_its_run_chart(page, with_run):
     p = page(with_run)
     p.open(f"/?run={RUN}", ".bcard", timeout=FIRST_WAIT_MS)

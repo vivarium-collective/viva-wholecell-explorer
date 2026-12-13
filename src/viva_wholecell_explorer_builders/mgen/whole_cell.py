@@ -44,3 +44,12 @@ EXTRA = []
 
 #: the store groups these come from, named on the page
 SOURCES = ["physiology", "genome", "division", "ribosome", "transcriptome"]
+
+#: the chromosome at each tick, for the Cell player: viva-mgen records how much of it has been copied (a
+#: fraction), not where the forks are, so the player draws that fraction, not fork positions
+CHROMOSOME = {"copied_fraction": "replicated_fraction", "origin": "oriC", "terminus": "terminus"}
+
+#: what the Cell player's readouts show, by the keys above: the cell's size, how far division has gone, its
+#: machinery, and the parts of its dry mass it records
+CELL = {"volume": "volume", "division": "contraction_progress", "machinery": ["ribosome_30S", "ribosome_50S", "rna_pol", "chromosome_copy"],
+        "mass_parts": ["emergent_mass", "metabolite_mass"], "mass_total": "dry_mass"}

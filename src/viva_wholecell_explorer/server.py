@@ -55,7 +55,7 @@ from viva_wholecell_explorer import model_flow as model_flow_mod
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
-from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp
+from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp, player_routes
 from viva_wholecell_explorer.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
 STATIC = Path(__file__).parent / "static"
@@ -1449,6 +1449,12 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path.startswith("/api/ask/"):
             # small cited answers for a chat (ask.py); the workbench plugin forwards to these
             ask_routes.get(self, url.path, qs)
+        elif url.path == "/api/player":                       # the Cell player: a run's ticks and declared quantities
+            player_routes.meta(self, qs)
+        elif url.path == "/api/player-frames":                # ... and its chromosome, a few ticks at a time
+            player_routes.frames(self, qs)
+        elif url.path == "/api/player-focus":                 # ... and one protein followed through it
+            player_routes.focus(self, qs)
         elif url.path == "/api/compare-measurements":         # Compare with / Multiseed: every recorded field
             comparison_routes.side_measurements(self, qs)
         elif url.path in ("/api/comparisons", "/api/comparison", "/api/comparison.csv", "/api/comparison-molecule"):

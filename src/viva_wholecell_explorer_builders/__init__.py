@@ -56,7 +56,10 @@ def whole_cell(family: "str | None") -> "dict | None":
         name = f"viva_wholecell_explorer_builders.{fam}.whole_cell"
         if fam and importlib.util.find_spec(name) is not None:
             m = importlib.import_module(name)
-            return {"panels": m.PANELS, "extra": list(getattr(m, "EXTRA", [])), "sources": list(getattr(m, "SOURCES", []))}
+            return {"panels": m.PANELS, "extra": list(getattr(m, "EXTRA", [])), "sources": list(getattr(m, "SOURCES", [])),
+                    # for the Cell player: what the chromosome records at each tick, and which quantities are its
+                    # size, machinery and mass (None where the model declares none)
+                    "chromosome": getattr(m, "CHROMOSOME", None), "cell": getattr(m, "CELL", None)}
     return None
 
 
