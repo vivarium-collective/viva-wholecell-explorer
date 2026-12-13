@@ -55,7 +55,7 @@ from viva_wholecell_explorer import model_flow as model_flow_mod
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
-from viva_wholecell_explorer import ask, ask_routes, mcp
+from viva_wholecell_explorer import ask, ask_routes, chat, mcp
 from viva_wholecell_explorer.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
 STATIC = Path(__file__).parent / "static"
@@ -992,6 +992,12 @@ class Handler(BaseHTTPRequestHandler):
             url = urlparse(self.path)
             if url.path == "/mcp":                          # the read-only tools, for an assistant run on its own
                 return mcp.handle(self, self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+            if url.path == "/api/chat/turn":                # the chat of an Explorer without the workbench
+                try:
+                    body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                except ValueError:
+                    return self._json({"error": "body is not JSON"}, 400)
+                return chat.stream(self, body if isinstance(body, dict) else {})
             if url.path not in ("/api/replay", "/api/replay-delete", "/api/replay-unqueue", "/api/record",
                                 "/api/ask/focus", "/api/ask/check"):
                 return self._json({"error": "not found"}, 404)
@@ -1428,6 +1434,10 @@ class Handler(BaseHTTPRequestHandler):
             if e:
                 e = dict(e, **self._rna_role(e.get("id") or qs.get("id", "")))
             self._json(e if e else {"error": "unknown id"}, 200 if e else 404)
+        elif url.path == "/api/ai/status":                   # what the chat of an Explorer on its own can answer with
+            if mcp.foreign_origin(self.headers.get("Origin")):
+                return self._json({"error": "requests from other sites are refused"}, 403)
+            self._json(chat.status())
         elif url.path == "/mcp":                             # MCP over HTTP: JSON-RPC by POST, no event stream
             self._json({"error": "POST JSON-RPC to /mcp (MCP Streamable HTTP); this server sends no event stream"}, 405)
         elif url.path.startswith("/api/ask/"):
