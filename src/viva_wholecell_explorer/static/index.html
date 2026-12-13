@@ -95,14 +95,16 @@ code, .mono { font-family: var(--mono); }
 .mchip .mlogo img { width: 18px; height: 18px; display: block; }
 .mchip .mletter { color: #fff; font: 700 9.5px var(--font); letter-spacing: -.02em; }
 .mchip .morg { color: var(--muted); flex: none; }
-.mchip .mbuild { color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 170px; }
+.mchip .mbuild { color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 170px; flex: 0 1 auto; }
 .mchip.vsbadge { border-color: var(--run-b); text-decoration: none; color: var(--muted); }
 /* two badges side by side: each its mark, name and organism; the build and branch are in the details */
 .modelpill.comparing .mchip .mbuild, .modelpill.comparing .mchip .mbranch, .modelpill.comparing .mchip .mcond { display: none; }
 .mchip.vsbadge .mlogo { background: var(--run-b); }
-.mchip b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.mchip .mcond { flex: none; }
-.mchip .mbranch { color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 170px; }
+/* the model's mark and name always show in full; the build, branch, settings and condition after them give way */
+.mchip { min-width: 0; overflow: hidden; }
+.mchip b { flex: none; }
+.mchip .mcond { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mchip .mbranch { color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 170px; flex: 0 1 auto; }
 .mchip .mdot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; }
 .mchip .dm-caret { font-size: 10px; }
 .mpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; width: 360px; padding: 10px 12px; background: var(--panel);
@@ -1138,10 +1140,10 @@ h3.gh { margin-top: 0; }
 .gerr { color: var(--used); font-size: 13px; }
 .gmethods { font-size: 13px; line-height: 1.55; border-left: 3px solid var(--accent); }
 .ggroups { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
-.gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.gcon { font-size: 13px; max-width: 460px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
+.gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
+.gcon { font-size: 13px; max-width: 520px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
 .gup { color: var(--up); } .gdown { color: var(--down); }
-canvas.gvol { width: 100%; height: 190px; display: block; }
+canvas.gvol { width: 100%; height: 240px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
 .gheat { max-width: 100%; height: auto; } .gsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .gsw.up { background: var(--up); } .gsw.down { background: var(--down); }
 .gtools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 6px; } .gtools h3 { margin: 0 8px 0 0; }
@@ -1151,6 +1153,16 @@ canvas.gvol { width: 100%; height: 190px; display: block; }
 .gsaved + p .mono, .gside + p .mono { word-break: break-all; }
 .gsaved { list-style: none; padding: 0; margin: 0; font-size: 13px; } .gsaved li { margin-bottom: 8px; } .gsaved a[aria-current] { font-weight: 600; }
 .gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
+.gprops { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.gchip { display: inline-flex; align-items: baseline; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12.5px; background: var(--panel-2); }
+.gpropadd { position: relative; display: flex; gap: 6px; align-items: center; } .gpropadd input { flex: 1; }
+.gpres { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; max-height: 340px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-lg); padding: 4px; }
+.gpres button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; font: 12.5px var(--font); color: var(--text); cursor: pointer; } .gpres button:hover { background: var(--hover); }
+.gpower { font-size: 13px; border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; border-left: 3px solid var(--line); background: var(--panel-2); }
+.gpower.warn { border-left-color: var(--warn); background: var(--warn-soft); } .gpower.mid { border-left-color: var(--s4); } .gpower.ok { border-left-color: var(--accent); }
+.ghelp { font-size: 12.5px; color: var(--muted); max-width: 900px; margin-top: 4px; } .ghelp p { margin: 6px 0; } .ghelp b { color: var(--text); }
+.ghelp details { margin-top: 6px; } .ghelp summary { cursor: pointer; color: var(--accent); } .ghelp ol { margin: 6px 0; padding-left: 20px; }
+tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 </style>
 </head>
 <body>
@@ -6550,6 +6562,92 @@ async function markModelCompare(row, mine, M, gen) {
 // Every front-page card where the open run differs from the baseline model (or the run it is set
 // up against: the same comparison as the "≠" chip) gets an amber border and, in place of its
 // description, what differs ("1 missing", "29 set up differently"). The description stays on hover.
+// the header fits itself to the window: too little room, and its buttons drop their labels (``.topbar.tight``)
+function fitTopbar() {
+  const t = document.querySelector(".topbar");
+  if (!t) return;
+  t.classList.remove("tight");
+  // the chip's name (or organism) cut by its own edge means its build and branch gave all they could
+  const cut = [...t.querySelectorAll(".mchip")].some((c) => [...c.querySelectorAll("b, .morg")]
+    .some((x) => x.getBoundingClientRect().right > c.getBoundingClientRect().right - 8));
+  if (t.scrollWidth > t.clientWidth + 1 || cut) t.classList.add("tight");
+}
+document.fonts?.ready.then(() => requestAnimationFrame(fitTopbar));
+window.addEventListener("resize", () => requestAnimationFrame(fitTopbar));
+{ const watch = () => {               // the chip is filled in after the page starts: fit again whenever it changes
+    const mp = document.getElementById("modelpill");
+    if (mp) new MutationObserver(() => requestAnimationFrame(fitTopbar)).observe(mp, {childList: true, subtree: true, characterData: true});
+    // and whenever the chip is squeezed by the rest of the header (the size settles, so this does not loop)
+    if (mp && window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fitTopbar)).observe(mp);
+    requestAnimationFrame(fitTopbar);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch(); }
+
+// what Compare with / Multiseed compares now, as a query (the compared run, or the compared variant's lineage)
+const cmpBq = () => lineageView() && VIEW.vs ? `vsl=${encodeURIComponent(VIEW.vs.path)}${VIEW.mode === "multiseed" ? "&seeds=1" : ""}`
+  : comparing() ? `cmp=${encodeURIComponent(comparing())}` : "";
+const CMP_MEAS = {};
+// every recorded field compared between the two sides (comparison_routes.side_measurements), kept per comparison
+async function compareMeasures(bq) {
+  const key = `${runState.run}|${bq}`;
+  if (!(key in CMP_MEAS)) CMP_MEAS[key] = fetch(`/api/compare-measurements?${bq}`).then((r) => r.json()).catch(() => null);
+  return CMP_MEAS[key];
+}
+// a field's change against the compared side, as a table cell's text: both means, the change, and (tested) its CI and q
+function cmpCell(r, alpha) {
+  if (!r) return `<span class="cat">—</span>`;
+  const c = r.change, n = (v) => v == null ? "—" : gNum(v);
+  if (!r.here || r.here.mean == null || !r.there || r.there.mean == null)
+    return `<span class="cat">${!r.here || r.here.mean == null ? "not recorded here" : "not recorded there"}</span>`;
+  const sd = (x) => x.sd != null ? ` ± ${n(x.sd)}` : "";
+  const same = r.here.mean === r.there.mean;
+  const est = !c ? "" : same ? "same" : r.scale === "ratio" ? `×${n(c.estimate)}` : `${c.estimate > 0 ? "+" : ""}${n(c.estimate)}`;
+  const up = c && (r.scale === "ratio" ? c.estimate > 1 : c.estimate > 0);
+  const tip = !c ? "" : c.status === "tested" ? `95% CI ${n(c.ci[0])} to ${n(c.ci[1])}; q ${c.q == null ? "—" : c.q}${c.called ? ` (called at q < ${alpha})` : ""}` : "not tested: one sample a side";
+  return `<span title="${esc(`mean here ${n(r.here.mean)}${sd(r.here)} (n=${r.here.n}); there ${n(r.there.mean)}${sd(r.there)} (n=${r.there.n}). ${tip}`)}">${n(r.here.mean)} vs ${n(r.there.mean)} `
+    + `<b class="${c && c.called ? (up ? "gup" : "gdown") : ""}">${est}</b>${c && c.status === "tested" ? ` <span class="cat">q ${c.q == null ? "—" : c.q < 1e-3 ? c.q.toExponential(1) : c.q.toFixed(3)}</span>` : ` <span class="cat">not tested</span>`}</span>`;
+}
+// a field marked as differing, as the molecule lists mark molecules: with seeds, called at q < alpha; one run a
+// side (not tested), at least 2-fold apart (a quantity compared as a difference has no fold change: not marked)
+function cmpMarked(r) {
+  const c = r && r.change;
+  if (!c || !r.here || r.here.mean == null || !r.there || r.there.mean == null) return false;
+  if (c.status === "tested") return !!c.called;
+  return r.scale === "ratio" && c.estimate != null && (c.estimate >= 2 || c.estimate <= 0.5);
+}
+function cmpDot(r, there, alpha) {
+  const c = r.change, n = (v) => v == null ? "—" : gNum(v), sd = (x) => x.sd != null ? ` ± ${n(x.sd)}` : "";
+  const est = r.scale === "ratio" ? `×${n(c.estimate)}` : `${c.estimate > 0 ? "+" : ""}${n(c.estimate)}`;
+  const t = `Differs from ${there}: mean ${n(r.here.mean)}${sd(r.here)} here vs ${n(r.there.mean)}${sd(r.there)} (${est}`
+    + (c.status === "tested" ? `, 95% CI ${n(c.ci[0])} to ${n(c.ci[1])}; q ${c.q}, called at q < ${alpha})` : `; not tested: one sample a side, so it may be seed noise)`);
+  return `<span class="behavdot" title="${esc(t)}"></span>`;
+}
+
+// the front page's measurement cards: how many of each area's fields differ from the compared side
+async function markLandingMeasures(row, bq) {
+  const d = await compareMeasures(bq);
+  if (!d || d.none || !document.body.contains(row)) return;
+  const M = await measurementsFor();
+  for (const a of M.areas || []) {
+    const n = a.listeners.flatMap((L) => L.fields || []).filter((f) => cmpMarked(d.by_column[f.column])).length;
+    const el = row.querySelector(`a.bcard[href="#measure=${encodeURIComponent(a.area)}"]`);
+    if (!el || !n) continue;
+    el.classList.add("behavc");
+    const sp = document.createElement("span");
+    sp.className = "behavn"; sp.textContent = `${fmt(n)} differ`;
+    sp.title = `${fmt(n)} of this area's measurements differ from ${d.there} (${d.tested ? `q < ${d.alpha}` : "not tested: one sample a side, at least 2-fold apart"}). ${d.methods}`;
+    const dd = el.querySelector(".d"); if (dd) dd.replaceWith(sp); else el.append(sp);
+  }
+}
+
+// a comparison of groups made from what Compare with / Multiseed compares now, run at once on the Compare groups page
+function gOpenAs(groups) {
+  GROUPS.draft = Object.assign(gNew(), {groups: groups.map((g) => ({name: g.name, samples: g.samples.map((x) => ({...x}))})),
+    design: {preset: "reference", refIndex: 1}, properties: null, molecules: null});
+  GROUPS.autorun = true;
+  location.hash = "#groups";
+}
+
 async function markLandingDiffs(row, M, gen) {
   if (!runState.run || !DIFF_ON) return;            // only once "Show the differences" is on
   const D = await differencesFor().catch(() => null);
@@ -6572,8 +6670,9 @@ async function markLandingDiffs(row, M, gen) {
   // came out differently: per category, against the compared run or variant
   const bq = lineageView() && VIEW.vs ? `vsl=${encodeURIComponent(VIEW.vs.path)}${VIEW.mode === "multiseed" ? "&seeds=1" : ""}` : comparing() ? `cmp=${encodeURIComponent(comparing())}` : "";
   const bc = bq ? await fetch(`/api/behaviour-counts?${bq}`).then((r) => r.json()).catch(() => null) : null;
+  if (bq) markLandingMeasures(row, bq);           // the measurement cards: how many of their fields differ
   const behav = {};
-  if (bc && !bc.none) for (const k of ["metabolites", "proteins", "complexes", "tus", "tfs"]) if (bc[k]) behav[`#browse=${k}`] = `${fmt(bc[k])} differentially abundant`;
+  if (bc && !bc.none) for (const k of ["metabolites", "proteins", "complexes", "tus", "tfs"]) if (bc[k]) behav[`#browse=${k}`] = `${fmt(bc[k])} differ`;
   if (!document.body.contains(row) || gen !== BROWSE_ROW_GEN || !DIFF_ON) return;   // redrawn, or the marks turned off, meanwhile
   row.querySelectorAll("a.bcard").forEach((el) => {
     const b = behav[el.getAttribute("href")];
@@ -6582,7 +6681,7 @@ async function markLandingDiffs(row, M, gen) {
       const sp = document.createElement("span");
       sp.className = "behavn"; sp.textContent = b;
       const d = el.querySelector(".d");
-      sp.title = `${d ? d.textContent.trim() + "\n" : ""}Differentially abundant vs ${bc.ref}. ${bc.methods || ""}`;
+      sp.title = `${d ? d.textContent.trim() + "\n" : ""}Differ from ${bc.ref}. ${bc.methods || ""}`;
       if (d) d.replaceWith(sp); else el.append(sp);
     }
     const t = notes[el.getAttribute("href")];
@@ -6794,12 +6893,12 @@ function renderBrowse() {
   // what was compared, and how far it can be trusted: the server's methods line (behaviour.compare_samples)
   const howTxt = esc(sm.behav_methods || "");
   if (sm.behav != null) facts.push([fmt(sm.behav), sm.behav
-      ? `differentially abundant vs ${esc(behavRef)} (<span class="behavdot" style="margin:0"></span> by the name; hover for the counts${sm.behav_tested ? ", fold change and q" : ""}), of ${fmt(sm.behav_compared)} recorded by both. ${howTxt}`
-      : `of ${fmt(sm.behav_compared)} molecules recorded by both are differentially abundant vs ${esc(behavRef)}. ${howTxt}`]);
+      ? `differ from ${esc(behavRef)} (<span class="behavdot" style="margin:0"></span> by the name; hover for the counts${sm.behav_tested ? ", fold change and q" : ""}), of ${fmt(sm.behav_compared)} recorded by both. ${howTxt} <a href="#" id="behav-open">Open as a comparison</a>`
+      : `of ${fmt(sm.behav_compared)} molecules recorded by both differ from ${esc(behavRef)}. ${howTxt} <a href="#" id="behav-open">Open as a comparison</a>`]);
   // only when there is another run to pick: a single run has nothing to compare with
   else if (comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
            && (runState.runs.length > 1 || (runState.lineages || []).length > 0))
-    facts.push(["—", `Pick a run in <b>Compare with</b> to see which of these are differentially abundant`]);
+    facts.push(["—", `Pick a run in <b>Compare with</b> to see which of these differ from it`]);
   if (sm.cmpg) facts.push([fmt(sm.cmpg_called), `called in the comparison <a href="#groups=${encodeURIComponent(BROWSE.cmpg)}">${esc(sm.cmpg)}</a> (a log2 fold change and q column per contrast, at the right). ${esc(sm.cmpg_methods)} <a href="#" id="cmpg-off">Remove the columns</a>`]);
   else if (sm.cmpg_error) facts.push(["—", `${esc(sm.cmpg_error)} <a href="#" id="cmpg-off">Remove</a>`]);
   if (sm.setup) facts.push([fmt(sm.setup), `parameter${sm.setup === 1 ? "" : "s"} differ${sm.setup === 1 ? "s" : ""} from ${esc(diffRef() === "main" ? "the baseline model" : "the compared run")} (<span class="setupdot" style="margin:0"></span> by the name; hover for how, or <a href="#differs">see all</a>)`]);
@@ -6903,6 +7002,11 @@ function renderBrowse() {
     else { BROWSE.sort = k; BROWSE.dir = ["name", "gene", "tu", "regulators", "type", "enzymes", "compartments", "hl_kind", "kind", "class", "subunits", "formed_by", "limiting", "genes", "rna", "tfs", "group", "where", "status", "note", "units"].includes(k) ? "asc" : "desc"; }
     BROWSE.page = 0; fetchBrowse();
   }));
+  side.querySelector("#behav-open")?.addEventListener("click", async (e) => {   // the same two sides, on Compare groups
+    e.preventDefault();
+    const d = await compareMeasures(cmpBq());
+    if (d && d.groups) gOpenAs(d.groups);
+  });
   side.querySelector("#cmpg-off")?.addEventListener("click", (e) => {   // the comparison's columns taken off
     e.preventDefault(); BROWSE.cmpg = null;
     history.replaceState(null, "", location.pathname + location.search + location.hash.replace(/&comparison=[^&]*/, ""));
@@ -7183,7 +7287,7 @@ function exportPlots(kind) {
 // ---- Compare groups: sets of runs or seeds, tested molecule by molecule (comparisons.py, stats.py) ----------------
 // #groups builds a comparison (groups of samples, contrasts, how each sample's value is made); #groups=<name> opens a
 // saved one. Every result says how it was made (its methods line): the server's words, not the page's.
-const GROUPS = {draft: null, result: null, info: null, sort: "q", only: true, q: "", page: 0};
+const GROUPS = {draft: null, result: null, info: null, sort: "q", only: true, q: "", page: 0, kind: ""};
 const G_PAGE = 100;
 const gNew = () => ({name: "", groups: [{name: "", samples: []}, {name: "", samples: []}], design: {preset: "reference", refIndex: 0},
   value: {at: "mean", per: "cell"}, stats: {alpha: 0.05, min_lfc: 0}});
@@ -7222,6 +7326,17 @@ async function showGroups(name) {
   gRenderBuilder(info);
 }
 
+// what the groups as built allow: nothing to test, a weak test, or a sound one (a seed's lineage is one sample)
+function gPower(d) {
+  const n = d.groups.map((g) => g.samples.length), lo = Math.min(...n);
+  const list = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : String(xs[0]);
+  if (n.some((x) => x === 0)) return {level: "warn", text: "Add samples to every group to compare them."};
+  if (n.every((x) => x === 1)) return {level: "warn", text: "One sample in every group: there is no seed-to-seed spread to test against, so nothing can be tested. You will get fold changes only, and some may be seed noise. Add seeds (two or more per group, ideally three or more) to test."};
+  if (lo === 1) return {level: "warn", text: `Some groups have one sample: their comparisons borrow the spread of the groups with more (${list(n)} samples). That works, but it assumes every group scatters alike; more seeds in each group make it sound.`};
+  if (lo === 2) return {level: "mid", text: `${list(n)} samples per group: enough to test, but only large changes will be called. Three or more seeds per group find smaller ones.`};
+  return {level: "ok", text: `${list(n)} samples per group: enough for the test. More seeds per group find smaller changes.`};
+}
+
 function gRenderBuilder(info) {
   const d = GROUPS.draft, names = d.groups.map((g) => g.name);
   const cands = info.candidates || [], runs = info.runs || [];
@@ -7231,6 +7346,8 @@ function gRenderBuilder(info) {
     ${lins.length ? `<optgroup label="One lineage">${lins.map((s, i) => `<option value="lin:${i}">${esc(s.label)}</option>`).join("")}</optgroup>` : ""}
     ${runs.length ? `<optgroup label="One run">${runs.map((r) => `<option value="run:${esc(r)}">${esc(r)}</option>`).join("")}</optgroup>` : ""}`;
   const order = d.design.preset === "steps" || d.design.preset === "trend";
+  const fields = info.fields || [], fby = Object.fromEntries(fields.map((f) => [f.key, f]));
+  if (!d.properties) d.properties = fields.filter((f) => f.default).map((f) => f.key);
   content.innerHTML = `<div class="runhead"><h2>${d.edit ? `Edit ${esc(d.edit)}` : "New comparison"}</h2></div>
   <section class="panel gbuild">
     <label class="grow">Name <input id="g-name" value="${esc(d.name)}" placeholder="e.g. knockouts vs wild type"></label>
@@ -7245,14 +7362,44 @@ function gRenderBuilder(info) {
     <h3>Contrasts</h3>
     <div class="gopts">${Object.entries(info.presets || {}).map(([k, v]) => `<label><input type="radio" name="g-preset" value="${k}"${d.design.preset === k ? " checked" : ""}> ${esc(v)}</label>`).join("")}</div>
     ${d.design.preset === "reference" ? `<label>Reference <select id="g-ref">${names.map((n, i) => `<option value="${i}"${d.design.refIndex === i ? " selected" : ""}>${esc(n || `Group ${i + 1}`)}</option>`).join("")}</select></label>` : ""}
+    <div class="ghelp"><p>${{
+      reference: "<b>Each group against a reference</b>: one question per group, \"how does it differ from the reference?\" Use it when one group is the baseline (wild type, the unperturbed model) and the others are changes to it. Pick the baseline as the reference.",
+      pairs: "<b>Every pair of groups</b>: every group against every other. Use it when no group is the baseline. With many groups this is many questions (6 groups: 15), so the correction across them is stricter.",
+      steps: "<b>Each group against the one before it</b>: for groups in an order (doses, time points, steps of a knockdown): where along the order does a molecule change? Put the groups in order with the arrows, first at the top.",
+      trend: "<b>A linear trend over the groups in order</b>: one question, \"does the molecule rise or fall steadily along the order?\" Its fold change is per step. It finds steady changes that no single step shows, and misses a molecule that rises and then falls. Put the groups in order with the arrows, first at the top."
+    }[d.design.preset]}</p></div>
+    <h3>Molecules <span class="cat">— every molecule each sample recorded is tested, one by one; untick a kind to leave it out</span></h3>
+    <div class="gopts">${Object.entries(info.kinds || {}).map(([k, l]) => `<label><input type="checkbox" data-kind="${k}"${!d.molecules || d.molecules.includes(k) ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>
+    <h3>Cell properties <span class="cat">— each tested on its own, beside the molecules</span></h3>
+    <div class="gprops">${d.properties.map((k) => `<span class="gchip" title="${esc(k)}">${esc((fby[k] || {}).label || k)}${(fby[k] || {}).unit ? ` <span class="cat">${esc(fby[k].unit)}</span>` : ""}<button class="gx" data-rmp="${esc(k)}" title="Remove">×</button></span>`).join("") || `<span class="cat">None: only molecules are compared.</span>`}</div>
+    <div class="gpropadd"><input id="g-pq" type="search" placeholder="Add a property: search ${fmt(fields.length)} recorded fields (mass, growth, ppGpp, ribosomes…)" autocomplete="off">
+      <button class="pbtn" id="g-pdef">Defaults</button><button class="pbtn" id="g-pnone">None</button>
+      <div class="gpres" id="g-pres" hidden></div></div>
     <h3>Value per sample</h3>
     <div class="gopts">
       <label>Point in the cycle <select id="g-at"><option value="mean">mean over each generation</option><option value="birth">at birth</option><option value="division">at division</option></select></label>
       <label>Scale <select id="g-per"><option value="cell">per cell</option><option value="um3">per µm³ (lineages that record volume)</option></select></label>
       <label>Generations <input id="g-g0" type="number" min="0" placeholder="first" value="${d.value.first_gen ?? ""}"> to <input id="g-g1" type="number" min="0" placeholder="last" value="${d.value.last_gen ?? ""}"></label></div>
+    <div class="ghelp">
+      <p><b>Point in the cycle.</b> A molecule's count grows through each generation and halves at division, so <i>when</i> it is read matters. <b>Mean over each generation</b> uses every recorded moment and is the steadiest choice. <b>At birth</b> or <b>at division</b> compare cells at the same point in their cycle: useful when the groups grow at different rates, since a faster-growing cell is larger at any moment. (For a molecule that keeps pace with growth, the value at division is about twice that at birth.)</p>
+      <p><b>Scale.</b> <b>Per cell</b> compares amounts. <b>Per µm³</b> divides each moment's count by the cell's volume at that moment, comparing concentrations, so a change in cell size is not read as a change in the molecule. It needs the lineages to record the volume the model declares.</p>
+      <p><b>Generations.</b> Leave empty to use every generation. A lineage started from a saved state often takes a few generations to settle: start from, say, generation 4 to leave that out. Each generation used counts the same, and the methods line says which were used.</p>
+    </div>
     <h3>Test</h3>
-    <div class="gopts"><label>Call at q &lt; <input id="g-alpha" type="number" step="0.01" min="0.001" max="0.5" value="${d.stats.alpha}"></label>
-      <label>Minimum fold change, tested <input id="g-fold" type="number" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}"> <span class="cat">(1: any change)</span></label></div>
+    <div class="gpower ${gPower(d).level}">${gPower(d).text}</div>
+    <div class="gopts"><label>Call a molecule changed when q &lt; <input id="g-alpha" type="number" step="0.01" min="0.001" max="0.5" value="${d.stats.alpha}" title="The false discovery rate to accept: 0.05 means about 1 in 20 molecules called is expected to be a false call"></label>
+      <label>Minimum fold change <input id="g-fold" type="number" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}" title="1: any change the data support. Above 1: only changes the data show to be larger than this"></label></div>
+    <div class="ghelp">
+      <p><b>q</b> is a molecule's p-value corrected for testing thousands of molecules at once (the false discovery rate). Calling every molecule with q &lt; 0.05 means that, of the molecules called, about 5% are expected to be false calls. A smaller value (0.01) calls fewer molecules with more confidence; a larger one (0.1) calls more, and more of them are false. 0.05 is the usual choice.</p>
+      <p><b>Minimum fold change</b>: leave it at 1 to call any change the seeds show is real, however small. Set it to, say, 1.5 to call only molecules whose change is shown to be larger than 1.5-fold. This is part of the test, so it is stricter than sorting by fold change afterwards: a molecule 1.6-fold up with a wide spread across seeds is not called.</p>
+      <details><summary>How the test works</summary>
+        <ol><li>Each sample gives one value per molecule (set above), and each value is put on a log2 scale (after adding 1, so 0 stays finite).</li>
+          <li>For each molecule, the groups' means are compared as the contrasts ask, and the spread across each group's samples says how sure that comparison is.</li>
+          <li>With few seeds a molecule's own spread is a poor guide, so it is pulled toward the typical spread of molecules of similar abundance (limma's moderated t). This is what makes 3–5 seeds per group enough.</li>
+          <li>The p-values of every molecule and contrast are corrected together (Benjamini–Hochberg), giving q.</li>
+          <li>Cell properties are tested the same way, but each on its own (they are in different units), and corrected together.</li></ol>
+        <p>Molecules too rare to measure (mean below 1 in every group) are not tested; a molecule present in one group and absent in another is shown as on/off. The results page begins with a line saying exactly what was done.</p></details>
+    </div>
     <div class="gacts"><button class="gbtn" id="g-run">Compare</button><button class="gbtn sec" id="g-save">Save and compare</button><span id="g-err" class="gerr"></span></div>
   </section>
   <div id="gres"></div>`;
@@ -7264,6 +7411,8 @@ function gRenderBuilder(info) {
     if ($("#g-ref")) d.design.refIndex = +$("#g-ref").value;
     d.value = {at: $("#g-at").value, per: $("#g-per").value,
       first_gen: $("#g-g0").value === "" ? null : +$("#g-g0").value, last_gen: $("#g-g1").value === "" ? null : +$("#g-g1").value};
+    const kb = [...content.querySelectorAll("[data-kind]")];
+    d.molecules = kb.every((b) => b.checked) ? null : kb.filter((b) => b.checked).map((b) => b.dataset.kind);
     const fold = +$("#g-fold").value || 1;
     d.stats = {alpha: +$("#g-alpha").value || 0.05, min_lfc: fold > 1 ? Math.log2(fold) : 0};
   };
@@ -7283,6 +7432,21 @@ function gRenderBuilder(info) {
   content.querySelectorAll("[data-mv]").forEach((b) => b.addEventListener("click", () => { sync(); const [i, s] = b.dataset.mv.split(",").map(Number); const [g] = d.groups.splice(i, 1); d.groups.splice(i + s, 0, g);
     const r = d.design.refIndex; d.design.refIndex = r === i ? i + s : r === i + s ? i : r; gRenderBuilder(info); }));
   $("#g-addg").addEventListener("click", () => { sync(); d.groups.push({name: "", samples: []}); gRenderBuilder(info); });
+  content.querySelectorAll("[data-rmp]").forEach((b) => b.addEventListener("click", () => { sync(); d.properties = d.properties.filter((k) => k !== b.dataset.rmp); gRenderBuilder(info); }));
+  $("#g-pdef").addEventListener("click", () => { sync(); d.properties = fields.filter((f) => f.default).map((f) => f.key); gRenderBuilder(info); });
+  $("#g-pnone").addEventListener("click", () => { sync(); d.properties = []; gRenderBuilder(info); });
+  const pq = $("#g-pq"), pres = $("#g-pres");
+  pq.addEventListener("input", () => {
+    const w = pq.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!w.length) { pres.hidden = true; return; }
+    // every word must match somewhere; those matching in the label first, then in the field's name, then the area
+    const score = (f) => w.reduce((n, x) => n + (f.label.toLowerCase().includes(x) ? 3 : f.key.toLowerCase().includes(x) ? 2 : 1), 1);
+    const hits = fields.filter((f) => !d.properties.includes(f.key) && w.every((x) => `${f.label} ${f.key} ${f.group} ${f.listener || ""}`.toLowerCase().includes(x)))
+      .sort((a, b) => score(b) - score(a)).slice(0, 40);
+    pres.innerHTML = hits.length ? hits.map((f) => `<button data-addp="${esc(f.key)}"><b>${esc(f.label)}</b>${f.unit ? ` <span class="cat">${esc(f.unit)}</span>` : ""}<br><span class="cat">${esc(f.group)}${f.listener ? ` · ${esc(f.listener)}` : ""} · <span class="mono">${esc(f.key.replace(/^col:/, ""))}</span></span></button>`).join("") : `<p class="cat">No recorded field matches.</p>`;
+    pres.hidden = false;
+    pres.querySelectorAll("[data-addp]").forEach((b) => b.addEventListener("click", () => { sync(); d.properties.push(b.dataset.addp); gRenderBuilder(info); $("#g-pq")?.focus(); }));
+  });
   const go = async (save) => {
     sync();
     const err = $("#g-err"); err.textContent = "";
@@ -7290,7 +7454,8 @@ function gRenderBuilder(info) {
     const spec = {name: d.name || "unsaved", groups: d.groups.map((g, i) => ({name: gname(i), samples: g.samples})),
       design: {preset: d.design.preset, ...(d.design.preset === "reference" ? {reference: gname(Math.min(d.design.refIndex, d.groups.length - 1))} : {}),
         ...(d.design.preset === "steps" || d.design.preset === "trend" ? {order: d.groups.map((g, i) => gname(i))} : {})},
-      value: d.value, stats: d.stats};
+      value: d.value, stats: d.stats, properties: d.properties, molecules: d.molecules};
+    if (d.molecules && !d.molecules.length) { err.textContent = "Tick at least one kind of molecule."; return; }
     if (save && !d.name) { err.textContent = "Give it a name to save it."; return; }
     $("#gres").innerHTML = `<section class="panel"><p class="cat">Reading every sample… a long lineage takes a few seconds.</p></section>`;
     const res = await fetch("/api/comparison", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec, save})})
@@ -7302,30 +7467,104 @@ function gRenderBuilder(info) {
   };
   $("#g-run").addEventListener("click", () => go(false));
   $("#g-save").addEventListener("click", () => go(true));
+  if (GROUPS.autorun) { GROUPS.autorun = false; go(false); }      // opened from Compare with / Multiseed
+}
+
+// a scatter of one contrast on a canvas: x and y per molecule, coloured by call, the strongest few named
+function gScatter(cv, res, k, pts, X0, Y0, o) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 320, H = cv.clientHeight || 220;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  const pad = {l: 44, r: 12, t: 10, b: 34};
+  const xs = pts.map((i) => X0(i)), ys = pts.map((i) => Y0(i));
+  const [x0, x1] = o.xr(xs), [y0, y1] = o.yr(ys);
+  const X = (v) => pad.l + (v - x0) / (x1 - x0) * (W - pad.l - pad.r), Y = (v) => H - pad.b - (v - y0) / (y1 - y0) * (H - pad.t - pad.b);
+  const ink = css("--muted"), font = css("--font");
+  c.font = `11px ${font}`; c.fillStyle = ink; c.strokeStyle = css("--line"); c.lineWidth = 1;
+  // axes with three ticks each, numbers printed
+  c.beginPath(); c.moveTo(pad.l, pad.t); c.lineTo(pad.l, H - pad.b); c.lineTo(W - pad.r, H - pad.b); c.stroke();
+  c.textAlign = "center";
+  for (const v of [x0, (x0 + x1) / 2, x1]) { c.fillText(+v.toFixed(1), X(v), H - pad.b + 14); }
+  c.textAlign = "right";
+  for (const v of [y0, (y0 + y1) / 2, y1]) { c.fillText(+v.toFixed(1), pad.l - 6, Y(v) + 4); }
+  c.textAlign = "center"; c.fillText(o.xlab, (pad.l + W - pad.r) / 2, H - 4);
+  c.save(); c.translate(11, (pad.t + H - pad.b) / 2); c.rotate(-Math.PI / 2); c.fillText(o.ylab, 0, 0); c.restore();
+  c.setLineDash([3, 3]); c.strokeStyle = css("--line");
+  for (const g of o.guides || []) { c.beginPath();
+    if (g.y != null) { c.moveTo(pad.l, Y(g.y)); c.lineTo(W - pad.r, Y(g.y)); } else { c.moveTo(X(g.x), pad.t); c.lineTo(X(g.x), H - pad.b); }
+    c.stroke(); }
+  c.setLineDash([]);
+  const col = {"1": css("--up"), "-1": css("--down"), "0": css("--s-other")};
+  const hit = (i) => o.hit(i);
+  for (const pass of [0, 1]) pts.forEach((i, n) => {
+    if ((hit(i) !== 0) !== !!pass) return;
+    c.fillStyle = col[String(hit(i))]; c.globalAlpha = hit(i) ? .9 : .35;
+    c.beginPath(); c.arc(X(xs[n]), Y(ys[n]), hit(i) ? 3.4 : 2, 0, 6.3); c.fill(); });
+  c.globalAlpha = 1; c.fillStyle = css("--text"); c.font = `11px ${font}`;
+  // the strongest few named, each only where its label overlaps no label already placed
+  const named = pts.map((i, n) => [i, n]).filter(([i]) => hit(i) !== 0).sort((a, b) => o.rank(a[0]) - o.rank(b[0])).slice(0, 30);
+  const boxes = [];
+  for (const [i, n] of named) {
+    if (boxes.length >= 6) break;
+    const t = gLabel(res, res.molecules[i]).slice(0, 22), w = c.measureText(t).width;
+    const x = X(xs[n]), y = Y(ys[n]), right = x > W * .65, lx = right ? x - 6 - w : x + 6, ly = y - 5;
+    const b = [lx - 2, ly - 11, lx + w + 2, ly + 3];
+    if (b[0] < pad.l || b[2] > W || b[1] < 0 || boxes.some((q) => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3])) continue;
+    boxes.push(b); c.textAlign = "left"; c.fillText(t, lx, ly);
+  }
 }
 
 function gVolcano(cv, res, k) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 280, H = cv.clientHeight || 190;
-  cv.width = W * dpr; cv.height = H * dpr;
-  const c = cv.getContext("2d"); c.scale(dpr, dpr);
-  const lfc = res.lfc[k], q = res.q[k], call = res.call[k];
+  const lfc = res.lfc[k], q = res.q[k];
   const pts = []; for (let i = 0; i < lfc.length; i++) if (q[i] != null && lfc[i] != null) pts.push(i);
-  const pad = {l: 34, r: 8, t: 8, b: 26};
-  const xm = Math.max(1, ...pts.map((i) => Math.abs(lfc[i]))), ym = Math.max(2, ...pts.map((i) => -Math.log10(Math.max(q[i], 1e-300))));
-  const X = (v) => pad.l + (v + xm) / (2 * xm) * (W - pad.l - pad.r), Y = (v) => H - pad.b - v / ym * (H - pad.t - pad.b);
-  c.strokeStyle = css("--line"); c.lineWidth = 1;
-  c.beginPath(); c.moveTo(pad.l, H - pad.b); c.lineTo(W - pad.r, H - pad.b); c.moveTo(X(0), pad.t); c.lineTo(X(0), H - pad.b); c.stroke();
-  const thr = -Math.log10(res.alpha); c.setLineDash([3, 3]); c.beginPath(); c.moveTo(pad.l, Y(thr)); c.lineTo(W - pad.r, Y(thr)); c.stroke(); c.setLineDash([]);
-  const col = {"1": css("--up"), "-1": css("--down"), "0": css("--s-other")};
-  for (const pass of [0, 1]) for (const i of pts) {
-    if ((call[i] !== 0) !== !!pass) continue;
-    c.fillStyle = col[String(call[i])]; c.globalAlpha = call[i] ? .85 : .35;
-    c.beginPath(); c.arc(X(lfc[i]), Y(-Math.log10(Math.max(q[i], 1e-300))), call[i] ? 2.6 : 1.8, 0, 6.3); c.fill();
-  }
-  c.globalAlpha = 1; c.fillStyle = css("--muted"); c.font = `11px ${css("--font")}`; c.textAlign = "center";
-  c.fillText("log2 fold change", (pad.l + W - pad.r) / 2, H - 6);
-  c.fillText(`−${xm.toFixed(1)}`, X(-xm) + 10, H - pad.b + 12); c.fillText(`+${xm.toFixed(1)}`, X(xm) - 12, H - pad.b + 12);
-  c.save(); c.translate(11, (pad.t + H - pad.b) / 2); c.rotate(-Math.PI / 2); c.fillText("−log10 q", 0, 0); c.restore();
+  const lq = (i) => -Math.log10(Math.max(q[i], 1e-300));
+  gScatter(cv, res, k, pts, (i) => lfc[i], lq, {
+    xr: (xs) => { const m = Math.max(1, ...xs.map(Math.abs)) * 1.1; return [-m, m]; },
+    yr: (ys) => [0, Math.max(2, ...ys) * 1.08],
+    xlab: "log2 fold change", ylab: "−log10 q", guides: [{y: -Math.log10(res.alpha)}, {x: 0}],
+    hit: (i) => res.call[k][i], rank: (i) => q[i]});
+}
+
+function gMA(cv, res, k) {
+  // not tested (one sample a side): fold change against abundance, the 2-fold lines marked
+  const w = res.contrasts[k].weights || {}, gi = res.groups.map((g) => g.name);
+  const used = Object.keys(w).map((g) => gi.indexOf(g)).filter((j) => j >= 0);
+  const lfc = res.lfc[k];
+  const pts = []; for (let i = 0; i < lfc.length; i++) if (lfc[i] != null && used.every((j) => res.means[j][i] != null)) pts.push(i);
+  const A = (i) => Math.log2(used.reduce((s, j) => s + res.means[j][i], 0) / used.length + 1);
+  const big = (i) => res.status[k][i] === "not tested" && Math.abs(lfc[i]) >= 1 ? Math.sign(lfc[i]) : 0;
+  gScatter(cv, res, k, pts, A, (i) => lfc[i], {
+    xr: (xs) => [0, Math.max(1, ...xs) * 1.04],
+    yr: (ys) => { const m = Math.max(1.5, ...ys.map(Math.abs)) * 1.1; return [-m, m]; },
+    xlab: "log2 mean abundance", ylab: "log2 fold change", guides: [{y: 1}, {y: -1}, {y: 0}],
+    hit: big, rank: (i) => -Math.abs(lfc[i])});
+}
+
+function gNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-2) ? v.toExponential(2) : +v.toPrecision(4); }
+
+function gProps(res) {
+  const gs = res.groups.map((g) => g.name), cs = res.contrasts.map((c) => c.name);
+  return `<p class="cat">${esc(res.properties_methods)} Click a row for each sample's value.</p>
+    <div class="tablewrap"><table class="gtable"><thead><tr><th>Property</th>${gs.map((g) => `<th class="num">${esc(g)}<br><span class="cat">mean ± sd (n)</span></th>`).join("")}
+      ${cs.map((c) => `<th class="num">${esc(c)}<br><span class="cat">estimate [95% CI] · q</span></th>`).join("")}</tr></thead>
+    <tbody>${res.properties.map((p, i) => { const by = Object.fromEntries((p.groups || []).map((g) => [g.name, g])), cby = Object.fromEntries((p.contrasts || []).map((c) => [c.name, c]));
+      return `<tr class="gprop" data-prop="${i}" title="Click for each sample's value"><td><b>${esc(p.label)}</b>${p.unit ? ` <span class="cat">${esc(p.unit)}</span>` : ""}<br><span class="cat mono" style="font-size:11px">${esc(p.key.replace(/^col:/, ""))}</span>${p.missing ? `<br><span class="cat" title="${esc(p.missing.join("\n"))}">${p.missing.length} sample${p.missing.length === 1 ? "" : "s"} did not record it</span>` : ""}</td>
+        ${gs.map((g) => { const x = by[g]; return `<td class="num">${!x || x.mean == null ? `<span class="cat">not recorded</span>` : `${gNum(x.mean)}${x.sd != null ? ` ± ${gNum(x.sd)}` : ""} <span class="cat">(${x.n})</span>`}</td>`; }).join("")}
+        ${cs.map((c) => { const x = cby[c];
+          if (!x) return `<td class="cat num">not compared</td>`;
+          const est = p.scale === "ratio" ? `×${gNum(x.estimate)}` : `${x.estimate > 0 ? "+" : ""}${gNum(x.estimate)}`;
+          const ci = x.ci && x.ci[0] != null ? ` <span class="cat">[${p.scale === "ratio" ? "×" : ""}${gNum(x.ci[0])}, ${p.scale === "ratio" ? "×" : ""}${gNum(x.ci[1])}]</span>` : "";
+          const cls = x.called ? ((p.scale === "ratio" ? x.estimate > 1 : x.estimate > 0) ? " gup" : " gdown") : "";
+          return `<td class="num${cls}">${x.status === "tested" ? `${x.called ? "<b>" : ""}${est}${x.called ? "</b>" : ""}${ci} · ${x.q == null ? "—" : x.q < 1e-3 ? x.q.toExponential(1) : x.q.toFixed(3)}` : `${est} <span class="cat">not tested</span>`}</td>`; }).join("")}</tr>
+        <tr class="gmolrow" hidden><td colspan="${1 + gs.length + cs.length}"></td></tr>`; }).join("")}</tbody></table></div>
+    <p class="cat">A ratio (×) when every value is above 0, else a difference (±), in the property's unit. Bold and coloured: called at q &lt; ${res.alpha}.</p>`;
+}
+
+function gPropStrip(res, p) {
+  const groups = res.groups.map((g) => ({name: g.name, mean: ((p.groups || []).find((x) => x.name === g.name) || {}).mean,
+    samples: p.samples.filter((s) => s.group === g.name)}));
+  return gStrip({molecule: p.label, groups, contrasts: (p.contrasts || []).map((c) => ({name: c.name, lfc: null, ci: null, q: c.q, status: c.status}))})
+    .replace(/<div class="cat">[\s\S]*<\/div><\/div>$/, `<div class="cat">${esc(p.label)}${p.unit ? ` (${esc(p.unit)})` : ""}: each dot a sample, the bar its group's mean.${p.missing ? `<br>Not recorded: ${p.missing.map(esc).join("; ")}` : ""}</div></div>`);
 }
 
 function gHeatmap(res) {
@@ -7357,24 +7596,36 @@ function gRenderResult(res, el, slug) {
     <section class="panel gmethods"><b>How this was made.</b> ${esc(res.methods)}</section>
     <section class="panel"><h3 class="gh">Groups</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
       <ul>${x.samples.map((s) => `<li${s.ok ? "" : ' class="gerr"'}>${esc(s.label)}${s.ok ? ` <span class="cat">${fmt(s.molecules)} molecules</span>` : `: not used, ${esc(s.problem)}`}</li>`).join("")}</ul></div>`).join("")}</div></section>
-    <section class="panel"><h3 class="gh">Contrasts</h3><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
+    ${(res.properties || []).length ? `<section class="panel"><h3 class="gh">Cell properties</h3>${gProps(res)}</section>` : ""}
+    <section class="panel"><h3 class="gh">Molecules</h3><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
       <b>${esc(c.name)}</b>
       <div class="gcounts">${c.tested ? `<span><b class="gup">${fmt(c.up)}</b> up</span><span><b class="gdown">${fmt(c.down)}</b> down</span><span>${fmt(c.tested)} tested</span>` : `<span>not tested: fold changes only</span>`}
         ${c.on_off ? `<span>${fmt(c.on_off)} on/off</span>` : ""}${c.too_rare ? `<span>${fmt(c.too_rare)} too rare</span>` : ""}${c.missing ? `<span>${fmt(c.missing)} missing</span>` : ""}</div>
-      ${c.tested ? `<canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>` : ""}</div>`).join("")}</div></section>
+      ${res.kinds && c.tested ? `<div class="gkinds">${Object.entries(res.kind_labels).map(([kk, l]) => { const up = res.call[k].filter((v, i) => v > 0 && res.kinds[i] === kk).length, dn = res.call[k].filter((v, i) => v < 0 && res.kinds[i] === kk).length;
+        return up || dn ? `<span>${esc(l)}: <b class="gup">${up}</b> up, <b class="gdown">${dn}</b> down</span>` : ""; }).join("")}</div>` : ""}
+      ${c.tested ? `<canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>
+        <p class="cat gcap">Volcano plot: each tested molecule by its log2 fold change and −log10 q; above the dashed line q &lt; ${res.alpha}; coloured and named: called.</p>`
+      : `<canvas class="gvol gma" data-k="${k}" role="img" aria-label="Fold change against abundance for ${esc(c.name)}"></canvas>
+        <p class="cat gcap">Not tested, so no volcano plot: one sample a side has no spread to test against. Instead, each molecule's log2 fold change against its abundance; dashed lines: 2-fold; coloured and named: at least 2-fold, which may be seed noise.</p>`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">On the lists, as a column per contrast: ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
     <section class="panel"><h3 class="gh">${tested ? "Molecules called" : "Largest changes"}</h3>${gHeatmap(res)}</section>
     <section class="panel"><div class="gtools"><h3 class="gh">Every molecule</h3>
       <input id="g-q" type="search" placeholder="Filter by name or id" value="${esc(GROUPS.q)}">
       ${tested ? `<label><input type="checkbox" id="g-only"${GROUPS.only ? " checked" : ""}> called only</label>` : ""}
+      ${res.kinds ? `<label>Kind <select id="g-kind"><option value="">all</option>${Object.entries(res.kind_labels).filter(([k]) => res.kinds.includes(k)).map(([k, l]) => `<option value="${k}">${esc(l)} (${fmt(res.kinds.filter((x) => x === k).length)})</option>`).join("")}</select></label>` : ""}
       <label>Sort <select id="g-sort"><option value="q">smallest q</option><option value="lfc">largest change</option><option value="name">name</option></select></label></div>
       <div id="g-table"></div></section>`;
-  el.querySelectorAll("canvas.gvol").forEach((cv) => gVolcano(cv, res, +cv.dataset.k));
+  el.querySelectorAll("[data-prop]").forEach((tr) => tr.addEventListener("click", () => {
+    const row = tr.nextElementSibling; row.hidden = !row.hidden;
+    if (!row.hidden) row.firstElementChild.innerHTML = gPropStrip(res, res.properties[+tr.dataset.prop]);
+  }));
+  el.querySelectorAll("canvas.gvol").forEach((cv) => (cv.classList.contains("gma") ? gMA : gVolcano)(cv, res, +cv.dataset.k));
   $("#g-sort").value = GROUPS.sort;
   const table = () => {
     const ql = GROUPS.q.toLowerCase();
     let idx = [...res.molecules.keys()];
     if (tested && GROUPS.only) idx = idx.filter((i) => res.call.some((c) => c[i] !== 0) || res.status.some((s) => s[i] === "on/off"));
+    if (GROUPS.kind && res.kinds) idx = idx.filter((i) => res.kinds[i] === GROUPS.kind);
     if (ql) idx = idx.filter((i) => { const n = gEntity(res, res.molecules[i]); return [res.molecules[i], n.name, n.gene].some((x) => x && x.toLowerCase().includes(ql)); });
     const minq = (i) => Math.min(...res.q.map((qq) => qq[i] == null ? 2 : qq[i]));
     const maxl = (i) => Math.max(...res.lfc.map((l) => l[i] == null ? -1 : Math.abs(l[i])));
@@ -7400,11 +7651,12 @@ function gRenderResult(res, el, slug) {
   $("#g-q").addEventListener("input", (e) => { GROUPS.q = e.target.value; GROUPS.page = 0; table(); });
   $("#g-only")?.addEventListener("change", (e) => { GROUPS.only = e.target.checked; GROUPS.page = 0; table(); });
   $("#g-sort").addEventListener("change", (e) => { GROUPS.sort = e.target.value; GROUPS.page = 0; table(); });
+  if ($("#g-kind")) { $("#g-kind").value = GROUPS.kind || ""; $("#g-kind").addEventListener("change", (e) => { GROUPS.kind = e.target.value; GROUPS.page = 0; table(); }); }
   $("#g-edit")?.addEventListener("click", () => {
     const s = res.spec;
     GROUPS.draft = {name: s.name, edit: s.name, groups: s.groups.map((x) => ({name: x.name, samples: x.samples.map((y) => ({...y}))})),
       design: {preset: s.design.preset, refIndex: Math.max(0, s.groups.findIndex((x) => x.name === s.design.reference))},
-      value: {...s.value}, stats: {...s.stats}};
+      value: {...s.value}, stats: {...s.stats}, properties: [...(s.properties || [])], molecules: s.molecules ? [...s.molecules] : null};
     location.hash = "#groups";
   });
   const del = $("#g-del");
@@ -8203,6 +8455,9 @@ async function showMeasure(area) {
   const areas = area ? M.areas.filter((a) => a.area === area) : M.areas;
   const tot = M.areas.reduce((s, a) => s + a.n_fields, 0), rec = M.areas.reduce((s, a) => s + a.n_recorded, 0);
   const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
+  // comparing with another run or variant: every field's mean on both sides and the change (tested with seeds)
+  const bqM = hasRun && !comparingModel() ? cmpBq() : "";
+  const CM0 = bqM ? await compareMeasures(bqM) : null, CM = CM0 && !CM0.none ? CM0 : null;
   side.innerHTML = `
     <span class="kind">measurements</span>
     <h1>${esc(area || "Measurements")}</h1>
@@ -8210,9 +8465,12 @@ async function showMeasure(area) {
     <div class="facts">
       <div class="fact"><div class="v" style="font-size:15px">${fmt(tot)}</div><div class="k">measurements${M.declared ? " the model declares" : ""}</div></div>
       ${hasRun ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(rec)}</div><div class="k">recorded in this run</div></div>` : ""}
+      ${CM ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(areas.flatMap((a) => a.listeners.flatMap((L) => L.fields || [])).filter((f) => cmpMarked(CM.by_column[f.column])).length)}</div><div class="k" title="${esc(CM.methods)}">differ from ${esc(CM.there)} (<span class="behavdot" style="margin:0"></span> by the name; hover for how): ${CM.tested ? `called at q &lt; ${CM.alpha}` : "one sample a side, so not tested: at least 2-fold apart, and some may be seed noise"}. <a href="#" id="meas-open">Open as a comparison</a></div></div>` : ""}
     </div>
+    ${CM && CM.generation_time ? `<p class="cat" style="margin:6px 0 0">Generation time (min): ${cmpCell(CM.generation_time, CM.alpha)}</p>` : ""}
     ${siteNav({measure: area})}
     <div class="provenance" style="margin-top:14px">A listener is a step that writes a summary of the cell every tick (<span class="mono">listeners__&lt;listener&gt;__&lt;field&gt;</span> in a run's output). ${M.declared ? "The full set is what this run's model declares" : "The model's catalog could not be read, so only what this run recorded is listed"}; a run keeps all of it (full history) or a few (distilled).</div>`;
+  side.querySelector("#meas-open")?.addEventListener("click", (e) => { e.preventDefault(); gOpenAs(CM.groups); });
   // a list field: what one value of it is (server: measurements.describe_list), and where it is drawn
   // a field that reads 0 / empty all run, and why, where that is known (server: the model's zero_reasons, built by its code)
   const whyOf = {};
@@ -8234,7 +8492,7 @@ async function showMeasure(area) {
     if (p.kind === "entity") return `<span class="cat" title="One value per ${esc(p.what)} in the model, the same every tick">per ${p.href ? `<a href="${p.href}">${esc(p.what)}</a>` : esc(p.what)} (${fmt(p.n)})${where(p)}</span>`;
     return `<span class="cat" title="The same length every tick; what each value is for is not known here">a list of ${fmt(p.n)} values each tick${where(p)}</span>`;
   };
-  const fieldRow = (L, f) => {
+  const fieldRow = (L, f, vs = false) => {
     const drawn = f.recorded && !f.array;
     const val = !f.recorded ? `<span class="cat">not recorded in this run</span>` : f.array ? `<span data-listcol="${esc(f.column)}">${listText(f.per, f.column)}</span>`
       : f.constant && f.first === 0 && f.why_zero ? whyTxt(f.why_zero, "0")
@@ -8245,7 +8503,8 @@ async function showMeasure(area) {
       : f.nm === "missing" ? ` <span class="nmtag miss" title="The baseline model (local main) writes it; this run's code did not">not in this run</span>`
       : f.nm === "checkout" ? ` <span class="nmtag" title="Runs of this checkout's code record it; runs of the baseline model's (local main's) do not, and neither did this run, made with older code">new in this checkout</span>`
       : f.nm === "unwritten" ? ` <span class="nmtag none" title="The model declares this field, but no run records it: not the baseline model's (local main's), not this checkout's">not written by the baseline either</span>` : "";
-    return `<tr class="${f.recorded ? "rec" : "unrec"}"><td>${drawn ? `<a href="#listener=${encodeURIComponent(L.name)}&col=${encodeURIComponent(f.source || f.column)}" title="${esc(f.source || f.column)}">${esc(f.label)}</a>` : `<span title="${esc(f.column)}">${esc(f.label)}</span>`}${nmt}${der}${about}</td>
+    const dot = !vs && CM && cmpMarked(CM.by_column[f.column]) ? cmpDot(CM.by_column[f.column], CM.there, CM.alpha) : "";
+    return `<tr class="${f.recorded ? "rec" : "unrec"}"><td>${drawn ? `<a href="#listener=${encodeURIComponent(L.name)}&col=${encodeURIComponent(f.source || f.column)}" title="${esc(f.source || f.column)}">${esc(f.label)}</a>` : `<span title="${esc(f.column)}">${esc(f.label)}</span>`}${dot}${nmt}${der}${about}</td>
       <td class="cat">${esc(f.unit || "")}</td><td class="num">${val}</td></tr>`;
   };
   const lsec = (L, vs = false) => `<section class="panel span-2${vs ? " cmpview" : ""}" style="margin-bottom:16px" id="lst-${vs ? "vs-" : ""}${esc(L.name)}">
@@ -8253,7 +8512,7 @@ async function showMeasure(area) {
         <div class="psub">${(vs ? VS_RUN : hasRun) ? `${L.n_recorded} of ${L.n_fields} recorded in ${vs ? "its" : "this"} run` : `${L.n_fields} fields`}${L.writers.length ? ` · written by ${L.writers.map((w) => `<a href="#id=${encodeURIComponent("process:" + w.path)}">${esc(w.label)}</a>`).join(", ")}` : ""}</div></div>
         ${L.fields.some((f) => f.recorded && !f.array) ? `<a class="more" style="margin:0" href="#listener=${encodeURIComponent(L.name)}">Charts →</a>` : ""}</div>
       <div class="tablewrap"><table class="mtab mfields"><colgroup><col class="mname"><col class="munit"><col></colgroup><thead><tr><th>Measurement</th><th>Unit</th><th class="num">This generation</th></tr></thead>
-        <tbody>${L.fields.map((f) => fieldRow(L, f)).join("")}</tbody></table></div></section>`;
+        <tbody>${L.fields.map((f) => fieldRow(L, f, vs)).join("")}</tbody></table></div></section>`;
   // comparing with another model: what it records in each area, from its run, under this model's (its links
   // open its own pages)
   const VK = comparingModel();
@@ -10239,6 +10498,11 @@ body.askresize { cursor: col-resize; user-select: none; }
    screen readers) and "Compare" for "Compare with", so it stays on one line and the run's name keeps its room */
 body.askopen .linbar { column-gap: 8px; padding-left: 16px; padding-right: 16px; }
 body.askopen .topbar { padding-right: 16px; overflow-x: clip; }   /* never drawn sideways over the panel */
+/* the header, at any width: when its parts do not fit, its buttons drop their labels (icons stay, names on hover),
+   so the model chip keeps its mark and name (its build, branch and settings give way first) */
+.topbar.tight { gap: 12px; }
+.topbar.tight .nltxt { display: none; }
+.topbar.tight .search { min-width: 160px; }
 body.askopen .topbar.tight { gap: 10px; }
 body.askopen .topbar.tight .nltxt, body.askopen .topbar.tight .mchip .mk, body.askopen .topbar.tight .mchip .mcond { display: none; }
 body.askopen .topbar.tight .search { min-width: 120px; }
@@ -10443,7 +10707,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     [".bcard.dim", "faded", "this run recorded nothing in this category (\"none recorded in this run\")"],
     [".bcard.off", "grey number", "not available here; the card says why (\"needs a replay\", \"needs a run\", \"unavailable\")"],
     ["a.bcard.diffc", "amber border", "differs from the compared baseline model (shown while \"Show the differences\" is on); the amber line says what differs, e.g. \"1 missing\""],
-    ["a.bcard.behavc", "purple border", "differentially abundant against the compared run or seeds: with two or more seeds a side, a moderated t test at q < 0.05; with one a side, not tested, at least 2-fold and 10 molecules apart. The page's methods line says which"],
+    ["a.bcard.behavc", "purple border", "its \"N differ\" line: how many of its molecules or measurements differ from the compared run or seeds. With two or more seeds a side, called by a test at q < 0.05; with one a side, not tested: at least 2-fold apart (molecules also 10 molecules apart). The page's methods line says which"],
     [".arstudy.focus", "outlined study", "the study opened from the workbench card or a link"],
   ];
   const visible = (el) => { const r = el.getBoundingClientRect();
@@ -10923,7 +11187,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     for (const [el, cls] of [[top, "tight"], [lb, "lbwrap"]]) {
       if (!el) continue;
       el.classList.remove(cls);
-      if (document.body.classList.contains("askopen") && el.scrollWidth > el.clientWidth + 1) el.classList.add(cls);
+      if ((el === top || document.body.classList.contains("askopen")) && el.scrollWidth > el.clientWidth + 1) el.classList.add(cls);
     }
   }
   window.addEventListener("resize", () => { setWidth(parseInt(getComputedStyle(document.documentElement).getPropertyValue("--askw")) || ASKW_DEFAULT, false); });

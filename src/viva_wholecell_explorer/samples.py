@@ -194,3 +194,180 @@ def run_values(run, s: dict) -> dict:
     if not out:
         raise NotRecorded("it recorded no molecule counts")
     return out
+
+
+# -- cell properties: any single-number recorded field, and the generation time ---------------------------------
+
+GEN_TIME = "gen:duration_min"
+#: properties every lineage gives without a recorded column: the key, its label and unit
+GEN_PROPERTIES = {GEN_TIME: ("generation time", "min")}
+
+
+def _gen_value(meta: dict, s: dict, key: str) -> float:
+    vals = [g.get(key.split(":", 1)[1]) for g in _gens(meta, s)]
+    vals = [float(v) for v in vals if v is not None and g_ok(v)]
+    if not vals:
+        raise NotRecorded(f"its generations record no {key.split(':', 1)[1]}")
+    return float(np.mean(vals))
+
+
+def g_ok(v) -> bool:
+    try:
+        return np.isfinite(float(v))
+    except (TypeError, ValueError):
+        return False
+
+
+REDUCE = {"mean": np.mean}
+ARRAY = "not one number per tick (an array field)"
+
+
+def _ticks(col, reduce: "str | None"):
+    """One number per tick from a recorded column, or None when it holds an array per tick and no reduction is
+    declared for it (``reduce``: how the model's whole-cell spec says to make one number of it)."""
+    try:
+        v = np.asarray(col.to_numpy(zero_copy_only=False), dtype=float)
+        if v.ndim == 1:
+            return v
+    except (TypeError, ValueError):
+        pass
+    if reduce not in REDUCE:
+        return None
+    rows = col.to_pylist()
+    return np.array([REDUCE[reduce](np.asarray(r, dtype=float)) if r is not None and len(r) else np.nan
+                     for r in rows], dtype=float)
+
+
+def _split(key: str) -> tuple:
+    """``col:<column>`` or ``col:<column>|<reduce>`` -> (column, reduce)."""
+    c = key[4:]
+    return (c.split("|", 1)[0], c.split("|", 1)[1]) if "|" in c else (c, None)
+
+
+def lineage_properties(lineage, s: dict, keys: list) -> dict:
+    """key -> value for one lineage: ``gen:duration_min`` (each generation's length, averaged), or
+    ``col:<recorded column>`` (a single number per tick: its mean, first or last tick per generation, then
+    averaged over generations, as ``s`` says; per µm³ does not apply). A property the lineage did not record is
+    absent, with why in ``key + '!'``."""
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    from viva_wholecell_explorer.integrity import check_parquet
+    from viva_wholecell_explorer.lineages import history_files, lineage_meta
+    meta = lineage_meta(lineage)
+    if meta is None:
+        raise NotRecorded("not a lineage")
+    gens = _gens(meta, s)
+    out: dict = {}
+    want_keys = [k for k in keys if k.startswith("col:")]
+    for k in keys:
+        if k.startswith("gen:"):
+            try:
+                out[k] = _gen_value(meta, s, k)
+            except NotRecorded as e:
+                out[k + "!"] = str(e)
+    if not want_keys:
+        return out
+    per_gen: dict = {k: [] for k in want_keys}
+    why: dict = {}
+
+    def add(k, tt, col):
+        v = _ticks(col, _split(k)[1])
+        if v is None:
+            why[k] = ARRAY
+            return None
+        return (tt if tt is not None else np.arange(len(v), dtype=float), v)
+    if meta["kept"] == "full history":
+        for g in gens:
+            got: dict = {k: [] for k in want_keys}
+            for f in check_parquet(lineage, history_files(lineage, g["gen"], g.get("agent_id"))):
+                have = set(pq.read_schema(f).names)
+                ks = [k for k in want_keys if _split(k)[0] in have]
+                if not ks:
+                    continue
+                t = pq.read_table(f, columns=(["global_time"] if "global_time" in have else [])
+                                  + list(dict.fromkeys(_split(k)[0] for k in ks)))
+                tt = np.asarray(t["global_time"].to_numpy(), dtype=float) if "global_time" in have else None
+                for k in ks:
+                    part = add(k, tt, t[_split(k)[0]].combine_chunks())
+                    if part is not None:
+                        got[k].append(part)
+            for k, parts in got.items():
+                if parts:
+                    tt = np.concatenate([p[0] for p in parts])
+                    v = np.concatenate([p[1] for p in parts])[np.argsort(tt, kind="stable")]
+                    v = v[np.isfinite(v)]
+                    if v.size:
+                        per_gen[k].append(float(_pick(v[:, None], s["at"])[0]))
+    elif meta["kept"] == "distilled":
+        path = Path(lineage) / "distilled.pq"
+        if path.exists():
+            check_parquet(lineage, [path])
+            have = set(pq.read_schema(path).names)
+            ks = [k for k in want_keys if _split(k)[0] in have]
+            if ks:
+                clock = "global_time" if "global_time" in have else "time" if "time" in have else None
+                extra = ["agent_id"] if "agent_id" in have else []
+                t = pq.read_table(path, columns=["generation"] + extra + ([clock] if clock else [])
+                                  + list(dict.fromkeys(_split(k)[0] for k in ks)))
+                for g in gens:
+                    sub = t.filter(pc.equal(t["generation"], g["gen"]))
+                    if g.get("agent_id") and "agent_id" in t.column_names:
+                        mine = sub.filter(pc.equal(sub["agent_id"], g["agent_id"]))
+                        sub = mine if mine.num_rows else sub
+                    if clock:
+                        sub = sub.sort_by(clock)
+                    for k in ks:
+                        part = add(k, None, sub[_split(k)[0]].combine_chunks())
+                        if part is None:
+                            continue
+                        v = part[1][np.isfinite(part[1])]
+                        if v.size:
+                            per_gen[k].append(float(_pick(v[:, None], s["at"])[0]))
+    for k in want_keys:
+        if per_gen[k]:
+            out[k] = float(np.mean(per_gen[k]))
+        else:
+            out[k + "!"] = why.get(k) or ("not recorded" if meta["kept"] in ("full history", "distilled")
+                                          else f"it kept {meta['kept'] or 'no history'}")
+    return out
+
+
+def run_properties(run, s: dict, keys: list) -> dict:
+    """key -> value for one run (one generation): its recorded fields as ``lineage_properties`` reads them;
+    the generation time is its recorded span."""
+    from viva_wholecell_explorer import run_view
+    out: dict = {}
+    cols = list(dict.fromkeys(_split(k)[0] for k in keys if k.startswith("col:")))
+    t = None
+    try:                                       # the run's own per-tick output, as the whole-cell page reads it
+        if run_view.CellSeries.available(run):
+            t = run_view.history_table(run, ["global_time"] + cols)
+    except Exception:                          # noqa: BLE001 -- no history: said per property
+        t = None
+    if t is None and getattr(run, "_read_measurements", None) is not None:
+        try:
+            t = run._read_measurements(cols)
+        except Exception:                      # noqa: BLE001 -- no measurements table either
+            t = None
+    for k in keys:
+        if k == GEN_TIME:
+            if t is not None and "global_time" in t.column_names and t.num_rows > 1:
+                tt = np.asarray(t["global_time"].to_numpy(), dtype=float)
+                out[k] = float(tt.max() - tt.min()) / 60.0
+            else:
+                out[k + "!"] = "its recorded span is not readable here"
+        elif k.startswith("col:"):
+            c, red = _split(k)
+            if t is None or c not in t.column_names:
+                out[k + "!"] = "not recorded"
+                continue
+            v = _ticks(t[c].combine_chunks(), red)
+            if v is None:
+                out[k + "!"] = ARRAY
+                continue
+            v = v[np.isfinite(v)]
+            if v.size:
+                out[k] = float(_pick(v[:, None], s["at"])[0])
+            else:
+                out[k + "!"] = "not recorded"
+    return out

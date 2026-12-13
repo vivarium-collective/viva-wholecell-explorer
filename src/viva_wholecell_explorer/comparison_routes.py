@@ -77,6 +77,98 @@ def _reader(h, settings: dict):
     return read
 
 
+def fields(h) -> list:
+    """Every cell property a comparison can test, for the builder: the generation time; the quantities the
+    model's whole-cell spec declares (``default`` True); every single-number field its listeners record (by
+    area). Array fields (one value per gene, say) are not offered: they are not one number per tick."""
+    from viva_wholecell_explorer import measurements as measurements_mod
+    from viva_wholecell_explorer_builders import whole_cell
+    out = [{"key": k, "label": lab, "unit": u, "group": "Every lineage", "default": True}
+           for k, (lab, u) in samples_mod.GEN_PROPERTIES.items()]
+    seen = set()
+    family = h._family()
+    spec = whole_cell(family) if family else None
+    for p in (spec or {}).get("panels") or []:
+        for x in p.get("series") or []:
+            if x.get("column") and x["column"] not in seen and (not x.get("reduce") or x["reduce"] in samples_mod.REDUCE):
+                seen.add(x["column"])
+                key = "col:" + x["column"] + (f"|{x['reduce']}" if x.get("reduce") else "")
+                out.append({"key": key, "label": x.get("label") or x["key"], "unit": p.get("unit", ""),
+                            "group": "The whole cell (declared by the model)", "default": True,
+                            **({"note": f"{x['reduce']} over the array it records, as the model declares"} if x.get("reduce") else {})})
+    try:
+        cat = h.catalog() if getattr(h, "catalog", None) else None
+    except Exception:                          # noqa: BLE001 -- no catalog: the declared ones only
+        cat = None
+    for a in measurements_mod.measurements(cat, None).get("areas") or []:
+        for L in a.get("listeners") or []:
+            for f in L.get("fields") or []:
+                if f.get("array") or f["column"] in seen:
+                    continue
+                seen.add(f["column"])
+                out.append({"key": "col:" + f["column"], "label": f.get("label") or f["column"], "unit": f.get("unit", ""),
+                            "group": a["area"], "listener": L.get("label") or L.get("name"), "default": False})
+    return out
+
+
+def _labels(h) -> dict:
+    try:
+        return {f["key"]: (f["label"], f["unit"]) for f in fields(h)}
+    except Exception:                          # noqa: BLE001 -- the keys stand in for labels
+        return {}
+
+
+def _prop_reader(h, settings: dict):
+    key_s = json.dumps(settings, sort_keys=True)
+
+    def read(x: dict, keys: list) -> dict:
+        k = (cmp_mod.sample_key(x), key_s, tuple(keys), _stamp(x), "props")
+        with _LOCK:
+            got = _VALUES.get(k)
+        if got is None:
+            if x.get("lineage"):
+                got = samples_mod.lineage_properties(x["lineage"], settings, keys)
+            else:
+                run = h._run({"run": x["run"]})
+                if run is None:
+                    raise samples_mod.NotRecorded("no run of that name")
+                got = samples_mod.run_properties(run, settings, keys)
+            with _LOCK:
+                _VALUES[k] = got
+        return got
+    return read
+
+
+def kind_of(h):
+    """species -> its kind (comparisons.KINDS), from what the model says of it: a protein its regulation lists
+    as a monomer, a complex or a metabolite by its index entry's kind, an RNA a transcription unit or an entry
+    whose kind names RNA; anything else is "other"."""
+    from viva_wholecell_explorer import catalog as catalog_mod
+    from viva_wholecell_explorer.behaviour import entity_of_species
+    try:
+        reg = h.regulation() if getattr(h, "regulation", None) else {}
+    except Exception:                          # noqa: BLE001 -- no regulation view: kinds by the index alone
+        reg = {}
+    reg = reg or {}
+    mons = set(reg.get("monomers") or {})
+    tus = {str(t.get("id", "")).split("[")[0] for t in reg.get("tus") or []}
+    entries = h.index.entries if getattr(h, "index", None) is not None else {}
+
+    def of(species):
+        e = entity_of_species(species)
+        k = str((entries.get(e) or {}).get("kind") or "").lower()
+        if e in mons:
+            return "proteins"
+        if "complex" in k:
+            return "complexes"
+        if k in catalog_mod.METABOLITE_KINDS:
+            return "metabolites"
+        if e in tus or "rna" in k:
+            return "rnas"
+        return "other"
+    return of
+
+
 def results(h, spec: dict) -> dict:
     spec = cmp_mod.normalize(spec)
     every = [x for g in spec["groups"] for x in g["samples"]]
@@ -96,7 +188,8 @@ def results(h, spec: dict) -> dict:
             pass
     with ThreadPoolExecutor(max_workers=min(8, len(every))) as pool:
         list(pool.map(one, every))
-    res = cmp_mod.compute(spec, read)
+    res = cmp_mod.compute(spec, read, _prop_reader(h, spec["value"]), _labels(h) if spec["properties"] else None,
+                          kind_of(h))
     with _LOCK:
         _RESULTS[key] = res
     return res
@@ -123,7 +216,7 @@ def get(h, path: str, qs: dict):
             reg = server_mod.run_registry(wait=False)
             groups = cmp_mod.auto_groups(lins, lambda p: server_mod.wb_runs.seed_set(p, reg),
                                           lambda p: (lineages_mod.lineage_meta(p) or {}).get("kept"))
-            return h._json({"saved": store().list(), "candidates": groups, "presets": cmp_mod.PRESETS,
+            return h._json({"saved": store().list(), "candidates": groups, "presets": cmp_mod.PRESETS, "fields": fields(h), "kinds": cmp_mod.KINDS,
                             "folder": str(store().folder), "runs": sorted(r.name for r in h.runs.values()),
                             "value": {"at": list(samples_mod.AT), "per": list(samples_mod.PER)}})
         name = qs.get("name", "")
@@ -176,3 +269,40 @@ def post(h, path: str, body: dict):
     except ValueError as e:
         return h._json({"error": str(e)}, 400)
     return h._json({"error": "not found"}, 404)
+
+
+def side_measurements(h, qs: dict):
+    """Every single-number field the model's listeners record (and the generation time), compared between the
+    two sides of Compare with or Multiseed (``h._compare_sides``), for the Measurements pages and cards: per
+    column, each side's mean, the change (a ratio, or a difference for a quantity that can be 0 or below), and
+    when a side has two or more samples its 95% CI and q. Also the two sides, to open them as a comparison."""
+    sides = h._compare_sides(qs)
+    if sides is None:
+        return h._json({"none": True})
+    fl = fields(h)
+    keys = [f["key"] for f in fl]
+    spec = {"name": "compare with", "groups": sides["groups"], "properties": keys,
+            "design": {"preset": "reference", "reference": sides["groups"][1]["name"]}}
+    try:
+        spec = cmp_mod.normalize(spec)
+    except ValueError as e:
+        return h._json({"none": True, "why": str(e)})
+    used = [x for g in spec["groups"] for x in g["samples"]]
+    groups_of = [g["name"] for g in spec["groups"] for _ in g["samples"]]
+    got = cmp_mod.properties(spec, used, groups_of, _prop_reader(h, spec["value"]), _labels(h))
+    by_column, gen = {}, None
+    here, there = (g["name"] for g in spec["groups"])
+    for p in got["items"]:
+        g = {x["name"]: x for x in p.get("groups") or []}
+        c = (p.get("contrasts") or [None])[0]
+        row = {"label": p["label"], "unit": p["unit"], "scale": p.get("scale"),
+               "here": g.get(here), "there": g.get(there), "change": c, "missing": p.get("missing"),
+               "reduce": samples_mod._split(p["key"])[1] if p["key"].startswith("col:") else None}
+        if p["key"] == samples_mod.GEN_TIME:
+            gen = row
+        else:
+            by_column[samples_mod._split(p["key"])[0]] = row
+    tested = any((r.get("change") or {}).get("status") == "tested" for r in by_column.values())
+    return h._json({"mode": sides["mode"], "groups": sides["groups"], "here": here, "there": there,
+                    "tested": tested, "by_column": by_column, "generation_time": gen,
+                    "methods": got["methods"], "alpha": spec["stats"]["alpha"]})

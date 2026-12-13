@@ -1449,6 +1449,8 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path.startswith("/api/ask/"):
             # small cited answers for a chat (ask.py); the workbench plugin forwards to these
             ask_routes.get(self, url.path, qs)
+        elif url.path == "/api/compare-measurements":         # Compare with / Multiseed: every recorded field
+            comparison_routes.side_measurements(self, qs)
         elif url.path in ("/api/comparisons", "/api/comparison", "/api/comparison.csv", "/api/comparison-molecule"):
             comparison_routes.get(self, url.path, qs)          # groups of runs compared (comparisons.py)
         else:
@@ -1537,6 +1539,39 @@ class Handler(BaseHTTPRequestHandler):
                                             qs.get("vslabel") or label, res["compared"], len(ma), len(mb),
                                             res["methods"], res["tested"])
         return hit
+
+    def _compare_sides(self, qs) -> "dict | None":
+        """The two sides of what Compare with or Multiseed compares now, as samples a comparison of groups takes:
+        {"mode", "groups": [{name, samples}, {name, samples}]}, this side first; None without a comparison."""
+        run = self._run(qs)
+        if run is None:
+            return None
+        if qs.get("vsl"):
+            mine = getattr(run, "lineage", None) or (run.meta.get("replay") or {}).get("source_run")
+            other = qs["vsl"]
+            if not mine or lineages_mod.lineage_meta(other) is None:
+                return None
+            seeds = qs.get("seeds") == "1"
+            reg = run_registry(wait=False)
+
+            def side(d):
+                if seeds:
+                    got = [{"lineage": x["path"], "label": x.get("label") or x["path"]}
+                           for x in wb_runs.seed_set(d, reg)["seeds"]]
+                    if got:
+                        return got
+                p = str(Path(d).resolve())
+                return [{"lineage": p, "label": (lineages_mod.lineage_meta(p) or {}).get("label") or Path(p).name}]
+            label = qs.get("vslabel") or (lineages_mod.lineage_meta(other) or {}).get("label") or Path(other).name
+            here = (lineages_mod.lineage_meta(mine) or {}).get("label") or Path(str(mine)).name
+            return {"mode": "seeds" if seeds else "lineage",
+                    "groups": [{"name": f"this {'variant' if seeds else 'lineage'} ({here})", "samples": side(mine)},
+                               {"name": label, "samples": side(other)}]}
+        name = qs.get("cmp", "")
+        if not name or name == run.name:
+            return None
+        return {"mode": "generation", "groups": [{"name": f"this run ({run.name})", "samples": [{"run": run.name, "label": run.name}]},
+                                                 {"name": name, "samples": [{"run": name, "label": name}]}]}
 
     def _behaviour(self, qs):
         if qs.get("vsl"):

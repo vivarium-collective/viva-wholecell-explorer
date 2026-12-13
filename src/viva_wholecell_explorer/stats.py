@@ -159,6 +159,8 @@ class Result:
         s = self.settings
         if not np.any(self.status == TESTED):
             return "not tested (no group has two samples): log2 fold changes only"
+        if not s.get("moderate", True):
+            return "t test, each quantity its own variance (no moderation)"
         prior = "d0=inf" if not np.isfinite(self.d0) else f"d0={self.d0:.3g}"
         return (f"moderated t (limma method, {'trend' if s['trend'] else 'no trend'}, {prior})"
                 + (f", TREAT |log2FC| > {s['lfc']:g}" if s["lfc"] else "")
@@ -179,9 +181,12 @@ class Result:
 
 
 def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1.0, trend=True, min_lfc=0.0,
-            alpha=0.05, conf=0.95) -> Result:
+            alpha=0.05, conf=0.95, log=True, moderate=True) -> Result:
     """``values``: samples × molecules (NaN where a sample did not record a molecule); ``groups``: one group
-    name per sample; ``contrasts``: name -> {group: weight} (see against_reference, all_pairs, steps)."""
+    name per sample; ``contrasts``: name -> {group: weight} (see against_reference, all_pairs, steps).
+    ``log=False`` compares the values as they are (differences, not fold changes: for a quantity that can be
+    0 or negative), with no rarity filter and no on/off; ``moderate=False`` gives each column its own variance
+    (an ordinary t): for a few quantities in different units, which share no variance prior."""
     from scipy.stats import t as tdist
     x = np.asarray(values, dtype=float)
     if x.ndim != 2 or x.shape[0] != len(groups):
@@ -196,7 +201,7 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
     gi = np.array([names.index(g) for g in groups])
     W = np.array([[contrasts[c].get(g, 0.0) for c in cnames] for g in names])           # groups × contrasts
     seen = ~np.isnan(x)
-    y = np.log2(np.where(seen, x, 0.0) + pseudo)
+    y = np.log2(np.where(seen, x, 0.0) + pseudo) if log else np.where(seen, x, 0.0)
 
     n = np.zeros((M, G), int)
     means = np.full((M, G), np.nan)
@@ -222,10 +227,11 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
     absent = (n == 0).astype(int) @ involved.astype(int) > 0                          # a named group, no samples
     with np.errstate(divide="ignore"):
         unscaled = np.sqrt((np.where(n > 0, 1.0 / n, np.inf) * 1.0) @ (W ** 2))      # M × K
-    rare = ~(np.nanmax(np.where(n > 0, means, -np.inf), axis=1) >= min_mean)
+    rare = (~(np.nanmax(np.where(n > 0, means, -np.inf), axis=1) >= min_mean) if log and min_mean is not None
+            else np.zeros(M, bool))
     status = np.full((M, K), TESTED, dtype=object)
     status[resid_df == 0] = NO_VARIANCE
-    for k in range(K):
+    for k in range(K if log and min_mean is not None else 0):
         pos, neg = W[:, k] > 0, W[:, k] < 0
         for side, other in ((pos, neg), (neg, pos)):
             zero = np.all(np.where(n[:, side] > 0, means[:, side] == 0, True), axis=1)
@@ -238,7 +244,16 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
     se, t, p = (np.full((M, K), np.nan) for _ in range(3))
     d0, s02 = np.nan, np.nan
     df_total = np.full(M, np.nan)
-    if fit.sum() >= 2:
+    if not moderate:                                        # each column's own variance: an ordinary t
+        ok = fit & (s2 > 0)                                 # no spread at all (identical samples): nothing to test
+        d0, s02 = 0.0, np.nan
+        df_total = np.where(ok, resid_df, np.nan)
+        se = np.sqrt(np.where(ok, s2, np.nan))[:, None] * unscaled
+        with np.errstate(invalid="ignore", divide="ignore"):
+            t = lfc / se
+            p = 2 * tdist.sf(np.abs(t), df_total[:, None])
+        status[(status == TESTED) & ~ok[:, None]] = NO_VARIANCE
+    elif fit.sum() >= 2:
         s02_fit, d0 = prior(s2[fit], resid_df[fit], amean[fit] if trend else None)
         s0 = np.full(M, np.nan)
         s0[fit] = s02_fit
@@ -269,4 +284,5 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
     return Result(molecules=list(molecules) if molecules is not None else list(range(M)), contrasts=cnames,
                   groups=names, lfc=lfc, se=np.where(tested, se, np.nan), t=np.where(tested, t, np.nan), p=p, q=q,
                   ci=ci, df=df_total, status=status, means=means, n=n, d0=d0, s02=s02,
-                  settings=dict(pseudo=pseudo, min_mean=min_mean, trend=trend, lfc=min_lfc, alpha=alpha, conf=conf))
+                  settings=dict(pseudo=pseudo, min_mean=min_mean, trend=trend, lfc=min_lfc, alpha=alpha, conf=conf,
+                                log=log, moderate=moderate))

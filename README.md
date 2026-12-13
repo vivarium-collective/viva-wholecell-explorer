@@ -159,6 +159,10 @@ against wild type, a dose series, several variants with several seeds each.
   groups; any lineage or run can be added by hand.
 - **Contrasts.** Each group against a reference, every pair, each group against the one before it, or a linear
   trend over the groups in order.
+- **Molecules and cell properties.** Every molecule each sample recorded is tested (proteins, complexes,
+  metabolites, RNAs and other; a kind can be left out). Cell properties are tested beside them: the generation
+  time, what the model's whole-cell declaration names (masses, volume, ppGpp …) and any single-number field
+  its listeners record, each with its own t test (they are in different units), as a ratio or a difference.
 - **The value compared.** One number per sample per molecule: the mean over each generation, or the value at
   birth or at division; per cell or per µm³; over all generations or a window. Every group is measured the same way.
 - **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
@@ -166,7 +170,7 @@ against wild type, a dose series, several variants with several seeds each.
   sample in every group there is nothing to test against: fold changes only, said so. A molecule absent from one
   side is on/off; one too rare everywhere is not tested.
 - **The result.** A methods line saying exactly what was done; for each contrast the numbers up and down and a
-  volcano plot; a heatmap of the molecules called; every molecule with its group means, fold changes and q, and
+  volcano plot (an MA plot when nothing could be tested); a heatmap of the molecules called; every molecule with its group means, fold changes and q, and
   each sample's value on request. It downloads as CSV with the methods line first.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
   a small YAML file: the recipe, not the results. Opening it reads its samples again and says if one has gone.
@@ -175,7 +179,9 @@ against wild type, a dose series, several variants with several seeds each.
   lists of proteins, complexes, metabolites, transcription factors and units (and a filter for the molecules
   called). The chat's `groups` tool reads a saved comparison, cited, so its numbers are checked like any other.
 
-Compare with and Multiseed use the same test for two groups.
+Compare with and Multiseed use the same test for two groups, for molecules and for every measurement: a field
+that differs from the compared run or seeds is marked on its Measurements page, as a molecule is on its list,
+and *Open as a comparison* opens the two on Compare groups. The builder explains each setting as it is chosen.
 
 ## Using the Explorer in a workspace
 
