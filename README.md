@@ -171,6 +171,10 @@ against wild type, a dose series, several variants with several seeds each.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
   a small YAML file: the recipe, not the results. Opening it reads its samples again and says if one has gone.
 
+- **On the lists and in the chat.** A saved comparison adds a log2 fold change and q column per contrast to the
+  lists of proteins, complexes, metabolites, transcription factors and units (and a filter for the molecules
+  called). The chat's `groups` tool reads a saved comparison, cited, so its numbers are checked like any other.
+
 Compare with and Multiseed use the same test for two groups.
 
 ## Using the Explorer in a workspace
