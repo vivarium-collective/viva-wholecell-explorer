@@ -10079,6 +10079,9 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
 .askgo button { display: inline; height: auto; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
 .askgo button:hover { text-decoration: underline; background: none; }
 .askgo .sep { margin: 0 6px; color: var(--line); }
+/* the chat's reading of the facts, kept apart from them: not recorded */
+.askinterp { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; background: var(--panel-2); }
+.askinterp .lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: none; }
 /* the run it is asking about: a muted line above the text box, not chips under the title */
 .askctx { order: 2; padding: 6px 14px 0; border-top: 1px solid var(--line-2); font-size: 11.5px; }
 .askctx b { background: none; border: 0; padding: 0; font: 500 11.5px var(--mono); color: var(--muted); }
@@ -10231,7 +10234,8 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   const OP_SAYS = {runs: "Listed the runs", focus: "Looked at this page", signals: "Searched the run's fields",
     summarize: "Summarized", compare: "Compared", source: "Looked up where it comes from", checks: "Read the data checks",
     check_answer: "Checked the numbers in its draft", changed_by: "Looked up which processes changed",
-    regulated_by: "Looked up the model's regulation of", plot: "Checked what can be plotted"};
+    regulated_by: "Looked up the model's regulation of", plot: "Checked what can be plotted",
+    causes: "Gathered the facts about why for"};
   const shortField = (x) => String(x).replace(/^listeners__/, "").replace(/__/g, " › ").replace(/_/g, " ");
   function toolLabel(f) {
     try {
@@ -10243,7 +10247,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       if (/list_operations/.test(tool)) return "Found the Explorer's tools";
       if (/describe_operation/.test(tool)) return `Read how to use <code>${esc(op || "a tool")}</code>`;
       if (/wait_seconds/.test(tool)) return "Waited";
-      let q = a.query;
+      let q = a.query !== undefined ? a.query : a;   // the workbench wraps a tool's arguments in query; MCP does not
       if (typeof q === "string") { try { q = JSON.parse(q); } catch (e) { /* plain text */ } }
       q = q && typeof q === "object" ? q : {};
       const name = op || tool || "tool";
@@ -10340,6 +10344,24 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       a.title = `Source ${seen[id]}: show what this number was read from`;
     });
     if (checked) mark(d, checked);
+    // the chat's reasoning, apart from the facts: a paragraph starting "Interpretation:" and what follows it, in its
+    // own box (rule 7). It links cited facts; it is not recorded. Its numbers are checked as the rest are.
+    const kids = [...d.children], at = kids.findIndex((el) => /^\s*interpretation\b\s*:?/i.test(el.textContent || ""));
+    if (at >= 0) {
+      const box = document.createElement("div");
+      box.className = "askinterp";
+      box.innerHTML = `<div class="lbl" title="The assistant's reading of the facts above: each step should rest on a cited fact; nothing here was recorded">Interpretation · not recorded; built from the cited facts above</div>`;
+      kids.slice(at).forEach((el) => box.appendChild(el));
+      const first = box.children[1], strong = first.querySelector("strong, b");
+      if (strong && /^\s*interpretation\s*:?\s*$/i.test(strong.textContent)) strong.remove();
+      const walk = document.createTreeWalker(first, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.nodeValue.trim()) continue;
+        n.nodeValue = n.nodeValue.replace(/^\s*interpretation\s*:?\s*/i, "").replace(/^\s*:\s*/, "");
+        break;
+      }
+      d.appendChild(box);
+    }
     return d.innerHTML;
   }
   function verdict(c) {

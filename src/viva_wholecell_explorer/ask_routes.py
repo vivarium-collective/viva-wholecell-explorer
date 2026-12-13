@@ -17,6 +17,7 @@ POST /api/ask/check  {text}
 """
 from __future__ import annotations
 
+import re
 import threading
 import time
 from pathlib import Path
@@ -255,6 +256,8 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
         if name == "regulated_by":
             return ask.regulated_by(run, REFS, _regulation(h), qs.get("molecule", ""), regulation_mod._resolve,
                                     search=lambda q: h.index.search(q, 10) if getattr(h, "index", None) else []), 200
+        if name == "causes":
+            return causes(h, run, qs.get("molecule", "")), 200
         if name == "plot":
             return ask.plot(run, REFS, _meas(h, run), qs.get("panels", ""), reaction=lambda rid: _rate(h, run, rid),
                             name_of=lambda sp: _species_name(h, sp)), 200
@@ -264,6 +267,69 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
         return {"error": "not found"}, 404
     except ValueError as e:
         return {"refused": str(e)}, 200
+
+
+def _species_of(h, run, molecule: str) -> list:
+    """The run's species for a molecule: the one named when it names a compartment, else each of the molecule's
+    compartments whose count the run kept."""
+    if not (getattr(run, "species_index", None) or getattr(run, "column_of", None)):
+        return []
+    sp = ask._species_id(molecule)
+    if re.search(r"\[[a-z]{1,3}\]$", sp):
+        return [sp] if run.bulk_counts(sp) is not None else []
+    e = (getattr(h.index, "entries", None) or {}).get(sp) or {}
+    return [c["species"] for c in e.get("compartments") or []
+            if c.get("species") and run.bulk_counts(c["species"]) is not None]
+
+
+def causes(h, run, molecule: str) -> dict:
+    """What bears on why a molecule changed in a run, one step out, each fact from the tool that answers it and
+    cited as that tool cites it: its count over the run (summarize), which processes made and used it (changed_by,
+    a replay's record), what regulates its gene (regulated_by) and how each regulator's count changed (summarize).
+    Nothing is computed here beyond those tools; what could not be found is said in ``notes``."""
+    base = re.sub(r"\[[a-z]{1,3}\]$", "", ask._species_id(molecule))
+    if not base:
+        return {"refused": "no molecule given", "what_to_do": "give its id, as signals lists it"}
+    meas, failed, facts, notes = _meas(h, run), _failed(h, run), [], []
+    sps = _species_of(h, run, molecule)
+    if not sps:
+        notes.append(f"this run kept no count of {base}")
+    for sp in sps[:3]:
+        s = ask.summarize(run, REFS, meas, f"bulk:{sp}", failed_checks=failed)
+        if "refused" in s:
+            notes.append(f"{sp}: {s['refused']}")
+        else:
+            facts.append({"fact": "count", "species": sp, **s})
+        w = ask.changed_by(run, REFS, sp, replays=_replays_of(h, run))
+        if "refused" in w:
+            notes.append(f"which processes made and used {sp} is not known: {w['refused']}")
+        else:
+            facts.append({"fact": "processes", "species": sp, **w})
+    reg = _regulation(h)
+    r = ask.regulated_by(run, REFS, reg, base, regulation_mod._resolve)
+    if "refused" in r:
+        notes.append(f"regulation: {r['refused']}")
+    else:
+        facts.append({"fact": "regulation", **r})
+        forms = {t["id"]: t.get("bound_id") for t in (reg or {}).get("tfs") or []}
+        tfs = list(dict.fromkeys(t["tf"] for u in r["units"] for t in u["transcription_factors"]))[:ask.MAX_ITEMS]
+        if not tfs:
+            notes.append("no transcription factor acts on its gene in the model")
+        for tf in tfs:
+            seen = False
+            for form, sid in (("free", tf), ("bound (active)", forms.get(tf))):
+                for sp in (_species_of(h, run, sid) if sid else [])[:2]:
+                    s = ask.summarize(run, REFS, meas, f"bulk:{sp}", failed_checks=failed)
+                    if "refused" not in s:
+                        seen = True
+                        facts.append({"fact": "regulator count", "regulator": tf, "form": form, "species": sp, **s})
+            if not seen:
+                notes.append(f"this run kept no count of the regulator {tf}")
+    return {"molecule": base, "facts": facts, "notes": notes,
+            "how_to_use": "give these facts with their refs first; to explain why, you may then add one paragraph "
+                          "starting 'Interpretation:' that links them, using only these facts and their refs: no "
+                          "number, cause or mechanism they do not state, and say what the notes leave unknown. "
+                          "A regulator's count changing at the same time is not shown to be the cause: say so."}
 
 
 def _regulated_by_model(h, model, molecule: str) -> dict:
