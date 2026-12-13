@@ -20,7 +20,7 @@ Molecules too rare to test, molecules on in one side of a contrast and absent (a
 contrasts naming a group with no samples for a molecule are not tested and say so. With one sample in every
 group there is no variance to estimate: fold changes only.
 
-numpy only, except ``scipy.special`` / ``scipy.stats`` for the digamma and t functions (the ``stats`` extra).
+numpy, and ``scipy.special`` / ``scipy.stats`` for the digamma and t functions.
 """
 from __future__ import annotations
 
@@ -145,20 +145,23 @@ class Result:
     s02: object
     settings: dict = field(default_factory=dict)
 
+    def test(self) -> str:
+        """What test was done, in words."""
+        s = self.settings
+        if not np.any(self.status == TESTED):
+            return "not tested (no group has two samples): log2 fold changes only"
+        prior = "d0=inf" if not np.isfinite(self.d0) else f"d0={self.d0:.3g}"
+        return (f"moderated t (limma method, {'trend' if s['trend'] else 'no trend'}, {prior})"
+                + (f", TREAT |log2FC| > {s['lfc']:g}" if s["lfc"] else "")
+                + f"; Benjamini-Hochberg q over {int(np.sum(self.status == TESTED))} molecule-contrasts")
+
     def methods(self) -> str:
         """One line saying what was done, for the top of a result and a CSV header."""
         s = self.settings
         n = {g: int(np.max(self.n[:, j])) if len(self.n) else 0 for j, g in enumerate(self.groups)}
         groups = ", ".join(f"{g} (n={k})" for g, k in n.items())
-        if not np.any(self.status == TESTED):
-            test = "not tested (no group has two samples): log2 fold changes only"
-        else:
-            prior = "d0=inf" if not np.isfinite(self.d0) else f"d0={self.d0:.3g}"
-            test = (f"moderated t (limma method, {'trend' if s['trend'] else 'no trend'}, {prior})"
-                    + (f", TREAT |log2FC| > {s['lfc']:g}" if s["lfc"] else "")
-                    + f"; Benjamini-Hochberg q over {int(np.sum(self.status == TESTED))} molecule-contrasts")
         return (f"Groups: {groups}. Value: log2(x + {s['pseudo']:g}). Not tested if every group's mean < "
-                f"{s['min_mean']:g}. Test: {test}. Called at q < {s['alpha']:g}.")
+                f"{s['min_mean']:g}. Test: {self.test()}. Called at q < {s['alpha']:g}.")
 
     def called(self) -> np.ndarray:
         """+1 up, -1 down, 0 neither or not tested; molecules × contrasts."""

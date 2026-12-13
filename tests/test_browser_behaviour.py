@@ -5,18 +5,21 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from viva_wholecell_explorer.behaviour import by_entity, compare, species_means
+from viva_wholecell_explorer.behaviour import by_entity, compare_samples, species_means
 
 
-def test_only_molecules_both_runs_recorded_and_far_apart_are_marked():
+def test_one_run_a_side_is_not_tested_and_shows_only_what_is_far_apart():
     mine = {"A[c]": 300.0, "B[c]": 1.0, "C[c]": 100.0, "D[c]": 50.0, "ONLY_MINE[c]": 5.0}
     ref = {"A[c]": 100.0, "B[c]": 2.0, "C[c]": 120.0, "D[c]": 0.0}
-    diff, n = compare(mine, ref)
-    assert n == 4                                             # recorded by both
-    assert set(diff) == {"A[c]", "D[c]"}                      # x3; and 50 vs none
-    assert "B[c]" not in diff                                 # 1 -> 2 is not a difference
-    ents = by_entity(diff)
-    assert ents["A"] == ["A[c]: mean 300 here vs 100 (×3)"] and "none in the compared run" in ents["D"][0]
+    res = compare_samples([mine], [ref])
+    assert res["compared"] == len(set(mine) & set(ref))       # recorded by both
+    assert not res["tested"] and "not tested" in res["methods"]
+    assert set(res["species"]) == {"A[c]", "D[c]"}            # far apart; and present vs none
+    assert "B[c]" not in res["species"]                       # 1 -> 2 is not a difference
+    assert res["species"]["D[c]"]["how"] == "on/off"
+    ents = by_entity(res)
+    assert ents["A"][0].startswith(f"A[c]: mean {mine['A[c]']:.0f} here vs {ref['A[c]']:.0f} (×{mine['A[c]'] / ref['A[c]']:.2g}")
+    assert "not tested" in ents["A"][0] and "none in the compared run" in ents["D"][0]
 
 
 def test_species_means_from_a_full_history_and_from_a_distilled_run():
@@ -27,15 +30,32 @@ def test_species_means_from_a_full_history_and_from_a_distilled_run():
     assert species_means(distilled) == {"A[c]": 5.0}
 
 
-def test_seed_sets_mark_only_what_stands_out_from_the_seeds_own_spread():
-    from viva_wholecell_explorer.behaviour import by_entity_sets, compare_sets
-    mine = [{"A[c]": 300.0, "B[c]": 300.0}, {"A[c]": 310.0, "B[c]": 40.0}, {"A[c]": 290.0, "B[c]": 900.0}]
-    ref = [{"A[c]": 100.0, "B[c]": 100.0}, {"A[c]": 105.0, "B[c]": 20.0}, {"A[c]": 95.0, "B[c]": 210.0}]
-    diff, n = compare_sets(mine, ref)
-    assert n == 2
-    assert set(diff) == {"A[c]"}                      # B differs 3-fold on average, but the seeds scatter more
-    line = by_entity_sets(diff)["A"][0]
-    assert "± 10 (3 seeds)" in line and "± 5 (3 seeds)" in line
+#: per-seed averages, three seeds a side, in no order: A is steadily ~3x higher; B differs 3-fold on average but
+#: its seeds scatter more than that; C is the same on both sides; the rest give the test its variance prior
+MINE = [{"A[c]": 300.0, "B[c]": 300.0, "C[c]": 52.0}, {"A[c]": 310.0, "B[c]": 40.0, "C[c]": 47.0},
+        {"A[c]": 290.0, "B[c]": 900.0, "C[c]": 55.0}]
+REF = [{"A[c]": 100.0, "B[c]": 100.0, "C[c]": 50.0}, {"A[c]": 105.0, "B[c]": 20.0, "C[c]": 53.0},
+       {"A[c]": 95.0, "B[c]": 210.0, "C[c]": 46.0}]
+_rng = np.random.default_rng(1213)
+for _i in range(40):
+    _base = float(_rng.lognormal(4, 1.5))
+    for _d in MINE + REF:
+        _d[f"X{_i}[c]"] = _base * float(np.exp(_rng.normal(0, 0.1)))
+
+
+def test_seed_sets_are_tested_and_mark_only_what_stands_out_from_the_seeds_own_spread():
+    res = compare_samples(MINE, REF)
+    assert res["tested"] and "moderated t" in res["methods"] and "Benjamini-Hochberg" in res["methods"]
+    assert "A[c]" in res["species"] and "B[c]" not in res["species"] and "C[c]" not in res["species"]
+    a = res["species"]["A[c]"]
+    assert a["how"] == "tested" and a["q"] < 0.05 and a["ci"][0] < a["fold"] < a["ci"][1]
+    line = by_entity(res)["A"][0]
+    assert f"({len(MINE)} seeds)" in line and "q = " in line and "95% CI" in line
+
+
+def test_one_seed_against_several_borrows_the_variance_of_the_side_with_seeds():
+    res = compare_samples(MINE[:1], REF)
+    assert res["tested"] and f"1 sample here vs {len(REF)}" in res["methods"]
 
 
 def test_a_whole_distilled_lineage_is_averaged_per_generation(tmp_path):
