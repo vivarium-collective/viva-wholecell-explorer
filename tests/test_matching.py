@@ -226,3 +226,96 @@ def test_expression_from_counts_alone():
     assert got["mean"] == both.mean() and got["zero_frac"] == (both == 0).mean()
     assert s.mrna(1, 4) is None                             # its unit was never counted: missing, not 0
     assert s.tu(0, -1, 4) is None
+
+
+# --------------------------------------------------------------------------- #
+# the compared model's run beside this one's (catalog.overlay_model_run)
+# --------------------------------------------------------------------------- #
+
+C = catalog_mod.col
+#: a list as the builders make it with a run open: model columns, numeric run columns, a text run column
+RUN_COLS = [C("name", "Protein", "link"), C("gene", "Gene", "gene"), C("start", "Start", "num", True),
+            C("end", "End", "num", True), C("net", "Net", "signed", True), C("by", "Made by", "clip", True),
+            C("half_life", "Half-life (min)", "num")]
+#: the other model's run, by row id: (start, end); deliberately not in order of id or of size
+THEIRS = {"B1": (17, 4), "B2": (3, 29), "B3": (11, 11), "B4": (None, 8), "B5": (40, 2)}
+
+
+def _theirs(cols=RUN_COLS):
+    rows = [{"id": i, "name": f"name of {i}", "start": s, "end": e, "net": None if s is None else e - s,
+             "by": "something", "half_life": 1.0} for i, (s, e) in THEIRS.items()]
+    return cols, rows, [], {}
+
+
+def _mine():
+    """This model's rows after overlay_model: one counterpart, several, none, one the other run lacks."""
+    def row(i, ids, **k):
+        return dict({"id": i, "name": i, "start": 5, "end": 9, "net": 4, "by": "x", "half_life": 2.0,
+                     "vs_match": bool(ids), "vs": ", ".join(ids) or None, "vs_ids": ids}, **k)
+    rows = [row("one", ["B2"]), row("several", ["B5", "B1", "B3"]), row("none", []),
+            row("not in their run", ["B9"]), row("no figure", ["B4"]), row("repeated", ["B1", "B1"])]
+    return RUN_COLS, rows, [], {"vs_other": "model B"}
+
+
+def test_each_numeric_run_column_gets_the_other_runs_figure_beside_it():
+    cols, rows, _, summary = catalog_mod.overlay_model_run(_mine(), _theirs(), "model B", "runB")
+    keys = [c["key"] for c in cols]
+    paired = [c["key"] for c in RUN_COLS if c["run"] and c["kind"] in catalog_mod.PAIRED_KINDS]
+    for k in paired:                                     # right after its own column
+        assert keys[keys.index(k) + 1] == f"vs_{k}"
+    assert "vs_by" not in keys and "vs_half_life" not in keys      # text run columns and model columns: single
+    assert summary["vs_paired"] == len(paired) and summary["vs_run"] == "runB"
+    got = {r["id"]: r for r in rows}
+    b2 = _theirs()[1][list(THEIRS).index("B2")]
+    assert all(got["one"][f"vs_{k}"] == b2[k] for k in paired)
+    assert all(got["one"][k] == r[k] for r in _mine()[1] if r["id"] == "one" for k in paired)   # own figures kept
+
+
+def test_several_counterparts_are_summed_and_the_sum_is_said():
+    _, rows, _, _ = catalog_mod.overlay_model_run(_mine(), _theirs(), "model B", "runB")
+    got = {r["id"]: r for r in rows}
+    ids = ["B5", "B1", "B3"]
+    assert got["several"]["vs_start"] == sum(THEIRS[i][0] for i in ids)
+    assert got["several"]["vs_end"] == sum(THEIRS[i][1] for i in ids)
+    assert str(len(ids)) in got["several"]["vs_sum"] and all(f"name of {i}" in got["several"]["vs_sum"] for i in ids)
+    assert got["repeated"]["vs_end"] == THEIRS["B1"][1] and "vs_sum" not in got["repeated"]   # one counterpart, once
+    assert "vs_sum" not in got["one"]
+
+
+def test_no_counterpart_or_no_figure_is_blank_never_zero():
+    _, rows, _, _ = catalog_mod.overlay_model_run(_mine(), _theirs(), "model B", "runB")
+    got = {r["id"]: r for r in rows}
+    assert "vs_start" not in got["none"]                               # not paired: shown "—"
+    assert got["not in their run"]["vs_start"] is None and got["not in their run"]["vs_end"] is None
+    assert got["no figure"]["vs_start"] is None and got["no figure"]["vs_end"] == THEIRS["B4"][1]
+
+
+def test_either_models_column_sorts():
+    _, rows, _, _ = catalog_mod.overlay_model_run(_mine(), _theirs(), "model B", "runB")
+    for key in ("vs_end", "end", "vs_net"):
+        _, page = catalog_mod.query(rows, sort=key, desc=True)
+        vals = [r.get(key) for r in page if r.get(key) is not None]
+        want = sorted(vals, key=abs if key.endswith("net") else None, reverse=True)
+        assert vals == want and vals, key
+        blanks = [r.get(key) is None for r in page]
+        assert blanks == sorted(blanks)                                  # blanks last
+
+
+def test_a_column_the_other_list_lacks_is_not_paired_and_nothing_pairs_when_none_match():
+    without_end = [c for c in RUN_COLS if c["key"] != "end"]
+    cols, _, _, _ = catalog_mod.overlay_model_run(_mine(), _theirs(without_end), "model B", "runB")
+    assert "vs_end" not in [c["key"] for c in cols] and "vs_start" in [c["key"] for c in cols]
+    no_run = [c for c in RUN_COLS if not c["run"]]
+    assert catalog_mod.overlay_model_run(_mine(), _theirs(no_run), "model B", "runB") == _mine()
+
+
+def test_a_count_of_distinct_things_is_not_summed_over_several_counterparts():
+    """Species touched counts distinct species: two counterparts may touch the same one, so their counts do not
+    add up. Several counterparts: blank, and why; one: its own figure."""
+    cols = [dict(c, sums=False) if c["key"] == "end" else c for c in RUN_COLS]
+    mine = (cols,) + _mine()[1:]
+    _, rows, _, _ = catalog_mod.overlay_model_run(mine, _theirs(cols), "model B", "runB")
+    got = {r["id"]: r for r in rows}
+    assert got["several"]["vs_end"] is None and got["several"]["vs_nosum_end"]
+    assert got["several"]["vs_start"] == sum(THEIRS[i][0] for i in ("B5", "B1", "B3"))     # the rest still sum
+    assert got["one"]["vs_end"] == THEIRS["B2"][1] and "vs_nosum_end" not in got["one"]
