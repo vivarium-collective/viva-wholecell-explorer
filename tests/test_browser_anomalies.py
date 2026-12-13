@@ -37,6 +37,20 @@ def test_a_failed_division_says_why_and_how_long_it_ran():
     assert anomalies.division_error(STALE_LOG).startswith("v2ecoli.library.cache_version.StaleCacheError")
 
 
+def test_a_run_that_did_not_divide_is_told_in_facts_only():
+    """What the run recorded (how long it ran, against its set length), never a guess at what that means for
+    the cell: a run stopped early may simply have been shorter than the cell's cycle."""
+    limit = OK_META["requested_duration_s"]
+    stopped_at_its_limit = dict(OK_META, divided=False, simulated_s=limit)
+    stopped_before_it = dict(OK_META, divided=False, simulated_s=limit / 2)
+    for meta in (stopped_at_its_limit, stopped_before_it):
+        (f,) = anomalies.run_flags(meta, None)
+        assert f["code"] == "no_division"
+        assert f"ran {meta['simulated_s'] / 60:.0f} min" in f["text"]
+        assert ("limit" in f["text"]) == (meta is stopped_at_its_limit), f["text"]
+        assert "size" not in f["text"] and "normal" not in f["text"], f["text"]
+
+
 def test_other_problems_are_each_flagged():
     meta = dict(OK_META, closure={"verified": False}, batches={"n": 10, "verified": 7},
                 non_integral_deltas=3, unparsed_update_items=0,
