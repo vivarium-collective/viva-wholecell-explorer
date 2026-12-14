@@ -59,6 +59,11 @@ CHROMOSOME = {
          # model's TFs): what lets the player keep only the factors on one gene's units
          "unit": "listeners__rna_synth_prob__bound_TF_TUs",
          "which": "listeners__rna_synth_prob__bound_TF_indexes"}],
+    # the family tree of the copies (each copy's two children), where a run kept the model's own list of them (a run
+    # recorded with per-molecule output; until viva-emitters#66 only up to the first round it records): else the
+    # player works it out from when each copy starts being copied and how the model numbers new copies
+    "tree": {"domains": "unique__chromosome_domain__domain_index", "children": "unique__chromosome_domain__child_domains",
+             "live": "unique__chromosome_domain___entryState"},
     "events": [
         {"key": "headon", "label": "head-on collisions",
          "about": "a replication fork passed an RNA polymerase transcribing towards it; the polymerase was removed and its transcript cut short",

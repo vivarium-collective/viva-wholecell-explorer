@@ -227,3 +227,47 @@ def test_each_finished_transcript_keeps_its_own_ribosomes_at_its_own_tick():
         for u in (4, 9):
             want = [n for t, n in zip(tus[k], rib[k]) if t == u] if ok else None
             assert got[u][j] == want, (u, j)
+
+
+def test_the_copies_family_tree_follows_the_run_and_the_models_numbering():
+    """The chromosome copies' family tree: a copy being copied at the first tick has, as its two new copies, the two
+    lowest-numbered copies above it seen before any new round (its sibling may have gone to the other cell); a round
+    started later gets the next numbers above the highest there has been, in pairs, in the order of its parents; and
+    where the run kept the model's own list of each copy's children, that list is used."""
+    import pyarrow as pa
+
+    import viva_wholecell_explorer.player_routes as pr
+
+    chrom = {"forks": {"coordinate": "fc", "domain": "fd"}, "layers": [{"key": "p", "coordinate": "pc", "domain": "pd"}],
+             "tree": {"domains": "td", "children": "tc", "live": "tl"}}
+    born, gone = 11, 12                                  # the copy being copied at birth; its sibling went elsewhere
+    a, b = born + 3, born + 4                            # its two new copies (the next numbers above, skipping gone)
+    fd = [[born], [born], [born, a, b], [a, b]]          # a new round on both new copies at the third tick
+    pd = [[born, a, b], [a, b], [a, b], [a, b]]
+    top = max(born, gone, a, b)
+    table = pa.table({"global_time": [0.0, 1.0, 2.0, 3.0], "fd": fd, "fc": [[0] * len(x) for x in fd], "pd": pd,
+                      "pc": [[0] * len(x) for x in pd]})
+
+    class Run:
+        name = "synthetic-tree"
+        def read_history(self, columns):
+            return table.select([c for c in columns if c in table.column_names])
+
+    got = pr._copy_tree(Run(), chrom)
+    assert got[a] == born and got[b] == born
+    assert gone not in got
+    assert {k for k, p in got.items() if p == a} == {top + 1, top + 2}          # the round on a: the first new pair
+    assert {k for k, p in got.items() if p == b} == {top + 3, top + 4}          # the round on b: the next pair
+
+    # the run's own list wins where it is kept: here it pairs the later round the other way round from the numbering
+    own = {born: [a, b], a: [top + 3, top + 4], b: [top + 1, top + 2]}
+    t2 = table.append_column("td", pa.array([list(own)] * 4)).append_column("tc", pa.array([list(own.values())] * 4)) \
+        .append_column("tl", pa.array([[1] * len(own)] * 4))
+    class Run2(Run):
+        name = "synthetic-tree-kept"
+        def read_history(self, columns):
+            return t2.select([c for c in columns if c in t2.column_names])
+    got2 = pr._copy_tree(Run2(), chrom)
+    assert got2[a] == born and got2[b] == born
+    assert {k for k, p in got2.items() if p == a} == {top + 3, top + 4}
+    assert {k for k, p in got2.items() if p == b} == {top + 1, top + 2}

@@ -93,6 +93,68 @@ def _table(run, chrom: dict):
     return hit
 
 
+_TREES: dict = {}               # run name -> {copy: its parent copy}
+
+
+def _copy_tree(run, chrom: dict) -> dict:
+    """The family tree of the run's chromosome copies (domains): each copy's parent, the copy it was made from.
+    Read where the run kept it (the model's own list of each copy's two children, ``chrom["tree"]``); else worked out
+    from the run's history, in time order: a copy that starts having forks starts a round of replication, and the
+    model numbers a round's new copies on from the highest copy number there has been, in pairs, in the order of their
+    parents. A copy already being copied at the first tick: its pair is the two lowest-numbered copies above it seen
+    before any new round starts (not simply the next numbers: a copy's sibling can have gone to the other daughter
+    cell). Copy numbers never repeat, so one map holds for the whole run."""
+    with _LOCK:
+        hit = _TREES.get(run.name)
+    if hit is not None:
+        return hit
+    f = chrom.get("forks") or {}
+    T = chrom.get("tree") or {}
+    lay = [x.get("domain") for x in (chrom.get("layers") or []) if x.get("domain")]
+    cols = [c for c in [f.get("domain"), *lay, T.get("domains"), T.get("children"), T.get("live")] if c]
+    parent: dict = {}
+    if f.get("domain"):
+        t = run_view.history_table(run, ["global_time", *cols])
+        have = set(t.column_names)
+        get = lambda c, r: (t[c][r].as_py() if c in have else None) or []      # noqa: E731
+        # the starting state: the copies seen until a new round starts (forks on a copy that had none at the first tick)
+        first_fd = set(get(f["domain"], 0)) if len(t) else set()
+        start = set(first_fd)
+        for r in range(len(t)):
+            fd = set(get(f["domain"], r))
+            if fd - first_fd:
+                break
+            start |= fd.union(*(set(get(c, r)) for c in lay))
+        top, prev = -1, set()
+        for r in range(len(t)):
+            fd = set(get(f["domain"], r))
+            seen = set(fd).union(*(set(get(c, r)) for c in lay))
+            # where the run kept the model's own list: exact
+            if T.get("children") in have and t[T["children"]][r].as_py() is not None:
+                live = get(T.get("live"), r) if T.get("live") in have else None
+                doms_r, kids_r = get(T["domains"], r), get(T["children"], r)
+                lined_up = len(doms_r) == len(kids_r) and (live is None or len(live) == len(doms_r))
+                for j, (dm, ch) in enumerate(zip(doms_r, kids_r) if lined_up else []):   # lists that do not line up: not read
+                    if (live is None or live[j]) and ch and min(ch) >= 0:
+                        for k in ch:
+                            parent.setdefault(int(k), int(dm))
+            # copies starting a round now: a new pair each, numbered on from the highest there has been
+            has_kids = set(parent.values())
+            starting = sorted(d for d in fd if d not in has_kids and (r == 0 or d not in prev))
+            for d in starting:
+                taken = set(parent)
+                pool = sorted(x for x in start if x > d and x not in taken) if r == 0 else []
+                kids = pool[:2] if len(pool) >= 2 else [max(top, d, max(parent, default=-1)) + 1 + k for k in (0, 1)]
+                for k in kids:
+                    parent.setdefault(k, d)
+                top = max(top, *kids)
+            top = max(top, *seen) if seen else top
+            prev = fd
+    with _LOCK:
+        _TREES[run.name] = parent
+    return parent
+
+
 def _at(arrays, col, r):
     if not col or col not in arrays:
         return None
@@ -155,6 +217,12 @@ def frames(h, qs):
                     v = _at(arrays, col, r)
                     if v is not None and len(v) == len(c):
                         L[k] = v
+        # the copies' family tree, for the copies there are at this tick (and the new copies of those being copied)
+        tree = _copy_tree(run, chrom)
+        if tree:
+            there = set((fr.get("forks") or {}).get("d") or []).union(*(set(L.get("d") or []) for L in fr["layers"].values()))
+            there |= {k for k, p in tree.items() if p in there}
+            fr["tree"] = {str(k): p for k, p in tree.items() if k in there}
         fr["events"] = {}
         for x in chrom.get("events") or []:
             c = _at(arrays, x.get("coordinate"), r)

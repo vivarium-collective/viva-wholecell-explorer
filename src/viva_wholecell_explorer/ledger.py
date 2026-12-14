@@ -642,7 +642,7 @@ class Recording:
 
 def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                parquet=True, log=print, build=None, generation=1, agent_id="1",
-               extra_meta=None, emit_paths=None) -> dict:
+               extra_meta=None, emit_paths=None, media=None) -> dict:
     """Run the baseline cell with the ledger recorder; write ``out_dir``.
 
     Stops at ``duration`` seconds or at division, whichever comes first.
@@ -652,7 +652,8 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
     the parquet-emitter context so the emitter attaches to it. ``generation`` /
     ``agent_id`` label the parquet partition; ``extra_meta`` is merged into
     ``meta.json``. ``emit_paths``: store paths this recording's parquet output keeps besides the model's
-    own set (each molecule on its own: ``--per-molecule``); said in ``meta.json``. (A replay of a lineage's generation runs the lineage's own
+    own set (each molecule on its own: ``--per-molecule``); said in ``meta.json``. ``media``: one of the cache's saved
+    media to grow the cell in instead of the cache's own (a shift: the cell starts as the cache made it); said too. (A replay of a lineage's generation runs the lineage's own
     runner instead, with a :class:`Recording` attached: scripts/replay_generation.py.)
     """
     from v2ecoli import build_composite
@@ -687,7 +688,7 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
             # the model's defaults, as any other run gets them: an Explorer recording shows what
             # the model records, nothing more
             comp = build_composite("ecoli_baseline", cache_dir=str(cache_dir), seed=seed,
-                                   **({} if parquet else {"emitter": "null"}))
+                                   **({} if parquet else {"emitter": "null"}), **({"media": media} if media else {}))
         if parquet:
             emit.bind(comp)
         r = Recording(comp, log=log)
@@ -710,6 +711,8 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
     finally:
         if emit_ctx is not None:
             emit_ctx.__exit__(None, None, None)
+    if media:
+        extra_meta = {**(extra_meta or {}), "media": media}
     return r.finish(out_dir, cache_dir=cache_dir, seed=seed, generation=generation, agent_id=agent_id,
                     duration=duration, parquet_dir=(out_dir / "parquet") if parquet else None,
                     extra_meta=extra_meta)
@@ -726,6 +729,8 @@ def main(argv=None):
     p.add_argument("--per-molecule", action="store_true",
                    help="also keep each molecule on its own (the model's declared per-molecule output): the Cell "
                         "player then draws each transcript on its own RNA polymerase and each ribosome on its own mRNA")
+    p.add_argument("--media", default=None,
+                   help="grow the cell in one of the cache's saved media instead of its own (e.g. minimal_plus_amino_acids)")
     a = p.parse_args(argv)
     paths = None
     if a.per_molecule:
@@ -735,7 +740,7 @@ def main(argv=None):
         if not pm:
             raise SystemExit("this model declares no per-molecule output")
         paths = pm["emit_paths"]
-    meta = record_run(a.cache, a.out, a.duration, a.seed, a.chunk, parquet=not a.no_parquet, emit_paths=paths)
+    meta = record_run(a.cache, a.out, a.duration, a.seed, a.chunk, parquet=not a.no_parquet, emit_paths=paths, media=a.media)
     c = meta["closure"]
     print(f"recorded {meta['simulated_s']:.0f}s, {meta['n_rows']:,} rows, "
           f"{len(meta['writers'])} writers; divided={meta['divided']}; "
