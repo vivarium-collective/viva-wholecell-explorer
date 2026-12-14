@@ -296,6 +296,48 @@ def _ticks_of(series, idx, key, i):
     return [round(float(v), 6) if ok else None for v, ok in zip(s, have)]
 
 
+_POLYSOMES: dict = {}           # (run name, units) -> {unit: [per player tick: ribosomes on each finished transcript]}
+
+
+def _polysomes(run, series, units, idx):
+    """The ribosomes on each full-length, translatable transcript of these units after each of the player's ticks
+    (idx: their rows in run.times), as the translation deriver lists them (one count per transcript: ribosomes
+    making any gene on it); None for a tick that listed none of the run's transcripts, and {} for a run without
+    the lists. Read once per run and units."""
+    import numpy as np
+    key = (run.name, tuple(sorted(units)))
+    with _LOCK:
+        hit = _POLYSOMES.get(key)
+    if hit is not None:
+        return hit
+    cols = getattr(series, "POLYSOME", None)
+    out: dict = {}
+    if cols:
+        tick_of = {float(run.times[r]): j for j, r in enumerate(idx)}
+        want = np.asarray(sorted(units), np.int64)
+        per = {u: [None] * len(idx) for u in units}
+        for b in run_view.history_batches(run, ["global_time", *cols]):
+            if not all(c in b.schema.names for c in cols):
+                continue
+            t = b.column(b.schema.get_field_index("global_time")).to_numpy(zero_copy_only=False)
+            tus, off, null = _lists(b, cols[0])
+            nr, off2, null2 = _lists(b, cols[1])
+            for r, gt in enumerate(t):
+                j = tick_of.get(float(gt))
+                if j is None or null[r] or null2[r] or off[r + 1] - off[r] != off2[r + 1] - off2[r]:
+                    continue
+                u_r, n_r = tus[off[r]:off[r + 1]], nr[off2[r]:off2[r + 1]]
+                m = np.isin(u_r, want)
+                for u in units:
+                    per[u][j] = []
+                for u, n in zip(u_r[m], n_r[m]):
+                    per[int(u)][j].append(int(n))
+        out = per if any(v is not None for p in per.values() for v in p) else {}
+    with _LOCK:
+        _POLYSOMES[key] = out
+    return out
+
+
 def _protein(h, reg, series, run, idx, eid):
     """One protein from its gene, at the player's ticks (idx: their rows in run.times): its gene's units, the
     factors with an effect on them, and each step the run recorded (the rest named as not recorded)."""
@@ -342,12 +384,15 @@ def _protein(h, reg, series, run, idx, eid):
     ]
     entry = h.index.entries.get(eid) or {}
     gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
+    poly = _polysomes(run, series, tus, idx)
     return {
         "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene,
         "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
                    "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
                    # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
-                   "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u)}
+                   "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u),
+                   # the ribosomes on each of its finished transcripts, each tick (making any gene on them)
+                   "polysomes": poly.get(u)}
                   for u in tus],
         "factors": {str(tf["index"]): {"id": tf["id"], "gene": tf["gene"]} for tf in reg["tfs"]
                     if any(x["tf"] == tf["index"] for u in tus for x in reg["tus"][u]["tfs"])},

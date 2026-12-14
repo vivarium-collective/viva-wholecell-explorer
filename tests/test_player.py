@@ -193,3 +193,37 @@ def test_each_molecule_is_read_only_where_its_live_rows_number_what_the_run_coun
             assert (r[5], r[6]) == (rnap["coordinate"][p], rnap["domain"][p])
     on = {str(rna["id"][j]) for j in want}
     assert sorted(x[0] for x in first["ribo"]) == sorted(str(m) for j, m in enumerate(ribo["mrna"]) if live["ribosome"][j] and str(m) in on)
+
+
+def test_each_finished_transcript_keeps_its_own_ribosomes_at_its_own_tick():
+    """The polysome lists: per player tick, the ribosomes on each finished transcript of the followed units, in the
+    run's own order; a tick whose lists disagree in length, or hold nothing, is None, never another tick's."""
+    import numpy as np
+    import pyarrow as pa
+
+    import viva_wholecell_explorer.player_routes as pr
+
+    cols = ("listeners__ribosome_data__mRNA_TU_index", "listeners__ribosome_data__n_ribosomes_on_each_mRNA")
+    tus = [[4, 9, 4, 2], [9, 9], [4], None]
+    rib = [[7, 3, 12, 5], [1, 6], [8, 2], None]          # tick 2: lengths disagree
+    times = [30.0, 10.0, 20.0, 40.0]                      # not in time order
+    table = pa.table({"global_time": times, cols[0]: tus, cols[1]: rib})
+
+    class Run:
+        name = "synthetic-polysomes"
+        def read_history(self, columns):
+            return table.select([c for c in columns if c in table.column_names])
+
+    class Series:
+        POLYSOME = cols
+
+    run = Run()
+    run.times = np.array(sorted(times))
+    idx = np.array([2, 0, 1, 3])                          # the player's ticks: rows of run.times, in its own order
+    got = pr._polysomes(run, Series(), [4, 9], idx)
+    for j, r in enumerate(idx):
+        k = times.index(run.times[r])
+        ok = tus[k] is not None and rib[k] is not None and len(tus[k]) == len(rib[k])
+        for u in (4, 9):
+            want = [n for t, n in zip(tus[k], rib[k]) if t == u] if ok else None
+            assert got[u][j] == want, (u, j)
