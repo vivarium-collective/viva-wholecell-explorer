@@ -8316,8 +8316,10 @@ function plDrawChrom() {
     if (roots.length === 2) { label(ch.origin || "origin", cx - R - 10, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10, cy + 4, "left"); }
     place = (d, x) => (placeOf[d] || placeOf[roots[0]])(x);
     // the places a coordinate has on every copy: inside a copy's forks, on each of its two new copies instead
+    // the line a copy is drawn along: a copy's first new copy keeps to its parent's line, its second starts its own
+    const lineOf = (d) => { let k = d; for (;;) { const p = tree[String(k)]; if (p == null || !copying(p) || kidsOf[p][0] !== k) return k; k = p; } };
     const at = (d, x) => span[d] && x >= span[d][0] && x <= span[d][1] ? [...at(kidsOf[d][0], x), ...at(kidsOf[d][1], x)]
-      : [Object.assign(placeOf[d](x), {d, g: groupOf[d]})];
+      : [Object.assign(placeOf[d](x), {d, g: groupOf[d], line: lineOf(d)})];
     spots = (x) => roots.flatMap((rt) => at(rt, x));
   } else if (parent.length === 1 && fc.length && daughters.length <= 2) {          // one bubble: the theta structure
     shape = "bubble";
@@ -8375,17 +8377,21 @@ function plDrawChrom() {
       // each copy's stretch along its own chromosome: the k-th place of the same chromosome at every position (with two
       // chromosomes, one bubble each, a gene across a fork has more copies on one side of it than the other)
       const grp = (q) => q.g === 1 ? 1 : 0;              // which chromosome a place is on (the first, unless marked the second)
-      const groups = [...new Set(xs.flatMap((x) => spots(x).map(grp)))];
+      // the stretch along each copy's own line (a copy's places carry their line when the run's copies form a tree:
+      // a gene across a fork, nested or not, has different copies on either side of it); else the k-th place of
+      // each chromosome at every position
+      const lines = spots(mid).every((q) => q.line != null) ? [...new Set(xs.flatMap((x) => spots(x).map((q) => q.line)))] : null;
+      const strands = lines ? lines.map((ln) => (x) => spots(x).find((q) => q.line === ln))
+        : [...new Set(xs.flatMap((x) => spots(x).map(grp)))].flatMap((gi) => Array.from(
+            {length: Math.max(...xs.map((x) => spots(x).filter((q) => grp(q) === gi).length))},
+            (_, k) => (x) => spots(x).filter((q) => grp(q) === gi)[k]));
       c.strokeStyle = acc; c.globalAlpha = 0.45; c.lineWidth = 9; c.lineCap = "round";
-      groups.forEach((gi) => {
-        const n = Math.max(...xs.map((x) => spots(x).filter((q) => grp(q) === gi).length));
-        for (let k = 0; k < n; k++) {
-          c.beginPath(); let on = false;
-          xs.forEach((x) => { const sp2 = spots(x).filter((q) => grp(q) === gi)[k]; if (!sp2) { on = false; return; }
-            const [px, py] = sp2.at(0); on ? c.lineTo(px, py) : c.moveTo(px, py); on = true;
-            hit(px, py, 6, `${esc(sp.genes.join(", "))} (followed: ${esc(FXi.F.name)}) · its unit ${esc(sp.id)} · on chromosome copy no. ${esc(String(sp2.d ?? "—"))}`); });
-          c.stroke();
-        }
+      strands.forEach((pick) => {
+        c.beginPath(); let on = false;
+        xs.forEach((x) => { const sp2 = pick(x); if (!sp2) { on = false; return; }
+          const [px, py] = sp2.at(0); on ? c.lineTo(px, py) : c.moveTo(px, py); on = true;
+          hit(px, py, 6, `${esc(sp.genes.join(", "))} (followed: ${esc(FXi.F.name)}) · its unit ${esc(sp.id)} · on chromosome copy no. ${esc(String(sp2.d ?? "—"))}`); });
+        c.stroke();
       });
       c.globalAlpha = 1; c.lineCap = "butt";
       // its name, off the first copy; and a ring beside the name when its gene started a transcript this tick
