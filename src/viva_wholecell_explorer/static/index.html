@@ -1166,7 +1166,11 @@ canvas.gvol { width: 100%; height: 240px; display: block; } .gcap { font-size: 1
 .ghelp details { margin-top: 6px; } .ghelp summary { cursor: pointer; color: var(--accent); } .ghelp ol { margin: 6px 0; padding-left: 20px; }
 tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 /* ---------- cell player (#player) ---------- */
-.plbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 14px; position: sticky; top: calc(var(--head) + 6px); z-index: 5; }
+.plbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 14px; }
+/* the title and the play bar on one row, held at the top together */
+.plhead { display: flex; align-items: center; gap: 16px; position: sticky; top: var(--head); z-index: 5; margin: -6px 0 8px;
+  padding: 6px 0; background: var(--bg); }
+.plhead h2 { margin: 0; white-space: nowrap; font-size: 20px; } .plhead .plbar { flex: 1; min-width: 0; margin: 0; }
 .plbar #pl-range { flex: 1; min-width: 200px; } .pltime { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); min-width: 220px; }
 .plplay { min-width: 38px; font-weight: 600; }
 .plfollow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 14px; }
@@ -1196,6 +1200,19 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 @media (max-width: 1000px) { .plgrid { grid-template-columns: 1fr; } }
 .plcwrap { max-width: min(680px, calc(30vh * 2.15)); margin: 0 auto; } #pl-chrom { width: 100%; aspect-ratio: 2.15; display: block; }
 .plstage { margin-bottom: 10px; } .plstage .panel { padding-top: 10px; padding-bottom: 10px; } .plstage h3.gh { margin-bottom: 4px; }
+/* two columns: the chromosome and the cell held in view on the left (each half the height under the bars), and the
+   keys, charts and steps scrolling on the right; one column, in that order, on a narrow window */
+.pllayout { display: grid; grid-template-columns: minmax(360px, 44%) minmax(0, 1fr); gap: 14px; align-items: start; }
+.plleft { position: sticky; top: calc(var(--head) + 76px); display: flex; flex-direction: column; gap: 10px;
+  max-height: calc(100vh - var(--head) - 86px); overflow-y: auto; }
+.plleft .panel { padding-top: 8px; padding-bottom: 8px; margin: 0; } .plleft h3.gh { margin-bottom: 2px; }
+.plleft .plcwrap { max-width: min(100%, calc((100vh - var(--head) - 200px) / 2 * 2.15)); }
+.plleft .plcellcv { max-width: min(100%, calc((100vh - var(--head) - 200px) / 2 / 0.42)); }
+.plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; }
+.plkeys .plkeyh { font-size: 12px; font-weight: 600; color: var(--text); margin-top: 6px; } .plkeys .plkeyh:first-child { margin-top: 0; }
+.plright .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.plright .plstripcharts .plchart svg { height: 56px; }
+@media (max-width: 1100px) { .pllayout { grid-template-columns: 1fr; } .plleft { position: static; max-height: none; overflow: visible; } }
 .plstrip { padding: 8px 12px; margin-bottom: 14px; } .plstriphead { font-size: 12px; margin-bottom: 4px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
 .plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -7877,7 +7894,7 @@ function plFocusOf(F, idx) {
 function plRender() {
   const m = PLAYER.meta, n = m.time.length, ch = m.chromosome, cell = m.cell || {};
   const hasChrom = ch.forks || ch.layers.length || ch.copied_fraction;
-  content.innerHTML = `<div class="runhead"><h2>Cell player</h2><span class="cat" title="The run tick by tick: press play, or drag the timeline. Every view shows the cell at the same recorded moment; nothing between two recorded ticks is drawn.">${esc(labelOf(m.run))} · ${fmt(n)} recorded ticks${m.divided ? " · divided" : ""} · press play or drag the timeline</span></div>
+  content.innerHTML = `<div class="plhead"><h2 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded ticks${m.divided ? " · divided" : ""}. The run tick by tick: press play, or drag the timeline. Every view shows the cell at the same recorded moment; nothing between two recorded ticks is drawn.">Cell player</h2>
     <section class="panel plbar">
       <button class="pbtn" data-pl="start" title="To the first tick">⏮</button><button class="pbtn" data-pl="back" title="One tick back">◀︎</button>
       <button class="pbtn plplay" data-pl="play" title="Play / pause (space)">▶</button>
@@ -7885,7 +7902,7 @@ function plRender() {
       <input type="range" id="pl-range" min="0" max="${n - 1}" value="${PLAYER.i}" aria-label="Timeline">
       <span id="pl-time" class="pltime"></span>
       <select id="pl-speed" aria-label="Speed">${PLAYER_SPEEDS.map(([v, l]) => `<option value="${v}"${v === PLAYER.speed ? " selected" : ""}>${l}</option>`).join("")}</select>
-    </section>
+    </section></div>
     <section class="panel plfollow">
       <span class="cat">Follow a protein, complex or RNA</span>
       ${PLAYER.followIds.map((id, i) => { const F = PLAYER.focuses[i];
@@ -7897,19 +7914,26 @@ function plRender() {
       ${PLAYER.focuses.filter((F) => F && F.error).map((F) => `<span class="gerr">${esc(F.error)}</span>`).join("")}
       ${PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.not_recorded.length ? `<span class="cat">For ${esc(PLAYER.focus.name)} this run did not record: ${esc(PLAYER.focus.not_recorded.join(", "))}.</span>` : ""}
     </section>
-    <div class="plgrid plstage">
-      ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div><div id="pl-chleg" class="plleg"></div></section>`
+    <div class="pllayout">
+    <div class="plleft">
+      ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div></section>`
         : `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><p class="cat">${esc(labelOf(m.run))}'s model declares nothing about its chromosome to draw.</p></section>`}
       <section class="panel plcell"><h3 class="gh">The cell</h3><div id="pl-cell"></div></section>
     </div>
+    <div class="plright">
+    <section class="panel plkeys">
+      ${hasChrom ? `<div class="plkeyh">Chromosome</div><div id="pl-chleg" class="plleg"></div>` : ""}
+      <div class="plkeyh">The cell</div><div id="pl-cellleg" class="plleg"></div>
+    </section>
     <section class="panel plstrip"><div class="cat plstriphead">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} over the run, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} over the run${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : "The cell over the run"} · the line marks this tick; click a chart to go there</div><div class="plcharts plstripcharts" id="pl-strip"></div></section>
-    <div class="plgrid">
+
       ${hasChrom ? `<section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? "Up close" : "The chromosome"}</h3><div id="pl-gene" class="plgene"></div>
         <details class="plabout"><summary>ⓘ How the chromosome is drawn</summary><div id="pl-chabout"></div></details></section>` : ""}
       <section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? (plFocusAll().length > 1 ? "From gene to product" : `From gene to ${esc(PLAYER.focus.name)}`) : "The cell in numbers"}</h3><div id="pl-cellrest"></div>
         <details class="plabout"><summary>ⓘ How the cell is drawn</summary><div id="pl-cellabout"></div></details></section>
-    </div>
-    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">The whole cell over the run <span class="cat">— the line marks this tick; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}`;
+    
+    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">The whole cell over the run <span class="cat">— the line marks this tick; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
+    </div></div>`;
   const bar = content.querySelector(".plbar");
   bar.querySelectorAll("[data-pl]").forEach((b) => b.addEventListener("click", () => plAct(b.dataset.pl)));
   $("#pl-range").addEventListener("input", (e) => { plStop(); plSeek(+e.target.value); });
@@ -8418,8 +8442,7 @@ function plCell() {
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
   const num = (x) => x == null ? "not recorded" : gNum(x);
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
-  if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>
-    <div id="pl-cellleg" class="plleg"></div>`;
+  if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>`;
   const FX0 = plFocus(), drawn = plCellDraw(FX0);
   $("#pl-cellleg").innerHTML = drawn.key;
   let html = "";

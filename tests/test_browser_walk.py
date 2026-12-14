@@ -305,7 +305,7 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
     p.pg.wait_for_timeout(1500)
     assert "tick" in p.text("#pl-time")
-    assert p.pg.locator("#pl-cell").inner_text().strip(), "the cell's readouts are empty"
+    assert p.pg.locator("#pl-cellleg").inner_text().strip(), "the cell's key (its readouts) is empty"
     assert p.pg.locator("#pl-strip svg").count() > 0, "the strip under the drawings shows no chart"
     p.pg.evaluate("plPlay()")
     p.pg.wait_for_timeout(2000)
