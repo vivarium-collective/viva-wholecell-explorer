@@ -8263,7 +8263,63 @@ function plDrawChrom() {
       hit(px, py, 8, `a replication fork: ${plWhere(x, P)}, copying the chromosome as it moves`); });
     return {place, spots};
   };
-  if (parent.length === 1 && fc.length && daughters.length <= 2) {          // one bubble: the theta structure
+  // the copies' family tree (the run's own list where it kept it, else worked out on the server): one drawing for any
+  // arrangement. Each whole chromosome a circle (two side by side, the second mirrored); each copy being copied a
+  // bubble at its forks, its two new copies the bubble's sides; a new copy that is itself being copied (a round begun
+  // before the last finished) a smaller bubble on it, as deep as the run goes
+  const tree = f.tree, kidsOf = {}, forksOf = {};
+  if (tree) {
+    Object.entries(tree).forEach(([k, p]) => (kidsOf[p] = kidsOf[p] || []).push(+k));
+    Object.values(kidsOf).forEach((v) => v.sort((a, b) => a - b));
+    fc.forEach((x, j) => (forksOf[fd[j]] = forksOf[fd[j]] || []).push(x));
+  }
+  const copying = (d) => !!forksOf[d] && (kidsOf[d] || []).length === 2;
+  const there = new Set(doms);
+  Object.keys(forksOf).forEach((d) => { there.add(+d); (kidsOf[d] || []).forEach((k) => there.add(k)); });
+  const roots = tree ? [...there].filter((d) => { const p = tree[String(d)]; return p == null || !copying(p); }).sort((a, b) => a - b) : [];
+  if (tree && roots.length >= 1 && roots.length <= 2) {
+    shape = "tree";
+    const placeOf = {}, groupOf = {}, span = {};
+    const hump = (lo, hi, H) => (x) => x <= lo || x >= hi ? 0 : H * Math.sin(Math.PI * (x - lo) / (hi - lo));
+    // a copy being copied, on the track it is drawn along: its second new copy a loop inside it between its forks
+    const nest = (d, g) => {
+      groupOf[d] = g;
+      if (!copying(d)) return;
+      const fs = forksOf[d], lo = Math.min(0, ...fs), hi = Math.max(0, ...fs), [ka, kb] = kidsOf[d], base = placeOf[d];
+      span[d] = [lo, hi];
+      if (!(ka in placeOf)) {                                                 // not drawn by a whole chromosome's bubble
+        const H = Math.max(6, R * 0.09), up = hump(lo, hi, H);
+        placeOf[ka] = base;
+        placeOf[kb] = (x) => ({at: (o) => base(x).at(o - up(x))});
+        const n = 48, xs = Array.from({length: n + 1}, (_, k) => lo + (hi - lo) * k / n);
+        [[1.8, old], [-1.8, fresh]].forEach(([o, col]) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath();
+          xs.forEach((x, k) => { const [px, py] = placeOf[kb](x).at(o); k ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke(); });
+        xs.forEach((x, k) => { if (k % 4 === 0) { const [hx, hy] = placeOf[kb](x).at(0);
+          hit(hx, hy, 4, `a new copy (chromosome copy no. ${esc(String(kb))}) of a copy itself still being copied: a round of replication begun before the last one finished`); } });
+        c.fillStyle = css("--warn");
+        fs.forEach((x) => { const [px, py] = base(x).at(0); c.beginPath(); c.arc(px, py, 5, 0, 6.3); c.fill();
+          hit(px, py, 7, `a replication fork: ${plWhere(x, d)} (a round begun before the last finished)`); });
+      }
+      nest(ka, g); nest(kb, g);
+    };
+    roots.forEach((rt, g) => {
+      const ox = g ? cx + 2 * R + gap : cx, mirror = g === 1;
+      if (copying(rt)) {
+        const B = drawBubble(ox, cy, mirror, rt, kidsOf[rt], forksOf[rt]);
+        [rt, ...kidsOf[rt]].forEach((d) => { placeOf[d] = (x) => B.place(d, x); });
+      } else {
+        duplex(ox, cy, () => R, 0, 2 * Math.PI, old, tree[String(rt)] != null ? fresh : old);
+        placeOf[rt] = (x) => ring(ox, cy, R, ang(x), mirror);
+      }
+      nest(rt, g);
+    });
+    if (roots.length === 2) { label(ch.origin || "origin", cx - R - 10, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10, cy + 4, "left"); }
+    place = (d, x) => (placeOf[d] || placeOf[roots[0]])(x);
+    // the places a coordinate has on every copy: inside a copy's forks, on each of its two new copies instead
+    const at = (d, x) => span[d] && x >= span[d][0] && x <= span[d][1] ? [...at(kidsOf[d][0], x), ...at(kidsOf[d][1], x)]
+      : [Object.assign(placeOf[d](x), {d, g: groupOf[d]})];
+    spots = (x) => roots.flatMap((rt) => at(rt, x));
+  } else if (parent.length === 1 && fc.length && daughters.length <= 2) {          // one bubble: the theta structure
     shape = "bubble";
     ({place, spots} = drawBubble(cx, cy, false, parent[0], daughters, fc));
   } else if (parent.length === 2 && daughters.length <= 4 && daughters.every((d) => d > Math.max(...parent))) {   // two chromosomes, both replicating
@@ -8304,7 +8360,7 @@ function plDrawChrom() {
   }
   // where a coordinate on one chromosome copy is drawn (o: that far out from its strand), for the cell's view of it
   PLAYER.chromAt = place ? (d, x, o = 0) => place(d, x).at(o) : null;
-  if (shape !== "two" && shape !== "bubbles") oriLabels();
+  if (shape !== "two" && shape !== "bubbles" && !(shape === "tree" && roots.length === 2)) oriLabels();
   // a protein followed: its gene's units marked on every copy that has them (drawn at least a few px long: a gene
   // is a few thousandths of the chromosome), and only what is on them shown
   const FX = plFocus(), FXs = plFocusAll();
@@ -8389,7 +8445,8 @@ function plDrawChrom() {
   // a few words when something unusual is on screen; the rest in "How this is drawn"
   // said only where the drawing could be misread: the fallback rings, and the hanging copy's turn (the rest the picture shows)
   const note = {nested: "forks on more than one copy: drawn as rings",
-    bubble: lift > 0.02 ? "the hanging copy is turning over the parent strand" : ""}[shape];
+    bubble: lift > 0.02 ? "the hanging copy is turning over the parent strand" : "",
+    tree: lift > 0.02 ? "the hanging copy is turning over the parent strand" : ""}[shape];
   if (note) leg.push(`<span class="plnote">${note}</span>`);
   FXs.forEach((X) => { const gs = [...new Set(X.spans.flatMap((sp) => sp.genes))];
     leg.push(`<span><i style="background:${X.color}"></i>${FXs.length > 1 ? `${esc(X.F.name)}: ` : "highlighted: "}${esc(gs.slice(0, 6).join(", "))}${gs.length > 6 ? ` +${gs.length - 6}` : ""}</span>`); });
@@ -8399,8 +8456,9 @@ function plDrawChrom() {
      two: "The forks have met: two chromosomes, each a parental strand (outside) and a new strand (inside).",
      one: "One chromosome, not replicating at this tick.",
      nested: "Forks are on more than one copy (a new round started before the last finished), so the copies are drawn as rings, not as nested bubbles.",
+     tree: `${roots.length === 2 ? "Two chromosomes, side by side, the second mirrored (its origin on the right). " : ""}Each copy being copied has a bubble at its forks: one of its two new copies keeps to the circle, the other hangs from fork to fork. A new copy that is itself being copied (a round begun before the last one finished) has a smaller loop inside it between its own forks, its second new copy. Which copy each new copy came from: from the run's own list where it kept it; else worked out from when each copy started being copied and how the model numbers new copies (numbered on from the highest, in pairs, in the order of their parents: when two copies start a round at the same tick, which pair is whose is assumed from that). Positions on every copy are as recorded.`,
      bubbles: "Two chromosomes, both replicating (a new round started on each before the cell divided): each its own bubble, the second drawn mirrored, its origin on the right. The run lists each new copy's number but not which chromosome it came from: v2ecoli numbers a round's new copies in pairs, in the order of their parents, so the lower-numbered pair is drawn on the lower-numbered chromosome. Positions on them are as recorded."}[shape],
-    shape === "bubble" || shape === "two" || shape === "bubbles" ? "Each daughter is one parental and one new strand: drawn by the rule of semiconservative replication, not recorded per position." : "",
+    shape === "bubble" || shape === "two" || shape === "bubbles" || shape === "tree" ? "Each daughter is one parental and one new strand: drawn by the rule of semiconservative replication, not recorded per position." : "",
     "Forks, RNA polymerases (ticks outside the strand), bound factors (dots inside) and collisions are placed where the run recorded them, on the copy they are on. Collisions are this tick's.",
     ...ch.events.filter((E) => E.about).map((E) => `${esc(E.label)}: ${esc(E.about)}.`),
     FXs.length ? `Following ${esc(FXs.map((X) => X.label).join(", "))}: only what is on ${FXs.length > 1 ? "their" : "its"} genes' transcription units is shown, each highlighted in its colour. Polymerases are kept by their position within the units (the run does not record which gene each transcribes); factors by the unit they are bound to. The units are drawn wider than they are. The close-up shows them to scale, as a unit's page does: each unit once, an arrow from its promoter the way it is transcribed, and its genes beneath (the followed ones coloured); then each copy of the stretch as a plain line, with its RNA polymerases (blue), the factors bound at its promoters (green, named), and a ring at a promoter when its gene started transcripts this tick (on every copy: the run records how many started, not on which copy).` : "",
