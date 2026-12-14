@@ -1455,6 +1455,8 @@ class Handler(BaseHTTPRequestHandler):
             player_routes.frames(self, qs)
         elif url.path == "/api/player-focus":                 # ... and one protein followed through it
             player_routes.focus(self, qs)
+        elif url.path == "/api/player-molecules":             # ... and its transcripts and ribosomes, each on its own
+            player_routes.molecules(self, qs)
         elif url.path == "/api/compare-measurements":         # Compare with / Multiseed: every recorded field
             comparison_routes.side_measurements(self, qs)
         elif url.path in ("/api/comparisons", "/api/comparison", "/api/comparison.csv", "/api/comparison-molecule"):

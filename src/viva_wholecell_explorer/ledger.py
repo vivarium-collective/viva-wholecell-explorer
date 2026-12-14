@@ -642,7 +642,7 @@ class Recording:
 
 def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                parquet=True, log=print, build=None, generation=1, agent_id="1",
-               extra_meta=None) -> dict:
+               extra_meta=None, emit_paths=None) -> dict:
     """Run the baseline cell with the ledger recorder; write ``out_dir``.
 
     Stops at ``duration`` seconds or at division, whichever comes first.
@@ -651,7 +651,8 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
     ``build`` (optional) returns the composite to record, and is called inside
     the parquet-emitter context so the emitter attaches to it. ``generation`` /
     ``agent_id`` label the parquet partition; ``extra_meta`` is merged into
-    ``meta.json``. (A replay of a lineage's generation runs the lineage's own
+    ``meta.json``. ``emit_paths``: store paths this recording's parquet output keeps besides the model's
+    own set (each molecule on its own: ``--per-molecule``); said in ``meta.json``. (A replay of a lineage's generation runs the lineage's own
     runner instead, with a :class:`Recording` attached: scripts/replay_generation.py.)
     """
     from v2ecoli import build_composite
@@ -663,11 +664,20 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
 
     emit_ctx = None
     if parquet:
+        from v2ecoli.composites import _helpers
         from v2ecoli.composites._helpers import parquet_emitter
         emit_ctx = parquet_emitter(out_dir=str(out_dir / "parquet"),
                                    experiment_id=out_dir.name, lineage_seed=seed,
                                    generation=generation, agent_id=agent_id)
         emit = emit_ctx.__enter__()
+        if emit_paths:
+            # the emitter the composite is built with reads this override; its emit_paths are the model's
+            # own way to keep more stores (v2ecoli's _merge_emit_paths)
+            over = getattr(_helpers, "_PARQUET_EMITTER_OVERRIDE", None)
+            if not isinstance(over, dict):
+                raise RuntimeError("this model's parquet emitter takes no extra emit paths")
+            over["emit_paths"] = [list(x) for x in emit_paths]
+            extra_meta = {**(extra_meta or {}), "emit_paths": [list(x) for x in emit_paths]}
     try:
         # without parquet, build with the null emitter: the default emitter would
         # otherwise write a stray config file under <workspace>/.pbg/parquet-runs
@@ -713,8 +723,19 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--chunk", type=float, default=60.0, help="seconds between verification snapshots")
     p.add_argument("--no-parquet", action="store_true", help="skip the standard parquet emitter output")
+    p.add_argument("--per-molecule", action="store_true",
+                   help="also keep each molecule on its own (the model's declared per-molecule output): the Cell "
+                        "player then draws each transcript on its own RNA polymerase and each ribosome on its own mRNA")
     a = p.parse_args(argv)
-    meta = record_run(a.cache, a.out, a.duration, a.seed, a.chunk, parquet=not a.no_parquet)
+    paths = None
+    if a.per_molecule:
+        from viva_wholecell_explorer import checkout
+        from viva_wholecell_explorer_builders import whole_cell
+        pm = (whole_cell(checkout.family_of(checkout.default())) or {}).get("per_molecule")
+        if not pm:
+            raise SystemExit("this model declares no per-molecule output")
+        paths = pm["emit_paths"]
+    meta = record_run(a.cache, a.out, a.duration, a.seed, a.chunk, parquet=not a.no_parquet, emit_paths=paths)
     c = meta["closure"]
     print(f"recorded {meta['simulated_s']:.0f}s, {meta['n_rows']:,} rows, "
           f"{len(meta['writers'])} writers; divided={meta['divided']}; "

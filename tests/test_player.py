@@ -134,3 +134,62 @@ def test_an_rna_is_counted_where_its_copies_are():
     assert s.rna_total("NOT-AN-RNA") is None
     s.reg = {"tfs": []}
     assert s.rna_total("R") is None
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_what_a_model_declares_for_each_molecule_names_live_flags_counts_and_fields(family):
+    """Each molecule on its own, where a model declares it: each kind has its live flag, the count it must equal,
+    and the fields the player reads, all columns of the output; and the paths a recording adds to keep them."""
+    pm = (whole_cell(family) or {}).get("per_molecule")
+    if not pm:
+        pytest.skip(f"{family} declares no per-molecule output")
+    assert pm["emit_paths"] and all(isinstance(p, list) and p for p in pm["emit_paths"])
+    assert {"rna", "rnap", "ribosome"} <= set(pm["kinds"])
+    for k, kind in pm["kinds"].items():
+        assert kind["live"].startswith("unique__") and kind["count"].startswith("listeners__"), k
+        assert all(c.startswith("unique__") for c in kind["fields"].values()), k
+
+
+def test_each_molecule_is_read_only_where_its_live_rows_number_what_the_run_counts():
+    """Per tick: only live rows (never a free slot), only the followed units' transcripts and the ribosomes on them,
+    a transcript still being made placed at its own polymerase, ids as strings; and a tick whose live rows do not
+    number the run's own count is unlisted, not drawn from."""
+    import pyarrow as pa
+
+    pm = whole_cell("v2ecoli")["per_molecule"]
+    K = pm["kinds"]
+    big = 2 ** 62                                    # a 64-bit id, beyond what a page's numbers hold exactly
+    # two ticks; slot 2 of each array is free (flag 0); the followed unit is 7, another is 3
+    rna = {"id": [big + 5, big + 9, 0, big + 1], "unit": [7, 3, 0, 7], "polymerase": [41, 42, 0, 0],
+           "length": [900, 400, 0, 2600], "finished": [False, False, False, True], "translatable": [True, True, False, False]}
+    rnap = {"id": [42, 41, 0], "coordinate": [-1200, 5300, 0], "domain": [2, 1, 0], "forward": [False, True, False]}
+    ribo = {"id": [11, 12, 0, 13], "protein": [4, 8, 0, 4], "mrna": [big + 5, big + 9, 0, big + 1], "position": [30, 60, 0, 2400]}
+    live = {"rna": [1, 1, 0, 1], "rnap": [1, 1, 0], "ribosome": [1, 1, 0, 1]}
+    cols = {"global_time": [10.0, 20.0]}
+    for k, F in (("rna", rna), ("rnap", rnap), ("ribosome", ribo)):
+        for f, c in K[k]["fields"].items():
+            cols[c] = [F[f], F[f]]
+        cols[K[k]["live"]] = [live[k], live[k]]
+        n = sum(live[k])
+        cols[K[k]["count"]] = [n, n + 1]             # the second tick's count disagrees: unlisted
+    table = pa.table(cols)
+
+    class Run:
+        def read_history(self, columns):
+            return table.select([c for c in columns if c in table.column_names])
+
+    import viva_wholecell_explorer.player_routes as pr
+    got = pr._molecule_frames(Run(), pm, {7}, {10.0: 0, 20.0: 1})
+    first, second = got[0], got[1]
+    assert set(second["unlisted"]) == {"rna", "rnap", "ribosome"} and "rna" not in second
+    want = [j for j in range(len(rna["id"])) if live["rna"][j] and rna["unit"][j] == 7]
+    assert [r[0] for r in first["rna"]] == [str(rna["id"][j]) for j in want]
+    pol = {rnap["id"][j]: j for j in range(len(rnap["id"])) if live["rnap"][j]}
+    for r, j in zip(first["rna"], want):
+        if rna["finished"][j]:
+            assert r[5] is None and r[6] is None
+        else:
+            p = pol[rna["polymerase"][j]]
+            assert (r[5], r[6]) == (rnap["coordinate"][p], rnap["domain"][p])
+    on = {str(rna["id"][j]) for j in want}
+    assert sorted(x[0] for x in first["ribo"]) == sorted(str(m) for j, m in enumerate(ribo["mrna"]) if live["ribosome"][j] and str(m) in on)

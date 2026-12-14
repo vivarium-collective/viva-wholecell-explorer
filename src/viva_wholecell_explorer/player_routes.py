@@ -165,6 +165,121 @@ def frames(h, qs):
 
 
 # --------------------------------------------------------------------------- #
+# each molecule on its own: the followed units' transcripts, their polymerases and ribosomes
+# --------------------------------------------------------------------------- #
+
+_MOLECULES: dict = {}           # (run name, units) -> {tick: frame}, or {"why": ...}
+
+
+def _lists(batch, name):
+    """One list column of a record batch as flat values and row offsets (row r is values[o[r]:o[r+1]]), and which
+    rows hold no list at all: without making a Python object of every element."""
+    import numpy as np
+    col = batch.column(batch.schema.get_field_index(name))
+    off = col.offsets.to_numpy()
+    vals = col.flatten().to_numpy(zero_copy_only=False)
+    return vals, off - off[0], np.asarray(col.is_null().to_numpy(zero_copy_only=False), bool)
+
+
+def _molecule_frames(run, pm: dict, units: set, row_of: dict) -> dict:
+    """Every tick of the run, read once: the live transcripts of these units, the polymerases making them, and the
+    ribosomes on them, each kind kept only where its live rows number exactly the count the run records of it
+    that tick (else the tick says it is unlisted for that kind, never another tick's or a guess)."""
+    import numpy as np
+    K = pm["kinds"]
+    cols = ["global_time"] + [c for k in K.values() for c in (k["live"], k["count"], *k["fields"].values())]
+    unit_list = np.asarray(sorted(units), np.int64)
+    out, seen = {}, False
+    for b in run_view.history_batches(run, cols):
+        have = set(b.schema.names)
+        if not all(K[k]["live"] in have and K[k]["count"] in have and all(c in have for c in K[k]["fields"].values())
+                   for k in ("rna", "rnap", "ribosome")):
+            continue
+        seen = True
+        times = b.column(b.schema.get_field_index("global_time")).to_numpy(zero_copy_only=False)
+        L = {k: _lists(b, K[k]["live"]) for k in K}
+        N = {k: b.column(b.schema.get_field_index(K[k]["count"])).to_numpy(zero_copy_only=False) for k in K}
+        F = {k: {f: _lists(b, c)[0] for f, c in K[k]["fields"].items()} for k in K}
+        for r, t in enumerate(times):
+            i = row_of.get(float(t))
+            if i is None:
+                continue
+            fr, rows = {"i": i}, {}
+            for k in K:
+                vals, off, null = L[k]
+                live = np.asarray(vals[off[r]:off[r + 1]], bool)
+                n = N[k][r]
+                ok = not null[r] and n == n and int(np.count_nonzero(live)) == int(n)
+                rows[k] = off[r] + np.nonzero(live)[0] if ok else None
+            if any(v is None for v in rows.values()):
+                fr["unlisted"] = [k for k, v in rows.items() if v is None]
+                out[i] = fr
+                continue
+            R, P, B = (F[k] for k in ("rna", "rnap", "ribosome"))
+            rr = rows["rna"][np.isin(R["unit"][rows["rna"]], unit_list)]
+            pol = {int(x): j for j, x in zip(rows["rnap"], P["id"][rows["rnap"]])}
+            # ids as strings: they are 64-bit, beyond what a page's numbers hold exactly (two would read as one)
+            fr["rna"] = []
+            for j in rr:
+                fin, q = bool(R["finished"][j]), pol.get(int(R["polymerase"][j]))
+                fr["rna"].append([str(int(R["id"][j])), int(R["unit"][j]), int(R["length"][j]), fin, bool(R["translatable"][j]),
+                                  *([int(P["coordinate"][q]), int(P["domain"][q])] if not fin and q is not None else [None, None])])
+            ids = R["id"][rr]
+            bb = rows["ribosome"][np.isin(B["mrna"][rows["ribosome"]], ids)]
+            fr["ribo"] = [[str(int(B["mrna"][j])), int(B["protein"][j]), int(B["position"][j])] for j in bb]
+            out[i] = fr
+    return out if seen else {"why": "this run kept no molecule on its own (record it with per-molecule output)"}
+
+
+def molecules(h, qs):
+    """``/api/player-molecules?run=&units=3,17&i=&n=``: each molecule on its own, at the player's ticks i..i+n, for
+    the followed units (their indices in the model's units): every live transcript of them (id, unit, length in nt,
+    finished, translatable, and for one still being made its polymerase's coordinate and chromosome copy), and every
+    ribosome on them (the transcript it is on, the protein it is making, its position on the transcript in nt).
+    Transcript ids are strings: they are 64-bit integers, which a page's numbers would round together.
+    ``recorded``: whether the run kept them at all."""
+    run = h._run(qs)
+    if run is None:
+        return h._json(*h._no_run(qs))
+    spec = _spec(h)
+    pm = (spec or {}).get("per_molecule")
+    if not pm:
+        return h._json({"run": run.name, "recorded": False, "why": "this model declares no per-molecule output"})
+    try:
+        units = frozenset(int(x) for x in (qs.get("units") or "").split(",") if x != "")
+        i0 = max(0, int(qs.get("i", 0)))
+        n = max(1, min(MAX_FRAMES, int(qs.get("n", 1))))
+    except ValueError:
+        return h._json({"error": "units, i and n must be whole numbers"}, 400)
+    cs = _series(h, run, spec)
+    key = (run.name, units)
+    with _LOCK:
+        hit = _MOLECULES.get(key)
+    if hit is None:
+        row_of = {float(t): i for i, t in enumerate(cs.time)}
+        hit = _molecule_frames(run, pm, set(units), row_of)
+        with _LOCK:
+            _MOLECULES[key] = hit
+    if "why" in hit:
+        return h._json({"run": run.name, "recorded": False, "why": hit["why"]})
+    frames = [hit.get(i, {"i": i, "not_recorded": True}) for i in range(i0, min(i0 + n, len(cs.time)))]
+    # the proteins the ribosomes in these frames are making: their ids and gene names, by their index in the model
+    reg = h.regulation()
+    by_index = {m["index"]: mid for mid, m in reg["monomers"].items()}
+    made = sorted({x[1] for f in frames for x in f.get("ribo") or []})
+    proteins = {}
+    for k in made:
+        mid = by_index.get(k)
+        if mid is None:
+            continue
+        entry = h.index.entries.get(mid) or {}
+        cc = reg["cistrons"][reg["monomers"][mid]["cistron"]]
+        proteins[str(k)] = {"id": mid, "name": entry.get("short") or entry.get("name") or mid,
+                            "gene": (entry.get("gene") or {}).get("symbol") or cc.get("gene_id")}
+    return h._json({"run": run.name, "recorded": True, "frames": frames, "proteins": proteins})
+
+
+# --------------------------------------------------------------------------- #
 # one protein, followed
 # --------------------------------------------------------------------------- #
 

@@ -59,7 +59,9 @@ def whole_cell(family: "str | None") -> "dict | None":
             return {"panels": m.PANELS, "extra": list(getattr(m, "EXTRA", [])), "sources": list(getattr(m, "SOURCES", [])),
                     # for the Cell player: what the chromosome records at each tick, and which quantities are its
                     # size, machinery and mass (None where the model declares none)
-                    "chromosome": getattr(m, "CHROMOSOME", None), "cell": getattr(m, "CELL", None)}
+                    "chromosome": getattr(m, "CHROMOSOME", None), "cell": getattr(m, "CELL", None),
+                    # each molecule on its own, when a recording keeps them (None where the model declares none)
+                    "per_molecule": getattr(m, "PER_MOLECULE", None)}
     return None
 
 

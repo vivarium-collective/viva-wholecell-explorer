@@ -72,3 +72,28 @@ CHROMOSOME = {
 #: its dry mass is made of
 CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "replisomes", "n_oric", "chromosomes"],
         "mass_parts": ["protein_mass", "rna_mass", "dna_mass", "small_molecule_mass"], "mass_total": "dry_mass"}
+
+
+#: each molecule on its own, for the Cell player's exact view (each transcript on its own RNA polymerase, each ribosome
+#: on its own mRNA): what a recording adds to its parquet output to keep it (``emit_paths``: v2ecoli's emitter
+#: writes the whole ``unique`` store for these), and, per kind, its columns: the flag that marks a row as a molecule
+#: (``live``; the arrays keep free slots too: viva-emitters#63), the count of that kind the run records each tick,
+#: which the live rows must equal, and the fields the player reads. A run recorded without it has none of these
+#: columns, and the player draws what the listeners record instead.
+PER_MOLECULE = {
+    "emit_paths": [["unique", "RNA"], ["unique", "active_RNAP"], ["unique", "active_ribosome"]],
+    "kinds": {
+        "rna": {"live": "unique__RNA___entryState", "count": "listeners__unique_molecule_counts__RNA",
+                "fields": {"id": "unique__RNA__unique_index", "unit": "unique__RNA__TU_index",
+                           "polymerase": "unique__RNA__RNAP_index", "length": "unique__RNA__transcript_length",
+                           "finished": "unique__RNA__is_full_transcript", "translatable": "unique__RNA__can_translate"}},
+        "rnap": {"live": "unique__active_RNAP___entryState", "count": "listeners__unique_molecule_counts__active_RNAP",
+                 "fields": {"id": "unique__active_RNAP__unique_index", "coordinate": "unique__active_RNAP__coordinates",
+                            "domain": "unique__active_RNAP__domain_index", "forward": "unique__active_RNAP__is_forward"}},
+        "ribosome": {"live": "unique__active_ribosome___entryState",
+                     "count": "listeners__unique_molecule_counts__active_ribosome",
+                     "fields": {"id": "unique__active_ribosome__unique_index", "protein": "unique__active_ribosome__protein_index",
+                                "mrna": "unique__active_ribosome__mRNA_index",
+                                "position": "unique__active_ribosome__pos_on_mRNA"}},
+    },
+}
