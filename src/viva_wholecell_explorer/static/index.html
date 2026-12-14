@@ -8120,21 +8120,30 @@ function plDrawChrom() {
   // where each domain is drawn: a centre, a radius along the angle, and which side its marks go
   let place = null, shape = "";
   let spots = null;                                    // spots(x): a place on every copy that has coordinate x, and its domain
-  if (parent.length === 1 && fc.length && daughters.length <= 2) {          // one bubble: the theta structure
-    shape = "bubble";
-    const plus = Math.max(0, ...fc.filter((x) => x >= 0)), minus = Math.min(0, ...fc.filter((x) => x < 0));
+  // one replicating chromosome (a theta structure), drawn around (ox, oy), mirrored (origin on the right) when it is the
+  // second of two: P its parent copy, Ds its two new copies, forks their coordinates. Returns where each copy is drawn.
+  const drawBubble = (ox, oy, mirror, P, Ds, forks) => {
+    const pt_ = mirror ? ptm : pt;
+    const strand_ = (rOf, a0, a1, color, w) => {
+      const n = Math.max(8, Math.ceil(Math.abs(a1 - a0) / 0.02));
+      c.strokeStyle = color; c.lineWidth = w; c.beginPath();
+      for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n, [x, y] = pt_(ox, oy, rOf(a), a); k ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    };
+    const duplex_ = (x0, y0, rOf, a0, a1, outer, inner) => { strand_((a) => rOf(a) + 1.8, a0, a1, outer, 2); strand_((a) => rOf(a) - 1.8, a0, a1, inner, 2); };
+    const plus = Math.max(0, ...forks.filter((x) => x >= 0)), minus = Math.min(0, ...forks.filter((x) => x < 0));
     const a0 = ang(minus), a1 = ang(plus), span = a1 - a0, th = span / 2, am = (a0 + a1) / 2;
     const inBubble = (a) => a >= a0 && a <= a1;
     // the parent duplex, the long way round: fork to fork through the terminus
-    duplex(cx, cy, () => R, a1, a0 + 2 * Math.PI, old, old);
+    duplex_(ox, oy, () => R, a1, a0 + 2 * Math.PI, old, old);
     // the first daughter keeps to the circle, through the origin: parental strand outside, new strand inside the bubble
-    duplex(cx, cy, () => R, a0, a1, old, fresh);
+    duplex_(ox, oy, () => R, a0, a1, old, fresh);
     // the second daughter hangs from fork to fork: an arc through the two forks and through its own copy of the origin,
     // D, which sags from the line between the forks toward the terminus, further the more has been copied. Small
     // bubble: it droops inside the circle (the bar of the theta). Past about half way it swings across the unreplicated
     // stretch to the outside, and by the time the forks meet it is a circle as big as the first, touching it at the
     // terminus. Positions along it are in proportion; its shape is drawn to show this, not to scale.
-    const P0 = pt(cx, cy, R, a0), P1 = pt(cx, cy, R, a1), T = pt(cx, cy, R, am), t = Math.min(1, span / (2 * Math.PI));
+    const P0 = pt_(ox, oy, R, a0), P1 = pt_(ox, oy, R, a1), T = pt_(ox, oy, R, am), t = Math.min(1, span / (2 * Math.PI));
     const sagOf = (u) => 0.94 * u + 1.06 * u * u * u, pD = R * Math.cos(th) - R * sagOf(t);
     // around the copied fraction at which it would lie across the unreplicated stretch (its origin on the terminus) it
     // turns out of the page about the line between the forks, stands up (seen edge on, along that line), and comes
@@ -8142,7 +8151,7 @@ function plDrawChrom() {
     // its sag shrinks by the cosine of that turn.
     let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const u = (lo + hi) / 2; (Math.cos(Math.PI * u) - sagOf(u) > -1 ? (lo = u) : (hi = u)); }
     lift = Math.exp(-(((t - lo) / 0.065) ** 2));
-    const D = pt(cx, cy, pD, am);
+    const D = pt_(ox, oy, pD, am);
     const det = 2 * (P0[0] * (D[1] - P1[1]) + D[0] * (P1[1] - P0[1]) + P1[0] * (P0[1] - D[1]));
     let along, nrm;                                       // along(q): the point a fraction q of the way from P0 to P1
     if (Math.abs(det) < 1e-6 * R * R) {                   // the forks and D in a line: a straight bar
@@ -8157,7 +8166,7 @@ function plDrawChrom() {
       const f0 = phi(P0), cw = (x) => ((x - f0) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
       let dl = cw(phi(P1)); if (cw(phi(D)) > dl) dl -= 2 * Math.PI;          // the way round that passes through D
       // its parental strand on the outside of its arc, the new one inside, as on the first copy
-      along = (q) => pt(Qx, Qy, rq, f0 + q * dl);
+      along = (q) => pt(Qx, Qy, rq, f0 + q * dl);           // a real circle through real points: never mirrored again
       nrm = (q) => { const f = f0 + q * dl; return [-Math.cos(f), -Math.sin(f)]; };
     }
     // the turn: by psi about the line between the forks, toward you (in front of the page). A point of the copy d px
@@ -8200,19 +8209,37 @@ function plDrawChrom() {
     }
     path((q) => hang(q, 1.8), old, () => 2);
     path((q) => hang(q, -1.8), fresh, () => 2);
-    c.fillStyle = mute; { const [lx, ly] = hang(0.5, 18); c.fillText(ch.origin || "origin", lx, ly + 4); terClash = Math.hypot(lx - (cx + R - 40), ly - cy) < 70; }
-    place = (d, x) => {
+    c.fillStyle = mute; { const [lx, ly] = hang(0.5, 18); c.fillText(ch.origin || "origin", lx, ly + 4); terClash = Math.hypot(lx - (ox + R - 40), ly - oy) < 70; }
+    const place = (d, x) => {
       const a = ang(x);
-      if (d === parent[0] || (!inBubble(a) && !daughters.includes(d)) || daughters.indexOf(d) !== 1) return ring(cx, cy, R, a);
+      if (d === P || (!inBubble(a) && !Ds.includes(d)) || Ds.indexOf(d) !== 1) return ring(ox, oy, R, a, mirror);
       const q = span > 0 ? (a - a0) / span : 0.5;
       return {at: (o) => hang(q, o)};
     };
-    spots = (x) => { const a = ang(x);
-      if (!inBubble(a)) return [Object.assign(ring(cx, cy, R, a), {d: parent[0]})];
+    const spots = (x) => { const a = ang(x);
+      if (!inBubble(a)) return [Object.assign(ring(ox, oy, R, a, mirror), {d: P})];
       const q = span > 0 ? (a - a0) / span : 0.5;
-      return [Object.assign(ring(cx, cy, R, a), {d: daughters[0]}), {at: (o) => hang(q, o), d: daughters[1]}]; };
+      return [Object.assign(ring(ox, oy, R, a, mirror), {d: Ds[0]}), {at: (o) => hang(q, o), d: Ds[1]}]; };
     c.fillStyle = css("--warn");
-    fc.forEach((x) => { const [px, py] = pt(cx, cy, R, ang(x)); c.beginPath(); c.arc(px, py, 6, 0, 6.3); c.fill(); });
+    forks.forEach((x) => { const [px, py] = pt_(ox, oy, R, ang(x)); c.beginPath(); c.arc(px, py, 6, 0, 6.3); c.fill(); });
+    return {place, spots};
+  };
+  if (parent.length === 1 && fc.length && daughters.length <= 2) {          // one bubble: the theta structure
+    shape = "bubble";
+    ({place, spots} = drawBubble(cx, cy, false, parent[0], daughters, fc));
+  } else if (parent.length === 2 && daughters.length <= 4 && daughters.every((d) => d > Math.max(...parent))) {   // two chromosomes, both replicating
+    // each its own bubble, where the two chromosomes are drawn once apart. Which chromosome each new copy hangs from
+    // is not in the run's lists: v2ecoli numbers a round's new copies in pairs, in the order of their parents, so the
+    // lower-numbered pair is drawn on the lower-numbered chromosome (said on the page)
+    shape = "bubbles";
+    // a round's new copies are numbered on from the highest number there was (the two chromosomes'), in pairs: known
+    // even at its first ticks, before anything on them is listed
+    const ps = [...parent].sort((a, b) => a - b), base = ps[1] + 1, ds = [base, base + 1, base + 2, base + 3];
+    const B = ps.map((P, k) => drawBubble(k ? cx + 2 * R + gap : cx, cy, k === 1, P, ds.slice(2 * k, 2 * k + 2), fc.filter((_, j) => fd[j] === P)));
+    const which = (d) => (d === ps[1] || ds.indexOf(d) >= 2) ? 1 : 0;
+    place = (d, x) => B[which(d)].place(d, x);
+    spots = (x) => [...B[0].spots(x).map((q) => Object.assign(q, {g: 0})), ...B[1].spots(x).map((q) => Object.assign(q, {g: 1}))];
+    label(ch.origin || "origin", cx - R - 10, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10, cy + 4, "left");
   } else if (!fc.length && doms.length === 2) {                               // the forks have met: two chromosomes
     shape = "two";
     // where the bubble left them: the first copy in place, the second beside it, its origin on the far side
@@ -8237,7 +8264,7 @@ function plDrawChrom() {
   }
   // where a coordinate on one chromosome copy is drawn (o: that far out from its strand), for the cell's view of it
   PLAYER.chromAt = place ? (d, x, o = 0) => place(d, x).at(o) : null;
-  if (shape !== "two") oriLabels();
+  if (shape !== "two" && shape !== "bubbles") oriLabels();
   // a protein followed: its gene's units marked on every copy that has them (drawn at least a few px long: a gene
   // is a few thousandths of the chromosome), and only what is on them shown
   const FX = plFocus(), FXs = plFocusAll();
@@ -8249,13 +8276,19 @@ function plDrawChrom() {
     FXi.spans.forEach((sp) => {
       const mid = (sp.lo + sp.hi) / 2, half = Math.max((sp.hi - sp.lo) / 2, 7 * bpPerPx);
       const xs = Array.from({length: 25}, (_, k) => mid - half + 2 * half * k / 24);
-      const n = spots(mid).length;
+      // each copy's stretch along its own chromosome: the k-th place of the same chromosome at every position (with two
+      // chromosomes, one bubble each, a gene across a fork has more copies on one side of it than the other)
+      const groups = [...new Set(xs.flatMap((x) => spots(x).map((q) => q.g || 0)))];
       c.strokeStyle = acc; c.globalAlpha = 0.45; c.lineWidth = 9; c.lineCap = "round";
-      for (let k = 0; k < n; k++) {
-        c.beginPath(); let on = false;
-        xs.forEach((x) => { const sp2 = spots(x)[k]; if (!sp2) { on = false; return; } const [px, py] = sp2.at(0); on ? c.lineTo(px, py) : c.moveTo(px, py); on = true; });
-        c.stroke();
-      }
+      groups.forEach((gi) => {
+        const n = Math.max(...xs.map((x) => spots(x).filter((q) => (q.g || 0) === gi).length));
+        for (let k = 0; k < n; k++) {
+          c.beginPath(); let on = false;
+          xs.forEach((x) => { const sp2 = spots(x).filter((q) => (q.g || 0) === gi)[k]; if (!sp2) { on = false; return; }
+            const [px, py] = sp2.at(0); on ? c.lineTo(px, py) : c.moveTo(px, py); on = true; });
+          c.stroke();
+        }
+      });
       c.globalAlpha = 1; c.lineCap = "butt";
       // its name, off the first copy; and a ring beside the name when its gene started a transcript this tick
       PLAYER.genePx.push(...spots(sp.prom).map((q) => Object.assign(q.at(0), {genes: sp.genes, idx: FXi.idx})));
@@ -8308,7 +8341,8 @@ function plDrawChrom() {
   });
   leg.push(`<span><i style="background:${old}"></i>parental strand</span><span><i style="background:${fresh}"></i>new strand</span>`);
   // a few words when something unusual is on screen; the rest in "How this is drawn"
-  const note = {two: "forks have met: two chromosomes", one: "not replicating", nested: "forks on more than one copy: drawn as rings",
+  // said only where the drawing could be misread: the fallback rings, and the hanging copy's turn (the rest the picture shows)
+  const note = {nested: "forks on more than one copy: drawn as rings",
     bubble: lift > 0.02 ? "the hanging copy is turning over the parent strand" : ""}[shape];
   if (note) leg.push(`<span class="plnote">${note}</span>`);
   FXs.forEach((X) => { const gs = [...new Set(X.spans.flatMap((sp) => sp.genes))];
@@ -8318,8 +8352,9 @@ function plDrawChrom() {
     {bubble: "The copied stretch opens into a bubble (a theta structure): one daughter duplex keeps to the circle, the other hangs from fork to fork. It sags further the more has been copied, swings over the unreplicated strand to the outside (turning out of the page: a way of drawing it, not something the run records), and the two copies come apart when the forks meet. Its shape is not to scale; positions along it are in proportion.",
      two: "The forks have met: two chromosomes, each a parental strand (outside) and a new strand (inside).",
      one: "One chromosome, not replicating at this tick.",
-     nested: "Forks are on more than one copy (a new round started before the last finished), so the copies are drawn as rings, not as nested bubbles."}[shape],
-    shape === "bubble" || shape === "two" ? "Each daughter is one parental and one new strand: drawn by the rule of semiconservative replication, not recorded per position." : "",
+     nested: "Forks are on more than one copy (a new round started before the last finished), so the copies are drawn as rings, not as nested bubbles.",
+     bubbles: "Two chromosomes, both replicating (a new round started on each before the cell divided): each its own bubble, the second drawn mirrored, its origin on the right. The run lists each new copy's number but not which chromosome it came from: v2ecoli numbers a round's new copies in pairs, in the order of their parents, so the lower-numbered pair is drawn on the lower-numbered chromosome. Positions on them are as recorded."}[shape],
+    shape === "bubble" || shape === "two" || shape === "bubbles" ? "Each daughter is one parental and one new strand: drawn by the rule of semiconservative replication, not recorded per position." : "",
     "Forks, RNA polymerases (ticks outside the strand), bound factors (dots inside) and collisions are placed where the run recorded them, on the copy they are on. Collisions are this tick's.",
     ...ch.events.filter((E) => E.about).map((E) => `${esc(E.label)}: ${esc(E.about)}.`),
     FXs.length ? `Following ${esc(FXs.map((X) => X.label).join(", "))}: only what is on ${FXs.length > 1 ? "their" : "its"} genes' transcription units is shown, each highlighted in its colour. Polymerases are kept by their position within the units (the run does not record which gene each transcribes); factors by the unit they are bound to. The units are drawn wider than they are. The close-up shows them to scale, as a unit's page does: each unit once, an arrow from its promoter the way it is transcribed, and its genes beneath (the followed ones coloured); then each copy of the stretch as a plain line, with its RNA polymerases (blue), the factors bound at its promoters (green, named), and a ring at a promoter when its gene started transcripts this tick (on every copy: the run records how many started, not on which copy).` : "",
