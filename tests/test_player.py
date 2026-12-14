@@ -26,6 +26,21 @@ def test_what_a_model_declares_for_the_player_names_its_own_quantities(family):
         assert col.startswith("listeners__"), f"{family}: {col!r} is not a recorded listener column"
     layer_keys = [x["key"] for x in (chrom.get("layers") or []) + (chrom.get("events") or [])]
     assert len(layer_keys) == len(set(layer_keys))
+    for x in chrom.get("layers") or []:
+        if x.get("count"):
+            assert x["count"] in keys, f"{family}: the {x['key']!r} layer's count is not one of its declared quantities"
+
+
+def test_a_list_shorter_than_its_recorded_count_is_not_drawn_as_complete():
+    """A layer's list at a tick, against the count the model declares for it: the same length is the tick's list;
+    another length (a listener's empty default before it first ran) was not written for that tick."""
+    listed = [12, -40, 77]
+    assert player_routes._listed_in_full(listed, float(len(listed)))
+    assert not player_routes._listed_in_full([], float(len(listed)))            # empty while there are some: unlisted
+    assert not player_routes._listed_in_full(listed, float(len(listed) + 2))
+    assert player_routes._listed_in_full([], 0.0)                               # truly none: none
+    assert player_routes._listed_in_full(listed, None)                          # no count declared: the list stands
+    assert player_routes._listed_in_full(listed, float("nan"))                  # count not recorded: cannot say
 
 
 def test_a_frame_reads_only_its_own_tick():
