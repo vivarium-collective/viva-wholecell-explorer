@@ -57,9 +57,11 @@ CHROMOSOME = {
          "unit": "listeners__rna_synth_prob__bound_TF_TUs",
          "which": "listeners__rna_synth_prob__bound_TF_indexes"}],
     "events": [
-        {"key": "headon", "label": "head-on collisions (an RNA polymerase knocked off by a fork)",
+        {"key": "headon", "label": "head-on collisions",
+         "about": "a replication fork passed an RNA polymerase transcribing towards it; the polymerase was removed and its transcript cut short",
          "coordinate": "listeners__rnap_data__headon_collision_coordinates"},
         {"key": "codirectional", "label": "co-directional collisions",
+         "about": "a replication fork passed an RNA polymerase transcribing the same way; in this model it is removed too, its transcript cut short",
          "coordinate": "listeners__rnap_data__codirectional_collision_coordinates"}],
 }
 
