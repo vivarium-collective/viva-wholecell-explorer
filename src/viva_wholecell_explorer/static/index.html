@@ -4937,8 +4937,9 @@ async function drawExpression(el, k, e, run, model = null) {
     return;
   }
   if (k !== "chain") return;
-  // a protein the run recorded: follow it, tick by tick, in the cell player (when the model can be played)
-  if (v.monomer && v.has_run && !model && run === runState.run && !$("#playerlink")?.hidden)
+  // a protein (or an RNA gene's RNA) the run recorded: follow it, tick by tick, in the cell player (when the model
+  // can be played)
+  if ((v.monomer || (v.cistrons.length === 1 && !v.cistrons[0].is_mRNA)) && v.has_run && !model && run === runState.run && !$("#playerlink")?.hidden)
     (el.querySelector("section.panel") || el).insertAdjacentHTML("afterbegin", `<a class="pbtn plgo" href="#player/${encodeURIComponent(e.id)}"
       title="Its gene, transcription, mRNA, ribosomes and copies, tick by tick, beside the chromosome">▶ Follow it in the cell player</a>`);
   v.tus.forEach((t, k) => t.run && drawSpark(document.getElementById(`sp-init-${k}`), t.run.initiations, "initiations"));
@@ -7854,10 +7855,10 @@ function plRender() {
       <select id="pl-speed" aria-label="Speed">${PLAYER_SPEEDS.map(([v, l]) => `<option value="${v}"${v === PLAYER.speed ? " selected" : ""}>${l}</option>`).join("")}</select>
     </section>
     <section class="panel plfollow">
-      <span class="cat">Follow a protein or complex</span>
-      ${PLAYER.followId ? `<span class="plchip">${PLAYER.focus && !PLAYER.focus.error ? `<b>${esc(PLAYER.focus.name)}</b> <span class="cat">(${PLAYER.focus.kind === "complex" ? `a complex of ${esc(PLAYER.focus.subunits.map((p) => p.gene).join(", "))}` : esc(PLAYER.focus.gene)})</span>` : esc(PLAYER.followId)}
+      <span class="cat">Follow a protein, complex or RNA</span>
+      ${PLAYER.followId ? `<span class="plchip">${PLAYER.focus && !PLAYER.focus.error ? `<b>${esc(PLAYER.focus.name)}</b> <span class="cat">(${PLAYER.focus.kind === "complex" ? `a complex of ${esc(PLAYER.focus.subunits.map((p) => p.gene).join(", "))}` : PLAYER.focus.kind === "rna" ? `${esc(PLAYER.focus.rna_kind)} · ${esc(PLAYER.focus.gene)}` : esc(PLAYER.focus.gene)})</span>` : esc(PLAYER.followId)}
         <button class="pbtn" id="pl-unfollow" title="Stop following: the whole cell again">×</button></span>` : ""}
-      <span class="plfind"><input id="pl-follow" type="search" placeholder="${PLAYER.followId ? "follow another…" : "a protein, its gene, or a complex"}" autocomplete="off" aria-label="Follow a protein or complex">
+      <span class="plfind"><input id="pl-follow" type="search" placeholder="${PLAYER.followId ? "follow another…" : "a protein, gene, complex or RNA"}" autocomplete="off" aria-label="Follow a protein, complex or RNA">
         <div id="pl-followres" class="plotres" hidden></div></span>
       ${PLAYER.focus && PLAYER.focus.error ? `<span class="gerr">${esc(PLAYER.focus.error)}</span>` : ""}
       ${PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.not_recorded.length ? `<span class="cat">This run did not record: ${esc(PLAYER.focus.not_recorded.join(", "))}.</span>` : ""}
@@ -7887,9 +7888,9 @@ function plRender() {
     if (q.length < 2) { fres.hidden = true; return; }
     const d = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=25`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
     if (my !== fseq) return;
-    const hits = (d.results || []).filter((x) => (x.kind === "protein" || x.kind === "complex") && x.in_model).slice(0, 8);
+    const hits = (d.results || []).filter((x) => ["protein", "complex", "rRNA", "tRNA", "RNA", "charged tRNA"].includes(x.kind) && x.in_model).slice(0, 8);
     fres.innerHTML = hits.length ? hits.map((x) => `<button data-id="${esc(x.id)}">${esc(x.name)} <span class="cat mono">${esc(x.id)}</span></button>`).join("")
-      : `<p class="cat">No protein or complex in the model matches.</p>`;
+      : `<p class="cat">No protein, complex or RNA in the model matches.</p>`;
     fres.hidden = false;
     fres.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => plFollow(b.dataset.id)));
   }, 200); });
@@ -8167,7 +8168,7 @@ function plDrawChrom() {
         c.stroke();
       }
       c.globalAlpha = 1; c.lineCap = "butt";
-      // its name, off the first copy; and a burst at its promoter on every copy when its gene started transcripts
+      // its name, off the first copy; and a ring at its promoter on every copy when its gene started transcripts
       PLAYER.genePx.push(...spots(sp.prom).map((q) => Object.assign(q.at(0), {genes: sp.genes})));
       // each gene named once, off the first copy, moved further out when another name is already there
       const name = sp.genes.filter((g) => !labelled.has(g)).join(", ");
@@ -8182,8 +8183,7 @@ function plDrawChrom() {
       }
       const st = FX.startsOn(sp);
       if (st > 0) spots(sp.prom).forEach((q) => { const [px, py] = q.at(-14); c.strokeStyle = acc; c.lineWidth = 2;
-        c.beginPath(); c.arc(px, py, 7, 0, 6.3); c.stroke(); for (let r = 0; r < 8; r++) { const t = r * Math.PI / 4;
-          c.beginPath(); c.moveTo(px + 9 * Math.cos(t), py + 9 * Math.sin(t)); c.lineTo(px + 13 * Math.cos(t), py + 13 * Math.sin(t)); c.stroke(); } });
+        c.beginPath(); c.arc(px, py, 7, 0, 6.3); c.stroke(); });                // a ring: a transcript started here this tick
     });
   }
   // polymerases as short ticks on the outside of their copy, factors as dots on the inside
@@ -8239,7 +8239,7 @@ function plDrawChrom() {
 
 // the followed gene up close: each of its units as an arrow (its direction of transcription), one row per copy of it on
 // the chromosome; on it the RNA polymerases at their recorded positions, the factors bound at its promoter (named),
-// and a burst at the promoter when its gene started transcripts this tick
+// and a ring at the promoter when its gene started transcripts this tick
 // a transcription factor by its protein's name, as a unit's page tags it: its gene, capitalised (Fis, ArgP, DnaA)
 const plFactorName = (tf) => tf.gene ? tf.gene.charAt(0).toUpperCase() + tf.gene.slice(1) : tf.id;
 
@@ -8423,7 +8423,30 @@ function plCellDraw(FX) {
   };
   const dot = (p, col, rad, hollow) => { c.beginPath(); c.arc(p.x, p.y, rad, 0, 6.3); if (hollow) { c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = col; c.fill(); } };
   const per = (n, room) => Math.max(1, Math.ceil(n / room));                    // copies per mark, when there are many
-  if (FX) {
+  if (FX && FX.F.kind === "rna") {
+    // an RNA gene's RNA: being made at its gene (an rRNA's, which the run counts), each with its RNA polymerase; its
+    // copies as dots, filled when free, darker when charged (a tRNA), hollow when in a complex or in machinery
+    const {at, F} = FX, n = (k) => { const x = at(k); return x == null ? null : Math.round(x); };
+    const cm = css("--s2"), cc = css("--s4");
+    const part = n("being_made"), tot = n("rna"), free = n("rna_free"), chg = n("rna_charged");
+    const genes = (PLAYER.genePx || []).map((g) => toCell ? toCell(g) : null).filter(Boolean);
+    if (part != null && genes.length) for (let k = 0; k < Math.min(part, 30); k++) {
+      const [gx, gy] = genes[k % genes.length], a = -Math.PI / 2 + (k - (part - 1) / 2) * 0.5;
+      c.strokeStyle = cm; c.lineWidth = 1.6; c.beginPath();
+      for (let t = 0; t <= 10; t++) { const d = 4 + t * 1.6, wob = Math.sin(t * 1.4) * 2; c.lineTo(gx + Math.cos(a) * d - Math.sin(a) * wob, gy + Math.sin(a) * d + Math.cos(a) * wob); }
+      c.stroke(); c.fillStyle = css("--s1"); c.beginPath(); c.arc(gx + Math.cos(a) * 3, gy + Math.sin(a) * 3, 2.6, 0, 6.3); c.fill();
+    }
+    if (at("starts") > 0) genes.forEach(([gx, gy]) => { c.strokeStyle = acc; c.lineWidth = 2; c.beginPath(); c.arc(gx, gy, 9, 0, 6.3); c.stroke(); });
+    if (tot != null) {
+      const k1 = per(tot, 450), nf = free == null ? 0 : Math.round(free / k1), nc = chg == null ? 0 : Math.round(chg / k1), nt = Math.round(tot / k1);
+      for (let k = 0; k < nt; k++) dot(place(3, k), k < nf ? cm : k < nf + nc ? cc : cm, 2.3, k >= nf + nc);
+      key.push(`<span><i style="background:${cm}"></i>${esc(F.name)} <b>${fmt(tot)}</b>${free != null ? ` · free <b>${fmt(free)}</b>` : ""}${chg != null ? ` · charged <b>${fmt(chg)}</b>` : ""}${k1 > 1 ? ` <span class="cat">(1 dot = ${fmt(k1)})</span>` : ""}</span>`);
+      about.push(`${esc(F.name)}'s copies are dots: filled when free${chg != null ? ", darker when charged" : ""}, hollow when in a complex or in machinery${F.rna_kind === "rRNA" ? " (most rRNA is in ribosomal subunits and active ribosomes)" : ""}${k1 > 1 ? `; one dot for every ${fmt(k1)}` : ""}.`);
+    } else key.push(`<span class="cat">${esc(F.name)}: copies not recorded</span>`);
+    if (FX.step.being_made) { key.unshift(`<span><i style="background:${cm}"></i>being made <b>${part == null ? "—" : fmt(part)}</b></span>`);
+      about.unshift("Transcripts still being made hang from the gene on the chromosome, each with its RNA polymerase. A ring flashes at the gene when a transcript started this tick."); }
+    else about.unshift("The run counts the copies still being made of mRNAs and rRNAs only, so none are drawn for this RNA. A ring flashes at the gene when a transcript started this tick.");
+  } else if (FX) {
     const {at, F} = FX, n = (k) => { const x = at(k); return x == null ? null : Math.round(x); };
     // what makes it: the protein itself, or each protein subunit of a complex (its steps under "<key>@<subunit>")
     const makers = FX.subs ? FX.subs.map((p, si) => ({gene: p.gene, sfx: `@${si}`})) : [{gene: F.gene, sfx: ""}];
@@ -8524,6 +8547,7 @@ function plCellDraw(FX) {
 // (transcription and translation starts: this tick, and over the last minute of ticks, since one tick is mostly 0)
 function plFlow(FX) {
   if (FX.subs) return plFlowComplex(FX);
+  if (FX.F.kind === "rna") return plFlowRna(FX);
   const {F, at, recent, step} = FX, i = PLAYER.i;
   const num = (key) => { const v = at(key); return v === undefined ? null : v === null ? `<span class="cat">not recorded at this tick</span>` : `<b>${fmt(v)}</b>`; };
   const row = (key, label) => { const v = num(key); return v == null ? "" : `<div class="plv">${esc(label || step[key].label)}: ${v}</div>`; };
@@ -8558,7 +8582,39 @@ function plFlow(FX) {
 // what the pipeline below the cell says about itself
 function plFlowAbout(FX) {
   return ["The steps below: counts after this tick, as the run recorded them. Starts come and go tick to tick, so the last 60 ticks are given beside them.",
-    FX.subs ? "The subunit table: a highlighted row is the subunit whose free copies would make the fewest complexes (its free copies ÷ how many the complex holds). Click a gene to follow that subunit alone." : ""];
+    FX.subs ? "The subunit table: a highlighted row is the subunit whose free copies would make the fewest complexes (its free copies ÷ how many the complex holds). Click a gene to follow that subunit alone." : "",
+    FX.F.kind === "rna" ? `An RNA gene's RNA: an rRNA or tRNA is cut out of a longer precursor transcript ("made mature"); its copies in all include those in complexes and machinery${FX.F.rna_kind === "rRNA" ? " (ribosomal subunits, active ribosomes)" : ""}${FX.F.rna_kind === "tRNA" ? ", and its charged copies" : ""}.${(FX.F.not_counted || []).length ? ` Not counted by the run: ${esc(FX.F.not_counted.join("; "))}.` : ""}` : ""];
+}
+
+// an RNA gene's RNA, from its gene: the gene (copies, promoters, the factors bound there), transcription starts, the
+// transcripts still being made (an rRNA's), each tick's RNA made mature from its precursor, the RNA (free, charged, in a
+// complex or machinery), and degradation
+function plFlowRna(FX) {
+  const {F, at, recent, step} = FX;
+  const v = (k) => { const x = at(k); return x === undefined ? null : x; };
+  const ev = (key, label) => step[key] ? `<div class="plarr${at(key) > 0 ? " on" : ""}">${esc(label)}: ${at(key) == null ? "not recorded at this tick" : `<b>${fmt(at(key))}</b> this tick`}${recent(key) == null ? "" : ` · ${fmt(recent(key))} in the last 60 ticks`}</div>` : `<div class="plarr"></div>`;
+  const f = PLAYER.frames.get(PLAYER.i);
+  let bound = "";
+  if (f && !f.not_recorded) {
+    const by = {};
+    Object.values(f.layers || {}).forEach((x) => { if (!x.u || !x.w) return;
+      x.u.forEach((u, j) => { if (FX.units.has(u)) { const nm = F.factors[String(x.w[j])] ? plFactorName(F.factors[String(x.w[j])]) : `factor ${x.w[j]}`; by[nm] = nm in by ? by[nm] + 1 : 1; } }); });
+    const names = Object.entries(by);
+    bound = names.length ? names.map(([nm, k]) => `${esc(nm)}${k > 1 ? ` ×${k}` : ""}`).join(", ") : "none";
+  }
+  const row = (k, label) => v(k) == null ? "" : `<div class="plv">${esc(label)}: <b>${fmt(v(k))}</b></div>`;
+  const tot = v("rna"), free = v("rna_free"), chg = v("rna_charged");
+  return `<div class="plflow">
+    <div class="plst"><div class="plsh">${esc(F.gene)} gene</div>${row("copies", "gene copies")}${row("promoters", "promoters of its units")}
+      ${bound ? `<div class="plv">factors bound at its promoters: <b>${bound}</b></div>` : ""}</div>
+    ${ev("starts", "transcription starts")}
+    ${step.being_made ? `<div class="plst"><div class="plsh">transcripts being made</div>${row("being_made", "being made")}</div>` : ""}
+    ${ev("made_mature", F.rna_kind === "rRNA" || F.rna_kind === "tRNA" ? "made mature (cut from its precursor)" : "made mature")}
+    <div class="plst"><div class="plsh">${esc(F.name)}</div>
+      ${tot != null ? `<div class="plv">copies in all: <b>${fmt(tot)}</b></div>` : `<div class="plv cat">its copies are not recorded in this run</div>`}
+      ${free != null ? `<div class="plv">free${chg != null ? " (uncharged)" : ""}: <b>${fmt(free)}</b>${chg != null ? ` · charged: <b>${fmt(chg)}</b>` : ""}${tot != null ? ` · in complexes or machinery: <b>${fmt(tot - free - (chg == null ? 0 : chg))}</b>` : ""}</div>` : ""}</div>
+    ${ev("degraded", "degraded")}
+  </div>`;
 }
 
 // a complex, from the genes of its protein subunits: each subunit's row (how many the complex holds, its mRNA, its
@@ -8625,7 +8681,12 @@ function plDrawCharts(host, panels, src, max = Infinity) {
 function plCharts() { plDrawCharts($("#pl-charts"), PLAYER.meta.panels, "m"); }
 // the strip under the drawings, the charts to watch while it plays: the followed molecule's, else the cell's (the
 // cell's then also below, when a molecule is followed)
-function plStrip() { const FX = plFocus(); plDrawCharts($("#pl-strip"), FX ? plFocusPanelDefs(FX) : PLAYER.meta.panels, FX ? "f" : "m"); }
+function plStrip() {
+  const FX = plFocus(), host = $("#pl-strip");
+  plDrawCharts(host, FX ? plFocusPanelDefs(FX) : PLAYER.meta.panels, FX ? "f" : "m");
+  if (host && !host.children.length)
+    host.innerHTML = `<p class="cat plnone">The run recorded none of ${FX ? `${esc(FX.F.name)}'s steps` : "the cell's declared quantities"} to chart.</p>`;
+}
 // the followed protein over the run: each step the run recorded, a chart each, on the player's ticks. Counts as lines
 // (a gap where a tick was not recorded); starts, which are mostly 0 a tick, as a mark at each tick with any
 const PL_FOCUS_PANELS = [
@@ -8638,6 +8699,9 @@ const PL_FOCUS_PANELS = [
 ];
 // a complex's charts: itself, then its subunits a line each (at most eight; the rest are followed alone)
 function plFocusPanelDefs(FX) {
+  if (FX.F.kind === "rna") return [{title: "gene", keys: ["copies", "promoters"]}, {title: "transcription starts", keys: ["starts"], events: true},
+    {title: "being made", keys: ["being_made"]}, {title: "made mature", keys: ["made_mature"], events: true},
+    {title: FX.F.name, keys: ["rna", "rna_free", "rna_charged"]}, {title: "degraded", keys: ["degraded"], events: true}];
   if (!FX.subs) return PL_FOCUS_PANELS;
   const each = (k) => FX.subs.slice(0, 8).map((_, si) => `${k}@${si}`);
   return [{title: "the complex", keys: ["protein", "protein_free", "could_make"]},

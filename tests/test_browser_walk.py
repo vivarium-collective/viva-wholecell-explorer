@@ -313,15 +313,28 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plStop()")
 
 
-@pytest.mark.parametrize("kind", ["proteins", "complexes"])
+@pytest.mark.parametrize("kind", ["proteins", "complexes", "rnas"])
 def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, kind):
-    """Following a protein (or a complex, through its subunits) the run recorded: the player shows its gene-to-
+    """Following a protein (or a complex, through its subunits, or an RNA a gene makes) the run recorded: the player shows its gene-to-
     protein steps (the cell drawn, its charts over the run), or says in words why the model cannot be followed so;
     never a blank or an error on the page."""
     p = page(with_run)
-    code, cat = cf._get(with_run, f"/api/catalog?kind={kind}&size=100000&run={RUN}")
-    assert code == 200, cat
-    recorded = [r["id"] for r in cat.get("rows") or [] if r.get("end") is not None]
+    if kind == "rnas":
+        # an RNA a gene makes (not an mRNA): the first one on a transcription unit of the model's list
+        code, cat = cf._get(with_run, f"/api/catalog?kind=tus&size=400&run={RUN}")
+        assert code == 200, cat
+        recorded = []
+        for row in cat.get("rows") or []:
+            code, ex = cf._get(with_run, f"/api/expression?id={urllib.parse.quote(row['id'])}&run={RUN}")
+            recorded = [c["id"] for c in (ex.get("cistrons") or []) if code == 200 and not c.get("is_mRNA")]
+            if recorded:
+                break
+        if not recorded:
+            pytest.skip("no transcription unit in the list carries an RNA gene that is not an mRNA")
+    else:
+        code, cat = cf._get(with_run, f"/api/catalog?kind={kind}&size=100000&run={RUN}")
+        assert code == 200, cat
+        recorded = [r["id"] for r in cat.get("rows") or [] if r.get("end") is not None]
     if not recorded and kind == "complexes":
         pytest.skip("the run recorded no complex the list can show")
     assert recorded, f"the run recorded no {kind} the list can show"
@@ -331,6 +344,10 @@ def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, k
     focus = p.pg.evaluate("PLAYER.focus")
     if focus.get("error"):
         assert p.text(".plfollow .gerr"), f"{pid}: following failed and the page did not say why"
+        return
+    if not focus.get("steps"):
+        # a run that recorded none of its steps: the page says so where its charts would be
+        p.wait("#pl-strip .plnone")
         return
     p.wait("#pl-strip svg")
     assert p.pg.locator("#pl-strip svg").count() == len(p.pg.evaluate(

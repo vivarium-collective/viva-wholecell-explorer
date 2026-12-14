@@ -89,3 +89,33 @@ def test_a_complex_is_counted_where_its_copies_are():
     assert {p["kind"] for p in parts} == {"free", "complex", "machinery"}
     s.reg = {"tfs": []}                                         # a table built before it said where complexes are
     assert s.complex_total("C") is None
+
+
+def test_an_rna_is_counted_where_its_copies_are():
+    """An RNA gene's RNA after each tick: its own species, its charged form (a tRNA), each complex holding it (times
+    how many), and active machinery holding it; a model table that does not say where RNAs are gives None, not 0."""
+    import numpy as np
+    from viva_wholecell_explorer import regulation as regm
+
+    own, charged, sub, active = np.array([4.0, 1.0, 6.0]), np.array([2.0, 7.0, 3.0]), np.array([0.0, 5.0, 2.0]), np.array([9.0, 2.0, 4.0])
+
+    class Run:
+        times = [0.0, 1.0, 2.0]
+        n_unique_ticks = 3
+
+        def bulk_counts(self, sid):
+            return {"R[c]": own, "charged-R[c]": charged, "SUB[c]": sub}.get(sid)
+
+        def unique_counts(self, utype):
+            return {"machine": active}.get(utype)
+
+    held = 2.0
+    reg = {"tfs": [], "rna_membership": {"R": [["R[c]", 1.0], ["charged-R[c]", 1.0], ["SUB[c]", held]]},
+           "rna_machinery": {"R": {"machine": 1.0}}}
+    s = regm.ExpressionSeries.__new__(regm.ExpressionSeries)
+    s.run, s.reg = Run(), reg
+    total, _ = s.rna_total("R")
+    assert list(total) == list(own + charged + held * sub + active)
+    assert s.rna_total("NOT-AN-RNA") is None
+    s.reg = {"tfs": []}
+    assert s.rna_total("R") is None

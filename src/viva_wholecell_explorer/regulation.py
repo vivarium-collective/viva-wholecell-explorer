@@ -718,6 +718,13 @@ class ExpressionSeries:
         return self._copies(cid, self.reg["complex_membership"].get(cid, []),
                             (self.reg.get("complex_machinery") or {}).get(cid) or {}, bound)
 
+    def rna_total(self, cid: str):
+        """Every copy of an RNA gene's RNA (not an mRNA) after each tick, and where it is, as protein_total: free, its
+        charged form (a tRNA), in each complex, in active machinery. None for a model table without where RNAs are."""
+        if "rna_membership" not in self.reg or cid not in self.reg["rna_membership"]:
+            return None
+        return self._copies(cid, self.reg["rna_membership"][cid], (self.reg.get("rna_machinery") or {}).get(cid) or {}, [])
+
     def _copies(self, mon: str, membership, machinery, tf_parts):
         n = len(self.run.times)
         # unique molecules can be checked over fewer ticks than bulk ones (RunLedger): a total that
