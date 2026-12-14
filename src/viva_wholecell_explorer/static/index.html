@@ -7787,7 +7787,8 @@ function gStrip(d) {
 // between two ticks is made up, and a view whose data the run did not keep says so.
 const PLAYER = {meta: null, run: null, i: 0, playing: false, speed: 10, frames: new Map(), asked: new Set(), last: 0, acc: 0, raf: 0,
   followId: null, focus: null,                   // the one shown in detail (#player/<id>,...), and what the run recorded of it
-  followIds: [], focuses: [], primary: 0, focusCache: new Map()};      // all followed (up to three)
+  followIds: [], focuses: [], primary: 0, focusCache: new Map(),      // all followed (up to three)
+  mol: null};                                    // each molecule on its own, when the run kept them (plMolFetch)
 const PLAYER_SPEEDS = [[1, "1 tick/s"], [10, "10 ticks/s"], [30, "30 ticks/s"], [100, "100 ticks/s"]];
 
 async function showPlayer() {
@@ -7990,6 +7991,27 @@ function plFetch(i) {
   }
 }
 
+// each molecule on its own, when the run kept them: the followed units' transcripts, the RNA polymerases making them
+// and the ribosomes on them, a batch of ticks at a time (whether the run kept them is the server's answer)
+function plMolFetch(i) {
+  const all = plFocusAll(); if (!all.length || !PLAYER.meta) return;
+  const units = [...new Set(all.flatMap((X) => X.spans.map((sp) => sp.index)))].sort((a, b) => a - b), key = units.join(",");
+  if (!PLAYER.mol || PLAYER.mol.key !== key || PLAYER.mol.run !== PLAYER.run)
+    PLAYER.mol = {key, run: PLAYER.run, frames: new Map(), proteins: {}, asked: new Set(), recorded: null, why: null};
+  const M = PLAYER.mol;
+  if (M.recorded === false) return;
+  for (const start of [Math.floor(i / PL_BATCH) * PL_BATCH, (Math.floor(i / PL_BATCH) + 1) * PL_BATCH]) {
+    if (start >= PLAYER.meta.time.length || M.asked.has(start)) continue;
+    M.asked.add(start);
+    fetch(`/api/player-molecules?run=${encodeURIComponent(M.run)}&units=${key}&i=${start}&n=${PL_BATCH}`).then((r) => r.json()).then((d) => {
+      if (PLAYER.mol !== M) return;
+      M.recorded = !!d.recorded; M.why = d.why || null;
+      (d.frames || []).forEach((f) => M.frames.set(f.i, f)); Object.assign(M.proteins, d.proteins || {});
+      if (!PLAYER.playing && (d.frames || []).some((f) => f.i === PLAYER.i) || !d.recorded) plCell();
+    }).catch(() => M.asked.delete(start));
+  }
+}
+
 function plSeek(i) {
   const m = PLAYER.meta, n = m.time.length;
   PLAYER.i = Math.max(0, Math.min(n - 1, i));
@@ -7997,7 +8019,7 @@ function plSeek(i) {
   const t = m.time[PLAYER.i], tN = m.time[n - 1];
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
   if ($("#pl-time")) $("#pl-time").textContent = `t = ${mmss(t)} of ${mmss(tN)} min · tick ${fmt(PLAYER.i + 1)}`;
-  plFetch(PLAYER.i);
+  plFetch(PLAYER.i); plMolFetch(PLAYER.i);
   plDrawChrom(); plCell(); plCursor();
 }
 
@@ -8030,7 +8052,7 @@ function plDrawChrom() {
   const R = Math.min(W * 0.2, (H - 52) / 2), gap = 14, cx = W / 2 - R - gap / 2, cy = H / 2;
   // the part of the drawing the cell view shows, small (both copies, once apart), and where the followed gene is
   { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); PLAYER.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr}; }
-  PLAYER.genePx = [];
+  PLAYER.genePx = []; PLAYER.chromAt = null;
   const rp = m.replichores || [1, 1];
   const ang = (x) => x >= 0 ? Math.PI * Math.min(1, x / rp[0]) : -Math.PI * Math.min(1, -x / rp[1]);
   const mute = css("--muted"), old = css("--s-other"), fresh = css("--s2"), fontS = `11px ${css("--font")}`;
@@ -8189,6 +8211,8 @@ function plDrawChrom() {
     c.fillStyle = css("--warn");
     fc.forEach((x, j) => { const [px, py] = place(fd[j], x).at(0); c.beginPath(); c.arc(px, py, 6, 0, 6.3); c.fill(); });
   }
+  // where a coordinate on one chromosome copy is drawn (o: that far out from its strand), for the cell's view of it
+  PLAYER.chromAt = place ? (d, x, o = 0) => place(d, x).at(o) : null;
   if (shape !== "two") oriLabels();
   // a protein followed: its gene's units marked on every copy that has them (drawn at least a few px long: a gene
   // is a few thousandths of the chromosome), and only what is on them shown
@@ -8501,9 +8525,9 @@ function plCellDraw(FX) {
     ribo: () => sym("ribo", G.ribo(), "ribosome"),
     riboP: () => sym("riboP", G.ribo(0.6), "ribosome on an mRNA still being made"),
     charged: (col) => sym("charged", G.dot(col), "charged (a tRNA)"),
-    sub: (col) => sym("sub", G.dot(col), "a free subunit"),
-    free: (col, mark) => (sym(`free${mark === G.hex ? "x" : ""}`, mark(css("--muted")), mark === G.hex ? "complex, free" : "free"), mark(col)),
-    bound: (col, mark) => (sym(`bound${mark === G.hex ? "x" : ""}`, mark(css("--muted"), true), mark === G.hex ? "complex, in a larger complex or machinery" : "in a complex, machinery or another form"), mark(col, true)),
+    sub: (col) => (sym("sub", G.dot(col, true), "a free subunit"), G.dot(col, true)),
+    free: (col, mark) => (sym(`free${mark === G.hex ? "x" : ""}`, mark(css("--muted"), true), mark === G.hex ? "complex, free" : "free"), mark(col, true)),
+    bound: (col, mark) => (sym(`bound${mark === G.hex ? "x" : ""}`, mark(css("--muted")), mark === G.hex ? "complex, in a larger complex or machinery" : "in a complex, machinery or another form"), mark(col)),
   };
   // a thing's copies, free and the rest, and how many copies a mark is
   const copies = (tot, free, col, k1, mark = G.dot, extra = "", rest = tot - free) => `<span class="plk">copies ${b(tot)}</span>${free != null
@@ -8577,62 +8601,132 @@ function plCellDraw(FX) {
     const sum = (xs) => { const ok = xs.filter((x) => x != null); return ok.length ? ok.reduce((a, b) => a + b, 0) : null; };
     return {split, hasRibo, full: sum(tally.full), part: sum(tally.part), all: sum(tally.all), ribo: sum(tally.ribo), rp: sum(tally.rp), ...D};
   };
+  // each molecule on its own (a run recorded with per-molecule output): this tick's transcripts and ribosomes, when
+  // the run kept them and their live rows number what it counts (else this tick's are unlisted, and said)
+  const M = FX && PLAYER.mol && PLAYER.mol.recorded ? PLAYER.mol : null, MF = M ? M.frames.get(PLAYER.i) : null;
+  const exact = MF && MF.rna ? MF : null, drawnIds = new Set();
+  // a gene's start on one of its units, in nt from the unit's start (from the unit's own page); null until read
+  const geneStart = (sp, gene) => { const d = plTu(sp.id); if (!d) return null; const g = (d.genes || []).find((x) => x.symbol === gene);
+    if (!g) return null; return sp.forward ? Math.min(g.from, g.to) - sp.prom : sp.prom - Math.max(g.from, g.to); };
+  const pxPerNt = 1 / 120, tLen = (nt) => Math.max(8, Math.min(70, nt * pxPerNt));
+  const wave = (pts, col, dashed) => { c.save(); if (dashed) { c.setLineDash([3, 3]); c.globalAlpha = 0.6; }
+    c.strokeStyle = col; c.lineWidth = 1.7; c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.restore(); };
+  const riboX = (x, y, sc, mineCol) => { if (!mineCol) { c.save(); c.globalAlpha = 0.45; riboAt(x, y, sc); c.restore(); return; }
+    riboAt(x, y, sc); c.strokeStyle = mineCol; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y - 1.2 * sc, 4.4 * sc, 0, 6.3); c.stroke(); };
+  // one followed protein's, complex's or RNA's transcripts as the run kept them: each of its units' transcripts that
+  // has reached one of its genes (a finished one has), those being made hanging from their own RNA polymerase where it
+  // is on its chromosome copy, finished ones in the cell; each at its length; each ribosome at its place on it, ringed
+  // in the molecule's colour when it is making the followed protein (a subunit, for a complex)
+  const drawExact = (X) => {
+    const genes = X.subs ? X.subs.map((p) => p.gene) : [X.F.gene], ids = new Set(X.subs ? X.subs.map((p) => p.id) : [X.F.id]);
+    const cm = mcol(X), units = new Map(X.spans.map((sp) => [sp.index, sp]));
+    const E = {made: 0, full: 0, cleaved: 0, ribo: 0, mine: 0, dMade: 0, dFull: 0, unread: false, noPol: 0};
+    const onT = new Map();
+    exact.ribo.forEach(([t, prot, pos]) => { (onT.get(t) || onT.set(t, []).get(t)).push([prot, pos]); });
+    exact.rna.forEach(([id, unit, len, fin, transl, coord, dom]) => {
+      const sp = units.get(unit); if (!sp) return;
+      const st = sp.genes.filter((g) => genes.includes(g)).map((g) => geneStart(sp, g));
+      if (st.some((x) => x == null)) { E.unread = true; return; }
+      if (!fin && !st.some((x) => len > x)) return;                          // not yet reached its gene: not its mRNA
+      const rs = onT.get(id) || [], mineOf = (prot) => { const P = M.proteins[String(prot)]; return P && ids.has(P.id); };
+      if (fin) E.full++; else E.made++;
+      if (!transl) E.cleaved++;
+      E.ribo += rs.length; E.mine += rs.filter(([prot]) => mineOf(prot)).length;
+      if (drawnIds.has(id)) return;                                           // drawn already, for another one followed
+      const L = tLen(len);
+      if (!fin) {
+        const a0 = PLAYER.chromAt && toCell ? toCell(PLAYER.chromAt(dom, coord, 0)) : null;
+        if (!a0 || E.dMade >= 40) { if (!a0) E.noPol++; return; }
+        const a1 = toCell(PLAYER.chromAt(dom, coord, 12)), dl = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1;
+        const ux = (a1[0] - a0[0]) / dl, uy = (a1[1] - a0[1]) / dl;
+        const at = (f) => { const d = 3 + f * L, w = Math.sin(d * 0.9) * 1.8; return [a0[0] + ux * d - uy * w, a0[1] + uy * d + ux * w]; };
+        wave(Array.from({length: 13}, (_, k) => at(k / 12)), cm, !transl);
+        c.fillStyle = cr; c.beginPath(); c.arc(a0[0], a0[1], 2.6, 0, 6.3); c.fill();
+        // the 5' end is the free end (the polymerase is at the 3' end, still adding to it)
+        rs.forEach(([prot, pos]) => { const [x, y] = at(1 - Math.max(0, Math.min(1, pos / Math.max(1, len)))); riboX(x, y, 0.6, mineOf(prot) ? X.color : null); });
+        drawnIds.add(id); E.dMade++;
+      } else {
+        if (slot >= 80) return;
+        const p = place(1, slot++), x0 = p.x - L / 2;
+        wave(Array.from({length: 13}, (_, k) => [x0 + k * L / 12, p.y + Math.sin(k * 1.3) * 2.2]), cm, !transl);
+        rs.forEach(([prot, pos]) => riboX(x0 + Math.max(0, Math.min(1, pos / Math.max(1, len))) * L, p.y - 3, 0.75, mineOf(prot) ? X.color : null));
+        drawnIds.add(id); E.dFull++;
+      }
+    });
+    return E;
+  };
+  // its row in the key, from what was drawn
+  const exactKey = (X, E) => {
+    const col = mcol(X), lab = X.subs ? "subunits' mRNA" : `${esc(X.F.gene)} mRNA`;
+    const out = [`<span class="plk">${lab}</span>${nb(K.full(col), E.full)}${drawn(E.dFull, E.full)}${nb(K.making(col), E.made)}${drawn(E.dMade, E.made)}${E.cleaved ? ` <span class="plk">${(sym("cleaved", G.wave(css("--muted")).replace("<path", '<path stroke-dasharray="3 3"'), "marked untranslatable (cleaved, to be degraded)"), "")}<b>${fmt(E.cleaved)}</b> untranslatable</span>` : ""}`];
+    if (X.F.kind !== "rna") out.push(`<span class="plk">ribosomes on them</span>${nb(K.ribo(), E.ribo)}<span class="plk">${sym("riboMine", G.ribo().replace("</svg>", `<circle cx="6" cy="4.5" r="5" fill="none" stroke="${css("--muted")}" stroke-width="1.2"/></svg>`), "ribosome making the followed protein (ringed in its colour); the others make another gene on the same transcript")}<b>${fmt(E.mine)}</b></span>`);
+    if (E.unread) out.push(`<span class="cat">reading its units' genes…</span>`);
+    if (E.noPol) out.push(`<span class="cat">${fmt(E.noPol)} being made not placed (no chromosome drawn)</span>`);
+    return out;
+  };
+  if (exact) about.push("Each molecule on its own (this run kept them): every transcript of the followed genes' units that has reached the gene, at its recorded length (1 px for 120 nt, between 8 and 70 px); one being made hangs from its own RNA polymerase where that is on its chromosome copy (its 5' end free), a finished one floats in the cell; every ribosome on them at its recorded place, ringed in the molecule's colour when it is making the followed protein, faint when it is making another gene on the same transcript. A dashed transcript is marked untranslatable: RNA degradation marks chosen ones as cleaved, even while still being made, and removes them once finished.",
+    "These counts are of the transcripts themselves. The per-gene counts in the charts and in From gene to product are the run's own (v2ecoli's counts deriver), which leave out untranslatable transcripts and count one still being made as soon as it is on a unit with the gene, before it reaches the gene: the two can differ.");
+  else if (MF && MF.unlisted) about.push(`This run kept each molecule on its own, but not completely at this tick (${esc(MF.unlisted.join(", "))}: fewer or more than it counts), so the drawing below is the per-gene one.`);
+  else if (FX && PLAYER.mol && PLAYER.mol.recorded === false) about.push("This run did not keep each molecule on its own, so transcripts and ribosomes are drawn from the per-gene counts. A run recorded with per-molecule output shows each transcript on its own RNA polymerase and each ribosome on its own mRNA.");
   if (FX && FX.F.kind === "rna") {
     // an RNA gene's RNA: being made at its gene (an rRNA's, which the run counts), each with its RNA polymerase; its
-    // copies as dots, filled when free, darker when charged (a tRNA), hollow when in a complex or in machinery
+    // copies as dots, open when free, darker when charged (a tRNA), filled when in a complex or in machinery
     const {at, F} = FX, n = (k) => { const x = at(k); return x == null ? null : Math.round(x); };
     const cm = mcol(FX), cc = css("--s4"), own = FX.color;
     const part = n("being_made"), tot = n("rna"), free = n("rna_free"), chg = n("rna_charged");
     const genes = genesOf(FX);
-    hang(genes, part, cm, cr);
+    const EX = exact ? drawExact(FX) : null;
+    if (!EX) hang(genes, part, cm, cr);
     if (tot != null) {
       const k1 = per(tot, 450), nf = free == null ? 0 : Math.round(free / k1), nc = chg == null ? 0 : Math.round(chg / k1), nt = Math.round(tot / k1);
-      for (let k = 0; k < nt; k++) dot(place(3, k), k < nf ? own : k < nf + nc ? cc : own, 2.3, k >= nf + nc);
+      for (let k = 0; k < nt; k++) dot(place(3, k), k < nf ? own : k < nf + nc ? cc : own, 2.3, free != null && k < nf);
       // the rest: neither free nor charged; unknown (a dash) when either of those is not recorded at this tick
       const rest = free == null || (FX.step.rna_charged && chg == null) ? null : chg == null ? tot - free : tot - free - chg;
       key.push(copies(tot, free, own, k1, G.dot, chg != null ? nb(K.charged(cc), chg) : "", rest));
-      about.push(`${esc(F.name)}'s copies are dots: filled when free${chg != null ? ", darker when charged" : ""}, hollow when in a complex or in machinery${F.rna_kind === "rRNA" ? " (most rRNA is in ribosomal subunits and active ribosomes)" : ""}${k1 > 1 ? `; one dot for every ${fmt(k1)}` : ""}.`);
+      about.push(`${esc(F.name)}'s copies are dots: open when free${chg != null ? ", darker when charged" : ""}, filled when in a complex or in machinery${F.rna_kind === "rRNA" ? " (most rRNA is in ribosomal subunits and active ribosomes)" : ""}${k1 > 1 ? `; one dot for every ${fmt(k1)}` : ""}.`);
     } else key.push(`<span class="cat">copies not recorded</span>`);
-    if (FX.step.being_made) { key.unshift(`<span class="plk">being made</span>${nb(K.making(cm), part)}${drawn(genes.length && part != null ? Math.min(part, 30) : 0, part)}`);
+    if (EX) key.unshift(...exactKey(FX, EX));
+    else if (FX.step.being_made) { key.unshift(`<span class="plk">being made</span>${nb(K.making(cm), part)}${drawn(genes.length && part != null ? Math.min(part, 30) : 0, part)}`);
       about.unshift("Transcripts still being made hang from the gene on the chromosome, each with its RNA polymerase. A ring by the gene's name when a transcript started this tick."); }
-    else about.unshift("The run counts the copies still being made of mRNAs and rRNAs only, so none are drawn for this RNA. A ring by the gene's name when a transcript started this tick.");
+    else if (!EX) about.unshift("The run counts the copies still being made of mRNAs and rRNAs only, so none are drawn for this RNA. A ring by the gene's name when a transcript started this tick.");
   } else if (FX) {
     const {at, F} = FX, n = (k) => { const x = at(k); return x == null ? null : Math.round(x); };
     // its copies (a protein's dots, a complex's hexagons) in its own colour; a complex's free subunits as green dots
     const cm = mcol(FX), cp = FX.color, cc = FX.color, csub = css("--s3");
     const sum = (xs) => { const ok = xs.filter((x) => x != null); return ok.length ? ok.reduce((a, b) => a + b, 0) : null; };
-    const R = mrnas(FX), split = R.split, hasRibo = R.hasRibo;
+    const EX = exact ? drawExact(FX) : null;
+    const R = EX ? {} : mrnas(FX), split = R.split, hasRibo = R.hasRibo;
     const prot = n("protein"), free = n("protein_free");
     if (!FX.subs) {
       // its copies: free (filled) and in complexes or other forms (hollow), one mark for a few copies when there are many
       if (prot != null) {
         const k1 = per(prot, 450), nf = free == null ? 0 : Math.round(free / k1), nt = Math.round(prot / k1);
-        for (let k = 0; k < nt; k++) dot(place(3, k), cp, 2.3, free != null && k >= nf);
+        for (let k = 0; k < nt; k++) dot(place(3, k), cp, 2.3, free != null && k < nf);
         key.push(copies(prot, free, cp, k1));
-        about.push(`${esc(F.name)}'s copies are dots: filled when free, hollow when in a complex or another form${k1 > 1 ? `; one dot for every ${fmt(k1)}` : ""}.`);
+        about.push(`${esc(F.name)}'s copies are dots: open when free, filled when in a complex or another form${k1 > 1 ? `; one dot for every ${fmt(k1)}` : ""}.`);
       }
     } else {
-      // the complex: a larger mark each, filled when free, hollow when in a larger complex or in machinery; and the
+      // the complex: a larger mark each, open when free, filled when in a larger complex or in machinery; and the
       // subunits' free copies, not yet in it, as small dots
       if (prot != null) {
         const k1 = per(prot, 150), nf = free == null ? 0 : Math.round(free / k1), nt = Math.round(prot / k1);
         for (let k = 0; k < nt; k++) { const p = place(4, k); c.beginPath();
           for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; c.lineTo(p.x + 4.2 * Math.cos(t), p.y + 4.2 * Math.sin(t)); } c.closePath();
-          if (free != null && k >= nf) { c.strokeStyle = cc; c.lineWidth = 1.4; c.stroke(); } else { c.fillStyle = cc; c.fill(); } }
+          if (free != null && k < nf) { c.strokeStyle = cc; c.lineWidth = 1.4; c.stroke(); } else { c.fillStyle = cc; c.fill(); } }
         key.push(copies(prot, free, cc, k1, G.hex));
-        about.push(`${esc(F.name)}'s copies are hexagons: filled when free, hollow when in a larger complex or in machinery${k1 > 1 ? `; one for every ${fmt(k1)}` : ""}.`);
+        about.push(`${esc(F.name)}'s copies are hexagons: open when free, filled when in a larger complex or in machinery${k1 > 1 ? `; one for every ${fmt(k1)}` : ""}.`);
       } else key.push(`<span class="cat">copies not recorded</span>`);
       const frees = FX.subs.map((p, si) => n(`protein_free@${si}`)), fs = sum(frees);
       if (fs != null) {
         const k2 = per(fs, 200);
-        for (let k = 0; k < Math.round(fs / k2); k++) dot(place(3, k), csub, 1.8);
+        for (let k = 0; k < Math.round(fs / k2); k++) dot(place(3, k), csub, 1.8, true);
         key.push(`<span class="plk">subunits</span>${nb(K.sub(csub), fs)}${k2 > 1 ? ` <span class="cat">(1 mark = ${fmt(k2)})</span>` : ""}`);
         about.push(`Its subunits' free copies (not in it or another complex) are dots${k2 > 1 ? `, one for every ${fmt(k2)}` : ""}; each subunit's count is in the table below.`);
       }
     }
     const fullS = R.full, partS = R.part, allS = R.all, riboS = R.ribo, rpS = R.rp;
-    key.unshift(...mrnaKey(FX, R));
-    about.unshift(split ? `mRNAs being made hang from the gene on the chromosome, each with its RNA polymerase${rpS != null ? " and the ribosomes already translating it (smaller; translation starts before transcription ends)" : ""}; finished ones float in the cell (at most 80 drawn), carrying the other ribosomes making ${FX.subs ? "its subunits" : "it"}, up to eight in a row.`
+    key.unshift(...(EX ? exactKey(FX, EX) : mrnaKey(FX, R)));
+    if (!EX) about.unshift(split ? `mRNAs being made hang from the gene on the chromosome, each with its RNA polymerase${rpS != null ? " and the ribosomes already translating it (smaller; translation starts before transcription ends)" : ""}; finished ones float in the cell (at most 80 drawn), carrying the other ribosomes making ${FX.subs ? "its subunits" : "it"}, up to eight in a row.`
       : "The run records the mRNA copies, not which are finished and which still being made: all are drawn in the cell.",
       FX.subs && FX.spans.some((sp) => sp.genes.length > 1) ? "mRNA is recorded per gene: a transcript that carries two of its genes counts for each." : "",
       "A ring by the gene's name when a transcript started this tick: starts are recorded per gene, not per copy.");
@@ -8642,7 +8736,8 @@ function plCellDraw(FX) {
   const rows = [], flush = (X) => { rows.push({X, items: key.splice(0)}); };
   if (FX) flush(FX);
   if (FX) plFocusAll().filter((X) => X.idx !== FX.idx).forEach((X) => {
-    if (X.F.kind !== "rna") key.push(...mrnaKey(X, mrnas(X)));
+    if (exact) key.push(...exactKey(X, drawExact(X)));
+    else if (X.F.kind !== "rna") key.push(...mrnaKey(X, mrnas(X)));
     else if (X.step.being_made) {
       const part = X.at("being_made"), genes = genesOf(X), np = part == null ? null : Math.round(part);
       hang(genes, np, X.color, cr);
@@ -8654,7 +8749,7 @@ function plCellDraw(FX) {
     else {
       const k1 = per(tot, 300), nf = free == null ? 0 : Math.round(free / k1);
       // as the one in detail would be: a complex's copies as hexagons, the rest as dots
-      for (let k = 0; k < Math.round(tot / k1); k++) { const p = place(20 + X.idx, k), hollow = free != null && k >= nf;
+      for (let k = 0; k < Math.round(tot / k1); k++) { const p = place(20 + X.idx, k), hollow = free != null && k < nf;
         if (!X.subs) { dot(p, X.color, 2.1, hollow); continue; }
         c.beginPath(); for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; c.lineTo(p.x + 3.6 * Math.cos(t), p.y + 3.6 * Math.sin(t)); } c.closePath();
         if (hollow) { c.strokeStyle = X.color; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = X.color; c.fill(); } }
@@ -8664,7 +8759,7 @@ function plCellDraw(FX) {
   });
   if (FX) sym("ring", G.ring(), "a transcript started this tick (by the gene's name: the run does not record which copy)");
   if (FX) about.push("Transcripts being made are counted per gene, not per copy or polymerase: they are spread over the gene's copies and drawn the same length, so where each hangs is drawn, not recorded. (The chromosome view shows the transcribing polymerases where they are, but the run does not record which unit each is transcribing.)");
-  if (several) about.push("Several followed: each one's mRNAs, transcripts being made and copies are in its colour (copies as dots, filled when free, hollow otherwise; mRNAs as wavy lines); the ribosomes on them are all the same colour. At most 80 finished mRNAs are drawn for all of them together.");
+  if (several) about.push("Several followed: each one's mRNAs, transcripts being made and copies are in its colour (copies as dots, open when free, filled otherwise; mRNAs as wavy lines); the ribosomes on them are all the same colour. At most 80 finished mRNAs are drawn for all of them together.");
   if (!FX) {
     // no protein followed: the cell's large populations (more than a few dozen copies), one mark per many
     const pops = (cell.machinery || []).filter((k) => S[k] && mx(k) > 50), cols = ["--s1", "--s4", "--s3", "--s2"];
@@ -8682,7 +8777,7 @@ function plCellDraw(FX) {
   about.push(`The cell's length is in proportion to its volume (largest in the run: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); not its real shape. In the middle, the chromosome view, smaller.`,
     "Where things sit in the cell is drawn, not recorded: the run records how many, not where. Each keeps its place from tick to tick, so things come and go as their counts do.");
   const keyHtml = !rows.length ? key.join("") : rows.map((r) => `<div class="plkm"><b class="plkn" style="color:${r.X.color}">${esc(r.X.F.name)}</b>${r.items.map((t) => `<span class="plkg">${t}</span>`).join("")}</div>`).join("")
-    + `<div class="plkm plksym">${["full", "making", "ribo", "riboP", "free", "bound", "freex", "boundx", "charged", "sub", "ring", "nr"].filter((k) => used.has(k))
+    + `<div class="plkm plksym">${["full", "making", "cleaved", "ribo", "riboMine", "riboP", "free", "bound", "freex", "boundx", "charged", "sub", "ring", "nr"].filter((k) => used.has(k))
       .map((k) => { const [g, t] = used.get(k); return `<span class="plk">${g}${t}</span>`; }).join("")}</div>`;
   return {key: keyHtml, about};
 }
