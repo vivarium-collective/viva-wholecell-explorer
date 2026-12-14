@@ -32,7 +32,7 @@ import numpy as np
 from viva_wholecell_explorer_builders.v2ecoli.names import base_of
 from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data
 
-REGULATION_VERSION = 5
+REGULATION_VERSION = 6
 TF_TYPE_LABEL = {
     "0CS": "always active",
     "1CS": "active when bound to its ligand",
@@ -291,6 +291,37 @@ def build_regulation(sim_data) -> dict:
             if leaf in mon_species:
                 tf_parts.setdefault(base_of(leaf), []).append([tf["index"], k])
 
+    # where each RNA gene's RNA is (not an mRNA: its RNA is the gene's product), as membership is for a protein: its own
+    # species; a tRNA's charged form too (the transcription data pairs them in order); every complex holding it, at any
+    # depth (a 16S rRNA in each 30S subunit, ...); and active machinery holding it (in each active ribosome)
+    tx = sim_data.process.transcription
+    charged_of = dict(zip((str(x) for x in getattr(tx, "uncharged_trna_names", [])),
+                          (str(x) for x in getattr(tx, "charged_trna_names", []))))
+    rna_membership: dict = {}
+    rna_charged: dict = {}                                # a tRNA -> its charged form's species
+    rna_species = {}
+    for c in cistrons:
+        if c["is_mRNA"]:
+            continue
+        sid = by_base.get(c["id"])
+        if sid is None:
+            continue
+        rna_species[sid] = c["id"]
+        rna_membership[c["id"]] = [[sid, 1.0]] + ([[charged_of[sid], 1.0]] if sid in charged_of else [])
+        if sid in charged_of:
+            rna_charged[c["id"]] = charged_of[sid]
+    for big in sorted(recipes):
+        for leaf, k in expand(big).items():
+            if leaf in rna_species:
+                rna_membership[rna_species[leaf]].append([big, k])
+    rna_machinery: dict = {}
+    for utype, parts in machinery_parts.items():
+        for sid, n in parts:
+            for leaf, k in expand(sid).items():
+                if leaf in rna_species:
+                    m = rna_machinery.setdefault(rna_species[leaf], {})
+                    m[utype] = m.get(utype, 0.0) + n * k
+
     return {
         "version": REGULATION_VERSION,
         "n_tu": n_tu, "n_cistron": n_cis, "n_monomer": len(mon),
@@ -303,6 +334,9 @@ def build_regulation(sim_data) -> dict:
         "machinery": machinery,
         "complex_membership": complex_membership,
         "complex_machinery": complex_machinery,
+        "rna_membership": rna_membership,
+        "rna_machinery": rna_machinery,
+        "rna_charged": rna_charged,
         "tf_parts": tf_parts,
         "not_unpacked": not_unpacked,
         "tu_index": {base_of(t["id"]): k for k, t in enumerate(tus)},

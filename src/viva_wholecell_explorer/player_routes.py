@@ -218,6 +218,70 @@ def _protein(h, reg, series, run, idx, eid):
     }
 
 
+def _rna(h, reg, series, run, idx, eid, c):
+    """An RNA gene (not an mRNA) at the player's ticks: its gene's units and their factors, and each step the run
+    recorded -- its copies, promoters and transcription starts; for an rRNA the transcripts still being made; each tick's
+    RNA made mature (cut out of its precursor) and degraded; its RNA, in all, free and (a tRNA) charged."""
+    from viva_wholecell_explorer.regulation import base_of
+    cc = reg["cistrons"][c]
+    tus = cc["tus"]
+
+    def tu_sum(k):
+        per = [_ticks_of(series, idx, k, u) for u in tus]
+        if not per or any(p is None for p in per):
+            return None
+        return [None if any(p[j] is None for p in per) else sum(p[j] for p in per) for j in range(len(idx))]
+
+    got = series.rna_total(cc["id"])
+    total = free = charged = None
+    if got is not None:
+        tot, _ = got
+        total = _at_rows(tot, idx) if len(tot) else None
+        own, chg, have_own, have_chg = np.zeros(len(tot)), np.zeros(len(tot)), False, False
+        charged_sid = (reg.get("rna_charged") or {}).get(cc["id"])    # a tRNA's charged form, as the model names it
+        for sid, n in reg["rna_membership"][cc["id"]]:
+            x = run.bulk_counts(sid) if n else None
+            if x is None:
+                continue
+            if base_of(sid) == cc["id"]:
+                own += n * np.asarray(x[:len(tot)], float); have_own = True
+            elif sid == charged_sid:
+                chg += n * np.asarray(x[:len(tot)], float); have_chg = True
+        free = _at_rows(own, idx) if have_own else None
+        charged = _at_rows(chg, idx) if have_chg else None
+    steps = [
+        {"key": "copies", "label": "gene copies", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
+        {"key": "promoters", "label": "promoters of its units", "kind": "count", "v": tu_sum("copies")},
+        {"key": "starts", "label": "transcription starts", "kind": "event", "v": _ticks_of(series, idx, "c_init", c)},
+        {"key": "being_made", "label": "being made", "kind": "count",
+         "v": _ticks_of(series, idx, "rrna_cis", cc.get("rrna_pos", -1)) if cc.get("is_rRNA") else None},
+        {"key": "made_mature", "label": "made mature", "kind": "event", "v": _ticks_of(series, idx, "matured", cc.get("mature_pos", -1))},
+        {"key": "degraded", "label": "degraded", "kind": "event", "v": _ticks_of(series, idx, "c_degraded", c)},
+        {"key": "rna", "label": "RNA", "kind": "count", "v": total},
+        {"key": "rna_free", "label": "free", "kind": "count", "v": free},
+        {"key": "rna_charged", "label": "charged", "kind": "count", "v": charged},
+    ]
+    entry = h.index.entries.get(eid) or {}
+    gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
+    rna_kind = "rRNA" if cc.get("is_rRNA") else "tRNA" if (reg.get("rna_charged") or {}).get(cc["id"]) else "RNA"
+    labels = {"being_made": "being made", "made_mature": "made mature", "degraded": "degraded"}
+    return {
+        "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene, "rna_kind": rna_kind,
+        "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
+                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene} for u in tus],
+        "factors": {str(tf["index"]): {"id": tf["id"], "gene": tf["gene"]} for tf in reg["tfs"]
+                    if any(x["tf"] == tf["index"] for u in tus for x in reg["tus"][u]["tfs"])},
+        "steps": [x for x in steps if x["v"] is not None],
+        # what the run (or the model table) does not record for it; a step that does not apply (being made, for an
+        # RNA other than an rRNA, which the run does not count; charged, for an RNA that is not a tRNA) is not listed
+        "not_recorded": [x["label"] for x in steps if x["v"] is None and x["key"] not in ("rna_charged",)
+                         and not (x["key"] == "being_made" and not cc.get("is_rRNA"))
+                         and not (x["key"] == "made_mature" and cc.get("mature_pos", -1) < 0)],
+        "not_counted": [] if cc.get("is_rRNA") else ["copies still being made (the run counts those of mRNAs and rRNAs only)"],
+        "labels": labels,
+    }
+
+
 def _at_rows(a, idx):
     return [round(float(a[j]), 6) if j < len(a) else None for j in idx]
 
@@ -243,11 +307,19 @@ def focus(h, qs):
     if key in _FOCUS:
         return h._json(_FOCUS[key])
     reg = h.regulation()
+    # a charged tRNA: followed as its tRNA, which counts the charged copies too
+    charged_to = {base_of(sid): cid for cid, sid in (reg.get("rna_charged") or {}).items()}
+    eid = charged_to.get(eid, eid)
     r = regm._resolve(reg, eid)
     entry = h.index.entries.get(eid) or {}
-    if not (r["monomer"] or r["subunits"]):
-        return h._json({"error": f"{entry.get('short') or eid} is not a protein the model makes from a gene, or a "
-                                 "complex of such proteins: pick a protein or a complex to follow"}, 404)
+    rna_gene = None
+    if not r["monomer"] and not r["subunits"] and eid in reg["cistron_index"]:
+        c = reg["cistron_index"][eid]
+        rna_gene = c if not reg["cistrons"][c]["is_mRNA"] else None
+    if not (r["monomer"] or r["subunits"] or rna_gene is not None):
+        return h._json({"error": f"{entry.get('short') or eid} is not a protein the model makes from a gene, a complex "
+                                 "of such proteins, or an RNA a gene makes (an rRNA, tRNA or other RNA): pick one of "
+                                 "those to follow"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
         return h._json({"error": "nothing to play for this run"}, 404)
@@ -258,6 +330,11 @@ def focus(h, qs):
         series = h._series_of(run) or regm.ExpressionSeries(run, reg, counts_only=True)
     except Exception as exc:                                    # noqa: BLE001 -- said on the page
         return h._json({"error": f"could not read the run's expression: {type(exc).__name__}: {exc}"}, 500)
+    if rna_gene is not None:
+        out = _rna(h, reg, series, run, idx, eid, rna_gene)
+        out.update(kind="rna", run=run.name)
+        _FOCUS[key] = out
+        return h._json(out)
     if r["monomer"]:
         out = _protein(h, reg, series, run, idx, eid)
         out.pop("free")
