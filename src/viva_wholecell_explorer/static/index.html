@@ -1184,12 +1184,16 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plgene { margin-top: 8px; }
 .plabout { margin-top: 10px; font-size: 12.5px; color: var(--muted); } .plabout summary { cursor: pointer; user-select: none; }
 .plabout p { margin: 6px 0 0; } .plnote { color: var(--text); font-style: italic; }
-.plcellcv { width: 100%; display: block; margin-bottom: 6px; }
+.plcellcv { width: 100%; max-width: calc(30vh / 0.42); margin: 0 auto 6px; display: block; }
 .plsubs { font-size: 12.5px; margin: 4px 0; } .plsubs th { font-weight: 500; font-size: 11.5px; } .plscarce td { background: var(--accent-soft); }
 .plgo { float: right; text-decoration: none; margin: 0 0 6px 10px; }
 .plgrid { display: grid; grid-template-columns: minmax(320px, 1.2fr) minmax(280px, 1fr); gap: 14px; margin-bottom: 14px; }
 @media (max-width: 1000px) { .plgrid { grid-template-columns: 1fr; } }
-.plcwrap { max-width: 680px; margin: 0 auto; } #pl-chrom { width: 100%; aspect-ratio: 1.65; display: block; }
+.plcwrap { max-width: min(680px, calc(30vh * 2.15)); margin: 0 auto; } #pl-chrom { width: 100%; aspect-ratio: 2.15; display: block; }
+.plstage { margin-bottom: 10px; } .plstage .panel { padding-top: 10px; padding-bottom: 10px; } .plstage h3.gh { margin-bottom: 4px; }
+.plstrip { padding: 8px 12px; margin-bottom: 14px; } .plstriphead { font-size: 12px; margin-bottom: 4px; }
+.plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
+.plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .plleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .plmass { margin: 6px 0 12px; } .plmh { font-size: 13px; margin-bottom: 4px; }
@@ -7840,8 +7844,7 @@ function plFocus() {
 function plRender() {
   const m = PLAYER.meta, n = m.time.length, ch = m.chromosome, cell = m.cell || {};
   const hasChrom = ch.forks || ch.layers.length || ch.copied_fraction;
-  content.innerHTML = `<div class="runhead"><h2>Cell player</h2><span class="cat">${esc(labelOf(m.run))} · ${fmt(n)} recorded ticks${m.divided ? " · divided" : ""}</span></div>
-    <p class="cat" style="margin:-4px 0 10px">The run tick by tick: press play, or drag the timeline. Every view shows the cell at the same recorded moment; nothing between two recorded ticks is drawn.</p>
+  content.innerHTML = `<div class="runhead"><h2>Cell player</h2><span class="cat" title="The run tick by tick: press play, or drag the timeline. Every view shows the cell at the same recorded moment; nothing between two recorded ticks is drawn.">${esc(labelOf(m.run))} · ${fmt(n)} recorded ticks${m.divided ? " · divided" : ""} · press play or drag the timeline</span></div>
     <section class="panel plbar">
       <button class="pbtn" data-pl="start" title="To the first tick">⏮</button><button class="pbtn" data-pl="back" title="One tick back">◀︎</button>
       <button class="pbtn plplay" data-pl="play" title="Play / pause (space)">▶</button>
@@ -7859,15 +7862,19 @@ function plRender() {
       ${PLAYER.focus && PLAYER.focus.error ? `<span class="gerr">${esc(PLAYER.focus.error)}</span>` : ""}
       ${PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.not_recorded.length ? `<span class="cat">This run did not record: ${esc(PLAYER.focus.not_recorded.join(", "))}.</span>` : ""}
     </section>
-    <div class="plgrid">
-      ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div><div id="pl-gene" class="plgene"></div><div id="pl-chleg" class="plleg"></div>
-        <details class="plabout"><summary>ⓘ How this is drawn</summary><div id="pl-chabout"></div></details></section>`
+    <div class="plgrid plstage">
+      ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div><div id="pl-chleg" class="plleg"></div></section>`
         : `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><p class="cat">${esc(labelOf(m.run))}'s model declares nothing about its chromosome to draw.</p></section>`}
-      <section class="panel plcell"><h3 class="gh">The cell</h3><div id="pl-cell"></div>
-        <details class="plabout"><summary>ⓘ How this is drawn</summary><div id="pl-cellabout"></div></details></section>
+      <section class="panel plcell"><h3 class="gh">The cell</h3><div id="pl-cell"></div></section>
     </div>
-    ${PLAYER.focus && !PLAYER.focus.error ? `<section class="panel"><h3 class="gh">${esc(PLAYER.focus.name)} over the run <span class="cat">— from ${PLAYER.focus.kind === "complex" ? "its subunits' genes" : "its gene"} to its copies; the line marks this tick; click a chart to go there${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? `; the first 8 of its ${PLAYER.focus.subunits.length} subunits` : ""}</span></h3><div class="plcharts" id="pl-fcharts"></div></section>` : ""}
-    <section class="panel"><h3 class="gh">Over the run <span class="cat">— the line marks this tick; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>`;
+    <section class="panel plstrip"><div class="cat plstriphead">${PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} over the run${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : "The cell over the run"} · the line marks this tick; click a chart to go there</div><div class="plcharts plstripcharts" id="pl-strip"></div></section>
+    <div class="plgrid">
+      ${hasChrom ? `<section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? "Up close" : "The chromosome"}</h3><div id="pl-gene" class="plgene"></div>
+        <details class="plabout"><summary>ⓘ How the chromosome is drawn</summary><div id="pl-chabout"></div></details></section>` : ""}
+      <section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? `From gene to ${esc(PLAYER.focus.name)}` : "The cell in numbers"}</h3><div id="pl-cellrest"></div>
+        <details class="plabout"><summary>ⓘ How the cell is drawn</summary><div id="pl-cellabout"></div></details></section>
+    </div>
+    ${PLAYER.focus && !PLAYER.focus.error ? `<section class="panel"><h3 class="gh">The whole cell over the run <span class="cat">— the line marks this tick; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}`;
   const bar = content.querySelector(".plbar");
   bar.querySelectorAll("[data-pl]").forEach((b) => b.addEventListener("click", () => plAct(b.dataset.pl)));
   $("#pl-range").addEventListener("input", (e) => { plStop(); plSeek(+e.target.value); });
@@ -7886,7 +7893,7 @@ function plRender() {
     fres.hidden = false;
     fres.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => plFollow(b.dataset.id)));
   }, 200); });
-  plCharts(); plFocusCharts();
+  plCharts(); plStrip();
   plSeek(PLAYER.i);
 }
 
@@ -7953,6 +7960,10 @@ function plSeek(i) {
   plDrawChrom(); plCell(); plCursor();
 }
 
+// the chromosome canvas's width to height: room across for both copies once apart, and up and down for one circle
+// with its labels and nothing more
+const PL_CHROM_ASPECT = 2.15;
+
 // what a card's "How this is drawn" says: rewritten only when it changes, so it stays open (or closed) while playing
 function plAbout(id, items) {
   const el = $(id); if (!el) return;
@@ -7972,10 +7983,10 @@ function plDrawChrom() {
   const m = PLAYER.meta, ch = m.chromosome, f = PLAYER.frames.get(PLAYER.i);
   // laid on its side, origin on the left, terminus on the right: room on the right for the second copy, which
   // ends up beside the first when the forks meet
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 560, H = Math.round(W / 1.65);
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 560, H = Math.round(W / PL_CHROM_ASPECT);
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
-  const R = Math.min(W * 0.19, H * 0.36), gap = 14, cx = W / 2 - R - gap / 2, cy = H / 2;
+  const R = Math.min(W * 0.2, (H - 52) / 2), gap = 14, cx = W / 2 - R - gap / 2, cy = H / 2;
   // the part of the drawing the cell view shows, small (both copies, once apart), and where the followed gene is
   { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); PLAYER.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr}; }
   PLAYER.genePx = [];
@@ -8143,7 +8154,8 @@ function plDrawChrom() {
   const FX = plFocus();
   const keep = (L, x, j) => !FX ? true : x.u ? FX.units.has(x.u[j]) : FX.inSpan(x.c[j]);
   if (FX) {
-    const bpPerPx = rp[0] / (Math.PI * R), acc = css("--accent"), labelled = new Set(), placed = [];
+    // names already on the drawing, which a gene's name keeps clear of: the origin's and the terminus's
+    const bpPerPx = rp[0] / (Math.PI * R), acc = css("--accent"), labelled = new Set(), placed = [[cx - R - 26, cy], [cx + R - 34, cy]];
     FX.spans.forEach((sp) => {
       const mid = (sp.lo + sp.hi) / 2, half = Math.max((sp.hi - sp.lo) / 2, 7 * bpPerPx);
       const xs = Array.from({length: 25}, (_, k) => mid - half + 2 * half * k / 24);
@@ -8161,8 +8173,10 @@ function plDrawChrom() {
       const name = sp.genes.filter((g) => !labelled.has(g)).join(", ");
       if (name) {
         sp.genes.forEach((g) => labelled.add(g));
-        let o = 30, lab = spots(mid)[0].at(o);
-        while (placed.some(([x, y]) => Math.abs(x - lab[0]) < 40 && Math.abs(y - lab[1]) < 13) && o < 130) { o += 14; lab = spots(mid)[0].at(o); }
+        // off the first copy; if another name is there, just above or below it; kept on the canvas
+        const base = spots(mid)[0].at(30), clear = ([lx, ly]) => !placed.some(([x, y]) => Math.abs(x - lx) < 44 && Math.abs(y - ly) < 14);
+        let lab = [0, -16, 16, -32, 32, -48, 48].map((dy) => [Math.max(28, Math.min(W - 28, base[0])), base[1] + dy]).find(clear)
+          || [Math.max(28, Math.min(W - 28, base[0])), base[1]];
         placed.push(lab);
         c.fillStyle = acc; c.font = `600 12px ${css("--font")}`; c.fillText(name, lab[0], lab[1] + 4); c.font = fontS;
       }
@@ -8334,11 +8348,11 @@ function plCell() {
   const num = (x) => x == null ? "not recorded" : gNum(x);
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>
-    <div id="pl-cellleg" class="plleg"></div><div id="pl-cellrest"></div>`;
+    <div id="pl-cellleg" class="plleg"></div>`;
   const FX0 = plFocus(), drawn = plCellDraw(FX0);
   $("#pl-cellleg").innerHTML = drawn.key;
   let html = "";
-  const FX = FX0, rest = $("#pl-cellrest");
+  const FX = FX0, rest = $("#pl-cellrest") || document.createElement("div");
   if (FX) { rest.innerHTML = html + plFlow(FX); plAbout("#pl-cellabout", [...drawn.about, ...plFlowAbout(FX)]); return; }
   if ((cell.mass_parts || []).length) {
     // only the parts recorded at this tick (one not recorded is left out of the bar, and said in the key)
@@ -8575,23 +8589,43 @@ function plFlowComplex(FX) {
 }
 
 // every declared quantity over the whole run, a chart each, with a cursor at this tick
-function plCharts() {
-  const host = $("#pl-charts"); if (!host) return;
-  const m = PLAYER.meta, T = m.time, n = T.length;
-  // each chart's own range, over every series it draws, so its lines are comparable with each other
-  const vals = m.panels.map((p) => p.keys.filter((k) => m.series[k]).flatMap((k) => m.series[k].filter((x) => x != null)));
-  const plLo = vals.map((v) => Math.min(...v)), plHi = vals.map((v) => Math.max(...v));
-  host.innerHTML = m.panels.map((p, j) => `<div class="plchart"><div class="cat">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}</div><svg data-pc="${j}" viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">
-    ${p.keys.filter((k) => m.series[k]).map((k, q) => { const s = m.series[k], lo = plLo[j], hi = plHi[j];   // one scale per chart
-      const pts = s.map((x, i) => x == null ? null : `${(300 * i / Math.max(1, n - 1)).toFixed(1)},${(66 - 62 * (hi > lo ? (x - lo) / (hi - lo) : 0.5)).toFixed(1)}`);
-      let d = "", on = false; pts.forEach((pt) => { if (pt == null) { on = false; return; } d += (on ? "L" : "M") + pt; on = true; });
-      return `<path d="${d}" fill="none" stroke="var(${["--s1", "--s2", "--s3", "--s4"][q % 4]})" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`; }).join("")}
-    <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
-    <div class="plval" data-pv="${j}"></div></div>`).join("");
-  host.querySelectorAll("svg[data-pc]").forEach((svg) => svg.addEventListener("click", (e) => {
+// where a set of charts reads its series: "m", the model's declared quantities; "f", the followed molecule's steps
+function plSrc(src) {
+  if (src === "f") { const FX = plFocus(); return {v: (k) => FX && FX.step[k] ? FX.step[k].v : null, lab: (k) => FX.step[k].label}; }
+  const m = PLAYER.meta;
+  return {v: (k) => m.series[k] || null, lab: (k) => m.labels[k] || k};
+}
+const PL_COLS = ["--s1", "--s2", "--s3", "--s4", "--s-other", "--s-other", "--s-other", "--s-other"];
+// charts over the run into host, a panel each ({title, unit, keys, events}), one scale per chart over every series it
+// draws; counts as lines (a gap where a tick was not recorded), events as a mark at each tick with any; a cursor at
+// this tick; click to go there. max: at most that many panels (the strip)
+function plDrawCharts(host, panels, src, max = Infinity) {
+  if (!host) return;
+  const n = PLAYER.meta.time.length, X = (i) => (300 * i / Math.max(1, n - 1)).toFixed(1), S = plSrc(src);
+  const list = panels.map((p) => Object.assign({}, p, {keys: p.keys.filter((k) => S.v(k))})).filter((p) => p.keys.length).slice(0, max);
+  host.innerHTML = list.map((p) => {
+    const vals = p.keys.flatMap((k) => S.v(k).filter((x) => x != null));
+    const lo = p.events ? 0 : Math.min(...vals), hi = Math.max(...vals), Y = (x) => (66 - 62 * (hi > lo ? (x - lo) / (hi - lo) : 0.5)).toFixed(1);
+    const marks = p.keys.map((k, q) => {
+      const v = S.v(k);
+      if (p.events) { let d = ""; v.forEach((x, i) => { if (x > 0) d += `M${X(i)},66V${Y(x)}`; });
+        return `<path d="${d}" stroke="var(${PL_COLS[q % 8]})" stroke-width="1" vector-effect="non-scaling-stroke"/>`; }
+      let d = "", on = false; v.forEach((x, i) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(i)},${Y(x)}`; on = true; });
+      return `<path d="${d}" fill="none" stroke="var(${PL_COLS[q % 8]})" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
+    }).join("");
+    return `<div class="plchart"><div class="cat" title="${esc(p.title)}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${p.events ? ` <span class="cat">(a mark per tick with any; tallest ${fmt(hi)})</span>` : ""}</div>
+      <svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
+      <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+      <div class="plval" data-cv="${esc(p.keys.join(","))}" data-src="${src}"></div></div>`;
+  }).join("");
+  host.querySelectorAll("svg").forEach((svg) => svg.addEventListener("click", (e) => {
     const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (n - 1)));
   }));
 }
+function plCharts() { plDrawCharts($("#pl-charts"), PLAYER.meta.panels, "m"); }
+// the strip under the drawings, the charts to watch while it plays: the followed molecule's, else the cell's (the
+// cell's then also below, when a molecule is followed)
+function plStrip() { const FX = plFocus(); plDrawCharts($("#pl-strip"), FX ? plFocusPanelDefs(FX) : PLAYER.meta.panels, FX ? "f" : "m"); }
 // the followed protein over the run: each step the run recorded, a chart each, on the player's ticks. Counts as lines
 // (a gap where a tick was not recorded); starts, which are mostly 0 a tick, as a mark at each tick with any
 const PL_FOCUS_PANELS = [
@@ -8612,43 +8646,16 @@ function plFocusPanelDefs(FX) {
     {title: "subunits: transcription starts", keys: each("starts"), events: true},
     {title: "subunits: translation starts", keys: each("tl_starts"), events: true}];
 }
-function plFocusCharts() {
-  const host = $("#pl-fcharts"), FX = plFocus(); if (!host || !FX) return;
-  const n = PLAYER.meta.time.length, X = (i) => (300 * i / Math.max(1, n - 1)).toFixed(1), cols = ["--s1", "--s2", "--s3", "--s4", "--s-other", "--s-other", "--s-other", "--s-other"];
-  const panels = plFocusPanelDefs(FX).map((p) => Object.assign({}, p, {keys: p.keys.filter((k) => FX.step[k])})).filter((p) => p.keys.length);
-  host.innerHTML = panels.map((p, j) => {
-    const vals = p.keys.flatMap((k) => FX.step[k].v.filter((x) => x != null));
-    const lo = p.events ? 0 : Math.min(...vals), hi = Math.max(...vals), Y = (x) => (66 - 62 * (hi > lo ? (x - lo) / (hi - lo) : 0.5)).toFixed(1);
-    const marks = p.keys.map((k, q) => {
-      const v = FX.step[k].v;
-      if (p.events) { let d = ""; v.forEach((x, i) => { if (x > 0) d += `M${X(i)},66V${Y(x)}`; });
-        return `<path d="${d}" stroke="var(${cols[q % 8]})" stroke-width="1" vector-effect="non-scaling-stroke"/>`; }
-      let d = "", on = false; v.forEach((x, i) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(i)},${Y(x)}`; on = true; });
-      return `<path d="${d}" fill="none" stroke="var(${cols[q % 8]})" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
-    }).join("");
-    return `<div class="plchart"><div class="cat">${esc(p.title)}${p.events ? ` <span class="cat">(a mark per tick with any; tallest ${fmt(hi)})</span>` : ""}</div>
-      <svg data-fc="${j}" viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
-      <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
-      <div class="plval" data-fv="${esc(p.keys.join(","))}"></div></div>`;
-  }).join("");
-  host.querySelectorAll("svg[data-fc]").forEach((svg) => svg.addEventListener("click", (e) => {
-    const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (n - 1)));
-  }));
-}
 function plCursor() {
   const m = PLAYER.meta, n = m.time.length, x = 300 * PLAYER.i / Math.max(1, n - 1);
   content.querySelectorAll(".plcur").forEach((l) => { l.setAttribute("x1", x); l.setAttribute("x2", x); });
-  content.querySelectorAll("[data-pv]").forEach((el) => {
-    const p = m.panels[+el.dataset.pv];
-    el.innerHTML = p.keys.filter((k) => m.series[k]).map((k, q) => `<span><i style="background:var(${["--s1", "--s2", "--s3", "--s4"][q % 4]})"></i>${esc(m.labels[k] || k)} ${m.series[k][PLAYER.i] == null ? "—" : gNum(m.series[k][PLAYER.i])}</span>`).join("");
-  });
-  const FX = plFocus();
-  if (FX) content.querySelectorAll("[data-fv]").forEach((el) => {
-    el.innerHTML = el.dataset.fv.split(",").map((k, q) => { const x = FX.step[k].v[PLAYER.i];
-      return `<span><i style="background:var(${["--s1", "--s2", "--s3", "--s4", "--s-other", "--s-other", "--s-other", "--s-other"][q % 8]})"></i>${esc(FX.step[k].label)} ${x == null ? "—" : gNum(x)}</span>`; }).join("");
+  content.querySelectorAll("[data-cv]").forEach((el) => {
+    const S = plSrc(el.dataset.src);
+    el.innerHTML = el.dataset.cv.split(",").map((k, q) => { const v = S.v(k), x = v ? v[PLAYER.i] : null;
+      return `<span><i style="background:var(${PL_COLS[q % 8]})"></i>${esc(S.lab(k))} ${x == null ? "—" : gNum(x)}</span>`; }).join("");
   });
 }
-window.addEventListener("resize", () => { if (/^#player\b/.test(location.hash) && PLAYER.meta) plDrawChrom(); });
+window.addEventListener("resize", () => { if (/^#player\b/.test(location.hash) && PLAYER.meta) { plDrawChrom(); plCell(); } });
 
 async function showPlots(fromLink = false) {      // fromLink: arrived by the address (a link, back, the header)
   $("#app").classList.remove("landing", "browsing");

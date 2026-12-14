@@ -306,6 +306,7 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.wait_for_timeout(1500)
     assert "tick" in p.text("#pl-time")
     assert p.pg.locator("#pl-cell").inner_text().strip(), "the cell's readouts are empty"
+    assert p.pg.locator("#pl-strip svg").count() > 0, "the strip under the drawings shows no chart"
     p.pg.evaluate("plPlay()")
     p.pg.wait_for_timeout(2000)
     assert p.pg.evaluate("PLAYER.i") > n // 2, "playing did not move the timeline on"
@@ -331,8 +332,8 @@ def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, k
     if focus.get("error"):
         assert p.text(".plfollow .gerr"), f"{pid}: following failed and the page did not say why"
         return
-    p.wait("#pl-fcharts svg")
-    assert p.pg.locator("#pl-fcharts svg").count() == len(p.pg.evaluate(
+    p.wait("#pl-strip svg")
+    assert p.pg.locator("#pl-strip svg").count() == len(p.pg.evaluate(
         "(() => { const FX = plFocus(); return plFocusPanelDefs(FX).filter((x) => x.keys.some((k) => FX.step[k])); })()")), \
         f"{pid}: a recorded step has no chart"
     p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
