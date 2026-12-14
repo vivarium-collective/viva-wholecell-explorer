@@ -705,14 +705,28 @@ class ExpressionSeries:
     def protein_total(self, mon: str):
         """Every copy of a protein after each tick, and where it is: free, in
         each complex, in active machinery, in promoter-bound TFs."""
+        return self._copies(mon, self.reg["membership"].get(mon, []), self.reg["machinery"].get(mon) or {},
+                            self.reg["tf_parts"].get(mon, []))
+
+    def complex_total(self, cid: str):
+        """Every copy of a complex after each tick, and where it is, as protein_total: free, in each larger
+        complex, in active machinery, bound to promoters (when it is a TF). None for a model table without
+        where complexes are (built before it recorded that)."""
+        if "complex_membership" not in self.reg:
+            return None
+        bound = [[tf["index"], 1.0] for tf in self.reg["tfs"] if tf["id"] == cid]
+        return self._copies(cid, self.reg["complex_membership"].get(cid, []),
+                            (self.reg.get("complex_machinery") or {}).get(cid) or {}, bound)
+
+    def _copies(self, mon: str, membership, machinery, tf_parts):
         n = len(self.run.times)
         # unique molecules can be checked over fewer ticks than bulk ones (RunLedger): a total that
         # adds copies in active machinery covers only the ticks both were checked for
-        if self.reg["machinery"].get(mon):
+        if machinery:
             n = min(n, getattr(self.run, "n_unique_ticks", n))
         total = np.zeros(n)
         parts = []
-        for sid, k in self.reg["membership"].get(mon, []):
+        for sid, k in membership:
             c = self.run.bulk_counts(sid)
             if c is not None and k:
                 c = c[:n]
@@ -720,14 +734,14 @@ class ExpressionSeries:
                 parts.append({"where": sid, "kind": "free" if base_of(sid) == mon else "complex",
                               "n_per": k, "last": float(k * c[-1]) if n else 0.0,
                               "mean": float(k * c.mean()) if n else 0.0})
-        for utype, k in (self.reg["machinery"].get(mon) or {}).items():
+        for utype, k in machinery.items():
             c = self.run.unique_counts(utype)
             if c is not None:
                 c = c[:n]
                 total += k * c
                 parts.append({"where": utype, "kind": "machinery", "n_per": k,
                               "last": float(k * c[-1]) if n else 0.0, "mean": float(k * c.mean()) if n else 0.0})
-        for j, k in self.reg["tf_parts"].get(mon, []):
+        for j, k in tf_parts:
             b = self.bound_per_tick(j)[:n]
             total += k * b
             parts.append({"where": self.reg["tfs"][j]["id"], "kind": "bound TF",

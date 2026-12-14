@@ -312,14 +312,18 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plStop()")
 
 
-def test_the_cell_player_follows_a_recorded_protein(page, with_run):
-    """Following a protein the run recorded: the player shows its gene-to-protein steps (the cell drawn, its charts
-    over the run), or says in words why the model cannot be followed so; never a blank or an error on the page."""
+@pytest.mark.parametrize("kind", ["proteins", "complexes"])
+def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, kind):
+    """Following a protein (or a complex, through its subunits) the run recorded: the player shows its gene-to-
+    protein steps (the cell drawn, its charts over the run), or says in words why the model cannot be followed so;
+    never a blank or an error on the page."""
     p = page(with_run)
-    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    code, cat = cf._get(with_run, f"/api/catalog?kind={kind}&size=100000&run={RUN}")
     assert code == 200, cat
     recorded = [r["id"] for r in cat.get("rows") or [] if r.get("end") is not None]
-    assert recorded, "the run recorded no protein the list can show"
+    if not recorded and kind == "complexes":
+        pytest.skip("the run recorded no complex the list can show")
+    assert recorded, f"the run recorded no {kind} the list can show"
     pid = recorded[0]
     p.open(f"/?run={RUN}#player/{urllib.parse.quote(pid)}", ".plfollow", timeout=FIRST_WAIT_MS)
     p.pg.wait_for_function("typeof PLAYER !== 'undefined' && PLAYER.focus && PLAYER.focus.id", timeout=WAIT_MS)
@@ -329,7 +333,7 @@ def test_the_cell_player_follows_a_recorded_protein(page, with_run):
         return
     p.wait("#pl-fcharts svg")
     assert p.pg.locator("#pl-fcharts svg").count() == len(p.pg.evaluate(
-        "PL_FOCUS_PANELS.filter((x) => x.keys.some((k) => PLAYER.focus.steps.some((s) => s.key === k)))")), \
+        "(() => { const FX = plFocus(); return plFocusPanelDefs(FX).filter((x) => x.keys.some((k) => FX.step[k])); })()")), \
         f"{pid}: a recorded step has no chart"
     p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
     p.pg.wait_for_timeout(1500)

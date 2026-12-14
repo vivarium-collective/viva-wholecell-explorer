@@ -25,7 +25,7 @@ import csv
 import json
 from pathlib import Path
 
-VERSION = 7
+VERSION = 8
 
 
 def _num(s):
@@ -119,6 +119,26 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
         for m, n in mons.items():
             membership.setdefault(m, [[f"{m}[c]", 1.0]]).append([f"{cid}[c]", float(n)])
 
+    # where each complex's copies are: its own, then inside each larger complex (sub-complexes, at any depth)
+    inside = {cid: dict((parts.get("complexs") or {}) if set(parts) <= {"monomers", "complexs", "rnas"} else {})
+              for cid, parts in flat.items()}
+
+    def held(big, seen=()):
+        """big's sub-complexes at any depth, with how many of each it holds."""
+        out: dict = {}
+        for sub, n in inside.get(big, {}).items():
+            if sub in seen:
+                continue
+            out[sub] = out.get(sub, 0.0) + float(n)
+            for deeper, k in held(sub, seen + (sub,)).items():
+                out[deeper] = out.get(deeper, 0.0) + float(n) * k
+        return out
+    complex_membership = {cid: [[f"{cid}[c]", 1.0]] for cid in complexes}
+    for big in flat:
+        for sub, k in held(big).items():
+            if sub in complex_membership:
+                complex_membership[sub].append([f"{big}[c]", k])
+
     n_m = sum(t["is_mRNA"] for t in tus)
     n_r = sum(t["is_rRNA"] for t in tus)
     return {
@@ -127,6 +147,7 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
         "replichores": [genome // 2, genome - genome // 2],
         "n_unprocessed": 0, "n_mature": 0, "tus": tus, "cistrons": cistrons, "monomers": monomers,
         "tfs": tfs, "complexes": complexes, "membership": membership, "machinery": {}, "tf_parts": {},
+        "complex_membership": complex_membership, "complex_machinery": {},
         "not_unpacked": [], "tu_index": tu_index, "cistron_index": cistron_index, "attenuated": [],
         "dnaa_tu": next((tu_index[g] for g, sym in symbols.items() if sym == "dnaA" and g in tu_index), None), "media": {"condition": None, "conditions": {}, "tf_conditions": {},
                                                     "media": {}, "exchange_ids": [], "secretion_ids": []},

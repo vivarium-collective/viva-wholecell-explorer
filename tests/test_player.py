@@ -58,3 +58,34 @@ def test_a_followed_step_is_none_where_its_tick_was_not_recorded():
     assert got[1] is None                                                         # tick 2 was not recorded: None
     assert player_routes._ticks_of(Series(), idx, "absent", 1) is None            # never recorded: no series at all
     assert player_routes._ticks_of(None, idx, "k", 1) is None
+
+
+def test_a_complex_is_counted_where_its_copies_are():
+    """A complex's copies after each tick: its own species, plus each larger complex it is in (times how many that
+    holds), plus active machinery holding it, plus copies bound to promoters when it is a TF; a model table that does
+    not say where complexes are gives None, not 0."""
+    import numpy as np
+    from viva_wholecell_explorer import regulation as regm
+
+    own, bigger, active = np.array([5.0, 3.0, 8.0]), np.array([1.0, 4.0, 0.0]), np.array([2.0, 0.0, 6.0])
+    held = 3.0                                                  # copies of the complex in one larger complex
+
+    class Run:
+        times = [0.0, 1.0, 2.0]
+        n_unique_ticks = 3
+
+        def bulk_counts(self, sid):
+            return {"C[c]": own, "BIG[c]": bigger}.get(sid)
+
+        def unique_counts(self, utype):
+            return {"machine": active}.get(utype)
+
+    reg = {"tfs": [], "complex_membership": {"C": [["C[c]", 1.0], ["BIG[c]", held]]},
+           "complex_machinery": {"C": {"machine": 1.0}}}
+    s = regm.ExpressionSeries.__new__(regm.ExpressionSeries)
+    s.run, s.reg = Run(), reg
+    total, parts = s.complex_total("C")
+    assert list(total) == list(own + held * bigger + active)
+    assert {p["kind"] for p in parts} == {"free", "complex", "machinery"}
+    s.reg = {"tfs": []}                                         # a table built before it said where complexes are
+    assert s.complex_total("C") is None
