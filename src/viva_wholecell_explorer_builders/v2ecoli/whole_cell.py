@@ -48,7 +48,10 @@ CHROMOSOME = {
     "layers": [
         {"key": "rnap", "label": "transcribing RNA polymerases",
          "coordinate": "listeners__rnap_data__active_rnap_coordinates",
-         "domain": "listeners__rnap_data__active_rnap_domain_indexes"},
+         "domain": "listeners__rnap_data__active_rnap_domain_indexes",
+         # how many there are (a quantity above): a tick whose list is not that long did not list them (the
+         # listener writes an empty list at the first tick, before it has run), and is said, not drawn as none
+         "count": "active_rnap"},
         {"key": "tf", "label": "bound transcription factors",
          "coordinate": "listeners__rna_synth_prob__bound_TF_coordinates",
          "domain": "listeners__rna_synth_prob__bound_TF_domains",

@@ -359,6 +359,29 @@ def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, k
     assert p.text("#pl-cellleg"), f"{pid}: the cell's key is empty"
 
 
+def test_the_cell_player_follows_several_side_by_side(page, with_run):
+    """Following two proteins the run recorded at once: a chip each, their charts side by side in the strip (one line
+    each), and a tab each below that picks the one shown in detail; never an error on the page."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    recorded = [r["id"] for r in cat.get("rows") or [] if r.get("end") is not None][:2]
+    if len(recorded) < 2:
+        pytest.skip("the run recorded fewer than two proteins the list can show")
+    p.open(f"/?run={RUN}#player/{','.join(urllib.parse.quote(x) for x in recorded)}", ".plfollow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("typeof PLAYER !== 'undefined' && PLAYER.focuses.length === 2", timeout=WAIT_MS)
+    assert p.pg.locator(".plfollow .plchip").count() == 2, "not a chip for each one followed"
+    if any(f.get("error") or not f.get("steps") for f in p.pg.evaluate("PLAYER.focuses")):
+        return                                          # what a model cannot follow is said by the single-follow test
+    p.wait("#pl-strip svg")
+    lines = p.pg.evaluate("[...document.querySelectorAll('#pl-strip [data-cv]')].map((el) => el.dataset.cv.split(',').length)")
+    assert lines and max(lines) == 2, "the strip does not put the two side by side"
+    tabs = p.pg.locator("#pl-cellrest [data-tab]")
+    assert tabs.count() == 2, "not a tab for each one followed"
+    tabs.nth(1).click()
+    p.pg.wait_for_function("PLAYER.primary === 1", timeout=WAIT_MS)
+
+
 def test_a_recorded_molecule_shows_its_run_chart(page, with_run):
     p = page(with_run)
     p.open(f"/?run={RUN}", ".bcard", timeout=FIRST_WAIT_MS)

@@ -100,6 +100,19 @@ def _at(arrays, col, r):
     return v if isinstance(v, list) else ([] if v is None else [v])
 
 
+def _listed_in_full(listed, count) -> bool:
+    """Whether a tick's list is the whole of what it lists: as long as the count the model declares for it, when it
+    declares one and that count was recorded at the tick. A list shorter or longer than the count was not written
+    for that tick (a listener's default before it first runs), and is not drawn as if it were."""
+    if count is None:
+        return True
+    try:
+        n = float(count)
+    except (TypeError, ValueError):
+        return True
+    return n != n or round(n) == len(listed)         # a count not recorded (NaN) cannot say otherwise
+
+
 def frames(h, qs):
     run = h._run(qs)
     if run is None:
@@ -131,6 +144,10 @@ def frames(h, qs):
         fr["layers"] = {}
         for x in chrom.get("layers") or []:
             c, d = _at(arrays, x.get("coordinate"), r), _at(arrays, x.get("domain"), r)
+            cnt = cs.series.get(x["count"]) if x.get("count") else None
+            if c is not None and not _listed_in_full(c, cnt[i] if cnt is not None else None):
+                fr.setdefault("unlisted", []).append(x["key"])     # said on the page as not recorded at this tick
+                continue
             if c is not None:
                 fr["layers"][x["key"]] = L = {"c": c, "d": d if d is not None and len(d) == len(c) else None}
                 # which unit each is on, and which factor it is, when the model records them
@@ -199,8 +216,12 @@ def _protein(h, reg, series, run, idx, eid):
         {"key": "mrna_full", "label": "finished mRNA", "kind": "count", "v": _ticks_of(series, idx, "c_full", cc["mrna_pos"])},
         {"key": "mrna_partial", "label": "mRNA being made", "kind": "count",
          "v": _ticks_of(series, idx, "c_partial", cc["mrna_pos"])},
+        {"key": "mrna_degraded", "label": "mRNA degraded", "kind": "event", "v": _ticks_of(series, idx, "c_degraded", c)},
+        {"key": "cut_short", "label": "transcripts of its units cut short", "kind": "event", "v": tu_sum("cut_short")},
         {"key": "tl_starts", "label": "translation starts", "kind": "event", "v": _ticks_of(series, idx, "p_init", m["index"])},
         {"key": "ribosomes", "label": "ribosomes making it", "kind": "count", "v": _ticks_of(series, idx, "p_ribo", m["index"])},
+        {"key": "ribosomes_partial", "label": "of them on mRNA still being made", "kind": "count",
+         "v": _ticks_of(series, idx, "p_ribo_partial", m["index"])},
         {"key": "protein", "label": "protein", "kind": "count", "v": _at_rows(total, idx) if len(total) else None},
         {"key": "protein_free", "label": "free", "kind": "count", "v": _at_rows(free, idx) if have_free else None},
     ]
@@ -209,7 +230,10 @@ def _protein(h, reg, series, run, idx, eid):
     return {
         "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene,
         "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
-                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene} for u in tus],
+                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
+                   # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
+                   "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u)}
+                  for u in tus],
         "factors": {str(tf["index"]): {"id": tf["id"], "gene": tf["gene"]} for tf in reg["tfs"]
                     if any(x["tf"] == tf["index"] for u in tus for x in reg["tus"][u]["tfs"])},
         "steps": [s for s in steps if s["v"] is not None],
@@ -257,6 +281,7 @@ def _rna(h, reg, series, run, idx, eid, c):
          "v": _ticks_of(series, idx, "rrna_cis", cc.get("rrna_pos", -1)) if cc.get("is_rRNA") else None},
         {"key": "made_mature", "label": "made mature", "kind": "event", "v": _ticks_of(series, idx, "matured", cc.get("mature_pos", -1))},
         {"key": "degraded", "label": "degraded", "kind": "event", "v": _ticks_of(series, idx, "c_degraded", c)},
+        {"key": "cut_short", "label": "transcripts of its units cut short", "kind": "event", "v": tu_sum("cut_short")},
         {"key": "rna", "label": "RNA", "kind": "count", "v": total},
         {"key": "rna_free", "label": "free", "kind": "count", "v": free},
         {"key": "rna_charged", "label": "charged", "kind": "count", "v": charged},
@@ -268,7 +293,10 @@ def _rna(h, reg, series, run, idx, eid, c):
     return {
         "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene, "rna_kind": rna_kind,
         "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
-                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene} for u in tus],
+                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
+                   # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
+                   "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u)}
+                  for u in tus],
         "factors": {str(tf["index"]): {"id": tf["id"], "gene": tf["gene"]} for tf in reg["tfs"]
                     if any(x["tf"] == tf["index"] for u in tus for x in reg["tus"][u]["tfs"])},
         "steps": [x for x in steps if x["v"] is not None],
