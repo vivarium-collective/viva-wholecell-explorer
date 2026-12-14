@@ -8231,7 +8231,6 @@ function plDrawChrom() {
     "Forks, RNA polymerases (ticks outside the strand), bound factors (dots inside) and collisions are placed where the run recorded them, on the copy they are on. Collisions are this tick's.",
     ...ch.events.filter((E) => E.about).map((E) => `${esc(E.label)}: ${esc(E.about)}.`),
     FX ? `Following ${esc(FX.label)}: only what is on its gene${FX.spans.length > 1 ? "s'" : "'s"} transcription units is shown. Polymerases are kept by their position within the units (the run does not record which gene each transcribes); factors by the unit they are bound to. The units are drawn wider than they are. The close-up shows them to scale, as a unit's page does: each unit once, an arrow from its promoter the way it is transcribed, and its genes beneath (the followed ones coloured); then each copy of the stretch as a plain line, with its RNA polymerases (blue), the factors bound at its promoters (green, named), and a ring at a promoter when its gene started transcripts this tick (on every copy: the run records how many started, not on which copy).` : "",
-    FX ? "The model has one promoter per transcription unit, at the unit's start, on each copy of the chromosome. Factors bind to a promoter as a whole, not to a site within it (as in vEcoli and wcEcoli), so every factor bound to a unit is drawn at its promoter, side by side." : "",
   ]);
   $("#pl-chleg").innerHTML = leg.join("");
   plGene(f, spots, FX);
