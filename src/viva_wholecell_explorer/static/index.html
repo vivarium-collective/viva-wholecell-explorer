@@ -8278,13 +8278,14 @@ function plDrawChrom() {
       const xs = Array.from({length: 25}, (_, k) => mid - half + 2 * half * k / 24);
       // each copy's stretch along its own chromosome: the k-th place of the same chromosome at every position (with two
       // chromosomes, one bubble each, a gene across a fork has more copies on one side of it than the other)
-      const groups = [...new Set(xs.flatMap((x) => spots(x).map((q) => q.g || 0)))];
+      const grp = (q) => q.g === 1 ? 1 : 0;              // which chromosome a place is on (the first, unless marked the second)
+      const groups = [...new Set(xs.flatMap((x) => spots(x).map(grp)))];
       c.strokeStyle = acc; c.globalAlpha = 0.45; c.lineWidth = 9; c.lineCap = "round";
       groups.forEach((gi) => {
-        const n = Math.max(...xs.map((x) => spots(x).filter((q) => (q.g || 0) === gi).length));
+        const n = Math.max(...xs.map((x) => spots(x).filter((q) => grp(q) === gi).length));
         for (let k = 0; k < n; k++) {
           c.beginPath(); let on = false;
-          xs.forEach((x) => { const sp2 = spots(x).filter((q) => (q.g || 0) === gi)[k]; if (!sp2) { on = false; return; }
+          xs.forEach((x) => { const sp2 = spots(x).filter((q) => grp(q) === gi)[k]; if (!sp2) { on = false; return; }
             const [px, py] = sp2.at(0); on ? c.lineTo(px, py) : c.moveTo(px, py); on = true; });
           c.stroke();
         }
