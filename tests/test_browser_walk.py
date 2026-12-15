@@ -305,7 +305,8 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
     p.pg.wait_for_timeout(1500)
     assert "tick" in p.text("#pl-time")
-    assert p.pg.locator("#pl-cellleg").inner_text().strip(), "the cell's key (its readouts) is empty"
+    assert p.pg.locator("#pl-cellcounts").inner_text().strip(), "the cell's numbers, under its title, are empty"
+    assert p.pg.locator("#pl-cellleg").text_content().strip(), "the cell's key (behind its Key button) is empty"
     assert p.pg.locator("#pl-strip svg").count() > 0, "the strip under the drawings shows no chart"
     p.pg.evaluate("plPlay()")
     p.pg.wait_for_timeout(2000)
@@ -356,7 +357,8 @@ def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, k
     p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
     p.pg.wait_for_timeout(1500)
     assert p.pg.locator("#pl-cellcv").count() == 1, "the cell is not drawn"
-    assert p.text("#pl-cellleg"), f"{pid}: the cell's key is empty"
+    assert p.text("#pl-cellcounts"), f"{pid}: the cell's numbers are empty"
+    assert p.pg.locator("#pl-cellleg").text_content().strip(), f"{pid}: the cell's key is empty"
 
 
 def test_the_cell_player_follows_several_side_by_side(page, with_run):
