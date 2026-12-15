@@ -49,11 +49,12 @@ def division_error(text: str) -> "str | None":
     return next((e["exception"] for e in log_errors(text) if e["division"]), None)
 
 
-def rebuilt_flag(meta: dict, now_sha: str, name: str) -> dict:
+def rebuilt_flag(meta: dict, now_sha: str, name: str, same_layout: bool = False) -> dict:
     """The cache a run points to was rebuilt after the run was recorded (its simData hash differs):
     the run's own model build is gone. Its counts are still its own; what the Explorer reads from
-    the model (half-lives, parameters, regulation) is the new build's, and records stored by
-    position in the build's lists (per gene, per transcription unit) cannot be matched."""
+    the model (half-lives, parameters, regulation) is the new build's. Records stored by position in
+    the build's lists (per gene, per transcription unit) are read when the new build has the run's
+    layout (``same_layout``: the same ids in the same places), and hidden otherwise."""
     cache = meta.get("cache_dir") or "its cache"
     try:
         shown = str(Path(cache).resolve().relative_to(Path.cwd().resolve()))
@@ -69,8 +70,12 @@ def rebuilt_flag(meta: dict, now_sha: str, name: str) -> dict:
     return _flag("warn", "rebuilt",
                  f"{shown} was rebuilt after this run was recorded (simData {str(meta.get('sim_data_sha256'))[:8]}… "
                  f"then, {now_sha[:8]}… now). Its counts are its own, but model values shown beside them "
-                 "(half-lives, parameters, regulation) are the current build's, and its per-gene records are "
-                 f"hidden: they are stored by position in the old build's lists. {fix}")
+                 "(half-lives, parameters, regulation) are the current build's. "
+                 + ("Its per-gene records are read: the new build lists genes, units and proteins in the same "
+                    "places as the run's. " if same_layout else
+                    "Its per-gene records are hidden: they are stored by position in the old build's lists, and the "
+                    "new build is not known to list them in the same places. ")
+                 + fix)
 
 
 def _first_mismatch(closure: dict, key: str, what: str) -> str:

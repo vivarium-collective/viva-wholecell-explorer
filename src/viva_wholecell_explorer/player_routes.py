@@ -545,6 +545,13 @@ def _at_rows(a, idx):
     return [round(float(a[j]), 6) if j < len(a) else None for j in idx]
 
 
+def _other_build(h, run) -> bool:
+    """The run kept its listeners (so it recorded the gene-level steps), but with a model build whose layout is not
+    known to be this one's (h._same_layout): they are not read, and the page says why."""
+    from viva_wholecell_explorer import regulation as regm
+    return not h._same_layout(run) and regm.ExpressionSeries.available(run)
+
+
 def focus(h, qs):
     """A protein followed from its gene: the units its gene is on (where, which way, how long), and at each of
     the player's ticks the gene's copies, its units' promoters, the initiations of its gene, its mRNA (finished
@@ -586,18 +593,22 @@ def focus(h, qs):
     pos = {float(t): k for k, t in enumerate(run.times)}
     idx = np.array([pos[float(t)] for t in cs.time], dtype=int)
     try:
-        series = h._series_of(run) or regm.ExpressionSeries(run, reg, counts_only=True)
+        full = h._series_of(run)
+        series = full or regm.ExpressionSeries(run, reg, counts_only=True)
     except Exception as exc:                                    # noqa: BLE001 -- said on the page
         return h._json({"error": f"could not read the run's expression: {type(exc).__name__}: {exc}"}, 500)
+    # the run's gene-level listeners are there but were written against another build of the model (one that may
+    # number its genes and units differently): they are not read, and the page says so -- not that they are missing
+    other_build = full is None and _other_build(h, run)
     if rna_gene is not None:
         out = _rna(h, reg, series, run, idx, eid, rna_gene)
-        out.update(kind="rna", run=run.name)
+        out.update(kind="rna", run=run.name, other_build=other_build)
         _FOCUS[key] = out
         return h._json(out)
     if r["monomer"]:
         out = _protein(h, reg, series, run, idx, eid)
         out.pop("free")
-        out.update(kind="protein", run=run.name)
+        out.update(kind="protein", run=run.name, other_build=other_build)
         _FOCUS[key] = out
         return h._json(out)
     # a complex: each protein subunit, then the complex itself
@@ -639,6 +650,7 @@ def focus(h, qs):
         "not_recorded": ([] if got is not None else ["the complex's own copies (the model does not say where they are)"])
                         + [x["label"] for x in steps if x["v"] is None],
         "no_subunits": [x["monomer"] for x in r["subunits"] if x["monomer"] not in reg["monomers"]],
+        "other_build": other_build,
     }
     _FOCUS[key] = out
     return h._json(out)

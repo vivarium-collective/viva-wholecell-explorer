@@ -271,3 +271,19 @@ def test_the_copies_family_tree_follows_the_run_and_the_models_numbering():
     assert got2[a] == born and got2[b] == born
     assert {k for k, p in got2.items() if p == a} == {top + 3, top + 4}
     assert {k for k, p in got2.items() if p == b} == {top + 1, top + 2}
+
+
+def test_a_run_recorded_with_another_build_is_said_so_not_said_unrecorded(monkeypatch):
+    """A run whose listeners are there but whose layout is not known to be this build's: its gene-level steps are
+    not read (a build can number genes differently), and the page is told why -- never that the run did not record
+    them. A readable run, or one without the listeners, is not that case."""
+    from types import SimpleNamespace
+    from viva_wholecell_explorer import regulation as regm
+    kept = {"yes": True}
+    monkeypatch.setattr(regm.ExpressionSeries, "available", staticmethod(lambda run: kept["yes"]))
+    h = lambda same: SimpleNamespace(_same_layout=lambda run: same)            # noqa: E731
+    run = SimpleNamespace(meta={})
+    assert player_routes._other_build(h(False), run)
+    assert not player_routes._other_build(h(True), run)
+    kept["yes"] = False
+    assert not player_routes._other_build(h(False), run), "no listeners kept: it truly did not record them"

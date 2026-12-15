@@ -1219,14 +1219,16 @@ class Handler(BaseHTTPRequestHandler):
                 exists = checkout_mod.has_build(cache, path=self.models.compared[mk].checkout
                                                 if mk not in (None, "this") else None)
                 # the cache the run points to was rebuilt after it was recorded: its own model build
-                # is gone, so model values beside its counts are the new build's, and its per-gene
-                # records (stored by position) cannot be matched. None when it is the same build.
-                rebuilt = None
+                # is gone, so model values beside its counts are the new build's; its per-gene records
+                # (stored by position) are read only when the new build has the run's layout. None when it
+                # is the same build.
+                rebuilt, same_layout = None, False
                 if exists and r.meta.get("sim_data_sha256"):
                     m = self.models.default if cache == self.models.default.cache else self.models.for_cache(cache)
                     now = m.index.meta.get("sim_data_sha256")
                     if now and now != r.meta["sim_data_sha256"]:
                         rebuilt = now
+                        same_layout = bool(r.meta.get("layout")) and r.meta["layout"] == _model_layout(m)
                 mf = self._medium_flag(r, cache) if exists else None
                 out.append(dict(r.summary(), model=cache.name,
                                 model_default=cache == self.models.default.cache,
@@ -1237,7 +1239,7 @@ class Handler(BaseHTTPRequestHandler):
                                 # its own model, whose condition is not the run's); None if not recorded
                                 cache_media=None if exists else _cache_media(cache),
                                 cache_check=replay_jobs.cache_check(str(cache)),
-                                flags=_run_flags(r) + ([anomalies.rebuilt_flag(r.meta, rebuilt, r.name)] if rebuilt else [])
+                                flags=_run_flags(r) + ([anomalies.rebuilt_flag(r.meta, rebuilt, r.name, same_layout)] if rebuilt else [])
                                 + ([mf] if mf else []),
                                 generation=r.meta.get("generation", 1),
                                 replay=r.meta.get("replay")))
@@ -2868,13 +2870,24 @@ class Handler(BaseHTTPRequestHandler):
             hit = self._checks_cache[run.name] = datachecks_mod.run_checks(run, {"fluxes": fluxes, "regulation": reg})
         return {"run": run.name, "checks": hit}, 200
 
+    def _same_layout(self, run) -> bool:
+        """The run's records stored by position (per gene, per unit, per protein, per factor) can be read with
+        this Explorer's model build: the run was recorded with this very build, or with one of the same layout
+        (its meta keeps the layout: same ids in the same places). A rebuild writes a different file even from the
+        same inputs, so the file alone cannot say; values the model gives beside them are the build's own, which
+        the run bar's "model rebuilt since" says."""
+        its = run.meta.get("sim_data_sha256")
+        if its and its == self.index.meta.get("sim_data_sha256"):
+            return True
+        lay = run.meta.get("layout")
+        return bool(lay) and lay == _model_layout(self)
+
     def _series_of(self, run):
-        """The run's per-entity series (ExpressionSeries), when its model build is this
-        Explorer's; None otherwise."""
+        """The run's per-entity series (ExpressionSeries), when its records can be read with this
+        Explorer's model build (_same_layout); None otherwise."""
         if self.regulation is None:
             return None
-        if not (run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256")
-                and regulation_mod.ExpressionSeries.available(run)):
+        if not (self._same_layout(run) and regulation_mod.ExpressionSeries.available(run)):
             return None
         series = self._expr_cache.get(run.name)
         if series is None:
@@ -2999,8 +3012,7 @@ class Handler(BaseHTTPRequestHandler):
         u = next((t for t in reg["tus"] if t["id"] == sp), None)
         if u is None or not u["is_mRNA"] or u["mrna_pos"] < 0:
             return None
-        if not (run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256")
-                and regulation_mod.ExpressionSeries.available(run)):
+        if not (self._same_layout(run) and regulation_mod.ExpressionSeries.available(run)):
             return None
         try:
             series = self._expr_cache.get(run.name)
@@ -4161,7 +4173,7 @@ class Handler(BaseHTTPRequestHandler):
         # a model whose runs do not record the expression listeners (outside the ParCa lineage): what its
         # verified counts say (mRNA and protein copies), from any replayed run of it
         counts_only = not self._supports()["parca"] and hasattr(run, "offsets")
-        if run is not None and run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256") \
+        if run is not None and self._same_layout(run) \
                 and (regulation_mod.ExpressionSeries.available(run) or counts_only):
             series = self._expr_cache.get(run.name)
             if series is None:
@@ -4433,6 +4445,22 @@ def _recorder_module() -> "str | None":
 
 
 _DEFAULT_FAMILY = object()
+
+
+_MODEL_LAYOUTS: dict = {}
+
+
+def _model_layout(m) -> "str | None":
+    """A model's build layout (regulation.layout_of), once per build (``m``: a model, or a request handler, each with
+    its ``index`` and ``regulation``); None when it has no regulation table to say it."""
+    key = m.index.meta.get("sim_data_sha256") or id(m.index)     # a build is its file: one layout each
+    if key not in _MODEL_LAYOUTS:
+        try:
+            reg = m.regulation() if m.regulation is not None else None
+        except Exception:                      # noqa: BLE001 -- no table: no layout, so nothing is read by it
+            reg = None
+        _MODEL_LAYOUTS[key] = regulation_mod.layout_of(reg) if reg else None
+    return _MODEL_LAYOUTS[key]
 
 
 def _supports(family=_DEFAULT_FAMILY) -> dict:

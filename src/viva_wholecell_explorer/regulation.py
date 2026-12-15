@@ -36,6 +36,26 @@ from viva_wholecell_explorer import builders
 from viva_wholecell_explorer_builders.v2ecoli.names import base_of  # noqa: F401
 from viva_wholecell_explorer_builders.v2ecoli.regulation import TF_TYPE_LABEL  # noqa: F401
 
+
+def layout_of(reg: dict) -> str:
+    """A model build's layout, as a fingerprint: where each transcription unit, gene (cistron), protein and
+    transcription factor sits in the arrays a run's listeners record per unit, per gene, per protein and per factor
+    -- their ids and positions only, no values. Two builds with the same layout number them the same way, so a run
+    recorded with one is read with the other; a parameter change leaves the layout as it is, a reordering changes it.
+    (Bulk molecules need none: a run keeps its own list of them.)"""
+    import hashlib
+    lay = {
+        "n": {k: reg.get(k) for k in sorted(reg) if k.startswith("n_")},
+        "tus": [[t["id"], t.get("cistrons")] for t in reg.get("tus") or []],
+        "cistrons": [[c["id"], c.get("tus"), c.get("mrna_pos"), c.get("rrna_pos"), c.get("mature_pos")]
+                     for c in reg.get("cistrons") or []],
+        "monomers": sorted([m["index"], m["id"], m.get("cistron")] for m in (reg.get("monomers") or {}).values()),
+        "tfs": [[t.get("index"), t["id"], t.get("bound_id")] for t in reg.get("tfs") or []],
+        "tf_parts": {k: (reg.get("tf_parts") or {})[k] for k in sorted(reg.get("tf_parts") or {})},
+        "attenuated": reg.get("attenuated"),
+    }
+    return hashlib.sha256(json.dumps(lay, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
 REGULATION_VERSION = 5
 
 
