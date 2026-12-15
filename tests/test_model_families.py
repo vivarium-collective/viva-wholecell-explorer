@@ -217,7 +217,8 @@ def test_the_page_is_told_what_a_model_supports(tmp_path, monkeypatch):
         own = importlib.util.find_spec(f"viva_wholecell_explorer_builders.{fam}.model_pipeline") is not None
         assert server._supports() == {"runs": can_record(fam), "pipeline": parca or own, "media": parca, "parca": parca,
                                       "cell": whole_cell(fam) is not None, "replays": parca,
-                                      "metabolism": bool((whole_cell(fam) or {}).get("metabolism_map")) and can_record(fam)}, fam
+                                      "metabolism": bool((whole_cell(fam) or {}).get("metabolism_map")) and can_record(fam),
+                                      "network": bool((whole_cell(fam) or {}).get("metabolic_network")) and can_record(fam)}, fam
     # the families differ: the ParCa lineage's pages are not every family's
     assert {f in PARCA_LINEAGE for f in checkout.FAMILY_PACKAGES} == {True, False}
 

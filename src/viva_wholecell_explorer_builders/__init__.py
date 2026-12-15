@@ -15,7 +15,7 @@ VIEWS = {
     "process_catalog": ("viva_wholecell_explorer_builders.v2ecoli.process_catalog", 7),
     "name_index": ("viva_wholecell_explorer_builders.v2ecoli.name_index", 4),
     "regulation": ("viva_wholecell_explorer_builders.v2ecoli.regulation", 5),
-    "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 2),
+    "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 3),
     "parca_sources": ("viva_wholecell_explorer_builders.v2ecoli.parca_sources", 1),
     "cache_check": ("viva_wholecell_explorer_builders.v2ecoli.cache_check", 1),
     "workflow_branch": ("viva_wholecell_explorer_builders.v2ecoli.workflow_branch", 1),
@@ -67,7 +67,9 @@ def whole_cell(family: "str | None") -> "dict | None":
                     "record": getattr(m, "RECORD", None),
                     # the Metabolism page's maps and mapping, their files found beside the module (None: none)
                     "metabolism_map": (dict(m.METABOLISM_MAP, dir=str(Path(m.__file__).parent))
-                                       if getattr(m, "METABOLISM_MAP", None) else None)}
+                                       if getattr(m, "METABOLISM_MAP", None) else None),
+                    # the Metabolic network page's cofactors and how its reactions can be grouped (None: none)
+                    "metabolic_network": getattr(m, "METABOLIC_NETWORK", None)}
     return None
 
 
