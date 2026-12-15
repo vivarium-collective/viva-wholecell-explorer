@@ -1173,6 +1173,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plhead h2 { margin: 0; white-space: nowrap; font-size: 20px; } .plhead .plbar { flex: 1; min-width: 0; margin: 0; }
 .plbar #pl-range { flex: 1; min-width: 160px; } .pltime { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); min-width: 125px; }
 .plplay { min-width: 38px; font-weight: 600; }
+.plgen { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); white-space: nowrap; } .plgen b { color: var(--text); }
 /* what is followed, in the play bar: after a divider; wraps to a line of its own on a narrow window */
 .plfollow { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 10px; margin-left: 4px; border-left: 1px solid var(--line); }
 .plchip { font-size: 12.5px; } .plchipname { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -7860,6 +7861,41 @@ const PLAYER = {meta: null, run: null, i: 0, playing: false, speed: 10, frames: 
   mol: null};                                    // each molecule on its own, when the run kept them (plMolFetch)
 const PLAYER_SPEEDS = [[1, "1 tick/s"], [10, "10 ticks/s"], [30, "30 ticks/s"], [100, "100 ticks/s"]];
 
+// Multigen: the open run's lineage, its generations, the open one, and which can be played (a generation the
+// lineage kept each tick of, or one replayed, opens as a run of its own); null outside Multigen or a lineage
+async function plLineage() {
+  if (VIEW.mode !== "multigen") return null;
+  const cur = curRun(), dir = cur && runLineageDir(cur); if (!dir) return null;
+  const L = await lineageInfo(dir); if (!L || L.container) return null;
+  const gen = cur.replay ? cur.replay.generation : cur.recorded ? cur.recorded.generation : null;
+  const gens = sortedGens(L), runOf = {};
+  for (const g of gens) { const n = await lineageGenRun(L, g); if (n) runOf[g] = n; }
+  // a lineage none of whose other generations can be played (it kept only saved states between them): this one only
+  if (!gens.filter((g) => g !== gen).some((g) => runOf[g])) return {only: true, gen, kept: L.kept_kind, gens};
+  const i = gens.indexOf(gen), next = gens.slice(i + 1).find((g) => runOf[g]), prev = gens.slice(0, Math.max(0, i)).reverse().find((g) => runOf[g]);
+  return {gens, gen, runOf, next, prev, kept: L.kept_kind};
+}
+// on into the next generation of the lineage, playing on (the player reopens for it, following the same molecules)
+function plCarry(name) { PLAYER.carry = true; plStop(); switchRun(name); }
+// the cell dividing, drawn at the end of a generation before playing on into the next: a septum closes in its
+// middle, the two daughters part a little, and the player follows one of them. Schematic, and said so on the cell:
+// the run records that the cell divided, not how its septum formed. Paused meanwhile, the cell is drawn as it was.
+function plDivide(then) {
+  const cv = $("#pl-cellcv");
+  if (!cv || !cv.width) return then();
+  if ($("#pl-time")) $("#pl-time").textContent = `division: the player follows one daughter into generation ${PLAYER.lin && PLAYER.lin.next}`;
+  const CLOSE = 1100, PART = 450, HOLD = 350, t0 = performance.now(), FX = plFocus();
+  const frame = (now) => {
+    if (!PLAYER.playing) return;
+    const t = now - t0;
+    PLAYER.split = t < CLOSE ? t / CLOSE : 1 + 0.5 * Math.min(1, (t - CLOSE) / PART);
+    plCellDraw(FX);
+    if (t >= CLOSE + PART + HOLD) { PLAYER.split = null; return then(); }
+    PLAYER.raf = requestAnimationFrame(frame);
+  };
+  PLAYER.raf = requestAnimationFrame(frame);
+}
+
 async function showPlayer() {
   // full width, like the other views (the map, the pipeline): no sidebar
   $("#app").classList.remove("browsing"); $("#app").classList.add("landing");
@@ -7871,7 +7907,8 @@ async function showPlayer() {
   if (ids.join(",") !== PLAYER.followIds.join(",")) PLAYER.primary = 0;
   PLAYER.followIds = ids;
   if (!run) { content.innerHTML = `<section class="panel"><h2>Cell player</h2><p>Open a run first (Pick a run, above): the player shows a recorded run.</p></section>`; return; }
-  content.innerHTML = `<section class="panel"><p class="cat">Reading ${esc(run)}… the first time a run is played this takes up to a minute (its whole-cell quantities are read once and kept).</p></section>`;
+  if (PLAYER.carry && $("#pl-time")) $("#pl-time").textContent = `division: reading the next generation…`;
+  else content.innerHTML = `<section class="panel"><p class="cat">Reading ${esc(run)}… the first time a run is played this takes up to a minute (its whole-cell quantities are read once and kept).</p></section>`;
   if (PLAYER.run !== run) { PLAYER.meta = null; PLAYER.frames = new Map(); PLAYER.asked = new Set(); PLAYER.i = 0; PLAYER.run = run; }
   if (!PLAYER.meta) {
     const m = await fetch(`/api/player?run=${encodeURIComponent(run)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
@@ -7879,8 +7916,13 @@ async function showPlayer() {
     if (m.error) { content.innerHTML = `<section class="panel"><h2>Cell player</h2><p class="gerr">${esc(m.error)}</p></section>`; return; }
     PLAYER.meta = m;
   }
+  PLAYER.lin = await plLineage();
+  if (!/^#player\b/.test(location.hash) || runState.run !== run) return;
+  // Multigen: the next generation read ahead now (the server keeps it), so going on into it need not wait
+  if (PLAYER.lin && PLAYER.lin.next != null) fetch(`/api/player?run=${encodeURIComponent(PLAYER.lin.runOf[PLAYER.lin.next])}`).catch(() => null);
   await plLoadFocus();
   plRender();
+  if (PLAYER.carry) { PLAYER.carry = false; plSeek(0); plPlay(); }   // carried on from the generation before
 }
 
 // the protein followed: what the run recorded of it, from gene to protein (or why there is nothing to follow)
@@ -7943,6 +7985,23 @@ function plFocusOf(F, idx) {
   return {F, step, spans, units, inSpan, at, recent, subs, label, startsOn, idx, color: css(`--f${idx + 1}`), colorVar: `--f${idx + 1}`};
 }
 
+// Multigen in the play bar: the generation shown, of how many, the playable ones either side; playing goes on into
+// the next at division
+function plGenCtl() {
+  const G = PLAYER.lin; if (!G) return "";
+  if (G.only) return `<span class="plgen" title="This lineage kept ${esc(G.kept || "saved states only")} between generations, so its other generations cannot be played: replay one (the lineage's page) to play it">gen <b>${esc(String(G.gen))}</b> · the only one that can be played</span>`;
+  const b = (g, t) => g == null ? `<span class="lb-step off">${t}</span>`
+    : `<button type="button" class="lb-step" data-plgen="${esc(G.runOf[g])}" title="Generation ${g}">${t}</button>`;
+  const playable = G.gens.filter((g) => G.runOf[g]).length;
+  return `<span class="plgen" title="${playable < G.gens.length ? `${playable} of the lineage's ${G.gens.length} generations can be played: the others kept only ${G.kept || "saved states"}` : "Every generation of this lineage can be played"}">
+    ${b(G.prev, "‹")} gen <b>${esc(String(G.gen))}</b> of ${G.gens.length} ${b(G.next, "›")}</span>`;
+}
+// what the charts below cover: this generation, and in Multigen, which one of how many and what comes next
+function plOver() {
+  const G = PLAYER.lin; if (!G) return "over the run";
+  if (G.only) return `over generation ${esc(String(G.gen))} (the lineage's other generations cannot be played: it kept ${esc(G.kept || "saved states only")})`;
+  return `over generation ${esc(String(G.gen))} of ${G.gens.length}${G.next != null ? ` (next: generation ${G.next}; playing goes on into it at division)` : " (the last that can be played)"}`;
+}
 function plRender() {
   const m = PLAYER.meta, n = m.time.length, ch = m.chromosome, cell = m.cell || {};
   const hasChrom = ch.forks || ch.layers.length || ch.copied_fraction;
@@ -7959,6 +8018,7 @@ function plRender() {
       <button class="pbtn" data-pl="fwd" title="One tick on">▶︎|</button><button class="pbtn" data-pl="end" title="To the last tick">⏭</button>
       <input type="range" id="pl-range" min="0" max="${n - 1}" value="${PLAYER.i}" aria-label="Timeline">
       <span id="pl-time" class="pltime"></span>
+      ${plGenCtl()}
       <select id="pl-speed" aria-label="Speed">${PLAYER_SPEEDS.map(([v, l]) => `<option value="${v}"${v === PLAYER.speed ? " selected" : ""}>${l}</option>`).join("")}</select>
       <span class="plfollow" role="group" aria-label="Followed">
       ${PLAYER.followIds.map((id, i) => { const F = PLAYER.focuses[i], ok = F && !F.error;
@@ -7985,13 +8045,13 @@ function plRender() {
     </div>
     <div class="plright">
     ${hasChrom && upFirst ? upClose : ""}
-    <section class="panel plstrip"><div class="cat plstriphead">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} over the run, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} over the run${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : "The cell over the run"} · the line marks this tick; click a chart to go there</div><div class="plcharts plstripcharts" id="pl-strip"></div></section>
+    <section class="panel plstrip"><div class="cat plstriphead">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `The cell ${plOver()}`} · the line marks this tick; click a chart to go there</div><div class="plcharts plstripcharts" id="pl-strip"></div></section>
 
       ${hasChrom && !upFirst ? upClose : ""}
       <section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? (plFocusAll().length > 1 ? "From gene to product" : `From gene to ${esc(PLAYER.focus.name)}`) : "The cell in numbers"}</h3><div id="pl-cellrest"></div>
         <details class="plabout"><summary>ⓘ How the cell is drawn</summary><div id="pl-cellabout"></div></details></section>
     
-    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">The whole cell over the run <span class="cat">— the line marks this tick; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
+    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">The whole cell ${plOver()} <span class="cat">— the line marks this tick; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
     </div></div>`;
   if (!window.PL_KEY_CLOSE) {
     window.PL_KEY_CLOSE = (e) => { if (e.type === "keydown" && e.key !== "Escape") return;
@@ -8011,6 +8071,7 @@ function plRender() {
   }));
   const bar = content.querySelector(".plbar");
   bar.querySelectorAll("[data-pl]").forEach((b) => b.addEventListener("click", () => plAct(b.dataset.pl)));
+  bar.querySelectorAll("[data-plgen]").forEach((b) => b.addEventListener("click", () => { plStop(); switchRun(b.dataset.plgen); }));
   $("#pl-range").addEventListener("input", (e) => { plStop(); plSeek(+e.target.value); });
   $("#pl-speed").addEventListener("change", (e) => { PLAYER.speed = +e.target.value; });
   content.querySelectorAll("[data-unf]").forEach((b) => b.addEventListener("click", () => {
@@ -8064,7 +8125,8 @@ function plPlay() {
       let ok = PLAYER.i; while (ok < to && plFrameReady(ok + 1)) ok++;
       PLAYER.acc -= (ok - PLAYER.i); if (ok === PLAYER.i) PLAYER.acc = Math.min(PLAYER.acc, 1);
       if (ok !== PLAYER.i) plSeek(ok);
-      if (PLAYER.i >= PLAYER.meta.time.length - 1) return plStop();
+      if (PLAYER.i >= PLAYER.meta.time.length - 1) return PLAYER.lin && PLAYER.lin.next != null ? plDivide(() => plCarry(PLAYER.lin.runOf[PLAYER.lin.next])) : plStop();
+
     }
     plFetch(PLAYER.i + 1);
     PLAYER.raf = requestAnimationFrame(step);
@@ -8099,7 +8161,9 @@ function plPin(fill, x, top, bottom) {
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && PL_PIN) plUnpin(); });
 window.addEventListener("scroll", () => { if (PL_PIN) plUnpin(); }, {passive: true});
-function plStop() { PLAYER.playing = false; cancelAnimationFrame(PLAYER.raf); const b = content.querySelector(".plplay"); if (b) b.textContent = "▶"; }
+function plStop() { PLAYER.playing = false; cancelAnimationFrame(PLAYER.raf);
+  if (PLAYER.split != null && !PLAYER.carry) { PLAYER.split = null; plSeek(PLAYER.i); }   // paused while dividing: the cell as it was
+  const b = content.querySelector(".plplay"); if (b) b.textContent = "▶"; }
 
 const PL_BATCH = 60;
 function plFrameReady(i) { const m = PLAYER.meta; return !(m.chromosome.forks || m.chromosome.layers.length) || PLAYER.frames.has(i); }
@@ -8853,7 +8917,26 @@ function plCellDraw(FX) {
   const f = vol != null && vmax ? vol / vmax : null;
   const len = (W - 16) * (f == null ? 0.75 : Math.max(0.4, f)), h = H - 30, r = h / 2, x0 = (W - len) / 2, y0 = 6, mid = W / 2;
   const pinch = cell.division && v(cell.division) != null ? Math.max(0, Math.min(1, v(cell.division))) : 0, py = r * 0.9 * pinch;
-  const capsule = () => { c.beginPath(); c.moveTo(x0 + r, y0); c.lineTo(mid - 10, y0); c.quadraticCurveTo(mid, y0 + py, mid + 10, y0);
+  // dividing (plDivide; split 0 to 1, the septum closing; past 1, the daughters parting): the middle narrows in a
+  // rounded waist until each daughter's new end is round
+  const sp = PLAYER.split, sq = sp == null ? 0 : Math.min(1, sp), sd = r * sq, sg = sp == null ? 0 : 1.5 * sq + Math.max(0, sp - 1) * 16;
+  const sw = Math.max(0, Math.min(r, len / 2 - r));
+  // what is in the cell, each half drawn into its daughter: pressed toward its far end, clear of the new one
+  const sh = sp == null ? 0 : sq * Math.min(r * 0.45, len * 0.08) + sg;
+  const sx = (x) => !sh ? x : x < mid ? x0 + (x - x0) * (mid - sh - x0) / (mid - x0) : x0 + len - (x0 + len - x) * (x0 + len - mid - sh) / (x0 + len - mid);
+  const waist = (top) => { const y = top ? y0 : y0 + h, s = top ? 1 : -1, d = (x) => top ? x : 2 * mid - x;   // drawn left to right on top, back along the bottom
+    c.lineTo(d(mid - sw), y); c.bezierCurveTo(d(mid - sw * 0.45), y, d(mid - sg), y + s * sd * 0.55, d(mid - sg), y + s * sd);
+    c.lineTo(d(mid + sg), y + s * sd); c.bezierCurveTo(d(mid + sg), y + s * sd * 0.55, d(mid + sw * 0.45), y, d(mid + sw), y); };
+  // closed: two daughters, each its own outline, its new end round
+  const daughter = (left) => { const k = left ? 1 : -1, xe = left ? x0 : x0 + len, m = (x) => left ? x : 2 * mid - x;
+    c.moveTo(m(x0 + r), y0); c.lineTo(m(mid - sw), y0); c.bezierCurveTo(m(mid - sw * 0.45), y0, m(mid - sg), y0 + sd * 0.55, m(mid - sg), y0 + sd);
+    c.bezierCurveTo(m(mid - sg), y0 + h - sd * 0.55, m(mid - sw * 0.45), y0 + h, m(mid - sw), y0 + h); c.lineTo(m(x0 + r), y0 + h);
+    c.arc(xe + k * r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2, !left); c.closePath(); };
+  const capsule = sp != null && sp >= 1 ? () => { c.beginPath(); daughter(true); daughter(false); }
+    : sp != null ? () => { c.beginPath(); c.moveTo(x0 + r, y0); waist(true);
+      c.lineTo(x0 + len - r, y0); c.arc(x0 + len - r, y0 + r, r, -Math.PI / 2, Math.PI / 2); waist(false);
+      c.lineTo(x0 + r, y0 + h); c.arc(x0 + r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2); c.closePath(); }
+    : () => { c.beginPath(); c.moveTo(x0 + r, y0); c.lineTo(mid - 10, y0); c.quadraticCurveTo(mid, y0 + py, mid + 10, y0);
     c.lineTo(x0 + len - r, y0); c.arc(x0 + len - r, y0 + r, r, -Math.PI / 2, Math.PI / 2); c.lineTo(mid + 10, y0 + h);
     c.quadraticCurveTo(mid, y0 + h - py, mid - 10, y0 + h); c.lineTo(x0 + r, y0 + h); c.arc(x0 + r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2); c.closePath(); };
   capsule(); c.fillStyle = css("--accent-soft"); c.fill(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
@@ -8868,9 +8951,13 @@ function plCellDraw(FX) {
     const dw = Math.min(len * 0.5, (h - 16) * crop.w / crop.h), dh = dw * crop.h / crop.w;
     nuc = {x: mid - dw / 2, y: y0 + r - dh / 2, w: dw, h: dh};
     c.globalAlpha = 0.9;
-    c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, crop.w * crop.dpr, crop.h * crop.dpr, nuc.x, nuc.y, dw, dh);
+    if (sp == null) c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, crop.w * crop.dpr, crop.h * crop.dpr, nuc.x, nuc.y, dw, dh);
+    else { const hw = crop.w / 2, q = dw / 4;   // dividing: each half (a chromosome) into its daughter
+      c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr, sx(nuc.x + q) - q, nuc.y, dw / 2, dh);
+      c.drawImage(src, (crop.x + hw) * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr, sx(mid + q) - q, nuc.y, dw / 2, dh); }
     c.globalAlpha = 1;
-    toCell = ([gx, gy]) => [nuc.x + (gx - crop.x) * dw / crop.w, nuc.y + (gy - crop.y) * dh / crop.h];
+    toCell = ([gx, gy]) => { const x = nuc.x + (gx - crop.x) * dw / crop.w, q = dw / 4, hc = x < mid ? nuc.x + q : mid + q;
+      return [x + sx(hc) - hc, nuc.y + (gy - crop.y) * dh / crop.h]; };
     hit(nuc.x + dw / 2, nuc.y + dh / 2, Math.min(dw, dh) / 2, "the chromosome: the chromosome view, made small (its own hover says more)");
   }
   // places in the cytoplasm: group g's k-th thing, from a fixed sequence (not on the chromosome, inside the capsule)
@@ -8888,7 +8975,7 @@ function plCellDraw(FX) {
       if (inCap && !onNuc && Math.abs(x - mid) > 6) P.push({x, y, j});
       j++;
     }
-    return P[k];
+    return P[k] && sh ? {...P[k], x: sx(P[k].x)} : P[k];
   };
   const dot = (p, col, rad, hollow, say) => { c.beginPath(); c.arc(p.x, p.y, rad, 0, 6.3); if (hollow) { c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = col; c.fill(); }
     if (say) hit(p.x, p.y, rad + 2.5, say); };
@@ -9186,7 +9273,8 @@ function plCellDraw(FX) {
   c.restore();
   capsule(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
   c.fillStyle = css("--text"); c.font = `12px ${font}`; c.textAlign = "center";
-  c.fillText(vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick` : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`, mid, H - 8);
+  if (sp != null) { c.fillStyle = css("--muted"); c.fillText("dividing · the septum is drawn schematically: the run records that the cell divided, not how", mid, H - 8); }
+  else c.fillText(vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick` : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`, mid, H - 8);
   about.push(`The cell's length is in proportion to its volume (largest in the run: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); not its real shape. In the middle, the chromosome view, smaller.`,
     "Where things sit in the cell is drawn, not recorded: the run records how many, not where. Each keeps its place from tick to tick, so things come and go as their counts do.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
