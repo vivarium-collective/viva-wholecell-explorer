@@ -103,6 +103,28 @@ PER_MOLECULE = {
     },
 }
 
+#: the Metabolism page: maps the run's reaction fluxes are drawn on (each a file beside this module, in Escher's
+#: format), the mapping from the model's reactions and metabolites to the maps' ids (made by ``escher_mapping``), and
+#: the unit of the fluxes the run records (fba_results.reaction_fluxes: the FBA's concentration change per step over
+#: the step, metabolism.py)
+METABOLISM_MAP = {
+    "maps": [{"file": "escher_maps/iJO1366.Central_metabolism.json", "title": "Central metabolism"},
+             {"file": "escher_maps/iJO1366.Nucleotide_metabolism.json", "title": "Nucleotide metabolism"},
+             {"file": "escher_maps/iJO1366.Nucleotide_and_histidine_biosynthesis.json",
+              "title": "Nucleotide and histidine biosynthesis"},
+             {"file": "escher_maps/iJO1366.Fatty_acid_biosynthesis__saturated_.json",
+              "title": "Fatty acid biosynthesis (saturated)"},
+             {"file": "escher_maps/iJO1366.Fatty_acid_beta-oxidation.json", "title": "Fatty acid beta-oxidation"}],
+    "mapping": "escher_mapping.json",
+    "flux_unit": "mmol/L/s",
+    "source": "Escher's maps of E. coli metabolism (escher.github.io, MIT licence), drawn for the BiGG model iJO1366",
+    "cite": {"text": "King et al. (2015) Escher: a web application for building, sharing, and embedding data-rich "
+                     "visualizations of biological pathways. PLoS Comput Biol 11(8): e1004321",
+             "url": "https://doi.org/10.1371/journal.pcbi.1004321"},
+    "matched": "each of the model's reactions matched to the map's by their metabolites (EcoCyc compounds linked to "
+               "BiGG's; protons and water left out), escher_mapping.py",
+}
+
 # What "Record a run" can turn on besides the model's own output: each only changes what the recording keeps, never
 # what the cell does (a feature that changes the cell is a different model: a study's variant). Each says what it adds
 # to the Explorer and what it costs, and how the recorder turns it on: store paths to keep ("emit_paths") or the
