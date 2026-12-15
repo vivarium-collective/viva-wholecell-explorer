@@ -258,3 +258,10 @@ any change, by a person or an agent: [AGENTS.md](AGENTS.md).
 
 Apache 2.0. Split out of `v2ecoli/browser` in
 [vivarium-collective/v2ecoli](https://github.com/vivarium-collective/v2ecoli), with its history.
+
+The Metabolism page draws on Escher's maps of *E. coli* metabolism, shipped in
+`src/viva_wholecell_explorer_builders/v2ecoli/escher_maps/` under their own MIT licence (© The Regents of the
+University of California; see the `LICENSE` file there), from [escher/escher.github.io](https://github.com/escher/escher.github.io).
+Escher: King ZA, Dräger A, Ebrahim A, Sonnenschein N, Lewis NE, Palsson BO (2015). Escher: a web application for
+building, sharing, and embedding data-rich visualizations of biological pathways. *PLoS Comput Biol* 11(8): e1004321.
+[doi:10.1371/journal.pcbi.1004321](https://doi.org/10.1371/journal.pcbi.1004321)

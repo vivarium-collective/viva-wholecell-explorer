@@ -52,6 +52,7 @@ def whole_cell(family: "str | None") -> "dict | None":
     read without the model's code), the ParCa lineage's where a family of it has none; None when it has none."""
     import importlib
     import importlib.util
+    from pathlib import Path
     for fam in [family] + (["v2ecoli"] if family in PARCA_LINEAGE else []):
         name = f"viva_wholecell_explorer_builders.{fam}.whole_cell"
         if fam and importlib.util.find_spec(name) is not None:
@@ -63,7 +64,10 @@ def whole_cell(family: "str | None") -> "dict | None":
                     # each molecule on its own, when a recording keeps them (None where the model declares none)
                     "per_molecule": getattr(m, "PER_MOLECULE", None),
                     # what "Record a run" can turn on (None where the model declares nothing)
-                    "record": getattr(m, "RECORD", None)}
+                    "record": getattr(m, "RECORD", None),
+                    # the Metabolism page's maps and mapping, their files found beside the module (None: none)
+                    "metabolism_map": (dict(m.METABOLISM_MAP, dir=str(Path(m.__file__).parent))
+                                       if getattr(m, "METABOLISM_MAP", None) else None)}
     return None
 
 
