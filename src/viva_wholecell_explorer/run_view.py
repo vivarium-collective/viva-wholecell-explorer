@@ -300,6 +300,10 @@ class RunLedger:
             "ledger_version": self.version,
             "has_order": self.has_order,
             "has_unique": self.has_unique,
+            # what the recording turned on besides the model's own output, and the medium it grew in
+            "record_options": m.get("record_options") or [],
+            "emit_paths": m.get("emit_paths") or [],
+            "media": m.get("media"),
         }
 
     def species(self, species_id: str, n_bins: int = 60, top: int = 4) -> dict | None:

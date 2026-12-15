@@ -640,9 +640,38 @@ class Recording:
         return meta
 
 
+def record_options(family) -> dict:
+    """What a recording of a model ``family`` can turn on (its builder's ``RECORD``): {"options": [...], "media": bool};
+    nothing when the model declares none. Only the family's own builder: another family that draws with this one's
+    panels (the ParCa lineage) records with its own recorder, which takes none of these."""
+    import importlib
+    import importlib.util
+    name = f"viva_wholecell_explorer_builders.{family}.whole_cell"
+    rec = (getattr(importlib.import_module(name), "RECORD", None) if family and importlib.util.find_spec(name) else None) or {}
+    return {"options": list(rec.get("options") or []), "media": bool(rec.get("media"))}
+
+
+def resolve_options(family, keys) -> dict:
+    """The recording options ``keys`` of a model ``family``, as the recorder applies them: the store paths to keep,
+    the model's own settings, and each option's key and label (said in meta.json). An option the model does not
+    declare is refused (ValueError)."""
+    decl = {o["key"]: o for o in record_options(family)["options"]}
+    unknown = [k for k in keys if k not in decl]
+    if unknown:
+        raise ValueError(f"this model offers no recording option {', '.join(map(repr, unknown))} "
+                         f"(it offers: {', '.join(decl) or 'none'})")
+    paths, config, said = [], {}, []
+    for k in dict.fromkeys(keys):                      # each once, in the order given
+        o = decl[k]
+        paths += [list(x) for x in o.get("emit_paths") or [] if list(x) not in paths]
+        config.update(o.get("config") or {})
+        said.append({"key": k, "label": o.get("label", k)})
+    return {"emit_paths": paths or None, "config": config or None, "options": said}
+
+
 def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                parquet=True, log=print, build=None, generation=1, agent_id="1",
-               extra_meta=None, emit_paths=None, media=None) -> dict:
+               extra_meta=None, emit_paths=None, media=None, config_overrides=None, options=None) -> dict:
     """Run the baseline cell with the ledger recorder; write ``out_dir``.
 
     Stops at ``duration`` seconds or at division, whichever comes first.
@@ -653,7 +682,9 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
     ``agent_id`` label the parquet partition; ``extra_meta`` is merged into
     ``meta.json``. ``emit_paths``: store paths this recording's parquet output keeps besides the model's
     own set (each molecule on its own: ``--per-molecule``); said in ``meta.json``. ``media``: one of the cache's saved
-    media to grow the cell in instead of the cache's own (a shift: the cell starts as the cache made it); said too. (A replay of a lineage's generation runs the lineage's own
+    media to grow the cell in instead of the cache's own (a shift: the cell starts as the cache made it); said too.
+    ``config_overrides``: the model's own '<process>.<key>' settings to build with (a recording option turning on more
+    output); ``options``: the recording options asked for ([{key, label}]), said in ``meta.json`` as ``record_options``. (A replay of a lineage's generation runs the lineage's own
     runner instead, with a :class:`Recording` attached: scripts/replay_generation.py.)
     """
     from v2ecoli import build_composite
@@ -688,7 +719,8 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
             # the model's defaults, as any other run gets them: an Explorer recording shows what
             # the model records, nothing more
             comp = build_composite("ecoli_baseline", cache_dir=str(cache_dir), seed=seed,
-                                   **({} if parquet else {"emitter": "null"}), **({"media": media} if media else {}))
+                                   **({} if parquet else {"emitter": "null"}), **({"media": media} if media else {}),
+                                   **({"config_overrides": dict(config_overrides)} if config_overrides else {}))
         if parquet:
             emit.bind(comp)
         r = Recording(comp, log=log)
@@ -713,6 +745,9 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
             emit_ctx.__exit__(None, None, None)
     if media:
         extra_meta = {**(extra_meta or {}), "media": media}
+    if options or config_overrides:
+        extra_meta = {**(extra_meta or {}), "record_options": list(options or []),
+                      "config_overrides": dict(config_overrides or {})}
     return r.finish(out_dir, cache_dir=cache_dir, seed=seed, generation=generation, agent_id=agent_id,
                     duration=duration, parquet_dir=(out_dir / "parquet") if parquet else None,
                     extra_meta=extra_meta)
@@ -729,18 +764,26 @@ def main(argv=None):
     p.add_argument("--per-molecule", action="store_true",
                    help="also keep each molecule on its own (the model's declared per-molecule output): the Cell "
                         "player then draws each transcript on its own RNA polymerase and each ribosome on its own mRNA")
+    p.add_argument("--option", action="append", default=[], metavar="KEY",
+                   help="turn on one of the model's declared recording options (repeat for several); "
+                        "--list-options shows them")
+    p.add_argument("--list-options", action="store_true", help="list this model's recording options and stop")
     p.add_argument("--media", default=None,
                    help="grow the cell in one of the cache's saved media instead of its own (e.g. minimal_plus_amino_acids)")
     a = p.parse_args(argv)
-    paths = None
-    if a.per_molecule:
-        from viva_wholecell_explorer import checkout
-        from viva_wholecell_explorer_builders import whole_cell
-        pm = (whole_cell(checkout.family_of(checkout.default())) or {}).get("per_molecule")
-        if not pm:
-            raise SystemExit("this model declares no per-molecule output")
-        paths = pm["emit_paths"]
-    meta = record_run(a.cache, a.out, a.duration, a.seed, a.chunk, parquet=not a.no_parquet, emit_paths=paths, media=a.media)
+    from viva_wholecell_explorer import checkout
+    family = checkout.family_of(checkout.default())
+    if a.list_options:
+        for o in record_options(family)["options"]:
+            print(f"{o['key']}: {o.get('label', '')} — {o.get('size', '')}")
+        return
+    keys = list(a.option) + (["per_molecule"] if a.per_molecule else [])
+    try:
+        got = resolve_options(family, keys)
+    except ValueError as e:
+        raise SystemExit(str(e))
+    meta = record_run(a.cache, a.out, a.duration, a.seed, a.chunk, parquet=not a.no_parquet, emit_paths=got["emit_paths"],
+                      media=a.media, config_overrides=got["config"], options=got["options"])
     c = meta["closure"]
     print(f"recorded {meta['simulated_s']:.0f}s, {meta['n_rows']:,} rows, "
           f"{len(meta['writers'])} writers; divided={meta['divided']}; "

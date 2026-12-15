@@ -102,3 +102,33 @@ PER_MOLECULE = {
                                 "position": "unique__active_ribosome__pos_on_mRNA"}},
     },
 }
+
+# What "Record a run" can turn on besides the model's own output: each only changes what the recording keeps, never
+# what the cell does (a feature that changes the cell is a different model: a study's variant). Each says what it adds
+# to the Explorer and what it costs, and how the recorder turns it on: store paths to keep ("emit_paths") or the
+# model's own '<process>.<key>' settings ("config", applied as v2ecoli's config_overrides). "media": the recording may
+# grow the cell in one of the cache's saved media instead of its own. Sizes: on disk, measured from a 2-minute recording
+# with every option on and scaled to a 42-minute generation (a recording without options: about 500 MB).
+RECORD = {
+    "options": [
+        {"key": "per_molecule", "label": "each molecule on its own",
+         "adds": "which RNA polymerase is making which transcript and where each ribosome is on it: the Cell player's "
+                 "coloured polymerases, its \"show transcripts\" and the copies' family tree",
+         "size": "about 250 MB more a generation",
+         "emit_paths": PER_MOLECULE["emit_paths"]},
+        {"key": "synth_prob_breakdown", "label": "initiation-probability breakdown",
+         "adds": "what each unit's target synthesis probability is made of (basal, after transcription factors, its "
+                 "share): the steps in a unit's \"From regulation to protein\"",
+         "size": "about 110 MB more a generation",
+         "config": {"ecoli-transcript-initiation.emit_synth_prob_breakdown": True}},
+        {"key": "rna_degraded_per_rna", "label": "degraded RNAs, per RNA",
+         "adds": "how many copies of each RNA are degraded each tick, not only per gene",
+         "size": "under 1 MB more a generation (mostly zeros, which compress away)",
+         "config": {"ecoli-rna-degradation.emit_per_rna_degradation_counts": True}},
+        {"key": "tf_per_unit", "label": "bound transcription factors, per unit",
+         "adds": "how many of each transcription factor are bound to each transcription unit (and per gene)",
+         "size": "about 12 MB more a generation (mostly zeros, which compress away)",
+         "config": {"ecoli-tf-binding.emit_n_bound_TF_per_TU": True}},
+    ],
+    "media": True,
+}
