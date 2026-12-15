@@ -67,9 +67,12 @@ def meta(h, qs):
         "panels": [{"title": p["title"], "unit": p.get("unit", ""), "keys": [x["key"] for x in p["series"]]}
                    for p in spec["panels"]],
         "cell": spec.get("cell") or {},
+        # each with its label and, where the model gives one, a short form for the card's one-line key
         "chromosome": {"forks": (chrom.get("forks") or {}).get("label"),
-                       "layers": [{"key": x["key"], "label": x["label"]} for x in chrom.get("layers") or []],
-                       "events": [{"key": x["key"], "label": x["label"], "about": x.get("about")} for x in chrom.get("events") or []],
+                       "forks_short": (chrom.get("forks") or {}).get("short"),
+                       "layers": [{"key": x["key"], "label": x["label"], "short": x.get("short")} for x in chrom.get("layers") or []],
+                       "events": [{"key": x["key"], "label": x["label"], "short": x.get("short"), "about": x.get("about")}
+                                  for x in chrom.get("events") or []],
                        "copied_fraction": chrom.get("copied_fraction"),
                        "origin": chrom.get("origin"), "terminus": chrom.get("terminus")},
         "replichores": h._replichores(run), "divided": bool(run.meta.get("divided"))})

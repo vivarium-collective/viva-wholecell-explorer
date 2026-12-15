@@ -43,16 +43,16 @@ SOURCES = ["mass", "replication_data", "growth_limits", "ribosome_data"]
 #: rnap_data's convention) and the chromosome domain it is on (a copy made by replication has its own)
 CHROMOSOME = {
     "origin": "oriC", "terminus": "terminus",
-    "forks": {"label": "replication forks", "coordinate": "listeners__replication_data__fork_coordinates",
+    "forks": {"label": "replication forks", "short": "forks", "coordinate": "listeners__replication_data__fork_coordinates",
               "domain": "listeners__replication_data__fork_domains"},
     "layers": [
-        {"key": "rnap", "label": "transcribing RNA polymerases",
+        {"key": "rnap", "label": "transcribing RNA polymerases", "short": "RNA polymerases",
          "coordinate": "listeners__rnap_data__active_rnap_coordinates",
          "domain": "listeners__rnap_data__active_rnap_domain_indexes",
          # how many there are (a quantity above): a tick whose list is not that long did not list them (the
          # listener writes an empty list at the first tick, before it has run), and is said, not drawn as none
          "count": "active_rnap"},
-        {"key": "tf", "label": "bound transcription factors",
+        {"key": "tf", "label": "bound transcription factors", "short": "transcription factors",
          "coordinate": "listeners__rna_synth_prob__bound_TF_coordinates",
          "domain": "listeners__rna_synth_prob__bound_TF_domains",
          # which transcription unit's promoter each is bound to, and which factor it is (its index in the
@@ -65,10 +65,10 @@ CHROMOSOME = {
     "tree": {"domains": "unique__chromosome_domain__domain_index", "children": "unique__chromosome_domain__child_domains",
              "live": "unique__chromosome_domain___entryState"},
     "events": [
-        {"key": "headon", "label": "head-on collisions",
+        {"key": "headon", "label": "head-on collisions", "short": "head-on",
          "about": "a replication fork passed an RNA polymerase transcribing towards it; the polymerase was removed and its transcript cut short",
          "coordinate": "listeners__rnap_data__headon_collision_coordinates"},
-        {"key": "codirectional", "label": "co-directional collisions",
+        {"key": "codirectional", "label": "co-directional collisions", "short": "co-directional",
          "about": "a replication fork passed an RNA polymerase transcribing the same way; in this model it is removed too, its transcript cut short",
          "coordinate": "listeners__rnap_data__codirectional_collision_coordinates"}],
 }
