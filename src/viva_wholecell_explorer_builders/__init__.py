@@ -61,7 +61,9 @@ def whole_cell(family: "str | None") -> "dict | None":
                     # size, machinery and mass (None where the model declares none)
                     "chromosome": getattr(m, "CHROMOSOME", None), "cell": getattr(m, "CELL", None),
                     # each molecule on its own, when a recording keeps them (None where the model declares none)
-                    "per_molecule": getattr(m, "PER_MOLECULE", None)}
+                    "per_molecule": getattr(m, "PER_MOLECULE", None),
+                    # what "Record a run" can turn on (None where the model declares nothing)
+                    "record": getattr(m, "RECORD", None)}
     return None
 
 

@@ -1240,6 +1240,12 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
 .plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.rec-opts { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; margin: 4px 0 8px; }
+.rec-opts legend { font-size: 12.5px; padding: 0 4px; color: var(--text); }
+.rec-form label.rec-opt { flex-direction: row; gap: 8px; align-items: flex-start; margin: 5px 0; color: var(--text); line-height: 1.35; cursor: pointer; }
+.rec-form .rec-opt input { padding: 0; margin: 2px 0 0; flex: none; }
+.rec-opt .cat { font-size: 11.5px; } .rec-more { display: flex; flex-direction: column; gap: 10px; }
+.rec-form .rec-more select { font: inherit; color: var(--text); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2, #fff); } .rec-heavy { font-size: 11px; color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 0 4px; }
 .plpin { pointer-events: auto; padding-right: 30px; } .plpin .pbtn { position: absolute; right: 4px; top: 3px; padding: 0 6px; }
 #pl-gene .plpol { cursor: pointer; } .pltxtoggle { font-size: 12px; color: var(--text); cursor: pointer; white-space: nowrap; } #pl-gene circle.plpol:hover { stroke: var(--text); stroke-width: 1.2; }
 #pl-gene circle.plpol.on { stroke: var(--text); stroke-width: 2; }
@@ -2366,6 +2372,11 @@ function runStatusPill(x) {
     if (!warnFlags(x.flags).some((f) => f.code === "closure")) lines.push("⚠ Not verified: the recorded changes did not reproduce the counts at the checkpoints.");
     txt = "⚠ not verified"; cls = "bad";
   }
+  // what the recording turned on besides the model's own output, and the medium it grew in (a run recorded
+  // before recording options were said: only its kept store paths are known)
+  const recOpts = (x.record_options || []).map((o) => o.label || o.key);
+  if (!recOpts.length && (x.emit_paths || []).length) recOpts.push(`also kept ${x.emit_paths.map((p) => p.join("/")).join(", ")}`);
+  if (recOpts.length || x.media) lines.push(`Recorded with ${recOpts.length ? recOpts.join(" · ") : "the model's own output only"}${x.media ? `; grown in ${x.media}` : ""}.`);
   if (x.replay) {
     lines.push(`Replay of ${x.replay.experiment_id} generation ${x.replay.generation}, started from ${x.replay.started_from}. ` +
       (c.compared ? `Compared with the original (${c.against}): ${c.columns} listener columns over ${c.ticks} ticks${c.identical ? ": identical, division at the same time." : `; first differs at t = ${c.first_difference_time} s.`}` : (c.reason || "Not compared with the original.")));
@@ -2615,15 +2626,28 @@ async function openRecordDialog() {
       ${busy}
       <label>Name <input name="name" value="model_s${n}" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,79}" spellcheck="false"></label>
       <label>Seed <input name="seed" type="number" value="${n}" min="0" step="1"></label>
+      <div class="rec-more" hidden></div>
       <p class="rec-err callout warn" hidden></p>
       <div class="rec-acts"><button type="button" class="secondary" value="cancel">Cancel</button>
         <button type="submit" class="primary"${busy ? " disabled" : ""}>Record</button></div>
     </form>`;
   d.querySelector('button[value="cancel"]').addEventListener("click", () => d.close());
+  // what this model lets a recording turn on, and the media it can grow in (its builder says; none: nothing shown)
+  fetch("/api/record-options").then((x) => x.ok ? x.json() : null).catch(() => null).then((o) => {
+    const box = d.querySelector(".rec-more"); if (!o || !box || (!(o.options || []).length && !(o.media || []).length)) return;
+    box.innerHTML = `${(o.options || []).length ? `<fieldset class="rec-opts"><legend>Also record <span class="cat">(off unless ticked: each only changes what is kept, not the cell)</span></legend>
+        ${o.options.map((x) => `<label class="rec-opt"><input type="checkbox" name="opt" value="${esc(x.key)}">
+          <span><b>${esc(x.label)}</b>${x.heavy ? ' <span class="rec-heavy">heavy</span>' : ""} <span class="cat">· ${esc(x.size || "")}</span>
+          <span class="cat" style="display:block">${esc(x.adds || "")}</span></span></label>`).join("")}</fieldset>` : ""}
+      ${(o.media || []).length ? `<label>Medium <select name="media">${o.media.map((m) => `<option value="${m === o.own_media ? "" : esc(m)}">${esc(m)}${m === o.own_media ? " (the cache's own)" : ""}</option>`).join("")}</select>
+        <span class="cat">another medium: the cell starts as the cache made it, then grows in this one</span></label>` : ""}`;
+    box.hidden = false;
+  });
   d.querySelector("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target), err = d.querySelector(".rec-err");
-    const body = {name: String(f.get("name") || "").trim(), seed: f.get("seed")};   // the server reads the number
+    const body = {name: String(f.get("name") || "").trim(), seed: f.get("seed"),     // the server reads the number
+                  options: f.getAll("opt").map(String), media: String(f.get("media") || "")};
     const r = await fetch("/api/record", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
       .then(async (x) => ({ok: x.ok, b: await x.json().catch(() => ({}))})).catch((x) => ({ok: false, b: {error: String(x)}}));
     if (!r.ok) { err.textContent = r.b.error || "Could not start the recording."; err.hidden = false; return; }

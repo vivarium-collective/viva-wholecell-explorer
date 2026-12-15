@@ -1022,9 +1022,19 @@ class Handler(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     return self._json({"error": "seed must be a whole number"}, 400)
                 # one generation: until the cell divides (the recorder stops there), capped in case it never does
-                cap = replay_jobs.record_cap_s(checkout_mod.family_of(checkout_mod.default()))
+                family = checkout_mod.family_of(checkout_mod.default())
+                cap = replay_jobs.record_cap_s(family)
+                # what the model lets a recording turn on (its builder's RECORD), and a medium of its cache's own
+                offer = self._record_offer()
+                options = [str(k) for k in (body.get("options") or [])]
+                unknown = [k for k in options if k not in {o["key"] for o in offer["options"]}]
+                if unknown:
+                    return self._json({"error": f"this model offers no recording option {', '.join(unknown)}"}, 400)
+                media = str(body.get("media") or "") or None
+                if media and media not in offer["media"]:
+                    return self._json({"error": f"{media} is not one of this model's saved media"}, 400)
                 return self._json(*self.jobs.record(self.index.meta.get("cache_dir"), str(body.get("name") or ""),
-                                                    seed=seed, duration_s=cap))
+                                                    seed=seed, duration_s=cap, options=options, media=media))
             if url.path == "/api/replay-delete":            # one replay's folder and log, from the run page
                 reply, code = self.jobs.delete(str(body.get("name") or ""))
                 if code == 200 and hasattr(self.runs, "forget"):
@@ -1310,6 +1320,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._catalog_csv(qs)
             else:
                 self._json(*self._catalog(qs))
+        elif url.path == "/api/record-options":           # what "Record a run" offers for this model
+            self._json(self._record_offer())
         elif url.path == "/api/media":
             if not self._supports()["media"]:
                 self._json({"error": f"media and conditions are not available for {self._model_name()} yet"}, 404)
@@ -3906,6 +3918,26 @@ class Handler(BaseHTTPRequestHandler):
         return flag
 
     _exch_cache: dict = {}
+
+    def _record_offer(self) -> dict:
+        """What "Record a run" offers for this Explorer's model: the recording options its builder declares (each
+        with what it adds and costs; not how it is turned on) and, where the model takes a medium, its cache's saved
+        media with the cache's own first. Nothing for a model that declares none."""
+        from viva_wholecell_explorer import ledger
+        family = checkout_mod.family_of(checkout_mod.default())
+        decl = ledger.record_options(family)
+        opts = [{k: o.get(k) for k in ("key", "label", "adds", "size", "heavy")} for o in decl["options"]]
+        media, own = [], None
+        if decl["media"]:
+            try:
+                md = self.regulation().get("media") or {}
+                media = sorted((md.get("media") or {}).keys())
+                own = ((md.get("conditions") or {}).get(md.get("condition")) or {}).get("nutrients")
+            except Exception:                    # noqa: BLE001 -- the model's media not readable: none offered
+                media = []
+        if own in media:
+            media = [own] + [m for m in media if m != own]
+        return {"options": opts, "media": media, "own_media": own if own in media else None}
 
     def _media(self, qs):
         """The medium (recipe, or the run's), the model's conditions, and the

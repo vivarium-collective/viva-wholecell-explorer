@@ -1086,9 +1086,11 @@ def can_record(family) -> bool:
     return family in RECORDERS
 
 
-def record_command(code: Path, cache: Path, out: Path, duration_s: float, seed: int) -> list:
+def record_command(code: Path, cache: Path, out: Path, duration_s: float, seed: int,
+                   options=(), media=None) -> list:
     """The command that records a new run of the model in ``code``'s checkout, with that model's
-    recorder (``RECORDERS``)."""
+    recorder (``RECORDERS``). ``options``: recording options the model declares (its builder's ``RECORD``);
+    ``media``: one of the cache's saved media to grow the cell in. Only a model that declares them is given them."""
     from viva_wholecell_explorer import checkout
     py = model_python(code)
     common = ["--cache", str(Path(cache).resolve()), "--out", str(Path(out).resolve()),
@@ -1097,7 +1099,8 @@ def record_command(code: Path, cache: Path, out: Path, duration_s: float, seed: 
     if not can_record(family):
         raise ValueError(f"{checkout.FAMILY_NAMES.get(family, family)} runs cannot be recorded here yet")
     module = RECORDERS[family]
-    return [py, "-m", module] + (["--repo", str(Path(code).resolve())] if family == "vecoli" else []) + common
+    extra = [x for k in options for x in ("--option", str(k))] + (["--media", str(media)] if media else [])
+    return [py, "-m", module] + (["--repo", str(Path(code).resolve())] if family == "vecoli" else []) + common + extra
 
 
 class ReplayJobs:
@@ -1222,7 +1225,8 @@ class ReplayJobs:
 
     RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 
-    def record(self, cache: "str | None", name: str, seed: int = 0, duration_s: float = RECORD_CAP_S) -> "tuple[dict, int]":
+    def record(self, cache: "str | None", name: str, seed: int = 0, duration_s: float = RECORD_CAP_S,
+               options=(), media=None) -> "tuple[dict, int]":
         """Record a new run of the Explorer's model: one cell from the cache's initial state, with the
         per-tick recorder (``ledger.record_run``, as ``python -m viva_wholecell_explorer.ledger``), into the
         runs folder as ``<name>``. It takes the replays' one job slot (a recording and a replay at once
@@ -1259,7 +1263,8 @@ class ReplayJobs:
             self.job = {"state": "running", "kind": "record", "lineage": None, "experiment_id": name,
                         "generation": 1, "name": name, "log": str(log), "pid": None, "started": time.time(),
                         "expected_s": float(duration_s), "original_wall_s": None, "cache_check": cc,
-                        "mode": "record", "preparing": None, "seed": int(seed)}
+                        "mode": "record", "preparing": None, "seed": int(seed),
+                        "options": list(options), "media": media}
             self._spawn(self._launch_record, (self.job, Path(cache), out, int(seed),
                                                                 float(duration_s), cc))
         return {"job": self.status()}, 202
@@ -1322,7 +1327,7 @@ class ReplayJobs:
             fh.write(f"[record] {name_line(job)}\n")
             fh.flush()
             try:
-                cmd = record_command(code, cache, out, duration_s, seed)
+                cmd = record_command(code, cache, out, duration_s, seed, job.get("options") or (), job.get("media"))
             except FileNotFoundError as e:
                 fh.write(f"[record] {e}\n")
                 with self._lock:
