@@ -8054,7 +8054,9 @@ function plRender() {
       <span class="plfind"><input id="pl-follow" type="search" placeholder="${PLAYER.followIds.length ? "+ follow another" : "+ follow a protein, complex or RNA"}" title="${PLAYER.followIds.length >= 3 ? "Up to three at a time: following another lets the oldest go" : "Follow a protein, complex or RNA (up to three)"}" autocomplete="off" aria-label="Follow a protein, complex or RNA">
         <div id="pl-followres" class="plotres" hidden></div>
         ${(() => { const msg = [...PLAYER.focuses.filter((F) => F && F.error).map((F) => `<span class="gerr">${esc(F.error)}</span>`),
-            PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.not_recorded.length ? `<span class="cat">For ${esc(PLAYER.focus.name)} this run did not record: ${esc(PLAYER.focus.not_recorded.join(", "))}.</span>` : ""].filter(Boolean);
+            PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.other_build
+              ? `<span class="cat">This run was recorded with an earlier build of the model (it has been rebuilt since), so its gene-level steps for ${esc(PLAYER.focus.name)} (${esc(PLAYER.focus.not_recorded.join(", "))}) are not read against this one: a build can number genes and units differently. Record the run again to see them.</span>`
+              : PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.not_recorded.length ? `<span class="cat">For ${esc(PLAYER.focus.name)} this run did not record: ${esc(PLAYER.focus.not_recorded.join(", "))}.</span>` : ""].filter(Boolean);
           return msg.length ? `<div class="plfollowmsg">${msg.join("")}<button class="pbtn" data-msgx title="Close">×</button></div>` : ""; })()}</span>
       </span>
     </section></div>

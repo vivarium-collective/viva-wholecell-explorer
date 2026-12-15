@@ -604,6 +604,9 @@ class Recording:
             "git_commit": _git_commit(),
             "cache_dir": str(cache_dir.resolve()),
             "sim_data_sha256": file_sha256(cache_dir / "simData.cPickle"),
+            # where the build lists each gene, unit, protein and factor: a later build with the same layout reads
+            # this run's per-gene records (a rebuild writes a different file even from the same inputs)
+            "layout": build_layout(cache_dir),
             "seed": seed,
             "generation": generation,
             "parquet_agent_id": agent_id if parquet_dir else None,
@@ -753,10 +756,67 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                     extra_meta=extra_meta)
 
 
+def build_layout(cache_dir) -> "str | None":
+    """The layout (regulation.layout_of) of the model build in ``cache_dir``, from its regulation table, built here
+    (the recorder runs in the model's own environment; a few seconds). None when the model gives no such table."""
+    import importlib
+    from viva_wholecell_explorer import regulation
+    from viva_wholecell_explorer_builders import NotProvided, view_module
+    try:
+        return regulation.layout_of(importlib.import_module(view_module("regulation")).build(Path(cache_dir)))
+    except NotProvided:
+        return None
+    except Exception as e:                    # noqa: BLE001 -- a recording is not lost for want of its layout
+        print(f"the build's layout could not be taken ({type(e).__name__}: {e}); the run is kept without it")
+        return None
+
+
+def backfill_layout(run_dir, index_dir=None, cache=None, force=False) -> dict:
+    """Give a run recorded before runs kept their layout the layout of its own model build, so an Explorer whose build
+    has the same layout reads its per-gene records. From the regulation tables the Explorer kept of the run's own
+    build (named by its build file's hash: exact); else, given ``cache``, from that build, which should be the run's
+    made again (said so in the run). Never replaces a layout the run has, unless ``force``. Returns what it wrote."""
+    import json as _json
+    from viva_wholecell_explorer import builders, regulation
+    run_dir = Path(run_dir)
+    meta_path = run_dir / "meta.json"
+    meta = _json.loads(meta_path.read_text(encoding="utf-8"))
+    if meta.get("layout") and not force:
+        return {"layout": meta["layout"], "layout_from": meta.get("layout_from"), "kept": True}
+    sha = meta.get("sim_data_sha256") or ""
+    views = sorted((builders.index_dir(index_dir) / "views").glob(f"regulation_{sha[:16]}_*.json")) if sha else []
+    if views:
+        lays = {regulation.layout_of(_json.loads(v.read_text(encoding="utf-8"))) for v in views}
+        if len(lays) != 1:
+            raise SystemExit(f"the kept tables of {run_dir.name}'s build disagree on its layout: not written")
+        lay, frm = lays.pop(), {"how": "the run's own build's regulation table, kept by the Explorer", "table": views[0].name}
+    elif cache is not None:
+        lay = build_layout(cache)
+        if lay is None:
+            raise SystemExit(f"{cache} gives no regulation table to take a layout from")
+        own = file_sha256(Path(cache) / "simData.cPickle") == sha
+        frm = {"how": "the run's own build" if own else
+               "a build made again (the run's own is gone): its layout is the run's only if made from the same inputs",
+               "cache": str(Path(cache).resolve())}
+    else:
+        raise SystemExit(f"no regulation table of {run_dir.name}'s own build is kept here: give --cache with its build "
+                         f"made again (the run was recorded at commit {meta.get('git_commit')})")
+    frm["date"] = _dt.date.today().isoformat()
+    meta.update(layout=lay, layout_from=frm)
+    tmp = meta_path.with_suffix(".json.tmp")
+    tmp.write_text(_json.dumps(meta, indent=1), encoding="utf-8")
+    os.replace(tmp, meta_path)
+    return {"layout": lay, "layout_from": frm, "kept": False}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Record a per-process bulk ledger for one cell")
-    p.add_argument("--cache", required=True)
-    p.add_argument("--out", required=True, help="new output directory for this run")
+    p.add_argument("--cache", help="the model build to record with (with --backfill-layout: the run's build, made again)")
+    p.add_argument("--out", help="new output directory for this run")
+    p.add_argument("--backfill-layout", metavar="RUN_DIR", nargs="+",
+                   help="give runs recorded before runs kept their build's layout that layout (from the Explorer's kept "
+                        "tables of their own build, else --cache), so a later build with the same layout reads them")
+    p.add_argument("--index-dir", default=None, help="with --backfill-layout: the Explorer's index folder")
     p.add_argument("--duration", type=float, default=2700.0, help="seconds (stops early at division)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--chunk", type=float, default=60.0, help="seconds between verification snapshots")
@@ -771,6 +831,13 @@ def main(argv=None):
     p.add_argument("--media", default=None,
                    help="grow the cell in one of the cache's saved media instead of its own (e.g. minimal_plus_amino_acids)")
     a = p.parse_args(argv)
+    if a.backfill_layout:
+        for d in a.backfill_layout:
+            got = backfill_layout(d, a.index_dir, a.cache)
+            print(f"{Path(d).name}: layout {got['layout'][:12]}… " + ("(it had one)" if got["kept"] else f"from {got['layout_from']['how']}"))
+        return
+    if not (a.cache and a.out):
+        p.error("--cache and --out are needed to record a run")
     from viva_wholecell_explorer import checkout
     family = checkout.family_of(checkout.default())
     if a.list_options:
