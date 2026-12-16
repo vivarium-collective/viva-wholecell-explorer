@@ -310,9 +310,21 @@ class _Net:
         return self._solutions.pop(0)
 
 
+class _Fluxes:
+    """A solution's fluxes as a flux-balance library gives them (a series indexed by reaction id): what the recorder
+    uses of one, so the test needs no data-frame library."""
+    def __init__(self, values, index):
+        self.index, self._v = list(index), dict(zip(index, values))
+
+    def reindex(self, ids):
+        return _Fluxes([self._v.get(i, np.nan) for i in ids], ids)
+
+    def to_numpy(self, dtype=None):
+        return np.asarray([self._v[i] for i in self.index], dtype)
+
+
 def _solution(ids, values, status="optimal"):
-    import pandas as pd
-    return type("Sol", (), {"status": status, "fluxes": pd.Series(values, index=ids)})()
+    return type("Sol", (), {"status": status, "fluxes": _Fluxes(values, ids)})()
 
 
 class _Fba:
