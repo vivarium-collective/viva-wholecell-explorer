@@ -74,6 +74,8 @@ def meta(h, qs):
                        "events": [{"key": x["key"], "label": x["label"], "short": x.get("short"), "about": x.get("about")}
                                   for x in chrom.get("events") or []],
                        "copied_fraction": chrom.get("copied_fraction"),
+                       # how far the two copies have moved apart (0 to 1), where the model records it
+                       "segregated_fraction": chrom.get("segregated_fraction"),
                        "origin": chrom.get("origin"), "terminus": chrom.get("terminus")},
         "replichores": h._replichores(run), "divided": bool(run.meta.get("divided"))})
 

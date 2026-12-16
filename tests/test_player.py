@@ -20,8 +20,9 @@ def test_what_a_model_declares_for_the_player_names_its_own_quantities(family):
     for k in [k for k in named if k]:
         assert k in keys, f"{family}: the player's {k!r} is not one of its declared quantities"
     chrom = spec.get("chromosome") or {}
-    if chrom.get("copied_fraction"):
-        assert chrom["copied_fraction"] in keys
+    for k in ("copied_fraction", "segregated_fraction"):
+        if chrom.get(k):
+            assert chrom[k] in keys, f"{family}: the chromosome's {k} is not one of its declared quantities"
     for col in player_routes._columns(chrom):
         assert col.startswith("listeners__"), f"{family}: {col!r} is not a recorded listener column"
     layer_keys = [x["key"] for x in (chrom.get("layers") or []) + (chrom.get("events") or [])]
