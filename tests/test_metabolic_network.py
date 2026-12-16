@@ -4,6 +4,8 @@ not drawn, every reaction placed, every node inside its group, the same drawing 
 never a zero."""
 from __future__ import annotations
 
+from collections import Counter
+
 import numpy as np
 import pytest
 
@@ -71,8 +73,10 @@ def test_a_section_is_one_network_each_reaction_once_and_drawn_the_same_each_tim
         w, h = s["size"]
         for _, x, y in s["rnodes"] + s["mnodes"]:
             assert 0 <= x <= w and 0 <= y <= h
-        for r, m, side in s["edges"]:
-            assert net[s["rnodes"][r][0]]["mets"][s["mnodes"][m][0]] == side
+        for r, m, side in s["edges"]:                  # a metabolite drawn by name (its compartment where it moves)
+            mets = net[s["rnodes"][r][0]]["mets"]
+            sp = s["mnodes"][m][0]
+            assert (mets[sp] if sp in mets else next(c for x, c in mets.items() if network.species_base(x) == sp)) == side
 
 
 def test_classes_of_few_pathways_are_drawn_together_and_pathways_come_first():
@@ -81,8 +85,14 @@ def test_classes_of_few_pathways_are_drawn_together_and_pathways_come_first():
           + [{"id": "Q1", "name": "q1", "section": "Small one", "reactions": ["R2"], "primaries": {}},
              {"id": "Q2", "name": "q2", "section": "Small two", "reactions": ["R3"], "primaries": {}}]}
     names = [s["name"] for s in network.sections(network.groups(net, pw))]
-    assert names[:2] == ["Big", "Other pathways"] and "Small one" not in names
+    assert names[:2] == ["Big", "Other pathways"] and "Small one" not in names, "with no category: 'Other pathways'"
     assert names.index("Other pathways") < min(i for i, n in enumerate(names) if n not in ("Big", "Other pathways"))
+    # with categories, the few-pathway classes are put together within their own category only
+    for g in pw["groups"]:
+        g["category"] = "Cat X" if g["id"] in ("Q1", "Q2") else "Cat Y"
+    secs = network.sections(network.groups(net, pw))
+    other = next(s for s in secs if s["name"].startswith("Other"))
+    assert other["name"] == "Other: cat x" and other["category"] == "Cat X" and len(other["pathways"]) == 2
 
 
 def test_net_flux_adds_entries_in_the_reactions_direction_and_keeps_missing_ticks_missing():
@@ -135,3 +145,102 @@ def test_the_pathway_list_is_each_pathway_of_reactions_with_its_main_metabolites
     assert g["name"] == "alpha pathway alpha" and g["classes"] == ["Class one"]
     assert g["reactions"] == ["R1", "R2", "S1", "S2"], "a composite reaction listed brings its steps, nothing else"
     assert g["primaries"] == {"R1": [["A"], ["B"]]}
+
+
+def _map_net(loop: int, chain: int):
+    """A made-up section: a loop of ``loop`` steps (L0 -> L1 -> ... -> L0), a chain of ``chain`` steps (C0 -> C1 ->
+    ...) hanging off it, and a reaction sharing nothing with the rest (Y -> Z). -> (stoichiometry, reactions)."""
+    st = {f"LR{i}": {f"L{i}[c]": -1, f"L{(i + 1) % loop}[c]": 1} for i in range(loop)}
+    st["J"] = {"L0[c]": -1, "C0[c]": 1}
+    st.update({f"CR{i}": {f"C{i}[c]": -1, f"C{i + 1}[c]": 1} for i in range(chain)})
+    st["LONE"] = {"Y[c]": -1, "Z[c]": 1}
+    return st, sorted(st)
+
+
+def _segments(d):
+    return [(v[i], v[i + 1], v[i + 2], v[i + 3]) for v in d["lines"] for i in range(1, len(v) - 3, 2)]
+
+
+def test_a_section_is_drawn_as_a_metabolic_map_every_reaction_a_line_or_a_loops_step():
+    from viva_wholecell_explorer import network_map
+    loop, chain = network_map.LOOP[0] + 1, network_map.FOLD + 3      # a loop drawn as a circle; a chain long enough to fold
+    st, rx = _map_net(loop, chain)
+    net = network.reactions(st, {}, [])
+    shared = Counter(network_map._base(sp) for r in net for sp in net[r]["mets"])
+    d = network_map.draw(net, rx, {}, shared)
+    drawn = {d["rnodes"][v[0]][0] for v in d["lines"]} | {d["rnodes"][a[0]][0] for a in d["arcs"]}
+    assert drawn == set(rx), "every reaction is drawn, as a line or as a step of a loop"
+    arcs = d["arcs"]
+    assert {d["rnodes"][a[0]][0] for a in arcs} == {f"LR{i}" for i in range(loop)}, "the loop's steps are its arcs"
+    assert len({tuple(a[1:4]) for a in arcs}) == 1, "the loop is one circle"
+    assert all(abs(x1 - x2) < 1e-6 or abs(y1 - y2) < 1e-6 for x1, y1, x2, y2 in _segments(d)), "lines run only across or down"
+    at = {m: (x, y) for m, x, y in d["mnodes"]}
+    ys = [at[f"C{i}"][1] for i in range(chain + 1)]
+    assert max(ys) - min(ys) < chain * network_map.HOP, "a long chain is folded, not one long column"
+    w, h = d["size"]
+    assert all(0 <= x <= w and 0 <= y <= h for _, x, y in d["mnodes"] + d["rnodes"])
+    assert d == network_map.draw(net, rx, {}, shared), "the same drawing each time"
+
+
+def test_the_overview_draws_each_pathway_section_at_least_its_least_width_and_lists_the_rest():
+    st, _ = _map_net(5, 3)
+    net = network.reactions({**st, **STOICH}, BASE, COF)
+    pw = {"groups": [{"id": "P1", "name": "one", "section": "S1", "category": "Cat A", "reactions": sorted(st), "primaries": {}}]}
+    lay = network.layout(net, network.groups(net, pw))
+    assert [lay["sections"][k]["name"] for k in lay["regions"]] == ["S1"], \
+        "a pathway section is drawn; transport and the rest are listed"
+    g = lay["sections"][lay["regions"][0]]
+    assert g["size"][0] >= network.MIN_WIDTH, "each region at least its least width"
+    assert lay == network.layout(net, network.groups(net, pw)), "the same drawing each time"
+
+
+def _circled(d):
+    """The metabolites round each circle of a drawing."""
+    import math
+    out = []
+    for cx, cy, r in {tuple(a[1:4]) for a in d["arcs"]}:
+        out.append({m for m, x, y in d["mnodes"] if abs(math.hypot(x - cx, y - cy) - r) < 1})
+    return out
+
+
+def _drawn(st, carry=None):
+    from viva_wholecell_explorer import network_map
+    net = network.reactions(st, {}, [])
+    shared = Counter(network_map._base(sp) for r in net for sp in net[r]["mets"])
+    return net, network_map.draw(net, sorted(st), {}, shared, carry)
+
+
+def test_a_cycle_with_a_shortcut_across_it_is_drawn_whole_the_shortcut_a_line():
+    from viva_wholecell_explorer import network_map
+    n = network_map.LOOP[0] + 4                                    # a cycle long enough to have a shortcut across it
+    st = {f"C{i}": {f"M{i}[c]": -1, f"M{(i + 1) % n}[c]": 1} for i in range(n)}
+    st["SHORT"] = {"M1[c]": -1, f"M{n // 2 + 1}[c]": 1}           # across the cycle: a shorter loop through it
+    _, d = _drawn(st)
+    assert _circled(d) == [{f"M{i}" for i in range(n)}], "the whole cycle is the circle, not the loop the shortcut makes"
+
+
+def test_two_routes_between_the_same_metabolites_are_not_drawn_as_a_circle():
+    from viva_wholecell_explorer import network_map
+    half = network_map.LOOP[0]                                     # two routes from A to Z, each this many steps
+    st = {}
+    for route in "PQ":
+        chain = ["A"] + [f"{route}{i}" for i in range(1, half)] + ["Z"]
+        st.update({f"{route}R{i}": {f"{a}[c]": -1, f"{b}[c]": 1} for i, (a, b) in enumerate(zip(chain, chain[1:]))})
+    _, d = _drawn(st)
+    assert not d["arcs"], "the steps do not run one way round: two routes, not a cycle"
+
+
+def test_a_carrier_and_its_other_form_are_not_what_a_reaction_is_drawn_between():
+    from viva_wholecell_explorer import network_map
+    k = 3                                                          # reactions passing the carrier on, besides the one drawn
+    st = {f"OX{i}": {f"S{i}[c]": -1, "Q[c]": -1, f"P{i}[c]": 1, "QH2[c]": 1} for i in range(k)}
+    st["R"] = {"A[c]": -1, "B[c]": -1, "Q[c]": -1, "C[c]": 1, "QH2[c]": 1}      # QH2 less shared than C: chosen but for this
+    st.update({f"USE{i}": {"A[c]": -1, f"X{i}[c]": 1} for i in range(k + 1)})
+    st.update({f"MAKE{i}": {f"Y{i}[c]": -1, "C[c]": 1} for i in range(k + 1)})
+    net = network.reactions(st, {}, [])
+    carry = network_map.carriers(net, least=k)
+    assert carry == {frozenset(("Q", "QH2"))}, "Q and QH2 trade places in many reactions: a carrier pair"
+    _, d = _drawn(st, carry)
+    ends = {frozenset((d["mnodes"][a][0], d["mnodes"][b][0])) for r, a, _ in d["edges"] for r2, b, _ in d["edges"]
+            if r == r2 and a != b and d["rnodes"][r][0] == "R"}
+    assert ends and all("Q" not in e and "QH2" not in e for e in ends), "R is drawn between what it is about, not Q"

@@ -139,6 +139,21 @@ METABOLIC_NETWORK = {
                   "ADENOSYL-HOMO-CYS", "GTP", "GDP", "UTP", "UDP", "CTP", "CDP", "Hpr-Histidine",
                   "Hpr-pi-phospho-L-histidines"],
     "flux_unit": "mmol/L/s",
+    # the page's categories, drawn as KEGG's global metabolic map draws its own (kegg.jp/pathway/map01100): each a
+    # colour and a region (place: centre, top, top-right, right, bottom-right, bottom, bottom-left, left, top-left;
+    # below: a strip under the rest); the pathway list gives each pathway one (ecocyc_pathways.CATEGORY)
+    "categories": [
+        {"name": "Carbohydrates and energy", "place": "centre", "colour": "#5b63d3"},
+        {"name": "Cell envelope and glycans", "place": "top", "colour": "#4fa3e3"},
+        {"name": "Nucleotides", "place": "top-right", "colour": "#e0525b"},
+        {"name": "Cofactors and vitamins", "place": "right", "colour": "#e0679e"},
+        {"name": "Amino acids", "place": "bottom-right", "colour": "#eb9a2a"},
+        {"name": "Lipids", "place": "left", "colour": "#2fa39a"},
+        {"name": "Terpenoids, aromatics and secondary metabolites", "place": "top-left", "colour": "#69b33f"},
+        {"name": "Other metabolism", "place": "bottom-left", "colour": "#a07f5c"},
+        {"name": "Transport", "place": "below", "colour": "#8a94a6"},
+        {"name": "Not in a pathway", "place": "below", "colour": "#9aa0a8"},
+    ],
     "pathways": {"file": "network_groups_v2ecoli.json", "source": "EcoCyc",
                  "make": "python -m viva_wholecell_explorer_builders.v2ecoli.ecocyc_pathways "
                          "--ecocyc-dir <EcoCyc release>/data --index-dir {index_dir}"},

@@ -1186,10 +1186,11 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .mnlive i { display: block; height: 100%; background: var(--accent); }
 .mnsecname { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mntocopen .linklike.on { font-weight: 600; } .mntocopen .linklike, .mncard { user-select: none; }
-.mnchip { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 8px; max-width: 70%;
+.mncrumb { position: absolute; left: 10px; top: 10px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; }
+.mnchip { position: absolute; left: 10px; top: 44px; display: flex; align-items: center; gap: 8px; max-width: 70%;
   background: var(--panel); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 4px 3px 12px; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .mnchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mnchip .pbtn { border-radius: 999px; padding: 0 7px; }
-.mntocs { max-height: 46vh; overflow: auto; } .mntocopen { max-height: 46vh; overflow: auto; } .mntoc ul { margin: 2px 0 6px 16px; }
+.mntocs { max-height: 46vh; overflow: auto; } .mncat { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; } .mntocopen { max-height: 46vh; overflow: auto; } .mntoc ul { margin: 2px 0 6px 16px; }
 .mntoc > summary { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; list-style: none; }
 .mntoc > summary::-webkit-details-marker { display: none; }
 .mntoc > summary::before { content: "▸"; color: var(--muted); flex: none; } .mntoc[open] > summary::before { content: "▾"; }
@@ -1219,6 +1220,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 #mm-svg .mmm text { font: 27px var(--font); fill: var(--text); } #mm-svg .mmm.p text { font-size: 36px; font-weight: 600; }
 #mm-svg .mmtx { font: italic 44px var(--font); fill: var(--muted); }
 @media (max-width: 900px) { .mmwrap { grid-template-columns: 1fr; } }
+.runhead .cmpside { margin-left: 12px; } .mapvs { margin: -6px 0 12px; }
 .cmpside { display: inline-flex; gap: 0; } .cmpside .pbtn { border-radius: 0; display: inline-flex; align-items: center; gap: 4px; }
 .cmpside .pbtn:first-child { border-radius: 7px 0 0 7px; } .cmpside .pbtn:last-child { border-radius: 0 7px 7px 0; }
 .cmpside .pbtn.on { background: var(--accent-soft); color: var(--text); font-weight: 600; } .cmpside i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -7921,6 +7923,17 @@ const PLAYER = {meta: null, run: null, i: 0, playing: false, speed: 10, frames: 
   mol: null};                                    // each molecule on its own, when the run kept them (plMolFetch)
 const PLAYER_SPEEDS = [[1, "1 tick/s"], [10, "10 ticks/s"], [30, "30 ticks/s"], [100, "100 ticks/s"]];
 
+// a player's timeline: dragging it goes to each tick it passes, pausing meanwhile; letting go plays on from where it
+// was let go if it was playing when the drag began (the keys move it a tick at a time, the same way)
+function scrubber(range, playing, stop, seek, play) {
+  if (!range) return;
+  let resume = false;
+  const begin = () => { if (playing()) { resume = true; stop(); } };
+  range.addEventListener("pointerdown", begin);
+  range.addEventListener("keydown", begin);
+  range.addEventListener("input", (e) => { if (playing()) { resume = true; stop(); } seek(+e.target.value); });
+  range.addEventListener("change", () => { if (resume) { resume = false; play(); } });
+}
 // Comparing runs (Compare with): the Cell player and the Metabolism page draw one of the two runs at a time,
 // flipped in their bar (the address keeps which: side=b); flipping keeps the same moment (simulated time, not tick:
 // two runs seldom tick in step). "diff" (the Metabolism page): the two at once, by their difference.
@@ -8173,7 +8186,7 @@ function plRender() {
   bar.querySelectorAll("[data-side]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.side === sideParam()) return;
     plStop(); PLAYER.seekT = PLAYER.meta.time[PLAYER.i]; setSide(b.dataset.side); showPlayer(); }));
-  $("#pl-range").addEventListener("input", (e) => { plStop(); plSeek(+e.target.value); });
+  scrubber($("#pl-range"), () => PLAYER.playing, plStop, (i) => plSeek(i), plPlay);
   $("#pl-speed").addEventListener("change", (e) => { PLAYER.speed = +e.target.value; });
   content.querySelectorAll("[data-unf]").forEach((b) => b.addEventListener("click", () => {
     const k = +b.dataset.unf, ids = PLAYER.followIds.filter((_, i) => i !== k);
@@ -12071,8 +12084,9 @@ async function showMap() {
   content.innerHTML = `
     <div class="mapwrap">
       <div class="runhead">
-        <h2>Process map</h2>
+        <h2>Process map</h2>${sideToggle(sideParam() === "b" ? "b" : "a")}
       </div>
+      <p class="cat mapvs" id="mapvs" hidden></p>
       <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Who feeds whom. A link A → B means process A makes molecules that process B uses. Molecules mix in shared pools, so each molecule's production is split among its users in proportion to their use: <span class="mono">made<sub>A</sub> × used<sub>B</sub> ÷ max(total made, total used)</span>. These are estimates through pools, not traced molecules. ${onlyProcesses() ? "In this model every part is a process acting on the same state each step, their changes applied together: a link is a molecule one makes and another uses, step after step, in no order within a step." : "Processes run top to bottom each tick: links on the right run down the tick, links on the left feed the next tick."} Drawn: the processes that changed molecules in this run (steps that read, record or keep the books are left out), the strongest links, and each process's own strongest link in and out.</p>
       <div class="mapctl">
         <div class="seg" role="group" aria-label="Molecules">
@@ -12090,6 +12104,10 @@ async function showMap() {
       </div>
     </div>`;
   const reload = () => loadMap();
+  // comparing runs: the map of either (the address keeps which), and the processes only one of them has
+  content.querySelectorAll(".runhead [data-side]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.side === (sideParam() === "b" ? "b" : "a")) return;
+    setSide(b.dataset.side); showMap(); }));
   $("#m-all").addEventListener("click", () => {
     MAP.only = null; MAP.onlyName = null;
     if (location.hash.startsWith("#map&")) history.replaceState(null, "", "#map");
@@ -12109,7 +12127,8 @@ async function showMap() {
 }
 
 async function loadMap() {
-  const params = new URLSearchParams({run: runState.run, unique: MAP.unique ? "1" : "0"});
+  const shown = sideRun(sideParam() === "b" ? "b" : "a");
+  const params = new URLSearchParams({run: shown, unique: MAP.unique ? "1" : "0"});
   if (MAP.only) params.set("only", MAP.only);
   if (MAP.hideWater && !MAP.only) params.set("exclude", "WATER,PROTON");
   MAP.data = await fetch(`/api/process-map?${params}`).then((r) => r.json());
@@ -12122,6 +12141,26 @@ async function loadMap() {
     return;
   }
   drawMap();
+  mapVs(shown);
+}
+// comparing runs: the processes one run has and the other has not (a branch that adds a process, or leaves one out),
+// said over the map; nothing when both have the same
+async function mapVs(shown) {
+  const el = $("#mapvs"), c = comparing(); if (!el) return;
+  if (!c) { el.hidden = true; return; }
+  const other = shown === runState.run ? c : runState.run;
+  const o = await fetch(`/api/process-map?${new URLSearchParams({run: other, unique: "1"})}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (!o || !o.nodes || !MAP.data || !MAP.data.nodes || sideRun(sideParam() === "b" ? "b" : "a") !== shown) { el.hidden = true; return; }
+  const key = (n) => n.path.replace(/^agents\/[^/]+\//, ""), label = (n) => n.label || key(n);
+  const mine = new Map(MAP.data.nodes.map((n) => [key(n), n])), theirs = new Map(o.nodes.map((n) => [key(n), n]));
+  const onlyHere = [...mine.keys()].filter((k) => !theirs.has(k)).map((k) => label(mine.get(k)));
+  const onlyThere = [...theirs.keys()].filter((k) => !mine.has(k)).map((k) => label(theirs.get(k)));
+  const list = (xs) => xs.map((x) => `<b>${esc(x)}</b>`).join(", ");
+  el.innerHTML = !onlyHere.length && !onlyThere.length
+    ? `${esc(labelOf(shown))} and ${esc(labelOf(other))} have the same ${fmt(mine.size)} processes.`
+    : [onlyHere.length ? `Only in ${esc(labelOf(shown))} (drawn): ${list(onlyHere)}.` : "",
+       onlyThere.length ? `Only in ${esc(labelOf(other))}: ${list(onlyThere)}.` : ""].filter(Boolean).join(" ");
+  el.hidden = false;
 }
 
 function linkTotal(l) { return l.per_tick + l.unique.reduce((a, u) => a + u.per_tick, 0); }
@@ -12347,7 +12386,7 @@ function mmRender() {
   metabWire(bar, "maps");
   bar.querySelector("#mm-map").addEventListener("change", (e) => { mmStop(); location.hash = `metabolism&map=${e.target.value}`; });
   bar.querySelector("#mm-speed").addEventListener("change", (e) => { MM.speed = +e.target.value; });
-  bar.querySelector("#mm-range").addEventListener("input", (e) => { mmStop(); mmSeek(+e.target.value); });
+  scrubber(bar.querySelector("#mm-range"), () => MM.playing, mmStop, (i) => mmSeek(i), mmPlay);
   bar.querySelectorAll("[data-mm]").forEach((b) => b.addEventListener("click", () => {
     const a = b.dataset.mm;
     if (a === "play") return MM.playing ? mmStop() : mmPlay();
@@ -12684,7 +12723,10 @@ function mnPrep() {
     const seen = new Set();
     s.mnodes.forEach((m) => { const b = m[0].replace(/\[[^\]]+\]$/, ""); if (seen.has(b)) return; seen.add(b);
       (MN.msec.get(b) || MN.msec.set(b, []).get(b)).push(k); });
+    s.sec = k;
   });
+  // the sections the overview draws (the server names them by index)
+  if ((d.layout.regions || []).length && typeof d.layout.regions[0] === "number") d.layout.regions = d.layout.regions.map((k) => d.layout.sections[k]);
 }
 const mnSecName = (k) => MN.d.layout.sections[k].name;
 function mnTime(i) {
@@ -12696,7 +12738,7 @@ function mnRender() {
   const d = MN.d, n = d.time.length, S = MN.sec != null ? d.layout.sections[MN.sec] : null;
   content.innerHTML = `<section class="panel plbar mmbar netbar">
       <b class="mmh">Metabolism</b>${metabSwitch("network")}
-      ${S ? `<button type="button" class="pbtn" data-back title="Back to all the sections">← all sections</button><b class="mnsecname" title="${esc(S.name)}">${esc(S.name)}</b>` : ""}
+      ${S ? `<button type="button" class="pbtn" data-back title="Back to the whole map (Esc)">← Whole map</button><b class="mnsecname" title="${esc(S.name)}">${esc(S.name)}</b>` : ""}
       <button class="pbtn" data-nt="first" title="First tick">⏮</button><button class="pbtn" data-nt="prev" title="One tick back">◀</button>
       <button class="pbtn plplay" data-nt="play" title="Play / pause">▶</button><button class="pbtn" data-nt="next" title="One tick on">▶|</button>
       <input type="range" id="net-range" min="0" max="${n - 1}" value="${MN.i}" aria-label="Tick">
@@ -12706,16 +12748,15 @@ function mnRender() {
       <span class="plfind"><input id="net-q" type="search" placeholder="find a reaction, metabolite or pathway" autocomplete="off" aria-label="Find in the network"><div id="net-res" class="plotres" hidden></div></span>
     </section>
     <div class="mmwrap">
-      ${S ? `<section class="panel mmmap"><canvas id="net-cv" role="img" aria-label="${esc(S.name)}: its reactions and metabolites, with the run's fluxes at this tick"></canvas>
-        <div class="mmzoom"><button class="pbtn" data-z="in" title="Zoom in">+</button><button class="pbtn" data-z="out" title="Zoom out">−</button><button class="pbtn" data-z="fit" title="The whole section">fit</button></div></section>`
-        : `<section class="panel mnov" id="mn-ov"></section>`}
+      <section class="panel mmmap"><canvas id="net-cv" role="img" aria-label="${S ? `${esc(S.name)}: its reactions and metabolites` : "The model's whole metabolism, by category"}, with the run's fluxes at this tick"></canvas>
+        <div class="mmzoom"><button class="pbtn" data-z="in" title="Zoom in">+</button><button class="pbtn" data-z="out" title="Zoom out">−</button><button class="pbtn" data-z="fit" title="${S ? "The whole section" : "The whole map"}">fit</button></div></section>
       <aside class="panel mmside" id="net-side"></aside>
     </div>`;
   const bar = content.querySelector(".netbar");
   metabWire(bar, "network");
   bar.querySelector("[data-back]")?.addEventListener("click", () => mnOpen(null));
   bar.querySelector("#net-speed").addEventListener("change", (e) => { MN.speed = +e.target.value; });
-  bar.querySelector("#net-range").addEventListener("input", (e) => { mnStop(); mnSeek(+e.target.value); });
+  scrubber(bar.querySelector("#net-range"), () => MN.playing, mnStop, (i) => mnSeek(i), mnPlay);
   bar.querySelectorAll("[data-nt]").forEach((b) => b.addEventListener("click", () => {
     const a = b.dataset.nt;
     if (a === "play") return MN.playing ? mnStop() : mnPlay();
@@ -12726,47 +12767,218 @@ function mnRender() {
     if (b.dataset.side === MN.side) return;
     mnStop(); MN.seekT = MN.d.time[MN.i]; setSide(b.dataset.side); showNetwork(); }));
   mnFind(bar.querySelector("#net-q"), bar.querySelector("#net-res"));
-  if (S) {
-    content.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => mnZoom(b.dataset.z)));
-    const cv = $("#net-cv");
-    if (!MN.view) mnFitView(cv);
-    mnInput(cv);
-    mnChip();
-  } else mnCards();
+  content.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => mnZoom(b.dataset.z)));
+  const cv = $("#net-cv");
+  if (!S) mnRegionsPack(cv);
+  if (!MN.view) mnFitView(cv);
+  mnInput(cv);
+  if (S) { mnChip();       // where you are, its first step back to the whole map
+    content.querySelector(".mmmap").insertAdjacentHTML("beforeend", `<nav class="mncrumb" aria-label="Where you are"><button type="button" class="linklike" data-crumb>Whole map</button> › <b>${esc(S.name)}</b></nav>`);
+    content.querySelector("[data-crumb]").addEventListener("click", () => mnOpen(null)); }
   mnSeek(MN.i);
 }
-// the sections, a card each: its name, what it holds, and how much of it carries flux at the tick
-function mnCards() {
-  const host = $("#mn-ov"), L = MN.d.layout;
-  host.innerHTML = `<div class="mncards">${L.sections.map((s, k) => `<button type="button" class="mncard" data-sec="${k}" title="Open ${esc(s.name)}">
-      <b>${esc(s.name)}</b>
-      <span class="cat">${s.pathways.length ? `${s.pathways.length} pathway${s.pathways.length === 1 ? "" : "s"} · ` : ""}${fmt(s.n_reactions)} reaction${s.n_reactions === 1 ? "" : "s"}</span>
-      <span class="mnlive"><i style="width:0"></i></span><span class="cat mnlivesay"></span></button>`).join("")}</div>`;
-  host.querySelectorAll("[data-sec]").forEach((b) => b.addEventListener("click", () => mnOpen(+b.dataset.sec)));
-}
-function mnCardsTick() {
-  const host = $("#mn-ov"); if (!host) return;
-  const row = MN.rows.get(MN.i), L = MN.d.layout;
-  host.querySelectorAll(".mncard").forEach((c) => {
-    const s = L.sections[+c.dataset.sec];
-    const on = row ? s.live.filter((a) => row[a] != null && row[a] !== 0).length : null;
-    c.classList.toggle("on", !!on);
-    c.querySelector(".mnlive i").style.width = on == null ? "0" : `${100 * on / Math.max(1, s.n_reactions)}%`;
-    if (MN.B) {                                // each run's count, and how many differ now
-      const ps = s.rnodes.map((n) => mnPair(n[0])), ready = ps.every((p) => p.gap !== undefined);
-      const nA = ps.filter((p) => p.va).length, nB = ps.filter((p) => p.vb).length, nd = ps.filter((p) => p.gap).length;
-      c.querySelector(".mnlivesay").innerHTML = !ready ? "reading…" : `<span style="color:var(--run-a)">${fmt(nA)}</span> · <span style="color:var(--run-b)">${fmt(nB)}</span> carry flux now; ${fmt(nd)} differ`;
-    } else c.querySelector(".mnlivesay").textContent = on == null ? "reading…" : `${fmt(on)} carry flux now`;
+// the overview: every section's own network, each category's sections together in that category's region (its
+// colour and place the model declares, after KEGG's global metabolic map), the regions round the centre one, the
+// strip "below" under them all; packed for this canvas's shape
+const MN_PLACES = {"top-left": [0, 0], "top": [1, 0], "top-right": [2, 0], "left": [0, 1], "centre": [1, 1], "right": [2, 1],
+  "bottom-left": [0, 2], "bottom": [1, 2], "bottom-right": [2, 2]};
+function mnCat(s) { const cs = MN.d.categories || [];
+  return cs.find((c) => c.name === s.category) || {name: s.category || "Other", place: "below", colour: css("--muted")}; }
+function mnCardsTick() {}                   // the overview is a drawing, redrawn each tick (mnDraw)
+// the overview, where this machine has a pathway list: each pathway section drawn as a global metabolic map draws a
+// pathway (the server's network_map: metabolites as circles, each reaction a line from its main substrate to its
+// main product, a loop of reactions a circle, the rest in layers with square lines), on a soft tint of its
+// category's colour, its name along its top; each category's sections together in that category's region (the
+// colour and place the model declares, after KEGG's global metabolic map), packed for this canvas's shape. As in
+// Escher, a reaction's line is grey, and teal (as wide as its flux) while it carries flux. Transport and the
+// reactions in no pathway are listed beside it. Hovering a metabolite or reaction draws dashed links to its copies.
+const MN_TITLE = 11, MN_CAT = 15;                 // px: a section's title and a category's name, at the whole map's zoom
+function mnRegionsPack(cv) {
+  const L = MN.d.layout, cw = cv.clientWidth || 800, ch = Math.max(1, (cv.clientHeight || 600) - 40), aspect = cw / ch;
+  if (L.rv && L.rv.cw === cw && L.rv.ch === ch) return false;
+  const byCat = new Map();
+  L.regions.forEach((g, gi) => { const c = mnCat(g); (byCat.get(c.name) || byCat.set(c.name, {c, gs: []}).get(c.name)).gs.push(gi); });
+  const cats = [...byCat.values()].sort((p, q) => { const a = MN_PLACES[p.c.place] || [1, 3], b = MN_PLACES[q.c.place] || [1, 3];
+    return a[1] - b[1] || a[0] - b[0]; });              // in the reading order of their places (KEGG's: top row first)
+  const ctx = document.createElement("canvas").getContext("2d"), font = css("--font");
+  const wrap = (t, room, px, weight) => {           // a title's words in lines no wider than room (or its widest word)
+    ctx.font = `${weight} ${px}px ${font}`;
+    const lines = [];
+    for (const word of t.split(" ")) { const s = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+      if (lines.length && ctx.measureText(s).width <= room) lines[lines.length - 1] = s; else lines.push(word); }
+    return {lines, w: Math.max(...lines.map((l) => ctx.measureText(l).width))};
+  };
+  const sky = (items, W, gap) => {                  // each [w, h] at the lowest free spot of a skyline W wide
+    const s = [[0, W, 0]], at = []; let right = 0, bottom = 0;
+    for (const [w, h] of items) {
+      let best = null;
+      for (const [x0] of s) {
+        if (x0 + w > W + 1e-6) continue;
+        const y0 = Math.max(...s.filter((q) => q[0] < x0 + w && q[1] > x0).map((q) => q[2]));
+        if (!best || y0 < best[1] - 1e-6) best = [x0, y0];
+      }
+      at.push(best); right = Math.max(right, best[0] + w); bottom = Math.max(bottom, best[1] + h);
+      const nx = [];
+      for (const q of s) {
+        if (q[1] <= best[0] || q[0] >= best[0] + w) { nx.push(q); continue; }
+        if (q[0] < best[0]) nx.push([q[0], best[0], q[2]]);
+        if (q[1] > best[0] + w) nx.push([best[0] + w, q[1], q[2]]);
+      }
+      nx.push([best[0], best[0] + w, best[1] + h + gap]); nx.sort((p, q) => p[0] - q[0]); s.splice(0, s.length, ...nx);
+    }
+    return {at, right, bottom};
+  };
+  // the map packed for a zoom of k (screen px a unit): each section with its title above it, its words wrapped to the
+  // section's width (the section widened where one word is wider); each category's sections on a skyline, of a few
+  // widths the one wasting least room, its name above them (as wide as its name); the categories on a skyline, of a
+  // few widths the one this canvas shows largest
+  const packAt = (k) => {
+    const pad = 10 / k, gap = 14 / k, head = (MN_CAT + 10) / k;
+    const sec = L.regions.map((g) => {
+      let t = wrap(g.name, g.size[0] * k - 8, MN_TITLE, 700);
+      const vw = Math.max(g.size[0], (t.w + 8) / k);
+      if (vw > g.size[0]) t = wrap(g.name, vw * k - 8, MN_TITLE, 700);
+      const th = (t.lines.length * (MN_TITLE + 3) + 6) / k;
+      return {lines: t.lines, vw, th, vh: g.size[1] + th};
+    });
+    const blocks = cats.map(({c, gs}) => {
+      const order = gs.slice().sort((p, q) => sec[q].vw * sec[q].vh - sec[p].vw * sec[p].vh || p - q);
+      const items = order.map((gi) => [sec[gi].vw, sec[gi].vh]), area = items.reduce((t, [w, h]) => t + (w + pad) * (h + pad), 0);
+      ctx.font = `700 ${MN_CAT}px ${font}`;
+      const nameW = (ctx.measureText(c.name).width + 4) / k;
+      let best = null;
+      for (const f of [0.55, 0.7, 0.85, 1, 1.2, 1.45, 1.75, 2.1]) {
+        const W = Math.max(...items.map(([w]) => w), nameW, Math.sqrt(area) * f), p = sky(items, W, pad);
+        const b = {c, order, at: p.at, w: Math.max(p.right, nameW), h: head + p.bottom};
+        if (!best || b.w * b.h < best.w * best.h * 0.98) best = b;
+      }
+      return best;
+    });
+    // the categories in their places' reading order, or (where that shows the map clearly larger) tallest first
+    const orders = [blocks.map((_, i) => i), blocks.map((_, i) => i).sort((p, q) => blocks[q].h - blocks[p].h || p - q)];
+    let got = null;
+    orders.forEach((ord, oi) => {
+      const items = ord.map((i) => [blocks[i].w + gap, blocks[i].h + gap]), total = items.reduce((t, [w, h]) => t + w * h, 0);
+      for (const f of [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.7, 2]) {
+        const p = sky(items, Math.max(...items.map(([w]) => w), Math.sqrt(total * aspect) * f), 0);
+        const scale = Math.min(aspect / p.right, 1 / p.bottom) * (oi ? 1 : 1.03);
+        if (!got || scale > got.scale) got = {...p, at: ord.map((i, j) => [i, p.at[j]]), scale};
+      }
+    });
+    got.at = got.at.sort((a, b) => a[0] - b[0]).map(([, xy]) => xy);
+    return {sec, blocks, got, k: cw / (Math.max(got.right, got.bottom * aspect) * 1.04)};
+  };
+  // the zoom depends on the packing and the packing on the zoom (the titles are a size on screen): a few rounds
+  const S = L.regions.reduce((t, g) => t + g.size[0] * g.size[1], 0);
+  let k = Math.sqrt(cw * ch / (S * 2.5)), res = null;
+  for (let i = 0; i < 4; i++) { res = packAt(k); if (Math.abs(res.k - k) < k * 0.01) break; k = res.k; }
+  L.rcats = [];
+  res.blocks.forEach((b, bi) => {
+    const bx = res.got.at[bi][0], by = res.got.at[bi][1], head = (MN_CAT + 10) / res.k;
+    b.order.forEach((gi, j) => { const g = L.regions[gi], s = res.sec[gi], [x, y] = [bx + b.at[j][0], by + head + b.at[j][1]];
+      g.slot = [x, y, s.vw, s.vh]; g.title = s.lines; g.ox = x + (s.vw - g.size[0]) / 2; g.oy = y + s.th; });
+    L.rcats.push({name: b.c.name, colour: b.c.colour, x: bx, y: by, w: b.w});
   });
+  L.kfit = res.k;
+  L.rv = {aspect, cw, ch, size: [res.got.right, res.got.bottom]};
+  // each metabolite's copies in every region, to link them on demand
+  MN.mcopies = new Map();
+  L.regions.forEach((g, gi) => g.mnodes.forEach((m, j) => { const b = m[0].replace(/\[[^\]]+\]$/, "");
+    (MN.mcopies.get(b) || MN.mcopies.set(b, []).get(b)).push([gi, j]); }));
+  return true;
 }
-function mnFitView(cv) { const S = MN.d.layout.sections[MN.sec], [W, H] = S.size, r = (cv.clientWidth || 800) / Math.max(1, cv.clientHeight || 600);
-  const w = Math.max(W, H * r) * 1.04; MN.view = {x: (W - w) / 2, y: (H - w / r) / 2, w}; }
+function mnDrawRegions(c, W, H, k, v) {
+  const L = MN.d.layout, sx = (x) => (x - v.x) * k, sy = (y) => (y - v.y) * k, row = MN.rows.get(MN.i), diff = !!MN.B;
+  const runA = css("--run-a"), runB = css("--run-b"), halo = css("--panel"), acc = css("--accent"), soft = css("--accent-soft"), idle = css("--muted");
+  const inView = (x, y, m = 40) => x > v.x - m && x < v.x + v.w + m && y > v.y - m && y < v.y + H / k + m;
+  const h = MN.hoverNode;                         // {g, r} or {g, m}: picked out, with its links to other regions
+  const R0 = Math.max(2, 24 * k);
+  L.regions.forEach((g) => { const [gx, gy, gw, gh] = g.slot, x = sx(gx), y = sy(gy), w = gw * k, hh = gh * k;   // each a soft
+    if (x > W || y > H || x + w < 0 || y + hh < 0) return;                                                    // tint, title too
+    c.beginPath(); c.roundRect(x, y, w, hh, R0); c.globalAlpha = 0.07; c.fillStyle = mnCat(g).colour; c.fill(); });
+  c.globalAlpha = 1; c.lineJoin = "round"; c.lineCap = "round";
+  L.regions.forEach((g, gi) => {
+    const ox = g.ox, oy = g.oy;
+    if (ox > v.x + v.w || ox + g.size[0] < v.x || oy > v.y + H / k || oy + g.size[1] < v.y) return;
+    const e = g.rad / 15 * k;                     // Escher's sizes, in its units (a metabolite's circle 15)
+    const uses = h && h.g === gi && h.m != null ? new Set(g.edges.filter((q) => q[1] === h.m).map((q) => q[0])) : null;
+    const look = (ri) => {                        // a reaction's line, as Escher's: grey, teal while it carries flux (as
+      const R = g.rnodes[ri]; let size = 0, lc = acc;                             // wide as its flux), or the runs' colours
+      if (diff) { const p = mnPair(R[0]); if (p.gap) { size = Math.abs(p.gap); lc = Math.abs(p.vb) > Math.abs(p.va) ? runB : runA; } }
+      else { const a = MN.at.has(R[0]) ? MN.at.get(R[0]) : -1, x = a >= 0 && row ? row[a] : 0; if (x) size = Math.abs(x); }
+      const mine = h && h.g === gi && (h.r === ri || (uses && uses.has(ri)));
+      c.globalAlpha = mine ? 1 : size ? 0.95 : 0.5; c.strokeStyle = mine ? css("--s2") : size ? lc : idle;
+      c.lineWidth = size ? Math.max(0.8, (4 + 22 * Math.sqrt(Math.min(1, size / MN.vmax))) * e) : Math.max(mine ? 1.5 : 0.8, 3 * e);
+    };
+    g.lines.forEach((ln) => {
+      if (!inView(ox + ln[1], oy + ln[2]) && !inView(ox + ln[ln.length - 2], oy + ln[ln.length - 1])) return;
+      look(ln[0]); c.beginPath(); c.moveTo(sx(ox + ln[1]), sy(oy + ln[2]));
+      for (let i = 3; i < ln.length; i += 2) c.lineTo(sx(ox + ln[i]), sy(oy + ln[i + 1]));
+      c.stroke(); });
+    g.arcs.forEach(([ri, cx, cy, r, a0, a1]) => { if (!inView(ox + cx, oy + cy, r + 40)) return;   // a loop's step
+      look(ri); c.beginPath(); c.arc(sx(ox + cx), sy(oy + cy), r * k, a0, a1, a1 < a0); c.stroke(); });
+    c.globalAlpha = 1;                            // metabolites: Escher's circles, filled pale, ringed; dots further out
+    g.mnodes.forEach((m) => { if (!inView(ox + m[1], oy + m[2])) return;
+      const x = sx(ox + m[1]), y = sy(oy + m[2]), r = Math.max(1.2, g.rad * k);
+      c.beginPath(); c.arc(x, y, r, 0, 6.3);
+      if (r >= 3) { c.fillStyle = soft; c.fill(); c.strokeStyle = acc; c.lineWidth = Math.max(1, 2 * e); c.stroke(); }
+      else { c.fillStyle = acc; c.fill(); } });
+  });
+  // links to other regions, for what is hovered: dashed, to each copy of its metabolites elsewhere (ringed)
+  if (h) {
+    const g = L.regions[h.g], from = h.m != null ? [h.m] : g.edges.filter((e) => e[0] === h.r).map((e) => e[1]);
+    c.setLineDash([5, 4]); c.strokeStyle = css("--s2"); c.lineWidth = 1.4;
+    for (const j of from) { const m = g.mnodes[j], b = m[0].replace(/\[[^\]]+\]$/, "");
+      for (const [gj, jj] of MN.mcopies.get(b) || []) { if (gj === h.g && jj === j) continue; const o = L.regions[gj], mm = o.mnodes[jj];
+        c.beginPath(); c.moveTo(sx(g.ox + m[1]), sy(g.oy + m[2])); c.lineTo(sx(o.ox + mm[1]), sy(o.oy + mm[2])); c.stroke();
+        c.setLineDash([]); c.beginPath(); c.arc(sx(o.ox + mm[1]), sy(o.oy + mm[2]), 6, 0, 6.3); c.stroke(); c.setLineDash([5, 4]); } }
+    c.setLineDash([]);
+  }
+  c.textBaseline = "top"; c.lineJoin = "round";
+  MN.labels = [];                                 // [x0, y0, x1, y1, what it names]: a name can be clicked as its node
+  // nearer in: metabolites' names, the most connected first, each where it overlaps none already placed; then each
+  // reaction by its id beside its line's middle, as Escher labels them
+  if (k > 0.18) {
+    c.font = `${Math.min(12, Math.max(9, 30 * k))}px ${css("--font")}`;
+    const placed = [], fh = 13, cand = [];
+    L.regions.forEach((g) => { const deg = g.mdeg || (g.mdeg = (() => { const d = new Uint16Array(g.mnodes.length); g.edges.forEach((e) => d[e[1]]++); return d; })());
+      g.mnodes.forEach((m, j) => { if (inView(g.ox + m[1], g.oy + m[2], 0)) cand.push([deg[j], g, m, gi, j]); }); });
+    cand.sort((a, b) => b[0] - a[0]);
+    for (const [, g, m, gi, j] of cand.slice(0, 700)) { const b = m[0].replace(/\[[^\]]+\]$/, ""), t = MN.d.names[b] || b, w = c.measureText(t).width;
+      const x = sx(g.ox + m[1]) + Math.max(1.2, g.rad * k) + 3, y = sy(g.oy + m[2]) - fh / 2;
+      if (placed.some((q) => x < q[2] && x + w > q[0] && y < q[3] && y + fh > q[1])) continue;
+      placed.push([x, y, x + w, y + fh]); MN.labels.push([x, y, x + w, y + fh, {g: gi, m: j}]); c.strokeStyle = halo; c.lineWidth = 3; c.strokeText(t, x, y); c.fillStyle = css("--text"); c.fillText(t, x, y); }
+    c.font = `600 ${Math.min(12, Math.max(9, 30 * k))}px ${css("--font")}`;
+    L.regions.forEach((g, gi) => g.rnodes.forEach((R, j) => { if (!inView(g.ox + R[1], g.oy + R[2], 0)) return;
+      const t = R[0], w = c.measureText(t).width, x = sx(g.ox + R[1]) + 4, y = sy(g.oy + R[2]) + 4;
+      if (placed.some((q) => x < q[2] && x + w > q[0] && y < q[3] && y + fh > q[1])) return;
+      placed.push([x, y, x + w, y + fh]); MN.labels.push([x, y, x + w, y + fh, {g: gi, r: j}]); c.strokeStyle = halo; c.lineWidth = 3; c.strokeText(t, x, y); c.fillStyle = css("--muted"); c.fillText(t, x, y); }));
+  }
+  // the titles: each section's in full above it, each category's above its sections, each one size on screen (the
+  // map's at its whole view; smaller only as it is zoomed out further, to stay in its room)
+  const z = Math.min(1, k / (L.kfit || k));
+  c.textAlign = "center";
+  c.font = `700 ${MN_TITLE * z}px ${css("--font")}`;
+  L.regions.forEach((g) => { const [gx, gy, gw] = g.slot, x = sx(gx + gw / 2), y0 = sy(gy) + 3 * z;
+    if (x < -gw * k || x > W + gw * k || y0 > H || y0 < -200) return;
+    const cc = mnCat(g);
+    (g.title || [g.name]).forEach((t, i) => { const y = y0 + i * (MN_TITLE + 3) * z;
+      c.strokeStyle = halo; c.lineWidth = 3; c.strokeText(t, x, y); c.fillStyle = cc.colour; c.fillText(t, x, y); }); });
+  c.textAlign = "left";
+  c.font = `700 ${MN_CAT * z}px ${css("--font")}`;
+  for (const cat of L.rcats || []) {
+    c.strokeStyle = halo; c.lineWidth = 4; c.strokeText(cat.name, sx(cat.x), sy(cat.y)); c.fillStyle = cat.colour; c.fillText(cat.name, sx(cat.x), sy(cat.y));
+  }
+}
+function mnFitView(cv) { const L = MN.d.layout, [W, H] = MN.sec == null ? L.rv.size : L.sections[MN.sec].size;
+  const cw = cv.clientWidth || 800, top = 40, ch = Math.max(1, (cv.clientHeight || 600) - top), r = cw / ch;   // clear of the zoom buttons
+  const w = Math.max(W, H * r) * 1.04, k = w / cw; MN.view = {x: (W - w) / 2, y: (H - ch * k) / 2 - top * k, w}; }
 function mnZoom(how, cx, cy) {
   const cv = $("#net-cv"); if (!cv) return;
   if (how === "fit") { mnFitView(cv); return mnDraw(); }
   const v = MN.view, f = how === "in" ? 0.6 : how === "out" ? 1 / 0.6 : how, k = v.w / cv.clientWidth;
   if (cx == null) { cx = v.x + v.w / 2; cy = v.y + cv.clientHeight * k / 2; }
-  const S = MN.d.layout.sections[MN.sec], w = Math.max(200, Math.min(Math.max(...S.size) * 3, v.w * f)), q = w / v.w;
+  const size = MN.sec == null ? MN.d.layout.rv.size : MN.d.layout.sections[MN.sec].size, w = Math.max(200, Math.min(Math.max(...size) * 3, v.w * f)), q = w / v.w;
   MN.view = {x: cx - (cx - v.x) * q, y: cy - (cy - v.y) * q, w};
   mnDraw();
 }
@@ -12787,15 +12999,32 @@ function mnInput(cv) {
     const tip = $("#pl-tip") || Object.assign(document.body.appendChild(document.createElement("div")), {id: "pl-tip", className: "pltip", hidden: true});
     if (MN.drag) { tip.hidden = true; return; }
     const h = mnHit(world(e));
+    const hn = h && h.g != null && h.area == null ? h : null;
+    if (JSON.stringify(hn) !== JSON.stringify(MN.hoverNode || null)) { MN.hoverNode = hn; mnDraw(); }
     cv.style.cursor = h ? "pointer" : "grab";
     if (!h) { tip.hidden = true; return; }
     tip.textContent = mnSay(h); tip.hidden = false;
     tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`; tip.style.top = `${e.clientY + 14}px`;
   });
-  cv.addEventListener("mouseleave", () => { const tip = $("#pl-tip"); if (tip) tip.hidden = true; });
+  cv.addEventListener("mouseleave", () => { const tip = $("#pl-tip"); if (tip) tip.hidden = true; if (MN.hoverNode) { MN.hoverNode = null; mnDraw(); } });
+  cv.addEventListener("dblclick", (e) => {          // a reaction or metabolite: its own page
+    const h = mnHit(world(e)); if (!h || (h.r == null && h.m == null)) return;
+    clearTimeout(MN.clickT);
+    const tip = $("#pl-tip"); if (tip) tip.hidden = true;
+    const g = MN.sec == null ? MN.d.layout.regions[h.g] : MN.d.layout.sections[MN.sec];
+    location.hash = h.r != null ? `#id=${encodeURIComponent("reaction:" + g.rnodes[h.r][0])}` : `#id=${encodeURIComponent(g.mnodes[h.m][0].replace(/\[[^\]]+\]$/, ""))}`;
+  });
   cv.addEventListener("click", (e) => {
     if (MN.dragged) return;
     const h = mnHit(world(e));
+    if (MN.sec == null) {                     // the overview: open what was clicked, in its section (a moment later: a
+      clearTimeout(MN.clickT);                // double-click goes to its page instead)
+      MN.clickT = setTimeout(() => {
+        if (h && h.area != null) mnOpen(h.area);                            // inside a region (or its title): its section
+        else if (h && h.g != null && h.r != null) { const g = MN.d.layout.regions[h.g]; mnShow({sec: g.sec, reaction: g.rnodes[h.r][0]}); }
+        else if (h && h.g != null && h.m != null) { const g = MN.d.layout.regions[h.g]; mnShow({sec: g.sec, species: g.mnodes[h.m][0].replace(/\[[^\]]+\]$/, "")}); }
+      }, h && (h.r != null || h.m != null) ? 250 : 0);
+      return; }
     if (!h && !MN.sel && MN.hl != null) return mnUnpick();          // a click on nothing: undo what is picked
     MN.sel = h; mnDraw(); mnSide(true);
   });
@@ -12807,33 +13036,69 @@ window.addEventListener("pointermove", (e) => {
   if (MN.dragged) { MN.view = {...g.v, x: g.v.x - dx * k, y: g.v.y - dy * k}; cv.style.cursor = "grabbing"; mnDraw(); }
 });
 window.addEventListener("pointerup", () => { if (!MN.drag) return; MN.drag = null; const cv = $("#net-cv"); if (cv) cv.style.cursor = "grab"; setTimeout(() => { MN.dragged = false; }, 0); });
-function mnHit([x, y]) {
-  const S = MN.d.layout.sections[MN.sec], cv = $("#net-cv"), k = MN.view.w / cv.clientWidth;
-  let best = null, bd = (10 * k) ** 2;
-  S.rnodes.forEach((n, j) => { const d = (n[1] - x) ** 2 + (n[2] - y) ** 2; if (d < bd) { bd = d; best = {r: j}; } });
-  S.mnodes.forEach((m, j) => { const d = (m[1] - x) ** 2 + (m[2] - y) ** 2; if (d < bd) { bd = d; best = {m: j}; } });
+// what of a drawing (a section's, at ox, oy) is at the point: a metabolite (anywhere on its circle, or within a few
+// pixels of it), else a reaction (anywhere along its line, or a loop's arc); k: canvas units a pixel
+function mnNear(g, ox, oy, x, y, k) {
+  const px = x - ox, py = y - oy;
+  let best = null, bd = Math.max(8 * k, g.rad) ** 2;
+  g.mnodes.forEach((m, j) => { const d = (m[1] - px) ** 2 + (m[2] - py) ** 2; if (d < bd) { bd = d; best = {m: j}; } });
+  if (best) return best;
+  bd = (6 * k) ** 2;
+  const seg = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l)) : 0;
+    return (x1 + t * dx - px) ** 2 + (y1 + t * dy - py) ** 2; };
+  (g.lines || []).forEach((ln) => { for (let i = 1; i + 3 < ln.length; i += 2) { const d = seg(ln[i], ln[i + 1], ln[i + 2], ln[i + 3]); if (d < bd) { bd = d; best = {r: ln[0]}; } } });
+  (g.arcs || []).forEach(([j, cx, cy, r, a0, a1]) => {
+    const a = Math.atan2(py - cy, px - cx), lo = Math.min(a0, a1), hi = Math.max(a0, a1);
+    const within = [a, a + 2 * Math.PI, a - 2 * Math.PI].some((t) => t >= lo && t <= hi);
+    const d = (Math.hypot(px - cx, py - cy) - r) ** 2;
+    if (within && d < bd) { bd = d; best = {r: j}; } });
   return best;
+}
+function mnHit([x, y]) {
+  const L = MN.d.layout, cv = $("#net-cv"), k = MN.view.w / cv.clientWidth;
+  const px = (x - MN.view.x) / k, py = (y - MN.view.y) / k, lab = (MN.labels || []).find((q) => px >= q[0] && px <= q[2] && py >= q[1] && py <= q[3]);
+  if (lab) return {...lab[4]};                    // a name: what it names
+  if (MN.sec == null) {                           // the overview: a metabolite or reaction; else the section (its title too)
+    for (let gi = 0; gi < L.regions.length; gi++) {
+      const g = L.regions[gi], [sx0, sy0, sw, sh] = g.slot;
+      if (x < sx0 - 20 * k || x > sx0 + sw + 20 * k || y < sy0 - 20 * k || y > sy0 + sh + 20 * k) continue;
+      const got = mnNear(g, g.ox, g.oy, x, y, k);
+      if (got) return {g: gi, ...got};
+    }
+    const gi = L.regions.findIndex((g) => x >= g.slot[0] && x <= g.slot[0] + g.slot[2] && y >= g.slot[1] && y <= g.slot[1] + g.slot[3]);
+    return gi < 0 ? null : {area: L.regions[gi].sec, g: gi};
+  }
+  return mnNear(L.sections[MN.sec], 0, 0, x, y, k);
 }
 // a reaction's net flux at the tick (the open section's j-th reaction): 0 none, null not recorded, undefined not read yet
 function mnVal(j) { const a = MN.d.layout.sections[MN.sec].ai[j]; if (a < 0) return 0; const row = MN.rows.get(MN.i); return row ? row[a] : undefined; }
 function mnSay(h) {
+  if (h.area != null) { const S = MN.d.layout.sections[h.area], row = MN.rows.get(MN.i), on = row ? S.live.filter((a) => row[a]).length : null;
+    return `${S.name} · ${S.pathways.length ? `${S.pathways.length} pathways, ` : ""}${fmt(S.n_reactions)} reactions${on == null ? "" : `, ${fmt(on)} carrying flux now`} · click to open`; }
+  if (h.g != null) { const g = MN.d.layout.regions[h.g], d = MN.d;
+    if (h.r != null) { const r = g.rnodes[h.r][0], ks = MN.rsec.get(r) || [], a = MN.at.has(r) ? MN.at.get(r) : -1, row = MN.rows.get(MN.i), v = a >= 0 && row ? row[a] : 0;
+      return `${d.names[r] || r} (${r}): ${v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}`} at this tick${ks.length ? ` · in ${mnSecName(ks[0])}` : ""} · dashed: its metabolites in other regions · click: its section; double-click: its page`; }
+    const sp = g.mnodes[h.m][0], b = sp.replace(/\[[^\]]+\]$/, ""), n = (MN.mcopies.get(b) || []).length - 1;
+    return `${d.names[b] || b} (${sp})${n > 0 ? ` · drawn ${n === 1 ? "once" : `${n} times`} more elsewhere (dashed)` : ""} · click: its section; double-click: its page`; }
   const d = MN.d, S = d.layout.sections[MN.sec], f = (v) => v === undefined ? "reading…" : v == null ? "not recorded at this tick" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}${v < 0 ? ", run backwards" : ""}`;
   if (h.r != null && MN.B) { const n = S.rnodes[h.r], p = mnPair(n[0]);
     return `${d.names[n[0]] || n[0]} (${n[0]}): ${labelOf(MN.run)} ${f(p.gap === undefined ? undefined : p.va)}, ${labelOf(MN.B.run)} ${f(p.gap === undefined ? undefined : p.vb)} at this moment`; }
   if (h.r != null) { const n = S.rnodes[h.r], cof = d.cofactors[n[0]] || [];
-    return `${d.names[n[0]] || n[0]} (${n[0]}): ${f(mnVal(h.r))} at this tick${cof.length ? ` · with ${cof.map((c) => d.names[c] || c).join(", ")}` : ""}`; }
+    return `${d.names[n[0]] || n[0]} (${n[0]}): ${f(mnVal(h.r))} at this tick${cof.length ? ` · with ${cof.map((c) => d.names[c] || c).join(", ")}` : ""} · click: more; double-click: its page`; }
   const m = S.mnodes[h.m], b = m[0].replace(/\[[^\]]+\]$/, ""), more = (MN.msec.get(b) || []).length - 1;
-  return `${d.names[b] || b} (${m[0]})${more > 0 ? ` · also in ${more} other section${more === 1 ? "" : "s"}: click to see which` : ""}`;
+  return `${d.names[b] || b} (${m[0]})${more > 0 ? ` · also in ${more} other section${more === 1 ? "" : "s"}` : ""} · click: more; double-click: its page`;
 }
 // the open section at this tick: every line (as wide as its reaction's flux; an arrowhead into what it makes, near
 // enough to see), then the reactions (squares) and metabolites (circles), names when near enough to read; a pathway
 // picked in the side panel: its reactions, the rest dimmed
 function mnDraw() {
-  const cv = $("#net-cv"); if (!cv || !MN.d || MN.sec == null) return;
+  const cv = $("#net-cv"); if (!cv || !MN.d) return;
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const c = cv.getContext("2d"), v = MN.view, k = W / v.w, S = MN.d.layout.sections[MN.sec];
+  const c = cv.getContext("2d"), v = MN.view, k = W / v.w;
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  if (MN.sec == null) return mnDrawRegions(c, W, H, k, v);
+  const S = MN.d.layout.sections[MN.sec], catC = mnCat(S).colour;
   const sx = (x) => (x - v.x) * k, sy = (y) => (y - v.y) * k, inView = (x, y, m = 80) => x > v.x - m && x < v.x + v.w + m && y > v.y - m && y < v.y + H / k + m;
   const col = {line: css("--line"), acc: css("--accent"), soft: css("--accent-soft"), muted: css("--muted"), text: css("--text"), sel: css("--s2")};
   const sel = MN.sel, selR = sel && sel.r != null ? S.rnodes[sel.r][0] : null, selM = sel && sel.m != null ? S.mnodes[sel.m][0].replace(/\[[^\]]+\]$/, "") : null;
@@ -12844,64 +13109,65 @@ function mnDraw() {
     if (diff) { const p = mnPair(r), more = p.gap ? Math.abs(p.vb) - Math.abs(p.va) : 0;
       return {size: p.gap ? Math.abs(p.gap) : 0, colr: more > 0 ? runB : more < 0 ? runA : col.line, nr: p.gap === null, way: 0}; }
     const val = mnVal(j), on = val != null && val !== undefined && val !== 0;
-    return {size: on ? Math.abs(val) : 0, colr: on ? col.acc : col.line, nr: val == null && S.ai[j] >= 0, way: on ? val : 0};
+    return {size: on ? Math.abs(val) : 0, colr: on ? catC : col.line, nr: val == null && S.ai[j] >= 0, way: on ? val : 0};
   };
-  S.edges.forEach((e) => {
-    const R = S.rnodes[e[0]], M = S.mnodes[e[1]];
-    if (!inView(R[1], R[2]) && !inView(M[1], M[2])) return;
-    const L0 = look(e[0], R[0]), on = L0.size > 0, val = L0.way;
-    const w = on ? (1.5 + 14 * Math.sqrt(Math.min(1, L0.size / MN.vmax))) * Math.max(k, 0.05) : Math.max(0.6, 1.2 * k);
-    const mine = (selR && R[0] === selR) || (selM && M[0].replace(/\[[^\]]+\]$/, "") === selM);
-    c.globalAlpha = dim(R[0]) ? 0.15 : 1;
-    c.strokeStyle = mine ? col.sel : on ? L0.colr : col.line; c.lineWidth = Math.max(on ? 0.8 : 0.5, w);
-    if (L0.nr) c.setLineDash([2, 4]); else c.setLineDash([]);
-    c.beginPath(); c.moveTo(sx(R[1]), sy(R[2])); c.lineTo(sx(M[1]), sy(M[2])); c.stroke();
-    if (k > 0.25 && on && e[2] * val > 0) {
-      const dx = M[1] - R[1], dy = M[2] - R[2], ln = Math.hypot(dx, dy) || 1, ux = dx / ln, uy = dy / ln, tx = sx(M[1] - ux * 9), ty = sy(M[2] - uy * 9), a = 9 * k + 2;
-      c.fillStyle = c.strokeStyle; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx - ux * a - uy * a * 0.6, ty - uy * a + ux * a * 0.6); c.lineTo(tx - ux * a + uy * a * 0.6, ty - uy * a - ux * a * 0.6); c.fill();
-    }
-  });
-  c.setLineDash([]);
-  const rs = Math.max(2, 7 * k), ms = Math.max(1.5, 6 * k);
+  // the section as the whole map draws it (network_map): each reaction a line from its main substrate to its main
+  // product, a loop's steps a circle; as in Escher, grey, and teal (as wide as its flux) while it carries flux
+  const e = S.rad / 15 * k, picked = new Set(selM ? S.edges.filter((q) => S.mnodes[q[1]][0].replace(/\[[^\]]+\]$/, "") === selM).map((q) => q[0]) : []);
+  const stroke = (j) => {
+    const r = S.rnodes[j][0], L0 = look(j, r), on = L0.size > 0, mine = selR === r || picked.has(j);
+    c.globalAlpha = dim(r) ? 0.15 : on ? 0.95 : 0.5;
+    c.strokeStyle = mine ? col.sel : on ? (diff ? L0.colr : col.acc) : col.muted;
+    c.lineWidth = on ? Math.max(0.8, (4 + 22 * Math.sqrt(Math.min(1, L0.size / MN.vmax))) * e) : Math.max(mine ? 1.5 : 0.8, 3 * e);
+    if (mine) c.globalAlpha = 1;
+    c.setLineDash(L0.nr ? [2, 4] : []);
+  };
+  c.lineJoin = "round"; c.lineCap = "round";
+  (S.lines || []).forEach((ln) => {
+    if (!inView(ln[1], ln[2]) && !inView(ln[ln.length - 2], ln[ln.length - 1])) return;
+    stroke(ln[0]); c.beginPath(); c.moveTo(sx(ln[1]), sy(ln[2]));
+    for (let i = 3; i < ln.length; i += 2) c.lineTo(sx(ln[i]), sy(ln[i + 1]));
+    c.stroke(); });
+  (S.arcs || []).forEach(([j, cx, cy, r, a0, a1]) => { if (!inView(cx, cy, r + 80)) return;
+    stroke(j); c.beginPath(); c.arc(sx(cx), sy(cy), r * k, a0, a1, a1 < a0); c.stroke(); });
+  c.setLineDash([]); c.globalAlpha = 1;
+  const rs = Math.max(2, 7 * k), ms = Math.max(1.5, S.rad * k);
   c.font = `${Math.min(13, Math.max(9, 11 * k))}px ${css("--font")}`; c.textBaseline = "middle";
   const mdim = hl ? new Set(S.edges.filter((e) => !dim(S.rnodes[e[0]][0])).map((e) => e[1])) : null;
   const labels = [];                        // [priority, text, x, y, node radius, colour, dimmed]
   // how much flux meets each metabolite now, and how many lines: what earns a metabolite's name its place first
   const meet = new Float64Array(S.mnodes.length), deg = new Uint16Array(S.mnodes.length);
   S.edges.forEach((e) => { const v = look(e[0], S.rnodes[e[0]][0]).size; deg[e[1]]++; if (v) meet[e[1]] += v; });
-  S.mnodes.forEach((m, j) => {
+  S.mnodes.forEach((m, j) => {              // metabolites: Escher's circles, filled pale, ringed
     if (!inView(m[1], m[2])) return;
     const b = m[0].replace(/\[[^\]]+\]$/, ""), mine = selM === b, faint = !!(mdim && !mdim.has(j));
     c.globalAlpha = faint ? 0.15 : 1;
-    c.fillStyle = mine ? col.sel : col.soft; c.strokeStyle = mine ? col.sel : col.acc; c.lineWidth = 1;
+    c.fillStyle = mine ? col.sel : col.soft; c.strokeStyle = mine ? col.sel : col.acc; c.lineWidth = Math.max(1, 2 * e);
     c.beginPath(); c.arc(sx(m[1]), sy(m[2]), ms, 0, 6.3); c.fill(); c.stroke();
     // far out, only what carries flux now (and what is picked) is named; nearer in, everything that has room
-    if (mine || (k > 0.2 && (k >= 0.6 || meet[j] > 0))) labels.push([(mine ? 1e12 : 0) + (faint ? 0 : 1e6) + meet[j] * 1e3 + deg[j], MN.d.names[b] || b, sx(m[1]), sy(m[2]), ms, col.text, faint]);
+    if (mine || (k > 0.2 && (k >= 0.6 || meet[j] > 0))) labels.push([(mine ? 1e12 : 0) + (faint ? 0 : 1e6) + meet[j] * 1e3 + deg[j], MN.d.names[b] || b, sx(m[1]), sy(m[2]), ms, col.text, faint, {m: j}]);
   });
-  S.rnodes.forEach((n, j) => {
+  S.rnodes.forEach((n, j) => {              // each reaction named beside its line's middle, nearer in (or when picked)
     if (!inView(n[1], n[2])) return;
-    const L0 = look(j, n[0]), on = L0.size > 0, mine = selR === n[0], faint = dim(n[0]);
-    c.globalAlpha = faint ? 0.15 : 1;
-    c.fillStyle = mine ? col.sel : on ? L0.colr : col.muted;
-    c.fillRect(sx(n[1]) - rs / 2, sy(n[2]) - rs / 2, rs, rs);
-    if (k > 0.9 || mine) labels.push([(mine ? 1e12 : 0) - 1, n[0], sx(n[1]), sy(n[2]), rs, col.muted, faint]);
+    if (k > 0.5 || selR === n[0]) labels.push([(selR === n[0] ? 1e12 : 0) - 1, n[0], sx(n[1]), sy(n[2]), 2, col.muted, dim(n[0]), {r: j}]);
   });
   // the names: most telling first, each where it overlaps none already placed (right, left, above, below of its
   // node), else left out until zoomed in nearer
   labels.sort((a, b) => b[0] - a[0]);
   const fh = Math.min(13, Math.max(9, 11 * k)) + 2;
-  // the nodes themselves are kept clear too: a name never covers a circle or a square
+  // the nodes themselves are kept clear too: a name never covers a circle
   const placed = [];
   S.mnodes.forEach((m) => { if (inView(m[1], m[2])) { const x = sx(m[1]), y = sy(m[2]); placed.push([x - ms, y - ms, x + ms, y + ms]); } });
   S.rnodes.forEach((n) => { if (inView(n[1], n[2])) { const x = sx(n[1]), y = sy(n[2]); placed.push([x - rs / 2, y - rs / 2, x + rs / 2, y + rs / 2]); } });
   c.lineJoin = "round"; const halo = css("--panel");
   const free = (x0, y0, x1, y1) => !placed.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]);
-  for (const [, text, x, y, rad, colr, faint] of labels) {
+  MN.labels = [];                           // [x0, y0, x1, y1, what it names]: a name can be clicked as its node
+  for (const [, text, x, y, rad, colr, faint, what] of labels) {
     const w = c.measureText(text).width, g = rad + 3;
     const spots = [[x + g, y - fh / 2], [x - g - w, y - fh / 2], [x - w / 2, y - g - fh], [x - w / 2, y + g]];
     const at = spots.find(([x0, y0]) => free(x0, y0, x0 + w, y0 + fh));
     if (!at) continue;
-    placed.push([at[0], at[1], at[0] + w, at[1] + fh]);
+    placed.push([at[0], at[1], at[0] + w, at[1] + fh]); MN.labels.push([at[0], at[1], at[0] + w, at[1] + fh, what]);
     c.globalAlpha = faint ? 0.25 : 1;
     c.strokeStyle = halo; c.lineWidth = 3; c.strokeText(text, at[0], at[1] + fh / 2);     // a halo: legible over lines
     c.fillStyle = colr; c.fillText(text, at[0], at[1] + fh / 2);
@@ -13001,7 +13267,8 @@ function mnChip() {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !/^#network\b/.test(location.hash) || MN.sec == null || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
   if (MN.sel) { MN.sel = null; mnDraw(); return mnSide(true); }
-  mnUnpick();
+  if (MN.hl != null) return mnUnpick();
+  mnOpen(null);                                                     // nothing picked: back to the whole map
 });
 // open a section and show something in it: {sec, hl: pathway, reaction, species}
 function mnShow(o) {
@@ -13050,18 +13317,23 @@ function mnSide(now = false) {
   const grouped = d.pathways ? `Pathways and their classes from ${esc(d.pathways.source)} (made on this machine${d.pathways.made ? ` on ${esc(d.pathways.made)}` : ""}; not shipped with the Explorer); a class with fewer than three pathways is with the other such under "Other pathways". Reactions the list puts in no pathway: transport between compartments, then the rest, drawn with those they share a metabolite with.`
     : `Without a pathway list, the reactions are in sections by how they connect.${d.pathways_how ? ` To have them by ${esc(d.pathways_source || "")} pathway, make the list on this machine from a release (its licence keeps it out of the Explorer): <code>${esc(d.pathways_how)}</code>, then reopen the page.` : ""}`;
   const about = `<details class="mmabout"><summary>How the network is drawn</summary>
-      <p class="cat">The model's own metabolic network: a square a reaction (its directions, its enzymes' copies and its substrates' instances together), a circle each metabolite it makes or uses. Compounds most reactions share (ATP, water, protons, NAD(P)H and the like) are named on the reaction rather than drawn: as circles they would tie the whole network into one knot.</p>
-      <p class="cat">${grouped} A section is drawn as one network, each reaction once, laid out the same way each time.</p>
-      <p class="cat">A line is as wide as its reaction's net flux at this tick (a square-root scale that stays the same all run; most reach full width at their largest); grey: no flux now; dotted: not recorded then. Arrowheads, near enough to see, point into what it makes now.</p></details>`;
+      <p class="cat">The model's own metabolic network, drawn as global metabolic maps draw metabolism (after KEGG's): each category a region in its own colour, in the place KEGG's map gives it; in each section, each reaction a line from its main substrate to its main product (those its pathway names, else its least shared), a loop of reactions (such as the TCA cycle) a circle, the rest in layers with lines only across and down, a long chain folded back and forth, pieces of a few metabolites in rows below (the layout of Karp and Paley, and Becker and Rojas). A metabolite many of a section's reactions use is drawn once for each of them. Compounds most reactions share (ATP, water, protons, NAD(P)H and the like) are named on the reaction rather than drawn: as circles they would tie the whole network into one knot.</p>
+      <p class="cat">${grouped} A section is drawn the same way each time; opened, it is the same drawing, nearer.</p>
+      <p class="cat">As in Escher, a reaction's line is grey, and teal while it carries flux, as wide as its net flux at this tick (a square-root scale that stays the same all run; most reach full width at their largest); dotted: not recorded then. Central metabolism as Escher's authors drew it is under Escher maps.</p></details>`;
   if (!S) {
-    el.innerHTML = `<p class="cat">The model's metabolism, every reaction, in sections. Open one to see it as a network; find a reaction, metabolite or pathway above. ${row ? `${fmt(row.filter((x) => x).length)} of the model's ${fmt(MN.rsec.size)} reactions carry flux now; ${fmt(d.active.length)} at some tick of this run.` : ""}</p>${tops}${about}`;
+    // the sections by category, each category's colour beside it: a click opens the section
+    const byCat = new Map(); L.sections.forEach((sec, k) => { const c = mnCat(sec); (byCat.get(c.name) || byCat.set(c.name, {c, ks: []}).get(c.name)).ks.push(k); });
+    const toc = [...byCat.values()].map(({c, ks}) => `<details class="mntoc"><summary><i class="mncat" style="background:${esc(c.colour)}"></i><b>${esc(c.name)}</b> <span class="cat">${ks.length}</span></summary>
+      <ul class="mmlist">${ks.map((k) => `<li><button type="button" class="linklike" data-open="${k}">${esc(L.sections[k].name)}</button><span class="num">${fmt(L.sections[k].n_reactions)}</span></li>`).join("")}</ul></details>`).join("");
+    el.innerHTML = `<p class="cat">${MN.d.layout.regions ? `The model's metabolism, each pathway section drawn as a global metabolic map draws a pathway: its metabolites as circles, each reaction a line from its main substrate to its main product, a loop of reactions (such as the TCA cycle) a circle; each category's sections in its region, placed as KEGG's map of metabolism places them. As in Escher, a reaction's line is grey, and teal (as wide as its flux) while it carries flux. Central metabolism as Escher's authors drew it is under <a href="#metabolism">Escher maps</a>.` : "The model's metabolism by category, placed as KEGG's map of metabolism places them; each section one connected network."} Hover a metabolite or reaction for its links to other regions (dashed); click one to open its section. Transport and the reactions in no pathway are in the list below. Find a reaction, metabolite or pathway above. ${row ? `${fmt(row.filter((x) => x).length)} of the model's ${fmt(MN.rsec.size)} reactions carry flux now; ${fmt(d.active.length)} at some tick of this run.` : ""}</p>
+      <h3>Sections</h3><div class="mntocs">${toc}</div>${tops}${about}`;
   } else {
     const s = MN.sel;
     let sel = "";
     if (s && s.r != null) {
       const n = S.rnodes[s.r], v = mnVal(s.r), cof = d.cofactors[n[0]] || [], other = (MN.rsec.get(n[0]) || []).filter((k) => k !== MN.sec);
       const inPw = S.pathways.map((p, j) => [p, j]).filter(([p]) => p.reactions.includes(n[0]));
-      sel = `<div class="mmsel"><h3>${esc(d.names[n[0]] || n[0])}</h3><p>${rlink(n[0])} · at this tick: <b>${v === undefined ? "reading…" : v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${u}`}</b>${v < 0 ? " (run backwards)" : ""}</p>
+      sel = `<div class="mmsel"><h3>${esc(d.names[n[0]] || n[0])}</h3><p><a class="plink" href="#id=${encodeURIComponent("reaction:" + n[0])}">Open its page →</a></p><p>${rlink(n[0])} · at this tick: <b>${v === undefined ? "reading…" : v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${u}`}</b>${v < 0 ? " (run backwards)" : ""}</p>
         ${cof.length ? `<p class="cat">with ${esc(cof.map((c) => d.names[c] || c).join(", "))}</p>` : ""}
         ${inPw.length ? `<p class="cat">In ${inPw.map(([p, j]) => `<button type="button" class="linklike" data-hl="${j}">${esc(p.name)}</button>`).join(", ")}</p>` : ""}
         ${other.length ? `<p class="cat">Also in ${other.map((k) => `<button type="button" class="linklike" data-show-r="${k}">${esc(mnSecName(k))}</button>`).join(", ")}</p>` : ""}
@@ -13069,16 +13341,17 @@ function mnSide(now = false) {
         <p class="cat">The model's entries for it, their fluxes added: ${(d.entries[n[0]] || []).map((e) => `<span class="mono">${esc(e)}</span>`).join(", ")}</p></div>`;
     } else if (s && s.m != null) {
       const m = S.mnodes[s.m], b = m[0].replace(/\[[^\]]+\]$/, ""), other = (MN.msec.get(b) || []).filter((k) => k !== MN.sec);
-      sel = `<div class="mmsel"><h3>${esc(d.names[b] || b)}</h3><p><a class="plink mono" href="#id=${encodeURIComponent(b)}">${esc(b)}</a> <span class="cat">${esc(m[0])}</span></p>
+      sel = `<div class="mmsel"><h3>${esc(d.names[b] || b)}</h3><p><a class="plink" href="#id=${encodeURIComponent(b)}">Open its page →</a></p><p><a class="plink mono" href="#id=${encodeURIComponent(b)}">${esc(b)}</a> <span class="cat">${esc(m[0])}</span></p>
         ${other.length ? `<p class="cat">Also in ${other.map((k) => `<button type="button" class="linklike" data-show-m="${k}">${esc(mnSecName(k))}</button>`).join(", ")}</p>` : ""}</div>`;
     }
     const pws = S.pathways.length ? `<h3>Its pathways</h3><ul class="mmlist mntocopen">${S.pathways.map((p, j) => `<li><button type="button" class="linklike${MN.hl === j ? " on" : ""}" data-hl="${j}">${esc(p.name)}</button><span class="num">${p.reactions.filter((r) => S.rindex.has(r)).length}</span></li>`).join("")}</ul>
-      ${MN.hl != null ? `<p class="cat"><button type="button" class="linklike" data-hl-off>show all of ${esc(S.name)}</button> (or Esc)</p>` : `<p class="cat">Click one to pick out its reactions; again, or Esc, to undo.</p>`}` : "";
-    el.innerHTML = `<h3>${esc(S.name)}</h3><p class="cat">${S.pathways.length ? `${S.pathways.length} pathway${S.pathways.length === 1 ? "" : "s"} · ` : ""}${fmt(S.n_reactions)} reactions · <button type="button" class="linklike" data-back>all sections</button></p>
-      ${sel || `<p class="cat">Click a reaction (square) or metabolite (circle) for what it is; scroll to zoom, drag to move.</p>`}${pws}${tops}${about}`;
+      ${MN.hl != null ? `<p class="cat"><button type="button" class="linklike" data-hl-off>show all of ${esc(S.name)}</button> (or Esc)</p>` : `<p class="cat">Click one to pick out its reactions; again, or Esc, to undo (Esc again: the whole map).</p>`}` : "";
+    el.innerHTML = `<h3>${esc(S.name)}</h3><p class="cat">${S.pathways.length ? `${S.pathways.length} pathway${S.pathways.length === 1 ? "" : "s"} · ` : ""}${fmt(S.n_reactions)} reactions · <button type="button" class="linklike" data-back>← the whole map</button></p>
+      ${sel || `<p class="cat">Click a reaction (its line) or a metabolite (a circle) for what it is; scroll to zoom, drag to move.</p>`}${pws}${tops}${about}`;
   }
   const s = MN.sel;
   el.querySelector("[data-back]")?.addEventListener("click", () => mnOpen(null));
+  el.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => mnOpen(+b.dataset.open)));
   el.querySelectorAll("[data-hl]").forEach((b) => b.addEventListener("click", () => { const j = +b.dataset.hl;
     if (MN.hl === j) return mnUnpick(); mnShow({sec: MN.sec, hl: j}); }));
   el.querySelector("[data-hl-off]")?.addEventListener("click", mnUnpick);
@@ -13089,7 +13362,10 @@ function mnSide(now = false) {
   el.querySelectorAll("[data-tomap]").forEach((b) => b.addEventListener("click", () => {
     const n = S.rnodes[s.r]; metabGo("maps", {map: +b.dataset.tomap, entries: d.entries[n[0]] || []}); }));
 }
-window.addEventListener("resize", () => { if (/^#network\b/.test(location.hash) && MN.d) mnDraw(); });
+window.addEventListener("resize", () => { if (!/^#network\b/.test(location.hash) || !MN.d) return;
+  const cv = $("#net-cv");                       // the overview: the way of setting it that fits the new shape, refitted
+  if (cv && MN.sec == null && MN.d.layout.regions && mnRegionsPack(cv)) mnFitView(cv);
+  mnDraw(); });
 
 // going back to a browse table puts you where you were in it (filters and sort are kept already)
 const BROWSE_SCROLL = {};

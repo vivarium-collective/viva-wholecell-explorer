@@ -128,6 +128,7 @@ def get(h, qs):
         "time": [float(t) for t in times], "active": names, "peak": [float(x) for x in peak],
         "on_maps": on_maps,
         "unit": spec.get("flux_unit") or "",
+        "categories": spec.get("categories") or [],
     })
 
 

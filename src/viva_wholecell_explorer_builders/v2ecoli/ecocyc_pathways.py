@@ -25,6 +25,25 @@ import re
 from pathlib import Path
 
 FILE = "network_groups_v2ecoli.json"         # in <index dir>/local/
+#: the categories the Metabolic network page colours and places its sections by (whole_cell.METABOLIC_NETWORK
+#: "categories", after KEGG's global map), each EcoCyc section's; a section not named here is "Other metabolism"
+CATEGORY = {
+    **{s: "Carbohydrates and energy" for s in (
+        "Generation of Precursor Metabolites and Energy", "Carbohydrate Degradation", "Carbohydrate Biosynthesis",
+        "Carboxylic Acid Degradation", "Carboxylic Acid Biosynthesis", "C1 Compound Utilization and Assimilation",
+        "Alcohol Degradation", "Aldehyde Degradation", "Polymeric Compound Degradation")},
+    **{s: "Amino acids" for s in (
+        "Amino Acid Biosynthesis", "Amino Acid Degradation", "Amide, Amidine, Amine, and Polyamine Biosynthesis",
+        "Amide, Amidine, Amine, and Polyamine Degradation")},
+    **{s: "Nucleotides" for s in ("Nucleoside and Nucleotide Biosynthesis", "Nucleoside and Nucleotide Degradation")},
+    **{s: "Cofactors and vitamins" for s in ("Cofactor, Carrier, and Vitamin Biosynthesis", "Tetrapyrrole Biosynthesis")},
+    **{s: "Lipids" for s in ("Fatty Acid and Lipid Biosynthesis", "Fatty Acid and Lipid Degradation")},
+    **{s: "Cell envelope and glycans" for s in ("Cell Structure Biosynthesis", "Glycan Pathways", "Macromolecule Modification")},
+    **{s: "Terpenoids, aromatics and secondary metabolites" for s in (
+        "Secondary Metabolite Biosynthesis", "Secondary Metabolite Degradation", "Aromatic Compound Biosynthesis",
+        "Aromatic Compound Degradation", "Polyprenyl Biosynthesis",
+        "Hormone, Neurotransmitter, and Signaling Molecule Biosynthesis")},
+}
 
 
 def _records(path: Path):
@@ -116,6 +135,7 @@ def build(ecocyc_dir) -> dict:
         groups.append({"id": r["UNIQUE-ID"][0], "name": _plain(r.get("COMMON-NAME", r["UNIQUE-ID"])[0]),
                        "classes": [classes.get(t, t) for t in r.get("TYPES", [])],
                        "section": section(r.get("TYPES", [])) or "Other pathways",
+                       "category": CATEGORY.get(section(r.get("TYPES", [])) or "", "Other metabolism"),
                        "reactions": sorted(set(rx)), "primaries": _primaries(r.get("PRIMARIES", []))})
     groups.sort(key=lambda g: (g["section"].lower(), g["name"].lower()))
     return {"made": datetime.date.today().isoformat(), "source": f"EcoCyc {version or '(version not stated)'}",
