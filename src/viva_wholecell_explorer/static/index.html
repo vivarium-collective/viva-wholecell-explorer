@@ -179,6 +179,12 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .plotlist li .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .plotlist li button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; }
 .plotlist li button:hover { color: var(--used); }
+/* Whatever responds to a click shows the hand: native controls while they can be used, the roles that stand for
+   them, and drawn things marked .clk; a control that cannot be used, the no-entry sign */
+button:not(:disabled), summary, select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled),
+input[type="range"]:not(:disabled), label:has(> input[type="checkbox"]), label:has(> input[type="radio"]),
+[role="button"], [role="menuitem"], [role="option"], [role="tab"], .clk { cursor: pointer; }
+button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 .pbtn { font: 12px var(--font); border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 7px; padding: 3px 10px; cursor: pointer; }
 .pbtn:hover { color: var(--text); border-color: var(--muted); }
 .plotres { margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); max-height: 360px; overflow-y: auto; }
@@ -1170,6 +1176,28 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .mmwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
 .mmmap { position: relative; padding: 0; overflow: hidden; }
 #mm-svg { display: block; width: 100%; height: calc(100vh - 190px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
+#mm-svg .mmr, #mm-svg .mmm { cursor: pointer; }
+#net-cv { display: block; width: 100%; height: calc(100vh - 190px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
+.mnov { padding: 14px; } .mncards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.mncard { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: var(--text); background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; min-height: 96px; }
+.mncard:hover { border-color: var(--muted); } .mncard.on { border-color: var(--accent); }
+.mncard b { font-size: 14px; } .mnlive { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: auto; }
+.mnlive i { display: block; height: 100%; background: var(--accent); }
+.mnsecname { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mntocopen .linklike.on { font-weight: 600; } .mntocopen .linklike, .mncard { user-select: none; }
+.mncrumb { position: absolute; left: 10px; top: 10px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; }
+.mnchip { position: absolute; left: 10px; top: 44px; display: flex; align-items: center; gap: 8px; max-width: 70%;
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 4px 3px 12px; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.mnchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mnchip .pbtn { border-radius: 999px; padding: 0 7px; }
+.mntocs { max-height: 46vh; overflow: auto; } .mncat { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; } .mntocopen { max-height: 46vh; overflow: auto; } .mntoc ul { margin: 2px 0 6px 16px; }
+.mntoc > summary { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; list-style: none; }
+.mntoc > summary::-webkit-details-marker { display: none; }
+.mntoc > summary::before { content: "▸"; color: var(--muted); flex: none; } .mntoc[open] > summary::before { content: "▾"; }
+.mntoc > summary .cat { margin-left: auto; flex: none; }
+.linklike { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-align: left; cursor: pointer; } .linklike:hover { text-decoration: underline; }
+.netbar .plfind { margin-left: auto; } .netbar .plfind input { width: 170px; }      /* the same size in use (its results open wider, under it) */
+.netbar .plfind .plotres { left: auto; right: 0; } .netbar #net-range { flex: 1 1 110px; min-width: 90px; } #mm-svg.dragging, #mm-svg.dragging .mmr, #mm-svg.dragging .mmm { cursor: grabbing; }
 .mmzoom { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
 .mmside { max-height: calc(100vh - 190px); overflow: auto; font-size: 13px; }
 .mmside h3 { font-size: 13px; margin: 12px 0 4px; } .mmside .mmsel h3 { margin-top: 0; }
@@ -1179,14 +1207,23 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 #mm-svg .mmr path { fill: none; stroke: var(--line); stroke-linecap: round; }
 #mm-svg .mmr.on path { stroke: var(--accent); } #mm-svg .mmr.none path { stroke-dasharray: 14 10; opacity: .6; }
 #mm-svg .mmr.nr path { stroke-dasharray: 2 8; }
+#mm-svg .mmr.da path { stroke: var(--run-a); } #mm-svg .mmr.db path { stroke: var(--run-b); }
+.mmdiff { width: 100%; table-layout: fixed; } .mmdiff td, .mmdiff th { padding: 2px 4px; font-size: 12px; }
+.mmdiff td:first-child { width: 44%; overflow-wrap: anywhere; } .mmdiff th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #mm-svg .mma { fill: var(--accent); display: none; } #mm-svg .mma.go { display: inline; }
 #mm-svg .mmr.sel path { stroke: var(--s2); } #mm-svg .mmr.sel .mma { fill: var(--s2); }
-#mm-svg .mmrl { font: 600 22px var(--font); fill: var(--muted); } #mm-svg .mmr.none .mmrl { opacity: .55; }
+/* the labels are the map's own, at about half again the size its authors drew them, in the map's units: they keep
+   its spacing, and grow and shrink with it */
+#mm-svg .mmrl { font: 600 32px var(--font); fill: var(--muted); } #mm-svg .mmr.none .mmrl { opacity: .55; }
 #mm-svg .mmm circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
 #mm-svg .mmm.sel circle { stroke: var(--s2); stroke-width: 5; }
-#mm-svg .mmm text { font: 18px var(--font); fill: var(--text); } #mm-svg .mmm.p text { font-size: 24px; font-weight: 600; }
-#mm-svg .mmtx { font: italic 30px var(--font); fill: var(--muted); }
+#mm-svg .mmm text { font: 27px var(--font); fill: var(--text); } #mm-svg .mmm.p text { font-size: 36px; font-weight: 600; }
+#mm-svg .mmtx { font: italic 44px var(--font); fill: var(--muted); }
 @media (max-width: 900px) { .mmwrap { grid-template-columns: 1fr; } }
+.runhead .cmpside { margin-left: 12px; } .mapvs { margin: -6px 0 12px; }
+.cmpside { display: inline-flex; gap: 0; } .cmpside .pbtn { border-radius: 0; display: inline-flex; align-items: center; gap: 4px; }
+.cmpside .pbtn:first-child { border-radius: 7px 0 0 7px; } .cmpside .pbtn:last-child { border-radius: 0 7px 7px 0; }
+.cmpside .pbtn.on { background: var(--accent-soft); color: var(--text); font-weight: 600; } .cmpside i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .plbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 14px; }
 /* the title and the play bar on one row, held at the top together */
 .plhead { display: flex; align-items: center; gap: 16px; position: sticky; top: var(--head); z-index: 5; margin: -6px 0 8px;
@@ -1316,8 +1353,9 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
     <div class="navpop" role="menu" aria-label="Views" hidden>
       <a class="navitem" id="maplink" href="#map" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/> <path d="M7 11v4a2 2 0 0 0 2 2h4"/> <rect width="8" height="8" x="13" y="13" rx="2"/></svg><span><b>Process map</b><small>how processes pass molecules to each other</small></span></a>
       <a class="navitem" id="howlink" href="#how" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg><span><b>Model pipeline</b><small>how the model is made, from its data files to the cell</small></span></a>
-      <a class="navitem" id="playerlink" href="#player" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span><b>Cell player</b><small>a recorded run, moment by moment</small></span></a>   <!-- icon: Lucide circle-play (ISC) -->
-      <a class="navitem" id="metabolismlink" href="#metabolism" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.6 7.5 10.8 15.4M15.4 7.5 13.2 15.4M9 6h6"/></svg><span><b>Metabolism</b><small>a recorded run's reaction fluxes on maps of metabolism</small></span></a>
+      <a class="navitem" id="playerlink" href="#player" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span><b>Cell player</b><small>a recorded run, drawn at each time step</small></span></a>   <!-- icon: Lucide circle-play (ISC) -->
+      <a class="navitem" id="metabolismlink" href="#metabolism" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.6 7.5 10.8 15.4M15.4 7.5 13.2 15.4M9 6h6"/></svg><span><b>Metabolism</b><small>every reaction of the model on one map, with a recorded run's fluxes</small></span></a>
+
     </div>
   </div>
   <a class="navlink" id="groupslink" href="#groups" title="Compare groups: sets of runs or seeds, tested molecule by molecule" aria-label="Compare groups"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg><span class="nltxt">Compare groups</span></a>   <!-- icon: Lucide git-compare (ISC) -->
@@ -1445,12 +1483,12 @@ const dbInfo = () => IDENTITY.database || null;      // {name, url, missing} or 
 // what the page can offer for this model (/api/meta supports): runs, the model pipeline, media, ParCa's
 // tables. A model that does not support one does not see it; unknown counts as supported.
 const supports = (k) => !(META && META.supports && META.supports[k] === false);
-const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare groups", player: "Cell player", metabolism: "Metabolism", media: "Media & conditions", cell: "The whole cell"};
-const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "cell", how: "pipeline", media: "media", metabolism: "metabolism"};
+const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare groups", player: "Cell player", metabolism: "Metabolism: maps", network: "Metabolism", media: "Media & conditions", cell: "The whole cell"};
+const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "cell", how: "pipeline", media: "media", metabolism: "metabolism", network: "network"};
 function applySupports() {
   for (const [id, need] of [["maplink", "runs"], ["plotslink", "runs"], ["howlink", "pipeline"], ["playerlink", "cell"], ["metabolismlink", "metabolism"]]) {
     const a = document.getElementById(id);
-    if (a) a.hidden = !supports(need);
+    if (a) a.hidden = !supports(need) && !(id === "metabolismlink" && supports("network"));
   }
   const vm = document.getElementById("viewsmenu");       // the Views menu: hidden when it has nothing to offer
   if (vm) vm.hidden = ![...vm.querySelectorAll(".navitem")].some((a) => !a.hidden);
@@ -1466,6 +1504,7 @@ function showUnavailable(page) {
     pipeline: `It shows how a ParCa model build is made, from the data files to the cell; ${model} is not built by ParCa.`,
     media: `It shows the growth medium and what the cell exchanges, as a ParCa model build sets them; ${model} does not describe its medium to the Explorer yet.`,
     metabolism: `It draws a recorded run's reaction fluxes on maps of metabolism; ${model} declares no maps of its metabolism.`,
+    network: `It draws the model's own metabolic network with a recorded run's fluxes; ${model} lists no metabolic reactions.`,
   }[PAGE_NEEDS[page]] || "";
   side.innerHTML = `<span class="kind">${esc(PAGE_TITLES[page] || page)}</span><p>Not available for this model yet.</p>`;
   content.innerHTML = `<section class="panel"><h2>${esc(PAGE_TITLES[page] || page)}</h2><p>${what}</p><p class="cat"><a href="#">Back to the model</a></p></section>`;
@@ -7884,11 +7923,39 @@ const PLAYER = {meta: null, run: null, i: 0, playing: false, speed: 10, frames: 
   mol: null};                                    // each molecule on its own, when the run kept them (plMolFetch)
 const PLAYER_SPEEDS = [[1, "1 tick/s"], [10, "10 ticks/s"], [30, "30 ticks/s"], [100, "100 ticks/s"]];
 
-// Multigen: the open run's lineage, its generations, the open one, and which can be played (a generation the
+// a player's timeline: dragging it goes to each tick it passes, pausing meanwhile; letting go plays on from where it
+// was let go if it was playing when the drag began (the keys move it a tick at a time, the same way)
+function scrubber(range, playing, stop, seek, play) {
+  if (!range) return;
+  let resume = false;
+  const begin = () => { if (playing()) { resume = true; stop(); } };
+  range.addEventListener("pointerdown", begin);
+  range.addEventListener("keydown", begin);
+  range.addEventListener("input", (e) => { if (playing()) { resume = true; stop(); } seek(+e.target.value); });
+  range.addEventListener("change", () => { if (resume) { resume = false; play(); } });
+}
+// Comparing runs (Compare with): the Cell player and the Metabolism page draw one of the two runs at a time,
+// flipped in their bar (the address keeps which: side=b); flipping keeps the same moment (simulated time, not tick:
+// two runs seldom tick in step). "diff" (the Metabolism page): the two at once, by their difference.
+const sideParam = () => { const v = new URL(location.href).searchParams.get("side"); return comparing() && (v === "b" || v === "diff") ? v : "a"; };
+function setSide(v) { const u = new URL(location.href); if (v === "a") u.searchParams.delete("side"); else u.searchParams.set("side", v);
+  history.replaceState(null, "", u.pathname + u.search + u.hash); }
+const sideRun = (v) => v === "b" && comparing() ? comparing() : runState.run;
+// the last tick at or before time t (-1: before the run's first)
+function tickAt(time, t) { let lo = 0, hi = time.length - 1, k = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (time[mid] <= t) { k = mid; lo = mid + 1; } else hi = mid - 1; } return k; }
+// the flip: one button a run (in its colour), and "difference" where the page has it
+function sideToggle(v, diff = false) {
+  const c = comparing(); if (!c) return "";
+  const b = (k, label, title) => `<button type="button" class="pbtn${k === v ? " on" : ""}" data-side="${k}"${k === "diff" ? "" : ` style="border-color:var(--run-${k})"`} title="${esc(title)}">${k === "diff" ? "" : `<i style="background:var(--run-${k})"></i>`}${esc(label)}</button>`;
+  return `<span class="cmpside" role="group" aria-label="Which run is drawn">${b("a", labelOf(runState.run), `Draw ${labelOf(runState.run)} (the open run)`)}${b("b", labelOf(c), `Draw ${labelOf(c)} (the run compared with)`)}${diff ? b("diff", "difference", `Both at once: each reaction coloured by the run carrying more flux at this moment, as wide as the difference`) : ""}</span>`;
+}
+
+// Multigen: a run's lineage (the one drawn), its generations, the open one, and which can be played (a generation the
 // lineage kept each tick of, or one replayed, opens as a run of its own); null outside Multigen or a lineage
-async function plLineage() {
+async function plLineage(name = runState.run) {
   if (VIEW.mode !== "multigen") return null;
-  const cur = curRun(), dir = cur && runLineageDir(cur); if (!dir) return null;
+  const cur = runState.runs.find((x) => x.name === name) || curRun(), dir = cur && runLineageDir(cur); if (!dir) return null;
   const L = await lineageInfo(dir); if (!L || L.container) return null;
   const gen = cur.replay ? cur.replay.generation : cur.recorded ? cur.recorded.generation : null;
   const gens = sortedGens(L), runOf = {};
@@ -7899,7 +7966,9 @@ async function plLineage() {
   return {gens, gen, runOf, next, prev, kept: L.kept_kind};
 }
 // on into the next generation of the lineage, playing on (the player reopens for it, following the same molecules)
-function plCarry(name) { PLAYER.carry = true; plStop(); switchRun(name); }
+function plCarry(name) { PLAYER.carry = true; plStop();
+  if (sideParam() === "b") { runState.compare = name; syncRunInURL(); return showPlayer(); }    // the compared run's lineage
+  switchRun(name); }
 // the cell dividing, drawn at the end of a generation before playing on into the next: a septum closes in its
 // middle, the two daughters part a little, and the player follows one of them. Schematic, and said so on the cell:
 // the run records that the cell divided, not how its septum formed. Paused meanwhile, the cell is drawn as it was.
@@ -7924,7 +7993,7 @@ async function showPlayer() {
   $("#app").classList.remove("browsing"); $("#app").classList.add("landing");
   $("#landing").hidden = true; side.hidden = true; content.hidden = false;
   cancelAnimationFrame(PLAYER.raf); PLAYER.playing = false;
-  const run = runState.run;
+  const run = sideRun(sideParam()), still = () => /^#player\b/.test(location.hash) && sideRun(sideParam()) === run;
   const fm = location.hash.match(/^#player\/(.+)$/);
   const ids = fm ? fm[1].split(",").map(decodeURIComponent).filter(Boolean).slice(0, 3) : [];
   if (ids.join(",") !== PLAYER.followIds.join(",")) PLAYER.primary = 0;
@@ -7934,18 +8003,34 @@ async function showPlayer() {
   else content.innerHTML = `<section class="panel"><p class="cat">Reading ${esc(run)}… the first time a run is played this takes up to a minute (its whole-cell quantities are read once and kept).</p></section>`;
   if (PLAYER.run !== run) { PLAYER.meta = null; PLAYER.frames = new Map(); PLAYER.asked = new Set(); PLAYER.i = 0; PLAYER.run = run; }
   if (!PLAYER.meta) {
-    const m = await fetch(`/api/player?run=${encodeURIComponent(run)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
-    if (!/^#player\b/.test(location.hash) || runState.run !== run) return;
+    const m = await plMeta(run);
+    if (!still()) return;
     if (m.error) { content.innerHTML = `<section class="panel"><h2>Cell player</h2><p class="gerr">${esc(m.error)}</p></section>`; return; }
     PLAYER.meta = m;
   }
-  PLAYER.lin = await plLineage();
-  if (!/^#player\b/.test(location.hash) || runState.run !== run) return;
+  if (PLAYER.seekT != null) {          // flipped from the other run: the same moment, or its last when it ended sooner
+    const k = tickAt(PLAYER.meta.time, PLAYER.seekT);
+    PLAYER.pastEnd = PLAYER.seekT > PLAYER.meta.time[PLAYER.meta.time.length - 1];
+    PLAYER.i = Math.max(0, k); PLAYER.seekT = null;
+  }
+  PLAYER.lin = await plLineage(run);
+  if (!still()) return;
   // Multigen: the next generation read ahead now (the server keeps it), so going on into it need not wait
   if (PLAYER.lin && PLAYER.lin.next != null) fetch(`/api/player?run=${encodeURIComponent(PLAYER.lin.runOf[PLAYER.lin.next])}`).catch(() => null);
   await plLoadFocus();
   plRender();
+  if (PLAYER.pastEnd && $("#pl-time")) { $("#pl-time").textContent += " · its last tick: the other run went on longer"; PLAYER.pastEnd = false; }
   if (PLAYER.carry) { PLAYER.carry = false; plSeek(0); plPlay(); }   // carried on from the generation before
+}
+// a run's player meta, kept for the two runs compared (flipping back need not read it again)
+const PL_METAS = new Map();
+async function plMeta(run) {
+  if (!PL_METAS.has(run)) {
+    const m = await fetch(`/api/player?run=${encodeURIComponent(run)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+    if (m.error) return m;
+    PL_METAS.set(run, m); while (PL_METAS.size > 3) PL_METAS.delete(PL_METAS.keys().next().value);
+  }
+  return PL_METAS.get(run);
 }
 
 // the protein followed: what the run recorded of it, from gene to protein (or why there is nothing to follow)
@@ -8042,6 +8127,7 @@ function plRender() {
       <input type="range" id="pl-range" min="0" max="${n - 1}" value="${PLAYER.i}" aria-label="Timeline">
       <span id="pl-time" class="pltime"></span>
       ${plGenCtl()}
+      ${sideToggle(sideParam() === "b" ? "b" : "a")}
       <select id="pl-speed" aria-label="Speed">${PLAYER_SPEEDS.map(([v, l]) => `<option value="${v}"${v === PLAYER.speed ? " selected" : ""}>${l}</option>`).join("")}</select>
       <span class="plfollow" role="group" aria-label="Followed">
       ${PLAYER.followIds.map((id, i) => { const F = PLAYER.focuses[i], ok = F && !F.error;
@@ -8097,7 +8183,10 @@ function plRender() {
   const bar = content.querySelector(".plbar");
   bar.querySelectorAll("[data-pl]").forEach((b) => b.addEventListener("click", () => plAct(b.dataset.pl)));
   bar.querySelectorAll("[data-plgen]").forEach((b) => b.addEventListener("click", () => { plStop(); switchRun(b.dataset.plgen); }));
-  $("#pl-range").addEventListener("input", (e) => { plStop(); plSeek(+e.target.value); });
+  bar.querySelectorAll("[data-side]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.side === sideParam()) return;
+    plStop(); PLAYER.seekT = PLAYER.meta.time[PLAYER.i]; setSide(b.dataset.side); showPlayer(); }));
+  scrubber($("#pl-range"), () => PLAYER.playing, plStop, (i) => plSeek(i), plPlay);
   $("#pl-speed").addEventListener("change", (e) => { PLAYER.speed = +e.target.value; });
   content.querySelectorAll("[data-unf]").forEach((b) => b.addEventListener("click", () => {
     const k = +b.dataset.unf, ids = PLAYER.followIds.filter((_, i) => i !== k);
@@ -8268,14 +8357,24 @@ function plMakingSay(mk) {
     : `making a transcript of ${esc(t.sp.id)} (${esc(X.F.name)}): ${fmt(t.len)} nt so far${t.transl ? "" : ", marked untranslatable"} · ${fmt(t.ribos.length)} ribosome${t.ribos.length === 1 ? "" : "s"} on it, ${fmt(mine)} making ${esc(X.subs ? "its subunits" : X.F.name)}`;
 }
 
+// a run's time (s, as it records it) in hours, minutes and seconds: "6 h 40 min", "21 min 19 s", "45 s"
+function simTime(sec) {
+  if (sec == null || !isFinite(sec)) return "—";
+  const t = Math.round(sec), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const ss = s ? ` ${s} s` : "";
+  return h ? `${h} h${m || s ? ` ${m} min` : ""}${ss}` : m ? `${m} min${ss}` : `${s} s`;
+}
+// what a player's clock says at tick i of times t: the time, of the run's last, and the tick
+function tickTime(t, i) {
+  return {say: `${simTime(t[i])} of ${simTime(t[t.length - 1])} · tick ${fmt(i + 1)}`,
+          title: `simulated time ${simTime(t[i])} of ${simTime(t[t.length - 1])} · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
+}
 function plSeek(i) {
   if (PL_PIN && PL_PIN.i !== i) plUnpin();                       // another tick: the pinned box no longer says what is there
   const m = PLAYER.meta, n = m.time.length;
   PLAYER.i = Math.max(0, Math.min(n - 1, i));
   const r = $("#pl-range"); if (r && +r.value !== PLAYER.i) r.value = PLAYER.i;
-  const t = m.time[PLAYER.i], tN = m.time[n - 1];
-  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
-  if ($("#pl-time")) { $("#pl-time").textContent = `${mmss(t)} · tick ${fmt(PLAYER.i + 1)}`; $("#pl-time").title = `t = ${mmss(t)} of ${mmss(tN)} min · tick ${fmt(PLAYER.i + 1)} of ${fmt(PLAYER.meta.time.length)}`; }
+  if ($("#pl-time")) { const tt = tickTime(m.time, PLAYER.i); $("#pl-time").textContent = tt.say; $("#pl-time").title = tt.title; }
   plFetch(PLAYER.i); plMolFetch(PLAYER.i);
   plDrawChrom(); plCell(); plCursor();
 }
@@ -11995,8 +12094,9 @@ async function showMap() {
   content.innerHTML = `
     <div class="mapwrap">
       <div class="runhead">
-        <h2>Process map</h2>
+        <h2>Process map</h2>${sideToggle(sideParam() === "b" ? "b" : "a")}
       </div>
+      <p class="cat mapvs" id="mapvs" hidden></p>
       <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Who feeds whom. A link A → B means process A makes molecules that process B uses. Molecules mix in shared pools, so each molecule's production is split among its users in proportion to their use: <span class="mono">made<sub>A</sub> × used<sub>B</sub> ÷ max(total made, total used)</span>. These are estimates through pools, not traced molecules. ${onlyProcesses() ? "In this model every part is a process acting on the same state each step, their changes applied together: a link is a molecule one makes and another uses, step after step, in no order within a step." : "Processes run top to bottom each tick: links on the right run down the tick, links on the left feed the next tick."} Drawn: the processes that changed molecules in this run (steps that read, record or keep the books are left out), the strongest links, and each process's own strongest link in and out.</p>
       <div class="mapctl">
         <div class="seg" role="group" aria-label="Molecules">
@@ -12014,6 +12114,10 @@ async function showMap() {
       </div>
     </div>`;
   const reload = () => loadMap();
+  // comparing runs: the map of either (the address keeps which), and the processes only one of them has
+  content.querySelectorAll(".runhead [data-side]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.side === (sideParam() === "b" ? "b" : "a")) return;
+    setSide(b.dataset.side); showMap(); }));
   $("#m-all").addEventListener("click", () => {
     MAP.only = null; MAP.onlyName = null;
     if (location.hash.startsWith("#map&")) history.replaceState(null, "", "#map");
@@ -12033,7 +12137,8 @@ async function showMap() {
 }
 
 async function loadMap() {
-  const params = new URLSearchParams({run: runState.run, unique: MAP.unique ? "1" : "0"});
+  const shown = sideRun(sideParam() === "b" ? "b" : "a");
+  const params = new URLSearchParams({run: shown, unique: MAP.unique ? "1" : "0"});
   if (MAP.only) params.set("only", MAP.only);
   if (MAP.hideWater && !MAP.only) params.set("exclude", "WATER,PROTON");
   MAP.data = await fetch(`/api/process-map?${params}`).then((r) => r.json());
@@ -12046,6 +12151,26 @@ async function loadMap() {
     return;
   }
   drawMap();
+  mapVs(shown);
+}
+// comparing runs: the processes one run has and the other has not (a branch that adds a process, or leaves one out),
+// said over the map; nothing when both have the same
+async function mapVs(shown) {
+  const el = $("#mapvs"), c = comparing(); if (!el) return;
+  if (!c) { el.hidden = true; return; }
+  const other = shown === runState.run ? c : runState.run;
+  const o = await fetch(`/api/process-map?${new URLSearchParams({run: other, unique: "1"})}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (!o || !o.nodes || !MAP.data || !MAP.data.nodes || sideRun(sideParam() === "b" ? "b" : "a") !== shown) { el.hidden = true; return; }
+  const key = (n) => n.path.replace(/^agents\/[^/]+\//, ""), label = (n) => n.label || key(n);
+  const mine = new Map(MAP.data.nodes.map((n) => [key(n), n])), theirs = new Map(o.nodes.map((n) => [key(n), n]));
+  const onlyHere = [...mine.keys()].filter((k) => !theirs.has(k)).map((k) => label(mine.get(k)));
+  const onlyThere = [...theirs.keys()].filter((k) => !mine.has(k)).map((k) => label(theirs.get(k)));
+  const list = (xs) => xs.map((x) => `<b>${esc(x)}</b>`).join(", ");
+  el.innerHTML = !onlyHere.length && !onlyThere.length
+    ? `${esc(labelOf(shown))} and ${esc(labelOf(other))} have the same ${fmt(mine.size)} processes.`
+    : [onlyHere.length ? `Only in ${esc(labelOf(shown))} (drawn): ${list(onlyHere)}.` : "",
+       onlyThere.length ? `Only in ${esc(labelOf(other))}: ${list(onlyThere)}.` : ""].filter(Boolean).join(" ");
+  el.hidden = false;
 }
 
 function linkTotal(l) { return l.per_tick + l.unique.reduce((a, u) => a + u.per_tick, 0); }
@@ -12144,11 +12269,12 @@ const hashParams = () => new URLSearchParams(location.hash.slice(1).replace(/\+/
 
 function fromHash() {
   $("#app").classList.toggle("browsing", hashParams().has("browse"));
-  { const page = (location.hash.match(/^#(map|how|plots|media|cell|metabolism)\b/) || [])[1];
+  { const page = (location.hash.match(/^#(map|how|plots|media|cell|metabolism|network)\b/) || [])[1];
+    if (page === "metabolism" && !supports("metabolism") && supports("network")) { location.replace("#network"); return; }   // no maps: all reactions
     if (page && !supports(PAGE_NEEDS[page])) return showUnavailable(page); }
   $("#maplink").classList.toggle("active", location.hash === "#map" || location.hash.startsWith("#map&"));
   $("#playerlink")?.classList.toggle("active", /^#player\b/.test(location.hash));
-  $("#viewslink")?.classList.toggle("active", /^#(map|how|player|metabolism)\b/.test(location.hash));
+  $("#viewslink")?.classList.toggle("active", /^#(map|how|player|metabolism|network)\b/.test(location.hash));
   if (location.hash.startsWith("#map&")) {          // a molecule page's "follow it on the process map"
     const q = hashParams();
     if (q.get("only")) { MAP.only = q.get("only"); MAP.onlyName = q.get("name") || q.get("only"); }
@@ -12162,6 +12288,8 @@ function fromHash() {
   if (/^#player\b/.test(location.hash)) return showPlayer();
   $("#metabolismlink")?.classList.toggle("active", /^#metabolism\b/.test(location.hash));
   if (/^#metabolism\b/.test(location.hash)) return showMetabolism();
+  $("#metabolismlink")?.classList.toggle("active", /^#(metabolism|network)\b/.test(location.hash));
+  if (/^#network\b/.test(location.hash)) return showNetwork();
   if (/^#compare\b/.test(location.hash)) return showCompare(hashParams().get("compare") || null);
   $("#plotslink")?.classList.toggle("active", /^#plots\b/.test(location.hash));
   if (/^#plots\b/.test(location.hash)) return showPlots(true);
@@ -12198,33 +12326,58 @@ async function showMetabolism() {
   $("#app").classList.remove("browsing"); $("#app").classList.add("landing");
   $("#landing").hidden = true; side.hidden = true; content.hidden = false;
   cancelAnimationFrame(MM.raf); MM.playing = false;
-  const run = runState.run, km = Number(hashParams().get("map")), k = Number.isInteger(km) && km > 0 ? km : 0;
+  const km = Number(hashParams().get("map")), k = Number.isInteger(km) && km > 0 ? km : 0;
+  // the run drawn (comparing: the side shown; "difference": the open run, the compared one beside it)
+  const sd = sideParam(), run = sd === "diff" ? runState.run : sideRun(sd);
+  const still = () => /^#metabolism\b/.test(location.hash) && sideParam() === sd && runState.run && (sd === "diff" ? runState.run : sideRun(sd)) === run;
   if (!run) { content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p>Open a run first (Pick a run, above): the page plays a recorded run's reaction fluxes.</p></section>`; return; }
+  const ready = MM.d && MM.run === run && MM.map === k && MM.side === sd;
   if (MM.carry && $("#mm-time")) $("#mm-time").textContent = "division: reading the next generation…";
-  else if (!(MM.d && MM.run === run && MM.map === k)) content.innerHTML = `<section class="panel"><p class="cat">Reading ${esc(run)}'s reaction fluxes… the first time a run's are read this takes up to a minute.</p></section>`;
-  if (!(MM.d && MM.run === run && MM.map === k)) {
-    const d = await fetch(`/api/metabolism-map?run=${encodeURIComponent(run)}&map=${k}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
-    if (!/^#metabolism\b/.test(location.hash) || runState.run !== run) return;
-    if (d.error) { MM.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">${esc(d.error)}</p></section>`; return; }
+  else if (!ready) content.innerHTML = `<section class="panel"><p class="cat">Reading ${esc(run)}'s reaction fluxes… the first time a run's are read this takes up to a minute.</p></section>`;
+  if (!ready) {
+    const [d, dB] = await Promise.all([mmData(run, k), sd === "diff" ? mmData(comparing(), k) : null]);
+    if (!still()) return;
+    const bad = d.error ? d : dB && dB.error ? Object.assign({}, dB, {error: `${labelOf(comparing())}: ${dB.error}`}) : null;
+    if (bad) { MM.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">${esc(bad.error)}</p></section>`; return; }
     const sameMap = MM.d && MM.map === k;
-    Object.assign(MM, {i: MM.run === run ? Math.min(MM.i, d.time.length - 1) : 0, run, map: k, d, view: sameMap ? MM.view : null,
-      sel: sameMap ? MM.sel : null});
+    const t = MM.seekT != null ? MM.seekT : MM.d && MM.run === run ? MM.d.time[MM.i] : null;
+    Object.assign(MM, {run, map: k, side: sd, d, dB, view: sameMap ? MM.view : null, sel: sameMap ? MM.sel : null, seekT: null,
+      i: t == null ? 0 : Math.max(0, tickAt(d.time, t)), pastEnd: t != null && t > d.time[d.time.length - 1]});
   }
-  MM.lin = await plLineage();
-  if (!/^#metabolism\b/.test(location.hash) || runState.run !== run) return;
+  if (MM.seekT != null) { MM.i = Math.max(0, tickAt(MM.d.time, MM.seekT)); MM.seekT = null; }   // from the whole network
+  metabLast("maps");
+  MM.lin = sd === "diff" ? null : await plLineage(run);       // the difference plays one generation of the two
+  if (!still()) return;
   // Multigen: the next generation's fluxes read ahead now (the server keeps them), so going on into it need not wait
-  if (MM.lin && MM.lin.next != null) fetch(`/api/metabolism-map?run=${encodeURIComponent(MM.lin.runOf[MM.lin.next])}&map=${k}`).catch(() => null);
+  if (MM.lin && MM.lin.next != null) mmData(MM.lin.runOf[MM.lin.next], k);
   mmRender();
+  if (MM.pending) {                         // sent from the whole network: that reaction, selected and in view
+    const want = new Set(MM.pending.entries || []); MM.pending = null;
+    const ri = MM.R.findIndex((o) => o.inModel && (MM.d.members[o.r.id] || []).some((m) => want.has(m.id)));
+    if (ri >= 0) { const r = MM.R[ri].r; MM.sel = {r: ri}; MM.R[ri].g.classList.add("sel");
+      MM.view = {x: r.lx - 900, y: r.ly - 550, w: 1800, h: 1100}; mmView(); mmSide(true); }
+  }
+  if (MM.pastEnd && $("#mm-time")) { $("#mm-time").textContent += " · its last tick: the other run went on longer"; MM.pastEnd = false; }
   if (MM.carry) { MM.carry = false; mmSeek(0); mmPlay(); }
 }
+// a run's fluxes on a map, kept for the runs compared and the next generation (flipping need not read them again)
+const MM_DATA = new Map();
+async function mmData(run, k) {
+  const key = `${run}|${k}`;
+  if (!MM_DATA.has(key)) {
+    const d = await fetch(`/api/metabolism-map?run=${encodeURIComponent(run)}&map=${k}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+    if (d.error) return d;
+    MM_DATA.set(key, d); while (MM_DATA.size > 4) MM_DATA.delete(MM_DATA.keys().next().value);
+  }
+  return MM_DATA.get(key);
+}
 function mmTime(i) {
-  const t = MM.d.time, mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
-  return {say: `${mmss(t[i])} · tick ${fmt(i + 1)}`, title: `t = ${mmss(t[i])} of ${mmss(t[t.length - 1])} min · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
+  return tickTime(MM.d.time, i);
 }
 function mmRender() {
   const d = MM.d, n = d.time.length;
   content.innerHTML = `<section class="panel plbar mmbar">
-      <b class="mmh">Metabolism</b>
+      <b class="mmh">Metabolism</b>${metabSwitch("maps")}
       <select id="mm-map" aria-label="Map">${d.maps.map((t, k) => `<option value="${k}"${k === d.map ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
       <button class="pbtn" data-mm="first" title="First tick">⏮</button><button class="pbtn" data-mm="prev" title="One tick back">◀</button>
       <button class="pbtn plplay" data-mm="play" title="Play / pause">${MM.playing ? "⏸" : "▶"}</button><button class="pbtn" data-mm="next" title="One tick on">▶|</button>
@@ -12232,6 +12385,7 @@ function mmRender() {
       <span id="mm-time" class="pltime"></span>
       <select id="mm-speed" aria-label="Speed">${MM_SPEEDS.map(([v, t]) => `<option value="${v}"${v === MM.speed ? " selected" : ""}>${t}</option>`).join("")}</select>
       ${plGenCtl(MM.lin)}
+      ${sideToggle(MM.side, true)}
     </section>
     <div class="mmwrap">
       <section class="panel mmmap"><svg id="mm-svg" role="img" aria-label="${esc(d.title)}: the run's reaction fluxes at this tick"></svg>
@@ -12239,14 +12393,19 @@ function mmRender() {
       <aside class="panel mmside" id="mm-side"></aside>
     </div>`;
   const bar = content.querySelector(".mmbar");
+  metabWire(bar, "maps");
   bar.querySelector("#mm-map").addEventListener("change", (e) => { mmStop(); location.hash = `metabolism&map=${e.target.value}`; });
   bar.querySelector("#mm-speed").addEventListener("change", (e) => { MM.speed = +e.target.value; });
-  bar.querySelector("#mm-range").addEventListener("input", (e) => { mmStop(); mmSeek(+e.target.value); });
+  scrubber(bar.querySelector("#mm-range"), () => MM.playing, mmStop, (i) => mmSeek(i), mmPlay);
   bar.querySelectorAll("[data-mm]").forEach((b) => b.addEventListener("click", () => {
     const a = b.dataset.mm;
     if (a === "play") return MM.playing ? mmStop() : mmPlay();
     mmStop(); mmSeek(a === "first" ? 0 : MM.i + (a === "prev" ? -1 : 1)); }));
-  bar.querySelectorAll("[data-plgen]").forEach((b) => b.addEventListener("click", () => { mmStop(); switchRun(b.dataset.plgen); }));
+  bar.querySelectorAll("[data-plgen]").forEach((b) => b.addEventListener("click", () => { mmStop();
+    if (MM.side === "b") { runState.compare = b.dataset.plgen; syncRunInURL(); showMetabolism(); } else switchRun(b.dataset.plgen); }));
+  bar.querySelectorAll("[data-side]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.side === MM.side) return;
+    mmStop(); MM.seekT = MM.d.time[MM.i]; setSide(b.dataset.side); showMetabolism(); }));
   content.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => mmZoom(b.dataset.z)));
   mmDraw();
   mmSeek(MM.i);
@@ -12259,6 +12418,18 @@ function mmDraw() {
   for (const r of g.reactions) { const v = d.flux[r.id]; if (v) { let m = 0; for (const x of v) { const a = Math.abs(x); if (a > m) m = a; } if (m) all.push(m); } }
   all.sort((a, b) => a - b);
   MM.vmax = all.length ? all[Math.floor(0.9 * (all.length - 1))] : 1;        // most reach full width; a spike is capped there
+  // "difference": the compared run's tick at each of this run's moments, and the same capped scale for the gaps
+  MM.jB = null; MM.dmax = 1;
+  if (MM.side === "diff" && MM.dB) {
+    const tB = MM.dB.time, last = tB[tB.length - 1];
+    MM.jB = d.time.map((t) => t > last ? -1 : tickAt(tB, t));
+    const gaps = [];
+    for (const r of g.reactions) { const a = d.flux[r.id], b = MM.dB.flux[r.id]; if (!a || !b) continue; let m = 0;
+      MM.jB.forEach((j, i) => { if (j < 0 || a[i] == null || b[j] == null) return; const x = Math.abs(b[j] - a[i]); if (x > m) m = x; });
+      if (m) gaps.push(m); }
+    gaps.sort((x, y) => x - y);
+    MM.dmax = gaps.length ? gaps[Math.floor(0.9 * (gaps.length - 1))] : 1;
+  }
   const p = (x) => +x.toFixed(1);
   let html = `<g class="mmrs">`;
   MM.R = g.reactions.map((r, ri) => {
@@ -12290,7 +12461,7 @@ function mmDraw() {
   svg.innerHTML = html;
   const gs = svg.querySelectorAll(".mmr");
   MM.R.forEach((o, ri) => { o.g = gs[ri]; o.paths = [...o.g.querySelectorAll("path")]; o.arrowEls = [...o.g.querySelectorAll(".mma")]; });
-  if (!MM.view) { const c = g.canvas; MM.view = {x: c.x, y: c.y, w: c.width, h: c.height}; }
+  if (!MM.view) { const c = g.canvas; MM.view = {x: c.x, y: c.y, w: c.width, h: c.height}; }   // opens on the whole map
   mmView();
   mmPanZoom(svg);
   // what a reaction or metabolite is, on hover; a click keeps it beside the map
@@ -12314,6 +12485,8 @@ function mmSay(el) {
   const d = MM.d, rg = el.closest && el.closest(".mmr"), mg = el.closest && el.closest(".mmm");
   if (rg) { const o = MM.R[+rg.dataset.ri], r = o.r;
     if (!o.inModel) return `${r.id} · ${r.name}: drawn on the map; the model has no reaction matched to it`;
+    if (MM.jB) { const x = mmDiffAt(r.id), f = (v) => v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(v)} ${d.unit}`;
+      return `${r.id} · ${r.name}: ${labelOf(runState.run)} ${f(x && x.va)}, ${labelOf(comparing())} ${f(x && x.vb)} at this moment (negative: run backwards)`; }
     const v = d.flux[r.id][MM.i];
     if (v == null) return `${r.id} · ${r.name}: not recorded at this tick`;
     return `${r.id} · ${r.name}: ${v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}${v < 0 ? ", run backwards" : ""}`} at this tick · click for the model's reactions`; }
@@ -12340,14 +12513,15 @@ window.addEventListener("pointermove", (e) => {
   const svg = $("#mm-svg"), g = MM.drag; if (!g || !svg) return;
   const k = MM.view.w / svg.clientWidth, dx = e.clientX - g.x, dy = e.clientY - g.y;
   if (Math.abs(dx) + Math.abs(dy) > 3) MM.dragged = true;
-  if (MM.dragged) { MM.view = {...g.v, x: g.v.x - dx * k, y: g.v.y - dy * k}; mmView(); }
+  if (MM.dragged) { MM.view = {...g.v, x: g.v.x - dx * k, y: g.v.y - dy * k}; mmView(); svg.classList.add("dragging"); }
 });
-window.addEventListener("pointerup", () => { MM.drag = null; setTimeout(() => { MM.dragged = false; }, 0); });
+window.addEventListener("pointerup", () => { MM.drag = null; $("#mm-svg")?.classList.remove("dragging"); setTimeout(() => { MM.dragged = false; }, 0); });
 function mmSeek(i) {
   const d = MM.d, n = d.time.length;
   MM.i = Math.max(0, Math.min(n - 1, i));
   const r = $("#mm-range"); if (r && +r.value !== MM.i) r.value = MM.i;
   const t = mmTime(MM.i), te = $("#mm-time"); if (te) { te.textContent = t.say; te.title = t.title; }
+  if (MM.jB) { mmSeekDiff(); mmSide(); return; }
   for (const o of MM.R) {
     if (!o.inModel || !o.g) continue;
     const v = d.flux[o.r.id][MM.i], a = Math.abs(v);
@@ -12357,6 +12531,28 @@ function mmSeek(i) {
     o.arrows.forEach((ar, k) => { o.arrowEls[k].classList.toggle("go", !!v && ar.coef * v > 0); });
   }
   mmSide();
+}
+// the two runs at this moment: as wide as the difference of their fluxes, in the colour of the run carrying more
+// whichever way it runs it (dotted: either not recorded then, or past the compared run's end); no arrowheads (each
+// run can run it its own way: the hover and the side say how)
+function mmDiffAt(id, i = MM.i) {
+  const a = MM.d.flux[id], b = MM.dB.flux[id], j = MM.jB[i];
+  if (!a || !b) return null;
+  const va = a[i], vb = j < 0 ? null : b[j];
+  return {va, vb, gap: va == null || vb == null ? null : vb - va};
+}
+function mmSeekDiff() {
+  for (const o of MM.R) {
+    if (!o.inModel || !o.g) continue;
+    const x = mmDiffAt(o.r.id), gap = x ? x.gap : null, w = gap ? 4 + 22 * Math.sqrt(Math.min(1, Math.abs(gap) / MM.dmax)) : 3;
+    for (const p of o.paths) p.setAttribute("stroke-width", w.toFixed(1));
+    o.g.classList.toggle("nr", gap == null); o.g.classList.toggle("on", false);
+    // coloured by the run carrying more, whichever way each runs it; as wide as the whole difference (a reaction
+    // that turns round is wide even when its size stays)
+    const more = gap == null ? 0 : Math.abs(x.vb) - Math.abs(x.va);
+    o.g.classList.toggle("da", more < 0); o.g.classList.toggle("db", more > 0);
+    o.arrowEls.forEach((el) => el.classList.remove("go"));
+  }
 }
 function mmPlay() {
   const n = MM.d.time.length;
@@ -12369,7 +12565,9 @@ function mmPlay() {
     const k = Math.floor(MM.acc);
     if (k > 0) { MM.acc -= k; mmSeek(Math.min(n - 1, MM.i + k)); }
     if (MM.i >= n - 1) {
-      if (MM.lin && MM.lin.next != null) { MM.carry = true; mmStop(); switchRun(MM.lin.runOf[MM.lin.next]); return; }
+      if (MM.lin && MM.lin.next != null) { MM.carry = true; mmStop();
+        if (MM.side === "b") { runState.compare = MM.lin.runOf[MM.lin.next]; syncRunInURL(); showMetabolism(); return; }
+        switchRun(MM.lin.runOf[MM.lin.next]); return; }
       return mmStop();
     }
     MM.raf = requestAnimationFrame(step);
@@ -12382,19 +12580,42 @@ function mmStop() { MM.playing = false; cancelAnimationFrame(MM.raf); const b = 
 function mmSide(now = false) {
   const el = $("#mm-side"); if (!el) return;
   const t = performance.now(); if (!now && MM.playing && t - MM.lastSide < 200) return; MM.lastSide = t;
-  const d = MM.d, i = MM.i, u = esc(d.unit), rlink = (id) => `<a class="plink mono" href="#id=${encodeURIComponent("reaction:" + id)}">${esc(id)}</a>`;
+  // a reaction's page is its own id: the flux solver's "<id> (reverse)" is the same reaction run backwards
+  const fwd = (id) => id.replace(/ \(reverse\)$/, ""), back = (id) => / \(reverse\)$/.test(id);
+  const d = MM.d, i = MM.i, u = esc(d.unit), rlink = (id, note = back(id) ? "its reverse direction" : "") =>
+    `<a class="plink mono" href="#id=${encodeURIComponent("reaction:" + fwd(id))}">${esc(fwd(id))}</a>${note ? ` <span class="cat">(${note})</span>` : ""}`;
   let sel = `<p class="cat">Click a reaction or metabolite on the map for what it is. Scroll to zoom, drag to move.</p>`;
   if (MM.sel && MM.sel.r != null) {
     const o = MM.R[MM.sel.r], r = o.r;
     sel = `<h3>${esc(r.name)} <span class="cat mono">${esc(r.id)}</span></h3>${r.genes.length ? `<p class="cat">genes (the map's): ${esc(r.genes.join(", "))}</p>` : ""}`
       + (o.inModel ? `<p>at this tick: <b>${d.flux[r.id][i] == null ? "not recorded" : d.flux[r.id][i] === 0 ? "no flux" : `${gNum(Math.abs(d.flux[r.id][i]))} ${u}`}</b>${d.flux[r.id][i] < 0 ? " (run backwards)" : ""}</p>
         <p class="cat">The model's reactions drawn as this one (their fluxes added, each in the direction drawn):</p>
-        <ul class="mmlist">${d.members[r.id].map((m) => `<li>${rlink(m.id)}${m.dir < 0 ? " <span class=\"cat\">(the other way round)</span>" : ""}</li>`).join("")}</ul>`
+        ${supports("network") ? `<p><button type="button" class="linklike" data-tonet="r">show in the whole network →</button></p>` : ""}
+        <ul class="mmlist">${(() => {
+          // one line a reaction: its two directions together, each turned to the direction drawn
+          const by = new Map(); d.members[r.id].forEach((m) => { const k = fwd(m.id); (by.get(k) || by.set(k, []).get(k)).push(m); });
+          return [...by.entries()].map(([k, ms]) => { const both = ms.length > 1 && ms.some((m) => back(m.id)) && ms.some((m) => !back(m.id));
+            const turned = (m) => (m.dir < 0) !== back(m.id);            // drawn the other way round from the reaction as the model writes it
+            return `<li>${rlink(k, both ? "both directions, added" : back(ms[0].id) ? "its reverse direction" : "")}${!both && turned(ms[0]) ? " <span class=\"cat\">drawn the other way round</span>" : ""}</li>`; }).join(""); })()}</ul>`
         : `<p class="cat">The model has no reaction matched to this one (by its metabolites), so it is drawn dashed and given no flux.</p>`);
   } else if (MM.sel && MM.sel.node) {
     const n = d.drawing.nodes[MM.sel.node], cs = d.metabolites[n.id.replace(/_[a-z]$/, "")] || [];
     sel = `<h3>${esc(n.name || n.id)} <span class="cat mono">${esc(n.id)}</span></h3>`
-      + (cs.length ? `<p class="cat">The model's: ${cs.map((c) => `<a class="plink mono" href="#id=${encodeURIComponent(c)}">${esc(c)}</a>`).join(", ")}</p>` : `<p class="cat">None of the model's compounds is linked to it.</p>`);
+      + (cs.length ? `<p class="cat">The model's: ${cs.map((c) => `<a class="plink mono" href="#id=${encodeURIComponent(c)}">${esc(c)}</a>`).join(", ")}</p>${supports("network") ? `<p><button type="button" class="linklike" data-tonet="m">show in the whole network →</button></p>` : ""}` : `<p class="cat">None of the model's compounds is linked to it.</p>`);
+  }
+  if (MM.jB) {
+    const rows = MM.R.filter((o) => o.inModel).map((o) => ({o, x: mmDiffAt(o.r.id)})).filter((r) => r.x && r.x.gap)
+      .sort((p, q) => Math.abs(q.x.gap) - Math.abs(p.x.gap)).slice(0, 12);
+    const A = labelOf(runState.run), B = labelOf(comparing()), f = (v) => v == null ? "—" : gNum(v);
+    el.innerHTML = `<div class="mmsel">${sel}</div>
+      <h3>Largest differences at this moment</h3>
+      ${rows.length ? `<table class="gtable mmdiff"><thead><tr><th></th><th class="num" style="color:var(--run-a)" title="${esc(A)}">${esc(A)}</th><th class="num" style="color:var(--run-b)" title="${esc(B)}">${esc(B)}</th></tr></thead><tbody>
+        ${rows.map(({o, x}) => `<tr title="${esc(o.r.name)}"><td><span class="mono">${esc(o.r.id)}</span></td><td class="num">${f(x.va)}</td><td class="num">${f(x.vb)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="cat">No drawn reaction differs at this moment.</p>`}
+      <p class="cat">In ${u}, at the same simulated time in both runs (negative: run backwards).</p>
+      <details class="mmabout" open><summary>How the difference is drawn</summary>
+        <p class="cat">Each of the model's reactions on the map is coloured by the run carrying more flux at this moment, whichever way each runs it (<b style="color:var(--run-a)">${esc(A)}</b> or <b style="color:var(--run-b)">${esc(B)}</b>), and is as wide as the difference between the two, on a square-root scale that stays the same all run (a reaction one run runs backwards is wide even when the amount is alike); grey: the same in both; dotted: not recorded in one of them then, or past the end of ${esc(B)}. Dashed: drawn on the map, but the model has no reaction matched to it. The map, its time and its ticks are ${esc(A)}'s.</p></details>`;
+    return;
   }
   const C = d.coverage;
   const off = d.off.map((o) => ({id: o.id, v: o.series[i]})).filter((o) => o.v).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 10);
@@ -12403,15 +12624,757 @@ function mmSide(now = false) {
     <h3>${esc(d.title)}</h3>
     <p class="cat">${fmt(C.drawn)} reactions drawn; ${fmt(C.drawn_in_model)} of them the model's (the rest dashed). Of the ${fmt(C.active)} of the model's reactions that carry flux in this run, ${fmt(C.on)} are drawn here: ${Math.round(100 * C.flux_on)}% of the run's flux.</p>
     <h3>Not on this map, at this tick</h3>
-    ${off.length ? `<ul class="mmlist">${off.map((o) => `<li>${rlink(o.id)} <span class="num">${gNum(Math.abs(o.v))}</span></li>`).join("")}</ul>` : `<p class="cat">none carrying flux now</p>`}
+    ${off.length ? `<ul class="mmlist">${off.map((o) => `<li><span>${rlink(o.id)}${supports("network") ? ` <button type="button" class="linklike" data-tonet-e="${esc(o.id)}" title="Show it in the whole network">→</button>` : ""}</span><span class="num">${gNum(Math.abs(o.v))}</span></li>`).join("")}</ul>` : `<p class="cat">none carrying flux now</p>`}
     <p class="cat">The largest, in ${u}, of the ${fmt(d.off.length)} that carry the most over the run${d.off_more ? `; ${fmt(d.off_more)} more carry some` : ""}.</p>
     <h3>With the medium, at this tick</h3>
     ${ex.length ? `<ul class="mmlist">${ex.map((x) => `<li><span class="mono">${esc(x.id)}</span> <span class="num">${x.v > 0 ? "in" : "out"} ${fmt(Math.round(Math.abs(x.v)))}</span></li>`).join("")}</ul>` : `<p class="cat">nothing exchanged now</p>`}
     <p class="cat">Molecules into the cell (in) or out of it this tick.</p>
+    ${supports("network") ? `<p class="cat">Every reaction, these and all others, is in the <button type="button" class="linklike" data-mv-go="network">whole network</button>.</p>` : ""}
     <details class="mmabout"><summary>How the map is drawn</summary>
       <p class="cat">${esc(d.source || "")}${d.cite ? ` (${d.cite.url ? `<a href="${esc(d.cite.url)}" target="_blank" rel="noopener">${esc(d.cite.text)}</a>` : esc(d.cite.text)})` : ""}. ${esc(d.matched || "")}.</p>
       <p class="cat">A line's width is the reaction's net flux at this tick, on a square-root scale that stays the same all run (most reach full width at their largest); grey: the model's, with no flux now; dotted: not recorded at this tick; dashed: drawn on the map, but the model has no reaction matched to it. Arrowheads point the way it runs now. Where several of the model's reactions are one drawn reaction (isozymes, the two directions), their fluxes are added.</p></details>`;
 }
+
+// ---------- Metabolism: the maps and the whole network, one page with a switch ----------
+// The menu opens the one last used; switching keeps the run and the moment; each can send you to a reaction or a
+// metabolite in the other.
+function metabLast(v) { try { if (v) localStorage.setItem("metab.view", v); return localStorage.getItem("metab.view"); } catch (e) { return v || null; } }
+document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("#metabolismlink"); if (!a) return;
+  if ((metabLast() !== "maps" || !supports("metabolism")) && supports("network")) { e.preventDefault(); location.hash = "network"; } });
+function metabSwitch(cur) {
+  const both = supports("metabolism") && supports("network"); if (!both) return "";
+  const b = (k, label, title) => `<button type="button" class="pbtn${k === cur ? " on" : ""}" data-mv="${k}" title="${esc(title)}">${esc(label)}</button>`;
+  // the maps' name and what they are: the model's declaration (its METABOLISM_MAP), as either view read it
+  const m = (MM.d && MM.d.label ? MM.d : null) || (MN.d && MN.d.on_maps && MN.d.on_maps.label ? MN.d.on_maps : null) || {};
+  return `<span class="cmpside metabsw" role="group" aria-label="All reactions or the maps">${b("network", "All reactions", "The model's whole metabolism on one map: every reaction, in sections by pathway")}${b("maps", m.label || "Maps", m.about || "Maps of parts of metabolism, the model's reactions matched onto them")}</span>`;
+}
+// to the other view, at the same moment, there showing what was asked for (pending: {entries} a reaction's model
+// entries, {species} a metabolite's compounds; {map} which map)
+function metabGo(view, pending = null) {
+  if (view === "network") { MN.seekT = MM.d ? MM.d.time[MM.i] : null; MN.pending = pending; MN.sel = null; metabLast("network"); location.hash = "network"; }
+  else { MM.seekT = MN.d ? MN.d.time[MN.i] : null; MM.pending = pending; metabLast("maps");
+    location.hash = pending && pending.map != null ? `metabolism&map=${pending.map}` : "metabolism"; }
+}
+// the maps' side panel: a reaction or metabolite to the whole network
+document.addEventListener("click", (e) => {
+  const t = e.target.closest && e.target.closest("#mm-side [data-tonet], #mm-side [data-tonet-e], #mm-side [data-mv-go]");
+  if (!t || !MM.d) return;
+  if (t.dataset.mvGo) return metabGo(t.dataset.mvGo);
+  if (t.dataset.tonetE) return metabGo("network", {entries: [t.dataset.tonetE]});
+  const sel = MM.sel || {};
+  if (t.dataset.tonet === "r" && sel.r != null) return metabGo("network", {entries: (MM.d.members[MM.R[sel.r].r.id] || []).map((m) => m.id)});
+  if (t.dataset.tonet === "m" && sel.node) { const n = MM.d.drawing.nodes[sel.node];
+    return metabGo("network", {species: MM.d.metabolites[n.id.replace(/_[a-z]$/, "")] || []}); }
+});
+function metabWire(host, cur) { host.querySelectorAll("[data-mv]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.mv !== cur) metabGo(b.dataset.mv); })); }
+
+// ---------- the Metabolic network page: the model's own reaction network, by section ----------
+// First its sections (pathways by class, then transport, then reactions grouped by what they share), a card each that
+// says how many pathways and reactions it holds and how many carry flux at the tick; a section opened is drawn alone,
+// as one network: its reactions (each once) and their metabolites, a line as wide as its reaction's net flux at the
+// tick, grey when none, dotted when not recorded. Laid out once for the model build (network.py).
+const MN = {run: null, d: null, i: 0, playing: false, speed: 10, raf: 0, view: null, sel: null, rows: new Map(), asked: new Set(),
+  lin: null, carry: false, seekT: null, side: "a", lastSide: 0, sec: null, hl: null, pending: null};
+async function showNetwork() {
+  $("#app").classList.remove("browsing"); $("#app").classList.add("landing");
+  $("#landing").hidden = true; side.hidden = true; content.hidden = false;
+  cancelAnimationFrame(MN.raf); MN.playing = false;
+  // the run drawn: comparing, the side shown; "difference": the open run, the compared one beside it
+  const sd = sideParam(), run = sd === "diff" ? runState.run : sideRun(sd);
+  const still = () => /^#network\b/.test(location.hash) && sideParam() === sd && (sd === "diff" ? runState.run : sideRun(sd)) === run;
+  if (MN.carry && $("#net-time")) $("#net-time").textContent = "division: reading the next generation…";
+  else if (!(MN.d && MN.run === run)) content.innerHTML = `<section class="panel"><p class="cat">Reading the model's network${run ? ` and ${esc(run)}'s fluxes` : ""}… the first time this takes up to a minute (the network is laid out once for the model build).</p></section>`;
+  if (!(MN.d && MN.run === run)) {
+    const d = await fetch(`/api/metabolic-network${run ? `?run=${encodeURIComponent(run)}` : ""}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+    if (!still()) return;
+    if (d.error) { MN.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">${esc(d.error)}</p></section>`; return; }
+    const t = MN.seekT != null ? MN.seekT : MN.d ? MN.d.time[MN.i] : null;
+    Object.assign(MN, {run, d, side: sd, rows: new Map(), asked: new Set(), seekT: null,
+      i: t == null ? 0 : Math.max(0, tickAt(d.time, t)), pastEnd: t != null && t > d.time[d.time.length - 1]});
+    mnPrep();
+  }
+  if (MN.seekT != null) { MN.i = Math.max(0, tickAt(MN.d.time, MN.seekT)); MN.seekT = null; }   // from the maps
+  MN.side = sd;
+  if (sd === "diff") {                       // the compared run's fluxes too, at the same moments as this run's
+    const c = comparing();
+    if (!(MN.B && MN.B.run === c)) {
+      const dB = await fetch(`/api/metabolic-network?run=${encodeURIComponent(c)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+      if (!still()) return;
+      if (dB.error) { content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">${esc(labelOf(c))}: ${esc(dB.error)}</p></section>`; return; }
+      const last = dB.time[dB.time.length - 1];
+      MN.B = {run: c, d: dB, rows: new Map(), asked: new Set(), at: new Map(dB.active.map((r, k) => [r, k])),
+        j: MN.d.time.map((t) => t > last ? -1 : tickAt(dB.time, t))};
+    }
+  } else MN.B = null;
+  metabLast("network");
+  const ks = Number(hashParams().get("sec")), sec = hashParams().has("sec") && Number.isInteger(ks) && ks >= 0 && ks < MN.d.layout.sections.length ? ks : null;
+  if (sec !== MN.sec) { MN.sec = sec; MN.view = null; MN.sel = null; MN.hl = null; }
+  MN.lin = sd === "diff" || !run ? null : await plLineage(run);   // the difference plays one generation of the two
+  if (!still()) return;
+  mnRender();
+  if (MN.pending) mnResolve();
+  if (MN.pastEnd && $("#net-time")) { $("#net-time").textContent += " · its last tick: the other run went on longer"; MN.pastEnd = false; }
+  if (MN.carry) { MN.carry = false; mnSeek(0); mnPlay(); }
+}
+// what both levels need at hand: each section's reactions as places among those carrying flux, where each reaction
+// and metabolite is drawn, and the scale of the widths (most reach full width at their largest; a spike is capped)
+function mnPrep() {
+  const d = MN.d, at = new Map(d.active.map((r, k) => [r, k]));
+  MN.at = at;
+  const pk = [...d.peak].filter((x) => x > 0).sort((a, b) => a - b);
+  MN.vmax = pk.length ? pk[Math.floor(0.9 * (pk.length - 1))] : 1;
+  MN.rsec = new Map(); MN.msec = new Map();          // reaction / metabolite (no compartment) -> sections drawing it
+  d.layout.sections.forEach((s, k) => {
+    s.ai = s.rnodes.map((n) => at.has(n[0]) ? at.get(n[0]) : -1);
+    s.live = s.ai.filter((a) => a >= 0);
+    s.rindex = new Map(s.rnodes.map((n, j) => [n[0], j]));
+    s.rnodes.forEach((n) => (MN.rsec.get(n[0]) || MN.rsec.set(n[0], []).get(n[0])).push(k));
+    const seen = new Set();
+    s.mnodes.forEach((m) => { const b = m[0].replace(/\[[^\]]+\]$/, ""); if (seen.has(b)) return; seen.add(b);
+      (MN.msec.get(b) || MN.msec.set(b, []).get(b)).push(k); });
+    s.sec = k;
+  });
+  // the sections the overview draws (the server names them by index)
+  if ((d.layout.regions || []).length && typeof d.layout.regions[0] === "number") d.layout.regions = d.layout.regions.map((k) => d.layout.sections[k]);
+}
+const mnSecName = (k) => MN.d.layout.sections[k].name;
+function mnTime(i) {
+  return tickTime(MN.d.time, i);
+}
+function mnOpen(k) { location.hash = k == null ? "network" : `network&sec=${k}`; }
+function mnRender() {
+  const d = MN.d, n = d.time.length, S = MN.sec != null ? d.layout.sections[MN.sec] : null;
+  content.innerHTML = `<section class="panel plbar mmbar netbar">
+      <b class="mmh">Metabolism</b>${metabSwitch("network")}
+      ${S ? `<button type="button" class="pbtn" data-back title="Back to the whole map (Esc)">← Whole map</button><b class="mnsecname" title="${esc(S.name)}">${esc(S.name)}</b>` : ""}
+      <span class="netclock"${n ? "" : " hidden"}><button class="pbtn" data-nt="first" title="First tick">⏮</button><button class="pbtn" data-nt="prev" title="One tick back">◀</button>
+      <button class="pbtn plplay" data-nt="play" title="Play / pause">▶</button><button class="pbtn" data-nt="next" title="One tick on">▶|</button>
+      <input type="range" id="net-range" min="0" max="${n - 1}" value="${MN.i}" aria-label="Tick">
+      <span id="net-time" class="pltime"></span></span>${n ? (d.steady ? `<span class="cat" title="Every reaction carries the same flux at every tick of this run">fluxes unchanging over the run</span>` : "") : `<span class="cat">${esc(d.no_flux || "")}</span>`}
+      <select id="net-speed" aria-label="Speed"${n ? "" : " hidden"}>${MM_SPEEDS.map(([v, t]) => `<option value="${v}"${v === MN.speed ? " selected" : ""}>${t}</option>`).join("")}</select>
+      ${plGenCtl(MN.lin)}${sideToggle(MN.side, true)}
+      <span class="plfind"><input id="net-q" type="search" placeholder="find a reaction, metabolite or pathway" autocomplete="off" aria-label="Find in the network"><div id="net-res" class="plotres" hidden></div></span>
+    </section>
+    <div class="mmwrap">
+      <section class="panel mmmap"><canvas id="net-cv" role="img" aria-label="${S ? `${esc(S.name)}: its reactions and metabolites` : "The model's whole metabolism, by category"}, with the run's fluxes at this tick"></canvas>
+        <div class="mmzoom"><button class="pbtn" data-z="in" title="Zoom in">+</button><button class="pbtn" data-z="out" title="Zoom out">−</button><button class="pbtn" data-z="fit" title="${S ? "The whole section" : "The whole map"}">fit</button></div></section>
+      <aside class="panel mmside" id="net-side"></aside>
+    </div>`;
+  const bar = content.querySelector(".netbar");
+  metabWire(bar, "network");
+  bar.querySelector("[data-back]")?.addEventListener("click", () => mnOpen(null));
+  bar.querySelector("#net-speed").addEventListener("change", (e) => { MN.speed = +e.target.value; });
+  scrubber(bar.querySelector("#net-range"), () => MN.playing, mnStop, (i) => mnSeek(i), mnPlay);
+  bar.querySelectorAll("[data-nt]").forEach((b) => b.addEventListener("click", () => {
+    const a = b.dataset.nt;
+    if (a === "play") return MN.playing ? mnStop() : mnPlay();
+    mnStop(); mnSeek(a === "first" ? 0 : MN.i + (a === "prev" ? -1 : 1)); }));
+  bar.querySelectorAll("[data-plgen]").forEach((b) => b.addEventListener("click", () => { mnStop();
+    if (MN.side === "b") { runState.compare = b.dataset.plgen; syncRunInURL(); showNetwork(); } else switchRun(b.dataset.plgen); }));
+  bar.querySelectorAll("[data-side]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.side === MN.side) return;
+    mnStop(); MN.seekT = MN.d.time[MN.i]; setSide(b.dataset.side); showNetwork(); }));
+  mnFind(bar.querySelector("#net-q"), bar.querySelector("#net-res"));
+  content.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => mnZoom(b.dataset.z)));
+  const cv = $("#net-cv");
+  if (!S) mnRegionsPack(cv);
+  if (!MN.view) mnFitView(cv);
+  mnInput(cv);
+  if (S) { mnChip();       // where you are, its first step back to the whole map
+    content.querySelector(".mmmap").insertAdjacentHTML("beforeend", `<nav class="mncrumb" aria-label="Where you are"><button type="button" class="linklike" data-crumb>Whole map</button> › <b>${esc(S.name)}</b></nav>`);
+    content.querySelector("[data-crumb]").addEventListener("click", () => mnOpen(null)); }
+  mnSeek(MN.i);
+}
+// the overview: every section's own network, each category's sections together in that category's region (its
+// colour and place the model declares, after KEGG's global metabolic map), the regions round the centre one, the
+// strip "below" under them all; packed for this canvas's shape
+const MN_PLACES = {"top-left": [0, 0], "top": [1, 0], "top-right": [2, 0], "left": [0, 1], "centre": [1, 1], "right": [2, 1],
+  "bottom-left": [0, 2], "bottom": [1, 2], "bottom-right": [2, 2]};
+function mnCat(s) { const cs = MN.d.categories || [];
+  return cs.find((c) => c.name === s.category) || {name: s.category || "Other", place: "below", colour: css("--muted")}; }
+function mnCardsTick() {}                   // the overview is a drawing, redrawn each tick (mnDraw)
+// the overview, where this machine has a pathway list: each pathway section drawn as a global metabolic map draws a
+// pathway (the server's network_map: metabolites as circles, each reaction a line from its main substrate to its
+// main product, a loop of reactions a circle, the rest in layers with square lines), on a soft tint of its
+// category's colour, its name along its top; each category's sections together in that category's region (the
+// colour and place the model declares, after KEGG's global metabolic map), packed for this canvas's shape. As in
+// Escher, a reaction's line is grey, and teal (as wide as its flux) while it carries flux. Transport and the
+// reactions in no pathway are listed beside it. Hovering a metabolite or reaction draws dashed links to its copies.
+const MN_TITLE = 11, MN_CAT = 15;                 // px: a section's title and a category's name, at the whole map's zoom
+function mnRegionsPack(cv) {
+  const L = MN.d.layout, cw = cv.clientWidth || 800, ch = Math.max(1, (cv.clientHeight || 600) - 40), aspect = cw / ch;
+  if (L.rv && L.rv.cw === cw && L.rv.ch === ch) return false;
+  const byCat = new Map();
+  L.regions.forEach((g, gi) => { const c = mnCat(g); (byCat.get(c.name) || byCat.set(c.name, {c, gs: []}).get(c.name)).gs.push(gi); });
+  const cats = [...byCat.values()].sort((p, q) => { const a = MN_PLACES[p.c.place] || [1, 3], b = MN_PLACES[q.c.place] || [1, 3];
+    return a[1] - b[1] || a[0] - b[0]; });              // in the reading order of their places (KEGG's: top row first)
+  const ctx = document.createElement("canvas").getContext("2d"), font = css("--font");
+  const wrap = (t, room, px, weight) => {           // a title's words in lines no wider than room (or its widest word)
+    ctx.font = `${weight} ${px}px ${font}`;
+    const lines = [];
+    for (const word of t.split(" ")) { const s = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+      if (lines.length && ctx.measureText(s).width <= room) lines[lines.length - 1] = s; else lines.push(word); }
+    return {lines, w: Math.max(...lines.map((l) => ctx.measureText(l).width))};
+  };
+  const sky = (items, W, gap) => {                  // each [w, h] at the lowest free spot of a skyline W wide
+    const s = [[0, W, 0]], at = []; let right = 0, bottom = 0;
+    for (const [w, h] of items) {
+      let best = null;
+      for (const [x0] of s) {
+        if (x0 + w > W + 1e-6) continue;
+        const y0 = Math.max(...s.filter((q) => q[0] < x0 + w && q[1] > x0).map((q) => q[2]));
+        if (!best || y0 < best[1] - 1e-6) best = [x0, y0];
+      }
+      at.push(best); right = Math.max(right, best[0] + w); bottom = Math.max(bottom, best[1] + h);
+      const nx = [];
+      for (const q of s) {
+        if (q[1] <= best[0] || q[0] >= best[0] + w) { nx.push(q); continue; }
+        if (q[0] < best[0]) nx.push([q[0], best[0], q[2]]);
+        if (q[1] > best[0] + w) nx.push([best[0] + w, q[1], q[2]]);
+      }
+      nx.push([best[0], best[0] + w, best[1] + h + gap]); nx.sort((p, q) => p[0] - q[0]); s.splice(0, s.length, ...nx);
+    }
+    return {at, right, bottom};
+  };
+  // the map packed for a zoom of k (screen px a unit): each section with its title above it, its words wrapped to the
+  // section's width (the section widened where one word is wider); each category's sections on a skyline, of a few
+  // widths the one wasting least room, its name above them (as wide as its name); the categories on a skyline, of a
+  // few widths the one this canvas shows largest
+  const packAt = (k) => {
+    const pad = 10 / k, gap = 14 / k, head = (MN_CAT + 10) / k;
+    const sec = L.regions.map((g) => {
+      let t = wrap(g.name, g.size[0] * k - 8, MN_TITLE, 700);
+      const vw = Math.max(g.size[0], (t.w + 8) / k);
+      if (vw > g.size[0]) t = wrap(g.name, vw * k - 8, MN_TITLE, 700);
+      const th = (t.lines.length * (MN_TITLE + 3) + 6) / k;
+      return {lines: t.lines, vw, th, vh: g.size[1] + th};
+    });
+    const blocks = cats.map(({c, gs}) => {
+      const order = gs.slice().sort((p, q) => sec[q].vw * sec[q].vh - sec[p].vw * sec[p].vh || p - q);
+      const items = order.map((gi) => [sec[gi].vw, sec[gi].vh]), area = items.reduce((t, [w, h]) => t + (w + pad) * (h + pad), 0);
+      ctx.font = `700 ${MN_CAT}px ${font}`;
+      const nameW = (ctx.measureText(c.name).width + 4) / k;
+      let best = null;
+      for (const f of [0.55, 0.7, 0.85, 1, 1.2, 1.45, 1.75, 2.1]) {
+        const W = Math.max(...items.map(([w]) => w), nameW, Math.sqrt(area) * f), p = sky(items, W, pad);
+        const b = {c, order, at: p.at, w: Math.max(p.right, nameW), h: head + p.bottom};
+        if (!best || b.w * b.h < best.w * best.h * 0.98) best = b;
+      }
+      return best;
+    });
+    // the categories in their places' reading order, or (where that shows the map clearly larger) tallest first
+    const orders = [blocks.map((_, i) => i), blocks.map((_, i) => i).sort((p, q) => blocks[q].h - blocks[p].h || p - q)];
+    let got = null;
+    orders.forEach((ord, oi) => {
+      const items = ord.map((i) => [blocks[i].w + gap, blocks[i].h + gap]), total = items.reduce((t, [w, h]) => t + w * h, 0);
+      for (const f of [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.7, 2]) {
+        const p = sky(items, Math.max(...items.map(([w]) => w), Math.sqrt(total * aspect) * f), 0);
+        const scale = Math.min(aspect / p.right, 1 / p.bottom) * (oi ? 1 : 1.03);
+        if (!got || scale > got.scale) got = {...p, at: ord.map((i, j) => [i, p.at[j]]), scale};
+      }
+    });
+    got.at = got.at.sort((a, b) => a[0] - b[0]).map(([, xy]) => xy);
+    return {sec, blocks, got, k: cw / (Math.max(got.right, got.bottom * aspect) * 1.04)};
+  };
+  // the zoom depends on the packing and the packing on the zoom (the titles are a size on screen): a few rounds
+  const S = L.regions.reduce((t, g) => t + g.size[0] * g.size[1], 0);
+  let k = Math.sqrt(cw * ch / (S * 2.5)), res = null;
+  for (let i = 0; i < 4; i++) { res = packAt(k); if (Math.abs(res.k - k) < k * 0.01) break; k = res.k; }
+  L.rcats = [];
+  res.blocks.forEach((b, bi) => {
+    const bx = res.got.at[bi][0], by = res.got.at[bi][1], head = (MN_CAT + 10) / res.k;
+    b.order.forEach((gi, j) => { const g = L.regions[gi], s = res.sec[gi], [x, y] = [bx + b.at[j][0], by + head + b.at[j][1]];
+      g.slot = [x, y, s.vw, s.vh]; g.title = s.lines; g.ox = x + (s.vw - g.size[0]) / 2; g.oy = y + s.th; });
+    L.rcats.push({name: b.c.name, colour: b.c.colour, x: bx, y: by, w: b.w});
+  });
+  L.kfit = res.k;
+  L.rv = {aspect, cw, ch, size: [res.got.right, res.got.bottom]};
+  // each metabolite's copies in every region, to link them on demand
+  MN.mcopies = new Map();
+  L.regions.forEach((g, gi) => g.mnodes.forEach((m, j) => { const b = m[0].replace(/\[[^\]]+\]$/, "");
+    (MN.mcopies.get(b) || MN.mcopies.set(b, []).get(b)).push([gi, j]); }));
+  return true;
+}
+function mnDrawRegions(c, W, H, k, v) {
+  const L = MN.d.layout, sx = (x) => (x - v.x) * k, sy = (y) => (y - v.y) * k, row = MN.rows.get(MN.i), diff = !!MN.B;
+  const runA = css("--run-a"), runB = css("--run-b"), halo = css("--panel"), acc = css("--accent"), soft = css("--accent-soft"), idle = css("--muted");
+  const inView = (x, y, m = 40) => x > v.x - m && x < v.x + v.w + m && y > v.y - m && y < v.y + H / k + m;
+  const h = MN.hoverNode;                         // {g, r} or {g, m}: picked out, with its links to other regions
+  const R0 = Math.max(2, 24 * k);
+  L.regions.forEach((g) => { const [gx, gy, gw, gh] = g.slot, x = sx(gx), y = sy(gy), w = gw * k, hh = gh * k;   // each a soft
+    if (x > W || y > H || x + w < 0 || y + hh < 0) return;                                                    // tint, title too
+    c.beginPath(); c.roundRect(x, y, w, hh, R0); c.globalAlpha = 0.07; c.fillStyle = mnCat(g).colour; c.fill(); });
+  c.globalAlpha = 1; c.lineJoin = "round"; c.lineCap = "round";
+  L.regions.forEach((g, gi) => {
+    const ox = g.ox, oy = g.oy;
+    if (ox > v.x + v.w || ox + g.size[0] < v.x || oy > v.y + H / k || oy + g.size[1] < v.y) return;
+    const e = g.rad / 15 * k;                     // Escher's sizes, in its units (a metabolite's circle 15)
+    const uses = h && h.g === gi && h.m != null ? new Set(g.edges.filter((q) => q[1] === h.m).map((q) => q[0])) : null;
+    const look = (ri) => {                        // a reaction's line, as Escher's: grey, teal while it carries flux (as
+      const R = g.rnodes[ri]; let size = 0, lc = acc;                             // wide as its flux), or the runs' colours
+      if (diff) { const p = mnPair(R[0]); if (p.gap) { size = Math.abs(p.gap); lc = Math.abs(p.vb) > Math.abs(p.va) ? runB : runA; } }
+      else { const a = MN.at.has(R[0]) ? MN.at.get(R[0]) : -1, x = a >= 0 && row ? row[a] : 0; if (x) size = Math.abs(x); }
+      const mine = h && h.g === gi && (h.r === ri || (uses && uses.has(ri)));
+      c.globalAlpha = mine ? 1 : size ? 0.95 : 0.5; c.strokeStyle = mine ? css("--s2") : size ? lc : idle;
+      c.lineWidth = size ? Math.max(0.8, (4 + 22 * Math.sqrt(Math.min(1, size / MN.vmax))) * e) : Math.max(mine ? 1.5 : 0.8, 3 * e);
+    };
+    g.lines.forEach((ln) => {
+      if (!inView(ox + ln[1], oy + ln[2]) && !inView(ox + ln[ln.length - 2], oy + ln[ln.length - 1])) return;
+      look(ln[0]); c.beginPath(); c.moveTo(sx(ox + ln[1]), sy(oy + ln[2]));
+      for (let i = 3; i < ln.length; i += 2) c.lineTo(sx(ox + ln[i]), sy(oy + ln[i + 1]));
+      c.stroke(); });
+    g.arcs.forEach(([ri, cx, cy, r, a0, a1]) => { if (!inView(ox + cx, oy + cy, r + 40)) return;   // a loop's step
+      look(ri); c.beginPath(); c.arc(sx(ox + cx), sy(oy + cy), r * k, a0, a1, a1 < a0); c.stroke(); });
+    c.globalAlpha = 1;                            // metabolites: Escher's circles, filled pale, ringed; dots further out
+    g.mnodes.forEach((m) => { if (!inView(ox + m[1], oy + m[2])) return;
+      const x = sx(ox + m[1]), y = sy(oy + m[2]), r = Math.max(1.2, g.rad * k);
+      c.beginPath(); c.arc(x, y, r, 0, 6.3);
+      if (r >= 3) { c.fillStyle = soft; c.fill(); c.strokeStyle = acc; c.lineWidth = Math.max(1, 2 * e); c.stroke(); }
+      else { c.fillStyle = acc; c.fill(); } });
+  });
+  // links to other regions, for what is hovered: dashed, to each copy of its metabolites elsewhere (ringed)
+  if (h) {
+    const g = L.regions[h.g], from = h.m != null ? [h.m] : g.edges.filter((e) => e[0] === h.r).map((e) => e[1]);
+    c.setLineDash([5, 4]); c.strokeStyle = css("--s2"); c.lineWidth = 1.4;
+    for (const j of from) { const m = g.mnodes[j], b = m[0].replace(/\[[^\]]+\]$/, "");
+      for (const [gj, jj] of MN.mcopies.get(b) || []) { if (gj === h.g && jj === j) continue; const o = L.regions[gj], mm = o.mnodes[jj];
+        c.beginPath(); c.moveTo(sx(g.ox + m[1]), sy(g.oy + m[2])); c.lineTo(sx(o.ox + mm[1]), sy(o.oy + mm[2])); c.stroke();
+        c.setLineDash([]); c.beginPath(); c.arc(sx(o.ox + mm[1]), sy(o.oy + mm[2]), 6, 0, 6.3); c.stroke(); c.setLineDash([5, 4]); } }
+    c.setLineDash([]);
+  }
+  c.textBaseline = "top"; c.lineJoin = "round";
+  MN.labels = [];                                 // [x0, y0, x1, y1, what it names]: a name can be clicked as its node
+  // nearer in: metabolites' names, the most connected first, each where it overlaps none already placed; then each
+  // reaction by its id beside its line's middle, as Escher labels them
+  if (k > 0.18) {
+    c.font = `${Math.min(12, Math.max(9, 30 * k))}px ${css("--font")}`;
+    const placed = [], fh = 13, cand = [];
+    L.regions.forEach((g, gi) => { const deg = g.mdeg || (g.mdeg = (() => { const d = new Uint16Array(g.mnodes.length); g.edges.forEach((e) => d[e[1]]++); return d; })());
+      g.mnodes.forEach((m, j) => { if (inView(g.ox + m[1], g.oy + m[2], 0)) cand.push([deg[j], g, m, gi, j]); }); });
+    cand.sort((a, b) => b[0] - a[0]);
+    for (const [, g, m, gi, j] of cand.slice(0, 700)) { const b = m[0].replace(/\[[^\]]+\]$/, ""), t = MN.d.names[b] || b, w = c.measureText(t).width;
+      const x = sx(g.ox + m[1]) + Math.max(1.2, g.rad * k) + 3, y = sy(g.oy + m[2]) - fh / 2;
+      if (placed.some((q) => x < q[2] && x + w > q[0] && y < q[3] && y + fh > q[1])) continue;
+      placed.push([x, y, x + w, y + fh]); MN.labels.push([x, y, x + w, y + fh, {g: gi, m: j}]); c.strokeStyle = halo; c.lineWidth = 3; c.strokeText(t, x, y); c.fillStyle = css("--text"); c.fillText(t, x, y); }
+    c.font = `600 ${Math.min(12, Math.max(9, 30 * k))}px ${css("--font")}`;
+    L.regions.forEach((g, gi) => g.rnodes.forEach((R, j) => { if (!inView(g.ox + R[1], g.oy + R[2], 0)) return;
+      const t = R[0], w = c.measureText(t).width, x = sx(g.ox + R[1]) + 4, y = sy(g.oy + R[2]) + 4;
+      if (placed.some((q) => x < q[2] && x + w > q[0] && y < q[3] && y + fh > q[1])) return;
+      placed.push([x, y, x + w, y + fh]); MN.labels.push([x, y, x + w, y + fh, {g: gi, r: j}]); c.strokeStyle = halo; c.lineWidth = 3; c.strokeText(t, x, y); c.fillStyle = css("--muted"); c.fillText(t, x, y); }));
+  }
+  // the titles: each section's in full above it, each category's above its sections, each one size on screen (the
+  // map's at its whole view; smaller only as it is zoomed out further, to stay in its room)
+  const z = Math.min(1, k / (L.kfit || k));
+  c.textAlign = "center";
+  c.font = `700 ${MN_TITLE * z}px ${css("--font")}`;
+  L.regions.forEach((g) => { const [gx, gy, gw] = g.slot, x = sx(gx + gw / 2), y0 = sy(gy) + 3 * z;
+    if (x < -gw * k || x > W + gw * k || y0 > H || y0 < -200) return;
+    const cc = mnCat(g);
+    (g.title || [g.name]).forEach((t, i) => { const y = y0 + i * (MN_TITLE + 3) * z;
+      c.strokeStyle = halo; c.lineWidth = 3; c.strokeText(t, x, y); c.fillStyle = cc.colour; c.fillText(t, x, y); }); });
+  c.textAlign = "left";
+  c.font = `700 ${MN_CAT * z}px ${css("--font")}`;
+  for (const cat of L.rcats || []) {
+    c.strokeStyle = halo; c.lineWidth = 4; c.strokeText(cat.name, sx(cat.x), sy(cat.y)); c.fillStyle = cat.colour; c.fillText(cat.name, sx(cat.x), sy(cat.y));
+  }
+}
+function mnFitView(cv) { const L = MN.d.layout, [W, H] = MN.sec == null ? L.rv.size : L.sections[MN.sec].size;
+  const cw = cv.clientWidth || 800, top = 40, ch = Math.max(1, (cv.clientHeight || 600) - top), r = cw / ch;   // clear of the zoom buttons
+  const w = Math.max(W, H * r) * 1.04, k = w / cw; MN.view = {x: (W - w) / 2, y: (H - ch * k) / 2 - top * k, w}; }
+function mnZoom(how, cx, cy) {
+  const cv = $("#net-cv"); if (!cv) return;
+  if (how === "fit") { mnFitView(cv); return mnDraw(); }
+  const v = MN.view, f = how === "in" ? 0.6 : how === "out" ? 1 / 0.6 : how, k = v.w / cv.clientWidth;
+  if (cx == null) { cx = v.x + v.w / 2; cy = v.y + cv.clientHeight * k / 2; }
+  const size = MN.sec == null ? MN.d.layout.rv.size : MN.d.layout.sections[MN.sec].size, w = Math.max(200, Math.min(Math.max(...size) * 3, v.w * f)), q = w / v.w;
+  MN.view = {x: cx - (cx - v.x) * q, y: cy - (cy - v.y) * q, w};
+  mnDraw();
+}
+// the view on world points (what was found, a pathway's reactions)
+function mnFocus(pts, pad = 300) {
+  const cv = $("#net-cv"); if (!cv || !pts.length) return;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const r = cv.clientWidth / cv.clientHeight, w = Math.max(x1 - x0, (y1 - y0) * r, 700);
+  MN.view = {x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - w / r / 2, w};
+  mnDraw();
+}
+function mnInput(cv) {
+  const world = (e) => { const b = cv.getBoundingClientRect(), k = MN.view.w / cv.clientWidth; return [MN.view.x + (e.clientX - b.left) * k, MN.view.y + (e.clientY - b.top) * k]; };
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); const [x, y] = world(e); mnZoom(Math.exp(e.deltaY * 0.0015), x, y); }, {passive: false});
+  cv.addEventListener("pointerdown", (e) => { MN.drag = {x: e.clientX, y: e.clientY, v: {...MN.view}}; MN.dragged = false; });
+  cv.addEventListener("mousemove", (e) => {
+    const tip = $("#pl-tip") || Object.assign(document.body.appendChild(document.createElement("div")), {id: "pl-tip", className: "pltip", hidden: true});
+    if (MN.drag) { tip.hidden = true; return; }
+    const h = mnHit(world(e));
+    const hn = h && h.g != null && h.area == null ? h : null;
+    if (JSON.stringify(hn) !== JSON.stringify(MN.hoverNode || null)) { MN.hoverNode = hn; mnDraw(); }
+    cv.style.cursor = h ? "pointer" : "grab";
+    if (!h) { tip.hidden = true; return; }
+    tip.textContent = mnSay(h); tip.hidden = false;
+    tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`; tip.style.top = `${e.clientY + 14}px`;
+  });
+  cv.addEventListener("mouseleave", () => { const tip = $("#pl-tip"); if (tip) tip.hidden = true; if (MN.hoverNode) { MN.hoverNode = null; mnDraw(); } });
+  cv.addEventListener("dblclick", (e) => {          // a reaction or metabolite: its own page
+    const h = mnHit(world(e)); if (!h || (h.r == null && h.m == null)) return;
+    clearTimeout(MN.clickT);
+    const tip = $("#pl-tip"); if (tip) tip.hidden = true;
+    const g = MN.sec == null ? MN.d.layout.regions[h.g] : MN.d.layout.sections[MN.sec];
+    location.hash = h.r != null ? `#id=${encodeURIComponent("reaction:" + g.rnodes[h.r][0])}` : `#id=${encodeURIComponent(g.mnodes[h.m][0].replace(/\[[^\]]+\]$/, ""))}`;
+  });
+  cv.addEventListener("click", (e) => {
+    if (MN.dragged) return;
+    const h = mnHit(world(e));
+    if (MN.sec == null) {                     // the overview: open what was clicked, in its section (a moment later: a
+      clearTimeout(MN.clickT);                // double-click goes to its page instead)
+      MN.clickT = setTimeout(() => {
+        if (h && h.area != null) mnOpen(h.area);                            // inside a region (or its title): its section
+        else if (h && h.g != null && h.r != null) { const g = MN.d.layout.regions[h.g]; mnShow({sec: g.sec, reaction: g.rnodes[h.r][0]}); }
+        else if (h && h.g != null && h.m != null) { const g = MN.d.layout.regions[h.g]; mnShow({sec: g.sec, species: g.mnodes[h.m][0].replace(/\[[^\]]+\]$/, "")}); }
+      }, h && (h.r != null || h.m != null) ? 250 : 0);
+      return; }
+    if (!h && !MN.sel && MN.hl != null) return mnUnpick();          // a click on nothing: undo what is picked
+    MN.sel = h; mnDraw(); mnSide(true);
+  });
+}
+window.addEventListener("pointermove", (e) => {
+  const cv = $("#net-cv"), g = MN.drag; if (!g || !cv) return;
+  const k = MN.view.w / cv.clientWidth, dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) MN.dragged = true;
+  if (MN.dragged) { MN.view = {...g.v, x: g.v.x - dx * k, y: g.v.y - dy * k}; cv.style.cursor = "grabbing"; mnDraw(); }
+});
+window.addEventListener("pointerup", () => { if (!MN.drag) return; MN.drag = null; const cv = $("#net-cv"); if (cv) cv.style.cursor = "grab"; setTimeout(() => { MN.dragged = false; }, 0); });
+// what of a drawing (a section's, at ox, oy) is at the point: a metabolite (anywhere on its circle, or within a few
+// pixels of it), else a reaction (anywhere along its line, or a loop's arc); k: canvas units a pixel
+function mnNear(g, ox, oy, x, y, k) {
+  const px = x - ox, py = y - oy;
+  let best = null, bd = Math.max(8 * k, g.rad) ** 2;
+  g.mnodes.forEach((m, j) => { const d = (m[1] - px) ** 2 + (m[2] - py) ** 2; if (d < bd) { bd = d; best = {m: j}; } });
+  if (best) return best;
+  bd = (6 * k) ** 2;
+  const seg = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l)) : 0;
+    return (x1 + t * dx - px) ** 2 + (y1 + t * dy - py) ** 2; };
+  (g.lines || []).forEach((ln) => { for (let i = 1; i + 3 < ln.length; i += 2) { const d = seg(ln[i], ln[i + 1], ln[i + 2], ln[i + 3]); if (d < bd) { bd = d; best = {r: ln[0]}; } } });
+  (g.arcs || []).forEach(([j, cx, cy, r, a0, a1]) => {
+    const a = Math.atan2(py - cy, px - cx), lo = Math.min(a0, a1), hi = Math.max(a0, a1);
+    const within = [a, a + 2 * Math.PI, a - 2 * Math.PI].some((t) => t >= lo && t <= hi);
+    const d = (Math.hypot(px - cx, py - cy) - r) ** 2;
+    if (within && d < bd) { bd = d; best = {r: j}; } });
+  return best;
+}
+function mnHit([x, y]) {
+  const L = MN.d.layout, cv = $("#net-cv"), k = MN.view.w / cv.clientWidth;
+  const px = (x - MN.view.x) / k, py = (y - MN.view.y) / k, lab = (MN.labels || []).find((q) => px >= q[0] && px <= q[2] && py >= q[1] && py <= q[3]);
+  if (lab) return {...lab[4]};                    // a name: what it names
+  if (MN.sec == null) {                           // the overview: a metabolite or reaction; else the section (its title too)
+    for (let gi = 0; gi < L.regions.length; gi++) {
+      const g = L.regions[gi], [sx0, sy0, sw, sh] = g.slot;
+      if (x < sx0 - 20 * k || x > sx0 + sw + 20 * k || y < sy0 - 20 * k || y > sy0 + sh + 20 * k) continue;
+      const got = mnNear(g, g.ox, g.oy, x, y, k);
+      if (got) return {g: gi, ...got};
+    }
+    const gi = L.regions.findIndex((g) => x >= g.slot[0] && x <= g.slot[0] + g.slot[2] && y >= g.slot[1] && y <= g.slot[1] + g.slot[3]);
+    return gi < 0 ? null : {area: L.regions[gi].sec, g: gi};
+  }
+  return mnNear(L.sections[MN.sec], 0, 0, x, y, k);
+}
+// a reaction's net flux at the tick (the open section's j-th reaction): 0 none, null not recorded, undefined not read yet
+function mnVal(j) { const a = MN.d.layout.sections[MN.sec].ai[j]; if (a < 0) return 0; const row = MN.rows.get(MN.i); return row ? row[a] : undefined; }
+function mnSay(h) {
+  if (h.area != null) { const S = MN.d.layout.sections[h.area], row = MN.rows.get(MN.i), on = row ? S.live.filter((a) => row[a]).length : null;
+    return `${S.name} · ${S.pathways.length ? `${S.pathways.length} pathways, ` : ""}${fmt(S.n_reactions)} reactions${on == null ? "" : `, ${fmt(on)} carrying flux now`} · click to open`; }
+  if (h.g != null) { const g = MN.d.layout.regions[h.g], d = MN.d;
+    if (h.r != null) { const r = g.rnodes[h.r][0], ks = MN.rsec.get(r) || [], a = MN.at.has(r) ? MN.at.get(r) : -1, row = MN.rows.get(MN.i), v = a >= 0 && row ? row[a] : 0;
+      return `${d.names[r] || r} (${r}): ${v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}`} at this tick${ks.length ? ` · in ${mnSecName(ks[0])}` : ""} · dashed: its metabolites in other regions · click: its section; double-click: its page`; }
+    const sp = g.mnodes[h.m][0], b = sp.replace(/\[[^\]]+\]$/, ""), n = (MN.mcopies.get(b) || []).length - 1;
+    return `${d.names[b] || b} (${sp})${n > 0 ? ` · drawn ${n === 1 ? "once" : `${n} times`} more elsewhere (dashed)` : ""} · click: its section; double-click: its page`; }
+  const d = MN.d, S = d.layout.sections[MN.sec], f = (v) => v === undefined ? "reading…" : v == null ? "not recorded at this tick" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}${v < 0 ? ", run backwards" : ""}`;
+  if (h.r != null && MN.B) { const n = S.rnodes[h.r], p = mnPair(n[0]);
+    return `${d.names[n[0]] || n[0]} (${n[0]}): ${labelOf(MN.run)} ${f(p.gap === undefined ? undefined : p.va)}, ${labelOf(MN.B.run)} ${f(p.gap === undefined ? undefined : p.vb)} at this moment`; }
+  if (h.r != null) { const n = S.rnodes[h.r], cof = d.cofactors[n[0]] || [];
+    return `${d.names[n[0]] || n[0]} (${n[0]}): ${f(mnVal(h.r))} at this tick${cof.length ? ` · with ${cof.map((c) => d.names[c] || c).join(", ")}` : ""} · click: more; double-click: its page`; }
+  const m = S.mnodes[h.m], b = m[0].replace(/\[[^\]]+\]$/, ""), more = (MN.msec.get(b) || []).length - 1;
+  return `${d.names[b] || b} (${m[0]})${more > 0 ? ` · also in ${more} other section${more === 1 ? "" : "s"}` : ""} · click: more; double-click: its page`;
+}
+// the open section at this tick: every line (as wide as its reaction's flux; an arrowhead into what it makes, near
+// enough to see), then the reactions (squares) and metabolites (circles), names when near enough to read; a pathway
+// picked in the side panel: its reactions, the rest dimmed
+function mnDraw() {
+  const cv = $("#net-cv"); if (!cv || !MN.d) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext("2d"), v = MN.view, k = W / v.w;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  if (MN.sec == null) return mnDrawRegions(c, W, H, k, v);
+  const S = MN.d.layout.sections[MN.sec], catC = mnCat(S).colour;
+  const sx = (x) => (x - v.x) * k, sy = (y) => (y - v.y) * k, inView = (x, y, m = 80) => x > v.x - m && x < v.x + v.w + m && y > v.y - m && y < v.y + H / k + m;
+  const col = {line: css("--line"), acc: css("--accent"), soft: css("--accent-soft"), muted: css("--muted"), text: css("--text"), sel: css("--s2")};
+  const sel = MN.sel, selR = sel && sel.r != null ? S.rnodes[sel.r][0] : null, selM = sel && sel.m != null ? S.mnodes[sel.m][0].replace(/\[[^\]]+\]$/, "") : null;
+  const hl = MN.hl != null ? new Set(S.pathways[MN.hl].reactions) : null, dim = (r) => hl && !hl.has(r);
+  const runA = css("--run-a"), runB = css("--run-b"), diff = !!MN.B;
+  // a reaction's look at this tick: its width's measure, its colour, whether it is not recorded, its arrowhead's way
+  const look = (j, r) => {
+    if (diff) { const p = mnPair(r), more = p.gap ? Math.abs(p.vb) - Math.abs(p.va) : 0;
+      return {size: p.gap ? Math.abs(p.gap) : 0, colr: more > 0 ? runB : more < 0 ? runA : col.line, nr: p.gap === null, way: 0}; }
+    const val = mnVal(j), on = val != null && val !== undefined && val !== 0;
+    return {size: on ? Math.abs(val) : 0, colr: on ? catC : col.line, nr: val == null && S.ai[j] >= 0, way: on ? val : 0};
+  };
+  // the section as the whole map draws it (network_map): each reaction a line from its main substrate to its main
+  // product, a loop's steps a circle; as in Escher, grey, and teal (as wide as its flux) while it carries flux
+  const e = S.rad / 15 * k, picked = new Set(selM ? S.edges.filter((q) => S.mnodes[q[1]][0].replace(/\[[^\]]+\]$/, "") === selM).map((q) => q[0]) : []);
+  const stroke = (j) => {
+    const r = S.rnodes[j][0], L0 = look(j, r), on = L0.size > 0, mine = selR === r || picked.has(j);
+    c.globalAlpha = dim(r) ? 0.15 : on ? 0.95 : 0.5;
+    c.strokeStyle = mine ? col.sel : on ? (diff ? L0.colr : col.acc) : col.muted;
+    c.lineWidth = on ? Math.max(0.8, (4 + 22 * Math.sqrt(Math.min(1, L0.size / MN.vmax))) * e) : Math.max(mine ? 1.5 : 0.8, 3 * e);
+    if (mine) c.globalAlpha = 1;
+    c.setLineDash(L0.nr ? [2, 4] : []);
+  };
+  c.lineJoin = "round"; c.lineCap = "round";
+  (S.lines || []).forEach((ln) => {
+    if (!inView(ln[1], ln[2]) && !inView(ln[ln.length - 2], ln[ln.length - 1])) return;
+    stroke(ln[0]); c.beginPath(); c.moveTo(sx(ln[1]), sy(ln[2]));
+    for (let i = 3; i < ln.length; i += 2) c.lineTo(sx(ln[i]), sy(ln[i + 1]));
+    c.stroke(); });
+  (S.arcs || []).forEach(([j, cx, cy, r, a0, a1]) => { if (!inView(cx, cy, r + 80)) return;
+    stroke(j); c.beginPath(); c.arc(sx(cx), sy(cy), r * k, a0, a1, a1 < a0); c.stroke(); });
+  c.setLineDash([]); c.globalAlpha = 1;
+  const rs = Math.max(2, 7 * k), ms = Math.max(1.5, S.rad * k);
+  c.font = `${Math.min(13, Math.max(9, 11 * k))}px ${css("--font")}`; c.textBaseline = "middle";
+  const mdim = hl ? new Set(S.edges.filter((e) => !dim(S.rnodes[e[0]][0])).map((e) => e[1])) : null;
+  const labels = [];                        // [priority, text, x, y, node radius, colour, dimmed]
+  // how much flux meets each metabolite now, and how many lines: what earns a metabolite's name its place first
+  const meet = new Float64Array(S.mnodes.length), deg = new Uint16Array(S.mnodes.length);
+  S.edges.forEach((e) => { const v = look(e[0], S.rnodes[e[0]][0]).size; deg[e[1]]++; if (v) meet[e[1]] += v; });
+  S.mnodes.forEach((m, j) => {              // metabolites: Escher's circles, filled pale, ringed
+    if (!inView(m[1], m[2])) return;
+    const b = m[0].replace(/\[[^\]]+\]$/, ""), mine = selM === b, faint = !!(mdim && !mdim.has(j));
+    c.globalAlpha = faint ? 0.15 : 1;
+    c.fillStyle = mine ? col.sel : col.soft; c.strokeStyle = mine ? col.sel : col.acc; c.lineWidth = Math.max(1, 2 * e);
+    c.beginPath(); c.arc(sx(m[1]), sy(m[2]), ms, 0, 6.3); c.fill(); c.stroke();
+    // far out, only what carries flux now (and what is picked) is named; nearer in, everything that has room
+    if (mine || (k > 0.2 && (k >= 0.6 || meet[j] > 0))) labels.push([(mine ? 1e12 : 0) + (faint ? 0 : 1e6) + meet[j] * 1e3 + deg[j], MN.d.names[b] || b, sx(m[1]), sy(m[2]), ms, col.text, faint, {m: j}]);
+  });
+  S.rnodes.forEach((n, j) => {              // each reaction named beside its line's middle, nearer in (or when picked)
+    if (!inView(n[1], n[2])) return;
+    if (k > 0.5 || selR === n[0]) labels.push([(selR === n[0] ? 1e12 : 0) - 1, n[0], sx(n[1]), sy(n[2]), 2, col.muted, dim(n[0]), {r: j}]);
+  });
+  // the names: most telling first, each where it overlaps none already placed (right, left, above, below of its
+  // node), else left out until zoomed in nearer
+  labels.sort((a, b) => b[0] - a[0]);
+  const fh = Math.min(13, Math.max(9, 11 * k)) + 2;
+  // the nodes themselves are kept clear too: a name never covers a circle
+  const placed = [];
+  S.mnodes.forEach((m) => { if (inView(m[1], m[2])) { const x = sx(m[1]), y = sy(m[2]); placed.push([x - ms, y - ms, x + ms, y + ms]); } });
+  S.rnodes.forEach((n) => { if (inView(n[1], n[2])) { const x = sx(n[1]), y = sy(n[2]); placed.push([x - rs / 2, y - rs / 2, x + rs / 2, y + rs / 2]); } });
+  c.lineJoin = "round"; const halo = css("--panel");
+  const free = (x0, y0, x1, y1) => !placed.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]);
+  MN.labels = [];                           // [x0, y0, x1, y1, what it names]: a name can be clicked as its node
+  for (const [, text, x, y, rad, colr, faint, what] of labels) {
+    const w = c.measureText(text).width, g = rad + 3;
+    const spots = [[x + g, y - fh / 2], [x - g - w, y - fh / 2], [x - w / 2, y - g - fh], [x - w / 2, y + g]];
+    const at = spots.find(([x0, y0]) => free(x0, y0, x0 + w, y0 + fh));
+    if (!at) continue;
+    placed.push([at[0], at[1], at[0] + w, at[1] + fh]); MN.labels.push([at[0], at[1], at[0] + w, at[1] + fh, what]);
+    c.globalAlpha = faint ? 0.25 : 1;
+    c.strokeStyle = halo; c.lineWidth = 3; c.strokeText(text, at[0], at[1] + fh / 2);     // a halo: legible over lines
+    c.fillStyle = colr; c.fillText(text, at[0], at[1] + fh / 2);
+  }
+  c.globalAlpha = 1;
+}
+function mnFetch(i) {
+  const n = MN.d.time.length, start = Math.floor(i / 60) * 60;
+  if (start >= n || MN.asked.has(start)) return;
+  MN.asked.add(start);
+  const run = MN.run;
+  fetch(`/api/metabolic-network-frames?run=${encodeURIComponent(run)}&i=${start}&n=60`).then((r) => r.json()).then((d) => {
+    if (MN.run !== run || !d.rows) return;
+    d.rows.forEach((row, k) => MN.rows.set(d.i + k, row));
+    if (MN.i >= d.i && MN.i < d.i + d.rows.length) { mnDraw(); mnCardsTick(); mnSide(); }
+  }).catch(() => MN.asked.delete(start));
+}
+function mnFetchB(i) {
+  const B = MN.B; if (!B) return;
+  const j = B.j[Math.min(i, B.j.length - 1)]; if (j < 0) return;
+  const start = Math.floor(j / 60) * 60; if (B.asked.has(start)) return;
+  B.asked.add(start);
+  fetch(`/api/metabolic-network-frames?run=${encodeURIComponent(B.run)}&i=${start}&n=60`).then((r) => r.json()).then((d) => {
+    if (MN.B !== B || !d.rows) return;
+    d.rows.forEach((row, k) => B.rows.set(d.i + k, row));
+    mnDraw(); mnCardsTick(); mnSide();
+  }).catch(() => B.asked.delete(start));
+}
+// "difference": a reaction (by name) in the two runs at this moment: {va, vb, gap} (gap null: either not recorded
+// then, or past the compared run's end; undefined: not read yet)
+function mnPair(r) {
+  const B = MN.B, rowA = MN.rows.get(MN.i), j = B.j[MN.i], rowB = j >= 0 ? B.rows.get(j) : null;
+  if (!rowA || (j >= 0 && !rowB)) return {gap: undefined};
+  const va = MN.at.has(r) ? rowA[MN.at.get(r)] : 0, vb = j < 0 ? null : B.at.has(r) ? rowB[B.at.get(r)] : 0;
+  return {va, vb, gap: va == null || vb == null ? null : vb - va};
+}
+function mnSeek(i) {
+  const n = MN.d.time.length;
+  if (!n) { mnDraw(); mnSide(); return; }           // the network alone: no ticks
+  MN.i = Math.max(0, Math.min(n - 1, i));
+  const r = $("#net-range"); if (r && +r.value !== MN.i) r.value = MN.i;
+  const t = mnTime(MN.i), te = $("#net-time"); if (te) { te.textContent = t.say; te.title = t.title; }
+  mnFetch(MN.i); mnFetch(MN.i + 60); mnFetchB(MN.i); mnFetchB(MN.i + 60);
+  mnDraw(); mnCardsTick(); mnSide();
+}
+function mnPlay() {
+  const n = MN.d.time.length;
+  if (MN.i >= n - 1) MN.i = 0;
+  MN.playing = true; MN.last = performance.now(); MN.acc = 0;
+  const b = content.querySelector(".netbar .plplay"); if (b) b.textContent = "⏸";
+  const step = (now) => {
+    if (!MN.playing || !/^#network\b/.test(location.hash)) return;
+    MN.acc += (now - MN.last) / 1000 * MN.speed; MN.last = now;
+    const k = Math.floor(MN.acc);
+    if (k > 0) {
+      let to = Math.min(n - 1, MN.i + k);
+      while (to > MN.i && !MN.rows.has(to)) to--;              // never past the ticks that have arrived
+      MN.acc -= Math.max(0, to - MN.i); if (to === MN.i) MN.acc = Math.min(MN.acc, 1);
+      if (to !== MN.i) mnSeek(to);
+    }
+    if (MN.i >= n - 1) {
+      if (MN.lin && MN.lin.next != null) { MN.carry = true; mnStop();
+        if (MN.side === "b") { runState.compare = MN.lin.runOf[MN.lin.next]; syncRunInURL(); showNetwork(); return; }
+        switchRun(MN.lin.runOf[MN.lin.next]); return; }
+      return mnStop();
+    }
+    MN.raf = requestAnimationFrame(step);
+  };
+  MN.raf = requestAnimationFrame(step);
+}
+function mnStop() { MN.playing = false; cancelAnimationFrame(MN.raf); const b = content.querySelector(".netbar .plplay"); if (b) b.textContent = "▶"; }
+// finding a section, pathway, reaction or metabolite by name or id: its section opened, it shown there
+function mnFind(q, box) {
+  const d = MN.d, L = d.layout;
+  q.addEventListener("input", () => {
+    const t = q.value.trim().toLowerCase(); if (t.length < 2) { box.hidden = true; return; }
+    const hit = (s) => s && s.toLowerCase().includes(t), out = [];
+    L.sections.forEach((s, k) => { if (hit(s.name)) out.push({sec: k, label: s.name, kind: "section"}); });
+    L.sections.forEach((s, k) => s.pathways.forEach((p, j) => { if (hit(p.name)) out.push({sec: k, hl: j, label: p.name, kind: `pathway · ${s.name}`}); }));
+    for (const [b, ks] of MN.msec) if (hit(b) || hit(d.names[b])) out.push({sec: ks[0], species: b, label: d.names[b] || b, kind: `metabolite${ks.length > 1 ? ` · in ${ks.length} sections` : ""}`});
+    for (const [r, ks] of MN.rsec) if (hit(r) || hit(d.names[r])) out.push({sec: ks[0], reaction: r, label: d.names[r] && d.names[r] !== r ? `${d.names[r]} (${r})` : r, kind: "reaction"});
+    box.innerHTML = out.slice(0, 30).map((o, k) => `<button type="button" data-k="${k}"><span>${esc(o.label)}</span><span class="cat">${esc(o.kind)}</span></button>`).join("") || `<p class="cat">nothing by that name</p>`;
+    box.hidden = false;
+    box.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => { box.hidden = true; q.value = ""; mnShow(out[+b.dataset.k]); }));
+  });
+}
+// undo a pathway picked out: its highlight gone, the whole section in view again
+function mnUnpick() { if (MN.hl == null) return; MN.hl = null; mnZoom("fit"); mnChip(); mnSide(true); }
+// the picked pathway, said over the map with a way back
+function mnChip() {
+  const host = content.querySelector(".mmmap"); if (!host) return;
+  host.querySelector(".mnchip")?.remove();
+  if (MN.hl == null || MN.sec == null) return;
+  const p = MN.d.layout.sections[MN.sec].pathways[MN.hl];
+  host.insertAdjacentHTML("beforeend", `<div class="mnchip"><span>${esc(p.name)}</span><button type="button" class="pbtn" title="Show all of the section again (Esc)" aria-label="Undo: show all of the section">✕</button></div>`);
+  host.querySelector(".mnchip button").addEventListener("click", mnUnpick);
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !/^#network\b/.test(location.hash) || MN.sec == null || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
+  if (MN.sel) { MN.sel = null; mnDraw(); return mnSide(true); }
+  if (MN.hl != null) return mnUnpick();
+  mnOpen(null);                                                     // nothing picked: back to the whole map
+});
+// open a section and show something in it: {sec, hl: pathway, reaction, species}
+function mnShow(o) {
+  MN.pending = o;
+  if (MN.sec === o.sec && $("#net-cv")) return mnResolve();
+  mnOpen(o.sec);
+}
+function mnResolve() {
+  const o = MN.pending; MN.pending = null; if (!o || MN.sec == null) return;
+  const S = MN.d.layout.sections[MN.sec];
+  if (o.entries) {                                     // from the maps: a reaction by its model entries
+    const want = new Set(o.entries), r = Object.keys(MN.d.entries).find((b) => MN.d.entries[b].some((e) => want.has(e)));
+    if (r) { const ks = MN.rsec.get(r) || []; if (ks.length && !ks.includes(MN.sec)) return mnShow({sec: ks[0], reaction: r}); o.reaction = r; }
+  }
+  if (o.species) {
+    const sp = [].concat(o.species), b = sp.find((x) => MN.msec.get(x));
+    if (b) { const ks = MN.msec.get(b); if (!ks.includes(MN.sec)) return mnShow({sec: ks[0], species: b}); o.species = b; } else o.species = null;
+  }
+  if (o.hl != null) { MN.hl = o.hl; const set = new Set(S.pathways[o.hl].reactions);
+    mnFocus(S.rnodes.filter((n) => set.has(n[0])).map((n) => [n[1], n[2]])); mnChip(); }
+  else if (o.reaction && S.rindex.has(o.reaction)) { const j = S.rindex.get(o.reaction); MN.sel = {r: j}; mnFocus([[S.rnodes[j][1], S.rnodes[j][2]]]); }
+  else if (o.species) { const j = S.mnodes.findIndex((m) => m[0].replace(/\[[^\]]+\]$/, "") === o.species); if (j >= 0) { MN.sel = {m: j}; mnFocus([[S.mnodes[j][1], S.mnodes[j][2]]]); } }
+  mnSide(true);
+}
+// beside: on the sections, what they are and the reactions carrying the most flux; in a section, its pathways (a
+// click: its reactions picked out), what is clicked, the section's reactions carrying the most flux
+function mnSide(now = false) {
+  const el = $("#net-side"); if (!el) return;
+  const t = performance.now(); if (!now && MN.playing && t - MN.lastSide < 250) return; MN.lastSide = t;
+  const d = MN.d, L = d.layout, u = esc(d.unit), row = MN.rows.get(MN.i), S = MN.sec != null ? L.sections[MN.sec] : null;
+  const rlink = (id) => `<a class="plink mono" href="#id=${encodeURIComponent("reaction:" + id)}">${esc(id)}</a>`;
+  const among = S ? S.rnodes.map((n) => n[0]) : d.active;
+  const top = row ? among.map((r) => ({r, v: MN.at.has(r) ? row[MN.at.get(r)] : 0})).filter((x) => x.v).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 10) : [];
+  const gv = (v) => v == null ? "—" : gNum(v);
+  const diffs = MN.B ? (S ? among : [...MN.rsec.keys()]).map((r) => ({r, p: mnPair(r)})).filter((x) => x.p.gap).sort((a, b) => Math.abs(b.p.gap) - Math.abs(a.p.gap)).slice(0, 12) : [];
+  const topHtml = MN.B ? `<h3>Largest differences at this moment${S ? " here" : ""}</h3>
+    ${diffs.length ? `<table class="gtable mmdiff"><thead><tr><th></th><th class="num" style="color:var(--run-a)" title="${esc(labelOf(MN.run))}">${esc(labelOf(MN.run))}</th><th class="num" style="color:var(--run-b)" title="${esc(labelOf(MN.B.run))}">${esc(labelOf(MN.B.run))}</th></tr></thead><tbody>
+      ${diffs.map((x) => `<tr title="${esc(d.names[x.r] || x.r)}"><td><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button></td><td class="num">${gv(x.p.va)}</td><td class="num">${gv(x.p.vb)}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="cat">${row ? "No reaction differs at this moment." : "reading…"}</p>`}
+    <p class="cat">In ${u}, at the same simulated time in both runs (negative: run backwards). Each reaction is coloured by the run carrying more flux, as wide as the difference; dotted: not recorded in one of them then, or past the end of ${esc(labelOf(MN.B.run))}.</p>`
+    : `<h3>Carrying the most flux at this tick${S ? " here" : ""}</h3>${d.steady ? `<p class="cat">Every reaction carries the same flux at every tick of this run: playing it changes nothing.</p>` : ""}`;
+  const topList = MN.B ? "" : `
+    ${row ? (top.length ? `<ul class="mmlist">${top.map((x) => `<li><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button><span class="num">${gNum(Math.abs(x.v))}</span></li>`).join("")}</ul>` : `<p class="cat">none</p>`) : `<p class="cat">reading…</p>`}
+    <p class="cat">In ${u}.</p>`;
+  const tops = d.time.length ? topHtml + topList : `<h3>Fluxes</h3><p class="cat">${esc(d.no_flux || "")}</p>`;   // none: why
+  const grouped = d.pathways ? `Pathways and their classes from ${esc(d.pathways.source)} (made on this machine${d.pathways.made ? ` on ${esc(d.pathways.made)}` : ""}; not shipped with the Explorer); a class with fewer than three pathways is with the other such under "Other pathways". Reactions the list puts in no pathway: transport between compartments, then the rest, drawn with those they share a metabolite with.`
+    : `Without a pathway list, the reactions are in sections by how they connect.${d.pathways_how ? ` To have them by ${esc(d.pathways_source || "")} pathway, make the list on this machine from a release (its licence keeps it out of the Explorer): <code>${esc(d.pathways_how)}</code>, then reopen the page.` : ""}`;
+  const about = `<details class="mmabout"><summary>How the network is drawn</summary>
+      <p class="cat">The model's own metabolic network, drawn as global metabolic maps draw metabolism (after KEGG's): each category a region in its own colour, in the place KEGG's map gives it; in each section, each reaction a line from its main substrate to its main product (those its pathway names, else its least shared), a loop of reactions (such as the TCA cycle) a circle, the rest in layers with lines only across and down, a long chain folded back and forth, pieces of a few metabolites in rows below (the layout of Karp and Paley, and Becker and Rojas). A metabolite many of a section's reactions use is drawn once for each of them. Compounds most reactions share (ATP, water, protons, NAD(P)H and the like) are named on the reaction rather than drawn: as circles they would tie the whole network into one knot.</p>
+      <p class="cat">${grouped} A section is drawn the same way each time; opened, it is the same drawing, nearer.</p>
+      <p class="cat">As in Escher, a reaction's line is grey, and teal while it carries flux, as wide as its net flux at this tick (a square-root scale that stays the same all run; most reach full width at their largest); dotted: not recorded then. Central metabolism as Escher's authors drew it is under Escher maps.</p></details>`;
+  if (!S) {
+    // the sections by category, each category's colour beside it: a click opens the section
+    const byCat = new Map(); L.sections.forEach((sec, k) => { const c = mnCat(sec); (byCat.get(c.name) || byCat.set(c.name, {c, ks: []}).get(c.name)).ks.push(k); });
+    const toc = [...byCat.values()].map(({c, ks}) => `<details class="mntoc"><summary><i class="mncat" style="background:${esc(c.colour)}"></i><b>${esc(c.name)}</b> <span class="cat">${ks.length}</span></summary>
+      <ul class="mmlist">${ks.map((k) => `<li><button type="button" class="linklike" data-open="${k}">${esc(L.sections[k].name)}</button><span class="num">${fmt(L.sections[k].n_reactions)}</span></li>`).join("")}</ul></details>`).join("");
+    el.innerHTML = `<p class="cat">The model's metabolism, ${d.pathways ? "each pathway section" : "each section (the reactions that share metabolites, with no pathway list here)"} drawn as a global metabolic map draws a pathway: its metabolites as circles, each reaction a line from its main substrate to its main product, a cycle of reactions (such as the TCA cycle) a circle; ${(d.categories || []).length ? "each category's sections in its region, placed as KEGG's map of metabolism places them" : "packed to fill the screen"}. As in Escher, a reaction's line is grey, and teal (as wide as its flux) while it carries flux.${supports("metabolism") ? ` Hand-drawn maps of parts of it are under <a href="#metabolism">${esc((d.on_maps && d.on_maps.label) || "the maps")}</a>.` : ""} Hover a metabolite or reaction for its links to other regions (dashed); click one to open its section. Transport and the reactions in no pathway are in the list below. Find a reaction, metabolite or pathway above. ${row ? `${fmt(row.filter((x) => x).length)} of the model's ${fmt(MN.rsec.size)} reactions carry flux now; ${fmt(d.active.length)} at some tick of this run.` : ""}</p>
+      <h3>Sections</h3><div class="mntocs">${toc}</div>${tops}${about}`;
+  } else {
+    const s = MN.sel;
+    let sel = "";
+    if (s && s.r != null) {
+      const n = S.rnodes[s.r], v = mnVal(s.r), cof = d.cofactors[n[0]] || [], other = (MN.rsec.get(n[0]) || []).filter((k) => k !== MN.sec);
+      const inPw = S.pathways.map((p, j) => [p, j]).filter(([p]) => p.reactions.includes(n[0]));
+      sel = `<div class="mmsel"><h3>${esc(d.names[n[0]] || n[0])}</h3><p><a class="plink" href="#id=${encodeURIComponent("reaction:" + n[0])}">Open its page →</a></p><p>${rlink(n[0])} · at this tick: <b>${v === undefined ? "reading…" : v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${u}`}</b>${v < 0 ? " (run backwards)" : ""}</p>
+        ${cof.length ? `<p class="cat">with ${esc(cof.map((c) => d.names[c] || c).join(", "))}</p>` : ""}
+        ${inPw.length ? `<p class="cat">In ${inPw.map(([p, j]) => `<button type="button" class="linklike" data-hl="${j}">${esc(p.name)}</button>`).join(", ")}</p>` : ""}
+        ${other.length ? `<p class="cat">Also in ${other.map((k) => `<button type="button" class="linklike" data-show-r="${k}">${esc(mnSecName(k))}</button>`).join(", ")}</p>` : ""}
+        ${d.on_maps && (d.on_maps.by || {})[n[0]] ? `<p class="cat">On the maps: ${d.on_maps.by[n[0]].map((k) => `<button type="button" class="linklike" data-tomap="${k}">${esc(d.on_maps.titles[k])} →</button>`).join(", ")}</p>` : ""}
+        <p class="cat">The model's entries for it, their fluxes added: ${(d.entries[n[0]] || []).map((e) => `<span class="mono">${esc(e)}</span>`).join(", ")}</p></div>`;
+    } else if (s && s.m != null) {
+      const m = S.mnodes[s.m], b = m[0].replace(/\[[^\]]+\]$/, ""), other = (MN.msec.get(b) || []).filter((k) => k !== MN.sec);
+      sel = `<div class="mmsel"><h3>${esc(d.names[b] || b)}</h3><p><a class="plink" href="#id=${encodeURIComponent(b)}">Open its page →</a></p><p><a class="plink mono" href="#id=${encodeURIComponent(b)}">${esc(b)}</a> <span class="cat">${esc(m[0])}</span></p>
+        ${other.length ? `<p class="cat">Also in ${other.map((k) => `<button type="button" class="linklike" data-show-m="${k}">${esc(mnSecName(k))}</button>`).join(", ")}</p>` : ""}</div>`;
+    }
+    const pws = S.pathways.length ? `<h3>Its pathways</h3><ul class="mmlist mntocopen">${S.pathways.map((p, j) => `<li><button type="button" class="linklike${MN.hl === j ? " on" : ""}" data-hl="${j}">${esc(p.name)}</button><span class="num">${p.reactions.filter((r) => S.rindex.has(r)).length}</span></li>`).join("")}</ul>
+      ${MN.hl != null ? `<p class="cat"><button type="button" class="linklike" data-hl-off>show all of ${esc(S.name)}</button> (or Esc)</p>` : `<p class="cat">Click one to pick out its reactions; again, or Esc, to undo (Esc again: the whole map).</p>`}` : "";
+    el.innerHTML = `<h3>${esc(S.name)}</h3><p class="cat">${S.pathways.length ? `${S.pathways.length} pathway${S.pathways.length === 1 ? "" : "s"} · ` : ""}${fmt(S.n_reactions)} reactions · <button type="button" class="linklike" data-back>← the whole map</button></p>
+      ${sel || `<p class="cat">Click a reaction (its line) or a metabolite (a circle) for what it is; scroll to zoom, drag to move.</p>`}${pws}${tops}${about}`;
+  }
+  const s = MN.sel;
+  el.querySelector("[data-back]")?.addEventListener("click", () => mnOpen(null));
+  el.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => mnOpen(+b.dataset.open)));
+  el.querySelectorAll("[data-hl]").forEach((b) => b.addEventListener("click", () => { const j = +b.dataset.hl;
+    if (MN.hl === j) return mnUnpick(); mnShow({sec: MN.sec, hl: j}); }));
+  el.querySelector("[data-hl-off]")?.addEventListener("click", mnUnpick);
+  el.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => { const r = b.dataset.r, ks = MN.rsec.get(r) || [];
+    mnShow({sec: S && ks.includes(MN.sec) ? MN.sec : ks[0], reaction: r}); }));
+  el.querySelectorAll("[data-show-r]").forEach((b) => b.addEventListener("click", () => mnShow({sec: +b.dataset.showR, reaction: S.rnodes[s.r][0]})));
+  el.querySelectorAll("[data-show-m]").forEach((b) => b.addEventListener("click", () => mnShow({sec: +b.dataset.showM, species: S.mnodes[s.m][0].replace(/\[[^\]]+\]$/, "")})));
+  el.querySelectorAll("[data-tomap]").forEach((b) => b.addEventListener("click", () => {
+    const n = S.rnodes[s.r]; metabGo("maps", {map: +b.dataset.tomap, entries: d.entries[n[0]] || []}); }));
+}
+window.addEventListener("resize", () => { if (!/^#network\b/.test(location.hash) || !MN.d) return;
+  const cv = $("#net-cv");                       // the overview: the way of setting it that fits the new shape, refitted
+  if (cv && MN.sec == null && MN.d.layout.regions && mnRegionsPack(cv)) mnFitView(cv);
+  mnDraw(); });
 
 // going back to a browse table puts you where you were in it (filters and sort are kept already)
 const BROWSE_SCROLL = {};
@@ -12445,6 +13408,7 @@ function redrawPage() {
   if (location.hash === "#map" || location.hash.startsWith("#map&")) drawMap();
   else if (/^#plots\b/.test(location.hash)) showPlots();
   else if (/^#metabolism\b/.test(location.hash)) { if (MM.d && $("#mm-svg")) mmSeek(MM.i); }
+  else if (/^#network\b/.test(location.hash)) { if (MN.d) mnDraw(); }
   else if (location.hash === "#cell") { if (CELL_REDRAW) CELL_REDRAW(); }
   else if (location.hash.startsWith("#recorded") || location.hash.startsWith("#listener")) { if (REC_REDRAW) REC_REDRAW(); }
   else if (id.startsWith("process:")) showProcess(id.slice(8));

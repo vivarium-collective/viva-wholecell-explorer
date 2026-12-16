@@ -92,7 +92,7 @@ def get(h, qs):
     if not run_view.MetabolismFluxes.available(run):
         return h._json({"error": "this run kept no reaction fluxes (record it with parquet output)"}, 404)
     try:
-        k = int((qs.get("map") or ["0"])[0])
+        k = int(qs.get("map") or 0)
         entry = spec["maps"][k]
     except (ValueError, IndexError):
         return h._json({"error": "no such map"}, 404)
@@ -119,6 +119,7 @@ def get(h, qs):
         met_of.setdefault(b, []).append(c)
     return h._json({
         "run": run.name, "maps": [m["title"] for m in spec["maps"]], "map": k, "title": entry["title"],
+        "label": spec.get("label"), "about": spec.get("about"),
         "source": spec.get("source"), "cite": spec.get("cite"), "matched": spec.get("matched"), "unit": spec.get("flux_unit", ""),
         "time": [float(t) for t in mf.row_time], "drawing": drawing, "flux": flux, "members": members,
         "metabolites": {b: met_of[b] for b in {n["id"].rsplit("_", 1)[0] for n in drawing["nodes"].values()

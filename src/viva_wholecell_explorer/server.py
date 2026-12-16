@@ -55,7 +55,7 @@ from viva_wholecell_explorer import model_flow as model_flow_mod
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
-from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp, metabolism_routes, player_routes
+from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp, metabolism_routes, network_routes, player_routes
 from viva_wholecell_explorer.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
 STATIC = Path(__file__).parent / "static"
@@ -1471,6 +1471,10 @@ class Handler(BaseHTTPRequestHandler):
             player_routes.focus(self, qs)
         elif url.path == "/api/metabolism-map":               # the Metabolism page: a run's fluxes on a map
             metabolism_routes.get(self, qs)
+        elif url.path == "/api/metabolic-network":            # the Metabolic network page: the model's own network
+            network_routes.get(self, qs)
+        elif url.path == "/api/metabolic-network-frames":     # ... and its fluxes, a few ticks at a time
+            network_routes.frames(self, qs)
         elif url.path == "/api/player-molecules":             # ... and its transcripts and ribosomes, each on its own
             player_routes.molecules(self, qs)
         elif url.path == "/api/compare-measurements":         # Compare with / Multiseed: every recorded field
@@ -4483,8 +4487,10 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     wc = whole_cell(family)
     return {"runs": replay_jobs.can_record(family), "pipeline": parca or own_pipeline, "media": parca, "parca": parca,
             "cell": wc is not None, "replays": parca,
-            # the Metabolism page: the model declares maps of its metabolism (and runs can be opened)
-            "metabolism": bool(wc and wc.get("metabolism_map")) and replay_jobs.can_record(family)}
+            # the Metabolism page: its maps where the model declares maps of its metabolism (and runs can be opened);
+            # its network of all reactions for every model (its name index lists them; a run adds the fluxes)
+            "metabolism": bool(wc and wc.get("metabolism_map")) and replay_jobs.can_record(family),
+            "network": True}
 
 
 def _identity_of(model) -> dict:

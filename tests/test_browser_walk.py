@@ -305,6 +305,10 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
     p.pg.wait_for_timeout(1500)
     assert "tick" in p.text("#pl-time")
+    # the clock says the run's time in hours, minutes and seconds (not minutes:seconds), and its last
+    said = p.text("#pl-time")
+    assert said == p.pg.evaluate("tickTime(PLAYER.meta.time, PLAYER.i).say") and " of " in said
+    assert not re.search(r"\d:\d\d", said), f"the clock reads as minutes:seconds: {said!r}"
     assert p.pg.locator("#pl-cellcounts").inner_text().strip(), "the cell's numbers, under its title, are empty"
     assert p.pg.locator("#pl-cellleg").text_content().strip(), "the cell's key (behind its Key button) is empty"
     assert p.pg.locator("#pl-strip svg").count() > 0, "the strip under the drawings shows no chart"
@@ -312,6 +316,19 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.wait_for_timeout(2000)
     assert p.pg.evaluate("PLAYER.i") > n // 2, "playing did not move the timeline on"
     p.pg.evaluate("plStop()")
+
+
+def test_the_metabolic_network_shows_the_runs_fluxes(page, with_run):
+    """The run's recorder kept every reaction's flux: the whole network opens with them, its clock in the run's
+    time, and says so where they never change."""
+    p = page(with_run)
+    p.open(f"/?run={RUN}#network", "#net-range", timeout=FIRST_WAIT_MS)
+    d = p.pg.evaluate("({active: MN.d.active.length, ticks: MN.d.time.length, unit: MN.d.unit, why: MN.d.no_flux,"
+                      " steady: MN.d.steady})")
+    assert d["why"] is None and d["active"] > 0 and d["ticks"] > 1 and d["unit"], d
+    assert not re.search(r"\d:\d\d", p.text("#net-time")) and " of " in p.text("#net-time")
+    side = p.text("#net-side") if p.pg.locator("#net-side").count() else p.pg.locator("body").inner_text()
+    assert ("same flux at every tick" in side) == bool(d["steady"]), "the unchanging-fluxes note does not match the run"
 
 
 @pytest.mark.parametrize("kind", ["proteins", "complexes", "rnas"])

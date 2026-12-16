@@ -117,12 +117,46 @@ METABOLISM_MAP = {
              {"file": "escher_maps/iJO1366.Fatty_acid_beta-oxidation.json", "title": "Fatty acid beta-oxidation"}],
     "mapping": "escher_mapping.json",
     "flux_unit": "mmol/L/s",
+    # what the Metabolism page calls them, and says of them on hover
+    "label": "Escher maps",
+    "about": "Maps of parts of metabolism drawn by Escher's authors, with the model's reactions matched onto them",
     "source": "Escher's maps of E. coli metabolism (escher.github.io, MIT licence), drawn for the BiGG model iJO1366",
     "cite": {"text": "King et al. (2015) Escher: a web application for building, sharing, and embedding data-rich "
                      "visualizations of biological pathways. PLoS Comput Biol 11(8): e1004321",
              "url": "https://doi.org/10.1371/journal.pcbi.1004321"},
     "matched": "each of the model's reactions matched to the map's by their metabolites (EcoCyc compounds linked to "
                "BiGG's; protons and water left out), escher_mapping.py",
+}
+
+#: the Metabolic network page: the model's own reaction network (its metabolism's reactions, model_facts), drawn whole.
+#: ``cofactors``: compounds so many reactions share (in any compartment) that drawing them as nodes would tie the
+#: whole network into one knot -- each reaction names them instead. ``pathways``: how its reactions can be grouped by
+#: pathway, built on this machine from an EcoCyc release (ecocyc_pathways; BioCyc's licence: not shipped); without it
+#: the page groups them by how they connect.
+METABOLIC_NETWORK = {
+    "cofactors": ["PROTON", "WATER", "ATP", "ADP", "AMP", "Pi", "PPI", "NAD", "NADH", "NADP", "NADPH", "FAD", "FADH2",
+                  "CO-A", "CARBON-DIOXIDE", "AMMONIUM", "OXYGEN-MOLECULE", "S-ADENOSYLMETHIONINE",
+                  "ADENOSYL-HOMO-CYS", "GTP", "GDP", "UTP", "UDP", "CTP", "CDP", "Hpr-Histidine",
+                  "Hpr-pi-phospho-L-histidines"],
+    "flux_unit": "mmol/L/s",
+    # the page's categories, drawn as KEGG's global metabolic map draws its own (kegg.jp/pathway/map01100): each a
+    # colour and a region (place: centre, top, top-right, right, bottom-right, bottom, bottom-left, left, top-left;
+    # below: a strip under the rest); the pathway list gives each pathway one (ecocyc_pathways.CATEGORY)
+    "categories": [
+        {"name": "Carbohydrates and energy", "place": "centre", "colour": "#5b63d3"},
+        {"name": "Cell envelope and glycans", "place": "top", "colour": "#4fa3e3"},
+        {"name": "Nucleotides", "place": "top-right", "colour": "#e0525b"},
+        {"name": "Cofactors and vitamins", "place": "right", "colour": "#e0679e"},
+        {"name": "Amino acids", "place": "bottom-right", "colour": "#eb9a2a"},
+        {"name": "Lipids", "place": "left", "colour": "#2fa39a"},
+        {"name": "Terpenoids, aromatics and secondary metabolites", "place": "top-left", "colour": "#69b33f"},
+        {"name": "Other metabolism", "place": "bottom-left", "colour": "#a07f5c"},
+        {"name": "Transport", "place": "below", "colour": "#8a94a6"},
+        {"name": "Not in a pathway", "place": "below", "colour": "#9aa0a8"},
+    ],
+    "pathways": {"file": "network_groups_v2ecoli.json", "source": "EcoCyc",
+                 "make": "python -m viva_wholecell_explorer_builders.v2ecoli.ecocyc_pathways "
+                         "--ecocyc-dir <EcoCyc release>/data --index-dir {index_dir}"},
 }
 
 # What "Record a run" can turn on besides the model's own output: each only changes what the recording keeps, never

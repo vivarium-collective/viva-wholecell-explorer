@@ -481,6 +481,26 @@ def model_facts(run) -> dict:
     from viva_wholecell_explorer import builders
     return builders.build_now("model_facts", run.meta["cache_dir"], settings=run.meta.get("settings"))
 
+class ReactionFluxes:
+    """A run's reaction fluxes as its recorder kept them, in a file of its own any model's recorder can write:
+    ``reaction_fluxes.npz`` with ``rxn_ids`` (the model's reaction ids, as its name index names them),
+    ``flux_t`` (reactions x recorded ticks, float32; a tick with no flux recorded: NaN), ``row_time`` (each
+    tick's time, s) and ``unit`` (the fluxes' unit, as the model states it)."""
+
+    FILE = "reaction_fluxes.npz"
+
+    def __init__(self, run: "RunLedger"):
+        with np.load(run.dir / self.FILE) as z:
+            self.rxn_ids = [str(x) for x in z["rxn_ids"]]
+            self.flux_t = z["flux_t"]
+            self.row_time = z["row_time"]
+            self.unit = str(z["unit"]) if "unit" in z.files else ""
+
+    @staticmethod
+    def available(run: "RunLedger") -> bool:
+        return (run.dir / ReactionFluxes.FILE).exists()
+
+
 class MetabolismFluxes:
     """Per-tick FBA reaction fluxes for a run, from its parquet output.
 

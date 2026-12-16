@@ -175,7 +175,11 @@ def _metabolism(sd) -> dict:
             targets[m] = sorted(str(x) for x in met.concentration_updates.concentrations_based_on_nutrients(media_id=m))
         except Exception:                    # noqa: BLE001 -- a medium it cannot say: left out
             pass
+    base = getattr(met, "reaction_id_to_base_reaction_id", None) or {}
     return {"reaction_stoich": {rid: {str(sp): float(c) for sp, c in rs[rid].items()} for rid in sorted(rs)},
+            # each reaction entry's reaction: its reverse direction, each enzyme's copy and each substrate's instance
+            # are entries of one reaction (the metabolic network draws one each)
+            "base_reaction": {str(r): str(b) for r, b in base.items()},
             "exchange_molecules": sorted(str(m) for m in sd.external_state.all_external_exchange_molecules),
             "homeostatic_targets": targets}
 
