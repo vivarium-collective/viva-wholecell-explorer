@@ -244,3 +244,21 @@ def test_a_carrier_and_its_other_form_are_not_what_a_reaction_is_drawn_between()
     ends = {frozenset((d["mnodes"][a][0], d["mnodes"][b][0])) for r, a, _ in d["edges"] for r2, b, _ in d["edges"]
             if r == r2 and a != b and d["rnodes"][r][0] == "R"}
     assert ends and all("Q" not in e and "QH2" not in e for e in ends), "R is drawn between what it is about, not Q"
+
+
+def test_where_a_model_names_no_cofactors_they_are_the_metabolites_most_reactions_share():
+    n = network.COMMON_LEAST + 2                                  # reactions; each uses H2O and makes Pi, besides its own
+    st = {f"R{i}": {f"A{i}[c]": -1, "H2O[c]": -1, f"B{i}[c]": 1, "Pi[c]": 1} for i in range(n)}
+    st["SHARED"] = {"A0[c]": -1, "C[c]": 1}                        # A0 in two reactions: not common
+    share = 2.5 / (n + 1)                                          # more than two reactions in n + 1 (and the least)
+    assert network.common(st, share) == ["H2O", "Pi"]
+    net = network.reactions(st, {}, network.common(st, share))
+    assert net["R0"]["mets"] == {"A0[c]": -1.0, "B0[c]": 1.0} and net["R0"]["cofactors"] == ["H2O[c]", "Pi[c]"]
+
+
+def test_without_a_pathway_list_each_group_of_linked_reactions_is_a_section_of_its_own():
+    net = _net()
+    secs = network.sections(network.groups(net, None))
+    linked = [s for s in secs if s["kind"] == "connected"]
+    assert linked and all(len(s["reactions"]) <= network.GROUP_MAX for s in linked)
+    assert len({s["name"] for s in linked}) == len(linked), "each its own section, named apart"

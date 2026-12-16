@@ -204,8 +204,9 @@ def test_the_e_coli_models_identity_names_e_coli_and_links_ecocyc():
 def test_the_page_is_told_what_a_model_supports(tmp_path, monkeypatch):
     """Runs where the family has a recorder; media and ParCa's tables only for the ParCa lineage; the model
     pipeline for the ParCa lineage (ParCa's) and for a family that builds its own (model_pipeline); the
-    whole-cell page for a family that declares its panels (whole_cell); the Metabolism page for one that declares maps
-    of its metabolism and whose runs can be opened. The page hides what is not supported."""
+    whole-cell page for a family that declares its panels (whole_cell); the Metabolism page's maps for one that
+    declares maps of its metabolism and whose runs can be opened, its network of all reactions for every family (its
+    name index lists them). The page hides what is not supported."""
     import importlib.util
     from viva_wholecell_explorer import server
     from viva_wholecell_explorer.replays import can_record
@@ -218,7 +219,7 @@ def test_the_page_is_told_what_a_model_supports(tmp_path, monkeypatch):
         assert server._supports() == {"runs": can_record(fam), "pipeline": parca or own, "media": parca, "parca": parca,
                                       "cell": whole_cell(fam) is not None, "replays": parca,
                                       "metabolism": bool((whole_cell(fam) or {}).get("metabolism_map")) and can_record(fam),
-                                      "network": bool((whole_cell(fam) or {}).get("metabolic_network")) and can_record(fam)}, fam
+                                      "network": True}, fam
     # the families differ: the ParCa lineage's pages are not every family's
     assert {f in PARCA_LINEAGE for f in checkout.FAMILY_PACKAGES} == {True, False}
 

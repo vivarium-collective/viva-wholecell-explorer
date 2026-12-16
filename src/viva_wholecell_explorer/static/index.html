@@ -1504,7 +1504,7 @@ function showUnavailable(page) {
     pipeline: `It shows how a ParCa model build is made, from the data files to the cell; ${model} is not built by ParCa.`,
     media: `It shows the growth medium and what the cell exchanges, as a ParCa model build sets them; ${model} does not describe its medium to the Explorer yet.`,
     metabolism: `It draws a recorded run's reaction fluxes on maps of metabolism; ${model} declares no maps of its metabolism.`,
-    network: `It draws the model's own metabolic network with a recorded run's fluxes; ${model} declares no metabolic network.`,
+    network: `It draws the model's own metabolic network with a recorded run's fluxes; ${model} lists no metabolic reactions.`,
   }[PAGE_NEEDS[page]] || "";
   side.innerHTML = `<span class="kind">${esc(PAGE_TITLES[page] || page)}</span><p>Not available for this model yet.</p>`;
   content.innerHTML = `<section class="panel"><h2>${esc(PAGE_TITLES[page] || page)}</h2><p>${what}</p><p class="cat"><a href="#">Back to the model</a></p></section>`;
@@ -12260,6 +12260,7 @@ const hashParams = () => new URLSearchParams(location.hash.slice(1).replace(/\+/
 function fromHash() {
   $("#app").classList.toggle("browsing", hashParams().has("browse"));
   { const page = (location.hash.match(/^#(map|how|plots|media|cell|metabolism|network)\b/) || [])[1];
+    if (page === "metabolism" && !supports("metabolism") && supports("network")) { location.replace("#network"); return; }   // no maps: all reactions
     if (page && !supports(PAGE_NEEDS[page])) return showUnavailable(page); }
   $("#maplink").classList.toggle("active", location.hash === "#map" || location.hash.startsWith("#map&"));
   $("#playerlink")?.classList.toggle("active", /^#player\b/.test(location.hash));
@@ -12630,7 +12631,7 @@ function mmSide(now = false) {
 // metabolite in the other.
 function metabLast(v) { try { if (v) localStorage.setItem("metab.view", v); return localStorage.getItem("metab.view"); } catch (e) { return v || null; } }
 document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("#metabolismlink"); if (!a) return;
-  if (metabLast() !== "maps" && supports("network")) { e.preventDefault(); location.hash = "network"; } });
+  if ((metabLast() !== "maps" || !supports("metabolism")) && supports("network")) { e.preventDefault(); location.hash = "network"; } });
 function metabSwitch(cur) {
   const both = supports("metabolism") && supports("network"); if (!both) return "";
   const b = (k, label, title) => `<button type="button" class="pbtn${k === cur ? " on" : ""}" data-mv="${k}" title="${esc(title)}">${esc(label)}</button>`;
@@ -12672,11 +12673,10 @@ async function showNetwork() {
   // the run drawn: comparing, the side shown; "difference": the open run, the compared one beside it
   const sd = sideParam(), run = sd === "diff" ? runState.run : sideRun(sd);
   const still = () => /^#network\b/.test(location.hash) && sideParam() === sd && (sd === "diff" ? runState.run : sideRun(sd)) === run;
-  if (!run) { content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p>Open a run first (Pick a run, above): the page draws a recorded run's fluxes on the model's network.</p></section>`; return; }
   if (MN.carry && $("#net-time")) $("#net-time").textContent = "division: reading the next generation…";
-  else if (!(MN.d && MN.run === run)) content.innerHTML = `<section class="panel"><p class="cat">Reading the model's network and ${esc(run)}'s fluxes… the first time this takes up to a minute (the network is laid out once for the model build).</p></section>`;
+  else if (!(MN.d && MN.run === run)) content.innerHTML = `<section class="panel"><p class="cat">Reading the model's network${run ? ` and ${esc(run)}'s fluxes` : ""}… the first time this takes up to a minute (the network is laid out once for the model build).</p></section>`;
   if (!(MN.d && MN.run === run)) {
-    const d = await fetch(`/api/metabolic-network?run=${encodeURIComponent(run)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+    const d = await fetch(`/api/metabolic-network${run ? `?run=${encodeURIComponent(run)}` : ""}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
     if (!still()) return;
     if (d.error) { MN.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">${esc(d.error)}</p></section>`; return; }
     const t = MN.seekT != null ? MN.seekT : MN.d ? MN.d.time[MN.i] : null;
@@ -12700,7 +12700,7 @@ async function showNetwork() {
   metabLast("network");
   const ks = Number(hashParams().get("sec")), sec = hashParams().has("sec") && Number.isInteger(ks) && ks >= 0 && ks < MN.d.layout.sections.length ? ks : null;
   if (sec !== MN.sec) { MN.sec = sec; MN.view = null; MN.sel = null; MN.hl = null; }
-  MN.lin = sd === "diff" ? null : await plLineage(run);       // the difference plays one generation of the two
+  MN.lin = sd === "diff" || !run ? null : await plLineage(run);   // the difference plays one generation of the two
   if (!still()) return;
   mnRender();
   if (MN.pending) mnResolve();
@@ -12739,11 +12739,11 @@ function mnRender() {
   content.innerHTML = `<section class="panel plbar mmbar netbar">
       <b class="mmh">Metabolism</b>${metabSwitch("network")}
       ${S ? `<button type="button" class="pbtn" data-back title="Back to the whole map (Esc)">← Whole map</button><b class="mnsecname" title="${esc(S.name)}">${esc(S.name)}</b>` : ""}
-      <button class="pbtn" data-nt="first" title="First tick">⏮</button><button class="pbtn" data-nt="prev" title="One tick back">◀</button>
+      <span class="netclock"${n ? "" : " hidden"}><button class="pbtn" data-nt="first" title="First tick">⏮</button><button class="pbtn" data-nt="prev" title="One tick back">◀</button>
       <button class="pbtn plplay" data-nt="play" title="Play / pause">▶</button><button class="pbtn" data-nt="next" title="One tick on">▶|</button>
       <input type="range" id="net-range" min="0" max="${n - 1}" value="${MN.i}" aria-label="Tick">
-      <span id="net-time" class="pltime"></span>
-      <select id="net-speed" aria-label="Speed">${MM_SPEEDS.map(([v, t]) => `<option value="${v}"${v === MN.speed ? " selected" : ""}>${t}</option>`).join("")}</select>
+      <span id="net-time" class="pltime"></span></span>${n ? "" : `<span class="cat">${esc(d.no_flux || "")}</span>`}
+      <select id="net-speed" aria-label="Speed"${n ? "" : " hidden"}>${MM_SPEEDS.map(([v, t]) => `<option value="${v}"${v === MN.speed ? " selected" : ""}>${t}</option>`).join("")}</select>
       ${plGenCtl(MN.lin)}${sideToggle(MN.side, true)}
       <span class="plfind"><input id="net-q" type="search" placeholder="find a reaction, metabolite or pathway" autocomplete="off" aria-label="Find in the network"><div id="net-res" class="plotres" hidden></div></span>
     </section>
@@ -12941,7 +12941,7 @@ function mnDrawRegions(c, W, H, k, v) {
   if (k > 0.18) {
     c.font = `${Math.min(12, Math.max(9, 30 * k))}px ${css("--font")}`;
     const placed = [], fh = 13, cand = [];
-    L.regions.forEach((g) => { const deg = g.mdeg || (g.mdeg = (() => { const d = new Uint16Array(g.mnodes.length); g.edges.forEach((e) => d[e[1]]++); return d; })());
+    L.regions.forEach((g, gi) => { const deg = g.mdeg || (g.mdeg = (() => { const d = new Uint16Array(g.mnodes.length); g.edges.forEach((e) => d[e[1]]++); return d; })());
       g.mnodes.forEach((m, j) => { if (inView(g.ox + m[1], g.oy + m[2], 0)) cand.push([deg[j], g, m, gi, j]); }); });
     cand.sort((a, b) => b[0] - a[0]);
     for (const [, g, m, gi, j] of cand.slice(0, 700)) { const b = m[0].replace(/\[[^\]]+\]$/, ""), t = MN.d.names[b] || b, w = c.measureText(t).width;
@@ -13206,6 +13206,7 @@ function mnPair(r) {
 }
 function mnSeek(i) {
   const n = MN.d.time.length;
+  if (!n) { mnDraw(); mnSide(); return; }           // the network alone: no ticks
   MN.i = Math.max(0, Math.min(n - 1, i));
   const r = $("#net-range"); if (r && +r.value !== MN.i) r.value = MN.i;
   const t = mnTime(MN.i), te = $("#net-time"); if (te) { te.textContent = t.say; te.title = t.title; }
@@ -13313,7 +13314,7 @@ function mnSide(now = false) {
   const topList = MN.B ? "" : `
     ${row ? (top.length ? `<ul class="mmlist">${top.map((x) => `<li><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button><span class="num">${gNum(Math.abs(x.v))}</span></li>`).join("")}</ul>` : `<p class="cat">none</p>`) : `<p class="cat">reading…</p>`}
     <p class="cat">In ${u}.</p>`;
-  const tops = topHtml + topList;
+  const tops = d.time.length ? topHtml + topList : `<h3>Fluxes</h3><p class="cat">${esc(d.no_flux || "")}</p>`;   // none: why
   const grouped = d.pathways ? `Pathways and their classes from ${esc(d.pathways.source)} (made on this machine${d.pathways.made ? ` on ${esc(d.pathways.made)}` : ""}; not shipped with the Explorer); a class with fewer than three pathways is with the other such under "Other pathways". Reactions the list puts in no pathway: transport between compartments, then the rest, drawn with those they share a metabolite with.`
     : `Without a pathway list, the reactions are in sections by how they connect.${d.pathways_how ? ` To have them by ${esc(d.pathways_source || "")} pathway, make the list on this machine from a release (its licence keeps it out of the Explorer): <code>${esc(d.pathways_how)}</code>, then reopen the page.` : ""}`;
   const about = `<details class="mmabout"><summary>How the network is drawn</summary>
@@ -13325,7 +13326,7 @@ function mnSide(now = false) {
     const byCat = new Map(); L.sections.forEach((sec, k) => { const c = mnCat(sec); (byCat.get(c.name) || byCat.set(c.name, {c, ks: []}).get(c.name)).ks.push(k); });
     const toc = [...byCat.values()].map(({c, ks}) => `<details class="mntoc"><summary><i class="mncat" style="background:${esc(c.colour)}"></i><b>${esc(c.name)}</b> <span class="cat">${ks.length}</span></summary>
       <ul class="mmlist">${ks.map((k) => `<li><button type="button" class="linklike" data-open="${k}">${esc(L.sections[k].name)}</button><span class="num">${fmt(L.sections[k].n_reactions)}</span></li>`).join("")}</ul></details>`).join("");
-    el.innerHTML = `<p class="cat">${MN.d.layout.regions ? `The model's metabolism, each pathway section drawn as a global metabolic map draws a pathway: its metabolites as circles, each reaction a line from its main substrate to its main product, a loop of reactions (such as the TCA cycle) a circle; each category's sections in its region, placed as KEGG's map of metabolism places them. As in Escher, a reaction's line is grey, and teal (as wide as its flux) while it carries flux. Central metabolism as Escher's authors drew it is under <a href="#metabolism">Escher maps</a>.` : "The model's metabolism by category, placed as KEGG's map of metabolism places them; each section one connected network."} Hover a metabolite or reaction for its links to other regions (dashed); click one to open its section. Transport and the reactions in no pathway are in the list below. Find a reaction, metabolite or pathway above. ${row ? `${fmt(row.filter((x) => x).length)} of the model's ${fmt(MN.rsec.size)} reactions carry flux now; ${fmt(d.active.length)} at some tick of this run.` : ""}</p>
+    el.innerHTML = `<p class="cat">The model's metabolism, ${d.pathways ? "each pathway section" : "each section (the reactions that share metabolites, with no pathway list here)"} drawn as a global metabolic map draws a pathway: its metabolites as circles, each reaction a line from its main substrate to its main product, a cycle of reactions (such as the TCA cycle) a circle; ${(d.categories || []).length ? "each category's sections in its region, placed as KEGG's map of metabolism places them" : "packed to fill the screen"}. As in Escher, a reaction's line is grey, and teal (as wide as its flux) while it carries flux.${supports("metabolism") ? ` Hand-drawn maps of parts of it are under <a href="#metabolism">${esc((d.on_maps && d.on_maps.label) || "the maps")}</a>.` : ""} Hover a metabolite or reaction for its links to other regions (dashed); click one to open its section. Transport and the reactions in no pathway are in the list below. Find a reaction, metabolite or pathway above. ${row ? `${fmt(row.filter((x) => x).length)} of the model's ${fmt(MN.rsec.size)} reactions carry flux now; ${fmt(d.active.length)} at some tick of this run.` : ""}</p>
       <h3>Sections</h3><div class="mntocs">${toc}</div>${tops}${about}`;
   } else {
     const s = MN.sel;

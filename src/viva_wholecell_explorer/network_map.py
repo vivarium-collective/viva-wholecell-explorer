@@ -46,9 +46,11 @@ def carriers(net: dict, least: int = CARRIER) -> set:
 
 def _pairs(net: dict, reactions: list, primaries: dict, shared: Counter, carry: set) -> list:
     """Each reaction's lines: (from, to, reaction): its pathway's main substrate and product where named, else its
-    least shared ones (a common metabolite is rarely what a pathway is about) but for a carrier pair (``carry``) where
-    the reaction has others. A side with no metabolite drawn ends at a point of its own ("~"), so every reaction is
+    least shared ones that another of the section's reactions also uses (a common metabolite is rarely what a pathway is
+    about; one no other reaction here uses joins nothing) but for a carrier pair (``carry``) where the reaction has
+    others. A side with no metabolite drawn ends at a point of its own ("~"), so every reaction is
     drawn."""
+    here = Counter(_base(sp) for r in reactions for sp in net[r]["mets"])   # how many of the section's reactions use each
     out = []
     for r in reactions:
         m = net[r]["mets"]
@@ -58,7 +60,8 @@ def _pairs(net: dict, reactions: list, primaries: dict, shared: Counter, carry: 
             uses, makes = sorted(sp for sp, c in m.items() if c < 0), sorted(sp for sp, c in m.items() if c > 0)
             pair = {x for a in uses for b in makes if frozenset((_base(a), _base(b))) in carry for x in (a, b)}
             uses, makes = [x for x in uses if x not in pair] or uses, [x for x in makes if x not in pair] or makes
-            least = lambda xs: [min(xs, key=lambda sp: (shared[_base(sp)], sp))] if xs else []     # noqa: E731
+            # one another reaction here uses too, so the section's reactions join up; of those, the least shared
+            least = lambda xs: [min(xs, key=lambda sp: (here[_base(sp)] < 2, shared[_base(sp)], sp))] if xs else []  # noqa: E731
             S, P = least(uses), least(makes)
         S, P = S or [f"~{r}<"], P or [f"~{r}>"]
         for s in S:

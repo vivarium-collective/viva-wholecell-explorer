@@ -3,12 +3,15 @@
 GET /api/metabolic-network?run=            the network laid out (network.py: groups, reaction and metabolite nodes,
                                            lines), what each reaction names as its cofactors, the names of what is
                                            drawn, and the run: its times, which reactions carry flux and the most each
-                                           carries
+                                           carries (with no run, or a run that kept no fluxes: the network alone)
 GET /api/metabolic-network-frames?run=&i=&n=  those reactions' net fluxes at ticks i .. i+n-1
 
-The cofactors and how reactions can be grouped come from the model's whole-cell declaration (METABOLIC_NETWORK); the
-pathways from a list made on this machine (its declared file in the index folder's local/), never shipped. The layout
-is the model build's, the same for every run of it: made once, then kept beside the model's other views.
+The reactions are the model's metabolism as its builder gives it (model facts), else the metabolic reactions of the
+model's name index, which every model has. The cofactors and how reactions can be grouped come from the model's
+whole-cell declaration (METABOLIC_NETWORK) where it makes one; else the cofactors are the metabolites most reactions
+share (network.common) and the reactions are grouped by how they connect. The pathways come from a list made on this
+machine (its declared file in the index folder's local/), never shipped. The layout is the model build's, the same for
+every run of it: made once, then kept beside the model's other views.
 """
 from __future__ import annotations
 
@@ -40,6 +43,16 @@ def _pathways(model, spec) -> "tuple[dict | None, Path | None]":
     return json.loads(path.read_text(encoding="utf-8")), path
 
 
+def _reactions(model) -> "tuple[dict, dict]":
+    """The model's metabolic reactions: (entry -> stoichiometry, entry -> the reaction it is an entry of). Its
+    builder's own account where it gives one (each direction and enzyme's copy an entry), else its name index's."""
+    met = model.facts().get("metabolism") or {}
+    if met.get("reaction_stoich"):
+        return met["reaction_stoich"], met.get("base_reaction") or {}
+    rx = {rid: r for rid, r in model.index.reactions.items() if r.get("type") == "metabolic" and r.get("stoich")}
+    return {rid: r["stoich"] for rid, r in rx.items()}, {rid: r.get("base") or rid for rid, r in rx.items()}
+
+
 def _network(h, run, spec):
     """The model build's network and its layout (made once a build and pathway list, kept on disk)."""
     model = h.models.for_run(run)
@@ -50,10 +63,10 @@ def _network(h, run, spec):
     with _LOCK:
         if key in _LAYOUTS:
             return _LAYOUTS[key]
-        met = model.facts().get("metabolism") or {}
-        if not met.get("reaction_stoich"):
+        stoich, base = _reactions(model)
+        if not stoich:
             raise LookupError(f"{h._model_name()} gives no metabolic reactions to draw")
-        net = network.reactions(met["reaction_stoich"], met.get("base_reaction") or {}, spec.get("cofactors"))
+        net = network.reactions(stoich, base, spec.get("cofactors") or network.common(stoich))
         kept = Path(model.index_dir).resolve() / "views" / f"network_layout_{sha}_{tag}_{network.LAYOUT_VERSION}.json"
         if kept.exists():
             lay = json.loads(kept.read_text(encoding="utf-8"))
@@ -97,19 +110,19 @@ def _on_maps(h, net) -> dict:
 
 def get(h, qs):
     run = h._run(qs)
-    if run is None:
+    if run is None and qs.get("run"):
         return h._json(*h._no_run(qs))
-    spec = _spec(h)
-    if not spec:
-        return h._json({"error": f"{h._model_name()} declares no metabolic network to draw"}, 404)
-    if not run_view.MetabolismFluxes.available(run):
-        return h._json({"error": "this run kept no reaction fluxes (record it with parquet output)"}, 404)
+    spec = _spec(h) or {}
     try:
         got = _network(h, run, spec)
     except LookupError as e:
         return h._json({"error": str(e)}, 404)
     net, lay, pw = got["net"], got["layout"], got["pathways"]
-    names, v, times = _flux(h, run, net)
+    kept = run is not None and run_view.MetabolismFluxes.available(run)
+    # the run's fluxes; with none (no run open, or one that kept none), the network alone, saying why
+    names, v, times = _flux(h, run, net) if kept else ([], np.zeros((0, 0)), [])
+    why = None if kept else ("Open a run for its fluxes on the network." if run is None
+                             else f"{run.name} kept no reaction fluxes, so the network is drawn without them.")
     ent = h.index.entries
     short = lambda i: (ent.get(i) or {}).get("short") or (ent.get(i) or {}).get("name") or i      # noqa: E731
     shown = {network.species_base(m[0]) for sec in lay["sections"] for m in sec["mnodes"]} | set(net)
@@ -118,7 +131,7 @@ def get(h, qs):
     on_maps = _on_maps(h, net)
     model = h.models.for_run(run)
     return h._json({
-        "run": run.name, "layout": lay,
+        "run": run.name if run else None, "layout": lay, "no_flux": why,
         "cofactors": {r: [network.species_base(c) for c in net[r]["cofactors"]] for r in net},
         "entries": {r: [e for e, _ in net[r]["entries"]] for r in net},
         "names": {i: short(i) for i in shown},

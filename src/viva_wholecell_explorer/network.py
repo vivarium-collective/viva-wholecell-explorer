@@ -21,8 +21,10 @@ import numpy as np
 
 from viva_wholecell_explorer import network_map
 
-LAYOUT_VERSION = 45                   # rises when the layout's shape or method changes (kept layouts are remade)
+LAYOUT_VERSION = 47                   # rises when the layout's shape or method changes (kept layouts are remade)
 GROUP_MAX = 30                       # reactions in a group made by connection, at most (a pathway is as it is)
+COMMON = 0.015                       # a metabolite this share of reactions use: a cofactor, where a model names none
+COMMON_LEAST = 20                    # ... and at least this many (in a small model, a share is a few reactions)
 MIN_WIDTH = 600.0                    # an overview region at least this wide (the page widens one for its title)
 _TAG = re.compile(r"^(.*)\[([^\]]+)\]$")
 
@@ -64,6 +66,16 @@ def reactions(stoich: dict, base_of: dict, cofactors) -> dict:
         cofs = sorted({sp for e, _ in entries for sp in stoich[e] if species_base(sp) in cof})
         out[b] = {"entries": entries, "mets": mets, "cofactors": cofs}
     return out
+
+
+def common(stoich: dict, share: float = COMMON) -> list:
+    """The metabolites (no compartment) at least ``share`` of the model's reactions use, and at least COMMON_LEAST:
+    for a model that names no cofactors, the ones to name on each reaction rather than draw (protons, water,
+    phosphate, ATP and the like)."""
+    n: Counter = Counter()
+    for st in stoich.values():
+        n.update({species_base(sp) for sp, c in st.items() if c})
+    return sorted(b for b, k in n.items() if k >= max(share * len(stoich), COMMON_LEAST))
 
 
 def groups(net: dict, pathways: "dict | None" = None) -> list:
@@ -135,10 +147,15 @@ _KIND_ORDER = {"pathway": 0, "transport": 1, "connected": 2, "alone": 3}
 def sections(grps: list) -> list:
     """The network's sections (what the page offers first): each {"name", "kind", "pathways": [{"id", "name",
     "reactions"}], "reactions": [...] (each once), "primaries": {reaction: [species]}}: a section a class of pathways
-    (the few-pathway ones together), then transport, then the reactions grouped by what they share; largest first."""
+    (the few-pathway ones together), then transport, then the reactions grouped by what they share; largest first.
+    Without a pathway list, each group of reactions sharing metabolites is a section of its own (what the overview
+    draws), not all of them one."""
     by: dict = {}
+    linked = [g for g in grps if g["kind"] == "connected"] if not any(g["kind"] == "pathway" for g in grps) else []
     for g in grps:
         name = g.get("section") or g["kind"]
+        if g in linked:
+            name = f"Reactions linked by shared metabolites ({linked.index(g) + 1} of {len(linked)})"
         sec = by.setdefault(name, {"name": name, "kind": g["kind"], "category": g.get("category"), "pathways": [],
                                    "reactions": [], "primaries": {}})
         if g["kind"] == "pathway":

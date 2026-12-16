@@ -4487,9 +4487,10 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     wc = whole_cell(family)
     return {"runs": replay_jobs.can_record(family), "pipeline": parca or own_pipeline, "media": parca, "parca": parca,
             "cell": wc is not None, "replays": parca,
-            # the Metabolism page: the model declares maps of its metabolism (and runs can be opened)
+            # the Metabolism page: its maps where the model declares maps of its metabolism (and runs can be opened);
+            # its network of all reactions for every model (its name index lists them; a run adds the fluxes)
             "metabolism": bool(wc and wc.get("metabolism_map")) and replay_jobs.can_record(family),
-            "network": bool(wc and wc.get("metabolic_network")) and replay_jobs.can_record(family)}
+            "network": True}
 
 
 def _identity_of(model) -> dict:
