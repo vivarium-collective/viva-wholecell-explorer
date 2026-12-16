@@ -78,13 +78,24 @@ def _network(h, run, spec):
         return got
 
 
+def _kept(run) -> bool:
+    """Whether the run kept reaction fluxes: in a flux file of its own, or in its output's FBA listener."""
+    return run is not None and (run_view.ReactionFluxes.available(run) or run_view.MetabolismFluxes.available(run))
+
+
 def _flux(h, run, net):
+    """(reactions carrying flux, their net fluxes tick by tick, the ticks' times, the fluxes' unit or None)."""
     with _LOCK:
         if run.name not in _FLUX:
-            mf = h._flux_cache.get(run.name) or run_view.MetabolismFluxes(run)
-            h._flux_cache[run.name] = mf
+            if run_view.ReactionFluxes.available(run):
+                mf = run_view.ReactionFluxes(run)
+                unit = mf.unit or None
+            else:
+                mf = h._flux_cache.get(run.name) or run_view.MetabolismFluxes(run)
+                h._flux_cache[run.name] = mf
+                unit = None
             names, v = network.net_flux(net, mf.rxn_ids, mf.flux_t)
-            _FLUX[run.name] = (names, v, mf.row_time)
+            _FLUX[run.name] = (names, v, mf.row_time, unit)
         return _FLUX[run.name]
 
 
@@ -118,20 +129,23 @@ def get(h, qs):
     except LookupError as e:
         return h._json({"error": str(e)}, 404)
     net, lay, pw = got["net"], got["layout"], got["pathways"]
-    kept = run is not None and run_view.MetabolismFluxes.available(run)
+    kept = _kept(run)
     # the run's fluxes; with none (no run open, or one that kept none), the network alone, saying why
-    names, v, times = _flux(h, run, net) if kept else ([], np.zeros((0, 0)), [])
+    names, v, times, unit = _flux(h, run, net) if kept else ([], np.zeros((0, 0)), [], None)
     why = None if kept else ("Open a run for its fluxes on the network." if run is None
                              else f"{run.name} kept no reaction fluxes, so the network is drawn without them.")
     ent = h.index.entries
     short = lambda i: (ent.get(i) or {}).get("short") or (ent.get(i) or {}).get("name") or i      # noqa: E731
     shown = {network.species_base(m[0]) for sec in lay["sections"] for m in sec["mnodes"]} | set(net)
     peak = np.nanmax(np.abs(v), axis=1) if len(v) else np.zeros(0)
+    steady = network.unchanging(v)
     make = (spec.get("pathways") or {}).get("make")
     on_maps = _on_maps(h, net)
     model = h.models.for_run(run)
     return h._json({
         "run": run.name if run else None, "layout": lay, "no_flux": why,
+        # every flux the same at every tick of the run: said on the page, so playing it is not taken for broken
+        "steady": steady,
         "cofactors": {r: [network.species_base(c) for c in net[r]["cofactors"]] for r in net},
         "entries": {r: [e for e, _ in net[r]["entries"]] for r in net},
         "names": {i: short(i) for i in shown},
@@ -140,7 +154,7 @@ def get(h, qs):
         "pathways_source": (spec.get("pathways") or {}).get("source"),
         "time": [float(t) for t in times], "active": names, "peak": [float(x) for x in peak],
         "on_maps": on_maps,
-        "unit": spec.get("flux_unit") or "",
+        "unit": spec.get("flux_unit") or unit or "",
         "categories": spec.get("categories") or [],
     })
 
@@ -149,14 +163,14 @@ def frames(h, qs):
     run = h._run(qs)
     if run is None:
         return h._json(*h._no_run(qs))
-    spec = _spec(h)
-    if not spec:
-        return h._json({"error": "no metabolic network"}, 404)
+    spec = _spec(h) or {}
+    if not _kept(run):
+        return h._json({"error": f"{run.name} kept no reaction fluxes"}, 404)
     try:
         i, n = int(qs.get("i", 0)), min(MAX_FRAMES, max(1, int(qs.get("n", 60))))
     except ValueError:
         return h._json({"error": "i and n are tick numbers"}, 400)
-    names, v, times = _flux(h, run, _network(h, run, spec)["net"])
+    names, v, times, _ = _flux(h, run, _network(h, run, spec)["net"])
     i = max(0, min(i, len(times) - 1))
     rows = v[:, i:i + n].T
     # 4 significant digits; a tick not recorded is None, never 0

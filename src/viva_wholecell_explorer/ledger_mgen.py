@@ -14,6 +14,12 @@ Amounts are kept as the model keeps them: RNA counts are whole numbers, protein 
 ledger holds real-number changes (meta ``"counts": "continuous"``). Species are named as viva-mgen's name
 index names them: a gene's RNA ``<gene>[c]``, its protein ``<gene>_MONOMER[c]``, ATP ``atp[c]``.
 
+viva-mgen's metabolism solves a flux balance over its reaction network every step but passes on only growth,
+ATP and GTP. The recorder keeps every reaction's flux as well (``FbaFluxes``): it takes each solution as the
+metabolism process makes it and saves each reaction's mean flux over each bin in ``reaction_fluxes.npz``
+(``run_view.ReactionFluxes``), in the unit the reaction network's own file states. A bin whose solves all
+failed is NaN, never 0.
+
 The cell's scalar observables (mass, growth rate, replication, ATP production ...) are kept every bin in
 ``measurements.npz``, as ``listeners__<group>__<field>`` columns; the viewer reads them as the run's
 per-tick output (``run_view.RunLedger.read_history``). viva-mgen's environment has no pyarrow, so no
@@ -46,6 +52,9 @@ COMPLEX_STORE = ("proteome", "complexes")
 #: not "recorded", which in a run's metadata means a run opened from a lineage's own output
 COVERS = ("each gene's RNA and protein, the complexes, and the ATP and GTP pools; the model keeps no amount "
             "of the other metabolites, only pooled NTP and amino acids")
+#: the unit of the fluxes of viva-mgen's metabolic network, as its SBML file (``ips189.sbml.xml``) states it
+#: (unitDefinition ``mmol_per_gDW_per_hr``)
+FLUX_UNIT = "mmol/gDW/h"
 #: a recorded amount and the cell's own agree to within this (float sums of up to millions of changes)
 RTOL, ATOL = 1e-9, 1e-6
 
@@ -177,6 +186,58 @@ class MgenRecorder:
         return rows
 
 
+class FbaFluxes:
+    """Every reaction's flux, from each flux-balance solution a process of the cell makes: a process holding a
+    reaction network (``_model``, with ``reactions`` and ``optimize``) has the network's ``optimize`` watched
+    while its own ``update`` runs, and nowhere else (the network object may be shared). Fluxes are summed per
+    bin and averaged over the bin's successful solves."""
+
+    def __init__(self, sim):
+        self.rxn_ids, self._sum, self._n = None, None, 0
+        self.failed = 0
+        for node in sim.state.values():
+            inst = node.get("instance") if isinstance(node, dict) else None
+            net = getattr(inst, "_model", None)
+            if net is not None and hasattr(net, "optimize") and hasattr(net, "reactions"):
+                self._watch(inst, net)
+                return
+
+    def _watch(self, inst, net):
+        self.rxn_ids = [r.id for r in net.reactions]
+        self._sum = np.zeros(len(self.rxn_ids))
+        orig_update, orig_opt = inst.update, net.optimize
+
+        def optimize(*args, **kwargs):
+            sol = orig_opt(*args, **kwargs)
+            if sol.status == "optimal":
+                v = sol.fluxes
+                if list(v.index) != self.rxn_ids:            # the network's order, always; by id if not
+                    v = v.reindex(self.rxn_ids)
+                self._sum += v.to_numpy(np.float64)          # a reaction a solution lacks: NaN for the bin
+                self._n += 1
+            else:
+                self.failed += 1
+            return sol
+
+        def update(*args, **kwargs):
+            net.optimize = optimize
+            try:
+                return orig_update(*args, **kwargs)
+            finally:
+                del net.optimize                              # back to the class's own
+
+        inst.update = update
+
+    def take_bin(self) -> "np.ndarray | None":
+        """Each reaction's mean flux over the bin's successful solves (NaN where none succeeded); clears them."""
+        if self.rxn_ids is None:
+            return None
+        out = self._sum / self._n if self._n else np.full(len(self.rxn_ids), np.nan)
+        self._sum[:] = 0.0
+        self._n = 0
+        return out
+
+
 def _scalars(cell) -> dict:
     """The cell's scalar observables, as the process catalog declares them (one rule for both)."""
     from viva_wholecell_explorer_builders.mgen import measurement_columns
@@ -211,6 +272,8 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
     doc.pop("emitter", None)                     # the recorder reads the cell itself, every bin
     sim = Composite({"state": doc}, core=core)
     rec = MgenRecorder(sim, gene_ids, complex_ids)
+    fba = FbaFluxes(sim)
+    flux_rows = []
 
     times, rows, checks, failures, checkpoints, cp_counts = [], [], [], [], [], []
     cum = np.zeros(rec.n)
@@ -226,6 +289,9 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
         tick = len(times)
         times.append(t)
         got = rec.take_bin()
+        fx = fba.take_bin()
+        if fx is not None:
+            flux_rows.append(fx)
         rows += [(tick, w, i, d) for w, i, d in got]
         for _, i, d in got:
             cum[i] += d
@@ -272,6 +338,12 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
     np.savez_compressed(tmp, columns=np.asarray(["global_time"] + names), values=arr)
     os.replace(tmp, out_dir / "measurements.npz")
 
+    if flux_rows:
+        tmp = out_dir / "reaction_fluxes.tmp.npz"
+        np.savez_compressed(tmp, rxn_ids=np.asarray(fba.rxn_ids), flux_t=np.stack(flux_rows, axis=1).astype(np.float32),
+                            row_time=np.asarray(times, np.float64), unit=np.asarray(FLUX_UNIT))
+        os.replace(tmp, out_dir / "reaction_fluxes.npz")
+
     meta = {
         "ledger_version": LEDGER_VERSION,
         "model": "viva-mgen",
@@ -300,6 +372,9 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
         "closure": {"verified": bool(all(checks)), "checkpoints": checkpoints},
         "non_integral_deltas": None,
         "unparsed_update_items": rec.unparsed,
+        # every reaction's flux, per bin (reaction_fluxes.npz); solves that failed, not counted in the means
+        "reaction_fluxes": "reaction_fluxes.npz" if flux_rows else None,
+        "failed_flux_solves": fba.failed,
         # per-gene keys of viva-mgen's that name no single gene: kept under the key's own name
         "unmatched_gene_keys": {k: unmatched.get(k, []) for k in rec.unmatched},
         # protein entries viva-mgen keeps for genes that make no protein (their RNA type is not mRNA)

@@ -21,8 +21,9 @@ import numpy as np
 
 from viva_wholecell_explorer import network_map
 
-LAYOUT_VERSION = 47                   # rises when the layout's shape or method changes (kept layouts are remade)
+LAYOUT_VERSION = 50                   # rises when the layout's shape or method changes (kept layouts are remade)
 GROUP_MAX = 30                       # reactions in a group made by connection, at most (a pathway is as it is)
+LINKED_MAX = 200                     # ... and where the model has no pathway list (its whole metabolism)
 COMMON = 0.015                       # a metabolite this share of reactions use: a cofactor, where a model names none
 COMMON_LEAST = 20                    # ... and at least this many (in a small model, a share is a few reactions)
 MIN_WIDTH = 600.0                    # an overview region at least this wide (the page widens one for its title)
@@ -105,8 +106,10 @@ def groups(net: dict, pathways: "dict | None" = None) -> list:
                     "section": "Transport between compartments", "category": "Transport",
                     "reactions": transport[k:k + GROUP_MAX], "primaries": {}})
     others = [r for r in rest if r not in set(transport)]
-    # connected sets: reactions sharing a metabolite, cut into pieces of at most GROUP_MAX in the order a
-    # breadth-first walk meets them (neighbours stay together)
+    # connected sets: reactions sharing a metabolite, cut into pieces of at most GROUP_MAX (with no pathway list,
+    # where they are the whole of the model's metabolism: LINKED_MAX) in the order a breadth-first walk meets them
+    # (neighbours stay together)
+    cap = GROUP_MAX if pathways else LINKED_MAX
     users: dict = {}
     for r in others:
         for sp in net[r]["mets"]:
@@ -128,10 +131,11 @@ def groups(net: dict, pathways: "dict | None" = None) -> list:
         if len(order) == 1:
             alone.append(order[0])
             continue
-        for k in range(0, len(order), GROUP_MAX):
-            piece = order[k:k + GROUP_MAX]
+        for k in range(0, len(order), cap):
+            piece = order[k:k + cap]
             out.append({"id": f"connected:{piece[0]}", "name": None, "kind": "connected", "classes": [],
-                        "section": "Not in a pathway: linked by shared metabolites", "category": "Not in a pathway",
+                        "section": "Not in a pathway: linked by shared metabolites",
+                        "category": "Not in a pathway" if pathways else "Metabolism",      # no list: it is all of it
                         "reactions": piece, "primaries": {}})
     for k in range(0, len(alone), GROUP_MAX):
         out.append({"id": f"alone:{k // GROUP_MAX}", "name": "reactions sharing no metabolite with another", "kind": "alone",
@@ -155,7 +159,7 @@ def sections(grps: list) -> list:
     for g in grps:
         name = g.get("section") or g["kind"]
         if g in linked:
-            name = f"Reactions linked by shared metabolites ({linked.index(g) + 1} of {len(linked)})"
+            name = "Reactions linked by shared metabolites" + (f" ({linked.index(g) + 1} of {len(linked)})" if len(linked) > 1 else "")
         sec = by.setdefault(name, {"name": name, "kind": g["kind"], "category": g.get("category"), "pathways": [],
                                    "reactions": [], "primaries": {}})
         if g["kind"] == "pathway":
@@ -194,7 +198,7 @@ def layout(net: dict, grps: list) -> dict:
     reaction a line from its main substrate to its main product, a loop of reactions a circle, at least MIN_WIDTH wide.
     {"sections": [{"name", "kind", "category", "pathways", "n_reactions", "size", "rad", "rnodes": [[reaction, x, y]],
     "mnodes": [[species, x, y]], "edges": [[rnode, mnode, side]], "lines", "arcs"}] (network_map.draw), "regions":
-    [the sections the overview draws: the pathway sections, or every section where there are none]}."""
+    [the sections the overview draws: the pathway sections; with none, the groups of linked reactions]}."""
     prim: dict = {}
     for g in grps:
         for r, (a, b) in g.get("primaries", {}).items():
@@ -215,8 +219,22 @@ def layout(net: dict, grps: list) -> dict:
             d["size"][0] = MIN_WIDTH
         out.append({"name": sec["name"], "kind": sec["kind"], "category": sec.get("category"),
                     "pathways": sec["pathways"], "n_reactions": len(sec["reactions"]), **d})
-    regions = [k for k, s in enumerate(out) if s["kind"] == "pathway"] or list(range(len(out)))
+    # the overview: the pathway sections; with none, the groups of linked reactions (transport and the reactions
+    # sharing no metabolite are listed beside it); with none of those either, everything
+    regions = ([k for k, s in enumerate(out) if s["kind"] == "pathway"]
+               or [k for k, s in enumerate(out) if s["kind"] == "connected"] or list(range(len(out))))
     return {"sections": out, "regions": regions}
+
+
+def unchanging(v: np.ndarray) -> bool:
+    """Whether every reaction's flux is the same at every tick it was recorded (more than one tick, and at least
+    one reaction carrying flux): a run whose fluxes do not change over time."""
+    if v.ndim != 2 or v.shape[0] == 0 or v.shape[1] < 2:
+        return False
+    with np.errstate(all="ignore"):
+        hi, lo = np.nanmax(v, axis=1), np.nanmin(v, axis=1)
+    seen = np.isfinite(hi)
+    return bool(seen.any() and np.all(hi[seen] == lo[seen]))
 
 
 def net_flux(net: dict, rxn_ids: list, flux_t: np.ndarray) -> "tuple[list, np.ndarray]":

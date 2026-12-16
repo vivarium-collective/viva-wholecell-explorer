@@ -8357,14 +8357,24 @@ function plMakingSay(mk) {
     : `making a transcript of ${esc(t.sp.id)} (${esc(X.F.name)}): ${fmt(t.len)} nt so far${t.transl ? "" : ", marked untranslatable"} · ${fmt(t.ribos.length)} ribosome${t.ribos.length === 1 ? "" : "s"} on it, ${fmt(mine)} making ${esc(X.subs ? "its subunits" : X.F.name)}`;
 }
 
+// a run's time (s, as it records it) in hours, minutes and seconds: "6 h 40 min", "21 min 19 s", "45 s"
+function simTime(sec) {
+  if (sec == null || !isFinite(sec)) return "—";
+  const t = Math.round(sec), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const ss = s ? ` ${s} s` : "";
+  return h ? `${h} h${m || s ? ` ${m} min` : ""}${ss}` : m ? `${m} min${ss}` : `${s} s`;
+}
+// what a player's clock says at tick i of times t: the time, of the run's last, and the tick
+function tickTime(t, i) {
+  return {say: `${simTime(t[i])} of ${simTime(t[t.length - 1])} · tick ${fmt(i + 1)}`,
+          title: `simulated time ${simTime(t[i])} of ${simTime(t[t.length - 1])} · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
+}
 function plSeek(i) {
   if (PL_PIN && PL_PIN.i !== i) plUnpin();                       // another tick: the pinned box no longer says what is there
   const m = PLAYER.meta, n = m.time.length;
   PLAYER.i = Math.max(0, Math.min(n - 1, i));
   const r = $("#pl-range"); if (r && +r.value !== PLAYER.i) r.value = PLAYER.i;
-  const t = m.time[PLAYER.i], tN = m.time[n - 1];
-  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
-  if ($("#pl-time")) { $("#pl-time").textContent = `${mmss(t)} · tick ${fmt(PLAYER.i + 1)}`; $("#pl-time").title = `t = ${mmss(t)} of ${mmss(tN)} min · tick ${fmt(PLAYER.i + 1)} of ${fmt(PLAYER.meta.time.length)}`; }
+  if ($("#pl-time")) { const tt = tickTime(m.time, PLAYER.i); $("#pl-time").textContent = tt.say; $("#pl-time").title = tt.title; }
   plFetch(PLAYER.i); plMolFetch(PLAYER.i);
   plDrawChrom(); plCell(); plCursor();
 }
@@ -12362,8 +12372,7 @@ async function mmData(run, k) {
   return MM_DATA.get(key);
 }
 function mmTime(i) {
-  const t = MM.d.time, mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
-  return {say: `${mmss(t[i])} · tick ${fmt(i + 1)}`, title: `t = ${mmss(t[i])} of ${mmss(t[t.length - 1])} min · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
+  return tickTime(MM.d.time, i);
 }
 function mmRender() {
   const d = MM.d, n = d.time.length;
@@ -12730,8 +12739,7 @@ function mnPrep() {
 }
 const mnSecName = (k) => MN.d.layout.sections[k].name;
 function mnTime(i) {
-  const t = MN.d.time, mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
-  return {say: `${mmss(t[i])} · tick ${fmt(i + 1)}`, title: `t = ${mmss(t[i])} of ${mmss(t[t.length - 1])} min · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
+  return tickTime(MN.d.time, i);
 }
 function mnOpen(k) { location.hash = k == null ? "network" : `network&sec=${k}`; }
 function mnRender() {
@@ -12742,7 +12750,7 @@ function mnRender() {
       <span class="netclock"${n ? "" : " hidden"}><button class="pbtn" data-nt="first" title="First tick">⏮</button><button class="pbtn" data-nt="prev" title="One tick back">◀</button>
       <button class="pbtn plplay" data-nt="play" title="Play / pause">▶</button><button class="pbtn" data-nt="next" title="One tick on">▶|</button>
       <input type="range" id="net-range" min="0" max="${n - 1}" value="${MN.i}" aria-label="Tick">
-      <span id="net-time" class="pltime"></span></span>${n ? "" : `<span class="cat">${esc(d.no_flux || "")}</span>`}
+      <span id="net-time" class="pltime"></span></span>${n ? (d.steady ? `<span class="cat" title="Every reaction carries the same flux at every tick of this run">fluxes unchanging over the run</span>` : "") : `<span class="cat">${esc(d.no_flux || "")}</span>`}
       <select id="net-speed" aria-label="Speed"${n ? "" : " hidden"}>${MM_SPEEDS.map(([v, t]) => `<option value="${v}"${v === MN.speed ? " selected" : ""}>${t}</option>`).join("")}</select>
       ${plGenCtl(MN.lin)}${sideToggle(MN.side, true)}
       <span class="plfind"><input id="net-q" type="search" placeholder="find a reaction, metabolite or pathway" autocomplete="off" aria-label="Find in the network"><div id="net-res" class="plotres" hidden></div></span>
@@ -13310,7 +13318,7 @@ function mnSide(now = false) {
       ${diffs.map((x) => `<tr title="${esc(d.names[x.r] || x.r)}"><td><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button></td><td class="num">${gv(x.p.va)}</td><td class="num">${gv(x.p.vb)}</td></tr>`).join("")}</tbody></table>`
       : `<p class="cat">${row ? "No reaction differs at this moment." : "reading…"}</p>`}
     <p class="cat">In ${u}, at the same simulated time in both runs (negative: run backwards). Each reaction is coloured by the run carrying more flux, as wide as the difference; dotted: not recorded in one of them then, or past the end of ${esc(labelOf(MN.B.run))}.</p>`
-    : `<h3>Carrying the most flux at this tick${S ? " here" : ""}</h3>`;
+    : `<h3>Carrying the most flux at this tick${S ? " here" : ""}</h3>${d.steady ? `<p class="cat">Every reaction carries the same flux at every tick of this run: playing it changes nothing.</p>` : ""}`;
   const topList = MN.B ? "" : `
     ${row ? (top.length ? `<ul class="mmlist">${top.map((x) => `<li><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button><span class="num">${gNum(Math.abs(x.v))}</span></li>`).join("")}</ul>` : `<p class="cat">none</p>`) : `<p class="cat">reading…</p>`}
     <p class="cat">In ${u}.</p>`;

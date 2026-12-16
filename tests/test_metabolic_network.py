@@ -260,5 +260,18 @@ def test_without_a_pathway_list_each_group_of_linked_reactions_is_a_section_of_i
     net = _net()
     secs = network.sections(network.groups(net, None))
     linked = [s for s in secs if s["kind"] == "connected"]
-    assert linked and all(len(s["reactions"]) <= network.GROUP_MAX for s in linked)
+    assert linked and all(len(s["reactions"]) <= network.LINKED_MAX for s in linked)
     assert len({s["name"] for s in linked}) == len(linked), "each its own section, named apart"
+    lay = network.layout(net, network.groups(net, None))
+    assert {lay["sections"][k]["kind"] for k in lay["regions"]} == {"connected"}, \
+        "the overview draws the linked reactions; transport and the unlinked are listed"
+
+
+def test_a_run_whose_fluxes_never_change_is_said_to_be_unchanging():
+    flat = np.asarray([[2.0, 2.0, 2.0], [-1.0, np.nan, -1.0]])
+    assert network.unchanging(flat)
+    moving = flat.copy(); moving[0, 2] = flat[0, 0] * 2
+    assert not network.unchanging(moving)
+    assert not network.unchanging(flat[:, :1]), "one tick: nothing to compare"
+    assert not network.unchanging(np.zeros((0, 3)))
+    assert not network.unchanging(np.full((2, 3), np.nan)), "nothing recorded is not unchanging"
