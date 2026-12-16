@@ -171,6 +171,11 @@ def test_a_recording_of_viva_mgen_checks_every_bin_and_names_species_as_its_inde
     metabolic = {r for r, x in index.get("reactions", {}).items() if x.get("type") == "metabolic"}
     assert metabolic and set(fx.rxn_ids) <= metabolic
     assert (np.abs(np.nan_to_num(fx.flux_t)) > 0).any(axis=1).sum() > 0
+    # a snapshot no process had computed at the start is blank there, never 0; recorded from the first bin
+    blank = meta["unmeasured_at_start"]
+    assert "listeners__physiology__volume" in blank and "listeners__physiology__mass" not in blank
+    assert all(np.isnan(run.read_history([c])[c].to_numpy()[0]) for c in blank)
+    assert all(np.isfinite(run.read_history([c])[c].to_numpy()[1]) for c in blank)
 
 
 def test_a_list_leaves_blank_what_a_recording_did_not_cover():
@@ -359,4 +364,22 @@ def test_a_runs_flux_file_reads_back_as_written(tmp_path):
     got = ReactionFluxes(run)
     assert got.rxn_ids == ids and got.unit == ledger_mgen.FLUX_UNIT and list(got.row_time) == times
     assert np.array_equal(got.flux_t, flux, equal_nan=True)
+
+
+def test_a_snapshot_no_process_has_computed_is_blank_at_the_start():
+    class _P:
+        def __init__(self, types):
+            self.types = types
+
+        def outputs(self):
+            return self.types
+    sim = type("Sim", (), {"state": {
+        "mass": {"instance": _P({"volume": "overwrite[float]", "mass": "float"}),
+                 "outputs": {"volume": ["cell", "physiology", "volume"], "mass": ["cell", "physiology", "mass"]}},
+        "other": {"instance": _P({}), "outputs": {}}}})()
+    snaps = ledger_mgen.snapshot_stores(sim)
+    assert snaps == {("physiology", "volume")}
+    cell = {"physiology": {"volume": 0.0, "mass": 3.5, "fractions": {"a": 0.0}}}
+    got = ledger_mgen._measured_at_start(ledger_mgen._scalars(cell), snaps)
+    assert got == {"listeners__physiology__mass": 3.5, "listeners__physiology__fractions__a": 0.0}
 

@@ -238,6 +238,32 @@ class FbaFluxes:
         return out
 
 
+def snapshot_stores(sim) -> set:
+    """The cell's stores a process overwrites with a value it computes each step (``overwrite[...]`` outputs:
+    volume, the RNA + protein + DNA mass ...), as (group, store). Before the first step no process has
+    computed them, so the cell's value there is a placeholder, not a measurement."""
+    out = set()
+    for node in sim.state.values():
+        inst = node.get("instance") if isinstance(node, dict) else None
+        wires = node.get("outputs") if isinstance(node, dict) else None
+        if inst is None or not isinstance(wires, dict) or not hasattr(inst, "outputs"):
+            continue
+        try:
+            types = inst.outputs() or {}
+        except Exception:                                    # a process that cannot list its outputs here
+            continue
+        for port, path in wires.items():
+            if (isinstance(path, (list, tuple)) and len(path) >= 3 and path[0] == "cell"
+                    and str(types.get(port, "")).startswith("overwrite")):
+                out.add((str(path[1]), str(path[2])))
+    return out
+
+
+def _measured_at_start(cols: dict, snapshots: set) -> dict:
+    """The cell's measurements before any step: a snapshot no process has computed yet is left out (blank)."""
+    return {c: v for c, v in cols.items() if tuple(c.split("__")[1:3]) not in snapshots}
+
+
 def _scalars(cell) -> dict:
     """The cell's scalar observables, as the process catalog declares them (one rule for both)."""
     from viva_wholecell_explorer_builders.mgen import measurement_columns
@@ -277,11 +303,14 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
 
     times, rows, checks, failures, checkpoints, cp_counts = [], [], [], [], [], []
     cum = np.zeros(rec.n)
-    names, series = None, []
+    # each bin's measurements by column; the columns are every one any bin records (a map a process fills
+    # only after the first step, such as the dry mass by component, included): one a bin lacks is NaN
+    series = []
     t0 = float(sim.state.get("global_time", 0.0))
-    first = _scalars(sim.state["cell"])
-    names = sorted(first)
-    series.append([t0] + [first.get(c, np.nan) for c in names])
+    snapshots = snapshot_stores(sim)
+    first_all = _scalars(sim.state["cell"])
+    first = _measured_at_start(first_all, snapshots)
+    series.append((t0, first))
     divided, t = False, t0
     while t - t0 < duration - 1e-9:
         sim.run(min(bin_s, duration - (t - t0)))
@@ -309,8 +338,7 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
                                 "examples": {}})
             cp_counts.append(actual)
         cell = sim.state["cell"]
-        vals = _scalars(cell)
-        series.append([t] + [vals.get(c, np.nan) for c in names])
+        series.append((t, _scalars(cell)))
         print(f"  t={int(round(t - t0)):6d}s rows={len(rows)} checked={'ok' if ok.all() else 'MISMATCH'}", flush=True)
         if float(((cell.get("division") or {}).get("divided")) or 0.0) >= 1.0:
             divided = True
@@ -334,7 +362,8 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
         tick_check_bulk=np.asarray(checks, np.int8), tick_check_unique=np.ones(n_ticks, np.int8))
     os.replace(tmp, out_dir / "ledger.npz")
     tmp = out_dir / "measurements.tmp.npz"
-    arr = np.asarray(series, np.float64)
+    names = sorted({c for _, vals in series for c in vals})
+    arr = np.asarray([[tt] + [vals.get(c, np.nan) for c in names] for tt, vals in series], np.float64)
     np.savez_compressed(tmp, columns=np.asarray(["global_time"] + names), values=arr)
     os.replace(tmp, out_dir / "measurements.npz")
 
@@ -375,6 +404,8 @@ def record_run(repo, cache_dir, out_dir, duration, seed=0, bin_s=60.0, step_s=1.
         # every reaction's flux, per bin (reaction_fluxes.npz); solves that failed, not counted in the means
         "reaction_fluxes": "reaction_fluxes.npz" if flux_rows else None,
         "failed_flux_solves": fba.failed,
+        # measurements left blank at the start: snapshots no process had computed before the first step
+        "unmeasured_at_start": sorted(set(first_all) - set(first)),
         # per-gene keys of viva-mgen's that name no single gene: kept under the key's own name
         "unmatched_gene_keys": {k: unmatched.get(k, []) for k in rec.unmatched},
         # protein entries viva-mgen keeps for genes that make no protein (their RNA type is not mRNA)

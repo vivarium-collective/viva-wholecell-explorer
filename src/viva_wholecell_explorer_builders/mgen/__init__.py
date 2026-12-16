@@ -23,7 +23,8 @@ def build_sha256(data_dir) -> str:
 def measurement_columns(cell: dict) -> dict:
     """The cell's scalar observables as listener-style columns (``listeners__<group>__<field>``): every
     number in a store group, and each entry of a small map of numbers (mass fractions ...). Per-gene maps
-    are amounts, recorded in the ledger. The recorder records exactly these, and the process catalog
+    are amounts, recorded in the ledger. The recorder records these every bin (and a map a process fills only
+    after the first step, as it fills it), and the process catalog
     declares them, so a model's measurements are listed before any run."""
     out = {}
     for group, stores in cell.items():

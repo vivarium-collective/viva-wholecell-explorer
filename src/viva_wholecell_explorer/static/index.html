@@ -8447,7 +8447,8 @@ function plWhere(v, copy) {
 
 function plDrawChrom() {
   const cv = $("#pl-chrom"); if (!cv) return;
-  const m = PLAYER.meta, ch = m.chromosome, f = PLAYER.frames.get(PLAYER.i);
+  const m = PLAYER.meta, ch = m.chromosome;
+  let f = PLAYER.frames.get(PLAYER.i);
   // laid on its side, origin on the left, terminus on the right: room on the right for the second copy, which
   // ends up beside the first when the forks meet
   plFitLeft();
@@ -8486,24 +8487,26 @@ function plDrawChrom() {
   const duplex = (ox, oy, rOf, a0, a1, outer, inner) => { strand(ox, oy, (a) => rOf(a) + 1.8, a0, a1, outer, 2); strand(ox, oy, (a) => rOf(a) - 1.8, a0, a1, inner, 2); };
   // a place on a copy: at(o) is the point o px off it, on its parental side (o < 0: the other side)
   const ring = (ox, oy, r, a, mirror) => ({at: (o) => (mirror ? ptm : pt)(ox, oy, r + o, a)});
-  // a model that records only how much has been copied: drawn from the origin both ways, half each way
-  if (ch.copied_fraction && m.series[ch.copied_fraction] && !(ch.forks || ch.layers.length)) {
-    const v = m.series[ch.copied_fraction][PLAYER.i];
-    duplex(cx, cy, () => R, 0, 2 * Math.PI, old, old);
-    oriLabels();
-    if (v != null) {
-      strand(cx, cy, () => R - 9, -Math.PI * v, Math.PI * v, fresh, 4);
-      leg.push(`<span><i style="background:${fresh}"></i>copied <b>${(100 * v).toFixed(1)}%</b></span>`);
-    } else leg.push(`<span class="cat">copied: not recorded at this tick</span>`);
-    $("#pl-chleg").innerHTML = leg.join("");
-    plAbout("#pl-chabout", ["The model records how much of the chromosome has been copied, not where: the copied stretch is drawn from the origin both ways, half each way."]);
-    return;
+  // a model that records only how much has been copied (a fraction), not where its forks are: two forks, each as far
+  // from the origin as half of it (a fork pair copying both ways), drawn as any run's forks are; copied whole, two copies
+  const cf = !!(ch.copied_fraction && m.series[ch.copied_fraction] && !(ch.forks || ch.layers.length));
+  const fv = cf ? m.series[ch.copied_fraction][PLAYER.i] : null;
+  if (cf && fv == null) {
+    duplex(cx, cy, () => R, 0, 2 * Math.PI, old, old); oriLabels();
+    $("#pl-chleg").innerHTML = `<span class="cat">copied: not recorded at this tick</span>`; PLAYER.chromShape = null; return;
+  }
+  if (cf) {
+    leg.push(`<span><i style="background:${fresh}"></i>copied <b>${(100 * fv).toFixed(1)}%</b></span>`);
+    plAbout("#pl-chabout", ["The model records how much of the chromosome has been copied, not where its forks are: the two forks are drawn each as far from the origin as half the copied stretch (copying both ways), so where they are is drawn from that one number, not recorded."]);
+    f = {layers: {}, events: {}};
   }
   if (!f) { c.fillStyle = mute; c.fillText("reading this tick…", cx, cy); $("#pl-chleg").innerHTML = ""; return; }
   if (f.not_recorded) { c.fillStyle = mute; c.fillText("not recorded at this tick", cx, cy); $("#pl-chleg").innerHTML = "not recorded at this tick"; return; }
-  const fc = (f.forks || {}).c || [], fd = (f.forks || {}).d || [];
+  const fc = cf ? (fv > 0 && fv < 1 ? [fv * rp[0], -fv * rp[1]] : []) : (f.forks || {}).c || [];
+  const fd = cf ? fc.map(() => 0) : (f.forks || {}).d || [];
   const parent = fd.length ? [...new Set(fd)] : [];
-  const doms = [...new Set([...fd, ...Object.values(f.layers).flatMap((x) => x.d || [])])].sort((x, y) => x - y);
+  const doms = cf ? (fv >= 1 ? [1, 2] : fc.length ? [0, 1, 2] : [0])
+    : [...new Set([...fd, ...Object.values(f.layers).flatMap((x) => x.d || [])])].sort((x, y) => x - y);
   const daughters = doms.filter((d) => !parent.includes(d));
   // where each domain is drawn: a centre, a radius along the angle, and which side its marks go
   let place = null, shape = "";
@@ -8716,6 +8719,7 @@ function plDrawChrom() {
   }
   // where a coordinate on one chromosome copy is drawn (o: that far out from its strand), for the cell's view of it
   PLAYER.chromAt = place ? (d, x, o = 0) => place(d, x).at(o) : null;
+  PLAYER.chromShape = shape;                                       // the cell view parts two copies only once apart
   if (shape !== "two" && shape !== "bubbles" && !(shape === "tree" && roots.length === 2)) oriLabels();
   // a protein followed: its gene's units marked on every copy that has them (drawn at least a few px long: a gene
   // is a few thousandths of the chromosome), and only what is on them shown
@@ -9075,13 +9079,19 @@ function plCellDraw(FX) {
     const dw = Math.min(len * 0.5, (h - 16) * crop.w / crop.h), dh = dw * crop.h / crop.w;
     nuc = {x: mid - dw / 2, y: y0 + r - dh / 2, w: dw, h: dh};
     c.globalAlpha = 0.9;
-    if (sp == null) c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, crop.w * crop.dpr, crop.h * crop.dpr, nuc.x, nuc.y, dw, dh);
-    else { const hw = crop.w / 2, q = dw / 4;   // dividing: each half (a chromosome) into its daughter
-      c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr, sx(nuc.x + q) - q, nuc.y, dw / 2, dh);
-      c.drawImage(src, (crop.x + hw) * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr, sx(mid + q) - q, nuc.y, dw / 2, dh); }
+    // the two copies, once apart, moved toward the middles of the halves the cell is dividing into, as far as the run
+    // says they have segregated (a model that records it: its chromosome's segregated_fraction, 0 to 1)
+    const segK = (m.chromosome || {}).segregated_fraction, seg = segK && PLAYER.chromShape === "two" ? v(segK) : null;
+    const q = dw / 4, partL = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + len / 4) - (nuc.x + q)) : 0;
+    const partR = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + 3 * len / 4) - (mid + q)) : 0;
+    const at = (hc) => sp != null ? sx(hc) - hc : hc < mid ? partL : partR;           // how far a half is moved
+    if (sp == null && !partL && !partR) c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, crop.w * crop.dpr, crop.h * crop.dpr, nuc.x, nuc.y, dw, dh);
+    else { const hw = crop.w / 2;   // each half (a chromosome) into its daughter
+      c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr, nuc.x + at(nuc.x + q), nuc.y, dw / 2, dh);
+      c.drawImage(src, (crop.x + hw) * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr, mid + at(mid + q), nuc.y, dw / 2, dh); }
     c.globalAlpha = 1;
-    toCell = ([gx, gy]) => { const x = nuc.x + (gx - crop.x) * dw / crop.w, q = dw / 4, hc = x < mid ? nuc.x + q : mid + q;
-      return [x + sx(hc) - hc, nuc.y + (gy - crop.y) * dh / crop.h]; };
+    toCell = ([gx, gy]) => { const x = nuc.x + (gx - crop.x) * dw / crop.w, hc = x < mid ? nuc.x + q : mid + q;
+      return [x + at(hc), nuc.y + (gy - crop.y) * dh / crop.h]; };
     hit(nuc.x + dw / 2, nuc.y + dh / 2, Math.min(dw, dh) / 2, "the chromosome: the chromosome view, made small (its own hover says more)");
   }
   // places in the cytoplasm: group g's k-th thing, from a fixed sequence (not on the chromosome, inside the capsule)
