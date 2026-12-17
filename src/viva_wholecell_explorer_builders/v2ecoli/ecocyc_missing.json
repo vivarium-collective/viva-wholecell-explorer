@@ -1,6 +1,6 @@
 {
- "ecocyc_version": "30.0",
- "generated": "2026-12-09",
+ "ecocyc_version": "30.1",
+ "generated": "2026-12-16",
  "how": "python -m viva_wholecell_explorer_builders.v2ecoli.ecocyc_release (see its docstring)",
  "checked": {
   "molecules": 16697,
@@ -21,9 +21,11 @@
    "CPD-17987",
    "CPD-17988",
    "CPD-18809",
+   "CPD0-1719",
+   "CPLX0-10393",
+   "CPLX0-10394",
    "D-myo-inositol-pentakisphosphates",
    "DCUS-SUC-CPLX",
-   "DIPYRROMETHANE",
    "DNA-Combined-With-Exogenous-DNA",
    "ENZYME-S-SULFANYLCYSTEINE",
    "Hydroxyflavonones",
@@ -45,6 +47,7 @@
    "PHOSPHO-NARX-NITRATE-CPLX",
    "PHOSPHO-PHOQ-CA+2-CPLX",
    "PHOSPHO-PHOR-Pi-CPLX",
+   "POLYPRENYLPHOSPHATE-GLUCOSE",
    "Pyrrolidine-Diones",
    "Resolution-of-Recombinational-Junction",
    "Uracil-54-in-tRNA"
