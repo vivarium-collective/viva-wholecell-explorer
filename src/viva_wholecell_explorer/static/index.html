@@ -1289,6 +1289,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plkeypop { position: absolute; z-index: 20; left: 12px; right: 12px; top: 44px; max-height: 70%; overflow: auto;
   background: var(--panel, #fff); border: 1px solid var(--border, #ddd); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
 .plcounts { font-size: 12px; color: var(--muted); margin: -4px 0 4px; } .plcounts b { color: var(--text); }
+.plaboutpop { font-size: 12.5px; line-height: 1.45; } .plaboutpop p { margin: 0 0 6px; } .plaboutbtn { padding: 0 7px; }
 #pl-cellcounts .plkm { flex-wrap: nowrap; white-space: nowrap; gap: 0 10px; overflow: hidden; padding: 1px 0; }
 #pl-cellcounts .plkm + .plkm { border-top: 0; padding-top: 1px; }
 /* each row's own colour, as a dot centred on the row's line (the name itself is on hover: font-size 0 gives it no line
@@ -8148,8 +8149,9 @@ function plRender() {
   // chromosome; a model that gives only how much is copied has nothing to draw there
   const upFirst = !!(PLAYER.focus && !PLAYER.focus.error && (ch.forks || ch.layers.length));
   const keyBtn = (id) => `<button class="pbtn plkeybtn" data-keyfor="${id}" aria-expanded="false" title="What each mark in the drawing is (hover over one to see what it is)">Key</button>`;
-  const upClose = `<section class="panel${upFirst ? " plupclose" : ""}"><h3 class="gh">${upFirst ? "Up close" : "The chromosome"}</h3><div id="pl-gene" class="plgene"></div>
-        <details class="plabout"><summary>ⓘ How the chromosome is drawn</summary><div id="pl-chabout"></div></details></section>`;
+  // how a drawing is drawn: on the drawing's own card, opened over it (a click; the notes are too long for a hover)
+  const aboutBtn = (id, what) => `<button class="pbtn plkeybtn plaboutbtn" data-keyfor="${id}" aria-expanded="false" title="How the ${what} is drawn: what is recorded and what is drawn">ⓘ</button>`;
+  const upClose = `<section class="panel${upFirst ? " plupclose" : ""}"><h3 class="gh">Up close</h3><div id="pl-gene" class="plgene"></div></section>`;
   content.innerHTML = `<div class="plhead"><h2 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded ticks${m.divided ? " · divided" : ""}. The run tick by tick: press play, or drag the timeline. Every view shows the cell at the same recorded moment; nothing between two recorded ticks is drawn.">Cell player</h2>
     <section class="panel plbar">
       <button class="pbtn" data-pl="start" title="To the first tick">⏮</button><button class="pbtn" data-pl="back" title="One tick back">◀︎</button>
@@ -8179,20 +8181,21 @@ function plRender() {
     </section></div>
     <div class="pllayout">
     <div class="plleft">
-      ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><div id="pl-chleg" class="plleg plcounts plchline"></div>
+      ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome ${aboutBtn("pl-chaboutpop", "chromosome")}</h3><div id="pl-chleg" class="plleg plcounts plchline"></div>
+        <div id="pl-chaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-chabout"></div></div>
         <div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div>
         <p id="pl-chcap" class="plcap" hidden></p></section>`
         : `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><p class="cat">${esc(labelOf(m.run))}'s model declares nothing about its chromosome to draw.</p></section>`}
-      <section class="panel plcell"><h3 class="gh">The cell ${keyBtn("pl-cellkey")}</h3><div id="pl-cellcounts" class="plcounts plleg"></div>
-        <div id="pl-cellkey" class="plkeypop" hidden><div id="pl-cellleg" class="plleg"></div></div><div id="pl-cell"></div></section>
+      <section class="panel plcell"><h3 class="gh">The cell ${keyBtn("pl-cellkey")} ${aboutBtn("pl-cellaboutpop", "cell")}</h3><div id="pl-cellcounts" class="plcounts plleg"></div>
+        <div id="pl-cellkey" class="plkeypop" hidden><div id="pl-cellleg" class="plleg"></div></div>
+        <div id="pl-cellaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-cellabout"></div></div><div id="pl-cell"></div></section>
     </div>
     <div class="plright">
     ${hasChrom && upFirst ? upClose : ""}
     <section class="panel plstrip"><div class="cat plstriphead">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `The cell ${plOver()}`} · the line marks this tick; click a chart to go there</div><div class="plcharts plstripcharts" id="pl-strip"></div></section>
 
-      ${hasChrom && !upFirst ? upClose : ""}
-      <section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? (plFocusAll().length > 1 ? "From gene to product" : `From gene to ${esc(PLAYER.focus.name)}`) : "The cell in numbers"}</h3><div id="pl-cellrest"></div>
-        <details class="plabout"><summary>ⓘ How the cell is drawn</summary><div id="pl-cellabout"></div></details></section>
+
+      <section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? (plFocusAll().length > 1 ? "From gene to product" : `From gene to ${esc(PLAYER.focus.name)}`) : "The cell in numbers"}</h3><div id="pl-cellrest"></div></section>
     
     ${plFocusAll().length ? `<section class="panel"><h3 class="gh">The whole cell ${plOver()} <span class="cat">— the line marks this tick; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
     </div></div>`;
@@ -8209,7 +8212,8 @@ function plRender() {
     content.querySelectorAll(".plkeypop").forEach((p) => { p.hidden = true; });
     content.querySelectorAll("[data-keyfor]").forEach((x) => x.setAttribute("aria-expanded", "false"));
     // just under the card's title and its counts line, over the drawing
-    const head = pop.previousElementSibling; pop.style.top = `${head.offsetTop + head.offsetHeight + 4}px`;
+    const card = pop.closest("section"), head = card.querySelector(".plcounts") || card.querySelector("h3");
+    pop.style.top = `${head.offsetTop + head.offsetHeight + 4}px`;
     pop.hidden = !open; b.setAttribute("aria-expanded", String(open));
   }));
   const bar = content.querySelector(".plbar");
@@ -9122,7 +9126,7 @@ function plCell() {
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
   // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>
-    <p class="plcap plcap1"><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are illustrative: the run records how many, not where.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model puts it in." : ""} How the cell is drawn, below, says more.">ⓘ Positions are illustrative${(cell.envelope || []).length ? "; compartments are the model's" : ""}</span></p>`;
+    <p class="plcap plcap1"><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are illustrative: the run records how many, not where.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model puts it in." : ""} The ⓘ on the card says more.">ⓘ Positions are illustrative${(cell.envelope || []).length ? "; compartments are the model's" : ""}</span></p>`;
   const FX0 = plFocus(), drawn = plCellDraw(FX0);
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
   $("#pl-cellleg").innerHTML = drawn.key;
