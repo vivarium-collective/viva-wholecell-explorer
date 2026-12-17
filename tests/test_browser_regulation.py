@@ -754,6 +754,7 @@ def test_the_page_uses_the_listener_for_an_mrna_unit_and_the_bulk_count_otherwis
     from viva_wholecell_explorer.server import Handler
     me = SimpleNamespace(regulation=lambda: reg, _expr_cache={},
                          index=SimpleNamespace(meta={"sim_data_sha256": run.meta["sim_data_sha256"]}))
+    me._same_layout = lambda r: Handler._same_layout(me, r)            # the server's own: is the run this build's
     mrna = next(t for t in reg["tus"] if t["is_mRNA"] and t["mrna_pos"] >= 0)
     stable = next(t for t in reg["tus"] if not t["is_mRNA"])
     v = Handler._tu_mrna(me, run, mrna["id"])
