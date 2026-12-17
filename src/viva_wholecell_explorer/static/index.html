@@ -1260,7 +1260,10 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plabout { margin-top: 10px; font-size: 12.5px; color: var(--muted); } .plabout summary { cursor: pointer; user-select: none; }
 .plabout p { margin: 6px 0 0; } .plnote { color: var(--text); font-style: italic; }
 .plcap { margin: 4px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
-.plcap1 { margin-top: 2px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }   /* one line: the rest on hover */
+.plcap1 { margin-top: 2px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* one line: the rest on hover */
+.plcap1 .plfoot { color: var(--text); }
+.plcap1 .plfoot:not(:empty)::after { content: " · "; color: var(--muted); }
+.plcap1 .plnote { cursor: help; }
 .plcellcv { width: 100%; max-width: calc(30vh / 0.42); margin: 0 auto 6px; display: block; }
 .plsubs { font-size: 12.5px; margin: 4px 0; } .plsubs th { font-weight: 500; font-size: 11.5px; } .plscarce td { background: var(--accent-soft); }
 .plgo { float: right; text-decoration: none; margin: 0 0 6px 10px; }
@@ -9024,8 +9027,9 @@ function plCell() {
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
   // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>
-    <p class="plcap plcap1" title="Positions in the cell are illustrative: the run records how many, not where.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model puts it in." : ""} How the cell is drawn, below, says more.">ⓘ Positions are illustrative${(cell.envelope || []).length ? "; compartments are the model's" : ""}</p>`;
+    <p class="plcap plcap1"><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are illustrative: the run records how many, not where.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model puts it in." : ""} How the cell is drawn, below, says more.">ⓘ Positions are illustrative${(cell.envelope || []).length ? "; compartments are the model's" : ""}</span></p>`;
   const FX0 = plFocus(), drawn = plCellDraw(FX0);
+  { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
   $("#pl-cellleg").innerHTML = drawn.key;
   const cc = $("#pl-cellcounts");
   if (cc) { cc.innerHTML = drawn.counts;
@@ -9061,7 +9065,7 @@ function plCell() {
 // thing keeps its place from tick to tick (a fixed sequence of places, stretched with the cell), so what is drawn
 // comes and goes as its count does. Returns the key.
 function plCellDraw(FX) {
-  const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: []};
+  const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
   const m = PLAYER.meta, cell = m.cell || {}, S = m.series, i = PLAYER.i, lab = (k) => m.labels[k] || k;
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
   plFitLeft();
@@ -9074,7 +9078,7 @@ function plCellDraw(FX) {
   // the capsule
   const vol = cell.volume ? v(cell.volume) : null, vmax = cell.volume ? mx(cell.volume) : null;
   const f = vol != null && vmax ? vol / vmax : null;
-  const len = (W - 16) * (f == null ? 0.75 : Math.max(0.4, f)), h = H - 30, r = h / 2, x0 = (W - len) / 2, y0 = 6, mid = W / 2;
+  const len = (W - 16) * (f == null ? 0.75 : Math.max(0.4, f)), h = H - 12, r = h / 2, x0 = (W - len) / 2, y0 = 6, mid = W / 2;
   // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching)
   const pinch = cell.division && v(cell.division) != null ? Math.max(0, Math.min(1, v(cell.division))) : 0;
   // dividing (plDivide; split 0 to 1, the septum closing; past 1, the daughters parting): the middle narrows in a
@@ -9486,9 +9490,9 @@ function plCellDraw(FX) {
     if (e) about.push(`The model puts ${esc(X.F.name)} in its ${esc(w ? w.label : e.label)} compartment: its copies are drawn ${e.at === "outside" ? "just outside the cell" : e.at === "envelope" ? "across the envelope (the model does not say which membrane)" : `in the ${esc(e.label)}`}; where along it is drawn, not recorded.`);
     (X.subs || []).forEach((p) => { const ep = layerOf(p); if (ep && !e) about.push(`The model puts ${esc(p.name)}, a subunit of ${esc(X.F.name)}, in its ${esc(((p.where || [])[0] || ep).label)} compartment: its free copies are drawn there.`); }); });
   if (ED) about.push("The cell's envelope is drawn as the model names its compartments: the outer membrane (the outline), the periplasm and the inner membrane, not to scale.");
-  c.fillStyle = css("--text"); c.font = `12px ${font}`; c.textAlign = "center";
-  if (sp != null) { c.fillStyle = css("--muted"); c.fillText("dividing · the septum is drawn schematically: the run records that the cell divided, not how", mid, H - 8); }
-  else c.fillText(vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick` : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`, mid, H - 8);
+  const foot = sp != null ? "dividing · the septum is drawn schematically: the run records that the cell divided, not how"
+    : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick`
+    : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`;
   about.push(`The cell's length is in proportion to its volume (largest in the run: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); not its real shape. In the middle, the chromosome view, smaller.`,
     "Where things sit in the cell is drawn, not recorded: the run records how many, not where. Each keeps its place from tick to tick, so things come and go as their counts do.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
@@ -9510,7 +9514,7 @@ function plCellDraw(FX) {
                   said("outside").length ? `just outside the cell: ${esc(said("outside").join(", "))}` : ""].filter(Boolean).join(" · ");
     return `<div class="plkm plksym"><span class="plk">${g}${rowsE}${more ? ` · ${more}` : ""}. A followed protein is drawn in its compartment; the envelope is not to scale.</span></div>`;
   })();
-  return {key: keyHtml + envKey, counts: countsHtml, about};
+  return {key: keyHtml + envKey, counts: countsHtml, about, foot};
 }
 
 // the followed protein from its gene, at this tick: each step the run recorded, with what happened between them
