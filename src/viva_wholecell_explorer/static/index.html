@@ -9023,7 +9023,7 @@ function plCell() {
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
   // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>
-    <p class="plcap">Positions in the cell are illustrative: the run records how many, not where.</p>`;
+    <p class="plcap">Positions in the cell are illustrative: the run records how many, not where.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model puts it in." : ""}</p>`;
   const FX0 = plFocus(), drawn = plCellDraw(FX0);
   $("#pl-cellleg").innerHTML = drawn.key;
   const cc = $("#pl-cellcounts");
@@ -9103,6 +9103,18 @@ function plCellDraw(FX) {
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
+  // the cell envelope, where the model declares one (its whole_cell CELL["envelope"]): the outer membrane (the outline),
+  // the periplasm and the inner membrane, drawn ED px deep (not to scale), the waist and daughters included
+  const ENV = cell.envelope || [], envOf = new Map(ENV.map((e) => [e.tag, e]));
+  const ED = ENV.some((e) => e.at === "inner") ? Math.max(5, Math.min(9, r * 0.16)) : 0;
+  if (ED) {
+    capsule(); c.strokeStyle = acc; c.lineWidth = 2 * ED + 1.4; c.stroke();
+    capsule(); c.strokeStyle = css("--panel"); c.lineWidth = 2 * ED - 1.4; c.stroke();
+    const said = (at) => (ENV.find((e) => e.at === at) || {}).label;
+    for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24;
+      if (said("between")) { const t = `the ${esc(said("between"))}, between the outer and inner membranes: drawn, not to scale`; hit(xx, y0 + ED / 2, 2.5, t); hit(xx, y0 + h - ED / 2, 2.5, t); }
+      if (said("inner")) { const t = `the ${esc(said("inner"))}: drawn, not to scale`; hit(xx, y0 + ED, 2, t); hit(xx, y0 + h - ED, 2, t); } }
+  }
   // the chromosome, the chromosome view made small, in the middle
   const src = $("#pl-chrom"), crop = PLAYER.chromCrop;
   let nuc = null, toCell = null;
@@ -9134,15 +9146,44 @@ function plCellDraw(FX) {
     let j = P.length ? P[P.length - 1].j + 1 : 1;
     while (P.length <= k && j < 200000) {
       const u = hsh(2 * j + 100003 * g), w = hsh(2 * j + 1 + 100003 * g);
-      const x = x0 + 8 + u * (len - 16), y = y0 + 8 + w * (h - 16);
-      const inCap = x >= x0 + r && x <= x0 + len - r ? true : Math.hypot(x - (x < mid ? x0 + r : x0 + len - r), y - (y0 + r)) < r - 8;
+      const M = Math.max(8, ED + 3), x = x0 + M + u * (len - 2 * M), y = y0 + M + w * (h - 2 * M);
+      const inCap = x >= x0 + r && x <= x0 + len - r ? true : Math.hypot(x - (x < mid ? x0 + r : x0 + len - r), y - (y0 + r)) < r - M;
       const onNuc = nuc && ((x - nuc.x - nuc.w / 2) / (nuc.w / 2 + 4)) ** 2 + ((y - nuc.y - nuc.h / 2) / (nuc.h / 2 + 2)) ** 2 < 1;   // its round outline
       if (inCap && !onNuc && Math.abs(x - mid) > 6) P.push({x, y, j});
       j++;
     }
     return P[k] && sh ? {...P[k], x: sx(P[k].x)} : P[k];
   };
-  const dot = (p, col, rad, hollow, say) => { c.beginPath(); c.arc(p.x, p.y, rad, 0, 6.3); if (hollow) { c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = col; c.fill(); }
+  // places in the envelope: along the cell's outline (its straight sides and round ends), as deep as the layer the
+  // model puts the compartment in; "outside": just outside it (drawn after the cell, which clips what is inside)
+  const edge = (u, off) => {
+    const st = Math.max(0, len - 2 * r), arc = Math.PI * r, P = 2 * st + 2 * arc; let s = u * P;
+    if (s < st) return {x: x0 + r + s, y: y0 + off}; s -= st;
+    if (s < arc) { const a = -Math.PI / 2 + s / r; return {x: x0 + len - r + (r - off) * Math.cos(a), y: y0 + r + (r - off) * Math.sin(a)}; } s -= arc;
+    if (s < st) return {x: x0 + len - r - s, y: y0 + h - off}; s -= st;
+    const a = Math.PI / 2 + s / r; return {x: x0 + r + (r - off) * Math.cos(a), y: y0 + r + (r - off) * Math.sin(a)}; };
+  const envPlaces = {};
+  const envPlace = (e, g, k) => {
+    const key = `${e.tag}|${g}`, P = envPlaces[key] || (envPlaces[key] = []);
+    let j = P.length ? P[P.length - 1].j + 1 : 1;
+    while (P.length <= k && j < 20000) {
+      const u = hsh(7919 * j + 104729 * g + e.tag.charCodeAt(0)), w = hsh(7919 * j + 1 + 104729 * g);
+      const off = {outer: 1.2, between: ED / 2, inner: ED, envelope: 1.2 + w * Math.max(0, ED - 1.2), outside: -4}[e.at] ?? ED / 2;
+      const q = edge(u, off);
+      if (!(wq > 0 || sp != null) || Math.abs(q.x - mid) > sw + sg + 4) P.push({...q, j, out: e.at === "outside"});
+      j++;
+    }
+    return P[k] && sh ? {...P[k], x: sx(P[k].x)} : P[k];
+  };
+  // where a followed thing's k-th mark goes: in the layer of the compartment the model puts it in, else the cytoplasm
+  const layerOf = (F) => ((F && F.where) || []).map((x) => envOf.get(x.tag)).find(Boolean) || null;
+  const spot = (F, g, k) => { const e = layerOf(F); return (e && envPlace(e, g, k)) || place(g, k); };
+  const later = []; let late = false;                     // marks outside the cell: drawn once the clip is lifted
+  const hexAt = (p, R, col, hollow, say) => { if (p.out && !late) { later.push(() => hexAt(p, R, col, hollow, say)); return; }
+    c.beginPath(); for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; c.lineTo(p.x + R * Math.cos(t), p.y + R * Math.sin(t)); } c.closePath();
+    if (hollow) { c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = col; c.fill(); }
+    if (say) hit(p.x, p.y, R + 1.8, say); };
+  const dot = (p, col, rad, hollow, say) => { if (p.out && !late) { later.push(() => dot(p, col, rad, hollow, say)); return; } c.beginPath(); c.arc(p.x, p.y, rad, 0, 6.3); if (hollow) { c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = col; c.fill(); }
     if (say) hit(p.x, p.y, rad + 2.5, say); };
   // what a copy's mark says: whose, its state, and how many copies one mark is
   const copySay = (name, free, k1, what = "a copy") => `${esc(name)}: ${what}, ${free ? "free" : "not free (in a complex, in active machinery, or another form)"}${k1 > 1 ? ` · one mark = ${fmt(k1)} copies` : ""}`;
@@ -9341,7 +9382,7 @@ function plCellDraw(FX) {
     if (!EX) hang(genes, part, cm, cr);
     if (tot != null) {
       const k1 = per(tot, 450), nf = free == null ? 0 : Math.round(free / k1), nc = chg == null ? 0 : Math.round(chg / k1), nt = Math.round(tot / k1);
-      for (let k = 0; k < nt; k++) dot(place(3, k), k < nf ? own : k < nf + nc ? cc : own, 2.3, free != null && k < nf,
+      for (let k = 0; k < nt; k++) dot(spot(F, 3, k), k < nf ? own : k < nf + nc ? cc : own, 2.3, free != null && k < nf,
         k >= nf && k < nf + nc ? `${esc(F.name)}: a copy, charged (carrying its amino acid)${k1 > 1 ? ` · one mark = ${fmt(k1)} copies` : ""}` : copySay(F.name, free != null && k < nf, k1));
       // the rest: neither free nor charged; unknown (a dash) when either of those is not recorded at this tick
       const rest = free == null || (FX.step.rna_charged && chg == null) ? null : chg == null ? tot - free : tot - free - chg;
@@ -9364,7 +9405,7 @@ function plCellDraw(FX) {
       // its copies: free (filled) and in complexes or other forms (hollow), one mark for a few copies when there are many
       if (prot != null) {
         const k1 = per(prot, 450), nf = free == null ? 0 : Math.round(free / k1), nt = Math.round(prot / k1);
-        for (let k = 0; k < nt; k++) dot(place(3, k), cp, 2.3, free != null && k < nf, copySay(F.name, free != null && k < nf, k1));
+        for (let k = 0; k < nt; k++) dot(spot(F, 3, k), cp, 2.3, free != null && k < nf, copySay(F.name, free != null && k < nf, k1));
         key.push(copies(prot, free, cp, k1));
         about.push(`${esc(F.name)}'s copies are dots: open when free, filled when not (in a complex, in active machinery, or another form)${k1 > 1 ? `; one dot for every ${fmt(k1)}` : ""}.`);
       }
@@ -9373,17 +9414,15 @@ function plCellDraw(FX) {
       // subunits' free copies, not yet in it, as small dots
       if (prot != null) {
         const k1 = per(prot, 150), nf = free == null ? 0 : Math.round(free / k1), nt = Math.round(prot / k1);
-        for (let k = 0; k < nt; k++) { const p = place(4, k); c.beginPath();
-          for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; c.lineTo(p.x + 4.2 * Math.cos(t), p.y + 4.2 * Math.sin(t)); } c.closePath();
-          if (free != null && k < nf) { c.strokeStyle = cc; c.lineWidth = 1.4; c.stroke(); } else { c.fillStyle = cc; c.fill(); }
-          hit(p.x, p.y, 6, copySay(F.name, free != null && k < nf, k1, "a copy of the complex")); }
+        for (let k = 0; k < nt; k++) hexAt(spot(F, 4, k), 4.2, cc, free != null && k < nf, copySay(F.name, free != null && k < nf, k1, "a copy of the complex"));
         key.push(copies(prot, free, cc, k1, G.hex));
         about.push(`${esc(F.name)}'s copies are hexagons: open when free, filled when not (in a complex, or in active machinery)${k1 > 1 ? `; one for every ${fmt(k1)}` : ""}.`);
       } else key.push(`<span class="cat">count not recorded</span>`);
       const frees = FX.subs.map((p, si) => n(`protein_free@${si}`)), fs = sum(frees);
       if (fs != null) {
         const k2 = per(fs, 200);
-        for (let k = 0; k < Math.round(fs / k2); k++) dot(place(3, k), csub, 1.8, true, `a free subunit of ${esc(F.name)} (not yet in it)${k2 > 1 ? ` · one mark = ${fmt(k2)} copies` : ""}`);
+        FX.subs.forEach((p, si) => { if (frees[si] == null) return;
+          for (let k = 0; k < Math.round(frees[si] / k2); k++) dot(spot(p, 40 + si, k), csub, 1.8, true, `a free ${esc(p.name)}, a subunit of ${esc(F.name)} (not yet in it)${k2 > 1 ? ` · one mark = ${fmt(k2)} copies` : ""}`); });
         key.push(`<span class="plk">subunits</span>${nb(K.sub(csub), fs)}${k2 > 1 ? ` <span class="cat">(1 mark = ${fmt(k2)})</span>` : ""}`);
         about.push(`Its subunits' free copies (not in it or another complex) are dots${k2 > 1 ? `, one for every ${fmt(k2)}` : ""}; each subunit's count is in the table below.`);
       }
@@ -9413,11 +9452,9 @@ function plCellDraw(FX) {
     else {
       const k1 = per(tot, 300), nf = free == null ? 0 : Math.round(free / k1);
       // as the one in detail would be: a complex's copies as hexagons, the rest as dots
-      for (let k = 0; k < Math.round(tot / k1); k++) { const p = place(20 + X.idx, k), hollow = free != null && k < nf;
-        if (!X.subs) { dot(p, X.color, 2.1, hollow, copySay(X.F.name, hollow, k1)); continue; }
-        hit(p.x, p.y, 6, copySay(X.F.name, hollow, k1, "a copy of the complex"));
-        c.beginPath(); for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; c.lineTo(p.x + 3.6 * Math.cos(t), p.y + 3.6 * Math.sin(t)); } c.closePath();
-        if (hollow) { c.strokeStyle = X.color; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = X.color; c.fill(); } }
+      for (let k = 0; k < Math.round(tot / k1); k++) { const p = spot(X.F, 20 + X.idx, k), hollow = free != null && k < nf;
+        if (!X.subs) dot(p, X.color, 2.1, hollow, copySay(X.F.name, hollow, k1));
+        else hexAt(p, 3.6, X.color, hollow, copySay(X.F.name, hollow, k1, "a copy of the complex")); }
       key.push(copies(tot, free, X.color, k1, X.subs ? G.hex : G.dot));
     }
     flush(X);
@@ -9437,6 +9474,12 @@ function plCellDraw(FX) {
   }
   c.restore();
   capsule(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
+  late = true; later.forEach((f) => f());
+  // each one followed that the model puts in the envelope or outside the cell: said where, and that where along it is drawn
+  if (FX) plFocusAll().forEach((X) => { const e = layerOf(X.F), w = (X.F.where || [])[0];
+    if (e) about.push(`The model puts ${esc(X.F.name)} in its ${esc(w ? w.label : e.label)} compartment: its copies are drawn ${e.at === "outside" ? "just outside the cell" : e.at === "envelope" ? "across the envelope (the model does not say which membrane)" : `in the ${esc(e.label)}`}; where along it is drawn, not recorded.`);
+    (X.subs || []).forEach((p) => { const ep = layerOf(p); if (ep && !e) about.push(`The model puts ${esc(p.name)}, a subunit of ${esc(X.F.name)}, in its ${esc(((p.where || [])[0] || ep).label)} compartment: its free copies are drawn there.`); }); });
+  if (ED) about.push("The cell's envelope is drawn as the model names its compartments: the outer membrane (the outline), the periplasm and the inner membrane, not to scale.");
   c.fillStyle = css("--text"); c.font = `12px ${font}`; c.textAlign = "center";
   if (sp != null) { c.fillStyle = css("--muted"); c.fillText("dividing · the septum is drawn schematically: the run records that the cell divided, not how", mid, H - 8); }
   else c.fillText(vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick` : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`, mid, H - 8);

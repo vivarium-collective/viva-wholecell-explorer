@@ -460,7 +460,7 @@ def _protein(h, reg, series, run, idx, eid):
     gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
     poly = _polysomes(run, series, tus, idx)
     return {
-        "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene,
+        "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene, "where": _where(h, eid),
         "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
                    "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
                    # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
@@ -544,6 +544,17 @@ def _rna(h, reg, series, run, idx, eid, c):
     }
 
 
+def _where(h, eid) -> list:
+    """The compartments the model puts a molecule in (its species' tags, from its name index), each once, in order:
+    where the Cell player draws its copies."""
+    seen, out = set(), []
+    for c in (h.index.entries.get(eid) or {}).get("compartments") or []:
+        if c["tag"] not in seen:
+            seen.add(c["tag"])
+            out.append({"tag": c["tag"], "label": c.get("label") or c["tag"]})
+    return out
+
+
 def _at_rows(a, idx):
     return [round(float(a[j]), 6) if j < len(a) else None for j in idx]
 
@@ -605,7 +616,7 @@ def focus(h, qs):
     other_build = full is None and _other_build(h, run)
     if rna_gene is not None:
         out = _rna(h, reg, series, run, idx, eid, rna_gene)
-        out.update(kind="rna", run=run.name, other_build=other_build)
+        out.update(kind="rna", run=run.name, other_build=other_build, where=_where(h, eid))
         _FOCUS[key] = out
         return h._json(out)
     if r["monomer"]:
@@ -646,6 +657,7 @@ def focus(h, qs):
         p.pop("free")
     out = {
         "kind": "complex", "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": None, "run": run.name,
+        "where": _where(h, eid),
         "subunits": subs,
         "units": [u for p in subs for u in p["units"]],
         "factors": {k: v for p in subs for k, v in p["factors"].items()},

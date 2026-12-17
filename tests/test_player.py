@@ -311,3 +311,30 @@ def test_the_players_meta_gives_every_declared_quantitys_values_and_the_cells_bi
     got = player_routes.meta(h, {})
     assert got["time"] == time and got["start_s"] == start
     assert got["series"] == vals, "a declared quantity's values are missing or changed"
+
+
+def test_a_followed_molecule_is_where_the_models_index_puts_it_each_compartment_once_in_order():
+    """The follow route's ``where``: the compartments of the molecule's species, as its name index lists them, each
+    once (a species per compartment), in that order; none for a molecule the index does not have."""
+    from types import SimpleNamespace
+    species = [("y", "the wall"), ("x", "inside"), ("y", "the wall")]               # out of order, one twice
+    entries = {"M": {"compartments": [{"tag": t, "label": lab, "species": f"M[{t}]", "count": 1} for t, lab in species]}}
+    h = SimpleNamespace(index=SimpleNamespace(entries=entries))
+    want = [{"tag": t, "label": lab} for t, lab in dict.fromkeys(species)]
+    assert player_routes._where(h, "M") == want
+    assert player_routes._where(h, "not there") == []
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_a_models_envelope_names_each_compartment_once_at_a_layer_the_player_draws(family):
+    """What a model declares for the Cell player's envelope: each compartment (by its tag) once, at one of the layers
+    the player draws, with a name; the periplasm-like "between" only with both membranes it lies between."""
+    env = (whole_cell(family).get("cell") or {}).get("envelope") or []
+    tags = [e["tag"] for e in env]
+    assert len(tags) == len(set(tags)), f"{family}: a compartment declared twice"
+    for e in env:
+        assert e["at"] in {"outer", "between", "inner", "envelope", "outside"}, e
+        assert e.get("label"), e
+    ats = {e["at"] for e in env}
+    if "between" in ats:
+        assert {"outer", "inner"} <= ats, f"{family}: a layer between membranes it does not declare"
