@@ -1259,6 +1259,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plgene { margin-top: 8px; } .plgenehead { margin: 10px 0 0; font-size: 13px; }
 .plabout { margin-top: 10px; font-size: 12.5px; color: var(--muted); } .plabout summary { cursor: pointer; user-select: none; }
 .plabout p { margin: 6px 0 0; } .plnote { color: var(--text); font-style: italic; }
+.plcap { margin: 4px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 .plcellcv { width: 100%; max-width: calc(30vh / 0.42); margin: 0 auto 6px; display: block; }
 .plsubs { font-size: 12.5px; margin: 4px 0; } .plsubs th { font-weight: 500; font-size: 11.5px; } .plscarce td { background: var(--accent-soft); }
 .plgo { float: right; text-decoration: none; margin: 0 0 6px 10px; }
@@ -1268,7 +1269,9 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plstage { margin-bottom: 10px; } .plstage .panel { padding-top: 10px; padding-bottom: 10px; } .plstage h3.gh { margin-bottom: 4px; }
 /* two columns: the chromosome and the cell held in view on the left (each half the height under the bars), and the
    keys, charts and steps scrolling on the right; one column, in that order, on a narrow window */
-.pllayout { display: grid; grid-template-columns: minmax(360px, 44%) minmax(0, 1fr); gap: 14px; align-items: start; }
+/* the left column 44% wide, wider (plFitLeft: --plw, up to 60%) on a screen where its drawings would run out of width
+   before they fill its height */
+.pllayout { display: grid; grid-template-columns: minmax(360px, var(--plw, 44%)) minmax(0, 1fr); gap: 14px; align-items: start; }
 .plleft { position: sticky; top: calc(var(--head) + var(--plbarh, 76px)); display: flex; flex-direction: column; gap: 10px;
   max-height: calc(100vh - var(--head) - 86px); overflow-y: auto; }
 .plleft .panel { padding-top: 8px; padding-bottom: 8px; margin: 0; } .plleft h3.gh { margin-bottom: 2px; }
@@ -1293,7 +1296,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plchline i { margin-right: 3px; } .plchline i.plln { width: 14px; height: 3px; border-radius: 2px; } .plchline i.plhl { height: 6px; opacity: .6; }
 .plchline i.plx { width: auto; height: auto; background: none; font-style: normal; font-weight: 700; font-size: 11px; }
 .plright .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-.plright .plstripcharts .plchart svg { height: 56px; }
+.plright .plstripcharts .plchart svg { height: clamp(56px, 7vh, 120px); }   /* taller on a taller window */
 @media (max-width: 1100px) { .pllayout { grid-template-columns: 1fr; } .plleft { position: static; max-height: none; overflow: visible; } }
 .plstrip { padding: 8px 12px; margin-bottom: 14px; } .plstriphead { font-size: 12px; margin-bottom: 4px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
@@ -8149,7 +8152,8 @@ function plRender() {
     <div class="pllayout">
     <div class="plleft">
       ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><div id="pl-chleg" class="plleg plcounts plchline"></div>
-        <div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div></section>`
+        <div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div>
+        <p id="pl-chcap" class="plcap" hidden></p></section>`
         : `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><p class="cat">${esc(labelOf(m.run))}'s model declares nothing about its chromosome to draw.</p></section>`}
       <section class="panel plcell"><h3 class="gh">The cell ${keyBtn("pl-cellkey")}</h3><div id="pl-cellcounts" class="plcounts plleg"></div>
         <div id="pl-cellkey" class="plkeypop" hidden><div id="pl-cellleg" class="plleg"></div></div><div id="pl-cell"></div></section>
@@ -8386,7 +8390,9 @@ const PL_CHROM_ASPECT = 2.15;
 // in is shared by the two drawings (each its height; the width follows). Below a floor the column scrolls instead
 function plFitLeft() {
   const left = document.querySelector(".plleft"), a = $("#pl-chrom"), b = $("#pl-cellcv");
-  if (!left || getComputedStyle(left).position !== "sticky") { if (left) left.style.removeProperty("--plh"); return; }
+  const grid = document.querySelector(".pllayout");
+  if (!left || getComputedStyle(left).position !== "sticky") {
+    if (left) left.style.removeProperty("--plh"); if (grid) grid.style.removeProperty("--plw"); return; }
   const bar = document.querySelector(".plhead"); if (bar) left.style.setProperty("--plbarh", `${bar.offsetHeight + 6}px`);
   const drawn = (a ? a.offsetHeight : 0) + (b ? b.offsetHeight : 0), n = (a ? 1 : 0) + (b ? 1 : 0);
   if (!n) return;
@@ -8396,6 +8402,16 @@ function plFitLeft() {
   const room = window.innerHeight - top - 12, rest = left.scrollHeight - drawn;
   const h = Math.max(140, Math.floor((room - rest) / n));
   if (left.style.getPropertyValue("--plh") !== `${h}px`) left.style.setProperty("--plh", `${h}px`);
+  // as wide as the drawings need to be that tall (their shapes: the chromosome 2.15 wide to 1 high, the cell 1 to
+  // 0.42), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width
+  const panel = (a || b).closest(".panel");
+  if (grid && panel) {
+    const cs = getComputedStyle(panel), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (left.offsetWidth - panel.clientWidth);
+    const need = Math.ceil(Math.max(a ? h * 2.15 : 0, b ? h / 0.42 : 0) + pad), W = grid.clientWidth;
+    const w = Math.round(Math.min(0.6 * W, Math.max(0.44 * W, need)));
+    const was = parseFloat(grid.style.getPropertyValue("--plw"));        // none set yet: NaN, so it is set
+    if (!(Math.abs(was - w) <= 2)) grid.style.setProperty("--plw", `${w}px`);
+  }
 }
 
 // what a card's "How this is drawn" says: rewritten only when it changes, so it stays open (or closed) while playing
@@ -8490,6 +8506,8 @@ function plDrawChrom() {
   // a model that records only how much has been copied (a fraction), not where its forks are: two forks, each as far
   // from the origin as half of it (a fork pair copying both ways), drawn as any run's forks are; copied whole, two copies
   const cf = !!(ch.copied_fraction && m.series[ch.copied_fraction] && !(ch.forks || ch.layers.length));
+  { const cap = $("#pl-chcap");                    // said under the drawing where the forks are drawn, not recorded
+    if (cap) { cap.hidden = !cf; cap.textContent = cf ? "Fork positions are drawn from how much is copied, not recorded." : ""; } }
   const fv = cf ? m.series[ch.copied_fraction][PLAYER.i] : null;
   if (cf && fv == null) {
     duplex(cx, cy, () => R, 0, 2 * Math.PI, old, old); oriLabels();
@@ -8993,7 +9011,9 @@ function plCell() {
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
   const num = (x) => x == null ? "not recorded" : gNum(x);
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
-  if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>`;
+  // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
+  if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>
+    <p class="plcap">Positions in the cell are illustrative: the run records how many, not where.</p>`;
   const FX0 = plFocus(), drawn = plCellDraw(FX0);
   $("#pl-cellleg").innerHTML = drawn.key;
   const cc = $("#pl-cellcounts");
