@@ -67,11 +67,15 @@ def _network(h, run, spec):
         if not stoich:
             raise LookupError(f"{h._model_name()} gives no metabolic reactions to draw")
         net = network.reactions(stoich, base, spec.get("cofactors") or network.common(stoich))
-        kept = Path(model.index_dir).resolve() / "views" / f"network_layout_{sha}_{tag}_{network.LAYOUT_VERSION}.json"
+        # the metabolites' formulas, where the model's name index gives them (what a reaction's line pairs by): part
+        # of what the kept layout is made from
+        formulas = {b: e["formula"] for b, e in model.index.entries.items() if e.get("formula")}
+        ftag = hashlib.sha256(json.dumps(sorted(formulas.items())).encode("utf-8")).hexdigest()[:6] if formulas else "nof"
+        kept = Path(model.index_dir).resolve() / "views" / f"network_layout_{sha}_{tag}_{ftag}_{network.LAYOUT_VERSION}.json"
         if kept.exists():
             lay = json.loads(kept.read_text(encoding="utf-8"))
         else:
-            lay = network.layout(net, network.groups(net, pw))
+            lay = network.layout(net, network.groups(net, pw), formulas)
             kept.parent.mkdir(parents=True, exist_ok=True)
             kept.write_text(json.dumps(lay), encoding="utf-8")
         got = _LAYOUTS[key] = {"net": net, "layout": lay, "pathways": pw}

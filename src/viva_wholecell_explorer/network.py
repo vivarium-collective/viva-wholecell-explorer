@@ -21,7 +21,7 @@ import numpy as np
 
 from viva_wholecell_explorer import network_map
 
-LAYOUT_VERSION = 51                   # rises when the layout's shape or method changes (kept layouts are remade)
+LAYOUT_VERSION = 52                   # rises when the layout's shape or method changes (kept layouts are remade)
 GROUP_MAX = 30                       # reactions in a group made by connection, at most (a pathway is as it is)
 LINKED_MAX = 200                     # ... and where the model has no pathway list (its whole metabolism)
 COMMON = 0.015                       # a metabolite this share of reactions use: a cofactor, where a model names none
@@ -193,7 +193,7 @@ def sections(grps: list) -> list:
 
 
 
-def layout(net: dict, grps: list) -> dict:
+def layout(net: dict, grps: list, formulas: "dict | None" = None) -> dict:
     """Each section drawn as a global metabolic map draws a pathway (network_map): its metabolites as circles, each
     reaction a line from its main substrate to its main product, a loop of reactions a circle, at least MIN_WIDTH wide.
     {"sections": [{"name", "kind", "category", "pathways", "n_reactions", "size", "rad", "rnodes": [[reaction, x, y]],
@@ -205,9 +205,11 @@ def layout(net: dict, grps: list) -> dict:
             prim.setdefault(r, (list(a), list(b)))
     shared = Counter(species_base(sp) for r in net for sp in net[r]["mets"])
     carry = network_map.carriers(net)
+    # each metabolite's carbon atoms, from its formula where the model gives one: what a reaction's line pairs by
+    carbon = {b: c for b, f in (formulas or {}).items() if (c := network_map.carbons(f)) is not None}
     out = []
     for sec in sections(grps):
-        d = network_map.draw(net, sec["reactions"], prim, shared, carry)
+        d = network_map.draw(net, sec["reactions"], prim, shared, carry, carbon)
         dx = max(0.0, MIN_WIDTH - d["size"][0]) / 2
         if dx:
             for n in d["mnodes"] + d["rnodes"]:

@@ -392,6 +392,14 @@ def build_name_index(cache_dir, flat_dir=None) -> dict:
         add_absent(_unstring(r["id"]), _unstring(r.get("common_name")),
                    _json_list(r.get("synonyms")), "protein")
 
+    # each metabolite's chemical formula, as the model's metabolite table gives it (what the metabolic network's
+    # drawing pairs a reaction's substrates and products by)
+    for b, e in entries.items():
+        if e.get("kind") == "metabolite" and b in flat_metabolites:
+            f = _unstring(flat_metabolites[b].get("chemical_formula"))
+            if f:
+                e["formula"] = f
+
     meta = {
         "index_version": INDEX_VERSION,
         "cache_dir": str(cache_dir.resolve()),

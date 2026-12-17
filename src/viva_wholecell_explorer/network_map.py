@@ -13,6 +13,7 @@ cx, cy, r, a0, a1]] (a step of a loop: the circle's arc from angle a0 to a1, rad
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter, defaultdict, deque
 
 HOP = 120.0          # between neighbouring metabolites, in canvas units
@@ -44,39 +45,75 @@ def carriers(net: dict, least: int = CARRIER) -> set:
     return {pr for pr, k in n.items() if k >= least}
 
 
-def _pairs(net: dict, reactions: list, primaries: dict, shared: Counter, carry: set) -> list:
-    """Each reaction's lines: (from, to, reaction): its pathway's main substrate and product where named, else its
-    least shared ones that another of the section's reactions also uses (a common metabolite is rarely what a pathway is
-    about; one no other reaction here uses joins nothing). A carrier pair (``carry``) in the reaction is one of two
-    things: a group passed along (each side has other metabolites, as an aminotransferase's glutamate and
-    2-oxoglutarate): never the line, even where a pathway names it (a pathway that follows the nitrogen names it, and
-    pathways of one section that follow different things close loops that are not cycles); or the reaction's own
-    backbone (the rest of a side is empty, as glutamate dehydrogenase's 2-oxoglutarate to glutamate): the line. A side
-    with no metabolite drawn ends at a point of its own ("~"), so every reaction is drawn."""
+def carbons(formula) -> "int | None":
+    """How many carbon atoms a chemical formula has ("C5H11NO2": 5); None for none given, or one that names no fixed
+    composition (a repeat "(...)n", a residue "R", a wildcard)."""
+    if not formula or not isinstance(formula, str) or re.search(r"[()\[\]*nRX]", formula):
+        return None
+    toks = re.findall(r"([A-Z][a-z]?)(\d*)", formula)
+    if "".join(e + n for e, n in toks) != formula.replace(" ", ""):
+        return None
+    return sum(int(n or 1) for e, n in toks if e == "C")
+
+
+def _pairs(net: dict, reactions: list, primaries: dict, shared: Counter, carry: set, carbon: "dict | None" = None) -> list:
+    """Each reaction's lines: (from, to, reaction), between the substrate and product that carry its backbone.
+
+    Where the metabolites' formulas are known (``carbon``: base -> carbon atoms), a substrate and product are scored by
+    the carbon they can share (the fewer of their carbon atoms over the more): a line is drawn only between the best
+    matched (valine pairs with 2-oxoisovalerate, C5 and C5, not with alanine, C3; glutamate dehydrogenase's
+    2-oxoglutarate with glutamate, not ammonia, which has none), and a pathway's named main metabolites are kept only
+    where they are such a pair (a pathway that follows the nitrogen names others). Among equally matched pairs, and
+    where formulas are not known, the rules that need no chemistry: the pathway's names; a carrier pair (``carry``) is
+    a group passed along where each side has other metabolites (an aminotransferase's glutamate and 2-oxoglutarate),
+    never the line, or the reaction's backbone where it leaves a side empty, the line; then the least shared
+    metabolites another of the section's reactions also uses (a common metabolite is rarely what a pathway is about;
+    one no other reaction here uses joins nothing). A side with no metabolite drawn ends at a point of its own ("~"),
+    so every reaction is drawn."""
+    carbon = carbon or {}
     here = Counter(_base(sp) for r in reactions for sp in net[r]["mets"])   # how many of the section's reactions use each
+    is_carrier = lambda a, b: frozenset((_base(a), _base(b))) in carry      # noqa: E731
+
+    def fit(a, b):
+        ca, cb = carbon.get(_base(a)), carbon.get(_base(b))
+        if ca is None or cb is None or (ca == 0 and cb == 0):
+            return None                                   # not known, or no carbon either side: no chemistry to go by
+        return min(ca, cb) / max(ca, cb) if max(ca, cb) else 0.0
+
     out = []
     for r in reactions:
         m = net[r]["mets"]
         uses, makes = sorted(sp for sp, c in m.items() if c < 0), sorted(sp for sp, c in m.items() if c > 0)
-        pairs = [(a, b) for a in uses for b in makes if frozenset((_base(a), _base(b))) in carry]
+        cand = [(a, b) for a in uses for b in makes]
+        fits = {ab: fit(*ab) for ab in cand}
+        known = [f for f in fits.values() if f is not None]
+        best = max(known) if known else None
+        matched = lambda ab: best is None or fits[ab] is None or fits[ab] >= best - 1e-9   # noqa: E731
+        pairs = [ab for ab in cand if is_carrier(*ab)]
         held = {x for ab in pairs for x in ab}
         rest_u, rest_m = [x for x in uses if x not in held], [x for x in makes if x not in held]
-        backbone = pairs[0] if pairs and not (rest_u and rest_m) else None
-        S = [sp for sp in (primaries.get(r) or ([], []))[0] if sp in m and (backbone or sp not in held)]
-        P = [sp for sp in (primaries.get(r) or ([], []))[1] if sp in m and (backbone or sp not in held)]
-        if backbone:
-            S, P = [backbone[0]], [backbone[1]]
-        elif not (S and P):
-            uses, makes = rest_u or uses, rest_m or makes
-            # one another reaction here uses too, so the section's reactions join up; of those, the least shared
-            least = lambda xs: [min(xs, key=lambda sp: (here[_base(sp)] < 2, shared[_base(sp)], sp))] if xs else []  # noqa: E731
-            S, P = least(uses), least(makes)
-        S, P = S or [f"~{r}<"], P or [f"~{r}>"]
-        for s in S:
-            for p in P:
-                a, b = (s, p) if _base(s) == _base(p) else (_base(s), _base(p))   # a transport: its compartments
-                if a != b:
-                    out.append((a, b, r))
+        passed_on = bool(pairs) and bool(rest_u and rest_m)              # a group passed along, not the backbone
+        named = primaries.get(r) or ([], [])
+        lines = [(a, b) for a in named[0] for b in named[1] if a in m and b in m and (a, b) in fits and matched((a, b))
+                 and not (passed_on and (a in held or b in held))]
+        if pairs and not passed_on and best is None:                     # no chemistry: the pair is the backbone
+            lines = pairs[:1]
+        if not lines:
+            pool = [ab for ab in cand if matched(ab)]
+            if passed_on:                                                # the passed-on pair is not the line
+                pool = [ab for ab in pool if ab[0] not in held and ab[1] not in held] or pool
+            # one keeping a metabolite the pathway names first (its own view, where its pair was not the backbone's);
+            # then one another reaction here uses too, so the section's reactions join up; of those, the least shared
+            mine = set(named[0]) | set(named[1])
+            key = lambda ab: (not (set(ab) & mine), sum(here[_base(x)] < 2 for x in ab),   # noqa: E731
+                              shared[_base(ab[0])] + shared[_base(ab[1])], ab)
+            lines = [min(pool, key=key)] if pool else []
+        if not lines:
+            lines = [((uses or [f"~{r}<"])[0], (makes or [f"~{r}>"])[0])] if (uses or makes) else [(f"~{r}<", f"~{r}>")]
+        for s, p in lines:
+            a, b = (s, p) if _base(s) == _base(p) else (_base(s), _base(p))   # a transport: its compartments
+            if a != b:
+                out.append((a, b, r))
     return out
 
 
@@ -347,10 +384,11 @@ def _pack(sizes: list, width: float, gap: float) -> list:
     return out
 
 
-def draw(net: dict, reactions: list, primaries: dict, shared: Counter, carry: "set | None" = None) -> dict:
+def draw(net: dict, reactions: list, primaries: dict, shared: Counter, carry: "set | None" = None,
+         carbon: "dict | None" = None) -> dict:
     """The section's drawing (see the module); ``shared``: how many of the model's reactions use each metabolite;
-    ``carry``: its carrier pairs (carriers)."""
-    pairs = _pairs(net, sorted(reactions), primaries, shared, carry or set())
+    ``carry``: its carrier pairs (carriers); ``carbon``: each metabolite's carbon atoms, where its formula is known."""
+    pairs = _pairs(net, sorted(reactions), primaries, shared, carry or set(), carbon)
     local = Counter(m for a, b, _ in pairs for m in (a, b))
     adj0 = defaultdict(set)
     for a, b, _ in pairs:
