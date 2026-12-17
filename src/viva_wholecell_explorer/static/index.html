@@ -8091,6 +8091,8 @@ const plArrowPath = (x, y, s = 1) => `M${x} ${y + 5 * s} V${y - 4 * s} H${x + 8 
 const plArrowSvg = (col, w = 16) => `<svg class="plg" width="${w}" height="14" viewBox="0 0 ${w} 14" aria-hidden="true"><path d="${plArrowPath(3, 8)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const plStartSay = (st, what) => st.ago === 0 ? `${st.n > 1 ? `${fmt(st.n)} transcripts` : "a transcript"} of ${what} started this tick`
   : `${st.n > 1 ? `${fmt(st.n)} transcripts` : "a transcript"} of ${what} started ${st.ago} tick${st.ago > 1 ? "s" : ""} ago (the arrow fades over ${PL_GLOW - 1} ticks after a start)`;
+// each nested copy's side (its loop's), kept from tick to tick for a moment its track is all but straight
+const PL_NEST_SIDE = new Map();
 function plFocusOf(F, idx) {
   if (!F || F.error) return null;
   // a complex: its own steps, and each subunit's under "<key>@<subunit>"
@@ -8705,7 +8707,6 @@ function plDrawChrom() {
   if (tree && roots.length >= 1 && roots.length <= 2) {
     shape = "tree";
     const placeOf = {}, groupOf = {}, span = {};
-    const hump = (lo, hi, H) => (x) => x <= lo || x >= hi ? 0 : H * Math.sin(Math.PI * (x - lo) / (hi - lo));
     // a copy being copied, on the track it is drawn along: its second new copy a loop inside it between its forks
     const nest = (d, g) => {
       groupOf[d] = g;
@@ -8713,9 +8714,27 @@ function plDrawChrom() {
       const fs = forksOf[d], lo = Math.min(0, ...fs), hi = Math.max(0, ...fs), [ka, kb] = kidsOf[d], base = placeOf[d];
       span[d] = [lo, hi];
       if (!(ka in placeOf)) {                                                 // not drawn by a whole chromosome's bubble
-        const H = Math.max(6, R * 0.09), up = hump(lo, hi, H);
+        // its second new copy hangs from fork to fork as a whole chromosome's does (the theta's bar): an arc that sags
+        // from the line between the forks toward the inside of the curve its copy is drawn along, deeper the wider the
+        // bubble, so it bends the same way however far it has got (a fixed bump off the copy was overtaken by the copy's
+        // own curve as the bubble widened, and turned the bubble inside out). Which way is inside: from the copy's own
+        // bend between the forks; a copy all but straight there (standing up as it swings) keeps the last side
+        const pAt = (x) => base(x).at(0), xm = (lo + hi) / 2, A = pAt(lo), B = pAt(hi), M = pAt(xm), Nm = base(xm).at(1);
+        const cvx = (A[0] + B[0]) / 2 - M[0], cvy = (A[1] + B[1]) / 2 - M[1], nx = Nm[0] - M[0], ny = Nm[1] - M[1];
+        const memo = PL_NEST_SIDE, sgn = Math.hypot(cvx, cvy) > 0.5 ? (nx * cvx + ny * cvy > 0 ? 1 : -1) : (memo.get(kb) || -1);
+        memo.set(kb, sgn);
+        const nl = Math.hypot(nx, ny) || 1, inX = sgn * nx / nl, inY = sgn * ny / nl;           // toward the inside
+        const chord = Math.hypot(B[0] - A[0], B[1] - A[1]), sag = Math.max(Math.max(6, R * 0.09), 0.3 * chord);
+        const along = (u) => [A[0] + u * (B[0] - A[0]) + inX * sag * Math.sin(Math.PI * u), A[1] + u * (B[1] - A[1]) + inY * sag * Math.sin(Math.PI * u)];
         placeOf[ka] = base;
-        placeOf[kb] = (x) => ({at: (o) => base(x).at(o - up(x))});
+        placeOf[kb] = (x) => {
+          if (!(x > lo && x < hi) || hi - lo <= 0) return base(x);             // beyond its forks: on its parent's line
+          const u = (x - lo) / (hi - lo), p = along(u), q = along(Math.min(1, u + 1e-3)), r0 = along(Math.max(0, u - 1e-3));
+          let tx = q[0] - r0[0], ty = q[1] - r0[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+          let ox = -ty, oy = tx; if (ox * inX + oy * inY > 0) { ox = -ox; oy = -oy; }        // its outside: toward its parent
+          const z = base(x).at(0)[2];
+          return {at: (o) => z === undefined ? [p[0] + o * ox, p[1] + o * oy] : [p[0] + o * ox, p[1] + o * oy, z]};
+        };
         const n = 48, xs = Array.from({length: n + 1}, (_, k) => lo + (hi - lo) * k / n);
         [[1.8, old], [-1.8, fresh]].forEach(([o, col]) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath();
           xs.forEach((x, k) => { const [px, py] = placeOf[kb](x).at(o); k ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke(); });
