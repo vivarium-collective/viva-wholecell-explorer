@@ -8799,12 +8799,15 @@ function plDrawChrom() {
       const name = sp.genes.filter((g) => !labelled.has(g)).join(", ");
       if (name) {
         sp.genes.forEach((g) => labelled.add(g));
-        // off the first copy; if another name is there, just above or below it; kept on the canvas
+        // off the first copy; if another name is there, just above or below it; kept wholly on the canvas, the ring
+        // that goes beside it included (by the name's own width, and the 12 px font's height)
+        c.font = `600 12px ${css("--font")}`;
+        const half = c.measureText(name).width / 2, lft = half + 18, top = 14;
+        const fit = ([x, y]) => [Math.max(lft, Math.min(W - half - 4, x)), Math.max(top, Math.min(H - 8, y))];
         const base = spots(mid)[0].at(30), clear = ([lx, ly]) => !placed.some(([x, y]) => Math.abs(x - lx) < 44 && Math.abs(y - ly) < 14);
-        let lab = [0, -16, 16, -32, 32, -48, 48].map((dy) => [Math.max(28, Math.min(W - 28, base[0])), base[1] + dy]).find(clear)
-          || [Math.max(28, Math.min(W - 28, base[0])), base[1]];
+        let lab = [0, -16, 16, -32, 32, -48, 48].map((dy) => fit([base[0], base[1] + dy])).find(clear) || fit(base);
         placed.push(lab);
-        c.fillStyle = acc; c.font = `600 12px ${css("--font")}`; c.fillText(name, lab[0], lab[1] + 4);
+        c.fillStyle = acc; c.fillText(name, lab[0], lab[1] + 4);
         const at = {x: lab[0] - c.measureText(name).width / 2 - 9, y: lab[1]}; c.font = fontS;
         sp.genes.forEach((g) => nameAt.set(g, at));
       }
