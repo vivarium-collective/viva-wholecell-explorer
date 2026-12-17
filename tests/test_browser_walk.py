@@ -307,7 +307,7 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     assert "tick" in p.text("#pl-time")
     # the clock says the run's time in hours, minutes and seconds (not minutes:seconds), and its last
     said = p.text("#pl-time")
-    assert said == p.pg.evaluate("tickTime(PLAYER.meta.time, PLAYER.i).say") and " of " in said
+    assert said == p.pg.evaluate("tickTime(PLAYER.meta.time, PLAYER.i, PLAYER.meta.start_s, PLAYER.lin).say") and " of " in said
     assert not re.search(r"\d:\d\d", said), f"the clock reads as minutes:seconds: {said!r}"
     assert p.pg.locator("#pl-cellcounts").inner_text().strip(), "the cell's numbers, under its title, are empty"
     assert p.pg.locator("#pl-cellleg").text_content().strip(), "the cell's key (behind its Key button) is empty"
