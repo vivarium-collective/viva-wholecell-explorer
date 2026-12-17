@@ -1281,7 +1281,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plleft .panel { padding-top: 8px; padding-bottom: 8px; margin: 0; } .plleft h3.gh { margin-bottom: 2px; }
 /* each drawing's height: measured (plFitLeft) so the column fits the window with everything else in it */
 .plleft .plcwrap { max-width: min(100%, calc(var(--plh, 30vh) * 2.15)); }
-.plleft .plcellcv { max-width: min(100%, calc(var(--plh, 30vh) / 0.42)); }
+.plleft .plcellcv { max-width: 100%; height: var(--plh, 30vh); }   /* the card's whole width, the column's fitted height */
 .plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; }
 .plchrom, .plcell { position: relative; }
 .plkeybtn { font-size: 11px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
@@ -9180,7 +9180,9 @@ function plCellDraw(FX) {
   const m = PLAYER.meta, cell = m.cell || {}, S = m.series, i = PLAYER.i, lab = (k) => m.labels[k] || k;
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
   plFitLeft();
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 560, H = Math.round(W * 0.42);
+  // in the left column: as wide as the card and as tall as the column fits it (the cell fills the card); else 0.42 as wide
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 560;
+  const H = cv.closest(".plleft") && cv.clientHeight > 40 ? Math.round(cv.clientHeight) : Math.round(W * 0.42);
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
   PL_HITS[cv.id] = []; plHover(cv);
