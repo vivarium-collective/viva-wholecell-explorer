@@ -8513,22 +8513,30 @@ function plWhere(v, copy) {
   return `${fmt(Math.abs(v))} bp ${v >= 0 ? "clockwise" : "counter-clockwise"} from ${o}${copy != null ? ` · on chromosome copy no. ${esc(String(copy))} (the model's own number for it)` : ""}`;
 }
 
-function plDrawChrom() {
-  const cv = $("#pl-chrom"); if (!cv) return;
+// off: drawn off the page, for the cell view, with the two chromosomes far enough apart that nothing of one reaches the
+// other (each a whole picture of its own for its daughter): {cv, W, H, R}; it keeps its crop, gene places and
+// coordinate lookup on itself, and writes nothing to the page (no key, notes, hover or close-up)
+function plDrawChrom(off = null) {
+  const cv = off ? off.cv : $("#pl-chrom"); if (!cv) return;
   const m = PLAYER.meta, ch = m.chromosome;
   let f = PLAYER.frames.get(PLAYER.i);
+  if (!off) PLAYER.apart = null;
   // laid on its side, origin on the left, terminus on the right: room on the right for the second copy, which
   // ends up beside the first when the forks meet
-  plFitLeft();
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 560, H = Math.round(W / PL_CHROM_ASPECT);
+  if (!off) plFitLeft();
+  const dpr = window.devicePixelRatio || 1, W = off ? off.W : cv.clientWidth || 560, H = off ? off.H : Math.round(W / PL_CHROM_ASPECT);
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
-  PL_HITS[cv.id] = []; plHover(cv);
-  const hit = (x, y, r, text) => plHit(cv.id, x, y, r, text);
-  const R = Math.min(W * 0.2, (H - 52) / 2), gap = 14, cx = W / 2 - R - gap / 2, cy = H / 2;
+  const hid = off ? "pl-chrom-apart" : cv.id;
+  PL_HITS[hid] = []; if (!off) plHover(cv);
+  const hit = (x, y, r, text) => plHit(hid, x, y, r, text);
+  // off the page: the same size, with room between the two for each one's second copy swung out toward the other
+  const R = off ? off.R : Math.min(W * 0.2, (H - 52) / 2), gap = off ? 4 * R + 24 : 14, cx = W / 2 - R - gap / 2, cy = H / 2;
+  // what it keeps: the page's drawing on the player, the off-page one on itself
+  const OUT = off || PLAYER;
   // the part of the drawing the cell view shows, small (both copies, once apart), and where the followed gene is
-  { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); PLAYER.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr}; }
-  PLAYER.genePx = []; PLAYER.chromAt = null;
+  { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); OUT.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr}; }
+  OUT.genePx = []; OUT.chromAt = null;
   const rp = m.replichores || [1, 1];
   const ang = (x) => x >= 0 ? Math.PI * Math.min(1, x / rp[0]) : -Math.PI * Math.min(1, -x / rp[1]);
   const mute = css("--muted"), old = css("--s-other"), fresh = css("--s2"), fontS = `11px ${css("--font")}`;
@@ -8558,20 +8566,20 @@ function plDrawChrom() {
   // a model that records only how much has been copied (a fraction), not where its forks are: two forks, each as far
   // from the origin as half of it (a fork pair copying both ways), drawn as any run's forks are; copied whole, two copies
   const cf = !!(ch.copied_fraction && m.series[ch.copied_fraction] && !(ch.forks || ch.layers.length));
-  { const cap = $("#pl-chcap");                    // said under the drawing where the forks are drawn, not recorded
+  if (!off) { const cap = $("#pl-chcap");          // said under the drawing where the forks are drawn, not recorded
     if (cap) { cap.hidden = !cf; cap.textContent = cf ? "Fork positions are drawn from how much is copied, not recorded." : ""; } }
   const fv = cf ? m.series[ch.copied_fraction][PLAYER.i] : null;
   if (cf && fv == null) {
     duplex(cx, cy, () => R, 0, 2 * Math.PI, old, old); oriLabels();
-    $("#pl-chleg").innerHTML = `<span class="cat">copied: not recorded at this tick</span>`; PLAYER.chromShape = null; return;
+    if (!off) { $("#pl-chleg").innerHTML = `<span class="cat">copied: not recorded at this tick</span>`; PLAYER.chromShape = null; } return;
   }
   if (cf) {
     leg.push(`<span><i style="background:${fresh}"></i>copied <b>${(100 * fv).toFixed(1)}%</b></span>`);
-    plAbout("#pl-chabout", ["The model records how much of the chromosome has been copied, not where its forks are: the two forks are drawn each as far from the origin as half the copied stretch (copying both ways), so where they are is drawn from that one number, not recorded."]);
+    if (!off) plAbout("#pl-chabout", ["The model records how much of the chromosome has been copied, not where its forks are: the two forks are drawn each as far from the origin as half the copied stretch (copying both ways), so where they are is drawn from that one number, not recorded."]);
     f = {layers: {}, events: {}};
   }
-  if (!f) { c.fillStyle = mute; c.fillText("reading this tick…", cx, cy); $("#pl-chleg").innerHTML = ""; return; }
-  if (f.not_recorded) { c.fillStyle = mute; c.fillText("not recorded at this tick", cx, cy); $("#pl-chleg").innerHTML = "not recorded at this tick"; return; }
+  if (!f) { c.fillStyle = mute; c.fillText("reading this tick…", cx, cy); if (!off) $("#pl-chleg").innerHTML = ""; return; }
+  if (f.not_recorded) { c.fillStyle = mute; c.fillText("not recorded at this tick", cx, cy); if (!off) $("#pl-chleg").innerHTML = "not recorded at this tick"; return; }
   const fc = cf ? (fv > 0 && fv < 1 ? [fv * rp[0], -fv * rp[1]] : []) : (f.forks || {}).c || [];
   const fd = cf ? fc.map(() => 0) : (f.forks || {}).d || [];
   const parent = fd.length ? [...new Set(fd)] : [];
@@ -8805,10 +8813,12 @@ function plDrawChrom() {
       hit(px, py, 8, `a replication fork: ${plWhere(x, fd[j])}`); });
   }
   // where a coordinate on one chromosome copy is drawn (o: that far out from its strand), for the cell's view of it
-  PLAYER.chromAt = place ? (d, x, o = 0) => place(d, x).at(o) : null;
-  PLAYER.chromShape = shape;                                       // the cell view parts two copies only once apart
+  OUT.chromAt = place ? (d, x, o = 0) => place(d, x).at(o) : null;
+  if (!off) PLAYER.chromShape = shape;                             // the cell view parts two copies only once apart
   // two whole chromosomes drawn side by side (each maybe with a round of its own begun): the cell view can part them
-  PLAYER.chromApart = shape === "two" || (shape === "tree" && roots.length === 2);
+  if (!off) PLAYER.chromApart = shape === "two" || (shape === "tree" && roots.length === 2);
+  // off the page: where each whole chromosome's circle is (both shapes draw them at these centres), for the cell's marks
+  if (off) off.rootsAt = [cx, cx + 2 * R + gap].map((x) => ({x, y: cy, r: R + 10}));
   if (shape !== "two" && shape !== "bubbles" && !(shape === "tree" && roots.length === 2)) oriLabels();
   // a protein followed: its gene's units marked on every copy that has them (drawn at least a few px long: a gene
   // is a few thousandths of the chromosome), and only what is on them shown
@@ -8842,7 +8852,7 @@ function plDrawChrom() {
       });
       c.globalAlpha = 1; c.lineCap = "butt";
       // its name, off the first copy; and a ring beside the name when its gene started a transcript this tick
-      PLAYER.genePx.push(...spots(sp.prom).map((q) => Object.assign(q.at(0), {genes: sp.genes, idx: FXi.idx})));
+      OUT.genePx.push(...spots(sp.prom).map((q) => Object.assign(q.at(0), {genes: sp.genes, idx: FXi.idx})));
       // each gene named once, off the first copy, moved further out when another name is already there
       const name = sp.genes.filter((g) => !labelled.has(g)).join(", ");
       if (name) {
@@ -8910,7 +8920,7 @@ function plDrawChrom() {
       `highlighted: the genes of ${X.F.name} (${gs.join(", ")})`)); });
   if (FXs.length) leg.push(item(plArrowSvg(mute), null, "started",
     `a promoter arrow by a gene's name: a transcript of it started, full on that tick and fading over the next ${PL_GLOW - 1} (which copy is not recorded)`));
-  plAbout("#pl-chabout", [
+  if (!off) plAbout("#pl-chabout", [
     {bubble: "The copied stretch opens into a bubble (a theta structure): one daughter duplex keeps to the circle, the other hangs from fork to fork. It sags further the more has been copied, swings over the unreplicated strand to the outside (turning out of the page: a way of drawing it, not something the run records), and the two copies come apart when the forks meet. Its shape is not to scale; positions along it are in proportion.",
      two: "The forks have met: two chromosomes, each a parental strand (outside) and a new strand (inside).",
      one: "One chromosome, not replicating at this tick.",
@@ -8923,8 +8933,16 @@ function plDrawChrom() {
     FXs.length ? `Following ${esc(FXs.map((X) => X.label).join(", "))}: only what is on ${FXs.length > 1 ? "their" : "its"} genes' transcription units is shown, each highlighted in its colour. Polymerases are kept by their position within the units (the run does not record which gene each transcribes); factors by the unit they are bound to. The units are drawn wider than they are. The close-up shows them to scale, as a unit's page does: each unit once, an arrow from its promoter the way it is transcribed, and its genes beneath (the followed ones coloured); then each copy of the stretch as a plain line, with its RNA polymerases (blue), the factors bound at its promoters (green, named), and a ring at a promoter when its gene started transcripts this tick (on every copy: the run records how many started, not on which copy).` : "",
     plExactFrame() && FXs.length ? "Up close, this run kept each molecule on its own, so which RNA polymerases are making a followed gene's transcripts is recorded, not inferred from where they are: a dot in its colour (grey: on its unit but not yet at the gene; blue: making another unit's transcript). Click one (the player pauses) for its transcript's length and the ribosomes on it." : "",
   ]);
+  if (off) return;
   $("#pl-chleg").innerHTML = leg.join("");
   plGene(f, spots, FXs);
+  // two whole chromosomes: drawn again off the page, apart, for the cell view to give each daughter its own
+  if (PLAYER.chromApart) {
+    const A = PLAYER.apartOff || (PLAYER.apartOff = {cv: document.createElement("canvas")});
+    Object.assign(A, {W: Math.ceil(8 * R + 140), H, R});
+    plDrawChrom(A);
+    PLAYER.apart = A;
+  }
 }
 
 // the followed gene up close: each of its units as an arrow (its direction of transcription), one row per copy of it on
@@ -9228,10 +9246,13 @@ function plCellDraw(FX) {
     ring(ED / 2, 2.5, tb); ring(ED, 2, ti);
   }
   // the chromosome, the chromosome view made small, in the middle
-  const src = $("#pl-chrom"), crop = PLAYER.chromCrop;
+  // two whole chromosomes: the drawing made apart for the cell (each daughter its own whole picture), else the card's
+  const AP = PLAYER.chromApart && PLAYER.apart && PLAYER.apart.chromCrop ? PLAYER.apart : null;
+  const src = AP ? AP.cv : $("#pl-chrom"), crop = AP ? AP.chromCrop : PLAYER.chromCrop;
+  const genePx = AP ? AP.genePx : PLAYER.genePx, chromAt = AP ? AP.chromAt : PLAYER.chromAt;
   let nuc = null, toCell = null;
   if (src && crop && src.width) {
-    const dw = Math.min(len * 0.5, (h - 16) * crop.w / crop.h), dh = dw * crop.h / crop.w;
+    const dw = Math.min(len * (AP ? 0.86 : 0.5), (h - 16) * crop.w / crop.h), dh = dw * crop.h / crop.w;
     nuc = {x: mid - dw / 2, y: y0 + r - dh / 2, w: dw, h: dh};
     c.globalAlpha = 0.9;
     // the two copies, once apart, moved toward the middles of the halves the cell is dividing into, as far as the run
@@ -9242,6 +9263,12 @@ function plCellDraw(FX) {
     const q = dw / 4, partL = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + len / 4) - (nuc.x + q)) : 0;
     const partR = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + 3 * len / 4) - (mid + q)) : 0;
     const at = (hc) => sp != null ? sx(hc) - hc : hc < mid ? partL : partR;           // how far a half is moved
+    // what the cell's other marks keep off: each whole chromosome where it is drawn (apart: two, with the room between
+    // them free), else the one drawing
+    const k = dw / crop.w;                                                    // px in the cell per px of the drawing
+    nuc.keep = AP && AP.rootsAt ? AP.rootsAt.map((o, j) => { const hc = j ? mid + q : nuc.x + q;
+        return {cx: nuc.x + (o.x - crop.x) * k + at(hc), cy: nuc.y + (o.y - crop.y) * k, rx: o.r * k, ry: o.r * k}; })
+      : [{cx: nuc.x + nuc.w / 2, cy: nuc.y + nuc.h / 2, rx: nuc.w / 2 + 4, ry: nuc.h / 2 + 2}];
     if (sp == null && !partL && !partR) c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, crop.w * crop.dpr, crop.h * crop.dpr, nuc.x, nuc.y, dw, dh);
     else { const hw = crop.w / 2;   // each half (a chromosome) into its daughter
       c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr, nuc.x + at(nuc.x + q), nuc.y, dw / 2, dh);
@@ -9262,7 +9289,7 @@ function plCellDraw(FX) {
       const u = hsh(2 * j + 100003 * g), w = hsh(2 * j + 1 + 100003 * g);
       const M = Math.max(8, ED + 3), x = x0 + M + u * (len - 2 * M), y = y0 + M + w * (h - 2 * M);
       const inCap = x >= x0 + r && x <= x0 + len - r ? true : Math.hypot(x - (x < mid ? x0 + r : x0 + len - r), y - (y0 + r)) < r - M;
-      const onNuc = nuc && ((x - nuc.x - nuc.w / 2) / (nuc.w / 2 + 4)) ** 2 + ((y - nuc.y - nuc.h / 2) / (nuc.h / 2 + 2)) ** 2 < 1;   // its round outline
+      const onNuc = nuc && (nuc.keep || []).some((k) => ((x - k.cx) / k.rx) ** 2 + ((y - k.cy) / k.ry) ** 2 < 1);   // their round outlines
       if (inCap && !onNuc && Math.abs(x - mid) > 6) P.push({x, y, j});
       j++;
     }
@@ -9349,7 +9376,7 @@ function plCellDraw(FX) {
         : `<span class="cat">ribosomes not recorded</span>`];
   };
   // where a followed thing's genes are in the cell (the chromosome view made small), of one of its genes if named
-  const genesOf = (X, gene) => (PLAYER.genePx || []).filter((g) => g.idx === X.idx && (!gene || !g.genes || g.genes.includes(gene)))
+  const genesOf = (X, gene) => (genePx || []).filter((g) => g.idx === X.idx && (!gene || !g.genes || g.genes.includes(gene)))
     .map((g) => toCell ? toCell(g) : null).filter(Boolean);
   // a ribosome: its large and small subunit (sc: smaller, on a transcript still being made)
   const riboAt = (x, y, sc = 1, say = "a ribosome") => { c.fillStyle = cr; c.beginPath(); c.ellipse(x, y, 3.6 * sc, 2.7 * sc, 0, 0, 6.3); c.fill();
@@ -9447,9 +9474,9 @@ function plCellDraw(FX) {
       if (drawnIds.has(id)) return;                                           // drawn already, for another one followed
       const L = tLen(len);
       if (!fin) {
-        const a0 = PLAYER.chromAt && toCell ? toCell(PLAYER.chromAt(dom, coord, 0)) : null;
+        const a0 = chromAt && toCell ? toCell(chromAt(dom, coord, 0)) : null;
         if (!a0 || E.dMade >= 40) { if (!a0) E.noPol++; return; }
-        const a1 = toCell(PLAYER.chromAt(dom, coord, 12)), dl = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1;
+        const a1 = toCell(chromAt(dom, coord, 12)), dl = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1;
         const ux = (a1[0] - a0[0]) / dl, uy = (a1[1] - a0[1]) / dl;
         const at = (f) => { const d = 3 + f * L, w = Math.sin(d * 0.9) * 1.8; return [a0[0] + ux * d - uy * w, a0[1] + uy * d + ux * w]; };
         wave(Array.from({length: 13}, (_, k) => at(k / 12)), cm, !transl);
