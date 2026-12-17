@@ -1756,6 +1756,11 @@ class Handler(BaseHTTPRequestHandler):
                 # what to draw, as the model declares it: each panel's quantities by key (not their columns)
                 "panels": [dict(p, series=[{"key": x["key"], "label": x["label"]} for x in p["series"]])
                            for p in spec["panels"]],
+                # the panels of recorded columns the model declares that this run kept none of (its recording left
+                # them out): said on the page, not drawn empty or left out without a word. Those of molecules the
+                # ledger counts are not: a run opened from its own output has them after a replay, which it says
+                "not_kept": [p["title"] for p in spec["panels"] if any(x.get("column") for x in p["series"])
+                             and not any(x["key"] in cs.series for x in p["series"] if x.get("column"))],
                 "sources": spec.get("sources") or [],
                 "counts_unique": any(q.get("unique") for q in run_view.CellSeries.quantities(spec))}, 200
 

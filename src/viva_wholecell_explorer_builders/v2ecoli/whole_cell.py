@@ -15,6 +15,24 @@ PANELS = [
         {"key": "dna_mass", "label": "DNA", "column": "listeners__mass__dna_mass"}]},
     {"title": "Volume", "unit": "fL", "series": [
         {"key": "volume", "label": "volume", "column": "listeners__mass__volume"}]},
+    # where the mass is: each compartment's molecules (count by mass, by the compartment on their ids), as the mass
+    # listener sums them (mass_deriver); the molecules it tracks one by one (ribosomes, polymerases, chromosomes,
+    # transcripts) it puts in the cytosol, as it does the cell's water. Its own charts only: one scale for all would
+    # flatten the rest under the cytosol's, so not in the Cell player's strip, and not ticked in Compare by default
+    {"title": "Mass by compartment", "unit": "fg", "player": False, "compare_default": False,
+     "opts": {"wide": True, "cols": 3},             # as wide as the page, its nine charts three to a row
+     "note": "each compartment's molecules, as the mass listener sums them; the cytosol's includes the cell's water and "
+             "every molecule tracked one by one (ribosomes, polymerases, chromosomes, transcripts)",
+     "series": [
+        {"key": "mass_extracellular", "label": "extracellular mass", "column": "listeners__mass__extracellular_mass"},
+        {"key": "mass_outer_membrane", "label": "outer membrane mass", "column": "listeners__mass__outer_membrane_mass"},
+        {"key": "mass_periplasm", "label": "periplasm mass", "column": "listeners__mass__periplasm_mass"},
+        {"key": "mass_inner_membrane", "label": "inner membrane mass", "column": "listeners__mass__inner_membrane_mass"},
+        {"key": "mass_membrane", "label": "membrane mass (which membrane not said)", "column": "listeners__mass__membrane_mass"},
+        {"key": "mass_cytosol", "label": "cytosol mass", "column": "listeners__mass__cytosol_mass"},
+        {"key": "mass_projection", "label": "cell projection mass", "column": "listeners__mass__projection_mass"},
+        {"key": "mass_pilus", "label": "pilus mass", "column": "listeners__mass__pilus_mass"},
+        {"key": "mass_flagellum", "label": "flagellum mass", "column": "listeners__mass__flagellum_mass"}]},
     {"title": "Replication", "unit": "", "opts": {"int": True, "step": True, "zero": True, "eventLabels": True}, "series": [
         {"key": "n_oric", "label": "oriC", "column": "listeners__replication_data__number_of_oric"},
         {"key": "replisomes", "label": "replisomes (forks)", "unique": "active_replisome"},

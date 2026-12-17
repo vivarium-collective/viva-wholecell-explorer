@@ -2158,7 +2158,10 @@ function drawEach(host, time, items, opt = {}) {
   items = items.filter((x) => x && x.v);
   const ink = css("--run-a");
   if (items.length <= 1) { drawLines(host, time, items.map((x) => ({...x, color: x.color || ink})), {...opt, noLegend: true}); return; }
-  host.innerHTML = items.map((x) => `<div class="rch"><b>${esc(x.name)}</b>${x.note ? ` <span class="cat">${esc(x.note)}</span>` : ""}</div><div class="each-sm"></div>`).join("");
+  const one = (x) => `<div class="rch"><b>${esc(x.name)}</b>${x.note ? ` <span class="cat">${esc(x.note)}</span>` : ""}</div><div class="each-sm"></div>`;
+  // opt.cols: the small charts side by side, that many to a row (a panel of many as wide as the page)
+  host.innerHTML = opt.cols > 1 ? `<div style="display:grid;grid-template-columns:repeat(${opt.cols},minmax(0,1fr));gap:0 20px">${items.map((x) => `<div>${one(x)}</div>`).join("")}</div>`
+    : items.map(one).join("");
   host.querySelectorAll(".each-sm").forEach((el, i) => drawLines(el, time, [...(items[i].bg || []), {...items[i], color: items[i].color || ink}],
     {...opt, h: opt.hEach || 110, noLegend: true, label: `${opt.label ? opt.label + ": " : ""}${items[i].name}`}));
   linkHover(host);                // one time axis: their crosshairs move together
@@ -10083,7 +10086,9 @@ async function showCell() {
     "Ribosome elongation rate": [c.elongation_rate_mean != null ? `mean ${B(`${c.elongation_rate_mean.toFixed(1)} aa/s`)}` : null],
     "tRNA charged (mean over tRNAs)": [c.trna_charged_mean != null ? `mean ${B(`${(100 * c.trna_charged_mean).toFixed(1)}%`)}` : null],
   };
-  const noteOf = (title) => (NOTES[title] || []).filter(Boolean).join(" · ");
+  // and what the model says of a panel, where it says something
+  const said = Object.fromEntries((d.panels || []).filter((p) => p.note).map((p) => [p.title, esc(p.note)]));
+  const noteOf = (title) => [...(NOTES[title] || []), said[title]].filter(Boolean).join(" · ");
   // a panel of several small charts: each fact beside its own chart
   const end = d.divided ? `by division at ${c.duration_min.toFixed(0)} min` : `over ${c.duration_min.toFixed(0)} min (did not divide)`;
   const SUBNOTES = {
@@ -10131,8 +10136,9 @@ async function showCell() {
     ${runFlags(d.run).some((f) => f.code === "replay_differs")
       ? `<details class="replaydiff" data-run="${esc(d.run)}"><summary>Where it differs from the original run</summary><div class="rd-body cat">Loading…</div></details>` : ""}
     <p class="cat" style="margin:-4px 0 12px"><a href="#measure">All measurements this run recorded →</a></p>
+    ${(d.not_kept || []).length ? `<p class="cat" id="cell-notkept" style="margin:-4px 0 12px">Not kept by this run: ${d.not_kept.map((x) => `<b>${esc(x)}</b>`).join(", ")} (its recording left these columns out, so there is nothing to draw).</p>` : ""}
     ${cmpNote(comparing() && !cmp ? `${labelOf(comparing())} has no whole-cell data` : "")}
-    <div class="grid">${charts.map(([title, unit], k) => `<section class="panel"><div class="phead"><div><h2 class="ptitle">${esc(title)}${unit ? ` <span class="cat" style="font-weight:400">(${esc(unit)})</span>` : ""}</h2>${noteOf(title) ? `<div class="psub cellnote">${noteOf(title)}</div>` : ""}</div></div><div class="chart" id="cell-${k}"></div></section>`).join("")}</div>`;
+    <div class="grid">${charts.map(([title, unit, , opt], k) => `<section class="panel${opt && opt.wide ? " span-2" : ""}"><div class="phead"><div><h2 class="ptitle">${esc(title)}${unit ? ` <span class="cat" style="font-weight:400">(${esc(unit)})</span>` : ""}</h2>${noteOf(title) ? `<div class="psub cellnote">${noteOf(title)}</div>` : ""}</div></div><div class="chart" id="cell-${k}"></div></section>`).join("")}</div>`;
   // one quantity per chart (a chart of several is a small chart for each): this run in ink, a
   // compared run in aqua
   const draw = () => charts.forEach(([title, unit, ss, opt, ss2], k) => {
