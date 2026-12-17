@@ -79,7 +79,7 @@ def _reader(h, settings: dict):
 
 def fields(h) -> list:
     """Every cell property a comparison can test, for the builder: the generation time; the quantities the
-    model's whole-cell spec declares (``default`` True); every single-number field its listeners record (by
+    model's whole-cell spec declares (``default`` True, unless its panel says ``compare_default`` False); every single-number field its listeners record (by
     area). Array fields (one value per gene, say) are not offered: they are not one number per tick."""
     from viva_wholecell_explorer import measurements as measurements_mod
     from viva_wholecell_explorer_builders import whole_cell
@@ -94,7 +94,8 @@ def fields(h) -> list:
                 seen.add(x["column"])
                 key = "col:" + x["column"] + (f"|{x['reduce']}" if x.get("reduce") else "")
                 out.append({"key": key, "label": x.get("label") or x["key"], "unit": p.get("unit", ""),
-                            "group": "The whole cell (declared by the model)", "default": True,
+                            "group": "The whole cell (declared by the model)",
+                            "default": p.get("compare_default", True),     # listed, not ticked, where the model says
                             **({"note": f"{x['reduce']} over the array it records, as the model declares"} if x.get("reduce") else {})})
     try:
         cat = h.catalog() if getattr(h, "catalog", None) else None

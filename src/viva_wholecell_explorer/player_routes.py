@@ -66,7 +66,7 @@ def meta(h, qs):
         "start_s": run.meta.get("start_time_s"),       # its birth, where recorded
         "units": cs.units, "labels": labels,
         "panels": [{"title": p["title"], "unit": p.get("unit", ""), "keys": [x["key"] for x in p["series"]]}
-                   for p in spec["panels"]],
+                   for p in spec["panels"] if p.get("player", True)],      # a panel can be for the Run page only
         "cell": spec.get("cell") or {},
         # each with its label and, where the model gives one, a short form for the card's one-line key
         "chromosome": {"forks": (chrom.get("forks") or {}).get("label"),
