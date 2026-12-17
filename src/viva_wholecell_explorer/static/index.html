@@ -7989,20 +7989,17 @@ function plCarry(name) { PLAYER.carry = true; plStop();
 // the cell dividing, drawn at the end of a generation before playing on into the next: a septum closes in its
 // middle, the two daughters part a little, and the player follows one of them. Schematic, and said so on the cell:
 // the run records that the cell divided, not how its septum formed. Paused meanwhile, the cell is drawn as it was.
-// at a run's end, when it divided: the septum closes and the two daughters part (drawn schematically, and said), then
-// they stay parted (keep) until the next seek or play; in Multigen, then the next generation (then)
-function plDivide(then, keep = false) {
+function plDivide(then) {
   const cv = $("#pl-cellcv");
   if (!cv || !cv.width) return then();
-  if ($("#pl-time")) $("#pl-time").textContent = keep ? "divided: the run ends at division (the septum and the parting are drawn schematically: the run records that the cell divided, not how)"
-    : `division: the player follows one daughter into generation ${PLAYER.lin && PLAYER.lin.next}`;
+  if ($("#pl-time")) $("#pl-time").textContent = `division: the player follows one daughter into generation ${PLAYER.lin && PLAYER.lin.next}`;
   const CLOSE = 1100, PART = 450, HOLD = 350, t0 = performance.now(), FX = plFocus();
   const frame = (now) => {
     if (!PLAYER.playing) return;
     const t = now - t0;
     PLAYER.split = t < CLOSE ? t / CLOSE : 1 + 0.5 * Math.min(1, (t - CLOSE) / PART);
     plCellDraw(FX);
-    if (t >= CLOSE + PART + HOLD) { if (keep) { PLAYER.divEnd = true; return then(); } PLAYER.split = null; return then(); }
+    if (t >= CLOSE + PART + HOLD) { PLAYER.split = null; return then(); }
     PLAYER.raf = requestAnimationFrame(frame);
   };
   PLAYER.raf = requestAnimationFrame(frame);
@@ -8282,8 +8279,7 @@ function plPlay() {
       let ok = PLAYER.i; while (ok < to && plFrameReady(ok + 1)) ok++;
       PLAYER.acc -= (ok - PLAYER.i); if (ok === PLAYER.i) PLAYER.acc = Math.min(PLAYER.acc, 1);
       if (ok !== PLAYER.i) plSeek(ok);
-      if (PLAYER.i >= PLAYER.meta.time.length - 1) return PLAYER.lin && PLAYER.lin.next != null ? plDivide(() => plCarry(PLAYER.lin.runOf[PLAYER.lin.next]))
-        : PLAYER.meta.divided ? plDivide(plStop, true) : plStop();
+      if (PLAYER.i >= PLAYER.meta.time.length - 1) return PLAYER.lin && PLAYER.lin.next != null ? plDivide(() => plCarry(PLAYER.lin.runOf[PLAYER.lin.next])) : plStop();
 
     }
     plFetch(PLAYER.i + 1);
@@ -8327,8 +8323,7 @@ function plPin(fill, x, top, bottom) {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && PL_PIN) plUnpin(); });
 window.addEventListener("scroll", () => { if (PL_PIN) plUnpin(); }, {passive: true});
 function plStop() { PLAYER.playing = false; cancelAnimationFrame(PLAYER.raf);
-  // paused while dividing: the cell as it was (not at a run's end, where the parted daughters stay until a seek or play)
-  if (PLAYER.split != null && !PLAYER.carry && !PLAYER.divEnd) { PLAYER.split = null; plSeek(PLAYER.i); }
+  if (PLAYER.split != null && !PLAYER.carry) { PLAYER.split = null; plSeek(PLAYER.i); }   // paused while dividing: the cell as it was
   const b = content.querySelector(".plplay"); if (b) b.textContent = "▶"; }
 
 const PL_BATCH = 60;
@@ -8428,7 +8423,6 @@ function tickTime(t, i, start, lin) {
           title: `${simTime(age)} since the cell's birth, of the ${simTime(life)} the run covers${since ? `; ${since} (the lineage's earlier generations' lengths added)` : ""} · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
 }
 function plSeek(i) {
-  if (PLAYER.divEnd) { PLAYER.divEnd = false; PLAYER.split = null; }     // the parted daughters of a run's end: the cell again
   if (PL_PIN && PL_PIN.i !== i) plUnpin();                       // another tick: the pinned box no longer says what is there
   const m = PLAYER.meta, n = m.time.length;
   PLAYER.i = Math.max(0, Math.min(n - 1, i));
@@ -9145,6 +9139,22 @@ function plCell() {
 // gene; its copies, free and in complexes or other forms. Otherwise the cell's large machinery populations. Each
 // thing keeps its place from tick to tick (a fixed sequence of places, stretched with the cell), so what is drawn
 // comes and goes as its count does. Returns the key.
+// the septum of a model that records no constriction, drawn (and said to be): over the stretch the run records from the
+// end of replication (the last rise in the model's CELL["septum_from"] count: whole chromosomes) to division (the run's
+// last tick, when it divided), closing slowly at first and mostly near the end ((fraction of that stretch)^3), closed
+// at division. Nothing for a run that did not divide, or with no such rise. {p, from_s, to_s}, or null
+function plSeptum(m, i) {
+  const key = (m.cell || {}).septum_from, S = key && m.series[key];
+  if (!S || !m.divided) return null;
+  if (m._septum === undefined) {
+    let k = -1; for (let j = 1; j < S.length; j++) if (S[j] != null && S[j - 1] != null && S[j] > S[j - 1]) k = j;
+    m._septum = k < 0 ? null : {k, from_s: m.time[k], to_s: m.time[m.time.length - 1]};
+  }
+  const z = m._septum;
+  if (!z || i < z.k || !(z.to_s > z.from_s)) return z ? {p: 0, ...z} : null;
+  const f = Math.min(1, (m.time[i] - z.from_s) / (z.to_s - z.from_s));
+  return {p: f ** 3, ...z};
+}
 function plCellDraw(FX) {
   const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
   const m = PLAYER.meta, cell = m.cell || {}, S = m.series, i = PLAYER.i, lab = (k) => m.labels[k] || k;
@@ -9167,8 +9177,10 @@ function plCellDraw(FX) {
   const scale = shp && vmax ? Math.min((W - 16) / rodL(vmax), (H - 12) / shp.width_um) : null;     // px per µm
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
   const h = scale ? shp.width_um * scale : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
-  // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching)
-  const pinch = cell.division && v(cell.division) != null ? Math.max(0, Math.min(1, v(cell.division))) : 0;
+  // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching); for a model
+  // that records no constriction, the septum drawn over the recorded stretch from the end of replication to division
+  const sept = cell.division ? null : plSeptum(m, i);
+  const pinch = cell.division && v(cell.division) != null ? Math.max(0, Math.min(1, v(cell.division))) : sept ? sept.p : 0;
   // dividing (plDivide; split 0 to 1, the septum closing; past 1, the daughters parting): the middle narrows in a
   // rounded waist until each daughter's new end is round. The run's own pinch draws the same waist, as far as it says
   const sp = PLAYER.split, sq = sp == null ? 0 : Math.min(1, sp), wq = Math.max(pinch, sq), sd = r * wq;
@@ -9578,9 +9590,11 @@ function plCellDraw(FX) {
     if (e) about.push(`The model puts ${esc(X.F.name)} in its ${esc(w ? w.label : e.label)} compartment: its copies are drawn ${e.at === "outside" ? "just outside the cell" : e.at === "envelope" ? "across the envelope (the model does not say which membrane)" : `in the ${esc(e.label)}`}; where along it is drawn, not recorded.`);
     (X.subs || []).forEach((p) => { const ep = layerOf(p); if (ep && !e) about.push(`The model puts ${esc(p.name)}, a subunit of ${esc(X.F.name)}, in its ${esc(((p.where || [])[0] || ep).label)} compartment: its free copies are drawn there.`); }); });
   if (ED) about.push("The cell's envelope is drawn as the model names its compartments: the outer membrane (the outline), the periplasm and the inner membrane, not to scale.");
+  if (sept && sept.from_s != null) about.push(`The model records no constriction, so the septum is drawn: it closes over the stretch the run records from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))} after birth) to division (${simTime(sept.to_s - (m.start_s != null ? m.start_s : m.time[0]))}), slowly at first and mostly near the end, and is closed, the two daughters touching, at division.`);
+  const septSay = sept && sept.p > 0 ? ` · septum drawn closing from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))}) to division: the run records both, not the constriction` : "";
   const foot = sp != null ? "dividing · the septum is drawn schematically: the run records that the cell divided, not how"
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick`
-    : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`;
+    : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}${septSay}`;
   about.push(scale ? `The cell is a rod of the model's width (${gNum(shp.width_um)} µm) that grows by lengthening: its length is what its volume makes a capsule of that width (L = (V − π·w³/6) / (π·w²/4) + w), to scale with the run's largest cell (${gNum(rodL(vmax))} µm). In the middle, the chromosome view, smaller.`
     : `The cell's length is in proportion to its volume (largest in the run: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); not its real shape. In the middle, the chromosome view, smaller.`,
     "Where things sit in the cell is drawn, not recorded: the run records how many, not where. Each keeps its place from tick to tick, so things come and go as their counts do.");
