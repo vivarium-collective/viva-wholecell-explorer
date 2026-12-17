@@ -1103,6 +1103,30 @@ def record_command(code: Path, cache: Path, out: Path, duration_s: float, seed: 
     return [py, "-m", module] + (["--repo", str(Path(code).resolve())] if family == "vecoli" else []) + common + extra
 
 
+CONDITION_NAME = re.compile(r"^[A-Za-z0-9_]{1,60}$")
+
+
+def condition_cache(code: Path, condition: str) -> Path:
+    """Where the cache of the model's ``condition`` is, in the checkout ``code``, as its builder declares
+    (``RECORD["conditions"]["cache"]``)."""
+    from viva_wholecell_explorer import checkout, ledger
+    decl = ledger.record_options(checkout.family_of(code))["conditions"]
+    if not decl or not CONDITION_NAME.match(condition or ""):
+        raise ValueError(f"no cache of condition {condition!r} for this model")
+    return (Path(code) / decl["cache"].format(condition=condition)).resolve()
+
+
+def condition_build_command(code: Path, condition: str, media: str, cache: Path) -> list:
+    """The command that builds the cache of the model's ``condition`` (grown in ``media``) at ``cache``, as its builder
+    declares (``RECORD["conditions"]["build"]``), with the checkout's own Python."""
+    from viva_wholecell_explorer import checkout, ledger
+    decl = ledger.record_options(checkout.family_of(code))["conditions"]
+    if not decl:
+        raise ValueError("this model declares no way to build a condition's cache")
+    fill = {"condition": condition, "media": media, "cache": str(Path(cache).resolve())}
+    return [model_python(code)] + [str(a).format(**fill) for a in decl["build"]]
+
+
 class ReplayJobs:
     """At most one replay runs at a time (a replay is a full simulation); others
     asked for meanwhile wait in a queue and start, in order, as each one ends."""
@@ -1226,12 +1250,14 @@ class ReplayJobs:
     RECORD_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 
     def record(self, cache: "str | None", name: str, seed: int = 0, duration_s: float = RECORD_CAP_S,
-               options=(), media=None) -> "tuple[dict, int]":
+               options=(), media=None, condition=None, build=None) -> "tuple[dict, int]":
         """Record a new run of the Explorer's model: one cell from the cache's initial state, with the
         per-tick recorder (``ledger.record_run``, as ``python -m viva_wholecell_explorer.ledger``), into the
         runs folder as ``<name>``. It takes the replays' one job slot (a recording and a replay at once
         would both simulate on this machine), so one is refused while the other runs. Returns (reply,
-        HTTP status); the job then shows in ``status()`` like a replay, as ``kind: "record"``."""
+        HTTP status); the job then shows in ``status()`` like a replay, as ``kind: "record"``. ``condition``: the model's
+        condition the cell is of (``cache`` is that condition's); ``build``: the command that builds ``cache`` first, when
+        it is not on disk yet (seconds, in the job's log)."""
         if self._closed:
             return {"error": "the Explorer is stopping: no new job starts"}, 503
         name = str(name or "").strip()
@@ -1241,7 +1267,7 @@ class ReplayJobs:
         longest = record_max_s(checkout.family_of(code_for(cache) if cache else REPO.resolve()))
         if not (60 <= float(duration_s) <= longest):
             return {"error": f"length must be between 1 minute and {longest / 3600:g} hours of simulated time"}, 400
-        cc = cache_check(cache)
+        cc = cache_check(cache) if not build else {"cache": str(cache), "fresh": None, "building": True}
         if not cache or cc.get("missing"):
             return {"error": f"this Explorer's model cache is not on disk ({cache}), so a cell cannot be built"}, 409
         out = Path(self.runs_dir) / name
@@ -1264,7 +1290,8 @@ class ReplayJobs:
                         "generation": 1, "name": name, "log": str(log), "pid": None, "started": time.time(),
                         "expected_s": float(duration_s), "original_wall_s": None, "cache_check": cc,
                         "mode": "record", "preparing": None, "seed": int(seed),
-                        "options": list(options), "media": media}
+                        "options": list(options), "media": media, "condition": condition,
+                        "build": list(build) if build else None}
             self._spawn(self._launch_record, (self.job, Path(cache), out, int(seed),
                                                                 float(duration_s), cc))
         return {"job": self.status()}, 202
@@ -1322,10 +1349,29 @@ class ReplayJobs:
 
     def _launch_record(self, job, cache: Path, out: Path, seed: int, duration_s: float, cc: dict):
         from viva_wholecell_explorer import builders
-        code = code_for(cache)               # recorded by the code the model belongs to
+        # recorded by the code the model belongs to (a condition's cache not built yet: the model checkout, which builds it)
+        code = REPO.resolve() if job.get("build") else code_for(cache)
         with open(job["log"], "a", encoding="utf-8") as fh:
             fh.write(f"[record] {name_line(job)}\n")
             fh.flush()
+            if job.get("build"):
+                # the condition's cache first (its builder's command, in the model's checkout), then the cell from it
+                fh.write(f"[record] building the {job.get('condition')} condition's cache at {cache}\n")
+                fh.flush()
+                with self._lock:
+                    job.update(preparing=f"building the {job.get('condition')} condition's cache")
+                rc = subprocess.run(job["build"], cwd=str(code), stdout=fh, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, env=builders.job_env(code, self.runs_dir / STAGE_DIR)).returncode
+                cc = cache_check(cache)
+                with self._lock:
+                    job.update(preparing=None, cache_check=cc)
+                if rc != 0 or cc.get("missing"):
+                    fh.write(f"[record] the {job.get('condition')} condition's cache could not be built (exit {rc})\n")
+                    with self._lock:
+                        job.update(state="failed", returncode=rc or -1, ended=time.time())
+                    self._next()
+                    return
+                code = code_for(cache)
             try:
                 cmd = record_command(code, cache, out, duration_s, seed, job.get("options") or (), job.get("media"))
             except FileNotFoundError as e:
