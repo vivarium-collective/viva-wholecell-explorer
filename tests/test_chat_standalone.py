@@ -117,6 +117,13 @@ def test_a_turn_with_a_local_model_runs_the_explorers_tools_and_streams_the_answ
         with pytest.raises(urllib.error.HTTPError) as e:
             _post(base, {"prompt": "x"}, origin=False)
         assert e.value.code == 403
+        # the panel's probe (asked before it offers this chat, behind a workbench too): taken from the Explorer's own
+        # page, without asking the model anything; refused where a turn would be (a proxy that drops the page's origin)
+        n = len(_FakeModel.seen)
+        assert _post(base, {"probe": True}) == [{"ok": True}] and len(_FakeModel.seen) == n
+        with pytest.raises(urllib.error.HTTPError) as e:
+            _post(base, {"probe": True}, origin=False)
+        assert e.value.code == 403
     finally:
         srv.shutdown()
         fake.shutdown()
