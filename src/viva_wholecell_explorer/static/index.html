@@ -8569,6 +8569,8 @@ function plWhere(v, copy) {
 // off: drawn off the page, for the cell view, with the two chromosomes far enough apart that nothing of one reaches the
 // other (each a whole picture of its own for its daughter): {cv, W, H, R}; it keeps its crop, gene places and
 // coordinate lookup on itself, and writes nothing to the page (no key, notes, hover or close-up)
+// how far a theta's hanging copy sags from the line between its forks, in radii, at a copied fraction u of the way round
+const PL_SAG = (u) => 0.94 * u + 1.06 * u * u * u;
 function plDrawChrom(off = null) {
   const cv = off ? off.cv : $("#pl-chrom"); if (!cv) return;
   const m = PLAYER.meta, ch = m.chromosome;
@@ -8584,10 +8586,11 @@ function plDrawChrom(off = null) {
   PL_HITS[hid] = []; if (!off) plHover(cv);
   const hit = (x, y, r, text) => plHit(hid, x, y, r, text);
   // off the page: the same size, with room between the two for each one's second copy swung out toward the other
-  const R = off ? off.R : Math.min(W * 0.2, (H - 52) / 2), gap = off ? 4 * R + 24 : 14, cx = W / 2 - R - gap / 2, cy = H / 2;
+  let R = off ? off.R : Math.min(W * 0.2, (H - 52) / 2), gap = off ? 4 * R + 24 : 14, cx = W / 2 - R - gap / 2;
+  const cy = H / 2;
   // what it keeps: the page's drawing on the player, the off-page one on itself
   const OUT = off || PLAYER;
-  // the part of the drawing the cell view shows, small (both copies, once apart), and where the followed gene is
+  // the part of the drawing the cell view shows (set again below, once the forks say how far apart the two are)
   { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); OUT.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr}; }
   OUT.genePx = []; OUT.chromAt = null;
   const rp = m.replichores || [1, 1];
@@ -8639,6 +8642,32 @@ function plDrawChrom(off = null) {
   const doms = cf ? (fv >= 1 ? [1, 2] : fc.length ? [0, 1, 2] : [0])
     : [...new Set([...fd, ...Object.values(f.layers).flatMap((x) => x.d || [])])].sort((x, y) => x - y);
   const daughters = doms.filter((d) => !parent.includes(d));
+  const tree = f.tree, kidsOf = {}, forksOf = {};
+  if (tree) {
+    Object.entries(tree).forEach(([k, p]) => (kidsOf[p] = kidsOf[p] || []).push(+k));
+    Object.values(kidsOf).forEach((v) => v.sort((a, b) => a - b));
+    fc.forEach((x, j) => (forksOf[fd[j]] = forksOf[fd[j]] || []).push(x));
+  }
+  const copying = (d) => !!forksOf[d] && (kidsOf[d] || []).length === 2;
+  const there = new Set(doms);
+  Object.keys(forksOf).forEach((d) => { there.add(+d); (kidsOf[d] || []).forEach((k) => there.add(k)); });
+  const roots = tree ? [...there].filter((d) => { const p = tree[String(d)]; return p == null || !copying(p); }).sort((a, b) => a - b) : [];
+  // two whole chromosomes side by side, their termini facing: past about half copied, a chromosome's second new copy
+  // swings out past its terminus toward the other one (a circle as big as the first by the time its forks meet). On the
+  // page they are drawn as far apart as both reach, and smaller to fit, so neither runs into the other (the cell
+  // view's drawing has the room already)
+  if (!off) {
+    const two = tree ? (roots.length === 2 ? roots.filter(copying) : []) : parent.length === 2 ? parent : [];
+    const reach = (P) => { const fs = fc.filter((_, j) => fd[j] === P); if (!fs.length) return 0;
+      const span = ang(Math.max(0, ...fs.filter((x) => x >= 0))) - ang(Math.min(0, ...fs.filter((x) => x < 0)));
+      return Math.max(0, PL_SAG(Math.min(1, span / (2 * Math.PI))) - Math.cos(span / 2) - 1); };   // past its terminus, in radii
+    const e = two.reduce((a, P) => a + reach(P), 0);
+    // and room for each swung-out copy's origin label, drawn just beyond it (eased in as the copies swing out)
+    const lab = e > 0 ? 64 * Math.min(1, e / 0.5) : 0;
+    if (e > 0) { R = Math.min(R, (W - 106 - lab) / (4 + e)); gap = 14 + e * R + lab; cx = W / 2 - R - gap / 2; }
+  }
+  // the part of the drawing the cell view shows, small (both copies, once apart), and where the followed gene is
+  { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); OUT.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr}; }
   // where each domain is drawn: a centre, a radius along the angle, and which side its marks go
   let place = null, shape = "";
   let spots = null;                                    // spots(x): a place on every copy that has coordinate x, and its domain
@@ -8668,7 +8697,7 @@ function plDrawChrom(off = null) {
     // stretch to the outside, and by the time the forks meet it is a circle as big as the first, touching it at the
     // terminus. Positions along it are in proportion; its shape is drawn to show this, not to scale.
     const P0 = pt_(ox, oy, R, a0), P1 = pt_(ox, oy, R, a1), T = pt_(ox, oy, R, am), t = Math.min(1, span / (2 * Math.PI));
-    const sagOf = (u) => 0.94 * u + 1.06 * u * u * u, pD = R * Math.cos(th) - R * sagOf(t);
+    const sagOf = PL_SAG, pD = R * Math.cos(th) - R * sagOf(t);
     // around the copied fraction at which it would lie across the unreplicated stretch (its origin on the terminus) it
     // turns out of the page about the line between the forks, stands up (seen edge on, along that line), and comes
     // down on the far side of the parent strand: it swings over the strand rather than through it. Seen from above,
@@ -8755,16 +8784,6 @@ function plDrawChrom(off = null) {
   // arrangement. Each whole chromosome a circle (two side by side, the second mirrored); each copy being copied a
   // bubble at its forks, its two new copies the bubble's sides; a new copy that is itself being copied (a round begun
   // before the last finished) a smaller bubble on it, as deep as the run goes
-  const tree = f.tree, kidsOf = {}, forksOf = {};
-  if (tree) {
-    Object.entries(tree).forEach(([k, p]) => (kidsOf[p] = kidsOf[p] || []).push(+k));
-    Object.values(kidsOf).forEach((v) => v.sort((a, b) => a - b));
-    fc.forEach((x, j) => (forksOf[fd[j]] = forksOf[fd[j]] || []).push(x));
-  }
-  const copying = (d) => !!forksOf[d] && (kidsOf[d] || []).length === 2;
-  const there = new Set(doms);
-  Object.keys(forksOf).forEach((d) => { there.add(+d); (kidsOf[d] || []).forEach((k) => there.add(k)); });
-  const roots = tree ? [...there].filter((d) => { const p = tree[String(d)]; return p == null || !copying(p); }).sort((a, b) => a - b) : [];
   if (tree && roots.length >= 1 && roots.length <= 2) {
     shape = "tree";
     const placeOf = {}, groupOf = {}, span = {};
