@@ -7989,17 +7989,20 @@ function plCarry(name) { PLAYER.carry = true; plStop();
 // the cell dividing, drawn at the end of a generation before playing on into the next: a septum closes in its
 // middle, the two daughters part a little, and the player follows one of them. Schematic, and said so on the cell:
 // the run records that the cell divided, not how its septum formed. Paused meanwhile, the cell is drawn as it was.
-function plDivide(then) {
+// at a run's end, when it divided: the septum closes and the two daughters part (drawn schematically, and said), then
+// they stay parted (keep) until the next seek or play; in Multigen, then the next generation (then)
+function plDivide(then, keep = false) {
   const cv = $("#pl-cellcv");
   if (!cv || !cv.width) return then();
-  if ($("#pl-time")) $("#pl-time").textContent = `division: the player follows one daughter into generation ${PLAYER.lin && PLAYER.lin.next}`;
+  if ($("#pl-time")) $("#pl-time").textContent = keep ? "divided: the run ends at division (the septum and the parting are drawn schematically: the run records that the cell divided, not how)"
+    : `division: the player follows one daughter into generation ${PLAYER.lin && PLAYER.lin.next}`;
   const CLOSE = 1100, PART = 450, HOLD = 350, t0 = performance.now(), FX = plFocus();
   const frame = (now) => {
     if (!PLAYER.playing) return;
     const t = now - t0;
     PLAYER.split = t < CLOSE ? t / CLOSE : 1 + 0.5 * Math.min(1, (t - CLOSE) / PART);
     plCellDraw(FX);
-    if (t >= CLOSE + PART + HOLD) { PLAYER.split = null; return then(); }
+    if (t >= CLOSE + PART + HOLD) { if (keep) { PLAYER.divEnd = true; return then(); } PLAYER.split = null; return then(); }
     PLAYER.raf = requestAnimationFrame(frame);
   };
   PLAYER.raf = requestAnimationFrame(frame);
@@ -8279,7 +8282,8 @@ function plPlay() {
       let ok = PLAYER.i; while (ok < to && plFrameReady(ok + 1)) ok++;
       PLAYER.acc -= (ok - PLAYER.i); if (ok === PLAYER.i) PLAYER.acc = Math.min(PLAYER.acc, 1);
       if (ok !== PLAYER.i) plSeek(ok);
-      if (PLAYER.i >= PLAYER.meta.time.length - 1) return PLAYER.lin && PLAYER.lin.next != null ? plDivide(() => plCarry(PLAYER.lin.runOf[PLAYER.lin.next])) : plStop();
+      if (PLAYER.i >= PLAYER.meta.time.length - 1) return PLAYER.lin && PLAYER.lin.next != null ? plDivide(() => plCarry(PLAYER.lin.runOf[PLAYER.lin.next]))
+        : PLAYER.meta.divided ? plDivide(plStop, true) : plStop();
 
     }
     plFetch(PLAYER.i + 1);
@@ -8323,7 +8327,8 @@ function plPin(fill, x, top, bottom) {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && PL_PIN) plUnpin(); });
 window.addEventListener("scroll", () => { if (PL_PIN) plUnpin(); }, {passive: true});
 function plStop() { PLAYER.playing = false; cancelAnimationFrame(PLAYER.raf);
-  if (PLAYER.split != null && !PLAYER.carry) { PLAYER.split = null; plSeek(PLAYER.i); }   // paused while dividing: the cell as it was
+  // paused while dividing: the cell as it was (not at a run's end, where the parted daughters stay until a seek or play)
+  if (PLAYER.split != null && !PLAYER.carry && !PLAYER.divEnd) { PLAYER.split = null; plSeek(PLAYER.i); }
   const b = content.querySelector(".plplay"); if (b) b.textContent = "▶"; }
 
 const PL_BATCH = 60;
@@ -8423,6 +8428,7 @@ function tickTime(t, i, start, lin) {
           title: `${simTime(age)} since the cell's birth, of the ${simTime(life)} the run covers${since ? `; ${since} (the lineage's earlier generations' lengths added)` : ""} · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
 }
 function plSeek(i) {
+  if (PLAYER.divEnd) { PLAYER.divEnd = false; PLAYER.split = null; }     // the parted daughters of a run's end: the cell again
   if (PL_PIN && PL_PIN.i !== i) plUnpin();                       // another tick: the pinned box no longer says what is there
   const m = PLAYER.meta, n = m.time.length;
   PLAYER.i = Math.max(0, Math.min(n - 1, i));
@@ -9153,7 +9159,14 @@ function plCellDraw(FX) {
   // the capsule
   const vol = cell.volume ? v(cell.volume) : null, vmax = cell.volume ? mx(cell.volume) : null;
   const f = vol != null && vmax ? vol / vmax : null;
-  const len = (W - 16) * (f == null ? 0.75 : Math.max(0.4, f)), h = H - 12, r = h / 2, x0 = (W - len) / 2, y0 = 6, mid = W / 2;
+  // a rod, where the model declares one (its whole_cell CELL["shape"]: a capsule of fixed width, which grows by
+  // lengthening) and its volume is in fL (µm³): as long as its volume makes it, L = (V − π·w³/6) / (π·w²/4) + w, and as
+  // wide as the model says, to one scale with the run's largest cell. Else as long as its volume is against the largest
+  const shp = cell.shape && cell.shape.kind === "rod" && cell.shape.width_um > 0 && ["fL", "µm³", "um3"].includes(m.units[cell.volume] || "") ? cell.shape : null;
+  const rodL = (V) => Math.max(shp.width_um, (V - Math.PI * shp.width_um ** 3 / 6) / (Math.PI * shp.width_um ** 2 / 4) + shp.width_um);
+  const scale = shp && vmax ? Math.min((W - 16) / rodL(vmax), (H - 12) / shp.width_um) : null;     // px per µm
+  const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
+  const h = scale ? shp.width_um * scale : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
   // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching)
   const pinch = cell.division && v(cell.division) != null ? Math.max(0, Math.min(1, v(cell.division))) : 0;
   // dividing (plDivide; split 0 to 1, the septum closing; past 1, the daughters parting): the middle narrows in a
@@ -9184,7 +9197,7 @@ function plCellDraw(FX) {
   const ED = ENV.some((e) => e.at === "inner") ? Math.max(5, Math.min(9, r * 0.16)) : 0;
   const said = (at) => ENV.filter((e) => e.at === at).map((e) => e.label);
   capsule(); c.fillStyle = css("--accent-soft"); c.fill(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
-  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: drawn as long as its volume says (${vol == null ? "not recorded at this tick" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), against the largest in the run; not its real shape`;
+  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `a rod ${gNum(shp.width_um)} µm wide (the model's), ${gNum(rodL(vol))} µm long, as its volume (${gNum(vol)} ${esc(m.units[cell.volume] || "")}) makes a capsule of that width; to scale` : `drawn as long as its volume says (${vol == null ? "not recorded at this tick" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), against the largest in the run; not its real shape`}`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
@@ -9568,7 +9581,8 @@ function plCellDraw(FX) {
   const foot = sp != null ? "dividing · the septum is drawn schematically: the run records that the cell divided, not how"
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick`
     : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`;
-  about.push(`The cell's length is in proportion to its volume (largest in the run: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); not its real shape. In the middle, the chromosome view, smaller.`,
+  about.push(scale ? `The cell is a rod of the model's width (${gNum(shp.width_um)} µm) that grows by lengthening: its length is what its volume makes a capsule of that width (L = (V − π·w³/6) / (π·w²/4) + w), to scale with the run's largest cell (${gNum(rodL(vmax))} µm). In the middle, the chromosome view, smaller.`
+    : `The cell's length is in proportion to its volume (largest in the run: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); not its real shape. In the middle, the chromosome view, smaller.`,
     "Where things sit in the cell is drawn, not recorded: the run records how many, not where. Each keeps its place from tick to tick, so things come and go as their counts do.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
   const whereOf = (X) => { const w = (X.F.where || []).map((x) => x.label); return w.length && ENV.length ? `<span class="plk plkwhere" title="the compartment the model puts ${esc(X.F.name)} in">compartment <b>${esc(w.join(", "))}</b></span>` : ""; };
