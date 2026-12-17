@@ -94,7 +94,20 @@ CHROMOSOME = {
 #: what the Cell player's readouts show, by the keys above: the cell's size, its machinery at work, and the parts
 #: its dry mass is made of
 CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "replisomes", "n_oric", "chromosomes"],
-        "mass_parts": ["protein_mass", "rna_mass", "dna_mass", "small_molecule_mass"], "mass_total": "dry_mass"}
+        "mass_parts": ["protein_mass", "rna_mass", "dna_mass", "small_molecule_mass"], "mass_total": "dry_mass",
+        # the cell envelope, for the Cell player: where a followed molecule's copies are drawn, by the compartment the
+        # model puts it in (its species' tag; names.COMPARTMENTS). "outer" and "inner": on the outer and inner
+        # membrane; "between": in the periplasm between them; "envelope": anywhere across it (a membrane the model
+        # does not name); "outside": just outside the cell. A compartment not listed (the cytosol) is the inside.
+        "envelope": [
+            {"tag": "o", "at": "outer", "label": "outer membrane"},
+            {"tag": "p", "at": "between", "label": "periplasm"},
+            {"tag": "i", "at": "inner", "label": "inner membrane"},
+            {"tag": "m", "at": "envelope", "label": "membrane (which one not said)"},
+            {"tag": "l", "at": "outside", "label": "pilus"},
+            {"tag": "j", "at": "outside", "label": "cell projection"},
+            {"tag": "s", "at": "outside", "label": "flagellum"},
+            {"tag": "e", "at": "outside", "label": "extracellular"}]}
 
 
 #: each molecule on its own, for the Cell player's exact view (each transcript on its own RNA polymerase, each ribosome

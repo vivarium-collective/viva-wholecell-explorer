@@ -1260,6 +1260,10 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plabout { margin-top: 10px; font-size: 12.5px; color: var(--muted); } .plabout summary { cursor: pointer; user-select: none; }
 .plabout p { margin: 6px 0 0; } .plnote { color: var(--text); font-style: italic; }
 .plcap { margin: 4px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.plcap1 { margin-top: 2px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* one line: the rest on hover */
+.plcap1 .plfoot { color: var(--text); }
+.plcap1 .plfoot:not(:empty)::after { content: " · "; color: var(--muted); }
+.plcap1 .plnote { cursor: help; }
 .plcellcv { width: 100%; max-width: calc(30vh / 0.42); margin: 0 auto 6px; display: block; }
 .plsubs { font-size: 12.5px; margin: 4px 0; } .plsubs th { font-weight: 500; font-size: 11.5px; } .plscarce td { background: var(--accent-soft); }
 .plgo { float: right; text-decoration: none; margin: 0 0 6px 10px; }
@@ -1302,6 +1306,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
 .plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.plgenekey { gap: 2px 12px; align-items: center; } .plgenekey .plk[title] { cursor: help; }
 .rec-opts { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; margin: 4px 0 8px; }
 .rec-opts legend { font-size: 12.5px; padding: 0 4px; color: var(--text); }
 .rec-form label.rec-opt { flex-direction: row; gap: 8px; align-items: flex-start; margin: 5px 0; color: var(--text); line-height: 1.35; cursor: pointer; }
@@ -8414,7 +8419,10 @@ function plFitLeft() {
   const top = Number.isFinite(stick) ? Math.max(now, stick) : now;
   const room = window.innerHeight - top - 12, rest = left.scrollHeight - drawn;
   const h = Math.max(140, Math.floor((room - rest) / n));
-  if (left.style.getPropertyValue("--plh") !== `${h}px`) left.style.setProperty("--plh", `${h}px`);
+  // changed only by more than 2 px: the column's heights round differently at each size, so a 1 px change can come
+  // back as the other value, and the drawings would shake between them while playing (as the width does, below)
+  const wasH = parseFloat(left.style.getPropertyValue("--plh"));        // none set yet: NaN, so it is set
+  if (!(Math.abs(wasH - h) <= 2)) left.style.setProperty("--plh", `${h}px`);
   // as wide as the drawings need to be that tall (their shapes: the chromosome 2.15 wide to 1 high, the cell 1 to
   // 0.42), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width
   const panel = (a || b).closest(".panel");
@@ -8900,12 +8908,17 @@ function plGene(f, spots, FXs) {
   if (!FXs.length || !f || f.not_recorded || !spots) { el.innerHTML = ""; return; }
   // a run that kept each molecule: what the polymerase dots' colours say, once
   const dot = (col) => `<svg class="plg" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><circle cx="5" cy="6" r="3.6" fill="${col}"/></svg>`;
-  const key = plExactFrame() ? `<div class="plleg plgenekey"><span class="plk">${FXs.map((X) => dot(X.color)).join("")}an RNA polymerase making ${FXs.length > 1 ? "its" : esc(FXs[0].F.gene || FXs[0].F.name) + "'s"} transcript</span>
-    <span class="plk">${dot(css("--muted"))}on its unit, not yet at the gene</span><span class="plk">${dot(css("--s1"))}making another unit's transcript</span>
-    <span class="cat">(click a dot for its transcript and ribosomes)</span>
-    <label class="pltxtoggle" title="Draw each polymerase's transcript hanging from it, to scale, with each ribosome where the run recorded it on the transcript (a Miller spread)"><input type="checkbox" id="pl-showtx"${plShowTx() ? " checked" : ""}> show transcripts</label></div>
-    ${plShowTx() ? `<div class="plleg plgenekey"><span class="plk"><svg class="plg" width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1 L7.4 4 L4.6 7 L7.4 10 L4.6 13 L6 15" fill="none" stroke="${css("--muted")}" stroke-width="1.5"/></svg>its transcript, longer the further it has got (dashed: marked untranslatable)</span>
-      <span class="plk">${G0.ribo(1)}ribosome on it</span><span class="plk">${G0.ribo(1, css("--muted"))}ringed: making the followed protein</span></div>` : ""}` : "";
+  // one compact row: short labels, what each means in full on hover (and in "How the chromosome is drawn")
+  const who = FXs.length > 1 ? "a followed gene's" : `${esc(FXs[0].F.gene || FXs[0].F.name)}'s`;
+  const tip = (t, body) => `<span class="plk" title="${t}">${body}</span>`;
+  const key = plExactFrame() ? `<div class="plleg plgenekey" title="Click a polymerase dot (the player pauses) for its transcript's length and the ribosomes on it">
+    ${tip(`an RNA polymerase making ${who} transcript (the run kept each molecule, so this is recorded)`, `${FXs.map((X) => dot(X.color)).join("")}making ${who} transcript`)}
+    ${tip("an RNA polymerase on one of its units, not yet at the gene", `${dot(css("--muted"))}not yet at the gene`)}
+    ${tip("an RNA polymerase making another unit's transcript", `${dot(css("--s1"))}another unit's transcript`)}
+    <label class="pltxtoggle" title="Draw each polymerase's transcript hanging from it, to scale, with each ribosome where the run recorded it on the transcript (a Miller spread)"><input type="checkbox" id="pl-showtx"${plShowTx() ? " checked" : ""}> show transcripts</label>
+    ${plShowTx() ? `${tip("its transcript: longer the further it has got; dashed when marked untranslatable", `<svg class="plg" width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1 L7.4 4 L4.6 7 L7.4 10 L4.6 13 L6 15" fill="none" stroke="${css("--muted")}" stroke-width="1.5"/></svg>transcript`)}
+      ${tip("a ribosome on the transcript, where the run recorded it", `${G0.ribo(1)}ribosome`)}${tip("a ribosome making the followed protein (another on the same transcript makes another gene)", `${G0.ribo(1, css("--muted"))}ringed: making ${FXs.length > 1 ? "the followed protein" : esc(FXs[0].F.name)}`)}` : ""}
+    <span class="cat">· click a dot</span></div>` : "";
   el.innerHTML = key + FXs.map((FX) => (FXs.length > 1 ? `<div class="plgenehead" style="color:var(${FX.colorVar})"><b>${esc(FX.F.name)}</b></div>` : "") + plGeneOne(f, spots, FX)).join("");
 }
 function plGeneOne(f, spots, FX) {
@@ -9003,8 +9016,9 @@ function plGeneOne(f, spots, FX) {
         const counts = {};
         s0.names.forEach((nm) => { counts[nm] = nm in counts ? counts[nm] + 1 : 1; });
         const text = Object.entries(counts).map(([nm, k]) => k > 1 ? `${nm} ×${k}` : nm).join(", ");
-        // after the dots, or before them when it would run off the strip
-        const after = s0.x + (s0.names.length - 1) * 7 + 6, fits = after + text.length * 6 < W;
+        // after the dots, or before them near the strip's right end: by where the promoter is, not by this tick's
+        // text, so a promoter's label stays on one side as factors bind and unbind (room for about 25 characters)
+        const after = s0.x + (s0.names.length - 1) * 7 + 6, fits = s0.x + 160 < W;
         svg += `<text x="${fits ? after : s0.x - 6}" y="${cy + 13}" text-anchor="${fits ? "start" : "end"}" font-size="10.5" fill="${ink}">${esc(text)}</text>`;
       });
     });
@@ -9026,8 +9040,9 @@ function plCell() {
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
   // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>
-    <p class="plcap">Positions in the cell are illustrative: the run records how many, not where.</p>`;
+    <p class="plcap plcap1"><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are illustrative: the run records how many, not where.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model puts it in." : ""} How the cell is drawn, below, says more.">ⓘ Positions are illustrative${(cell.envelope || []).length ? "; compartments are the model's" : ""}</span></p>`;
   const FX0 = plFocus(), drawn = plCellDraw(FX0);
+  { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
   $("#pl-cellleg").innerHTML = drawn.key;
   const cc = $("#pl-cellcounts");
   if (cc) { cc.innerHTML = drawn.counts;
@@ -9063,7 +9078,7 @@ function plCell() {
 // thing keeps its place from tick to tick (a fixed sequence of places, stretched with the cell), so what is drawn
 // comes and goes as its count does. Returns the key.
 function plCellDraw(FX) {
-  const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: []};
+  const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
   const m = PLAYER.meta, cell = m.cell || {}, S = m.series, i = PLAYER.i, lab = (k) => m.labels[k] || k;
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
   plFitLeft();
@@ -9076,7 +9091,7 @@ function plCellDraw(FX) {
   // the capsule
   const vol = cell.volume ? v(cell.volume) : null, vmax = cell.volume ? mx(cell.volume) : null;
   const f = vol != null && vmax ? vol / vmax : null;
-  const len = (W - 16) * (f == null ? 0.75 : Math.max(0.4, f)), h = H - 30, r = h / 2, x0 = (W - len) / 2, y0 = 6, mid = W / 2;
+  const len = (W - 16) * (f == null ? 0.75 : Math.max(0.4, f)), h = H - 12, r = h / 2, x0 = (W - len) / 2, y0 = 6, mid = W / 2;
   // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching)
   const pinch = cell.division && v(cell.division) != null ? Math.max(0, Math.min(1, v(cell.division))) : 0;
   // dividing (plDivide; split 0 to 1, the septum closing; past 1, the daughters parting): the middle narrows in a
@@ -9101,11 +9116,28 @@ function plCellDraw(FX) {
       c.lineTo(x0 + r, y0 + h); c.arc(x0 + r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2); c.closePath(); }
     : () => { c.beginPath(); c.moveTo(x0 + r, y0); c.lineTo(x0 + len - r, y0); c.arc(x0 + len - r, y0 + r, r, -Math.PI / 2, Math.PI / 2);
     c.lineTo(x0 + r, y0 + h); c.arc(x0 + r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2); c.closePath(); };
+  // the cell envelope, where the model declares one (its whole_cell CELL["envelope"]): the outer membrane (the outline),
+  // the periplasm and the inner membrane, drawn ED px deep (not to scale), the waist and daughters included
+  const ENV = cell.envelope || [], envOf = new Map(ENV.map((e) => [e.tag, e]));
+  const ED = ENV.some((e) => e.at === "inner") ? Math.max(5, Math.min(9, r * 0.16)) : 0;
+  const said = (at) => ENV.filter((e) => e.at === at).map((e) => e.label);
   capsule(); c.fillStyle = css("--accent-soft"); c.fill(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
-  { const wall = `the cell: drawn as long as its volume says (${vol == null ? "not recorded at this tick" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), against the largest in the run; not its real shape`;
+  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: drawn as long as its volume says (${vol == null ? "not recorded at this tick" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), against the largest in the run; not its real shape`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
+  if (ED) {
+    capsule(); c.strokeStyle = acc; c.lineWidth = 2 * ED + 1.4; c.stroke();
+    capsule(); c.strokeStyle = css("--panel"); c.lineWidth = 2 * ED - 1.4; c.stroke();
+    // named on hover all the way round (the sides and the round ends), as the model names them
+    const tb = said("between").length && `the ${esc(said("between").join(", "))}, between the outer and inner membranes: drawn, not to scale`;
+    const ti = said("inner").length && `the ${esc(said("inner").join(", "))}: drawn, not to scale`;
+    const ring = (off, rad, t) => { if (!t) return; const st = Math.max(0, len - 2 * r);
+      for (let k = 0; k <= 24; k++) { const xx = x0 + r + st * k / 24; hit(xx, y0 + off, rad, t); hit(xx, y0 + h - off, rad, t); }
+      for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12;
+        hit(x0 + r + (r - off) * Math.cos(a), y0 + r + (r - off) * Math.sin(a), rad, t); hit(x0 + len - r - (r - off) * Math.cos(a), y0 + r + (r - off) * Math.sin(a), rad, t); } };
+    ring(ED / 2, 2.5, tb); ring(ED, 2, ti);
+  }
   // the chromosome, the chromosome view made small, in the middle
   const src = $("#pl-chrom"), crop = PLAYER.chromCrop;
   let nuc = null, toCell = null;
@@ -9137,15 +9169,44 @@ function plCellDraw(FX) {
     let j = P.length ? P[P.length - 1].j + 1 : 1;
     while (P.length <= k && j < 200000) {
       const u = hsh(2 * j + 100003 * g), w = hsh(2 * j + 1 + 100003 * g);
-      const x = x0 + 8 + u * (len - 16), y = y0 + 8 + w * (h - 16);
-      const inCap = x >= x0 + r && x <= x0 + len - r ? true : Math.hypot(x - (x < mid ? x0 + r : x0 + len - r), y - (y0 + r)) < r - 8;
+      const M = Math.max(8, ED + 3), x = x0 + M + u * (len - 2 * M), y = y0 + M + w * (h - 2 * M);
+      const inCap = x >= x0 + r && x <= x0 + len - r ? true : Math.hypot(x - (x < mid ? x0 + r : x0 + len - r), y - (y0 + r)) < r - M;
       const onNuc = nuc && ((x - nuc.x - nuc.w / 2) / (nuc.w / 2 + 4)) ** 2 + ((y - nuc.y - nuc.h / 2) / (nuc.h / 2 + 2)) ** 2 < 1;   // its round outline
       if (inCap && !onNuc && Math.abs(x - mid) > 6) P.push({x, y, j});
       j++;
     }
     return P[k] && sh ? {...P[k], x: sx(P[k].x)} : P[k];
   };
-  const dot = (p, col, rad, hollow, say) => { c.beginPath(); c.arc(p.x, p.y, rad, 0, 6.3); if (hollow) { c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = col; c.fill(); }
+  // places in the envelope: along the cell's outline (its straight sides and round ends), as deep as the layer the
+  // model puts the compartment in; "outside": just outside it (drawn after the cell, which clips what is inside)
+  const edge = (u, off) => {
+    const st = Math.max(0, len - 2 * r), arc = Math.PI * r, P = 2 * st + 2 * arc; let s = u * P;
+    if (s < st) return {x: x0 + r + s, y: y0 + off}; s -= st;
+    if (s < arc) { const a = -Math.PI / 2 + s / r; return {x: x0 + len - r + (r - off) * Math.cos(a), y: y0 + r + (r - off) * Math.sin(a)}; } s -= arc;
+    if (s < st) return {x: x0 + len - r - s, y: y0 + h - off}; s -= st;
+    const a = Math.PI / 2 + s / r; return {x: x0 + r + (r - off) * Math.cos(a), y: y0 + r + (r - off) * Math.sin(a)}; };
+  const envPlaces = {};
+  const envPlace = (e, g, k) => {
+    const key = `${e.tag}|${g}`, P = envPlaces[key] || (envPlaces[key] = []);
+    let j = P.length ? P[P.length - 1].j + 1 : 1;
+    while (P.length <= k && j < 20000) {
+      const u = hsh(7919 * j + 104729 * g + e.tag.charCodeAt(0)), w = hsh(7919 * j + 1 + 104729 * g);
+      const off = {outer: 1.2, between: ED / 2, inner: ED, envelope: 1.2 + w * Math.max(0, ED - 1.2), outside: -4}[e.at] ?? ED / 2;
+      const q = edge(u, off);
+      if (!(wq > 0 || sp != null) || Math.abs(q.x - mid) > sw + sg + 4) P.push({...q, j, out: e.at === "outside"});
+      j++;
+    }
+    return P[k] && sh ? {...P[k], x: sx(P[k].x)} : P[k];
+  };
+  // where a followed thing's k-th mark goes: in the layer of the compartment the model puts it in, else the cytoplasm
+  const layerOf = (F) => ((F && F.where) || []).map((x) => envOf.get(x.tag)).find(Boolean) || null;
+  const spot = (F, g, k) => { const e = layerOf(F); return (e && envPlace(e, g, k)) || place(g, k); };
+  const later = []; let late = false;                     // marks outside the cell: drawn once the clip is lifted
+  const hexAt = (p, R, col, hollow, say) => { if (p.out && !late) { later.push(() => hexAt(p, R, col, hollow, say)); return; }
+    c.beginPath(); for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; c.lineTo(p.x + R * Math.cos(t), p.y + R * Math.sin(t)); } c.closePath();
+    if (hollow) { c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = col; c.fill(); }
+    if (say) hit(p.x, p.y, R + 1.8, say); };
+  const dot = (p, col, rad, hollow, say) => { if (p.out && !late) { later.push(() => dot(p, col, rad, hollow, say)); return; } c.beginPath(); c.arc(p.x, p.y, rad, 0, 6.3); if (hollow) { c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = col; c.fill(); }
     if (say) hit(p.x, p.y, rad + 2.5, say); };
   // what a copy's mark says: whose, its state, and how many copies one mark is
   const copySay = (name, free, k1, what = "a copy") => `${esc(name)}: ${what}, ${free ? "free" : "not free (in a complex, in active machinery, or another form)"}${k1 > 1 ? ` · one mark = ${fmt(k1)} copies` : ""}`;
@@ -9344,7 +9405,7 @@ function plCellDraw(FX) {
     if (!EX) hang(genes, part, cm, cr);
     if (tot != null) {
       const k1 = per(tot, 450), nf = free == null ? 0 : Math.round(free / k1), nc = chg == null ? 0 : Math.round(chg / k1), nt = Math.round(tot / k1);
-      for (let k = 0; k < nt; k++) dot(place(3, k), k < nf ? own : k < nf + nc ? cc : own, 2.3, free != null && k < nf,
+      for (let k = 0; k < nt; k++) dot(spot(F, 3, k), k < nf ? own : k < nf + nc ? cc : own, 2.3, free != null && k < nf,
         k >= nf && k < nf + nc ? `${esc(F.name)}: a copy, charged (carrying its amino acid)${k1 > 1 ? ` · one mark = ${fmt(k1)} copies` : ""}` : copySay(F.name, free != null && k < nf, k1));
       // the rest: neither free nor charged; unknown (a dash) when either of those is not recorded at this tick
       const rest = free == null || (FX.step.rna_charged && chg == null) ? null : chg == null ? tot - free : tot - free - chg;
@@ -9367,7 +9428,7 @@ function plCellDraw(FX) {
       // its copies: free (filled) and in complexes or other forms (hollow), one mark for a few copies when there are many
       if (prot != null) {
         const k1 = per(prot, 450), nf = free == null ? 0 : Math.round(free / k1), nt = Math.round(prot / k1);
-        for (let k = 0; k < nt; k++) dot(place(3, k), cp, 2.3, free != null && k < nf, copySay(F.name, free != null && k < nf, k1));
+        for (let k = 0; k < nt; k++) dot(spot(F, 3, k), cp, 2.3, free != null && k < nf, copySay(F.name, free != null && k < nf, k1));
         key.push(copies(prot, free, cp, k1));
         about.push(`${esc(F.name)}'s copies are dots: open when free, filled when not (in a complex, in active machinery, or another form)${k1 > 1 ? `; one dot for every ${fmt(k1)}` : ""}.`);
       }
@@ -9376,17 +9437,15 @@ function plCellDraw(FX) {
       // subunits' free copies, not yet in it, as small dots
       if (prot != null) {
         const k1 = per(prot, 150), nf = free == null ? 0 : Math.round(free / k1), nt = Math.round(prot / k1);
-        for (let k = 0; k < nt; k++) { const p = place(4, k); c.beginPath();
-          for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; c.lineTo(p.x + 4.2 * Math.cos(t), p.y + 4.2 * Math.sin(t)); } c.closePath();
-          if (free != null && k < nf) { c.strokeStyle = cc; c.lineWidth = 1.4; c.stroke(); } else { c.fillStyle = cc; c.fill(); }
-          hit(p.x, p.y, 6, copySay(F.name, free != null && k < nf, k1, "a copy of the complex")); }
+        for (let k = 0; k < nt; k++) hexAt(spot(F, 4, k), 4.2, cc, free != null && k < nf, copySay(F.name, free != null && k < nf, k1, "a copy of the complex"));
         key.push(copies(prot, free, cc, k1, G.hex));
         about.push(`${esc(F.name)}'s copies are hexagons: open when free, filled when not (in a complex, or in active machinery)${k1 > 1 ? `; one for every ${fmt(k1)}` : ""}.`);
       } else key.push(`<span class="cat">count not recorded</span>`);
       const frees = FX.subs.map((p, si) => n(`protein_free@${si}`)), fs = sum(frees);
       if (fs != null) {
         const k2 = per(fs, 200);
-        for (let k = 0; k < Math.round(fs / k2); k++) dot(place(3, k), csub, 1.8, true, `a free subunit of ${esc(F.name)} (not yet in it)${k2 > 1 ? ` · one mark = ${fmt(k2)} copies` : ""}`);
+        FX.subs.forEach((p, si) => { if (frees[si] == null) return;
+          for (let k = 0; k < Math.round(frees[si] / k2); k++) dot(spot(p, 40 + si, k), csub, 1.8, true, `a free ${esc(p.name)}, a subunit of ${esc(F.name)} (not yet in it)${k2 > 1 ? ` · one mark = ${fmt(k2)} copies` : ""}`); });
         key.push(`<span class="plk">subunits</span>${nb(K.sub(csub), fs)}${k2 > 1 ? ` <span class="cat">(1 mark = ${fmt(k2)})</span>` : ""}`);
         about.push(`Its subunits' free copies (not in it or another complex) are dots${k2 > 1 ? `, one for every ${fmt(k2)}` : ""}; each subunit's count is in the table below.`);
       }
@@ -9416,11 +9475,9 @@ function plCellDraw(FX) {
     else {
       const k1 = per(tot, 300), nf = free == null ? 0 : Math.round(free / k1);
       // as the one in detail would be: a complex's copies as hexagons, the rest as dots
-      for (let k = 0; k < Math.round(tot / k1); k++) { const p = place(20 + X.idx, k), hollow = free != null && k < nf;
-        if (!X.subs) { dot(p, X.color, 2.1, hollow, copySay(X.F.name, hollow, k1)); continue; }
-        hit(p.x, p.y, 6, copySay(X.F.name, hollow, k1, "a copy of the complex"));
-        c.beginPath(); for (let a = 0; a < 6; a++) { const t = a * Math.PI / 3; c.lineTo(p.x + 3.6 * Math.cos(t), p.y + 3.6 * Math.sin(t)); } c.closePath();
-        if (hollow) { c.strokeStyle = X.color; c.lineWidth = 1.3; c.stroke(); } else { c.fillStyle = X.color; c.fill(); } }
+      for (let k = 0; k < Math.round(tot / k1); k++) { const p = spot(X.F, 20 + X.idx, k), hollow = free != null && k < nf;
+        if (!X.subs) dot(p, X.color, 2.1, hollow, copySay(X.F.name, hollow, k1));
+        else hexAt(p, 3.6, X.color, hollow, copySay(X.F.name, hollow, k1, "a copy of the complex")); }
       key.push(copies(tot, free, X.color, k1, X.subs ? G.hex : G.dot));
     }
     flush(X);
@@ -9440,20 +9497,37 @@ function plCellDraw(FX) {
   }
   c.restore();
   capsule(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
-  c.fillStyle = css("--text"); c.font = `12px ${font}`; c.textAlign = "center";
-  if (sp != null) { c.fillStyle = css("--muted"); c.fillText("dividing · the septum is drawn schematically: the run records that the cell divided, not how", mid, H - 8); }
-  else c.fillText(vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick` : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`, mid, H - 8);
+  late = true; later.forEach((f) => f());
+  // each one followed that the model puts in the envelope or outside the cell: said where, and that where along it is drawn
+  if (FX) plFocusAll().forEach((X) => { const e = layerOf(X.F), w = (X.F.where || [])[0];
+    if (e) about.push(`The model puts ${esc(X.F.name)} in its ${esc(w ? w.label : e.label)} compartment: its copies are drawn ${e.at === "outside" ? "just outside the cell" : e.at === "envelope" ? "across the envelope (the model does not say which membrane)" : `in the ${esc(e.label)}`}; where along it is drawn, not recorded.`);
+    (X.subs || []).forEach((p) => { const ep = layerOf(p); if (ep && !e) about.push(`The model puts ${esc(p.name)}, a subunit of ${esc(X.F.name)}, in its ${esc(((p.where || [])[0] || ep).label)} compartment: its free copies are drawn there.`); }); });
+  if (ED) about.push("The cell's envelope is drawn as the model names its compartments: the outer membrane (the outline), the periplasm and the inner membrane, not to scale.");
+  const foot = sp != null ? "dividing · the septum is drawn schematically: the run records that the cell divided, not how"
+    : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick`
+    : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}`;
   about.push(`The cell's length is in proportion to its volume (largest in the run: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); not its real shape. In the middle, the chromosome view, smaller.`,
     "Where things sit in the cell is drawn, not recorded: the run records how many, not where. Each keeps its place from tick to tick, so things come and go as their counts do.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
-  const countsHtml = !rows.length ? key.join("") : rows.map((r) => `<div class="plkm"><b class="plkn" style="color:${r.X.color}">${esc(r.X.F.name)}</b>${r.items.map((t) => `<span class="plkg">${t}</span>`).join("")}</div>`).join("");
+  const whereOf = (X) => { const w = (X.F.where || []).map((x) => x.label); return w.length && ENV.length ? `<span class="plk plkwhere" title="the compartment the model puts ${esc(X.F.name)} in">compartment <b>${esc(w.join(", "))}</b></span>` : ""; };
+  const countsHtml = !rows.length ? key.join("") : rows.map((r) => `<div class="plkm"><b class="plkn" style="color:${r.X.color}">${esc(r.X.F.name)}</b>${whereOf(r.X)}${r.items.map((t) => `<span class="plkg">${t}</span>`).join("")}</div>`).join("");
   const keyHtml = !rows.length ? key.join("") : `<div class="plkm plksym">${["full", "making", "cleaved", "ribo", "riboMine", "riboP", "shape", "fill", "charged", "sub", "ring", "nr"].filter((k) => used.has(k))
       .map((k) => {
         // each shape in both fills: its row is about the shape, whatever the fill (the fill row says what that is)
         if (k === "shape") return [...shapes].map((mk) => `<span class="plk">${mk(css("--muted"), true)}${mk(css("--muted"))}${mk === G.hex ? "one copy of a complex" : "one copy of a protein or RNA"}</span>`).join("");
         if (k === "fill") return `<span class="plk">${G.dot(css("--muted"), true)}free</span><span class="plk">${G.dot(css("--muted"))}not free: in a complex, in active machinery, or another form</span>`;
         const [g, t] = used.get(k); return `<span class="plk">${g}${t}</span>`; }).join("")}</div>`;
-  return {key: keyHtml, counts: countsHtml, about};
+  // the envelope, in the Key whenever the model declares one: a cross-section, each layer named as the model names it
+  const envKey = !ED ? "" : (() => {
+    const g = `<svg class="plg" width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><rect x="0" y="0" width="22" height="14" fill="${css("--accent-soft")}"/>
+      <rect x="0" y="1" width="22" height="6" fill="${css("--panel")}"/><line x1="0" y1="1" x2="22" y2="1" stroke="${acc}" stroke-width="2"/><line x1="0" y1="7.5" x2="22" y2="7.5" stroke="${acc}" stroke-width="1.4"/></svg>`;
+    const part = (at, how) => said(at).length ? `${esc(said(at).join(", "))} ${how}` : "";
+    const rowsE = [part("outer", "(the outline)"), part("between", "(the light band)"), part("inner", "(the inner line)")].filter(Boolean).join(" · ");
+    const more = [said("envelope").length ? `across the envelope: ${esc(said("envelope").join(", "))}` : "",
+                  said("outside").length ? `just outside the cell: ${esc(said("outside").join(", "))}` : ""].filter(Boolean).join(" · ");
+    return `<div class="plkm plksym"><span class="plk">${g}${rowsE}${more ? ` · ${more}` : ""}. A followed protein is drawn in its compartment; the envelope is not to scale.</span></div>`;
+  })();
+  return {key: keyHtml + envKey, counts: countsHtml, about, foot};
 }
 
 // the followed protein from its gene, at this tick: each step the run recorded, with what happened between them
