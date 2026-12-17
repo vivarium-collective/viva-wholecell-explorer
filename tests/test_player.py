@@ -288,3 +288,26 @@ def test_a_run_recorded_with_another_build_is_said_so_not_said_unrecorded(monkey
     assert not player_routes._other_build(h(True), run)
     kept["yes"] = False
     assert not player_routes._other_build(h(False), run), "no listeners kept: it truly did not record them"
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_the_players_meta_gives_every_declared_quantitys_values_and_the_cells_birth(family, monkeypatch):
+    """What the page plays from: each quantity the model declares comes back with its values tick by tick, beside
+    the run's times and its recorder's start time (the cell's birth, for the clock)."""
+    from types import SimpleNamespace
+    from viva_wholecell_explorer import run_view
+    spec = whole_cell(family)
+    keys = [x["key"] for x in run_view.CellSeries.quantities(spec)]
+    time = [0.0, 3.0, 1.5 + 3.0, 4.0 + 3.0]                         # uneven steps
+    vals = {k: [float(j * (i % 3) - i) for i in range(len(time))] for j, k in enumerate(keys, 1)}   # non-monotone
+    start = time[1] * 7.0
+    cs = SimpleNamespace(time=time, series=vals, units={k: "" for k in keys})
+    monkeypatch.setattr(player_routes, "_spec", lambda h: spec)
+    monkeypatch.setattr(player_routes, "_series", lambda h, run, sp: cs)
+    monkeypatch.setattr(run_view.CellSeries, "available", staticmethod(lambda run: True))
+    run = SimpleNamespace(name="r", meta={"start_time_s": start})
+    h = SimpleNamespace(_run=lambda qs: run, _json=lambda body, code=200: body, _replichores=lambda run: None,
+                        _model_name=lambda: family)
+    got = player_routes.meta(h, {})
+    assert got["time"] == time and got["start_s"] == start
+    assert got["series"] == vals, "a declared quantity's values are missing or changed"
