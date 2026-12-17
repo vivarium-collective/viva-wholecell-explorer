@@ -152,7 +152,7 @@ def get(h, qs):
         "pathways": {"source": pw.get("source"), "made": pw.get("made")} if pw else None,
         "pathways_how": None if pw else (make.format(index_dir=str(Path(model.index_dir).resolve())) if make else None),
         "pathways_source": (spec.get("pathways") or {}).get("source"),
-        "time": [float(t) for t in times], "active": names, "peak": [float(x) for x in peak],
+        "time": [float(t) for t in times], "start_s": run.meta.get("start_time_s") if run else None, "active": names, "peak": [float(x) for x in peak],
         "on_maps": on_maps,
         "unit": spec.get("flux_unit") or unit or "",
         "categories": spec.get("categories") or [],

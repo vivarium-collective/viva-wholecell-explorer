@@ -21,7 +21,7 @@ import numpy as np
 
 from viva_wholecell_explorer import network_map
 
-LAYOUT_VERSION = 50                   # rises when the layout's shape or method changes (kept layouts are remade)
+LAYOUT_VERSION = 51                   # rises when the layout's shape or method changes (kept layouts are remade)
 GROUP_MAX = 30                       # reactions in a group made by connection, at most (a pathway is as it is)
 LINKED_MAX = 200                     # ... and where the model has no pathway list (its whole metabolism)
 COMMON = 0.015                       # a metabolite this share of reactions use: a cofactor, where a model names none

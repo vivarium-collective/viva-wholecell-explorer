@@ -275,3 +275,20 @@ def test_a_run_whose_fluxes_never_change_is_said_to_be_unchanging():
     assert not network.unchanging(flat[:, :1]), "one tick: nothing to compare"
     assert not network.unchanging(np.zeros((0, 3)))
     assert not network.unchanging(np.full((2, 3), np.nan)), "nothing recorded is not unchanging"
+
+
+def test_a_carrier_pair_passing_a_group_is_not_the_line_but_one_that_is_the_backbone_is():
+    """An aminotransferase passes an amino group from glutamate to 2-oxoglutarate's other form: its line is between
+    what else it changes, even where a pathway that follows the nitrogen names glutamate. Glutamate dehydrogenase
+    makes glutamate from 2-oxoglutarate itself: there the pair is the line, whatever a pathway names."""
+    from viva_wholecell_explorer import network_map
+    st = {"TRANS": {"ASP[c]": -1, "AKG[c]": -1, "OAA[c]": 1, "GLU[c]": 1},
+          "GDH": {"AKG[c]": -1, "NH3[c]": -1, "GLU[c]": 1}}
+    net = network.reactions(st, {}, [])
+    carry = {frozenset(("GLU", "AKG"))}
+    shared = Counter(network.species_base(sp) for r in net for sp in net[r]["mets"])
+    named = {"TRANS": (["GLU[c]"], ["ASP[c]"]), "GDH": (["NH3[c]"], ["GLU[c]"])}      # pathways following the nitrogen
+    for primaries in (named, {}):
+        lines = {r: (a, b) for a, b, r in network_map._pairs(net, list(st), primaries, shared, carry)}
+        assert lines["TRANS"] == ("ASP", "OAA"), "the amino group passed on is not the line"
+        assert lines["GDH"] == ("AKG", "GLU"), "the pair is the reaction's backbone: the line"

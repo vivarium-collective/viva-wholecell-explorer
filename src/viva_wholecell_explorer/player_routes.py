@@ -62,7 +62,7 @@ def meta(h, qs):
     chrom = spec.get("chromosome") or {}
     labels = {x["key"]: x["label"] for x in run_view.CellSeries.quantities(spec)}
     return h._json({
-        "run": run.name, "time": _rnd(cs.time), "series": {k: _rnd(v) for k, v in cs.series.items()},
+        "run": run.name, "time": _rnd(cs.time), "start_s": run.meta.get("start_time_s"),   # its birth, where recorded "series": {k: _rnd(v) for k, v in cs.series.items()},
         "units": cs.units, "labels": labels,
         "panels": [{"title": p["title"], "unit": p.get("unit", ""), "keys": [x["key"] for x in p["series"]]}
                    for p in spec["panels"]],
