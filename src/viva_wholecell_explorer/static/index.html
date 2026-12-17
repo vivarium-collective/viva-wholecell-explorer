@@ -1306,6 +1306,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
 .plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.plgenekey { gap: 2px 12px; align-items: center; } .plgenekey .plk[title] { cursor: help; }
 .rec-opts { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; margin: 4px 0 8px; }
 .rec-opts legend { font-size: 12.5px; padding: 0 4px; color: var(--text); }
 .rec-form label.rec-opt { flex-direction: row; gap: 8px; align-items: flex-start; margin: 5px 0; color: var(--text); line-height: 1.35; cursor: pointer; }
@@ -8901,12 +8902,17 @@ function plGene(f, spots, FXs) {
   if (!FXs.length || !f || f.not_recorded || !spots) { el.innerHTML = ""; return; }
   // a run that kept each molecule: what the polymerase dots' colours say, once
   const dot = (col) => `<svg class="plg" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><circle cx="5" cy="6" r="3.6" fill="${col}"/></svg>`;
-  const key = plExactFrame() ? `<div class="plleg plgenekey"><span class="plk">${FXs.map((X) => dot(X.color)).join("")}an RNA polymerase making ${FXs.length > 1 ? "its" : esc(FXs[0].F.gene || FXs[0].F.name) + "'s"} transcript</span>
-    <span class="plk">${dot(css("--muted"))}on its unit, not yet at the gene</span><span class="plk">${dot(css("--s1"))}making another unit's transcript</span>
-    <span class="cat">(click a dot for its transcript and ribosomes)</span>
-    <label class="pltxtoggle" title="Draw each polymerase's transcript hanging from it, to scale, with each ribosome where the run recorded it on the transcript (a Miller spread)"><input type="checkbox" id="pl-showtx"${plShowTx() ? " checked" : ""}> show transcripts</label></div>
-    ${plShowTx() ? `<div class="plleg plgenekey"><span class="plk"><svg class="plg" width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1 L7.4 4 L4.6 7 L7.4 10 L4.6 13 L6 15" fill="none" stroke="${css("--muted")}" stroke-width="1.5"/></svg>its transcript, longer the further it has got (dashed: marked untranslatable)</span>
-      <span class="plk">${G0.ribo(1)}ribosome on it</span><span class="plk">${G0.ribo(1, css("--muted"))}ringed: making the followed protein</span></div>` : ""}` : "";
+  // one compact row: short labels, what each means in full on hover (and in "How the chromosome is drawn")
+  const who = FXs.length > 1 ? "a followed gene's" : `${esc(FXs[0].F.gene || FXs[0].F.name)}'s`;
+  const tip = (t, body) => `<span class="plk" title="${t}">${body}</span>`;
+  const key = plExactFrame() ? `<div class="plleg plgenekey" title="Click a polymerase dot (the player pauses) for its transcript's length and the ribosomes on it">
+    ${tip(`an RNA polymerase making ${who} transcript (the run kept each molecule, so this is recorded)`, `${FXs.map((X) => dot(X.color)).join("")}making ${who} transcript`)}
+    ${tip("an RNA polymerase on one of its units, not yet at the gene", `${dot(css("--muted"))}not yet at the gene`)}
+    ${tip("an RNA polymerase making another unit's transcript", `${dot(css("--s1"))}another unit's transcript`)}
+    <label class="pltxtoggle" title="Draw each polymerase's transcript hanging from it, to scale, with each ribosome where the run recorded it on the transcript (a Miller spread)"><input type="checkbox" id="pl-showtx"${plShowTx() ? " checked" : ""}> show transcripts</label>
+    ${plShowTx() ? `${tip("its transcript: longer the further it has got; dashed when marked untranslatable", `<svg class="plg" width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1 L7.4 4 L4.6 7 L7.4 10 L4.6 13 L6 15" fill="none" stroke="${css("--muted")}" stroke-width="1.5"/></svg>transcript`)}
+      ${tip("a ribosome on the transcript, where the run recorded it", `${G0.ribo(1)}ribosome`)}${tip("a ribosome making the followed protein (another on the same transcript makes another gene)", `${G0.ribo(1, css("--muted"))}ringed: making ${FXs.length > 1 ? "the followed protein" : esc(FXs[0].F.name)}`)}` : ""}
+    <span class="cat">· click a dot</span></div>` : "";
   el.innerHTML = key + FXs.map((FX) => (FXs.length > 1 ? `<div class="plgenehead" style="color:var(${FX.colorVar})"><b>${esc(FX.F.name)}</b></div>` : "") + plGeneOne(f, spots, FX)).join("");
 }
 function plGeneOne(f, spots, FX) {
