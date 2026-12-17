@@ -8807,6 +8807,8 @@ function plDrawChrom() {
   // where a coordinate on one chromosome copy is drawn (o: that far out from its strand), for the cell's view of it
   PLAYER.chromAt = place ? (d, x, o = 0) => place(d, x).at(o) : null;
   PLAYER.chromShape = shape;                                       // the cell view parts two copies only once apart
+  // two whole chromosomes drawn side by side (each maybe with a round of its own begun): the cell view can part them
+  PLAYER.chromApart = shape === "two" || (shape === "tree" && roots.length === 2);
   if (shape !== "two" && shape !== "bubbles" && !(shape === "tree" && roots.length === 2)) oriLabels();
   // a protein followed: its gene's units marked on every copy that has them (drawn at least a few px long: a gene
   // is a few thousandths of the chromosome), and only what is on them shown
@@ -9234,7 +9236,9 @@ function plCellDraw(FX) {
     c.globalAlpha = 0.9;
     // the two copies, once apart, moved toward the middles of the halves the cell is dividing into, as far as the run
     // says they have segregated (a model that records it: its chromosome's segregated_fraction, 0 to 1)
-    const segK = (m.chromosome || {}).segregated_fraction, seg = segK && PLAYER.chromShape === "two" ? v(segK) : null;
+    // as far as the model records them apart; for one that does not, drawn apart on the drawn septum's own timing (said)
+    const segK = (m.chromosome || {}).segregated_fraction;
+    const seg = !PLAYER.chromApart ? null : segK ? (PLAYER.chromShape === "two" ? v(segK) : null) : sept && sept.p > 0 ? sept.p : null;
     const q = dw / 4, partL = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + len / 4) - (nuc.x + q)) : 0;
     const partR = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + 3 * len / 4) - (mid + q)) : 0;
     const at = (hc) => sp != null ? sx(hc) - hc : hc < mid ? partL : partR;           // how far a half is moved
@@ -9590,8 +9594,8 @@ function plCellDraw(FX) {
     if (e) about.push(`The model puts ${esc(X.F.name)} in its ${esc(w ? w.label : e.label)} compartment: its copies are drawn ${e.at === "outside" ? "just outside the cell" : e.at === "envelope" ? "across the envelope (the model does not say which membrane)" : `in the ${esc(e.label)}`}; where along it is drawn, not recorded.`);
     (X.subs || []).forEach((p) => { const ep = layerOf(p); if (ep && !e) about.push(`The model puts ${esc(p.name)}, a subunit of ${esc(X.F.name)}, in its ${esc(((p.where || [])[0] || ep).label)} compartment: its free copies are drawn there.`); }); });
   if (ED) about.push("The cell's envelope is drawn as the model names its compartments: the outer membrane (the outline), the periplasm and the inner membrane, not to scale.");
-  if (sept && sept.from_s != null) about.push(`The model records no constriction, so the septum is drawn: it closes over the stretch the run records from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))} after birth) to division (${simTime(sept.to_s - (m.start_s != null ? m.start_s : m.time[0]))}), slowly at first and mostly near the end, and is closed, the two daughters touching, at division.`);
-  const septSay = sept && sept.p > 0 ? ` · septum drawn closing from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))}) to division: the run records both, not the constriction` : "";
+  if (sept && sept.from_s != null) about.push(`The model records no constriction, so the septum is drawn: it closes over the stretch the run records from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))} after birth) to division (${simTime(sept.to_s - (m.start_s != null ? m.start_s : m.time[0]))}), slowly at first and mostly near the end, and is closed, the two daughters touching, at division. Over the same stretch, on the same timing, the two whole chromosomes are drawn moving toward the middles of the two halves: the model does not record where they are either.`);
+  const septSay = sept && sept.p > 0 ? ` · septum drawn closing, the two chromosomes drawn moving apart, from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))}) to division: the run records both, not the constriction or the parting` : "";
   const foot = sp != null ? "dividing · the septum is drawn schematically: the run records that the cell divided, not how"
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick`
     : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}${septSay}`;
