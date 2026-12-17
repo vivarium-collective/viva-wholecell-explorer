@@ -192,3 +192,32 @@ def test_a_conditions_cache_and_its_build_are_where_and_as_the_model_declares(mo
     for bad in ["../up", "a/b", "", "x" * 61]:
         with pytest.raises(ValueError):
             replays.condition_cache(tmp_path, bad)
+
+
+@pytest.mark.parametrize("shift", [None, "another_medium"])
+def test_a_recording_grows_the_cell_in_the_medium_its_cache_was_built_for_unless_shifted(tmp_path, monkeypatch, shift):
+    """A condition's cache pins its medium (the model reads it: v2ecoli.core.cache_fixed_media); the recorder grows the
+    cell in it, as the model's own runner does, not in the composite's default; a shift's medium replaces it. (Without
+    it a condition's cell grew in glucose minimal.)"""
+    import sys
+    import types
+    from viva_wholecell_explorer import ledger
+    built = {}
+
+    class _Built(Exception):
+        pass
+
+    def build_composite(name, **kw):
+        built.update(kw)
+        raise _Built
+    pinned = "the_cache_s_own_medium"
+    fake = types.ModuleType("v2ecoli")
+    fake.build_composite = build_composite
+    core = types.ModuleType("v2ecoli.core")
+    core.cache_fixed_media = lambda cache_dir: pinned
+    fake.core = core
+    monkeypatch.setitem(sys.modules, "v2ecoli", fake)
+    monkeypatch.setitem(sys.modules, "v2ecoli.core", core)
+    with pytest.raises(_Built):
+        ledger.record_run(tmp_path / "cache", tmp_path / "out", parquet=False, media=shift, log=lambda *_: None)
+    assert built.get("media") == (shift or pinned)

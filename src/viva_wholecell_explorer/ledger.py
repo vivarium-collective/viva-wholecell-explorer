@@ -674,6 +674,17 @@ def resolve_options(family, keys) -> dict:
     return {"emit_paths": paths or None, "config": config or None, "options": said}
 
 
+def _cache_media(cache_dir) -> "str | None":
+    """The medium a cache was built for, as the model reads it from the cache's own record
+    (``v2ecoli.core.cache_fixed_media``: a condition's cache pins it; a generic cache says none). Without it the
+    composite's default medium would replace the cache's, and a condition's cell would grow in the wrong one."""
+    try:
+        from v2ecoli.core import cache_fixed_media
+    except ImportError:                     # a model build without the reader: its own default
+        return None
+    return cache_fixed_media(str(cache_dir))
+
+
 def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                parquet=True, log=print, build=None, generation=1, agent_id="1",
                extra_meta=None, emit_paths=None, media=None, config_overrides=None, options=None) -> dict:
@@ -722,9 +733,11 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
             comp = build()
         else:
             # the model's defaults, as any other run gets them: an Explorer recording shows what
-            # the model records, nothing more
+            # the model records, nothing more. Its medium: a shift's, else the one the cache was built for (a
+            # condition's cache pins it), as the model's own runner does; left to the model's default otherwise
+            grow_in = media or _cache_media(cache_dir)
             comp = build_composite("ecoli_baseline", cache_dir=str(cache_dir), seed=seed,
-                                   **({} if parquet else {"emitter": "null"}), **({"media": media} if media else {}),
+                                   **({} if parquet else {"emitter": "null"}), **({"media": grow_in} if grow_in else {}),
                                    **({"config_overrides": dict(config_overrides)} if config_overrides else {}))
         if parquet:
             emit.bind(comp)
