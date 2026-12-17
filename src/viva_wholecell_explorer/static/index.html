@@ -9266,9 +9266,14 @@ function plCellDraw(FX) {
   // what is in the cell, each half drawn into its daughter: pressed toward its far end, clear of the new one
   const sh = sp == null ? 0 : sq * Math.min(r * 0.45, len * 0.08) + sg;
   const sx = (x) => !sh ? x : x < mid ? x0 + (x - x0) * (mid - sh - x0) / (mid - x0) : x0 + len - (x0 + len - x) * (x0 + len - mid - sh) / (x0 + len - mid);
+  // the constriction grows in from the wall: early, a narrow furrow at mid-cell, the sides straight up to it and its
+  // floor rounded; deepening, it widens, until at the close each daughter's new end is round (the floor's tangent
+  // turning from across the cell to along it as the septum closes)
+  const fw = Math.min(sw, Math.max(4, 1.6 * sd)), fq = wq * wq;
   const waist = (top) => { const y = top ? y0 : y0 + h, s = top ? 1 : -1, d = (x) => top ? x : 2 * mid - x;   // drawn left to right on top, back along the bottom
-    c.lineTo(d(mid - sw), y); c.bezierCurveTo(d(mid - sw * 0.45), y, d(mid - sg), y + s * sd * 0.55, d(mid - sg), y + s * sd);
-    c.lineTo(d(mid + sg), y + s * sd); c.bezierCurveTo(d(mid + sg), y + s * sd * 0.55, d(mid + sw * 0.45), y, d(mid + sw), y); };
+    const cx = fw * 0.45 * (1 - fq), cy = sd * (1 - 0.45 * fq);
+    c.lineTo(d(mid - fw), y); c.bezierCurveTo(d(mid - fw * 0.45), y, d(mid - sg - cx), y + s * cy, d(mid - sg), y + s * sd);
+    c.lineTo(d(mid + sg), y + s * sd); c.bezierCurveTo(d(mid + sg + cx), y + s * cy, d(mid + fw * 0.45), y, d(mid + fw), y); };
   // closed: two daughters, each its own outline, its new end round
   const daughter = (left) => { const k = left ? 1 : -1, xe = left ? x0 : x0 + len, m = (x) => left ? x : 2 * mid - x;
     c.moveTo(m(x0 + r), y0); c.lineTo(m(mid - sw), y0); c.bezierCurveTo(m(mid - sw * 0.45), y0, m(mid - sg), y0 + sd * 0.55, m(mid - sg), y0 + sd);
