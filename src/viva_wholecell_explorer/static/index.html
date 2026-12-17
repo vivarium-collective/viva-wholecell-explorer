@@ -9198,8 +9198,9 @@ function plCellDraw(FX) {
   const rodL = (V) => Math.max(shp.width_um, (V - Math.PI * shp.width_um ** 3 / 6) / (Math.PI * shp.width_um ** 2 / 4) + shp.width_um);
   const scale = shp && vmax ? Math.min((W - 16) / rodL(vmax), (H - 12) / shp.width_um) : null;     // px per µm
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
-  // its width drawn larger than to scale, to fill the card (a stubbier rod; its length stays its volume's)
-  const h = scale ? Math.max(shp.width_um * scale, 0.75 * (H - 12)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
+  // its width drawn larger than to scale, to fill the card's height (a stubbier rod; its length stays its volume's),
+  // 5 px kept each side for what is drawn just outside it
+  const h = scale ? Math.max(shp.width_um * scale, H - 10) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
   // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching); for a model
   // that records no constriction, the septum drawn over the recorded stretch from the end of replication to division
   const sept = cell.division ? null : plSeptum(m, i);
