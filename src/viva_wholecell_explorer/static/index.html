@@ -1235,7 +1235,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 /* what is followed, in the play bar: after a divider; wraps to a line of its own on a narrow window */
 .plfollow { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 10px; margin-left: 4px; border-left: 1px solid var(--line); }
 .plchip { font-size: 12.5px; } .plchipname { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plfollow .plfind input { width: 150px; transition: width .15s; } .plfollow .plfind input:focus { width: 260px; }
+.plfollow .plfind input { width: 150px; }   /* the same size in use, so the play bar stays one line (its results open wider, under it) */
 .plfollowmsg { position: absolute; z-index: 21; right: 0; top: calc(100% + 4px); width: 340px; font-size: 12px; background: var(--panel, var(--bg));
   border: 1px solid var(--line); border-radius: 8px; padding: 8px 28px 8px 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 .plfollow .plfind .plotres { left: auto; right: 0; }
