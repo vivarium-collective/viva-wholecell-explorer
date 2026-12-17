@@ -67,11 +67,15 @@ def _network(h, run, spec):
         if not stoich:
             raise LookupError(f"{h._model_name()} gives no metabolic reactions to draw")
         net = network.reactions(stoich, base, spec.get("cofactors") or network.common(stoich))
-        kept = Path(model.index_dir).resolve() / "views" / f"network_layout_{sha}_{tag}_{network.LAYOUT_VERSION}.json"
+        # the metabolites' formulas, where the model's name index gives them (what a reaction's line pairs by): part
+        # of what the kept layout is made from
+        formulas = {b: e["formula"] for b, e in model.index.entries.items() if e.get("formula")}
+        ftag = hashlib.sha256(json.dumps(sorted(formulas.items())).encode("utf-8")).hexdigest()[:6] if formulas else "nof"
+        kept = Path(model.index_dir).resolve() / "views" / f"network_layout_{sha}_{tag}_{ftag}_{network.LAYOUT_VERSION}.json"
         if kept.exists():
             lay = json.loads(kept.read_text(encoding="utf-8"))
         else:
-            lay = network.layout(net, network.groups(net, pw))
+            lay = network.layout(net, network.groups(net, pw), formulas)
             kept.parent.mkdir(parents=True, exist_ok=True)
             kept.write_text(json.dumps(lay), encoding="utf-8")
         got = _LAYOUTS[key] = {"net": net, "layout": lay, "pathways": pw}
@@ -152,7 +156,7 @@ def get(h, qs):
         "pathways": {"source": pw.get("source"), "made": pw.get("made")} if pw else None,
         "pathways_how": None if pw else (make.format(index_dir=str(Path(model.index_dir).resolve())) if make else None),
         "pathways_source": (spec.get("pathways") or {}).get("source"),
-        "time": [float(t) for t in times], "active": names, "peak": [float(x) for x in peak],
+        "time": [float(t) for t in times], "start_s": run.meta.get("start_time_s") if run else None, "active": names, "peak": [float(x) for x in peak],
         "on_maps": on_maps,
         "unit": spec.get("flux_unit") or unit or "",
         "categories": spec.get("categories") or [],

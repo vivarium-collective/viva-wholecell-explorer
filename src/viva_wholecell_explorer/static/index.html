@@ -7966,7 +7966,11 @@ async function plLineage(name = runState.run) {
   // a lineage none of whose other generations can be played (it kept only saved states between them): this one only
   if (!gens.filter((g) => g !== gen).some((g) => runOf[g])) return {only: true, gen, kept: L.kept_kind, gens};
   const i = gens.indexOf(gen), next = gens.slice(i + 1).find((g) => runOf[g]), prev = gens.slice(0, Math.max(0, i)).reverse().find((g) => runOf[g]);
-  return {gens, gen, runOf, next, prev, kept: L.kept_kind};
+  // when this generation began in the lineage (s): the earlier generations' lengths added, only if every one is known
+  const dur = new Map((L.gens || []).filter((x) => x && x.gen != null).map((x) => [x.gen, x.duration_min]));
+  const before = gens.filter((g) => g < gen), known = before.every((g) => Number.isFinite(dur.get(g)) && dur.get(g) > 0);
+  const startS = known ? before.reduce((s, g) => s + 60 * dur.get(g), 0) : null;
+  return {gens, gen, runOf, next, prev, kept: L.kept_kind, startS, first: gens[0]};
 }
 // on into the next generation of the lineage, playing on (the player reopens for it, following the same molecules)
 function plCarry(name) { PLAYER.carry = true; plStop();
@@ -8368,17 +8372,23 @@ function simTime(sec) {
   const ss = s ? ` ${s} s` : "";
   return h ? `${h} h${m || s ? ` ${m} min` : ""}${ss}` : m ? `${m} min${ss}` : `${s} s`;
 }
-// what a player's clock says at tick i of times t: the time, of the run's last, and the tick
-function tickTime(t, i) {
-  return {say: `${simTime(t[i])} of ${simTime(t[t.length - 1])} · tick ${fmt(i + 1)}`,
-          title: `simulated time ${simTime(t[i])} of ${simTime(t[t.length - 1])} · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
+// what a player's clock says at tick i of times t: the time since the cell's birth (its recorder's start time, else its
+// first recorded time) and its last, the tick, and in Multigen the time since the lineage's first generation began
+// (lin.startS: the earlier generations' lengths added, where all are known; lin.first: that generation, which is not
+// generation 1 where the lineage was started from a saved state)
+function tickTime(t, i, start, lin) {
+  const b = start != null ? start : t[0], age = t[i] - b, life = t[t.length - 1] - b;
+  const into = lin && lin.startS != null ? lin.startS + age : null;
+  const since = into != null ? `${simTime(into)} since generation ${lin.first} began` : "";
+  return {say: `${simTime(age)} of ${simTime(life)} since birth${since ? ` · ${since}` : ""} · tick ${fmt(i + 1)}`,
+          title: `${simTime(age)} since the cell's birth, of the ${simTime(life)} the run covers${since ? `; ${since} (the lineage's earlier generations' lengths added)` : ""} · tick ${fmt(i + 1)} of ${fmt(t.length)}`};
 }
 function plSeek(i) {
   if (PL_PIN && PL_PIN.i !== i) plUnpin();                       // another tick: the pinned box no longer says what is there
   const m = PLAYER.meta, n = m.time.length;
   PLAYER.i = Math.max(0, Math.min(n - 1, i));
   const r = $("#pl-range"); if (r && +r.value !== PLAYER.i) r.value = PLAYER.i;
-  if ($("#pl-time")) { const tt = tickTime(m.time, PLAYER.i); $("#pl-time").textContent = tt.say; $("#pl-time").title = tt.title; }
+  if ($("#pl-time")) { const tt = tickTime(m.time, PLAYER.i, m.start_s, PLAYER.lin); $("#pl-time").textContent = tt.say; $("#pl-time").title = tt.title; }
   plFetch(PLAYER.i); plMolFetch(PLAYER.i);
   plDrawChrom(); plCell(); plCursor();
 }
@@ -9064,10 +9074,12 @@ function plCellDraw(FX) {
   const vol = cell.volume ? v(cell.volume) : null, vmax = cell.volume ? mx(cell.volume) : null;
   const f = vol != null && vmax ? vol / vmax : null;
   const len = (W - 16) * (f == null ? 0.75 : Math.max(0.4, f)), h = H - 30, r = h / 2, x0 = (W - len) / 2, y0 = 6, mid = W / 2;
-  const pinch = cell.division && v(cell.division) != null ? Math.max(0, Math.min(1, v(cell.division))) : 0, py = r * 0.9 * pinch;
+  // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching)
+  const pinch = cell.division && v(cell.division) != null ? Math.max(0, Math.min(1, v(cell.division))) : 0;
   // dividing (plDivide; split 0 to 1, the septum closing; past 1, the daughters parting): the middle narrows in a
-  // rounded waist until each daughter's new end is round
-  const sp = PLAYER.split, sq = sp == null ? 0 : Math.min(1, sp), sd = r * sq, sg = sp == null ? 0 : 1.5 * sq + Math.max(0, sp - 1) * 16;
+  // rounded waist until each daughter's new end is round. The run's own pinch draws the same waist, as far as it says
+  const sp = PLAYER.split, sq = sp == null ? 0 : Math.min(1, sp), wq = Math.max(pinch, sq), sd = r * wq;
+  const sg = sp == null ? 0 : 1.5 * sq + Math.max(0, sp - 1) * 16;
   const sw = Math.max(0, Math.min(r, len / 2 - r));
   // what is in the cell, each half drawn into its daughter: pressed toward its far end, clear of the new one
   const sh = sp == null ? 0 : sq * Math.min(r * 0.45, len * 0.08) + sg;
@@ -9081,12 +9093,11 @@ function plCellDraw(FX) {
     c.bezierCurveTo(m(mid - sg), y0 + h - sd * 0.55, m(mid - sw * 0.45), y0 + h, m(mid - sw), y0 + h); c.lineTo(m(x0 + r), y0 + h);
     c.arc(xe + k * r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2, !left); c.closePath(); };
   const capsule = sp != null && sp >= 1 ? () => { c.beginPath(); daughter(true); daughter(false); }
-    : sp != null ? () => { c.beginPath(); c.moveTo(x0 + r, y0); waist(true);
+    : sp != null || wq > 0 ? () => { c.beginPath(); c.moveTo(x0 + r, y0); waist(true);
       c.lineTo(x0 + len - r, y0); c.arc(x0 + len - r, y0 + r, r, -Math.PI / 2, Math.PI / 2); waist(false);
       c.lineTo(x0 + r, y0 + h); c.arc(x0 + r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2); c.closePath(); }
-    : () => { c.beginPath(); c.moveTo(x0 + r, y0); c.lineTo(mid - 10, y0); c.quadraticCurveTo(mid, y0 + py, mid + 10, y0);
-    c.lineTo(x0 + len - r, y0); c.arc(x0 + len - r, y0 + r, r, -Math.PI / 2, Math.PI / 2); c.lineTo(mid + 10, y0 + h);
-    c.quadraticCurveTo(mid, y0 + h - py, mid - 10, y0 + h); c.lineTo(x0 + r, y0 + h); c.arc(x0 + r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2); c.closePath(); };
+    : () => { c.beginPath(); c.moveTo(x0 + r, y0); c.lineTo(x0 + len - r, y0); c.arc(x0 + len - r, y0 + r, r, -Math.PI / 2, Math.PI / 2);
+    c.lineTo(x0 + r, y0 + h); c.arc(x0 + r, y0 + r, r, Math.PI / 2, 3 * Math.PI / 2); c.closePath(); };
   capsule(); c.fillStyle = css("--accent-soft"); c.fill(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
   { const wall = `the cell: drawn as long as its volume says (${vol == null ? "not recorded at this tick" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), against the largest in the run; not its real shape`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
@@ -12402,7 +12413,7 @@ async function mmData(run, k) {
   return MM_DATA.get(key);
 }
 function mmTime(i) {
-  return tickTime(MM.d.time, i);
+  return tickTime(MM.d.time, i, MM.d.start_s, MM.lin);
 }
 function mmRender() {
   const d = MM.d, n = d.time.length;
@@ -12769,7 +12780,7 @@ function mnPrep() {
 }
 const mnSecName = (k) => MN.d.layout.sections[k].name;
 function mnTime(i) {
-  return tickTime(MN.d.time, i);
+  return tickTime(MN.d.time, i, MN.d.start_s, MN.lin);
 }
 function mnOpen(k) { location.hash = k == null ? "network" : `network&sec=${k}`; }
 function mnRender() {

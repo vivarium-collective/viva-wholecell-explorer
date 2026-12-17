@@ -275,3 +275,48 @@ def test_a_run_whose_fluxes_never_change_is_said_to_be_unchanging():
     assert not network.unchanging(flat[:, :1]), "one tick: nothing to compare"
     assert not network.unchanging(np.zeros((0, 3)))
     assert not network.unchanging(np.full((2, 3), np.nan)), "nothing recorded is not unchanging"
+
+
+def test_a_carrier_pair_passing_a_group_is_not_the_line_but_one_that_is_the_backbone_is():
+    """An aminotransferase passes an amino group from glutamate to 2-oxoglutarate's other form: its line is between
+    what else it changes, even where a pathway that follows the nitrogen names glutamate. Glutamate dehydrogenase
+    makes glutamate from 2-oxoglutarate itself: there the pair is the line, whatever a pathway names."""
+    from viva_wholecell_explorer import network_map
+    st = {"TRANS": {"ASP[c]": -1, "AKG[c]": -1, "OAA[c]": 1, "GLU[c]": 1},
+          "GDH": {"AKG[c]": -1, "NH3[c]": -1, "GLU[c]": 1}}
+    net = network.reactions(st, {}, [])
+    carry = {frozenset(("GLU", "AKG"))}
+    shared = Counter(network.species_base(sp) for r in net for sp in net[r]["mets"])
+    named = {"TRANS": (["GLU[c]"], ["ASP[c]"]), "GDH": (["NH3[c]"], ["GLU[c]"])}      # pathways following the nitrogen
+    for primaries in (named, {}):
+        lines = {r: (a, b) for a, b, r in network_map._pairs(net, list(st), primaries, shared, carry)}
+        assert lines["TRANS"] == ("ASP", "OAA"), "the amino group passed on is not the line"
+        assert lines["GDH"] == ("AKG", "GLU"), "the pair is the reaction's backbone: the line"
+
+
+def test_a_formula_gives_its_carbon_atoms_or_none_where_it_names_no_fixed_composition():
+    from viva_wholecell_explorer.network_map import carbons
+    assert carbons("C5H11NO2") == 5 and carbons("CH4") == 1 and carbons("H3N") == 0
+    assert carbons("C2H3ClO2") == 2 and carbons("CoC63H88N14O14P") == 63, "Cl and Co are not carbon"
+    assert carbons(None) is None and carbons("(C6H10O5)n") is None and carbons("C5H9NOR") is None
+
+
+def test_a_reactions_line_joins_the_substrate_and_product_that_share_the_most_carbon():
+    """With the metabolites' formulas, a reaction is drawn between what keeps its carbon backbone: valine to
+    2-oxoisovalerate (C5, C5), not to alanine (C3), even where a pathway that follows the nitrogen names alanine;
+    glutamate dehydrogenase between 2-oxoglutarate and glutamate, not ammonia, which has no carbon."""
+    from viva_wholecell_explorer import network_map
+    st = {"VPT": {"VAL[c]": -1, "PYR[c]": -1, "KIV[c]": 1, "ALA[c]": 1},
+          "GDH": {"AKG[c]": -1, "NH3[c]": -1, "GLU[c]": 1},
+          "USE": {"PYR[c]": -1, "X[c]": 1}, "USE2": {"PYR[c]": -1, "Y[c]": 1}}
+    formula = {"VAL": "C5H11NO2", "KIV": "C5H7O3", "PYR": "C3H3O3", "ALA": "C3H7NO2",
+               "AKG": "C5H4O5", "NH3": "H3N", "GLU": "C5H8NO4"}
+    carbon = {b: network_map.carbons(f) for b, f in formula.items()}
+    net = network.reactions(st, {}, [])
+    shared = Counter(network.species_base(sp) for r in net for sp in net[r]["mets"])
+    named = {"VPT": (["VAL[c]"], ["ALA[c]"]), "GDH": (["NH3[c]"], ["GLU[c]"])}
+    lines = {r: (a, b) for a, b, r in network_map._pairs(net, list(st), named, shared, set(), carbon)}
+    assert lines["VPT"] in {("VAL", "KIV"), ("PYR", "ALA")}, "a backbone pair, never valine to alanine (C5 to C3)"
+    assert lines["GDH"] == ("AKG", "GLU")
+    unnamed = {r: (a, b) for a, b, r in network_map._pairs(net, list(st), {}, shared, set(), carbon)}
+    assert unnamed["VPT"] in {("VAL", "KIV"), ("PYR", "ALA")} and unnamed["GDH"] == ("AKG", "GLU")

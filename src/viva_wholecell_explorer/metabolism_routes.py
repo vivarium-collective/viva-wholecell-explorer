@@ -121,7 +121,7 @@ def get(h, qs):
         "run": run.name, "maps": [m["title"] for m in spec["maps"]], "map": k, "title": entry["title"],
         "label": spec.get("label"), "about": spec.get("about"),
         "source": spec.get("source"), "cite": spec.get("cite"), "matched": spec.get("matched"), "unit": spec.get("flux_unit", ""),
-        "time": [float(t) for t in mf.row_time], "drawing": drawing, "flux": flux, "members": members,
+        "time": [float(t) for t in mf.row_time], "start_s": run.meta.get("start_time_s"), "drawing": drawing, "flux": flux, "members": members,
         "metabolites": {b: met_of[b] for b in {n["id"].rsplit("_", 1)[0] for n in drawing["nodes"].values()
                                                if n.get("id")} if b in met_of},
         "coverage": {"active": len(active), "on": len([j for j in on if total[j] > 0]),
