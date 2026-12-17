@@ -1033,6 +1033,21 @@ class Handler(BaseHTTPRequestHandler):
                 media = str(body.get("media") or "") or None
                 if media and media not in offer["media"]:
                     return self._json({"error": f"{media} is not one of this model's saved media"}, 400)
+                # a cell of another of the model's conditions: from that condition's cache, built first if it is not yet
+                cname = str(body.get("condition") or "") or None
+                cond = next((c for c in offer.get("conditions") or [] if c["name"] == cname), None) if cname else None
+                if cname and cond is None:
+                    return self._json({"error": f"{cname} is not one of this model's conditions"}, 400)
+                if cond and not cond["own"]:
+                    if media:
+                        return self._json({"error": "a condition's cell grows in its own medium; a shift to another "
+                                                    "medium starts from the Explorer's own cell"}, 400)
+                    cache = replay_jobs.condition_cache(replay_jobs.REPO, cond["name"])
+                    build = None if cond["built"] else replay_jobs.condition_build_command(
+                        replay_jobs.REPO, cond["name"], cond["media"], cache)
+                    return self._json(*self.jobs.record(str(cache), str(body.get("name") or ""), seed=seed,
+                                                        duration_s=cap, options=options, condition=cond["name"],
+                                                        build=build))
                 return self._json(*self.jobs.record(self.index.meta.get("cache_dir"), str(body.get("name") or ""),
                                                     seed=seed, duration_s=cap, options=options, media=media))
             if url.path == "/api/replay-delete":            # one replay's folder and log, from the run page
@@ -3970,7 +3985,21 @@ class Handler(BaseHTTPRequestHandler):
                 media = []
         if own in media:
             media = [own] + [m for m in media if m != own]
-        return {"options": opts, "media": media, "own_media": own if own in media else None}
+        # the model's conditions, where it declares how to build a condition's cache: each with its medium and doubling
+        # time, the cache's own first, and whether its cache is built yet (the Explorer builds it when asked)
+        conds, own_c = [], None
+        if decl.get("conditions"):
+            try:
+                md = self.regulation().get("media") or {}
+                own_c = md.get("condition")
+                for name, c in (md.get("conditions") or {}).items():
+                    built = name == own_c or checkout_mod.has_build(replay_jobs.condition_cache(replay_jobs.REPO, name))
+                    conds.append({"name": name, "media": c.get("nutrients"), "doubling_min": c.get("doubling_min"),
+                                  "own": name == own_c, "built": bool(built)})
+            except Exception:                    # noqa: BLE001 -- the model's conditions not readable: none offered
+                conds = []
+            conds.sort(key=lambda c: not c["own"])
+        return {"options": opts, "media": media, "own_media": own if own in media else None, "conditions": conds}
 
     def _media(self, qs):
         """The medium (recipe, or the run's), the model's conditions, and the
