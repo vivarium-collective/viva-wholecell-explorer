@@ -8416,7 +8416,10 @@ function plFitLeft() {
   const top = Number.isFinite(stick) ? Math.max(now, stick) : now;
   const room = window.innerHeight - top - 12, rest = left.scrollHeight - drawn;
   const h = Math.max(140, Math.floor((room - rest) / n));
-  if (left.style.getPropertyValue("--plh") !== `${h}px`) left.style.setProperty("--plh", `${h}px`);
+  // changed only by more than 2 px: the column's heights round differently at each size, so a 1 px change can come
+  // back as the other value, and the drawings would shake between them while playing (as the width does, below)
+  const wasH = parseFloat(left.style.getPropertyValue("--plh"));        // none set yet: NaN, so it is set
+  if (!(Math.abs(wasH - h) <= 2)) left.style.setProperty("--plh", `${h}px`);
   // as wide as the drawings need to be that tall (their shapes: the chromosome 2.15 wide to 1 high, the cell 1 to
   // 0.42), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width
   const panel = (a || b).closest(".panel");
