@@ -8225,7 +8225,15 @@ function plRender() {
   const prim = (k) => { if (k !== PLAYER.primary) plFollowAll(PLAYER.followIds, k); };
   content.querySelectorAll(".plchipname").forEach((b) => b.addEventListener("click", () => prim(+b.dataset.prim)));
   content.querySelectorAll("[data-msgx]").forEach((b) => b.addEventListener("click", () => b.parentElement.remove()));
-  $("#pl-cellrest")?.addEventListener("click", (e) => { const t = e.target.closest("[data-tab]"); if (t) prim(+t.dataset.tab); });
+  // on the press, not the click: while playing the card is rewritten each tick, and a click only fires when the press
+  // and the release land on the same element, so a tab or a link in it rarely answered then
+  $("#pl-cellrest")?.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;            // a new tab or window: the browser's own
+    const t = e.target.closest("[data-tab]");
+    if (t) { e.preventDefault(); prim(+t.dataset.tab); return; }
+    const a = e.target.closest("a[href^='#']");
+    if (a) { e.preventDefault(); location.hash = a.getAttribute("href").slice(1); }
+  });
   const fq = $("#pl-follow"), fres = $("#pl-followres");
   let fseq = 0, ftimer = null;
   fq.addEventListener("input", () => { clearTimeout(ftimer); ftimer = setTimeout(async () => {
@@ -8282,13 +8290,20 @@ function plPlay() {
 let PL_PIN = null;
 function plUnpin() { const b = $("#pl-pin"); if (b) b.remove(); PL_PIN = null;
   document.querySelectorAll("#pl-gene circle.plpol.on").forEach((c) => c.classList.remove("on")); }
-document.addEventListener("click", (e) => {
-  const dot = e.target.closest && e.target.closest("#pl-gene .plpol");
-  if (!dot) { if (PL_PIN && !(e.target.closest && e.target.closest("#pl-pin"))) plUnpin(); return; }
-  e.stopPropagation();
+// on the press, not the click: while playing the close-up is redrawn each tick, so a press and its release rarely land on
+// the same dot and the click never came; the click that follows a pin does not unpin it
+let PL_PIN_T = 0;
+document.addEventListener("pointerdown", (e) => {
+  const dot = e.button === 0 && e.target.closest && e.target.closest("#pl-gene .plpol");
+  if (!dot) return;
+  e.preventDefault();
   const t = dot.querySelector("title"), r = dot.getBoundingClientRect();
   plPin((b) => { b.textContent = t ? t.textContent : ""; }, r.left + r.width / 2, r.top, r.bottom);
-  dot.classList.add("on");
+  dot.classList.add("on"); PL_PIN_T = performance.now();
+});
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest("#pl-gene .plpol")) { e.stopPropagation(); return; }
+  if (PL_PIN && performance.now() - PL_PIN_T > 400 && !(e.target.closest && e.target.closest("#pl-pin"))) plUnpin();
 });
 // pause and pin a box saying what is at (x; above top, else below bottom), filled by fill(box)
 function plPin(fill, x, top, bottom) {
