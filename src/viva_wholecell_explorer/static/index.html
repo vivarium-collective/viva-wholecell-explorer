@@ -8756,10 +8756,9 @@ function plDrawChrom(off = null) {
       }
       c.lineCap = "butt";
     };
-    if (psi) {                                                                              // it hides what it passes over
-      const bg = getComputedStyle(cv.closest("section") || cv).backgroundColor;
-      path((q) => hang(q, 0), bg, (dz) => dz < 0.08 ? 0.01 : 9);
-    }
+    // it hides what it passes over: erased under it (not painted over in the card's colour: the cell view's drawing is
+    // made off the page, with no card to take a colour from, and is laid over the cell)
+    if (psi) { c.save(); c.globalCompositeOperation = "destination-out"; path((q) => hang(q, 0), "#000", (dz) => dz < 0.08 ? 0.01 : 9); c.restore(); }
     path((q) => hang(q, 1.8), old, () => 2);
     path((q) => hang(q, -1.8), fresh, () => 2);
     for (let k = 0; k <= 40; k++) { const [hx, hy] = hang(k / 40, 0); hit(hx, hy, 5, `the second new copy of the stretch copied so far (chromosome copy no. ${esc(String(Ds[1] ?? "—"))}): one parental and one new strand, hanging from fork to fork`); }
@@ -9064,7 +9063,10 @@ function plGene(f, spots, FXs) {
     ${plShowTx() ? `${tip("its transcript: longer the further it has got; dashed when marked untranslatable", `<svg class="plg" width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1 L7.4 4 L4.6 7 L7.4 10 L4.6 13 L6 15" fill="none" stroke="${css("--muted")}" stroke-width="1.5"/></svg>transcript`)}
       ${tip("a ribosome on the transcript, where the run recorded it", `${G0.ribo(1)}ribosome`)}${tip("a ribosome making the followed protein (another on the same transcript makes another gene)", `${G0.ribo(1, css("--muted"))}ringed: making ${FXs.length > 1 ? "the followed protein" : esc(FXs[0].F.name)}`)}` : ""}
     <span class="cat">· click a dot</span></div>` : "";
-  el.innerHTML = key + FXs.map((FX) => (FXs.length > 1 ? `<div class="plgenehead" style="color:var(${FX.colorVar})"><b>${esc(FX.F.name)}</b></div>` : "") + plGeneOne(f, spots, FX)).join("");
+  // a run that kept no molecule on its own: said, rather than the transcripts just not being there
+  const M = PLAYER.mol, noMol = !key && M && M.run === PLAYER.run && M.recorded === false
+    ? `<p class="cat plgenenote" title="${esc(M.why || "")}">This run did not keep each molecule, so each polymerase is drawn where it is, not what it is making: no transcripts, their lengths or the ribosomes on them. Record the run again with per-molecule output ticked to see them.</p>` : "";
+  el.innerHTML = key + noMol + FXs.map((FX) => (FXs.length > 1 ? `<div class="plgenehead" style="color:var(${FX.colorVar})"><b>${esc(FX.F.name)}</b></div>` : "") + plGeneOne(f, spots, FX)).join("");
 }
 function plGeneOne(f, spots, FX) {
   // units close together (within 20 kb) share a strip; a complex's genes far apart get one each (at most six)
