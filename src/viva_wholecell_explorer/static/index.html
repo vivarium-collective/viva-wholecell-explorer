@@ -1306,7 +1306,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 @media (max-width: 1100px) { .pllayout { grid-template-columns: 1fr; } .plleft { position: static; max-height: none; overflow: visible; } }
 .plstrip { padding: 8px 12px; margin-bottom: 14px; } .plstriphead { font-size: 12px; margin-bottom: 4px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
-.plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }   /* the whole title on hover */
 .plleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .plgenekey { gap: 2px 12px; align-items: center; } .plgenekey .plk[title] { cursor: help; }
 .rec-opts { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; margin: 4px 0 8px; }
@@ -8954,7 +8954,7 @@ function plGeneOne(f, spots, FX) {
     const len = Math.max(1, g.hi - g.lo), X = (x) => padL + (W - padL - padR) * (x - g.lo) / len;
     const units = new Set(g.spans.map((sp) => sp.index)), inG = (v) => g.spans.some((sp) => v >= sp.lo && v <= sp.hi);
     const genes = [...new Set(g.spans.flatMap((sp) => sp.genes))];
-    let svg = "", y = 12;
+    let svg = "", y = 12, tops = "";                     // tops: drawn last, over everything (the factors' labels)
     // the units, once: a thin arrow each, from its promoter the way it is transcribed
     g.spans.forEach((sp) => {
       const dir = sp.forward ? 1 : -1, a = X(sp.lo), b = X(sp.hi), end = sp.forward ? b : a;
@@ -9030,22 +9030,31 @@ function plGeneOne(f, spots, FX) {
       const spotsAt = [];
       bound.forEach(([bx, nm]) => { const s0 = spotsAt[spotsAt.length - 1];
         if (s0 && bx - s0.x < 10) s0.names.push(nm); else spotsAt.push({x: bx, names: [nm]}); });
+      // each spot's dots where it is; one label for spots whose labels would run into each other (their names
+      // counted together), so nearby promoters' factors are not written over one another
+      const labelOf = (names) => { const counts = {};
+        names.forEach((nm) => { counts[nm] = nm in counts ? counts[nm] + 1 : 1; });
+        return Object.entries(counts).map(([nm, k]) => k > 1 ? `${nm} ×${k}` : nm).join(", "); };
+      // after the dots, or before them near the strip's right end: by where the promoter is, not by this tick's
+      // text, so a promoter's label stays on one side as factors bind and unbind (room for about 25 characters)
+      const boxOf = (g) => { const last = g.spots[g.spots.length - 1], text = labelOf(g.spots.flatMap((x) => x.names)), w = text.length * 6;
+        const fits = g.spots[0].x + 160 < W, after = last.x + (last.names.length - 1) * 7 + 6;
+        return fits ? {text, x: after, anchor: "start", lo: g.spots[0].x, hi: after + w} : {text, x: g.spots[0].x - 6, anchor: "end", lo: g.spots[0].x - 6 - w, hi: last.x + (last.names.length - 1) * 7}; };
+      const groups = [];
       spotsAt.forEach((s0) => {
         s0.names.forEach((nm, k) => { svg += `<circle cx="${s0.x + k * 7}" cy="${cy + 9}" r="3" fill="var(--s3)"><title>${esc(nm)}: a transcription factor bound at a promoter of this stretch (the model binds a factor to a promoter as a whole, at its start)</title></circle>`; });
-        const counts = {};
-        s0.names.forEach((nm) => { counts[nm] = nm in counts ? counts[nm] + 1 : 1; });
-        const text = Object.entries(counts).map(([nm, k]) => k > 1 ? `${nm} ×${k}` : nm).join(", ");
-        // after the dots, or before them near the strip's right end: by where the promoter is, not by this tick's
-        // text, so a promoter's label stays on one side as factors bind and unbind (room for about 25 characters)
-        const after = s0.x + (s0.names.length - 1) * 7 + 6, fits = s0.x + 160 < W;
-        svg += `<text x="${fits ? after : s0.x - 6}" y="${cy + 13}" text-anchor="${fits ? "start" : "end"}" font-size="10.5" fill="${ink}">${esc(text)}</text>`;
+        const g = groups[groups.length - 1], mine = boxOf({spots: [s0]});
+        if (g && mine.lo < boxOf(g).hi + 4) g.spots.push(s0); else groups.push({spots: [s0]});
       });
+      groups.forEach((g) => { const b = boxOf(g);
+        // a halo in the panel's colour: readable over the transcripts hanging from the polymerases beside it
+        tops += `<text x="${b.x}" y="${cy + 13}" text-anchor="${b.anchor}" font-size="10.5" fill="${ink}" stroke="var(--panel)" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(b.text)}</text>`; });
     });
     const H = y + 6 + copies.length * rowH;
     // the stretch drawn: from the first unit's start to the last one's end (not the units' lengths added up; each
     // unit's own on hover over its arrow)
     html += `<div class="cat" style="margin:6px 0 2px"><b>${esc(genes.join(", "))}</b> · <span title="${g.spans.map((sp) => `${esc(sp.id)}: ${fmt(sp.hi - sp.lo)} bp`).join(" · ")}">${g.spans.length} transcription unit${g.spans.length > 1 ? "s" : ""}</span> · <span title="the stretch drawn, from the start of the first unit to the end of the last">${fmt(len)} bp shown</span></div>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}</svg>`;
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
   });
   return html + (groups.length > shown.length ? `<div class="cat">+${fmt(groups.length - shown.length)} more stretch${groups.length - shown.length > 1 ? "es" : ""} (follow a subunit to see its own)</div>` : "");
 }
@@ -9715,7 +9724,7 @@ function plDrawCharts(host, panels, src, max = Infinity) {
       let d = "", on = false; v.forEach((x, i) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(i)},${Y(x)}`; on = true; });
       return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
     }).join("");
-    return `<div class="plchart"><div class="cat" title="${esc(p.title)}${own ? (p.events ? ": a lane each, a mark per tick with any" : ": each line on its own scale") : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "a lane each" : "each on its own scale"})</span>` : p.events ? ` <span class="cat">(a mark per tick with any; tallest ${fmt(hi)})</span>` : ""}</div>
+    return `<div class="plchart"><div class="cat" title="${esc(p.about || p.title)}${own ? (p.events ? ": a lane each, a mark per tick with any" : ": each line on its own scale") : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "a lane each" : "each on its own scale"})</span>` : p.events ? ` <span class="cat">(a mark per tick with any; tallest ${fmt(hi)})</span>` : ""}</div>
       <svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
       <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
       <div class="plval" data-cv="${esc(p.keys.join(","))}" data-src="${src}"></div></div>`;
@@ -9730,7 +9739,7 @@ function plCharts() { plDrawCharts($("#pl-charts"), PLAYER.meta.panels, "m"); }
 // copies). Null when it has no such step; a tick any part was not recorded at is null. Kept on its focus record.
 const PL_SIDE = [
   {title: "transcription starts", what: "starts", events: true}, {title: "mRNA", what: "mrna"},
-  {title: "degraded (a protein's mRNA, or the RNA itself)", what: "mrna_degraded", events: true},
+  {title: "degraded", about: "degraded: a protein's mRNA, or the RNA itself", what: "mrna_degraded", events: true},
   {title: "RNA being made", what: "being_made"}, {title: "translation starts", what: "tl_starts", events: true},
   {title: "copies in all", what: "copies"}, {title: "free copies", what: "free"},
 ];
