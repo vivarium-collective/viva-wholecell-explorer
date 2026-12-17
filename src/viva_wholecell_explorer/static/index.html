@@ -1235,7 +1235,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 /* what is followed, in the play bar: after a divider; wraps to a line of its own on a narrow window */
 .plfollow { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 10px; margin-left: 4px; border-left: 1px solid var(--line); }
 .plchip { font-size: 12.5px; } .plchipname { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plfollow .plfind input { width: 150px; transition: width .15s; } .plfollow .plfind input:focus { width: 260px; }
+.plfollow .plfind input { width: 150px; }   /* the same size in use, so the play bar stays one line (its results open wider, under it) */
 .plfollowmsg { position: absolute; z-index: 21; right: 0; top: calc(100% + 4px); width: 340px; font-size: 12px; background: var(--panel, var(--bg));
   border: 1px solid var(--line); border-radius: 8px; padding: 8px 28px 8px 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 .plfollow .plfind .plotres { left: auto; right: 0; }
@@ -1291,8 +1291,10 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plcounts { font-size: 12px; color: var(--muted); margin: -4px 0 4px; } .plcounts b { color: var(--text); }
 #pl-cellcounts .plkm { flex-wrap: nowrap; white-space: nowrap; gap: 0 10px; overflow: hidden; padding: 1px 0; }
 #pl-cellcounts .plkm + .plkm { border-top: 0; padding-top: 1px; }
-#pl-cellcounts .plkn { min-width: 0; font-size: 0; flex: none; }
-#pl-cellcounts .plkn::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+/* each row's own colour, as a dot centred on the row's line (the name itself is on hover: font-size 0 gives it no line
+   of its own, so the dot is centred by the row, not by vertical-align) */
+#pl-cellcounts .plkn { min-width: 0; font-size: 0; flex: none; display: inline-flex; align-items: center; align-self: center; }
+#pl-cellcounts .plkn::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 #pl-cellcounts .plkmlab { display: none; }
 #pl-cellcounts .plaside { display: none; }
 .plgt[title] { cursor: help; }
@@ -1304,7 +1306,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 @media (max-width: 1100px) { .pllayout { grid-template-columns: 1fr; } .plleft { position: static; max-height: none; overflow: visible; } }
 .plstrip { padding: 8px 12px; margin-bottom: 14px; } .plstriphead { font-size: 12px; margin-bottom: 4px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
-.plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }   /* the whole title on hover */
 .plleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .plgenekey { gap: 2px 12px; align-items: center; } .plgenekey .plk[title] { cursor: help; }
 .rec-opts { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; margin: 4px 0 8px; }
@@ -8088,6 +8090,16 @@ function plFollow(id) {
 // detail (plFocus), or every one followed (plFocusAll), each with its colour
 function plFocus() { return PLAYER.focus ? plFocusOf(PLAYER.focus, PLAYER.primary) : null; }
 function plFocusAll() { return PLAYER.focuses.map((F, i) => plFocusOf(F, i)).filter(Boolean); }
+// a transcription start: a promoter's bent arrow (the SBOL glyph), full on the tick a transcript started and fading
+// over the next PL_GLOW - 1 recorded ticks, so a one-tick start stays visible while playing; "×n" when several started
+const PL_GLOW = 5;
+const plGlowAlpha = (ago) => 1 - 0.75 * ago / (PL_GLOW - 1);
+const plArrowPath = (x, y, s = 1) => `M${x} ${y + 5 * s} V${y - 4 * s} H${x + 8 * s} M${x + 5 * s} ${y - 7 * s} L${x + 8.5 * s} ${y - 4 * s} L${x + 5 * s} ${y - 1 * s}`;
+const plArrowSvg = (col, w = 16) => `<svg class="plg" width="${w}" height="14" viewBox="0 0 ${w} 14" aria-hidden="true"><path d="${plArrowPath(3, 8)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const plStartSay = (st, what) => st.ago === 0 ? `${st.n > 1 ? `${fmt(st.n)} transcripts` : "a transcript"} of ${what} started this tick`
+  : `${st.n > 1 ? `${fmt(st.n)} transcripts` : "a transcript"} of ${what} started ${st.ago} tick${st.ago > 1 ? "s" : ""} ago (the arrow fades over ${PL_GLOW - 1} ticks after a start)`;
+// each nested copy's side (its loop's), kept from tick to tick for a moment its track is all but straight
+const PL_NEST_SIDE = new Map();
 function plFocusOf(F, idx) {
   if (!F || F.error) return null;
   // a complex: its own steps, and each subunit's under "<key>@<subunit>"
@@ -8109,10 +8121,14 @@ function plFocusOf(F, idx) {
     return k ? s : null; };
   // transcription starts this tick of the genes on a unit (a gene's starts are recorded per gene, not per unit)
   const geneIdx = (g) => subs ? subs.findIndex((p) => p.gene === g) : 0;
-  const startsOn = (sp) => sp.starts ? (sp.starts[PLAYER.i] == null ? -1 : sp.starts[PLAYER.i])
-    : Math.max(-1, ...sp.genes.map((g) => at(subs ? `starts@${geneIdx(g)}` : "starts")).filter((v) => v != null));
+  const startsAt = (sp, i) => sp.starts ? (sp.starts[i] == null ? -1 : sp.starts[i])
+    : Math.max(-1, ...sp.genes.map((g) => at(subs ? `starts@${geneIdx(g)}` : "starts", i)).filter((v) => v != null));
+  const startsOn = (sp) => startsAt(sp, PLAYER.i);
+  // the latest recorded start within the last PL_GLOW ticks, this one included: how many ticks ago, and how many
+  // started then (null: none). What the promoter arrow's afterglow is drawn from: recorded ticks, nothing between
+  const lastStart = (sp) => { for (let k = 0; k < PL_GLOW && PLAYER.i - k >= 0; k++) { const n = startsAt(sp, PLAYER.i - k); if (n > 0) return {ago: k, n}; } return null; };
   const label = subs ? F.name : F.gene;
-  return {F, step, spans, units, inSpan, at, recent, subs, label, startsOn, idx, color: css(`--f${idx + 1}`), colorVar: `--f${idx + 1}`};
+  return {F, step, spans, units, inSpan, at, recent, subs, label, startsOn, lastStart, idx, color: css(`--f${idx + 1}`), colorVar: `--f${idx + 1}`};
 }
 
 // Multigen in the play bar: the generation shown, of how many, the playable ones either side; playing goes on into
@@ -8218,7 +8234,15 @@ function plRender() {
   const prim = (k) => { if (k !== PLAYER.primary) plFollowAll(PLAYER.followIds, k); };
   content.querySelectorAll(".plchipname").forEach((b) => b.addEventListener("click", () => prim(+b.dataset.prim)));
   content.querySelectorAll("[data-msgx]").forEach((b) => b.addEventListener("click", () => b.parentElement.remove()));
-  $("#pl-cellrest")?.addEventListener("click", (e) => { const t = e.target.closest("[data-tab]"); if (t) prim(+t.dataset.tab); });
+  // on the press, not the click: while playing the card is rewritten each tick, and a click only fires when the press
+  // and the release land on the same element, so a tab or a link in it rarely answered then
+  $("#pl-cellrest")?.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;            // a new tab or window: the browser's own
+    const t = e.target.closest("[data-tab]");
+    if (t) { e.preventDefault(); prim(+t.dataset.tab); return; }
+    const a = e.target.closest("a[href^='#']");
+    if (a) { e.preventDefault(); location.hash = a.getAttribute("href").slice(1); }
+  });
   const fq = $("#pl-follow"), fres = $("#pl-followres");
   let fseq = 0, ftimer = null;
   fq.addEventListener("input", () => { clearTimeout(ftimer); ftimer = setTimeout(async () => {
@@ -8275,13 +8299,20 @@ function plPlay() {
 let PL_PIN = null;
 function plUnpin() { const b = $("#pl-pin"); if (b) b.remove(); PL_PIN = null;
   document.querySelectorAll("#pl-gene circle.plpol.on").forEach((c) => c.classList.remove("on")); }
-document.addEventListener("click", (e) => {
-  const dot = e.target.closest && e.target.closest("#pl-gene .plpol");
-  if (!dot) { if (PL_PIN && !(e.target.closest && e.target.closest("#pl-pin"))) plUnpin(); return; }
-  e.stopPropagation();
+// on the press, not the click: while playing the close-up is redrawn each tick, so a press and its release rarely land on
+// the same dot and the click never came; the click that follows a pin does not unpin it
+let PL_PIN_T = 0;
+document.addEventListener("pointerdown", (e) => {
+  const dot = e.button === 0 && e.target.closest && e.target.closest("#pl-gene .plpol");
+  if (!dot) return;
+  e.preventDefault();
   const t = dot.querySelector("title"), r = dot.getBoundingClientRect();
   plPin((b) => { b.textContent = t ? t.textContent : ""; }, r.left + r.width / 2, r.top, r.bottom);
-  dot.classList.add("on");
+  dot.classList.add("on"); PL_PIN_T = performance.now();
+});
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest("#pl-gene .plpol")) { e.stopPropagation(); return; }
+  if (PL_PIN && performance.now() - PL_PIN_T > 400 && !(e.target.closest && e.target.closest("#pl-pin"))) plUnpin();
 });
 // pause and pin a box saying what is at (x; above top, else below bottom), filled by fill(box)
 function plPin(fill, x, top, bottom) {
@@ -8683,7 +8714,6 @@ function plDrawChrom() {
   if (tree && roots.length >= 1 && roots.length <= 2) {
     shape = "tree";
     const placeOf = {}, groupOf = {}, span = {};
-    const hump = (lo, hi, H) => (x) => x <= lo || x >= hi ? 0 : H * Math.sin(Math.PI * (x - lo) / (hi - lo));
     // a copy being copied, on the track it is drawn along: its second new copy a loop inside it between its forks
     const nest = (d, g) => {
       groupOf[d] = g;
@@ -8691,9 +8721,27 @@ function plDrawChrom() {
       const fs = forksOf[d], lo = Math.min(0, ...fs), hi = Math.max(0, ...fs), [ka, kb] = kidsOf[d], base = placeOf[d];
       span[d] = [lo, hi];
       if (!(ka in placeOf)) {                                                 // not drawn by a whole chromosome's bubble
-        const H = Math.max(6, R * 0.09), up = hump(lo, hi, H);
+        // its second new copy hangs from fork to fork as a whole chromosome's does (the theta's bar): an arc that sags
+        // from the line between the forks toward the inside of the curve its copy is drawn along, deeper the wider the
+        // bubble, so it bends the same way however far it has got (a fixed bump off the copy was overtaken by the copy's
+        // own curve as the bubble widened, and turned the bubble inside out). Which way is inside: from the copy's own
+        // bend between the forks; a copy all but straight there (standing up as it swings) keeps the last side
+        const pAt = (x) => base(x).at(0), xm = (lo + hi) / 2, A = pAt(lo), B = pAt(hi), M = pAt(xm), Nm = base(xm).at(1);
+        const cvx = (A[0] + B[0]) / 2 - M[0], cvy = (A[1] + B[1]) / 2 - M[1], nx = Nm[0] - M[0], ny = Nm[1] - M[1];
+        const memo = PL_NEST_SIDE, sgn = Math.hypot(cvx, cvy) > 0.5 ? (nx * cvx + ny * cvy > 0 ? 1 : -1) : (memo.get(kb) || -1);
+        memo.set(kb, sgn);
+        const nl = Math.hypot(nx, ny) || 1, inX = sgn * nx / nl, inY = sgn * ny / nl;           // toward the inside
+        const chord = Math.hypot(B[0] - A[0], B[1] - A[1]), sag = Math.max(Math.max(6, R * 0.09), 0.3 * chord);
+        const along = (u) => [A[0] + u * (B[0] - A[0]) + inX * sag * Math.sin(Math.PI * u), A[1] + u * (B[1] - A[1]) + inY * sag * Math.sin(Math.PI * u)];
         placeOf[ka] = base;
-        placeOf[kb] = (x) => ({at: (o) => base(x).at(o - up(x))});
+        placeOf[kb] = (x) => {
+          if (!(x > lo && x < hi) || hi - lo <= 0) return base(x);             // beyond its forks: on its parent's line
+          const u = (x - lo) / (hi - lo), p = along(u), q = along(Math.min(1, u + 1e-3)), r0 = along(Math.max(0, u - 1e-3));
+          let tx = q[0] - r0[0], ty = q[1] - r0[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+          let ox = -ty, oy = tx; if (ox * inX + oy * inY > 0) { ox = -ox; oy = -oy; }        // its outside: toward its parent
+          const z = base(x).at(0)[2];
+          return {at: (o) => z === undefined ? [p[0] + o * ox, p[1] + o * oy] : [p[0] + o * ox, p[1] + o * oy, z]};
+        };
         const n = 48, xs = Array.from({length: n + 1}, (_, k) => lo + (hi - lo) * k / n);
         [[1.8, old], [-1.8, fresh]].forEach(([o, col]) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath();
           xs.forEach((x, k) => { const [px, py] = placeOf[kb](x).at(o); k ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke(); });
@@ -8804,19 +8852,24 @@ function plDrawChrom() {
       const name = sp.genes.filter((g) => !labelled.has(g)).join(", ");
       if (name) {
         sp.genes.forEach((g) => labelled.add(g));
-        // off the first copy; if another name is there, just above or below it; kept on the canvas
+        // off the first copy; if another name is there, just above or below it; kept wholly on the canvas, the ring
+        // that goes beside it included (by the name's own width, and the 12 px font's height)
+        c.font = `600 12px ${css("--font")}`;
+        const half = c.measureText(name).width / 2, lft = half + 18, top = 14;
+        const fit = ([x, y]) => [Math.max(lft, Math.min(W - half - 4, x)), Math.max(top, Math.min(H - 8, y))];
         const base = spots(mid)[0].at(30), clear = ([lx, ly]) => !placed.some(([x, y]) => Math.abs(x - lx) < 44 && Math.abs(y - ly) < 14);
-        let lab = [0, -16, 16, -32, 32, -48, 48].map((dy) => [Math.max(28, Math.min(W - 28, base[0])), base[1] + dy]).find(clear)
-          || [Math.max(28, Math.min(W - 28, base[0])), base[1]];
+        let lab = [0, -16, 16, -32, 32, -48, 48].map((dy) => fit([base[0], base[1] + dy])).find(clear) || fit(base);
         placed.push(lab);
-        c.fillStyle = acc; c.font = `600 12px ${css("--font")}`; c.fillText(name, lab[0], lab[1] + 4);
+        c.fillStyle = acc; c.fillText(name, lab[0], lab[1] + 4);
         const at = {x: lab[0] - c.measureText(name).width / 2 - 9, y: lab[1]}; c.font = fontS;
         sp.genes.forEach((g) => nameAt.set(g, at));
       }
-      // starts are recorded per gene, not per copy: the ring goes by its name, on no copy
-      const at = FXi.startsOn(sp) > 0 && sp.genes.map((g) => nameAt.get(g)).find(Boolean);
-      if (at && !ringed.has(at)) { ringed.add(at); c.strokeStyle = acc; c.lineWidth = 2; c.beginPath(); c.arc(at.x, at.y, 6, 0, 6.3); c.stroke();
-        hit(at.x, at.y, 8, `a transcript of ${esc(sp.genes.join(", "))} started this tick (the run does not record on which copy)`); }
+      // starts are recorded per gene, not per copy: the promoter arrow goes by its name, on no copy
+      const st = FXi.lastStart(sp), at = st && sp.genes.map((g) => nameAt.get(g)).find(Boolean);
+      if (at && !ringed.has(at)) { ringed.add(at);
+        c.save(); c.globalAlpha = plGlowAlpha(st.ago); c.strokeStyle = acc; c.lineWidth = 2; c.lineCap = "round"; c.lineJoin = "round";
+        c.stroke(new Path2D(plArrowPath(at.x - 5, at.y))); c.restore();
+        hit(at.x, at.y, 8, `${plStartSay(st, esc(sp.genes.join(", ")))} (the run does not record on which copy)`); }
     });
   });
   // polymerases as short ticks on the outside of their copy, factors as dots on the inside
@@ -8860,8 +8913,8 @@ function plDrawChrom() {
   FXs.forEach((X) => { const gs = [...new Set(X.spans.flatMap((sp) => sp.genes))];
     leg.push(item(`<i class="plln plhl" style="background:${X.color}"></i>`, null, `${gs.slice(0, 3).join(", ")}${gs.length > 3 ? ` +${gs.length - 3}` : ""}`,
       `highlighted: the genes of ${X.F.name} (${gs.join(", ")})`)); });
-  if (FXs.length) leg.push(item(`<svg width="12" height="12" viewBox="0 0 14 12" style="vertical-align:middle;margin-right:3px" aria-hidden="true"><circle cx="7" cy="6" r="5" fill="none" stroke="${mute}" stroke-width="1.6"/></svg>`,
-    null, "started", "a ring by a gene's name: a transcript of it started this tick (which copy is not recorded)"));
+  if (FXs.length) leg.push(item(plArrowSvg(mute), null, "started",
+    `a promoter arrow by a gene's name: a transcript of it started, full on that tick and fading over the next ${PL_GLOW - 1} (which copy is not recorded)`));
   plAbout("#pl-chabout", [
     {bubble: "The copied stretch opens into a bubble (a theta structure): one daughter duplex keeps to the circle, the other hangs from fork to fork. It sags further the more has been copied, swings over the unreplicated strand to the outside (turning out of the page: a way of drawing it, not something the run records), and the two copies come apart when the forks meet. Its shape is not to scale; positions along it are in proportion.",
      two: "The forks have met: two chromosomes, each a parental strand (outside) and a new strand (inside).",
@@ -8942,11 +8995,11 @@ function plGeneOne(f, spots, FX) {
     const len = Math.max(1, g.hi - g.lo), X = (x) => padL + (W - padL - padR) * (x - g.lo) / len;
     const units = new Set(g.spans.map((sp) => sp.index)), inG = (v) => g.spans.some((sp) => v >= sp.lo && v <= sp.hi);
     const genes = [...new Set(g.spans.flatMap((sp) => sp.genes))];
-    let svg = "", y = 12;
+    let svg = "", y = 12, tops = "";                     // tops: drawn last, over everything (the factors' labels)
     // the units, once: a thin arrow each, from its promoter the way it is transcribed
     g.spans.forEach((sp) => {
       const dir = sp.forward ? 1 : -1, a = X(sp.lo), b = X(sp.hi), end = sp.forward ? b : a;
-      const n0 = FX.startsOn(sp), from = sp.forward ? a : b;
+      const n0 = FX.startsOn(sp), st = FX.lastStart(sp), from = sp.forward ? a : b;
       // its own length and genes (in the order transcribed, from its page once read), and the first of them
       const tu = plTu(sp.id), ug = tu && tu.genes ? [...tu.genes].sort((p, q) => (sp.forward ? 1 : -1) * (Math.min(p.from, p.to) - Math.min(q.from, q.to))).map((x) => x.symbol) : null;
       const says = `${esc(sp.id)}: ${fmt(sp.hi - sp.lo)} bp${ug && ug.length ? `, from its promoter before ${esc(ug[0])} · its genes ${esc(ug.join(", "))}` : ` · ${esc(sp.genes.join(", "))}`}, transcribed ${sp.forward ? "rightward" : "leftward"}`;
@@ -8954,7 +9007,7 @@ function plGeneOne(f, spots, FX) {
         <rect x="${Math.min(a, b)}" y="${y - 5}" width="${Math.max(2, Math.abs(b - a))}" height="10" fill="transparent"/>
         <rect x="${Math.min(a, b) + (sp.forward ? 0 : 6)}" y="${y - 1.5}" width="${Math.max(2, Math.abs(b - a) - 6)}" height="3" fill="${mute}"/>
         <path d="M${end},${y} l${-dir * 7},-4.5 v9 z" fill="${mute}"/>
-        ${n0 > 0 ? `<circle cx="${from}" cy="${y}" r="5" fill="none" stroke="${FX.color}" stroke-width="2"/>` : ""}</g>`;
+        ${st ? `<g opacity="${plGlowAlpha(st.ago).toFixed(2)}"><title>${plStartSay(st, esc(sp.id))}</title><path d="${plArrowPath(from, y - 3, 0.9)}" transform="${sp.forward ? "" : `translate(${2 * from} 0) scale(-1 1)`}" fill="none" stroke="${FX.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${st.n > 1 ? `<text x="${from + (sp.forward ? 10 : -10)}" y="${y - 6}" text-anchor="${sp.forward ? "start" : "end"}" font-size="9.5" fill="${FX.color}">×${fmt(st.n)}</text>` : ""}</g>` : ""}</g>`;
       y += 12;
     });
     // its genes to scale, from the units' own pages; the followed ones marked
@@ -9018,22 +9071,31 @@ function plGeneOne(f, spots, FX) {
       const spotsAt = [];
       bound.forEach(([bx, nm]) => { const s0 = spotsAt[spotsAt.length - 1];
         if (s0 && bx - s0.x < 10) s0.names.push(nm); else spotsAt.push({x: bx, names: [nm]}); });
+      // each spot's dots where it is; one label for spots whose labels would run into each other (their names
+      // counted together), so nearby promoters' factors are not written over one another
+      const labelOf = (names) => { const counts = {};
+        names.forEach((nm) => { counts[nm] = nm in counts ? counts[nm] + 1 : 1; });
+        return Object.entries(counts).map(([nm, k]) => k > 1 ? `${nm} ×${k}` : nm).join(", "); };
+      // after the dots, or before them near the strip's right end: by where the promoter is, not by this tick's
+      // text, so a promoter's label stays on one side as factors bind and unbind (room for about 25 characters)
+      const boxOf = (g) => { const last = g.spots[g.spots.length - 1], text = labelOf(g.spots.flatMap((x) => x.names)), w = text.length * 6;
+        const fits = g.spots[0].x + 160 < W, after = last.x + (last.names.length - 1) * 7 + 6;
+        return fits ? {text, x: after, anchor: "start", lo: g.spots[0].x, hi: after + w} : {text, x: g.spots[0].x - 6, anchor: "end", lo: g.spots[0].x - 6 - w, hi: last.x + (last.names.length - 1) * 7}; };
+      const groups = [];
       spotsAt.forEach((s0) => {
         s0.names.forEach((nm, k) => { svg += `<circle cx="${s0.x + k * 7}" cy="${cy + 9}" r="3" fill="var(--s3)"><title>${esc(nm)}: a transcription factor bound at a promoter of this stretch (the model binds a factor to a promoter as a whole, at its start)</title></circle>`; });
-        const counts = {};
-        s0.names.forEach((nm) => { counts[nm] = nm in counts ? counts[nm] + 1 : 1; });
-        const text = Object.entries(counts).map(([nm, k]) => k > 1 ? `${nm} ×${k}` : nm).join(", ");
-        // after the dots, or before them near the strip's right end: by where the promoter is, not by this tick's
-        // text, so a promoter's label stays on one side as factors bind and unbind (room for about 25 characters)
-        const after = s0.x + (s0.names.length - 1) * 7 + 6, fits = s0.x + 160 < W;
-        svg += `<text x="${fits ? after : s0.x - 6}" y="${cy + 13}" text-anchor="${fits ? "start" : "end"}" font-size="10.5" fill="${ink}">${esc(text)}</text>`;
+        const g = groups[groups.length - 1], mine = boxOf({spots: [s0]});
+        if (g && mine.lo < boxOf(g).hi + 4) g.spots.push(s0); else groups.push({spots: [s0]});
       });
+      groups.forEach((g) => { const b = boxOf(g);
+        // a halo in the panel's colour: readable over the transcripts hanging from the polymerases beside it
+        tops += `<text x="${b.x}" y="${cy + 13}" text-anchor="${b.anchor}" font-size="10.5" fill="${ink}" stroke="var(--panel)" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(b.text)}</text>`; });
     });
     const H = y + 6 + copies.length * rowH;
     // the stretch drawn: from the first unit's start to the last one's end (not the units' lengths added up; each
     // unit's own on hover over its arrow)
     html += `<div class="cat" style="margin:6px 0 2px"><b>${esc(genes.join(", "))}</b> · <span title="${g.spans.map((sp) => `${esc(sp.id)}: ${fmt(sp.hi - sp.lo)} bp`).join(" · ")}">${g.spans.length} transcription unit${g.spans.length > 1 ? "s" : ""}</span> · <span title="the stretch drawn, from the start of the first unit to the end of the last">${fmt(len)} bp shown</span></div>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}</svg>`;
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
   });
   return html + (groups.length > shown.length ? `<div class="cat">+${fmt(groups.length - shown.length)} more stretch${groups.length - shown.length > 1 ? "es" : ""} (follow a subunit to see its own)</div>` : "");
 }
@@ -9230,7 +9292,7 @@ function plCellDraw(FX) {
     ribo: (sc = 1) => svg(12, `<ellipse cx="6" cy="${6 + 1.6 * sc}" rx="${3.6 * sc}" ry="${2.7 * sc}" fill="${cr}"/><ellipse cx="6" cy="${6 - 1.6 * sc}" rx="${2.5 * sc}" ry="${1.8 * sc}" fill="${cr}"/>`),
     dot: (col, hollow) => svg(10, hollow ? `<circle cx="5" cy="6" r="2.6" fill="none" stroke="${col}" stroke-width="1.3"/>` : `<circle cx="5" cy="6" r="2.8" fill="${col}"/>`),
     hex: (col, hollow) => svg(12, `<polygon points="${[0, 1, 2, 3, 4, 5].map((a) => `${(6 + 4.2 * Math.cos(a * Math.PI / 3)).toFixed(1)},${(6 + 4.2 * Math.sin(a * Math.PI / 3)).toFixed(1)}`).join(" ")}" ${hollow ? `fill="none" stroke="${col}" stroke-width="1.4"` : `fill="${col}"`}/>`),
-    ring: () => svg(14, `<circle cx="7" cy="6" r="5" fill="none" stroke="${css("--muted")}" stroke-width="1.6"/>`),
+    ring: () => plArrowSvg(css("--muted")),
   };
   // the key: a row for each one followed, its numbers beside the cell's own symbols; what each symbol is, said
   // once below them (only those in use). A value the run did not record at this tick shows as a dash, and said.
@@ -9421,8 +9483,8 @@ function plCellDraw(FX) {
     } else key.push(`<span class="cat">count not recorded</span>`);
     if (EX) key.unshift(...exactKey(FX, EX));
     else if (FX.step.being_made) { key.unshift(`<span class="plk">being made</span>${nb(K.making(cm), part)}${drawn(genes.length && part != null ? Math.min(part, 30) : 0, part)}`);
-      about.unshift("Transcripts still being made hang from the gene on the chromosome, each with its RNA polymerase. A ring by the gene's name when a transcript started this tick."); }
-    else if (!EX) about.unshift("The run counts the copies still being made of mRNAs and rRNAs only, so none are drawn for this RNA. A ring by the gene's name when a transcript started this tick.");
+      about.unshift("Transcripts still being made hang from the gene on the chromosome, each with its RNA polymerase. A promoter arrow by the gene's name when a transcript started, fading over the next few ticks."); }
+    else if (!EX) about.unshift("The run counts the copies still being made of mRNAs and rRNAs only, so none are drawn for this RNA. A promoter arrow by the gene's name when a transcript started, fading over the next few ticks.");
   } else if (FX) {
     const {at, F} = FX, n = (k) => { const x = at(k); return x == null ? null : Math.round(x); };
     // its copies (a protein's dots, a complex's hexagons) in its own colour; a complex's free subunits as green dots
@@ -9462,7 +9524,7 @@ function plCellDraw(FX) {
     if (!EX) about.unshift(split ? `mRNAs being made hang from the gene on the chromosome, each with its RNA polymerase${rpS != null ? " and the ribosomes already translating it (smaller; translation starts before transcription ends)" : ""}; finished ones float in the cell (at most 80 drawn), carrying the other ribosomes making ${FX.subs ? "its subunits" : "it"}, up to eight in a row.`
       : "The run records the mRNA copies, not which are finished and which still being made: all are drawn in the cell.",
       FX.subs && FX.spans.some((sp) => sp.genes.length > 1) ? "mRNA is recorded per gene: a transcript that carries two of its genes counts for each." : "",
-      "A ring by the gene's name when a transcript started this tick: starts are recorded per gene, not per copy.");
+      "A promoter arrow by the gene's name when a transcript started, full on that tick and fading over the next few: starts are recorded per gene, not per copy.");
   }
   // the others followed: their mRNAs and the ribosomes on them (an RNA's transcripts being made), all in their
   // colours, and their copies; the key a row for each one followed (the one in detail first)
@@ -9489,7 +9551,7 @@ function plCellDraw(FX) {
     }
     flush(X);
   });
-  if (FX) sym("ring", G.ring(), "a transcript started this tick (by the gene's name: the run does not record which copy)");
+  if (FX) sym("ring", G.ring(), `a transcript started (by the gene's name: the run does not record which copy); full on that tick, fading over the next ${PL_GLOW - 1}`);
   if (FX) about.push("Transcripts being made are counted per gene, not per copy or polymerase: they are spread over the gene's copies and drawn the same length, so where each hangs is drawn, not recorded. (The chromosome view shows the transcribing polymerases where they are, but the run does not record which unit each is transcribing.)");
   if (several) about.push("Several followed: each one's mRNAs, transcripts being made and copies are in its colour (copies as dots, open when free, filled otherwise; mRNAs as wavy lines); the ribosomes on them are all the same colour. At most 80 finished mRNAs are drawn for all of them together.");
   if (!FX) {
@@ -9703,7 +9765,7 @@ function plDrawCharts(host, panels, src, max = Infinity) {
       let d = "", on = false; v.forEach((x, i) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(i)},${Y(x)}`; on = true; });
       return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
     }).join("");
-    return `<div class="plchart"><div class="cat" title="${esc(p.title)}${own ? (p.events ? ": a lane each, a mark per tick with any" : ": each line on its own scale") : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "a lane each" : "each on its own scale"})</span>` : p.events ? ` <span class="cat">(a mark per tick with any; tallest ${fmt(hi)})</span>` : ""}</div>
+    return `<div class="plchart"><div class="cat" title="${esc(p.about || p.title)}${own ? (p.events ? ": a lane each, a mark per tick with any" : ": each line on its own scale") : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "a lane each" : "each on its own scale"})</span>` : p.events ? ` <span class="cat">(a mark per tick with any; tallest ${fmt(hi)})</span>` : ""}</div>
       <svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
       <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
       <div class="plval" data-cv="${esc(p.keys.join(","))}" data-src="${src}"></div></div>`;
@@ -9718,7 +9780,7 @@ function plCharts() { plDrawCharts($("#pl-charts"), PLAYER.meta.panels, "m"); }
 // copies). Null when it has no such step; a tick any part was not recorded at is null. Kept on its focus record.
 const PL_SIDE = [
   {title: "transcription starts", what: "starts", events: true}, {title: "mRNA", what: "mrna"},
-  {title: "degraded (a protein's mRNA, or the RNA itself)", what: "mrna_degraded", events: true},
+  {title: "degraded", about: "degraded: a protein's mRNA, or the RNA itself", what: "mrna_degraded", events: true},
   {title: "RNA being made", what: "being_made"}, {title: "translation starts", what: "tl_starts", events: true},
   {title: "copies in all", what: "copies"}, {title: "free copies", what: "free"},
 ];
