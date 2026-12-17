@@ -1275,13 +1275,23 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
    keys, charts and steps scrolling on the right; one column, in that order, on a narrow window */
 /* the left column 44% wide, wider (plFitLeft: --plw, up to 60%) on a screen where its drawings would run out of width
    before they fill its height */
-.pllayout { display: grid; grid-template-columns: minmax(360px, var(--plw, 44%)) minmax(0, 1fr); gap: 14px; align-items: start; }
+.pllayout { display: grid; grid-template-columns: minmax(360px, var(--plw, 44%)) 14px minmax(0, 1fr); gap: 0; align-items: start; }
+/* the handles: drag to trade the drawings' width for the charts', and one drawing's height for the other's (kept in
+   the browser; a double click gives the fitted size back) */
+.plgrip { position: sticky; top: calc(var(--head) + var(--plbarh, 76px)); height: calc(100vh - var(--head) - 86px);
+  cursor: col-resize; touch-action: none; display: flex; justify-content: center; }
+.plgrip::after, .plsplit::after { content: ""; background: var(--line); border-radius: 2px; transition: background .15s; }
+.plgrip::after { width: 2px; height: 100%; opacity: 0; } .plgrip:hover::after, .plgrip.on::after { opacity: 1; }
+.plsplit { height: 8px; margin: -9px 0; cursor: row-resize; touch-action: none; display: flex; align-items: center; justify-content: center; flex: none; }
+.plsplit::after { width: 44px; height: 3px; }
+.plgrip:hover::after, .plgrip.on::after, .plsplit:hover::after, .plsplit.on::after { background: var(--accent, #2a7a74); }
+body.pldrag, body.pldrag * { user-select: none; }
 .plleft { position: sticky; top: calc(var(--head) + var(--plbarh, 76px)); display: flex; flex-direction: column; gap: 10px;
   max-height: calc(100vh - var(--head) - 86px); overflow-y: auto; }
 .plleft .panel { padding-top: 8px; padding-bottom: 8px; margin: 0; } .plleft h3.gh { margin-bottom: 2px; }
 /* each drawing's height: measured (plFitLeft) so the column fits the window with everything else in it */
-.plleft .plcwrap { max-width: min(100%, calc(var(--plh, 30vh) * 2.15)); }
-.plleft .plcellcv { max-width: 100%; height: var(--plh, 30vh); }   /* the card's whole width, the column's fitted height */
+.plleft .plcwrap { max-width: min(100%, calc(var(--plhc, 30vh) * 2.15)); }
+.plleft .plcellcv { max-width: 100%; height: var(--plhk, 30vh); }   /* the card's whole width, the column's fitted height */
 .plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; }
 .plchrom, .plcell { position: relative; }
 .plkeybtn { font-size: 11px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
@@ -1304,7 +1314,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plchline i.plx { width: auto; height: auto; background: none; font-style: normal; font-weight: 700; font-size: 11px; }
 .plright .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .plright .plstripcharts .plchart svg { height: clamp(56px, 7vh, 120px); }   /* taller on a taller window */
-@media (max-width: 1100px) { .pllayout { grid-template-columns: 1fr; } .plleft { position: static; max-height: none; overflow: visible; } }
+@media (max-width: 1100px) { .pllayout { grid-template-columns: 1fr; } .plgrip, .plsplit { display: none; } .plleft { position: static; max-height: none; overflow: visible; } }
 .plstrip { padding: 8px 12px; margin-bottom: 14px; } .plstriphead { font-size: 12px; margin-bottom: 4px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
 .plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }   /* the whole title on hover */
@@ -8184,12 +8194,14 @@ function plRender() {
       ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome ${aboutBtn("pl-chaboutpop", "chromosome")}</h3><div id="pl-chleg" class="plleg plcounts plchline"></div>
         <div id="pl-chaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-chabout"></div></div>
         <div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div>
-        <p id="pl-chcap" class="plcap" hidden></p></section>`
+        <p id="pl-chcap" class="plcap" hidden></p></section>
+      <div class="plsplit" role="separator" aria-orientation="horizontal" title="Drag to share the height between the chromosome and the cell · double-click for the fitted sizes"></div>`
         : `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><p class="cat">${esc(labelOf(m.run))}'s model declares nothing about its chromosome to draw.</p></section>`}
       <section class="panel plcell"><h3 class="gh">The cell ${keyBtn("pl-cellkey")} ${aboutBtn("pl-cellaboutpop", "cell")}</h3><div id="pl-cellcounts" class="plcounts plleg"></div>
         <div id="pl-cellkey" class="plkeypop" hidden><div id="pl-cellleg" class="plleg"></div></div>
         <div id="pl-cellaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-cellabout"></div></div><div id="pl-cell"></div></section>
     </div>
+    <div class="plgrip" role="separator" aria-orientation="vertical" title="Drag to make the drawings wider or narrower · double-click for the fitted width"></div>
     <div class="plright">
     ${hasChrom && upFirst ? upClose : ""}
     <section class="panel plstrip"><div class="cat plstriphead">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `The cell ${plOver()}`} · the line marks this tick; click a chart to go there</div><div class="plcharts plstripcharts" id="pl-strip"></div></section>
@@ -8216,6 +8228,7 @@ function plRender() {
     pop.style.top = `${head.offsetTop + head.offsetHeight + 4}px`;
     pop.hidden = !open; b.setAttribute("aria-expanded", String(open));
   }));
+  plGrips();
   const bar = content.querySelector(".plbar");
   bar.querySelectorAll("[data-pl]").forEach((b) => b.addEventListener("click", () => plAct(b.dataset.pl)));
   bar.querySelectorAll("[data-plgen]").forEach((b) => b.addEventListener("click", () => { plStop(); switchRun(b.dataset.plgen); }));
@@ -8441,11 +8454,15 @@ function plSeek(i) {
 const PL_CHROM_ASPECT = 2.15;
 // the left column (chromosome and cell) fits the window: the room left once its titles, counts and padding are
 // in is shared by the two drawings (each its height; the width follows). Below a floor the column scrolls instead
+// the sizes a reader dragged the player to (null: fitted): the drawings' share of the page's width, and the
+// chromosome's share of the drawings' height; kept in the browser
+const PL_LAYOUT = (() => { try { return {w: null, split: null, ...JSON.parse(localStorage.getItem("pl.layout") || "{}")}; } catch (e) { return {w: null, split: null}; } })();
+function plLayoutKeep() { try { localStorage.setItem("pl.layout", JSON.stringify(PL_LAYOUT)); } catch (e) { /* not kept */ } }
 function plFitLeft() {
   const left = document.querySelector(".plleft"), a = $("#pl-chrom"), b = $("#pl-cellcv");
   const grid = document.querySelector(".pllayout");
   if (!left || getComputedStyle(left).position !== "sticky") {
-    if (left) left.style.removeProperty("--plh"); if (grid) grid.style.removeProperty("--plw"); return; }
+    if (left) { left.style.removeProperty("--plhc"); left.style.removeProperty("--plhk"); } if (grid) grid.style.removeProperty("--plw"); return; }
   const bar = document.querySelector(".plhead"); if (bar) left.style.setProperty("--plbarh", `${bar.offsetHeight + 6}px`);
   const drawn = (a ? a.offsetHeight : 0) + (b ? b.offsetHeight : 0), n = (a ? 1 : 0) + (b ? 1 : 0);
   if (!n) return;
@@ -8453,21 +8470,53 @@ function plFitLeft() {
   const stick = parseFloat(getComputedStyle(left).top), now = left.getBoundingClientRect().top;
   const top = Number.isFinite(stick) ? Math.max(now, stick) : now;
   const room = window.innerHeight - top - 12, rest = left.scrollHeight - drawn;
-  const h = Math.max(140, Math.floor((room - rest) / n));
+  const total = Math.max(140 * n, Math.floor(room - rest));
+  // the chromosome's share: half, or as dragged
+  const split = a && b ? (PL_LAYOUT.split == null ? 0.5 : PL_LAYOUT.split) : a ? 1 : 0;
+  let hc = Math.round(total * split);
   // changed only by more than 2 px: the column's heights round differently at each size, so a 1 px change can come
   // back as the other value, and the drawings would shake between them while playing (as the width does, below)
-  const wasH = parseFloat(left.style.getPropertyValue("--plh"));        // none set yet: NaN, so it is set
-  if (!(Math.abs(wasH - h) <= 2)) left.style.setProperty("--plh", `${h}px`);
+  const set = (el, k, v) => { const was = parseFloat(el.style.getPropertyValue(k)); if (!(Math.abs(was - v) <= 2)) el.style.setProperty(k, `${v}px`); };
   // as wide as the drawings need to be that tall (their shapes: the chromosome 2.15 wide to 1 high, the cell 1 to
-  // 0.42), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width
+  // 0.42), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width; or
+  // as wide as the reader dragged them, leaving each side at least 360 px
   const panel = (a || b).closest(".panel");
   if (grid && panel) {
     const cs = getComputedStyle(panel), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (left.offsetWidth - panel.clientWidth);
-    const need = Math.ceil(Math.max(a ? h * 2.15 : 0, b ? h / 0.42 : 0) + pad), W = grid.clientWidth;
-    const w = Math.round(Math.min(0.6 * W, Math.max(0.44 * W, need)));
-    const was = parseFloat(grid.style.getPropertyValue("--plw"));        // none set yet: NaN, so it is set
-    if (!(Math.abs(was - w) <= 2)) grid.style.setProperty("--plw", `${w}px`);
+    const W = grid.clientWidth - 14;
+    const w = PL_LAYOUT.w != null ? Math.round(Math.min(W - 360, Math.max(360, PL_LAYOUT.w * W)))
+      : Math.round(Math.min(0.6 * W, Math.max(0.44 * W, Math.ceil(Math.max(a ? hc * 2.15 : 0, b ? (total - hc) / 0.42 : 0) + pad))));
+    set(grid, "--plw", w);
+    // a chromosome held narrower than its height asks for is drawn shorter: the cell has the rest
+    if (a && b) hc = Math.min(hc, Math.floor((w - pad) / 2.15));
   }
+  if (a) set(left, "--plhc", Math.max(100, hc));
+  if (b) set(left, "--plhk", Math.max(100, total - (a ? Math.max(100, hc) : 0)));
+}
+// the two handles: a drag redraws as it goes; a double click gives the fitted size back
+function plGrips() {
+  const grid = document.querySelector(".pllayout"); if (!grid) return;
+  const redraw = () => { cancelAnimationFrame(PLAYER.gripRaf); PLAYER.gripRaf = requestAnimationFrame(() => { plDrawChrom(); plCell(); }); };
+  const drag = (el, move) => {
+    if (!el) return;
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add("on"); document.body.classList.add("pldrag");
+      const go = move(e);
+      const mv = (ev) => { go(ev); redraw(); };
+      const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+        el.classList.remove("on"); document.body.classList.remove("pldrag"); plLayoutKeep(); };
+      el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    });
+  };
+  const grip = grid.querySelector(".plgrip"), split = grid.querySelector(".plsplit");
+  drag(grip, () => (ev) => { const r = grid.getBoundingClientRect(); PL_LAYOUT.w = Math.min(0.85, Math.max(0.15, (ev.clientX - r.left - 7) / (r.width - 14))); });
+  drag(split, (e) => {
+    const a = $("#pl-chrom"), b = $("#pl-cellcv"); if (!a || !b) return () => {};
+    const hc = a.offsetHeight, both = hc + b.offsetHeight, y0 = e.clientY;
+    return (ev) => { PL_LAYOUT.split = Math.min(0.8, Math.max(0.2, (hc + ev.clientY - y0) / both)); };
+  });
+  if (grip) grip.addEventListener("dblclick", () => { PL_LAYOUT.w = null; plLayoutKeep(); redraw(); });
+  if (split) split.addEventListener("dblclick", () => { PL_LAYOUT.split = null; plLayoutKeep(); redraw(); });
 }
 
 // what a card's "How this is drawn" says: rewritten only when it changes, so it stays open (or closed) while playing
