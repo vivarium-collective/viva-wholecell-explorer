@@ -9196,7 +9196,8 @@ function plCellDraw(FX) {
   const rodL = (V) => Math.max(shp.width_um, (V - Math.PI * shp.width_um ** 3 / 6) / (Math.PI * shp.width_um ** 2 / 4) + shp.width_um);
   const scale = shp && vmax ? Math.min((W - 16) / rodL(vmax), (H - 12) / shp.width_um) : null;     // px per µm
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
-  const h = scale ? shp.width_um * scale : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
+  // its width drawn larger than to scale, to fill the card (a stubbier rod; its length stays its volume's)
+  const h = scale ? Math.max(shp.width_um * scale, 0.75 * (H - 12)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
   // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching); for a model
   // that records no constriction, the septum drawn over the recorded stretch from the end of replication to division
   const sept = cell.division ? null : plSeptum(m, i);
@@ -9229,7 +9230,7 @@ function plCellDraw(FX) {
   const ED = ENV.some((e) => e.at === "inner") ? Math.max(5, Math.min(9, r * 0.16)) : 0;
   const said = (at) => ENV.filter((e) => e.at === at).map((e) => e.label);
   capsule(); c.fillStyle = css("--accent-soft"); c.fill(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
-  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `a rod ${gNum(shp.width_um)} µm wide (the model's), ${gNum(rodL(vol))} µm long, as its volume (${gNum(vol)} ${esc(m.units[cell.volume] || "")}) makes a capsule of that width; to scale` : `drawn as long as its volume says (${vol == null ? "not recorded at this tick" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), against the largest in the run; not its real shape`}`;
+  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `a rod ${gNum(shp.width_um)} µm wide (the model's), ${gNum(rodL(vol))} µm long, as its volume (${gNum(vol)} ${esc(m.units[cell.volume] || "")}) makes a capsule of that width; its length to scale, its width drawn wider` : `drawn as long as its volume says (${vol == null ? "not recorded at this tick" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), against the largest in the run; not its real shape`}`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
@@ -9251,24 +9252,37 @@ function plCellDraw(FX) {
   const src = AP ? AP.cv : $("#pl-chrom"), crop = AP ? AP.chromCrop : PLAYER.chromCrop;
   const genePx = AP ? AP.genePx : PLAYER.genePx, chromAt = AP ? AP.chromAt : PLAYER.chromAt;
   let nuc = null, toCell = null;
-  if (src && crop && src.width) {
-    const dw = Math.min(len * (AP ? 0.86 : 0.5), (h - 16) * crop.w / crop.h), dh = dw * crop.h / crop.w;
+  // the two copies, once apart, moved toward the middles of the halves the cell is dividing into, as far as the run
+  // says they have segregated (a model that records it: its chromosome's segregated_fraction, 0 to 1); for one that
+  // does not, drawn apart on the drawn septum's own timing (said)
+  const segK = (m.chromosome || {}).segregated_fraction;
+  const seg = !PLAYER.chromApart ? null : segK ? (PLAYER.chromShape === "two" ? v(segK) : null) : sept && sept.p > 0 ? sept.p : null;
+  const card = PLAYER.chromCrop;
+  if (AP && src.width && AP.rootsAt && card) {
+    // each whole chromosome on its own, at the card's size: side by side as the card has them, moving to the middles
+    // of the two halves as they part (each its own picture, so neither is cut where they reach toward each other)
+    const k = Math.min(len * 0.5, (h - 16) * card.w / card.h) / card.w;        // px in the cell per px of the drawing
+    const hw = crop.w / 2, cyC = y0 + r, R0 = AP.R * k, f = seg == null ? 0 : Math.max(0, Math.min(1, seg));
+    const start = [mid - R0 - 7 * k, mid + R0 + 7 * k], end = [x0 + len / 4, x0 + 3 * len / 4];
+    const tgt = start.map((s0, j) => sp != null ? sx(s0) : s0 + f * (end[j] - s0));
+    const srcX = [crop.x, crop.x + hw];
+    c.globalAlpha = 0.9;
+    AP.rootsAt.forEach((o, j) => c.drawImage(src, srcX[j] * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr,
+      tgt[j] - (o.x - srcX[j]) * k, cyC - (o.y - crop.y) * k, hw * k, crop.h * k));
+    c.globalAlpha = 1;
+    toCell = ([gx, gy]) => { const j = gx < crop.x + hw ? 0 : 1, o = AP.rootsAt[j];
+      return [tgt[j] + (gx - o.x) * k, cyC + (gy - o.y) * k]; };
+    nuc = {x: tgt[0] - R0, y: cyC - R0, w: tgt[1] - tgt[0] + 2 * R0, h: 2 * R0,
+           keep: AP.rootsAt.map((o, j) => ({cx: tgt[j], cy: cyC, rx: o.r * k, ry: o.r * k}))};   // the cell's other marks keep off
+    tgt.forEach((x) => hit(x, cyC, R0, "a chromosome: the chromosome view, made small (its own hover says more)"));
+  } else if (src && crop && src.width) {
+    const dw = Math.min(len * 0.5, (h - 16) * crop.w / crop.h), dh = dw * crop.h / crop.w;
     nuc = {x: mid - dw / 2, y: y0 + r - dh / 2, w: dw, h: dh};
     c.globalAlpha = 0.9;
-    // the two copies, once apart, moved toward the middles of the halves the cell is dividing into, as far as the run
-    // says they have segregated (a model that records it: its chromosome's segregated_fraction, 0 to 1)
-    // as far as the model records them apart; for one that does not, drawn apart on the drawn septum's own timing (said)
-    const segK = (m.chromosome || {}).segregated_fraction;
-    const seg = !PLAYER.chromApart ? null : segK ? (PLAYER.chromShape === "two" ? v(segK) : null) : sept && sept.p > 0 ? sept.p : null;
     const q = dw / 4, partL = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + len / 4) - (nuc.x + q)) : 0;
     const partR = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + 3 * len / 4) - (mid + q)) : 0;
     const at = (hc) => sp != null ? sx(hc) - hc : hc < mid ? partL : partR;           // how far a half is moved
-    // what the cell's other marks keep off: each whole chromosome where it is drawn (apart: two, with the room between
-    // them free), else the one drawing
-    const k = dw / crop.w;                                                    // px in the cell per px of the drawing
-    nuc.keep = AP && AP.rootsAt ? AP.rootsAt.map((o, j) => { const hc = j ? mid + q : nuc.x + q;
-        return {cx: nuc.x + (o.x - crop.x) * k + at(hc), cy: nuc.y + (o.y - crop.y) * k, rx: o.r * k, ry: o.r * k}; })
-      : [{cx: nuc.x + nuc.w / 2, cy: nuc.y + nuc.h / 2, rx: nuc.w / 2 + 4, ry: nuc.h / 2 + 2}];
+    nuc.keep = [{cx: nuc.x + nuc.w / 2, cy: nuc.y + nuc.h / 2, rx: nuc.w / 2 + 4, ry: nuc.h / 2 + 2}];   // the cell's other marks keep off
     if (sp == null && !partL && !partR) c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, crop.w * crop.dpr, crop.h * crop.dpr, nuc.x, nuc.y, dw, dh);
     else { const hw = crop.w / 2;   // each half (a chromosome) into its daughter
       c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr, nuc.x + at(nuc.x + q), nuc.y, dw / 2, dh);
@@ -9626,7 +9640,7 @@ function plCellDraw(FX) {
   const foot = sp != null ? "dividing · the septum is drawn schematically: the run records that the cell divided, not how"
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this tick`
     : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}${septSay}`;
-  about.push(scale ? `The cell is a rod of the model's width (${gNum(shp.width_um)} µm) that grows by lengthening: its length is what its volume makes a capsule of that width (L = (V − π·w³/6) / (π·w²/4) + w), to scale with the run's largest cell (${gNum(rodL(vmax))} µm). In the middle, the chromosome view, smaller.`
+  about.push(scale ? `The cell is a rod of the model's width (${gNum(shp.width_um)} µm) that grows by lengthening: its length is what its volume makes a capsule of that width (L = (V − π·w³/6) / (π·w²/4) + w), to scale with the run's largest cell (${gNum(rodL(vmax))} µm); its width is drawn wider than to scale, to fill the card. In the middle, the chromosome view, smaller.`
     : `The cell's length is in proportion to its volume (largest in the run: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); not its real shape. In the middle, the chromosome view, smaller.`,
     "Where things sit in the cell is drawn, not recorded: the run records how many, not where. Each keeps its place from tick to tick, so things come and go as their counts do.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
