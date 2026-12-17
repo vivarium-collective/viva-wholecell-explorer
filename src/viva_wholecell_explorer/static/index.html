@@ -9013,8 +9013,9 @@ function plGeneOne(f, spots, FX) {
         const counts = {};
         s0.names.forEach((nm) => { counts[nm] = nm in counts ? counts[nm] + 1 : 1; });
         const text = Object.entries(counts).map(([nm, k]) => k > 1 ? `${nm} ×${k}` : nm).join(", ");
-        // after the dots, or before them when it would run off the strip
-        const after = s0.x + (s0.names.length - 1) * 7 + 6, fits = after + text.length * 6 < W;
+        // after the dots, or before them near the strip's right end: by where the promoter is, not by this tick's
+        // text, so a promoter's label stays on one side as factors bind and unbind (room for about 25 characters)
+        const after = s0.x + (s0.names.length - 1) * 7 + 6, fits = s0.x + 160 < W;
         svg += `<text x="${fits ? after : s0.x - 6}" y="${cy + 13}" text-anchor="${fits ? "start" : "end"}" font-size="10.5" fill="${ink}">${esc(text)}</text>`;
       });
     });
