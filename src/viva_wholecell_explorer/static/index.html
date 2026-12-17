@@ -8094,6 +8094,17 @@ function plFollow(id) {
 // detail (plFocus), or every one followed (plFocusAll), each with its colour
 function plFocus() { return PLAYER.focus ? plFocusOf(PLAYER.focus, PLAYER.primary) : null; }
 function plFocusAll() { return PLAYER.focuses.map((F, i) => plFocusOf(F, i)).filter(Boolean); }
+// the followed things grouped by the units they are made from: a protein and a complex of it (DnaA and DnaA-ATP) are
+// one gene, shown once (its band, its key entry, its close-up), with each of them on it
+function plByGenes(FXs) {
+  const groups = new Map();
+  FXs.forEach((X) => { const k = X.spans.map((sp) => sp.index).sort((a, b) => a - b).join(",");
+    if (!groups.has(k)) groups.set(k, []); groups.get(k).push(X); });
+  return [...groups.values()];
+}
+// a swatch in each of several colours, side by side
+const plSwatch = (cols, cls = "plln plhl") => cols.length < 2 ? `<i class="${cls}" style="background:${cols[0]}"></i>`
+  : `<i class="${cls}" style="background:linear-gradient(90deg,${cols.map((c, k) => `${c} ${100 * k / cols.length}% ${100 * (k + 1) / cols.length}%`).join(",")})"></i>`;
 // a transcription start: a promoter's bent arrow (the SBOL glyph), full on the tick a transcript started and fading
 // over the next PL_GLOW - 1 recorded ticks, so a one-tick start stays visible while playing; "×n" when several started
 const PL_GLOW = 5;
@@ -8173,9 +8184,12 @@ function plRender() {
       ${sideToggle(sideParam() === "b" ? "b" : "a")}
       <select id="pl-speed" aria-label="Speed">${PLAYER_SPEEDS.map(([v, l]) => `<option value="${v}"${v === PLAYER.speed ? " selected" : ""}>${l}</option>`).join("")}</select>
       <span class="plfollow" role="group" aria-label="Followed">
-      ${PLAYER.followIds.map((id, i) => { const F = PLAYER.focuses[i], ok = F && !F.error;
+      ${(() => { const shortOf = (id, F) => !(F && !F.error) ? id : F.kind === "complex" ? F.subunits.map((p) => p.gene).join("/") : F.gene || F.name;
+        const shorts = PLAYER.followIds.map((id, i) => shortOf(id, PLAYER.focuses[i]));
+        // two chips that would read the same (a protein and a complex of it: "dnaA" twice) show their names instead
+        return PLAYER.followIds.map((id, i) => ({id, i, clash: shorts.filter((x) => x === shorts[i]).length > 1})); })().map(({id, i, clash}) => { const F = PLAYER.focuses[i], ok = F && !F.error;
         // short on the chip (its gene; a complex's subunits' genes), in full on hover
-        const short = !ok ? id : F.kind === "complex" ? F.subunits.map((p) => p.gene).join("/") : F.gene || F.name;
+        const short = !ok ? id : clash ? F.name : F.kind === "complex" ? F.subunits.map((p) => p.gene).join("/") : F.gene || F.name;
         const full = !ok ? id : `${F.name} (${F.kind === "complex" ? `a complex of ${F.subunits.map((p) => p.gene).join(", ")}` : F.kind === "rna" ? `${F.rna_kind} · ${F.gene}` : F.gene})`;
         return `<span class="plchip${i === PLAYER.primary && PLAYER.followIds.length > 1 ? " on" : ""}" style="border-color:var(--f${i + 1})"><i style="background:var(--f${i + 1})"></i>
           <button class="plchipname" data-prim="${i}" title="${esc(full)}${PLAYER.followIds.length > 1 ? " · click to show this one in detail in the cell and below" : ""}">${esc(short)}</button>
@@ -8897,6 +8911,9 @@ function plDrawChrom(off = null) {
   const keep = (L, x, j) => !FXs.length ? true : FXs.some((X) => x.u ? X.units.has(x.u[j]) : X.inSpan(x.c[j]));
   // names already on the drawing, which a gene's name keeps clear of: the origin's and the terminus's
   const labelled = new Set(), placed = [[cx - R - 26, cy], [cx + R - 34, cy]], nameAt = new Map(), ringed = new Set();
+  // who follows each unit: a unit two followed things share is drawn once, in a stripe of each one's colour
+  const onUnit = new Map();
+  FXs.forEach((X) => X.spans.forEach((sp) => { if (!onUnit.has(sp.index)) onUnit.set(sp.index, []); onUnit.get(sp.index).push(X); }));
   FXs.forEach((FXi) => {
     const bpPerPx = rp[0] / (Math.PI * R), acc = FXi.color;
     FXi.spans.forEach((sp) => {
@@ -8913,14 +8930,21 @@ function plDrawChrom(off = null) {
         : [...new Set(xs.flatMap((x) => spots(x).map(grp)))].flatMap((gi) => Array.from(
             {length: Math.max(...xs.map((x) => spots(x).filter((q) => grp(q) === gi).length))},
             (_, k) => (x) => spots(x).filter((q) => grp(q) === gi)[k]));
-      c.strokeStyle = acc; c.globalAlpha = 0.45; c.lineWidth = 9; c.lineCap = "round";
-      strands.forEach((pick) => {
-        c.beginPath(); let on = false;
-        xs.forEach((x) => { const sp2 = pick(x); if (!sp2) { on = false; return; }
-          const [px, py] = sp2.at(0); on ? c.lineTo(px, py) : c.moveTo(px, py); on = true;
-          hit(px, py, 6, `${esc(sp.genes.join(", "))} (followed: ${esc(FXi.F.name)}) · its unit ${esc(sp.id)} · on chromosome copy no. ${esc(String(sp2.d ?? "—"))}`); });
-        c.stroke();
-      });
+      const sharers = onUnit.get(sp.index) || [FXi], first = sharers[0] === FXi, nS = sharers.length;
+      if (first) {
+        c.globalAlpha = 0.45; c.lineCap = nS > 1 ? "butt" : "round";
+        sharers.forEach((X, m) => {
+          c.strokeStyle = X.color; c.lineWidth = 9 / nS;
+          const o = (m - (nS - 1) / 2) * 9 / nS;                 // side by side across the band
+          strands.forEach((pick) => {
+            c.beginPath(); let on = false;
+            xs.forEach((x) => { const sp2 = pick(x); if (!sp2) { on = false; return; }
+              const [px, py] = sp2.at(o); on ? c.lineTo(px, py) : c.moveTo(px, py); on = true;
+              if (m === 0) hit(px, py, 6, `${esc(sp.genes.join(", "))} (followed: ${sharers.map((Y) => esc(Y.F.name)).join(", ")}) · its unit ${esc(sp.id)} · on chromosome copy no. ${esc(String(sp2.d ?? "—"))}`); });
+            c.stroke();
+          });
+        });
+      }
       c.globalAlpha = 1; c.lineCap = "butt";
       // its name, off the first copy; and a ring beside the name when its gene started a transcript this tick
       OUT.genePx.push(...spots(sp.prom).map((q) => Object.assign(q.at(0), {genes: sp.genes, idx: FXi.idx})));
@@ -8986,9 +9010,9 @@ function plDrawChrom(off = null) {
   // said only where the drawing could be misread: the fallback rings (the rest the picture shows)
   const note = {nested: "forks on more than one copy: drawn as rings"}[shape];
   if (note) leg.push(`<span class="plnote">${note}</span>`);
-  FXs.forEach((X) => { const gs = [...new Set(X.spans.flatMap((sp) => sp.genes))];
-    leg.push(item(`<i class="plln plhl" style="background:${X.color}"></i>`, null, `${gs.slice(0, 3).join(", ")}${gs.length > 3 ? ` +${gs.length - 3}` : ""}`,
-      `highlighted: the genes of ${X.F.name} (${gs.join(", ")})`)); });
+  plByGenes(FXs).forEach((Xs) => { const gs = [...new Set(Xs[0].spans.flatMap((sp) => sp.genes))];
+    leg.push(item(plSwatch(Xs.map((X) => X.color)), null, `${gs.slice(0, 3).join(", ")}${gs.length > 3 ? ` +${gs.length - 3}` : ""}`,
+      `highlighted: the genes of ${Xs.map((X) => X.F.name).join(" and ")} (${gs.join(", ")})`)); });
   if (FXs.length) leg.push(item(plArrowSvg(mute), null, "started",
     `a promoter arrow by a gene's name: a transcript of it started, full on that tick and fading over the next ${PL_GLOW - 1} (which copy is not recorded)`));
   if (!off) plAbout("#pl-chabout", [
@@ -9066,7 +9090,9 @@ function plGene(f, spots, FXs) {
   // a run that kept no molecule on its own: said, rather than the transcripts just not being there
   const M = PLAYER.mol, noMol = !key && M && M.run === PLAYER.run && M.recorded === false
     ? `<p class="cat plgenenote" title="${esc(M.why || "")}">This run did not keep each molecule, so each polymerase is drawn where it is, not what it is making: no transcripts, their lengths or the ribosomes on them. Record the run again with per-molecule output ticked to see them.</p>` : "";
-  el.innerHTML = key + noMol + FXs.map((FX) => (FXs.length > 1 ? `<div class="plgenehead" style="color:var(${FX.colorVar})"><b>${esc(FX.F.name)}</b></div>` : "") + plGeneOne(f, spots, FX)).join("");
+  // one close-up per gene: a protein and a complex of it share it, headed by both
+  const groups = plByGenes(FXs);
+  el.innerHTML = key + noMol + groups.map((Xs) => (FXs.length > 1 ? `<div class="plgenehead">${Xs.map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")}${Xs.length > 1 ? ` <span class="cat">· made from the same gene</span>` : ""}</div>` : "") + plGeneOne(f, spots, Xs[0])).join("");
 }
 function plGeneOne(f, spots, FX) {
   // units close together (within 20 kb) share a strip; a complex's genes far apart get one each (at most six)
