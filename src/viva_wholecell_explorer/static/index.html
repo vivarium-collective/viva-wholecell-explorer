@@ -9425,12 +9425,28 @@ function plCellDraw(FX) {
     return P[k] && sh ? {...P[k], x: sx(P[k].x)} : P[k];
   };
   // places in the envelope: along the cell's outline (its straight sides and round ends), as deep as the layer the
-  // model puts the compartment in; "outside": just outside it (drawn after the cell, which clips what is inside)
+  // model puts the compartment in; "outside": just outside it (drawn after the cell, which clips what is inside).
+  // While the septum closes, a place on a side by the middle is on the furrow instead, down its wall, as deep into
+  // the cell as on the rest of the outline: the envelope goes in with the septum
+  const furrowing = wq > 0 && (sp == null || sp < 1);
+  const fcx = fw * 0.45 * (1 - fq), fcy = sd * (1 - 0.45 * fq);
+  const onFurrow = (x, top, off) => {
+    const left = x < mid, d = (v) => left ? v : 2 * mid - v, yb = top ? y0 : y0 + h, sg2 = top ? 1 : -1;
+    const t = Math.max(0, Math.min(1, (d(x) - (mid - fw)) / Math.max(1e-6, fw - sg)));   // along the furrow's wall
+    const B = (a, b, c2, e) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c2 + t ** 3 * e;
+    const D = (a, b, c2, e) => 3 * (1 - t) ** 2 * (b - a) + 6 * (1 - t) * t * (c2 - b) + 3 * t * t * (e - c2);
+    const xs = [mid - fw, mid - fw * 0.45, mid - sg - fcx, mid - sg], ys = [yb, yb, yb + sg2 * fcy, yb + sg2 * sd];
+    const px = d(B(...xs)), py = B(...ys), tx = (left ? 1 : -1) * D(...xs), ty = D(...ys), tl = Math.hypot(tx, ty) || 1;
+    let nx = -ty / tl, ny = tx / tl;
+    const cxr = left ? mid - fw : mid + fw, cyr = y0 + r;                    // inward: toward the half it bounds
+    if (nx * (cxr - px) + ny * (cyr - py) < 0) { nx = -nx; ny = -ny; }
+    return {x: px + off * nx, y: py + off * ny};
+  };
   const edge = (u, off) => {
     const st = Math.max(0, len - 2 * r), arc = Math.PI * r, P = 2 * st + 2 * arc; let s = u * P;
-    if (s < st) return {x: x0 + r + s, y: y0 + off}; s -= st;
+    if (s < st) { const x = x0 + r + s; return furrowing && Math.abs(x - mid) < fw ? onFurrow(x, true, off) : {x, y: y0 + off}; } s -= st;
     if (s < arc) { const a = -Math.PI / 2 + s / r; return {x: x0 + len - r + (r - off) * Math.cos(a), y: y0 + r + (r - off) * Math.sin(a)}; } s -= arc;
-    if (s < st) return {x: x0 + len - r - s, y: y0 + h - off}; s -= st;
+    if (s < st) { const x = x0 + len - r - s; return furrowing && Math.abs(x - mid) < fw ? onFurrow(x, false, off) : {x, y: y0 + h - off}; } s -= st;
     const a = Math.PI / 2 + s / r; return {x: x0 + r + (r - off) * Math.cos(a), y: y0 + r + (r - off) * Math.sin(a)}; };
   const envPlaces = {};
   const envPlace = (e, g, k) => {
@@ -9440,7 +9456,8 @@ function plCellDraw(FX) {
       const u = hsh(7919 * j + 104729 * g + e.tag.charCodeAt(0)), w = hsh(7919 * j + 1 + 104729 * g);
       const off = {outer: 1.2, between: ED / 2, inner: ED, envelope: 1.2 + w * Math.max(0, ED - 1.2), outside: -4}[e.at] ?? ED / 2;
       const q = edge(u, off);
-      if (!(wq > 0 || sp != null) || Math.abs(q.x - mid) > sw + sg + 4) P.push({...q, j, out: e.at === "outside"});
+      // the daughters drawn parting (the end of a generation, played on): none across the gap between their new ends
+      if (furrowing ? Math.abs(q.x - mid) > sg + 1.5 : !(wq > 0 || sp != null) || Math.abs(q.x - mid) > sw + sg + 4) P.push({...q, j, out: e.at === "outside"});
       j++;
     }
     return P[k] && sh ? {...P[k], x: sx(P[k].x)} : P[k];
