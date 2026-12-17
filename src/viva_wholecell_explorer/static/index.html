@@ -8083,6 +8083,14 @@ function plFollow(id) {
 // detail (plFocus), or every one followed (plFocusAll), each with its colour
 function plFocus() { return PLAYER.focus ? plFocusOf(PLAYER.focus, PLAYER.primary) : null; }
 function plFocusAll() { return PLAYER.focuses.map((F, i) => plFocusOf(F, i)).filter(Boolean); }
+// a transcription start: a promoter's bent arrow (the SBOL glyph), full on the tick a transcript started and fading
+// over the next PL_GLOW - 1 recorded ticks, so a one-tick start stays visible while playing; "×n" when several started
+const PL_GLOW = 5;
+const plGlowAlpha = (ago) => 1 - 0.75 * ago / (PL_GLOW - 1);
+const plArrowPath = (x, y, s = 1) => `M${x} ${y + 5 * s} V${y - 4 * s} H${x + 8 * s} M${x + 5 * s} ${y - 7 * s} L${x + 8.5 * s} ${y - 4 * s} L${x + 5 * s} ${y - 1 * s}`;
+const plArrowSvg = (col, w = 16) => `<svg class="plg" width="${w}" height="14" viewBox="0 0 ${w} 14" aria-hidden="true"><path d="${plArrowPath(3, 8)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const plStartSay = (st, what) => st.ago === 0 ? `${st.n > 1 ? `${fmt(st.n)} transcripts` : "a transcript"} of ${what} started this tick`
+  : `${st.n > 1 ? `${fmt(st.n)} transcripts` : "a transcript"} of ${what} started ${st.ago} tick${st.ago > 1 ? "s" : ""} ago (the arrow fades over ${PL_GLOW - 1} ticks after a start)`;
 function plFocusOf(F, idx) {
   if (!F || F.error) return null;
   // a complex: its own steps, and each subunit's under "<key>@<subunit>"
@@ -8104,10 +8112,14 @@ function plFocusOf(F, idx) {
     return k ? s : null; };
   // transcription starts this tick of the genes on a unit (a gene's starts are recorded per gene, not per unit)
   const geneIdx = (g) => subs ? subs.findIndex((p) => p.gene === g) : 0;
-  const startsOn = (sp) => sp.starts ? (sp.starts[PLAYER.i] == null ? -1 : sp.starts[PLAYER.i])
-    : Math.max(-1, ...sp.genes.map((g) => at(subs ? `starts@${geneIdx(g)}` : "starts")).filter((v) => v != null));
+  const startsAt = (sp, i) => sp.starts ? (sp.starts[i] == null ? -1 : sp.starts[i])
+    : Math.max(-1, ...sp.genes.map((g) => at(subs ? `starts@${geneIdx(g)}` : "starts", i)).filter((v) => v != null));
+  const startsOn = (sp) => startsAt(sp, PLAYER.i);
+  // the latest recorded start within the last PL_GLOW ticks, this one included: how many ticks ago, and how many
+  // started then (null: none). What the promoter arrow's afterglow is drawn from: recorded ticks, nothing between
+  const lastStart = (sp) => { for (let k = 0; k < PL_GLOW && PLAYER.i - k >= 0; k++) { const n = startsAt(sp, PLAYER.i - k); if (n > 0) return {ago: k, n}; } return null; };
   const label = subs ? F.name : F.gene;
-  return {F, step, spans, units, inSpan, at, recent, subs, label, startsOn, idx, color: css(`--f${idx + 1}`), colorVar: `--f${idx + 1}`};
+  return {F, step, spans, units, inSpan, at, recent, subs, label, startsOn, lastStart, idx, color: css(`--f${idx + 1}`), colorVar: `--f${idx + 1}`};
 }
 
 // Multigen in the play bar: the generation shown, of how many, the playable ones either side; playing goes on into
@@ -8811,10 +8823,12 @@ function plDrawChrom() {
         const at = {x: lab[0] - c.measureText(name).width / 2 - 9, y: lab[1]}; c.font = fontS;
         sp.genes.forEach((g) => nameAt.set(g, at));
       }
-      // starts are recorded per gene, not per copy: the ring goes by its name, on no copy
-      const at = FXi.startsOn(sp) > 0 && sp.genes.map((g) => nameAt.get(g)).find(Boolean);
-      if (at && !ringed.has(at)) { ringed.add(at); c.strokeStyle = acc; c.lineWidth = 2; c.beginPath(); c.arc(at.x, at.y, 6, 0, 6.3); c.stroke();
-        hit(at.x, at.y, 8, `a transcript of ${esc(sp.genes.join(", "))} started this tick (the run does not record on which copy)`); }
+      // starts are recorded per gene, not per copy: the promoter arrow goes by its name, on no copy
+      const st = FXi.lastStart(sp), at = st && sp.genes.map((g) => nameAt.get(g)).find(Boolean);
+      if (at && !ringed.has(at)) { ringed.add(at);
+        c.save(); c.globalAlpha = plGlowAlpha(st.ago); c.strokeStyle = acc; c.lineWidth = 2; c.lineCap = "round"; c.lineJoin = "round";
+        c.stroke(new Path2D(plArrowPath(at.x - 5, at.y))); c.restore();
+        hit(at.x, at.y, 8, `${plStartSay(st, esc(sp.genes.join(", ")))} (the run does not record on which copy)`); }
     });
   });
   // polymerases as short ticks on the outside of their copy, factors as dots on the inside
@@ -8858,8 +8872,8 @@ function plDrawChrom() {
   FXs.forEach((X) => { const gs = [...new Set(X.spans.flatMap((sp) => sp.genes))];
     leg.push(item(`<i class="plln plhl" style="background:${X.color}"></i>`, null, `${gs.slice(0, 3).join(", ")}${gs.length > 3 ? ` +${gs.length - 3}` : ""}`,
       `highlighted: the genes of ${X.F.name} (${gs.join(", ")})`)); });
-  if (FXs.length) leg.push(item(`<svg width="12" height="12" viewBox="0 0 14 12" style="vertical-align:middle;margin-right:3px" aria-hidden="true"><circle cx="7" cy="6" r="5" fill="none" stroke="${mute}" stroke-width="1.6"/></svg>`,
-    null, "started", "a ring by a gene's name: a transcript of it started this tick (which copy is not recorded)"));
+  if (FXs.length) leg.push(item(plArrowSvg(mute), null, "started",
+    `a promoter arrow by a gene's name: a transcript of it started, full on that tick and fading over the next ${PL_GLOW - 1} (which copy is not recorded)`));
   plAbout("#pl-chabout", [
     {bubble: "The copied stretch opens into a bubble (a theta structure): one daughter duplex keeps to the circle, the other hangs from fork to fork. It sags further the more has been copied, swings over the unreplicated strand to the outside (turning out of the page: a way of drawing it, not something the run records), and the two copies come apart when the forks meet. Its shape is not to scale; positions along it are in proportion.",
      two: "The forks have met: two chromosomes, each a parental strand (outside) and a new strand (inside).",
@@ -8944,7 +8958,7 @@ function plGeneOne(f, spots, FX) {
     // the units, once: a thin arrow each, from its promoter the way it is transcribed
     g.spans.forEach((sp) => {
       const dir = sp.forward ? 1 : -1, a = X(sp.lo), b = X(sp.hi), end = sp.forward ? b : a;
-      const n0 = FX.startsOn(sp), from = sp.forward ? a : b;
+      const n0 = FX.startsOn(sp), st = FX.lastStart(sp), from = sp.forward ? a : b;
       // its own length and genes (in the order transcribed, from its page once read), and the first of them
       const tu = plTu(sp.id), ug = tu && tu.genes ? [...tu.genes].sort((p, q) => (sp.forward ? 1 : -1) * (Math.min(p.from, p.to) - Math.min(q.from, q.to))).map((x) => x.symbol) : null;
       const says = `${esc(sp.id)}: ${fmt(sp.hi - sp.lo)} bp${ug && ug.length ? `, from its promoter before ${esc(ug[0])} · its genes ${esc(ug.join(", "))}` : ` · ${esc(sp.genes.join(", "))}`}, transcribed ${sp.forward ? "rightward" : "leftward"}`;
@@ -8952,7 +8966,7 @@ function plGeneOne(f, spots, FX) {
         <rect x="${Math.min(a, b)}" y="${y - 5}" width="${Math.max(2, Math.abs(b - a))}" height="10" fill="transparent"/>
         <rect x="${Math.min(a, b) + (sp.forward ? 0 : 6)}" y="${y - 1.5}" width="${Math.max(2, Math.abs(b - a) - 6)}" height="3" fill="${mute}"/>
         <path d="M${end},${y} l${-dir * 7},-4.5 v9 z" fill="${mute}"/>
-        ${n0 > 0 ? `<circle cx="${from}" cy="${y}" r="5" fill="none" stroke="${FX.color}" stroke-width="2"/>` : ""}</g>`;
+        ${st ? `<g opacity="${plGlowAlpha(st.ago).toFixed(2)}"><title>${plStartSay(st, esc(sp.id))}</title><path d="${plArrowPath(from, y - 3, 0.9)}" transform="${sp.forward ? "" : `translate(${2 * from} 0) scale(-1 1)`}" fill="none" stroke="${FX.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${st.n > 1 ? `<text x="${from + (sp.forward ? 10 : -10)}" y="${y - 6}" text-anchor="${sp.forward ? "start" : "end"}" font-size="9.5" fill="${FX.color}">×${fmt(st.n)}</text>` : ""}</g>` : ""}</g>`;
       y += 12;
     });
     // its genes to scale, from the units' own pages; the followed ones marked
@@ -9228,7 +9242,7 @@ function plCellDraw(FX) {
     ribo: (sc = 1) => svg(12, `<ellipse cx="6" cy="${6 + 1.6 * sc}" rx="${3.6 * sc}" ry="${2.7 * sc}" fill="${cr}"/><ellipse cx="6" cy="${6 - 1.6 * sc}" rx="${2.5 * sc}" ry="${1.8 * sc}" fill="${cr}"/>`),
     dot: (col, hollow) => svg(10, hollow ? `<circle cx="5" cy="6" r="2.6" fill="none" stroke="${col}" stroke-width="1.3"/>` : `<circle cx="5" cy="6" r="2.8" fill="${col}"/>`),
     hex: (col, hollow) => svg(12, `<polygon points="${[0, 1, 2, 3, 4, 5].map((a) => `${(6 + 4.2 * Math.cos(a * Math.PI / 3)).toFixed(1)},${(6 + 4.2 * Math.sin(a * Math.PI / 3)).toFixed(1)}`).join(" ")}" ${hollow ? `fill="none" stroke="${col}" stroke-width="1.4"` : `fill="${col}"`}/>`),
-    ring: () => svg(14, `<circle cx="7" cy="6" r="5" fill="none" stroke="${css("--muted")}" stroke-width="1.6"/>`),
+    ring: () => plArrowSvg(css("--muted")),
   };
   // the key: a row for each one followed, its numbers beside the cell's own symbols; what each symbol is, said
   // once below them (only those in use). A value the run did not record at this tick shows as a dash, and said.
@@ -9419,8 +9433,8 @@ function plCellDraw(FX) {
     } else key.push(`<span class="cat">count not recorded</span>`);
     if (EX) key.unshift(...exactKey(FX, EX));
     else if (FX.step.being_made) { key.unshift(`<span class="plk">being made</span>${nb(K.making(cm), part)}${drawn(genes.length && part != null ? Math.min(part, 30) : 0, part)}`);
-      about.unshift("Transcripts still being made hang from the gene on the chromosome, each with its RNA polymerase. A ring by the gene's name when a transcript started this tick."); }
-    else if (!EX) about.unshift("The run counts the copies still being made of mRNAs and rRNAs only, so none are drawn for this RNA. A ring by the gene's name when a transcript started this tick.");
+      about.unshift("Transcripts still being made hang from the gene on the chromosome, each with its RNA polymerase. A promoter arrow by the gene's name when a transcript started, fading over the next few ticks."); }
+    else if (!EX) about.unshift("The run counts the copies still being made of mRNAs and rRNAs only, so none are drawn for this RNA. A promoter arrow by the gene's name when a transcript started, fading over the next few ticks.");
   } else if (FX) {
     const {at, F} = FX, n = (k) => { const x = at(k); return x == null ? null : Math.round(x); };
     // its copies (a protein's dots, a complex's hexagons) in its own colour; a complex's free subunits as green dots
@@ -9460,7 +9474,7 @@ function plCellDraw(FX) {
     if (!EX) about.unshift(split ? `mRNAs being made hang from the gene on the chromosome, each with its RNA polymerase${rpS != null ? " and the ribosomes already translating it (smaller; translation starts before transcription ends)" : ""}; finished ones float in the cell (at most 80 drawn), carrying the other ribosomes making ${FX.subs ? "its subunits" : "it"}, up to eight in a row.`
       : "The run records the mRNA copies, not which are finished and which still being made: all are drawn in the cell.",
       FX.subs && FX.spans.some((sp) => sp.genes.length > 1) ? "mRNA is recorded per gene: a transcript that carries two of its genes counts for each." : "",
-      "A ring by the gene's name when a transcript started this tick: starts are recorded per gene, not per copy.");
+      "A promoter arrow by the gene's name when a transcript started, full on that tick and fading over the next few: starts are recorded per gene, not per copy.");
   }
   // the others followed: their mRNAs and the ribosomes on them (an RNA's transcripts being made), all in their
   // colours, and their copies; the key a row for each one followed (the one in detail first)
@@ -9487,7 +9501,7 @@ function plCellDraw(FX) {
     }
     flush(X);
   });
-  if (FX) sym("ring", G.ring(), "a transcript started this tick (by the gene's name: the run does not record which copy)");
+  if (FX) sym("ring", G.ring(), `a transcript started (by the gene's name: the run does not record which copy); full on that tick, fading over the next ${PL_GLOW - 1}`);
   if (FX) about.push("Transcripts being made are counted per gene, not per copy or polymerase: they are spread over the gene's copies and drawn the same length, so where each hangs is drawn, not recorded. (The chromosome view shows the transcribing polymerases where they are, but the run does not record which unit each is transcribing.)");
   if (several) about.push("Several followed: each one's mRNAs, transcripts being made and copies are in its colour (copies as dots, open when free, filled otherwise; mRNAs as wavy lines); the ribosomes on them are all the same colour. At most 80 finished mRNAs are drawn for all of them together.");
   if (!FX) {
