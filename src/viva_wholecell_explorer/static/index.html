@@ -1259,6 +1259,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .plgene { margin-top: 8px; } .plgenehead { margin: 10px 0 0; font-size: 13px; }
 .plabout { margin-top: 10px; font-size: 12.5px; color: var(--muted); } .plabout summary { cursor: pointer; user-select: none; }
 .plabout p { margin: 6px 0 0; } .plnote { color: var(--text); font-style: italic; }
+.plcap { margin: 4px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 .plcellcv { width: 100%; max-width: calc(30vh / 0.42); margin: 0 auto 6px; display: block; }
 .plsubs { font-size: 12.5px; margin: 4px 0; } .plsubs th { font-weight: 500; font-size: 11.5px; } .plscarce td { background: var(--accent-soft); }
 .plgo { float: right; text-decoration: none; margin: 0 0 6px 10px; }
@@ -8149,7 +8150,8 @@ function plRender() {
     <div class="pllayout">
     <div class="plleft">
       ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><div id="pl-chleg" class="plleg plcounts plchline"></div>
-        <div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div></section>`
+        <div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this tick"></canvas></div>
+        <p id="pl-chcap" class="plcap" hidden></p></section>`
         : `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><p class="cat">${esc(labelOf(m.run))}'s model declares nothing about its chromosome to draw.</p></section>`}
       <section class="panel plcell"><h3 class="gh">The cell ${keyBtn("pl-cellkey")}</h3><div id="pl-cellcounts" class="plcounts plleg"></div>
         <div id="pl-cellkey" class="plkeypop" hidden><div id="pl-cellleg" class="plleg"></div></div><div id="pl-cell"></div></section>
@@ -8490,6 +8492,8 @@ function plDrawChrom() {
   // a model that records only how much has been copied (a fraction), not where its forks are: two forks, each as far
   // from the origin as half of it (a fork pair copying both ways), drawn as any run's forks are; copied whole, two copies
   const cf = !!(ch.copied_fraction && m.series[ch.copied_fraction] && !(ch.forks || ch.layers.length));
+  { const cap = $("#pl-chcap");                    // said under the drawing where the forks are drawn, not recorded
+    if (cap) { cap.hidden = !cf; cap.textContent = cf ? "Fork positions are drawn from how much is copied, not recorded." : ""; } }
   const fv = cf ? m.series[ch.copied_fraction][PLAYER.i] : null;
   if (cf && fv == null) {
     duplex(cx, cy, () => R, 0, 2 * Math.PI, old, old); oriLabels();
@@ -8993,7 +8997,9 @@ function plCell() {
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
   const num = (x) => x == null ? "not recorded" : gNum(x);
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
-  if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>`;
+  // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
+  if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this tick: its chromosome and what is in it"></canvas>
+    <p class="plcap">Positions in the cell are illustrative: the run records how many, not where.</p>`;
   const FX0 = plFocus(), drawn = plCellDraw(FX0);
   $("#pl-cellleg").innerHTML = drawn.key;
   const cc = $("#pl-cellcounts");
