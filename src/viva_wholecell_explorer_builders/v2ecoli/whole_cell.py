@@ -95,6 +95,12 @@ CHROMOSOME = {
 #: its dry mass is made of
 CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "replisomes", "n_oric", "chromosomes"],
         "mass_parts": ["protein_mass", "rna_mass", "dna_mass", "small_molecule_mass"], "mass_total": "dry_mass",
+        # its shape, for the Cell player: a rod of fixed width that grows by lengthening, as v2ecoli's own cell geometry
+        # has it (cell_shape.py: a capsule, width 1.0 µm by default)
+        "shape": {"kind": "rod", "width_um": 1.0},
+        # it records no constriction: the player draws the septum over the stretch from the end of replication (the
+        # last rise in whole chromosomes) to division, and says so
+        "septum_from": "chromosomes",
         # the cell envelope, for the Cell player: where a followed molecule's copies are drawn, by the compartment the
         # model puts it in (its species' tag; names.COMPARTMENTS). "outer" and "inner": on the outer and inner
         # membrane; "between": in the periplasm between them; "envelope": anywhere across it (a membrane the model
@@ -217,5 +223,15 @@ RECORD = {
          "size": "about 12 MB more a generation (mostly zeros, which compress away)",
          "config": {"ecoli-tf-binding.emit_n_bound_TF_per_TU": True}},
     ],
+    # a shift: the cell as the cache made it, grown in another of the cache's saved media
     "media": True,
+    # a cell of another of the model's conditions (sim_data.conditions: its medium and doubling time): recorded from a
+    # cache built for that condition, from the same ParCa fit (no ParCa run; seconds), which the Explorer builds the
+    # first time it is asked for, in the model's checkout. "cache": where (relative to the checkout); "build": the
+    # command, run with the checkout's Python ({condition}, {media}, {cache} filled in)
+    "conditions": {
+        "cache": "out/cache_{condition}",
+        "build": ["scripts/build_cache.py", "--media-condition", "{condition}", "--fixed-media", "{media}",
+                  "--cache", "{cache}"],
+    },
 }

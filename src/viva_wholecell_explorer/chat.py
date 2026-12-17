@@ -250,6 +250,8 @@ def stream(h, body: dict) -> None:
     """Answer one POST /api/chat/turn: NDJSON, one frame a line, written as they come."""
     if not allowed(h):
         return h._json({"error": "only the Explorer's own page, on this computer, can start a chat"}, 403)
+    if body.get("probe"):           # would a turn from this page be taken? (the panel asks before offering this chat)
+        return h._json({"ok": True})
     h.send_response(200)
     h.send_header("Content-Type", "application/x-ndjson")
     h.send_header("Cache-Control", "no-store")

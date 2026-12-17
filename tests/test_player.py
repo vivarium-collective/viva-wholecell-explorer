@@ -338,3 +338,13 @@ def test_a_models_envelope_names_each_compartment_once_at_a_layer_the_player_dra
     ats = {e["at"] for e in env}
     if "between" in ats:
         assert {"outer", "inner"} <= ats, f"{family}: a layer between membranes it does not declare"
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_a_models_cell_shape_is_a_rod_of_a_positive_width_where_it_declares_one(family):
+    """What a model declares of its cell's shape for the Cell player: a rod (a capsule of fixed width that grows by
+    lengthening) of a width in µm above zero; a model that declares none is drawn as before."""
+    shape = (whole_cell(family).get("cell") or {}).get("shape")
+    if shape is None:
+        return
+    assert shape.get("kind") == "rod" and shape.get("width_um", 0) > 0, shape
