@@ -32,7 +32,7 @@ import numpy as np
 from viva_wholecell_explorer_builders.v2ecoli.names import base_of
 from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data
 
-REGULATION_VERSION = 4
+REGULATION_VERSION = 6
 TF_TYPE_LABEL = {
     "0CS": "always active",
     "1CS": "active when bound to its ligand",
@@ -229,6 +229,32 @@ def build_regulation(sim_data) -> dict:
             for m, k in mons.items():
                 membership[base_of(m)].append([sid, k])
 
+    # every species inside a complex, at any depth (its subunits, theirs, ...), with how many
+    memo_all: dict = {}
+
+    def expand_all(sid, depth=0):
+        if sid in memo_all:
+            return memo_all[sid]
+        out: dict = {}
+        if sid in recipes and depth <= 30:
+            for sub, n in recipes[sid].items():
+                out[sub] = out.get(sub, 0.0) + n
+                for inner, k in expand_all(sub, depth + 1).items():
+                    out[inner] = out.get(inner, 0.0) + n * k
+        memo_all[sid] = out
+        return out
+
+    # where each complex's copies are, as membership is for a protein: its own species, and every larger complex
+    # it is part of (with how many of it each holds)
+    complex_membership: dict = {}
+    for sid in sorted(recipes):
+        if base_of(sid) in complexes:
+            complex_membership.setdefault(base_of(sid), []).append([sid, 1.0])
+    for big in sorted(recipes):
+        for inner, k in expand_all(big).items():
+            if inner in recipes and base_of(inner) in complexes:
+                complex_membership.setdefault(base_of(inner), []).append([big, k])
+
     # subunits held in active machinery (unique molecules), as counts_deriver
     mi, mg = sim_data.molecule_ids, sim_data.molecule_groups
     machinery_parts = {
@@ -238,12 +264,17 @@ def build_regulation(sim_data) -> dict:
                             + [(str(x), 1.0) for x in mg.replisome_monomer_subunits],
     }
     machinery: dict = {}
+    complex_machinery: dict = {}                          # the same for complexes: copies of each in active machinery
     for utype, parts in machinery_parts.items():
         for sid, n in parts:
             for leaf, k in expand(sid).items():
                 if leaf in mon_species:
                     machinery.setdefault(base_of(leaf), {}).setdefault(utype, 0.0)
                     machinery[base_of(leaf)][utype] += n * k
+            for inner, k in [(sid, 1.0), *expand_all(sid).items()]:
+                if inner in recipes and base_of(inner) in complexes:
+                    complex_machinery.setdefault(base_of(inner), {}).setdefault(utype, 0.0)
+                    complex_machinery[base_of(inner)][utype] += n * k
 
     # transcription factors bound to promoters leave bulk; their subunits
     bulk_ids = [str(x) for x in sim_data.internal_state.bulk_molecules.bulk_data["id"]]
@@ -260,6 +291,37 @@ def build_regulation(sim_data) -> dict:
             if leaf in mon_species:
                 tf_parts.setdefault(base_of(leaf), []).append([tf["index"], k])
 
+    # where each RNA gene's RNA is (not an mRNA: its RNA is the gene's product), as membership is for a protein: its own
+    # species; a tRNA's charged form too (the transcription data pairs them in order); every complex holding it, at any
+    # depth (a 16S rRNA in each 30S subunit, ...); and active machinery holding it (in each active ribosome)
+    tx = sim_data.process.transcription
+    charged_of = dict(zip((str(x) for x in getattr(tx, "uncharged_trna_names", [])),
+                          (str(x) for x in getattr(tx, "charged_trna_names", []))))
+    rna_membership: dict = {}
+    rna_charged: dict = {}                                # a tRNA -> its charged form's species
+    rna_species = {}
+    for c in cistrons:
+        if c["is_mRNA"]:
+            continue
+        sid = by_base.get(c["id"])
+        if sid is None:
+            continue
+        rna_species[sid] = c["id"]
+        rna_membership[c["id"]] = [[sid, 1.0]] + ([[charged_of[sid], 1.0]] if sid in charged_of else [])
+        if sid in charged_of:
+            rna_charged[c["id"]] = charged_of[sid]
+    for big in sorted(recipes):
+        for leaf, k in expand(big).items():
+            if leaf in rna_species:
+                rna_membership[rna_species[leaf]].append([big, k])
+    rna_machinery: dict = {}
+    for utype, parts in machinery_parts.items():
+        for sid, n in parts:
+            for leaf, k in expand(sid).items():
+                if leaf in rna_species:
+                    m = rna_machinery.setdefault(rna_species[leaf], {})
+                    m[utype] = m.get(utype, 0.0) + n * k
+
     return {
         "version": REGULATION_VERSION,
         "n_tu": n_tu, "n_cistron": n_cis, "n_monomer": len(mon),
@@ -270,6 +332,11 @@ def build_regulation(sim_data) -> dict:
         "complexes": complexes,
         "membership": membership,
         "machinery": machinery,
+        "complex_membership": complex_membership,
+        "complex_machinery": complex_machinery,
+        "rna_membership": rna_membership,
+        "rna_machinery": rna_machinery,
+        "rna_charged": rna_charged,
         "tf_parts": tf_parts,
         "not_unpacked": not_unpacked,
         "tu_index": {base_of(t["id"]): k for k, t in enumerate(tus)},

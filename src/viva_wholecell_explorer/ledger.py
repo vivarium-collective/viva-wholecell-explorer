@@ -604,6 +604,9 @@ class Recording:
             "git_commit": _git_commit(),
             "cache_dir": str(cache_dir.resolve()),
             "sim_data_sha256": file_sha256(cache_dir / "simData.cPickle"),
+            # where the build lists each gene, unit, protein and factor: a later build with the same layout reads
+            # this run's per-gene records (a rebuild writes a different file even from the same inputs)
+            "layout": build_layout(cache_dir),
             "seed": seed,
             "generation": generation,
             "parquet_agent_id": agent_id if parquet_dir else None,
@@ -640,9 +643,38 @@ class Recording:
         return meta
 
 
+def record_options(family) -> dict:
+    """What a recording of a model ``family`` can turn on (its builder's ``RECORD``): {"options": [...], "media": bool};
+    nothing when the model declares none. Only the family's own builder: another family that draws with this one's
+    panels (the ParCa lineage) records with its own recorder, which takes none of these."""
+    import importlib
+    import importlib.util
+    name = f"viva_wholecell_explorer_builders.{family}.whole_cell"
+    rec = (getattr(importlib.import_module(name), "RECORD", None) if family and importlib.util.find_spec(name) else None) or {}
+    return {"options": list(rec.get("options") or []), "media": bool(rec.get("media"))}
+
+
+def resolve_options(family, keys) -> dict:
+    """The recording options ``keys`` of a model ``family``, as the recorder applies them: the store paths to keep,
+    the model's own settings, and each option's key and label (said in meta.json). An option the model does not
+    declare is refused (ValueError)."""
+    decl = {o["key"]: o for o in record_options(family)["options"]}
+    unknown = [k for k in keys if k not in decl]
+    if unknown:
+        raise ValueError(f"this model offers no recording option {', '.join(map(repr, unknown))} "
+                         f"(it offers: {', '.join(decl) or 'none'})")
+    paths, config, said = [], {}, []
+    for k in dict.fromkeys(keys):                      # each once, in the order given
+        o = decl[k]
+        paths += [list(x) for x in o.get("emit_paths") or [] if list(x) not in paths]
+        config.update(o.get("config") or {})
+        said.append({"key": k, "label": o.get("label", k)})
+    return {"emit_paths": paths or None, "config": config or None, "options": said}
+
+
 def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
                parquet=True, log=print, build=None, generation=1, agent_id="1",
-               extra_meta=None) -> dict:
+               extra_meta=None, emit_paths=None, media=None, config_overrides=None, options=None) -> dict:
     """Run the baseline cell with the ledger recorder; write ``out_dir``.
 
     Stops at ``duration`` seconds or at division, whichever comes first.
@@ -651,7 +683,11 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
     ``build`` (optional) returns the composite to record, and is called inside
     the parquet-emitter context so the emitter attaches to it. ``generation`` /
     ``agent_id`` label the parquet partition; ``extra_meta`` is merged into
-    ``meta.json``. (A replay of a lineage's generation runs the lineage's own
+    ``meta.json``. ``emit_paths``: store paths this recording's parquet output keeps besides the model's
+    own set (each molecule on its own: ``--per-molecule``); said in ``meta.json``. ``media``: one of the cache's saved
+    media to grow the cell in instead of the cache's own (a shift: the cell starts as the cache made it); said too.
+    ``config_overrides``: the model's own '<process>.<key>' settings to build with (a recording option turning on more
+    output); ``options``: the recording options asked for ([{key, label}]), said in ``meta.json`` as ``record_options``. (A replay of a lineage's generation runs the lineage's own
     runner instead, with a :class:`Recording` attached: scripts/replay_generation.py.)
     """
     from v2ecoli import build_composite
@@ -663,11 +699,20 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
 
     emit_ctx = None
     if parquet:
+        from v2ecoli.composites import _helpers
         from v2ecoli.composites._helpers import parquet_emitter
         emit_ctx = parquet_emitter(out_dir=str(out_dir / "parquet"),
                                    experiment_id=out_dir.name, lineage_seed=seed,
                                    generation=generation, agent_id=agent_id)
         emit = emit_ctx.__enter__()
+        if emit_paths:
+            # the emitter the composite is built with reads this override; its emit_paths are the model's
+            # own way to keep more stores (v2ecoli's _merge_emit_paths)
+            over = getattr(_helpers, "_PARQUET_EMITTER_OVERRIDE", None)
+            if not isinstance(over, dict):
+                raise RuntimeError("this model's parquet emitter takes no extra emit paths")
+            over["emit_paths"] = [list(x) for x in emit_paths]
+            extra_meta = {**(extra_meta or {}), "emit_paths": [list(x) for x in emit_paths]}
     try:
         # without parquet, build with the null emitter: the default emitter would
         # otherwise write a stray config file under <workspace>/.pbg/parquet-runs
@@ -677,7 +722,8 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
             # the model's defaults, as any other run gets them: an Explorer recording shows what
             # the model records, nothing more
             comp = build_composite("ecoli_baseline", cache_dir=str(cache_dir), seed=seed,
-                                   **({} if parquet else {"emitter": "null"}))
+                                   **({} if parquet else {"emitter": "null"}), **({"media": media} if media else {}),
+                                   **({"config_overrides": dict(config_overrides)} if config_overrides else {}))
         if parquet:
             emit.bind(comp)
         r = Recording(comp, log=log)
@@ -700,21 +746,111 @@ def record_run(cache_dir, out_dir, duration=2700.0, seed=0, chunk=60.0,
     finally:
         if emit_ctx is not None:
             emit_ctx.__exit__(None, None, None)
+    if media:
+        extra_meta = {**(extra_meta or {}), "media": media}
+    if options or config_overrides:
+        extra_meta = {**(extra_meta or {}), "record_options": list(options or []),
+                      "config_overrides": dict(config_overrides or {})}
     return r.finish(out_dir, cache_dir=cache_dir, seed=seed, generation=generation, agent_id=agent_id,
                     duration=duration, parquet_dir=(out_dir / "parquet") if parquet else None,
                     extra_meta=extra_meta)
 
 
+def build_layout(cache_dir) -> "str | None":
+    """The layout (regulation.layout_of) of the model build in ``cache_dir``, from its regulation table, built here
+    (the recorder runs in the model's own environment; a few seconds). None when the model gives no such table."""
+    import importlib
+    from viva_wholecell_explorer import regulation
+    from viva_wholecell_explorer_builders import NotProvided, view_module
+    try:
+        return regulation.layout_of(importlib.import_module(view_module("regulation")).build(Path(cache_dir)))
+    except NotProvided:
+        return None
+    except Exception as e:                    # noqa: BLE001 -- a recording is not lost for want of its layout
+        print(f"the build's layout could not be taken ({type(e).__name__}: {e}); the run is kept without it")
+        return None
+
+
+def backfill_layout(run_dir, index_dir=None, cache=None, force=False) -> dict:
+    """Give a run recorded before runs kept their layout the layout of its own model build, so an Explorer whose build
+    has the same layout reads its per-gene records. From the regulation tables the Explorer kept of the run's own
+    build (named by its build file's hash: exact); else, given ``cache``, from that build, which should be the run's
+    made again (said so in the run). Never replaces a layout the run has, unless ``force``. Returns what it wrote."""
+    import json as _json
+    from viva_wholecell_explorer import builders, regulation
+    run_dir = Path(run_dir)
+    meta_path = run_dir / "meta.json"
+    meta = _json.loads(meta_path.read_text(encoding="utf-8"))
+    if meta.get("layout") and not force:
+        return {"layout": meta["layout"], "layout_from": meta.get("layout_from"), "kept": True}
+    sha = meta.get("sim_data_sha256") or ""
+    views = sorted((builders.index_dir(index_dir) / "views").glob(f"regulation_{sha[:16]}_*.json")) if sha else []
+    if views:
+        lays = {regulation.layout_of(_json.loads(v.read_text(encoding="utf-8"))) for v in views}
+        if len(lays) != 1:
+            raise SystemExit(f"the kept tables of {run_dir.name}'s build disagree on its layout: not written")
+        lay, frm = lays.pop(), {"how": "the run's own build's regulation table, kept by the Explorer", "table": views[0].name}
+    elif cache is not None:
+        lay = build_layout(cache)
+        if lay is None:
+            raise SystemExit(f"{cache} gives no regulation table to take a layout from")
+        own = file_sha256(Path(cache) / "simData.cPickle") == sha
+        frm = {"how": "the run's own build" if own else
+               "a build made again (the run's own is gone): its layout is the run's only if made from the same inputs",
+               "cache": str(Path(cache).resolve())}
+    else:
+        raise SystemExit(f"no regulation table of {run_dir.name}'s own build is kept here: give --cache with its build "
+                         f"made again (the run was recorded at commit {meta.get('git_commit')})")
+    frm["date"] = _dt.date.today().isoformat()
+    meta.update(layout=lay, layout_from=frm)
+    tmp = meta_path.with_suffix(".json.tmp")
+    tmp.write_text(_json.dumps(meta, indent=1), encoding="utf-8")
+    os.replace(tmp, meta_path)
+    return {"layout": lay, "layout_from": frm, "kept": False}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Record a per-process bulk ledger for one cell")
-    p.add_argument("--cache", required=True)
-    p.add_argument("--out", required=True, help="new output directory for this run")
+    p.add_argument("--cache", help="the model build to record with (with --backfill-layout: the run's build, made again)")
+    p.add_argument("--out", help="new output directory for this run")
+    p.add_argument("--backfill-layout", metavar="RUN_DIR", nargs="+",
+                   help="give runs recorded before runs kept their build's layout that layout (from the Explorer's kept "
+                        "tables of their own build, else --cache), so a later build with the same layout reads them")
+    p.add_argument("--index-dir", default=None, help="with --backfill-layout: the Explorer's index folder")
     p.add_argument("--duration", type=float, default=2700.0, help="seconds (stops early at division)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--chunk", type=float, default=60.0, help="seconds between verification snapshots")
     p.add_argument("--no-parquet", action="store_true", help="skip the standard parquet emitter output")
+    p.add_argument("--per-molecule", action="store_true",
+                   help="also keep each molecule on its own (the model's declared per-molecule output): the Cell "
+                        "player then draws each transcript on its own RNA polymerase and each ribosome on its own mRNA")
+    p.add_argument("--option", action="append", default=[], metavar="KEY",
+                   help="turn on one of the model's declared recording options (repeat for several); "
+                        "--list-options shows them")
+    p.add_argument("--list-options", action="store_true", help="list this model's recording options and stop")
+    p.add_argument("--media", default=None,
+                   help="grow the cell in one of the cache's saved media instead of its own (e.g. minimal_plus_amino_acids)")
     a = p.parse_args(argv)
-    meta = record_run(a.cache, a.out, a.duration, a.seed, a.chunk, parquet=not a.no_parquet)
+    if a.backfill_layout:
+        for d in a.backfill_layout:
+            got = backfill_layout(d, a.index_dir, a.cache)
+            print(f"{Path(d).name}: layout {got['layout'][:12]}… " + ("(it had one)" if got["kept"] else f"from {got['layout_from']['how']}"))
+        return
+    if not (a.cache and a.out):
+        p.error("--cache and --out are needed to record a run")
+    from viva_wholecell_explorer import checkout
+    family = checkout.family_of(checkout.default())
+    if a.list_options:
+        for o in record_options(family)["options"]:
+            print(f"{o['key']}: {o.get('label', '')} — {o.get('size', '')}")
+        return
+    keys = list(a.option) + (["per_molecule"] if a.per_molecule else [])
+    try:
+        got = resolve_options(family, keys)
+    except ValueError as e:
+        raise SystemExit(str(e))
+    meta = record_run(a.cache, a.out, a.duration, a.seed, a.chunk, parquet=not a.no_parquet, emit_paths=got["emit_paths"],
+                      media=a.media, config_overrides=got["config"], options=got["options"])
     c = meta["closure"]
     print(f"recorded {meta['simulated_s']:.0f}s, {meta['n_rows']:,} rows, "
           f"{len(meta['writers'])} writers; divided={meta['divided']}; "

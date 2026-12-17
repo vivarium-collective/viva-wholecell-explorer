@@ -1,0 +1,671 @@
+"""The Cell player: a recorded run tick by tick, for the page that plays it.
+
+GET /api/player?run=                 the run's verified ticks, the whole-cell quantities its model declares at each
+                                     (as the whole-cell page reads them), what its chromosome records, its geometry
+GET /api/player-frames?run=&i=&n=    the chromosome at ticks i .. i+n-1: where each fork and each listed thing
+                                     (RNA polymerases, bound factors ...) sits, and the events of that tick
+GET /api/player-focus?run=&id=       one protein followed through the run: its gene's units on the chromosome,
+                                     and at every tick each step from gene to protein that the run recorded
+
+What a model's chromosome records, and which quantities are its size, machinery and mass, come from its
+whole-cell declaration (``CHROMOSOME``, ``CELL``): the viewer names no column of its own. Only the verified
+ticks are served, each as recorded: nothing between two ticks is made up.
+"""
+from __future__ import annotations
+
+import threading
+
+import numpy as np
+
+from viva_wholecell_explorer import run_view
+
+MAX_FRAMES = 60                 # frames per request: a second or so of playing
+_TABLES: dict = {}              # run name -> (row by time, {column: list array})
+_LOCK = threading.Lock()
+
+
+def _spec(h):
+    from viva_wholecell_explorer_builders import whole_cell
+    return whole_cell(h._family())
+
+
+def _series(h, run, spec):
+    cs = h._cell_cache.get(run.name)
+    if cs is None:
+        cs = h._cell_cache[run.name] = run_view.CellSeries(run, spec)
+    return cs
+
+
+def _columns(chrom: dict) -> list:
+    out = []
+    f = chrom.get("forks") or {}
+    out += [c for c in (f.get("coordinate"), f.get("domain")) if c]
+    for x in (chrom.get("layers") or []) + (chrom.get("events") or []):
+        out += [c for c in (x.get("coordinate"), x.get("domain"), x.get("unit"), x.get("which")) if c]
+    return list(dict.fromkeys(out))
+
+
+def _rnd(a):
+    return [None if not np.isfinite(v) else round(float(v), 6) for v in a]
+
+
+def meta(h, qs):
+    run = h._run(qs)
+    if run is None:
+        return h._json(*h._no_run(qs))
+    spec = _spec(h)
+    if spec is None:
+        return h._json({"error": f"{h._model_name()} declares no whole-cell quantities to play"}, 404)
+    if not run_view.CellSeries.available(run):
+        return h._json({"error": "this run kept no listener history to play (record it with parquet output)"}, 404)
+    cs = _series(h, run, spec)
+    chrom = spec.get("chromosome") or {}
+    labels = {x["key"]: x["label"] for x in run_view.CellSeries.quantities(spec)}
+    return h._json({
+        "run": run.name, "time": _rnd(cs.time), "series": {k: _rnd(v) for k, v in cs.series.items()},
+        "start_s": run.meta.get("start_time_s"),       # its birth, where recorded
+        "units": cs.units, "labels": labels,
+        "panels": [{"title": p["title"], "unit": p.get("unit", ""), "keys": [x["key"] for x in p["series"]]}
+                   for p in spec["panels"] if p.get("player", True)],      # a panel can be for the Run page only
+        "cell": spec.get("cell") or {},
+        # each with its label and, where the model gives one, a short form for the card's one-line key
+        "chromosome": {"forks": (chrom.get("forks") or {}).get("label"),
+                       "forks_short": (chrom.get("forks") or {}).get("short"),
+                       "layers": [{"key": x["key"], "label": x["label"], "short": x.get("short")} for x in chrom.get("layers") or []],
+                       "events": [{"key": x["key"], "label": x["label"], "short": x.get("short"), "about": x.get("about")}
+                                  for x in chrom.get("events") or []],
+                       "copied_fraction": chrom.get("copied_fraction"),
+                       # how far the two copies have moved apart (0 to 1), where the model records it
+                       "segregated_fraction": chrom.get("segregated_fraction"),
+                       "origin": chrom.get("origin"), "terminus": chrom.get("terminus")},
+        "replichores": h._replichores(run), "divided": bool(run.meta.get("divided"))})
+
+
+def _table(run, chrom: dict):
+    with _LOCK:
+        hit = _TABLES.get(run.name)
+    if hit is not None:
+        return hit
+    cols = _columns(chrom)
+    if not cols:
+        hit = ({}, {}, [])
+    else:
+        t = run_view.history_table(run, ["global_time"] + cols)
+        have = [c for c in cols if c in t.column_names]
+        row_of = {float(x): i for i, x in enumerate(t["global_time"].to_numpy())}
+        hit = (row_of, {c: t[c].combine_chunks() for c in have}, [c for c in cols if c not in have])
+    with _LOCK:
+        _TABLES[run.name] = hit
+    return hit
+
+
+_TREES: dict = {}               # run name -> {copy: its parent copy}
+
+
+def _copy_tree(run, chrom: dict) -> dict:
+    """The family tree of the run's chromosome copies (domains): each copy's parent, the copy it was made from.
+    Read where the run kept it (the model's own list of each copy's two children, ``chrom["tree"]``); else worked out
+    from the run's history, in time order: a copy that starts having forks starts a round of replication, and the
+    model numbers a round's new copies on from the highest copy number there has been, in pairs, in the order of their
+    parents. A copy already being copied at the first tick: its pair is the two lowest-numbered copies above it seen
+    before any new round starts (not simply the next numbers: a copy's sibling can have gone to the other daughter
+    cell). Copy numbers never repeat, so one map holds for the whole run."""
+    with _LOCK:
+        hit = _TREES.get(run.name)
+    if hit is not None:
+        return hit
+    f = chrom.get("forks") or {}
+    T = chrom.get("tree") or {}
+    lay = [x.get("domain") for x in (chrom.get("layers") or []) if x.get("domain")]
+    cols = [c for c in [f.get("domain"), *lay, T.get("domains"), T.get("children"), T.get("live")] if c]
+    parent: dict = {}
+    if f.get("domain"):
+        t = run_view.history_table(run, ["global_time", *cols])
+        have = set(t.column_names)
+        get = lambda c, r: (t[c][r].as_py() if c in have else None) or []      # noqa: E731
+        # the starting state: the copies seen until a new round starts (forks on a copy that had none at the first tick)
+        first_fd = set(get(f["domain"], 0)) if len(t) else set()
+        start = set(first_fd)
+        for r in range(len(t)):
+            fd = set(get(f["domain"], r))
+            if fd - first_fd:
+                break
+            start |= fd.union(*(set(get(c, r)) for c in lay))
+        top, prev = -1, set()
+        for r in range(len(t)):
+            fd = set(get(f["domain"], r))
+            seen = set(fd).union(*(set(get(c, r)) for c in lay))
+            # where the run kept the model's own list: exact
+            if T.get("children") in have and t[T["children"]][r].as_py() is not None:
+                live = get(T.get("live"), r) if T.get("live") in have else None
+                doms_r, kids_r = get(T["domains"], r), get(T["children"], r)
+                lined_up = len(doms_r) == len(kids_r) and (live is None or len(live) == len(doms_r))
+                for j, (dm, ch) in enumerate(zip(doms_r, kids_r) if lined_up else []):   # lists that do not line up: not read
+                    if (live is None or live[j]) and ch and min(ch) >= 0:
+                        for k in ch:
+                            parent.setdefault(int(k), int(dm))
+            # copies starting a round now: a new pair each, numbered on from the highest there has been
+            has_kids = set(parent.values())
+            starting = sorted(d for d in fd if d not in has_kids and (r == 0 or d not in prev))
+            for d in starting:
+                taken = set(parent)
+                pool = sorted(x for x in start if x > d and x not in taken) if r == 0 else []
+                kids = pool[:2] if len(pool) >= 2 else [max(top, d, max(parent, default=-1)) + 1 + k for k in (0, 1)]
+                for k in kids:
+                    parent.setdefault(k, d)
+                top = max(top, *kids)
+            top = max(top, *seen) if seen else top
+            prev = fd
+    with _LOCK:
+        _TREES[run.name] = parent
+    return parent
+
+
+def _at(arrays, col, r):
+    if not col or col not in arrays:
+        return None
+    v = arrays[col][r].as_py()
+    return v if isinstance(v, list) else ([] if v is None else [v])
+
+
+def _listed_in_full(listed, count) -> bool:
+    """Whether a tick's list is the whole of what it lists: as long as the count the model declares for it, when it
+    declares one and that count was recorded at the tick. A list shorter or longer than the count was not written
+    for that tick (a listener's default before it first runs), and is not drawn as if it were."""
+    if count is None:
+        return True
+    try:
+        n = float(count)
+    except (TypeError, ValueError):
+        return True
+    return n != n or round(n) == len(listed)         # a count not recorded (NaN) cannot say otherwise
+
+
+def frames(h, qs):
+    run = h._run(qs)
+    if run is None:
+        return h._json(*h._no_run(qs))
+    spec = _spec(h)
+    if spec is None or not run_view.CellSeries.available(run):
+        return h._json({"error": "nothing to play for this run"}, 404)
+    chrom = spec.get("chromosome") or {}
+    cs = _series(h, run, spec)
+    try:
+        i0 = max(0, int(qs.get("i", 0)))
+        n = max(1, min(MAX_FRAMES, int(qs.get("n", 1))))
+    except ValueError:
+        return h._json({"error": "i and n must be whole numbers"}, 400)
+    row_of, arrays, missing = _table(run, chrom)
+    f = chrom.get("forks") or {}
+    out = []
+    for i in range(i0, min(i0 + n, len(cs.time))):
+        t = float(cs.time[i])
+        r = row_of.get(t)
+        fr: dict = {"i": i, "t": t}
+        if r is None:                      # this tick's lists were not kept: said, never borrowed from another
+            fr["not_recorded"] = True
+            out.append(fr)
+            continue
+        c, d = _at(arrays, f.get("coordinate"), r), _at(arrays, f.get("domain"), r)
+        if c is not None:
+            fr["forks"] = {"c": c, "d": d if d is not None and len(d) == len(c) else None}
+        fr["layers"] = {}
+        for x in chrom.get("layers") or []:
+            c, d = _at(arrays, x.get("coordinate"), r), _at(arrays, x.get("domain"), r)
+            cnt = cs.series.get(x["count"]) if x.get("count") else None
+            if c is not None and not _listed_in_full(c, cnt[i] if cnt is not None else None):
+                fr.setdefault("unlisted", []).append(x["key"])     # said on the page as not recorded at this tick
+                continue
+            if c is not None:
+                fr["layers"][x["key"]] = L = {"c": c, "d": d if d is not None and len(d) == len(c) else None}
+                # which unit each is on, and which factor it is, when the model records them
+                for k, col in (("u", x.get("unit")), ("w", x.get("which"))):
+                    v = _at(arrays, col, r)
+                    if v is not None and len(v) == len(c):
+                        L[k] = v
+        # the copies' family tree, for the copies there are at this tick (and the new copies of those being copied)
+        tree = _copy_tree(run, chrom)
+        if tree:
+            there = set((fr.get("forks") or {}).get("d") or []).union(*(set(L.get("d") or []) for L in fr["layers"].values()))
+            there |= {k for k, p in tree.items() if p in there}
+            fr["tree"] = {str(k): p for k, p in tree.items() if k in there}
+        fr["events"] = {}
+        for x in chrom.get("events") or []:
+            c = _at(arrays, x.get("coordinate"), r)
+            if c is not None:
+                fr["events"][x["key"]] = c
+        out.append(fr)
+    return h._json({"run": run.name, "frames": out, "not_recorded": missing})
+
+
+# --------------------------------------------------------------------------- #
+# each molecule on its own: the followed units' transcripts, their polymerases and ribosomes
+# --------------------------------------------------------------------------- #
+
+_MOLECULES: dict = {}           # (run name, units) -> {tick: frame}, or {"why": ...}
+
+
+def _lists(batch, name):
+    """One list column of a record batch as flat values and row offsets (row r is values[o[r]:o[r+1]]), and which
+    rows hold no list at all: without making a Python object of every element."""
+    import numpy as np
+    col = batch.column(batch.schema.get_field_index(name))
+    off = col.offsets.to_numpy()
+    vals = col.flatten().to_numpy(zero_copy_only=False)
+    return vals, off - off[0], np.asarray(col.is_null().to_numpy(zero_copy_only=False), bool)
+
+
+def _molecule_frames(run, pm: dict, units: set, row_of: dict) -> dict:
+    """Every tick of the run, read once: the live transcripts of these units, the polymerases making them, and the
+    ribosomes on them, each kind kept only where its live rows number exactly the count the run records of it
+    that tick (else the tick says it is unlisted for that kind, never another tick's or a guess)."""
+    import numpy as np
+    K = pm["kinds"]
+    cols = ["global_time"] + [c for k in K.values() for c in (k["live"], k["count"], *k["fields"].values())]
+    unit_list = np.asarray(sorted(units), np.int64)
+    out, seen = {}, False
+    for b in run_view.history_batches(run, cols):
+        have = set(b.schema.names)
+        if not all(K[k]["live"] in have and K[k]["count"] in have and all(c in have for c in K[k]["fields"].values())
+                   for k in ("rna", "rnap", "ribosome")):
+            continue
+        seen = True
+        times = b.column(b.schema.get_field_index("global_time")).to_numpy(zero_copy_only=False)
+        L = {k: _lists(b, K[k]["live"]) for k in K}
+        N = {k: b.column(b.schema.get_field_index(K[k]["count"])).to_numpy(zero_copy_only=False) for k in K}
+        F = {k: {f: _lists(b, c)[0] for f, c in K[k]["fields"].items()} for k in K}
+        for r, t in enumerate(times):
+            i = row_of.get(float(t))
+            if i is None:
+                continue
+            fr, rows = {"i": i}, {}
+            for k in K:
+                vals, off, null = L[k]
+                live = np.asarray(vals[off[r]:off[r + 1]], bool)
+                n = N[k][r]
+                ok = not null[r] and n == n and int(np.count_nonzero(live)) == int(n)
+                rows[k] = off[r] + np.nonzero(live)[0] if ok else None
+            if any(v is None for v in rows.values()):
+                fr["unlisted"] = [k for k, v in rows.items() if v is None]
+                out[i] = fr
+                continue
+            R, P, B = (F[k] for k in ("rna", "rnap", "ribosome"))
+            rr = rows["rna"][np.isin(R["unit"][rows["rna"]], unit_list)]
+            pol = {int(x): j for j, x in zip(rows["rnap"], P["id"][rows["rnap"]])}
+            # ids as strings: they are 64-bit, beyond what a page's numbers hold exactly (two would read as one)
+            fr["rna"] = []
+            for j in rr:
+                fin, q = bool(R["finished"][j]), pol.get(int(R["polymerase"][j]))
+                fr["rna"].append([str(int(R["id"][j])), int(R["unit"][j]), int(R["length"][j]), fin, bool(R["translatable"][j]),
+                                  *([int(P["coordinate"][q]), int(P["domain"][q])] if not fin and q is not None else [None, None])])
+            ids = R["id"][rr]
+            bb = rows["ribosome"][np.isin(B["mrna"][rows["ribosome"]], ids)]
+            fr["ribo"] = [[str(int(B["mrna"][j])), int(B["protein"][j]), int(B["position"][j])] for j in bb]
+            out[i] = fr
+    return out if seen else {"why": "this run kept no molecule on its own (record it with per-molecule output)"}
+
+
+def molecules(h, qs):
+    """``/api/player-molecules?run=&units=3,17&i=&n=``: each molecule on its own, at the player's ticks i..i+n, for
+    the followed units (their indices in the model's units): every live transcript of them (id, unit, length in nt,
+    finished, translatable, and for one still being made its polymerase's coordinate and chromosome copy), and every
+    ribosome on them (the transcript it is on, the protein it is making, its position on the transcript in nt).
+    Transcript ids are strings: they are 64-bit integers, which a page's numbers would round together.
+    ``recorded``: whether the run kept them at all."""
+    run = h._run(qs)
+    if run is None:
+        return h._json(*h._no_run(qs))
+    spec = _spec(h)
+    pm = (spec or {}).get("per_molecule")
+    if not pm:
+        return h._json({"run": run.name, "recorded": False, "why": "this model declares no per-molecule output"})
+    try:
+        units = frozenset(int(x) for x in (qs.get("units") or "").split(",") if x != "")
+        i0 = max(0, int(qs.get("i", 0)))
+        n = max(1, min(MAX_FRAMES, int(qs.get("n", 1))))
+    except ValueError:
+        return h._json({"error": "units, i and n must be whole numbers"}, 400)
+    cs = _series(h, run, spec)
+    key = (run.name, units)
+    with _LOCK:
+        hit = _MOLECULES.get(key)
+    if hit is None:
+        row_of = {float(t): i for i, t in enumerate(cs.time)}
+        hit = _molecule_frames(run, pm, set(units), row_of)
+        with _LOCK:
+            _MOLECULES[key] = hit
+    if "why" in hit:
+        return h._json({"run": run.name, "recorded": False, "why": hit["why"]})
+    frames = [hit.get(i, {"i": i, "not_recorded": True}) for i in range(i0, min(i0 + n, len(cs.time)))]
+    # the proteins the ribosomes in these frames are making: their ids and gene names, by their index in the model
+    reg = h.regulation()
+    by_index = {m["index"]: mid for mid, m in reg["monomers"].items()}
+    made = sorted({x[1] for f in frames for x in f.get("ribo") or []})
+    proteins = {}
+    for k in made:
+        mid = by_index.get(k)
+        if mid is None:
+            continue
+        entry = h.index.entries.get(mid) or {}
+        cc = reg["cistrons"][reg["monomers"][mid]["cistron"]]
+        proteins[str(k)] = {"id": mid, "name": entry.get("short") or entry.get("name") or mid,
+                            "gene": (entry.get("gene") or {}).get("symbol") or cc.get("gene_id")}
+    return h._json({"run": run.name, "recorded": True, "frames": frames, "proteins": proteins})
+
+
+# --------------------------------------------------------------------------- #
+# one protein, followed
+# --------------------------------------------------------------------------- #
+
+_FOCUS: dict = {}               # (run name, protein id) -> the answer
+
+
+def _ticks_of(series, idx, key, i):
+    """One entity's values of a per-tick quantity at the player's ticks; None where the tick did not record it
+    (never 0), and None for the whole when the run did not record the quantity at all."""
+    if series is None or key not in series.a or i is None or i < 0:
+        return None
+    s, have = series._series(key, i)
+    s, have = s[idx], have[idx]
+    return [round(float(v), 6) if ok else None for v, ok in zip(s, have)]
+
+
+_POLYSOMES: dict = {}           # (run name, units) -> {unit: [per player tick: ribosomes on each finished transcript]}
+
+
+def _polysomes(run, series, units, idx):
+    """The ribosomes on each full-length, translatable transcript of these units after each of the player's ticks
+    (idx: their rows in run.times), as the translation deriver lists them (one count per transcript: ribosomes
+    making any gene on it); None for a tick that listed none of the run's transcripts, and {} for a run without
+    the lists. Read once per run and units."""
+    import numpy as np
+    key = (run.name, tuple(sorted(units)))
+    with _LOCK:
+        hit = _POLYSOMES.get(key)
+    if hit is not None:
+        return hit
+    cols = getattr(series, "POLYSOME", None)
+    out: dict = {}
+    if cols:
+        tick_of = {float(run.times[r]): j for j, r in enumerate(idx)}
+        want = np.asarray(sorted(units), np.int64)
+        per = {u: [None] * len(idx) for u in units}
+        for b in run_view.history_batches(run, ["global_time", *cols]):
+            if not all(c in b.schema.names for c in cols):
+                continue
+            t = b.column(b.schema.get_field_index("global_time")).to_numpy(zero_copy_only=False)
+            tus, off, null = _lists(b, cols[0])
+            nr, off2, null2 = _lists(b, cols[1])
+            for r, gt in enumerate(t):
+                j = tick_of.get(float(gt))
+                if j is None or null[r] or null2[r] or off[r + 1] - off[r] != off2[r + 1] - off2[r]:
+                    continue
+                u_r, n_r = tus[off[r]:off[r + 1]], nr[off2[r]:off2[r + 1]]
+                m = np.isin(u_r, want)
+                for u in units:
+                    per[u][j] = []
+                for u, n in zip(u_r[m], n_r[m]):
+                    per[int(u)][j].append(int(n))
+        out = per if any(v is not None for p in per.values() for v in p) else {}
+    with _LOCK:
+        _POLYSOMES[key] = out
+    return out
+
+
+def _protein(h, reg, series, run, idx, eid):
+    """One protein from its gene, at the player's ticks (idx: their rows in run.times): its gene's units, the
+    factors with an effect on them, and each step the run recorded (the rest named as not recorded)."""
+    from viva_wholecell_explorer import regulation as regm
+    from viva_wholecell_explorer.regulation import base_of
+    r = regm._resolve(reg, eid)
+    m = reg["monomers"][eid]
+    c = m["cistron"]
+    cc = reg["cistrons"][c]
+    tus = r["tus"]
+
+    def tu_sum(k):
+        per = [_ticks_of(series, idx, k, u) for u in tus]
+        if not per or any(p is None for p in per):
+            return None
+        return [None if any(p[j] is None for p in per) else sum(p[j] for p in per) for j in range(len(idx))]
+
+    # the protein, every copy and its free copies, after each tick (verified counts)
+    total, _ = series.protein_total(eid)
+    free = np.zeros(len(total))
+    have_free = False
+    for sid, k in reg["membership"].get(eid, []):
+        if base_of(sid) == eid:
+            x = run.bulk_counts(sid)
+            if x is not None and k:
+                free += k * np.asarray(x[:len(total)], float)
+                have_free = True
+    steps = [
+        {"key": "copies", "label": "gene copies", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
+        {"key": "promoters", "label": "promoters of its units", "kind": "count", "v": tu_sum("copies")},
+        {"key": "starts", "label": "transcription starts", "kind": "event", "v": _ticks_of(series, idx, "c_init", c)},
+        {"key": "mrna", "label": "mRNA", "kind": "count", "v": _ticks_of(series, idx, "mrna", cc["mrna_pos"])},
+        {"key": "mrna_full", "label": "finished mRNA", "kind": "count", "v": _ticks_of(series, idx, "c_full", cc["mrna_pos"])},
+        {"key": "mrna_partial", "label": "mRNA being made", "kind": "count",
+         "v": _ticks_of(series, idx, "c_partial", cc["mrna_pos"])},
+        {"key": "mrna_degraded", "label": "mRNA degraded", "kind": "event", "v": _ticks_of(series, idx, "c_degraded", c)},
+        {"key": "cut_short", "label": "transcripts of its units cut short", "kind": "event", "v": tu_sum("cut_short")},
+        {"key": "tl_starts", "label": "translation starts", "kind": "event", "v": _ticks_of(series, idx, "p_init", m["index"])},
+        {"key": "ribosomes", "label": "ribosomes making it", "kind": "count", "v": _ticks_of(series, idx, "p_ribo", m["index"])},
+        {"key": "ribosomes_partial", "label": "of them on mRNA still being made", "kind": "count",
+         "v": _ticks_of(series, idx, "p_ribo_partial", m["index"])},
+        {"key": "protein", "label": "protein", "kind": "count", "v": _at_rows(total, idx) if len(total) else None},
+        {"key": "protein_free", "label": "free", "kind": "count", "v": _at_rows(free, idx) if have_free else None},
+    ]
+    entry = h.index.entries.get(eid) or {}
+    gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
+    poly = _polysomes(run, series, tus, idx)
+    return {
+        "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene, "where": _where(h, eid),
+        "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
+                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
+                   # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
+                   "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u),
+                   # the ribosomes on each of its finished transcripts, each tick (making any gene on them)
+                   "polysomes": poly.get(u)}
+                  for u in tus],
+        "factors": {str(tf["index"]): {"id": tf["id"], "gene": tf["gene"]} for tf in reg["tfs"]
+                    if any(x["tf"] == tf["index"] for u in tus for x in reg["tus"][u]["tfs"])},
+        "steps": [s for s in steps if s["v"] is not None],
+        "not_recorded": [s["label"] for s in steps if s["v"] is None],
+        "free": free if have_free else None,
+    }
+
+
+def _rna(h, reg, series, run, idx, eid, c):
+    """An RNA gene (not an mRNA) at the player's ticks: its gene's units and their factors, and each step the run
+    recorded -- its copies, promoters and transcription starts; for an rRNA the transcripts still being made; each tick's
+    RNA made mature (cut out of its precursor) and degraded; its RNA, in all, free and (a tRNA) charged."""
+    from viva_wholecell_explorer.regulation import base_of
+    cc = reg["cistrons"][c]
+    tus = cc["tus"]
+
+    def tu_sum(k):
+        per = [_ticks_of(series, idx, k, u) for u in tus]
+        if not per or any(p is None for p in per):
+            return None
+        return [None if any(p[j] is None for p in per) else sum(p[j] for p in per) for j in range(len(idx))]
+
+    got = series.rna_total(cc["id"])
+    total = free = charged = None
+    if got is not None:
+        tot, _ = got
+        total = _at_rows(tot, idx) if len(tot) else None
+        own, chg, have_own, have_chg = np.zeros(len(tot)), np.zeros(len(tot)), False, False
+        charged_sid = (reg.get("rna_charged") or {}).get(cc["id"])    # a tRNA's charged form, as the model names it
+        for sid, n in reg["rna_membership"][cc["id"]]:
+            x = run.bulk_counts(sid) if n else None
+            if x is None:
+                continue
+            if base_of(sid) == cc["id"]:
+                own += n * np.asarray(x[:len(tot)], float); have_own = True
+            elif sid == charged_sid:
+                chg += n * np.asarray(x[:len(tot)], float); have_chg = True
+        free = _at_rows(own, idx) if have_own else None
+        charged = _at_rows(chg, idx) if have_chg else None
+    steps = [
+        {"key": "copies", "label": "gene copies", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
+        {"key": "promoters", "label": "promoters of its units", "kind": "count", "v": tu_sum("copies")},
+        {"key": "starts", "label": "transcription starts", "kind": "event", "v": _ticks_of(series, idx, "c_init", c)},
+        {"key": "being_made", "label": "being made", "kind": "count",
+         "v": _ticks_of(series, idx, "rrna_cis", cc.get("rrna_pos", -1)) if cc.get("is_rRNA") else None},
+        {"key": "made_mature", "label": "made mature", "kind": "event", "v": _ticks_of(series, idx, "matured", cc.get("mature_pos", -1))},
+        {"key": "degraded", "label": "degraded", "kind": "event", "v": _ticks_of(series, idx, "c_degraded", c)},
+        {"key": "cut_short", "label": "transcripts of its units cut short", "kind": "event", "v": tu_sum("cut_short")},
+        {"key": "rna", "label": "RNA", "kind": "count", "v": total},
+        {"key": "rna_free", "label": "free", "kind": "count", "v": free},
+        {"key": "rna_charged", "label": "charged", "kind": "count", "v": charged},
+    ]
+    entry = h.index.entries.get(eid) or {}
+    gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
+    rna_kind = "rRNA" if cc.get("is_rRNA") else "tRNA" if (reg.get("rna_charged") or {}).get(cc["id"]) else "RNA"
+    labels = {"being_made": "being made", "made_mature": "made mature", "degraded": "degraded"}
+    return {
+        "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene, "rna_kind": rna_kind,
+        "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
+                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
+                   # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
+                   "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u)}
+                  for u in tus],
+        "factors": {str(tf["index"]): {"id": tf["id"], "gene": tf["gene"]} for tf in reg["tfs"]
+                    if any(x["tf"] == tf["index"] for u in tus for x in reg["tus"][u]["tfs"])},
+        "steps": [x for x in steps if x["v"] is not None],
+        # what the run (or the model table) does not record for it; a step that does not apply (being made, for an
+        # RNA other than an rRNA, which the run does not count; charged, for an RNA that is not a tRNA) is not listed
+        "not_recorded": [x["label"] for x in steps if x["v"] is None and x["key"] not in ("rna_charged",)
+                         and not (x["key"] == "being_made" and not cc.get("is_rRNA"))
+                         and not (x["key"] == "made_mature" and cc.get("mature_pos", -1) < 0)],
+        "not_counted": [] if cc.get("is_rRNA") else ["copies still being made (the run counts those of mRNAs and rRNAs only)"],
+        "labels": labels,
+    }
+
+
+def _where(h, eid) -> list:
+    """The compartments the model puts a molecule in (its species' tags, from its name index), each once, in order:
+    where the Cell player draws its copies."""
+    seen, out = set(), []
+    for c in (h.index.entries.get(eid) or {}).get("compartments") or []:
+        if c["tag"] not in seen:
+            seen.add(c["tag"])
+            out.append({"tag": c["tag"], "label": c.get("label") or c["tag"]})
+    return out
+
+
+def _at_rows(a, idx):
+    return [round(float(a[j]), 6) if j < len(a) else None for j in idx]
+
+
+def _other_build(h, run) -> bool:
+    """The run kept its listeners (so it recorded the gene-level steps), but with a model build whose layout is not
+    known to be this one's (h._same_layout): they are not read, and the page says why."""
+    from viva_wholecell_explorer import regulation as regm
+    return not h._same_layout(run) and regm.ExpressionSeries.available(run)
+
+
+def focus(h, qs):
+    """A protein followed from its gene: the units its gene is on (where, which way, how long), and at each of
+    the player's ticks the gene's copies, its units' promoters, the initiations of its gene, its mRNA (finished
+    and being made), the ribosomes making it and their initiations, and the protein, free and in all. Each step
+    the run did not record is left out, and said; a tick a step was not recorded at is None.
+
+    A complex is followed through its protein subunits: each subunit as a protein above (with how many the
+    complex holds), and the complex itself after each tick -- every copy, its free copies, and how many more its
+    free subunits could still make (the scarcest subunit, for its share, sets it)."""
+    from viva_wholecell_explorer import regulation as regm
+    from viva_wholecell_explorer.regulation import base_of
+    run = h._run(qs)
+    if run is None:
+        return h._json(*h._no_run(qs))
+    if h.regulation is None:
+        return h._json({"error": f"{h._model_name()} gives no table of genes, their units and proteins to follow"}, 404)
+    eid = qs.get("id", "")
+    key = (run.name, eid)
+    if key in _FOCUS:
+        return h._json(_FOCUS[key])
+    reg = h.regulation()
+    # a charged tRNA: followed as its tRNA, which counts the charged copies too
+    charged_to = {base_of(sid): cid for cid, sid in (reg.get("rna_charged") or {}).items()}
+    eid = charged_to.get(eid, eid)
+    r = regm._resolve(reg, eid)
+    entry = h.index.entries.get(eid) or {}
+    rna_gene = None
+    if not r["monomer"] and not r["subunits"] and eid in reg["cistron_index"]:
+        c = reg["cistron_index"][eid]
+        rna_gene = c if not reg["cistrons"][c]["is_mRNA"] else None
+    if not (r["monomer"] or r["subunits"] or rna_gene is not None):
+        return h._json({"error": f"{entry.get('short') or eid} is not a protein the model makes from a gene, a complex "
+                                 "of such proteins, or an RNA a gene makes (an rRNA, tRNA or other RNA): pick one of "
+                                 "those to follow"}, 404)
+    spec = _spec(h)
+    if spec is None or not run_view.CellSeries.available(run):
+        return h._json({"error": "nothing to play for this run"}, 404)
+    cs = _series(h, run, spec)
+    pos = {float(t): k for k, t in enumerate(run.times)}
+    idx = np.array([pos[float(t)] for t in cs.time], dtype=int)
+    try:
+        full = h._series_of(run)
+        series = full or regm.ExpressionSeries(run, reg, counts_only=True)
+    except Exception as exc:                                    # noqa: BLE001 -- said on the page
+        return h._json({"error": f"could not read the run's expression: {type(exc).__name__}: {exc}"}, 500)
+    # the run's gene-level listeners are there but were written against another build of the model (one that may
+    # number its genes and units differently): they are not read, and the page says so -- not that they are missing
+    other_build = full is None and _other_build(h, run)
+    if rna_gene is not None:
+        out = _rna(h, reg, series, run, idx, eid, rna_gene)
+        out.update(kind="rna", run=run.name, other_build=other_build, where=_where(h, eid))
+        _FOCUS[key] = out
+        return h._json(out)
+    if r["monomer"]:
+        out = _protein(h, reg, series, run, idx, eid)
+        out.pop("free")
+        out.update(kind="protein", run=run.name, other_build=other_build)
+        _FOCUS[key] = out
+        return h._json(out)
+    # a complex: each protein subunit, then the complex itself
+    subs = []
+    for x in r["subunits"]:
+        if x["monomer"] not in reg["monomers"]:
+            continue
+        p = _protein(h, reg, series, run, idx, x["monomer"])
+        p["n"] = x["n"]
+        subs.append(p)
+    got = series.complex_total(eid)
+    steps = []
+    if got is not None:
+        total, _ = got
+        free = np.zeros(len(total))
+        have_free = False
+        for sid, k in reg["complex_membership"].get(eid, []):
+            if base_of(sid) == eid:
+                xb = run.bulk_counts(sid)
+                if xb is not None and k:
+                    free += k * np.asarray(xb[:len(total)], float)
+                    have_free = True
+        steps.append({"key": "protein", "label": "complex", "kind": "count", "v": _at_rows(total, idx) if len(total) else None})
+        steps.append({"key": "protein_free", "label": "free", "kind": "count",
+                      "v": _at_rows(free, idx) if have_free else None})
+    # how many more its free subunits could make: the fewest whole complexes any subunit's free copies allow
+    if subs and all(p["free"] is not None for p in subs):
+        n = min(len(p["free"]) for p in subs)
+        can = np.min(np.stack([np.floor(p["free"][:n] / max(p["n"], 1e-9)) for p in subs]), axis=0)
+        steps.append({"key": "could_make", "label": "could still make", "kind": "count", "v": _at_rows(can, idx)})
+    for p in subs:
+        p.pop("free")
+    out = {
+        "kind": "complex", "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": None, "run": run.name,
+        "where": _where(h, eid),
+        "subunits": subs,
+        "units": [u for p in subs for u in p["units"]],
+        "factors": {k: v for p in subs for k, v in p["factors"].items()},
+        "steps": [s for s in steps if s["v"] is not None],
+        "not_recorded": ([] if got is not None else ["the complex's own copies (the model does not say where they are)"])
+                        + [x["label"] for x in steps if x["v"] is None],
+        "no_subunits": [x["monomer"] for x in r["subunits"] if x["monomer"] not in reg["monomers"]],
+        "other_build": other_build,
+    }
+    _FOCUS[key] = out
+    return h._json(out)

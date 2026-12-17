@@ -13,9 +13,9 @@ A builder writes one view file: JSON with a header (``view``, ``schema``, ``fami
 #: view name -> (family module, schema). The schema rises whenever a view's content changes shape.
 VIEWS = {
     "process_catalog": ("viva_wholecell_explorer_builders.v2ecoli.process_catalog", 7),
-    "name_index": ("viva_wholecell_explorer_builders.v2ecoli.name_index", 4),
+    "name_index": ("viva_wholecell_explorer_builders.v2ecoli.name_index", 5),     # 5: a metabolite's "formula"
     "regulation": ("viva_wholecell_explorer_builders.v2ecoli.regulation", 5),
-    "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 2),
+    "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 3),
     "parca_sources": ("viva_wholecell_explorer_builders.v2ecoli.parca_sources", 1),
     "cache_check": ("viva_wholecell_explorer_builders.v2ecoli.cache_check", 1),
     "workflow_branch": ("viva_wholecell_explorer_builders.v2ecoli.workflow_branch", 1),
@@ -52,11 +52,24 @@ def whole_cell(family: "str | None") -> "dict | None":
     read without the model's code), the ParCa lineage's where a family of it has none; None when it has none."""
     import importlib
     import importlib.util
+    from pathlib import Path
     for fam in [family] + (["v2ecoli"] if family in PARCA_LINEAGE else []):
         name = f"viva_wholecell_explorer_builders.{fam}.whole_cell"
         if fam and importlib.util.find_spec(name) is not None:
             m = importlib.import_module(name)
-            return {"panels": m.PANELS, "extra": list(getattr(m, "EXTRA", [])), "sources": list(getattr(m, "SOURCES", []))}
+            return {"panels": m.PANELS, "extra": list(getattr(m, "EXTRA", [])), "sources": list(getattr(m, "SOURCES", [])),
+                    # for the Cell player: what the chromosome records at each tick, and which quantities are its
+                    # size, machinery and mass (None where the model declares none)
+                    "chromosome": getattr(m, "CHROMOSOME", None), "cell": getattr(m, "CELL", None),
+                    # each molecule on its own, when a recording keeps them (None where the model declares none)
+                    "per_molecule": getattr(m, "PER_MOLECULE", None),
+                    # what "Record a run" can turn on (None where the model declares nothing)
+                    "record": getattr(m, "RECORD", None),
+                    # the Metabolism page's maps and mapping, their files found beside the module (None: none)
+                    "metabolism_map": (dict(m.METABOLISM_MAP, dir=str(Path(m.__file__).parent))
+                                       if getattr(m, "METABOLISM_MAP", None) else None),
+                    # the Metabolic network page's cofactors and how its reactions can be grouped (None: none)
+                    "metabolic_network": getattr(m, "METABOLIC_NETWORK", None)}
     return None
 
 

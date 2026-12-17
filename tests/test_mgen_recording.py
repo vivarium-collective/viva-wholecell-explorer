@@ -163,6 +163,19 @@ def test_a_recording_of_viva_mgen_checks_every_bin_and_names_species_as_its_inde
     assert named and all(s in species for s in named)          # each is a molecule page's own species
     assert all(s not in species for s in unmatched & set(run.bulk_ids))
     assert run.read_history(["listeners__physiology__mass"]).num_rows == meta["n_ticks"] + 1
+    # every reaction's flux, each bin, by the reaction ids its name index gives its metabolic reactions
+    from viva_wholecell_explorer.run_view import ReactionFluxes
+    fx = ReactionFluxes(run)
+    assert meta["reaction_fluxes"] == ReactionFluxes.FILE and fx.flux_t.shape == (len(fx.rxn_ids), meta["n_ticks"])
+    assert list(fx.row_time) == list(run.times) and fx.unit == ledger_mgen.FLUX_UNIT
+    metabolic = {r for r, x in index.get("reactions", {}).items() if x.get("type") == "metabolic"}
+    assert metabolic and set(fx.rxn_ids) <= metabolic
+    assert (np.abs(np.nan_to_num(fx.flux_t)) > 0).any(axis=1).sum() > 0
+    # a snapshot no process had computed at the start is blank there, never 0; recorded from the first bin
+    blank = meta["unmeasured_at_start"]
+    assert "listeners__physiology__volume" in blank and "listeners__physiology__mass" not in blank
+    assert all(np.isnan(run.read_history([c])[c].to_numpy()[0]) for c in blank)
+    assert all(np.isfinite(run.read_history([c])[c].to_numpy()[1]) for c in blank)
 
 
 def test_a_list_leaves_blank_what_a_recording_did_not_cover():
@@ -287,3 +300,98 @@ def test_viva_mgens_pipeline_is_read_from_its_own_code(tmp_path):
     assert any(x["used_by"]["processes"] for x in p["loaders"])
     for f in p["files"]:                                   # a file's loaders are those that read it
         assert set(f["readers"]) == {x["name"] for x in p["loaders"] if f["name"] in x["files"]}
+
+
+class _Net:
+    """A reaction network as a flux-balance library holds one: reactions with ids, and ``optimize`` giving a
+    solution whose fluxes are indexed by reaction id."""
+    def __init__(self, ids, solutions):
+        self.reactions = [type("R", (), {"id": i})() for i in ids]
+        self._solutions = list(solutions)
+        self.calls = 0
+
+    def optimize(self):
+        self.calls += 1
+        return self._solutions.pop(0)
+
+
+class _Fluxes:
+    """A solution's fluxes as a flux-balance library gives them (a series indexed by reaction id): what the recorder
+    uses of one, so the test needs no data-frame library."""
+    def __init__(self, values, index):
+        self.index, self._v = list(index), dict(zip(index, values))
+
+    def reindex(self, ids):
+        return _Fluxes([self._v.get(i, np.nan) for i in ids], ids)
+
+    def to_numpy(self, dtype=None):
+        return np.asarray([self._v[i] for i in self.index], dtype)
+
+
+def _solution(ids, values, status="optimal"):
+    return type("Sol", (), {"status": status, "fluxes": _Fluxes(values, ids)})()
+
+
+class _Fba:
+    """A process that solves its network once per update, as viva-mgen's metabolism does."""
+    def __init__(self, net):
+        self._model = net
+
+    def update(self, *args, **kwargs):
+        self._model.optimize()
+        return {}
+
+
+def test_each_reactions_flux_is_its_mean_over_the_bins_successful_solves():
+    ids = ["R_a", "R_b", "R_c"]                     # a solution indexed in another order is read by id
+    v1, v2 = [1.0, -2.0, 0.5], [3.0, 4.0, 0.0]
+    net = _Net(ids, [_solution(ids, v1), _solution(ids[::-1], v2[::-1]), _solution(ids, [9.0] * 3, "infeasible"),
+                     _solution(ids, [7.0] * 3, "infeasible"), _solution(ids, [5.0] * 3)])
+    proc = _Fba(net)
+    sim = type("Sim", (), {"state": {"metabolism": {"instance": proc}, "other": {"instance": _Proc([])}}})()
+    fba = ledger_mgen.FbaFluxes(sim)
+    assert fba.rxn_ids == ids
+    proc.update(); proc.update(); proc.update()
+    assert np.allclose(fba.take_bin(), (np.asarray(v1) + np.asarray(v2)) / 2), "a failed solve is not counted"
+    proc.update()
+    assert np.isnan(fba.take_bin()).all(), "a bin whose solves all failed is NaN, never 0"
+    assert fba.failed == 2
+    net.optimize()  # outside the process's update the network is not watched
+    assert fba.take_bin() is not None and np.isnan(fba.take_bin()).all()
+    assert "optimize" not in vars(net), "the network is left with its own optimize"
+
+
+def test_a_cell_with_no_network_records_no_fluxes():
+    sim = type("Sim", (), {"state": {"p": {"instance": _Proc([])}}})()
+    assert ledger_mgen.FbaFluxes(sim).take_bin() is None
+
+
+def test_a_runs_flux_file_reads_back_as_written(tmp_path):
+    from viva_wholecell_explorer.run_view import ReactionFluxes
+    ids, flux, times = ["R_a", "R_b"], np.asarray([[1.0, np.nan], [-2.0, 3.0]], np.float32), [60.0, 120.0]
+    np.savez_compressed(tmp_path / ReactionFluxes.FILE, rxn_ids=np.asarray(ids), flux_t=flux,
+                        row_time=np.asarray(times), unit=np.asarray(ledger_mgen.FLUX_UNIT))
+    run = type("Run", (), {"dir": tmp_path})()
+    assert ReactionFluxes.available(run)
+    got = ReactionFluxes(run)
+    assert got.rxn_ids == ids and got.unit == ledger_mgen.FLUX_UNIT and list(got.row_time) == times
+    assert np.array_equal(got.flux_t, flux, equal_nan=True)
+
+
+def test_a_snapshot_no_process_has_computed_is_blank_at_the_start():
+    class _P:
+        def __init__(self, types):
+            self.types = types
+
+        def outputs(self):
+            return self.types
+    sim = type("Sim", (), {"state": {
+        "mass": {"instance": _P({"volume": "overwrite[float]", "mass": "float"}),
+                 "outputs": {"volume": ["cell", "physiology", "volume"], "mass": ["cell", "physiology", "mass"]}},
+        "other": {"instance": _P({}), "outputs": {}}}})()
+    snaps = ledger_mgen.snapshot_stores(sim)
+    assert snaps == {("physiology", "volume")}
+    cell = {"physiology": {"volume": 0.0, "mass": 3.5, "fractions": {"a": 0.0}}}
+    got = ledger_mgen._measured_at_start(ledger_mgen._scalars(cell), snaps)
+    assert got == {"listeners__physiology__mass": 3.5, "listeners__physiology__fractions__a": 0.0}
+

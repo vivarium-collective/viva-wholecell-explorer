@@ -11,6 +11,8 @@ dependencies = [
     "numpy",
     "pyarrow",
     "pyyaml",
+    # differential abundance between runs and sets of seeds (stats.py): digamma and the t distribution
+    "scipy",
 ]
 
 [project.optional-dependencies]

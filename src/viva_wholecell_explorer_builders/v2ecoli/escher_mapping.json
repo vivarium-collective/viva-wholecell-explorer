@@ -1,0 +1,16391 @@
+{
+"bigg_model": "iML1515",
+"made": "2026-12-15",
+"metabolites": {
+"1-KETO-2-METHYLVALERATE": "23dhmp",
+"1-PALMITOYLGLYCEROL-3-PHOSPHATE": "1hdecg3p",
+"10-FORMYL-THF": "10fthf",
+"2-3-DIHYDROXYBENZOATE": "23dhb",
+"2-3-DIHYDROXYPHENYL-PROPIONATE": "dhpppn",
+"2-5-TRIPHOSPHORIBOSYL-3-DEPHOSPHO-": "2tpr3dpcoa",
+"2-ACETO-2-HYDROXY-BUTYRATE": "2ahbut",
+"2-ACETO-LACTATE": "alac__S",
+"2-AMINOMALONATE-SEMIALDEHYDE": "2amsa",
+"2-C-METHYL-D-ERYTHRITOL-4-PHOSPHATE": "2me4p",
+"2-D-THREO-HYDROXY-3-CARBOXY-ISOCAPROATE": "3c2hmp",
+"2-DEHYDRO-3-DEOXY-D-GALACTONATE": "2dh3dgal",
+"2-DEHYDRO-3-DEOXY-D-GLUCONATE": "2ddglcn",
+"2-DEHYDROPANTOATE": "2dhp",
+"2-DEOXY-D-GLUCOSE": "2dglc",
+"2-DEOXY-D-GLUCOSE-6-PHOSPHATE": "2doxg6p",
+"2-Hexadecenoyl-ACPs": "tpalm2eACP",
+"2-KETO-3-DEOXY-6-P-GLUCONATE": "2ddg6p",
+"2-KETO-3-METHYL-VALERATE": "3mop",
+"2-KETO-ISOVALERATE": "3mob",
+"2-KETOGLUTARATE": "akg",
+"2-O-ALPHA-MANNOSYL-D-GLYCERATE": "manglyc",
+"2-OCTAPRENYL-6-HYDROXYPHENOL": "2ohph",
+"2-OCTAPRENYL-6-METHOXYPHENOL": "2omph",
+"2-OCTAPRENYLPHENOL": "2oph",
+"2-OXOBUTANOATE": "2obut",
+"2-Octenoyl-ACPs": "toct2eACP",
+"2-PG": "2pg",
+"2-PHOSPHO-4-CYTIDINE-5-DIPHOSPHO-2-C-MET": "2p4c2me",
+"23-Diaminopropanoate": "23dappa",
+"25-DIDEHYDRO-D-GLUCONATE": "25dkglcn",
+"2C-METH-D-ERYTHRITOL-CYCLODIPHOSPHATE": "2mecdp",
+"2K-4CH3-PENTANOATE": "4mop",
+"3-5-ADP": "pap",
+"3-CARBOXY-3-HYDROXY-ISOCAPROATE": "3c3hmp",
+"3-DEHYDRO-SHIKIMATE": "3dhsk",
+"3-DEOXY-D-ARABINO-HEPTULOSONATE-7-P": "2dda7p",
+"3-ENOLPYRUVYL-SHIKIMATE-5P": "3psme",
+"3-HYDROXY-PROPIONATE": "3hpp",
+"3-HYDROXYADIPYL-COA": "3hadpcoa",
+"3-HYDROXYPHENYL-PROPIONATE": "3hpppn",
+"3-Hydroxy-octanoyl-ACPs": "3hoctACP",
+"3-Hydroxyglutaryl-ACP-methyl-ester": "hgmeACP",
+"3-KETO-ADIPYL-COA": "oxadpcoa",
+"3-KETO-L-GULONATE": "3dhguln",
+"3-KETOBUTYRATE": "acac",
+"3-MERCAPTO-PYRUVATE": "mercppyr",
+"3-OCTAPRENYL-4-HYDROXYBENZOATE": "3ophb",
+"3-OXOPALMITOYL-COA": "3ohdcoa",
+"3-Oxo-octanoyl-ACPs": "3ooctACP",
+"3-P-HYDROXYPYRUVATE": "3php",
+"3-P-SERINE": "pser__L",
+"3-PHENYLPROPIONATE": "pppn",
+"3-SULFINOALANINE": "3sala",
+"3-hydroxypimeloyl-ACP-methyl-esters": "hpmeACP",
+"3-oxo-decanoyl-ACPs": "3odecACP",
+"3-oxo-dodecanoyl-ACPs": "3oddecACP",
+"3-oxo-hexanoyl-ACPs": "3ohexACP",
+"3-oxo-myristoyl-ACPs": "3omrsACP",
+"3-oxo-palmitoyl-ACPs": "3opalmACP",
+"3OH-4P-OH-ALPHA-KETOBUTYRATE": "ohpb",
+"4-AMINO-4-DEOXYCHORISMATE": "4adcho",
+"4-AMINO-BUTYRALDEHYDE": "4abutn",
+"4-AMINO-BUTYRATE": "4abut",
+"4-CYTIDINE-5-DIPHOSPHO-2-C": "4c2me",
+"4-HYDROXY-2-KETOVALERATE": "4h2opntn",
+"4-HYDROXY-BENZYL-ALCOHOL": "4hba",
+"4-HYDROXY-BUTYRATE": "ghb",
+"4-P-PANTOTHENATE": "4ppan",
+"4-PHOSPHONOOXY-THREONINE": "phthr",
+"4-hydroxybenzoate": "4hbz",
+"5-10-METHENYL-THF": "methf",
+"5-AMINO-LEVULINATE": "5aop",
+"5-BETA-L-THREO-PENTAPYRANOSYL-4-ULOSE-": "udpLa4o",
+"5-DEHYDROGLUCONATE": "5dglcn",
+"5-Deoxy-D-Ribofuranose": "5drib",
+"5-FORMYL-THF": "5fthf",
+"5-KETO-4-DEOXY-D-GLUCARATE": "5dh4dglc",
+"5-METHYL-THF": "5mthf",
+"5-METHYLTHIOADENOSINE": "5mta",
+"5-P-BETA-D-RIBOSYL-AMINE": "pram",
+"5-P-RIBOSYL-N-FORMYLGLYCINEAMIDE": "fgam",
+"5-PHOSPHO-RIBOSYL-GLYCINEAMIDE": "gar",
+"5-PHOSPHORIBOSYL-5-AMINOIMIDAZOLE": "air",
+"5-PHOSPHORIBOSYL-N-FORMYLGLYCINEAMIDINE": "fpram",
+"7-8-DIHYDROPTEROATE": "dhpt",
+"7-AMINOMETHYL-7-DEAZAGUANINE": "preq1",
+"7-CYANO-7-DEAZAGUANINE": "preq0",
+"8-AMINO-7-OXONONANOATE": "8aonn",
+"ACET": "ac",
+"ACETALD": "acald",
+"ACETOACETYL-COA": "aacoa",
+"ACETOL": "acetol",
+"ACETYL-ACP": "acACP",
+"ACETYL-COA": "accoa",
+"ACETYL-D-GLUCOSAMINYLDIPHOSPHO-UNDECAPRE": "unaga",
+"ACETYL-GLU": "acglu",
+"ACETYL-P": "actp",
+"ACETYLMALTOSE": "acmalt",
+"ACETYLSERINE": "acser",
+"ACP": "ACP",
+"ACRYLYL-COA": "prpncoa",
+"ADENINE": "ade",
+"ADENOSINE": "adn",
+"ADENOSINE_DIPHOSPHATE_RIBOSE": "adprib",
+"ADENOSYL-HOMO-CYS": "ahcys",
+"ADENOSYL-P4": "ap4a",
+"ADENOSYLCOBALAMIN": "adocbl",
+"ADENOSYLCOBINAMIDE": "adocbi",
+"ADENOSYLCOBINAMIDE-GDP": "agdpcbi",
+"ADENOSYLCOBINAMIDE-P": "adocbip",
+"ADENYLOSUCC": "dcamp",
+"ADP": "adp",
+"ADP-D-GLUCOSE": "adpglc",
+"ADP-D-GLYCERO-D-MANNO-HEPTOSE": "adphep_DD",
+"ADP-L-GLYCERO-D-MANNO-HEPTOSE": "adphep_LD",
+"AG+": "ag",
+"AGMATHINE": "agm",
+"AICAR": "aicar",
+"ALLANTOATE": "alltt",
+"ALLANTOIN": "alltn",
+"ALLO-THR": "athr__L",
+"ALPHA-D-GALACTOSE": "gal",
+"ALPHA-GLC-6-P": "g6p",
+"ALPHA-GLUCOSE": "glc__D",
+"ALPHA-RIBAZOLE": "rdmbzi",
+"ALPHA-RIBAZOLE-5-P": "5prdmbz",
+"AMINO-ACETONE": "aact",
+"AMINO-HYDROXYMETHYL-METHYL-PYR-P": "4ampm",
+"AMINO-HYDROXYMETHYL-METHYLPYRIMIDINE-PP": "2mahmp",
+"AMINO-OH-HYDROXYMETHYL-DIHYDROPTERIDINE": "6hmhpt",
+"AMINO-OXOBUT": "2aobut",
+"AMINO-RIBOSYLAMINO-1H-3H-PYR-DIONE": "4r5au",
+"AMMONIA": "nh4",
+"AMMONIUM": "nh4",
+"AMP": "amp",
+"ANTHRANILATE": "anth",
+"APS": "aps",
+"ARABINOSE-5P": "ara5p",
+"ARG": "arg__L",
+"ARSENATE": "aso4",
+"ASCORBATE": "ascb__L",
+"ASN": "asn__L",
+"ATP": "atp",
+"Acetoacetyl-ACPs": "actACP",
+"B-ALANINE": "ala_B",
+"BETAINE": "glyb",
+"BETAINE_ALDEHYDE": "betald",
+"BIOTIN": "btn",
+"BISOHMYR-GLC": "lipidAds",
+"BISOHMYR-GLUCOSAMINYL-1P": "lipidX",
+"BUTANAL": "btal",
+"BUTYRIC_ACID": "but",
+"BUTYRYL-COA": "btcoa",
+"Beta-hydroxydecanoyl-ACPs": "3hdecACP",
+"C1": "ugmda",
+"C5": "uagmda",
+"C55-PP-GLCNAC-MANNACA": "unagamu",
+"C55-PP-GLCNAC-MANNACA-FUC4NAC": "unagamuf",
+"C6": "uaagmda",
+"CA+2": "ca2",
+"CADAVERINE": "15dap",
+"CAMP": "camp",
+"CARBAMATE": "cbm",
+"CARBAMOYL-P": "cbp",
+"CARBAMYUL-L-ASPARTATE": "cbasp",
+"CARBON-DIOXIDE": "co2",
+"CARBOXYETHYL-3-5-CYCLOHEXADIENE-1-2-DIOL": "cechddd",
+"CARBOXYPHENYLAMINO-DEOXYRIBULOSE-P": "2cpr5p",
+"CARNITINE": "crn",
+"CD+2": "cd2",
+"CDP": "cdp",
+"CELLOBIOSE": "cellb",
+"CGMP": "35cgmp",
+"CH33ADO": "dad_5",
+"CH4": "ch4",
+"CHLORAMPHENICOL": "cm",
+"CHOLATE": "cholate",
+"CHOLINE": "chol",
+"CHORISMATE": "chor",
+"CIS-ACONITATE": "acon_C",
+"CIT": "cit",
+"CL-": "cl",
+"CMP": "cmp",
+"CMP-KDO": "ckdo",
+"CO+2": "cobalt2",
+"CO-A": "coa",
+"CO3": "hco3",
+"COB-I-ALAMIN": "cbl1",
+"COBINAMIDE": "cbi",
+"COPROPORPHYRINOGEN_III": "cpppg3",
+"CPD-10204": "hmfurn",
+"CPD-10246": "sulfac",
+"CPD-10260": "3ohodcoa",
+"CPD-10262": "od2coa",
+"CPD-10267": "dcacoa",
+"CPD-10284": "3otdcoa",
+"CPD-10330": "rib__D",
+"CPD-10434": "ethso3",
+"CPD-10725": "fru",
+"CPD-10773": "mdhdhf",
+"CPD-10774": "mththf",
+"CPD-10796": "dhcinnm",
+"CPD-10797": "3hcinnm",
+"CPD-108": "4crsol",
+"CPD-1086": "5aprbu",
+"CPD-1091": "urdglyc",
+"CPD-1093": "dxyl",
+"CPD-1136": "2mcacn",
+"CPD-1162": "arbt6p",
+"CPD-11653": "enlipa",
+"CPD-12115": "2dmmql8",
+"CPD-12279": "dhgly",
+"CPD-1244": "malt6p",
+"CPD-12575": "udpg",
+"CPD-12814": "cdpdodecg",
+"CPD-12816": "ps180",
+"CPD-12817": "ps160",
+"CPD-12818": "pe180",
+"CPD-12819": "pe160",
+"CPD-12820": "pgp180",
+"CPD-12821": "pgp160",
+"CPD-12822": "pg180",
+"CPD-12824": "clpn160",
+"CPD-13034": "cenchddd",
+"CPD-13043": "cdg",
+"CPD-13118": "gdpfuc",
+"CPD-13357": "23dhmb",
+"CPD-13469": "gam6p",
+"CPD-13584": "cyan",
+"CPD-13908": "dgslnt",
+"CPD-13973": "doxrbcn",
+"CPD-14553": "udpgal",
+"CPD-1486": "ag",
+"CPD-14916": "3hocoa",
+"CPD-15317": "r5p",
+"CPD-15318": "r5p",
+"CPD-15332": "urate",
+"CPD-15382": "fru",
+"CPD-15417": "novbcn",
+"CPD-15568": "td2coa",
+"CPD-15619": "fuc__L",
+"CPD-15699": "arab__L",
+"CPD-157": "hkndd",
+"CPD-15867": "lyx__L",
+"CPD-15874": "bmoco",
+"CPD-15895": "r5p",
+"CPD-15971": "lcts",
+"CPD-15972": "lcts",
+"CPD-15979": "man6p",
+"CPD-16168": "acgam6p",
+"CPD-16459": "pi",
+"CPD-16551": "r5p",
+"CPD-16566": "rml",
+"CPD-17063": "hemeO",
+"CPD-17087": "pe140",
+"CPD-1772": "aacald",
+"CPD-18348": "1odec11eg3p",
+"CPD-18379": "1tdecg3p",
+"CPD-18388": "cdpdtdecg",
+"CPD-18396": "pg181",
+"CPD-18529": "acmalt",
+"CPD-18727": "rfamp",
+"CPD-195": "octa",
+"CPD-196": "occoa",
+"CPD-207": "phaccoa",
+"CPD-218": "met__D",
+"CPD-219": "lys__L",
+"CPD-22313": "3hocoa",
+"CPD-225": "acon_T",
+"CPD-2343": "3dhgulnp",
+"CPD-24318": "aso3",
+"CPD-24319": "aso3",
+"CPD-24335": "ac",
+"CPD-24843": "lac__D",
+"CPD-24844": "lac__L",
+"CPD-25028": "xyl__D",
+"CPD-2961": "6pgc",
+"CPD-3": "mobd",
+"CPD-316": "rbflvrd",
+"CPD-334": "23doguln",
+"CPD-3462": "n8aspmd",
+"CPD-358": "lald__D",
+"CPD-3604": "acgal",
+"CPD-3617": "dca",
+"CPD-3706": "3amp",
+"CPD-3707": "23camp",
+"CPD-3708": "3gmp",
+"CPD-3709": "23cgmp",
+"CPD-3711": "3cmp",
+"CPD-3713": "23ccmp",
+"CPD-3724": "3ump",
+"CPD-3725": "23cump",
+"CPD-3728": "tyrp",
+"CPD-3744": "butso3",
+"CPD-3745": "isetac",
+"CPD-3746": "mso3",
+"CPD-377": "2dhglcn",
+"CPD-381": "S2hglut",
+"CPD-389": "oxur",
+"CPD-397": "mmet",
+"CPD-4": "mpt",
+"CPD-421": "sucarg",
+"CPD-4211": "dmpp",
+"CPD-444": "5mdr1p",
+"CPD-469": "acg5sa",
+"CPD-479": "2kmb",
+"CPD-536": "glyc2p",
+"CPD-541": "g3pi",
+"CPD-548": "Sfglutth",
+"CPD-560": "5mtr",
+"CPD-564": "rhcys",
+"CPD-568": "N1aspmd",
+"CPD-602": "5apru",
+"CPD-609": "gp4g",
+"CPD-618": "micit",
+"CPD-62": "23dhba",
+"CPD-622": "2mcit",
+"CPD-660": "mal__D",
+"CPD-665": "ppal",
+"CPD-67": "2pglyc",
+"CPD-674": "cinnm",
+"CPD-678": "seln",
+"CPD-69": "cynt",
+"CPD-6972": "sbzcoa",
+"CPD-7046": "h2s",
+"CPD-7100": "3c4mop",
+"CPD-722": "btnso",
+"CPD-7222": "dd2coa",
+"CPD-7246": "acgal1p",
+"CPD-763": "aso3",
+"CPD-7670": "dms",
+"CPD-782": "34dhpha",
+"CPD-7836": "ttdca",
+"CPD-8122": "mptamp",
+"CPD-822": "sucgsa",
+"CPD-8260": "pg160",
+"CPD-8353": "1agpe160",
+"CPD-8363": "2agpg160",
+"CPD-846": "h2s",
+"CPD-8891": "12ppd__R",
+"CPD-8990": "metsox_R__L",
+"CPD-9000": "gg4abut",
+"CPD-9451": "2ippm",
+"CPD-9728": "mqn8",
+"CPD-9923": "2shchc",
+"CPD-9924": "2sephchc",
+"CPD-9956": "q8h2",
+"CPD0-1063": "man6pglyc",
+"CPD0-1065": "na15dap",
+"CPD0-1081": "anhgm",
+"CPD0-1083": "galctn__L",
+"CPD0-1095": "athtp",
+"CPD0-1123": "acnam",
+"CPD0-1133": "malthp",
+"CPD0-1137": "ap5a",
+"CPD0-1189": "uLa4n",
+"CPD0-1422": "pa160",
+"CPD0-1423": "pa180",
+"CPD0-1425": "pa140",
+"CPD0-1445": "LalaLglu",
+"CPD0-1456": "uama",
+"CPD0-1699": "cph4",
+"CPD0-181": "5caiz",
+"CPD0-2030": "g3ps",
+"CPD0-2040": "aso3",
+"CPD0-2101": "thmnp",
+"CPD0-2105": "3oddcoa",
+"CPD0-2106": "3oocoa",
+"CPD0-2107": "3hddcoa",
+"CPD0-2108": "oc2coa",
+"CPD0-2113": "1odecg3p",
+"CPD0-2114": "fe3hox",
+"CPD0-2117": "hdd2coa",
+"CPD0-2121": "hx2coa",
+"CPD0-2123": "3odcoa",
+"CPD0-2134": "2agpg141",
+"CPD0-2135": "eca2und",
+"CPD0-2138": "eca4und",
+"CPD0-2139": "eca3und",
+"CPD0-2147": "1agpe140",
+"CPD0-2148": "1agpe120",
+"CPD0-2152": "1agpe180",
+"CPD0-2170": "2agpe141",
+"CPD0-2171": "3htdcoa",
+"CPD0-2173": "2agpg140",
+"CPD0-2174": "2agpe181",
+"CPD0-2184": "hkntd",
+"CPD0-2189": "4hthr",
+"CPD0-2190": "LalaDglu",
+"CPD0-2200": "1ddecg3p",
+"CPD0-2204": "2agpe161",
+"CPD0-2207": "2agpg120",
+"CPD0-2214": "o16a4und",
+"CPD0-2229": "2agpg181",
+"CPD0-2230": "pgp161",
+"CPD0-2231": "didp",
+"CPD0-2238": "hphhlipa",
+"CPD0-2239": "phphhlipa",
+"CPD0-2240": "phhlipa",
+"CPD0-2241": "fecrm",
+"CPD0-2244": "3hdcoa",
+"CPD0-2247": "gicolipa",
+"CPD0-2249": "o16a4colipa",
+"CPD0-2253": "3hodcoa",
+"CPD0-2257": "kphphhlipa",
+"CPD0-2258": "gagicolipa",
+"CPD0-2259": "gggagicolipa",
+"CPD0-2261": "ggagicolipa",
+"CPD0-2264": "hacolipa",
+"CPD0-2268": "o16a2und",
+"CPD0-2279": "o16aund",
+"CPD0-2280": "o16a3und",
+"CPD0-2283": "murein5p5p",
+"CPD0-2293": "acolipa",
+"CPD0-2294": "eca4colipa",
+"CPD0-2295": "icolipa",
+"CPD0-2330": "pg161",
+"CPD0-2338": "uracp",
+"CPD0-2339": "3amac",
+"CPD0-2363": "2oxpaccoa",
+"CPD0-2364": "3oxdhscoa",
+"CPD0-621": "cpgn",
+"CPD0-881": "acmum6p",
+"CPD0-882": "anhm",
+"CPD0-929": "hlipa",
+"CPD0-930": "hhlipa",
+"CPD0-939": "colipa",
+"CROTONO-BETAINE": "ctbt",
+"CROTONOBETAINYL-COA": "ctbtcoa",
+"CROTONYL-COA": "b2coa",
+"CTP": "ctp",
+"CU+": "cu",
+"CU+2": "cu2",
+"CYS": "cys__L",
+"CYS-GLY": "cgly",
+"CYTIDINE": "cytd",
+"CYTOSINE": "csn",
+"D-6-P-GLUCONO-DELTA-LACTONE": "6pgl",
+"D-ALA-D-ALA": "alaala",
+"D-ALANINE": "ala__D",
+"D-ALLOSE-6-PHOSPHATE": "all6p",
+"D-ALLULOSE-6-PHOSPHATE": "allul6p",
+"D-ALPHABETA-D-HEPTOSE-7-PHOSPHATE": "gmhep7p",
+"D-ALTRONATE": "altrn",
+"D-ARABINOSE": "arab__D",
+"D-Allopyranose": "all__D",
+"D-BETA-D-HEPTOSE-1-P": "gmhep1p",
+"D-BETA-D-HEPTOSE-17-DIPHOSPHATE": "gmhep17bp",
+"D-CARNITINE": "crn__D",
+"D-CYSTEINE": "cys__D",
+"D-ERYTHRO-IMIDAZOLE-GLYCEROL-P": "eig3p",
+"D-Fructopyranose": "fru",
+"D-GALACTARATE": "galct__D",
+"D-GALACTONATE": "galctn__D",
+"D-GALACTURONATE": "galur",
+"D-GLT": "glu__D",
+"D-GLUCARATE": "glcr",
+"D-GLUCOSAMINE-6-P": "gam6p",
+"D-Galactopyranuronate": "galur",
+"D-Glucopyranuronate": "glcur",
+"D-Glucose": "glc__D",
+"D-LACTATE": "lac__D",
+"D-MANNONATE": "mana",
+"D-METHYL-MALONYL-COA": "mmcoa__S",
+"D-MYO-INOSITOL-1-MONOPHOSPHATE": "mi1p__D",
+"D-RIBULOSE": "rbl__D",
+"D-Ribofuranose": "rib__D",
+"D-Ribopyranose": "rib__D",
+"D-Ribose": "rib__D",
+"D-SEDOHEPTULOSE-1-7-P2": "s17bp",
+"D-SEDOHEPTULOSE-7-P": "s7p",
+"D-SERINE": "ser__D",
+"D-SORBITOL-6-P": "sbt6p",
+"D-TAGATURONATE": "tagur",
+"D-TARTRATE": "tartr__D",
+"D-Xylopyranose": "xyl__D",
+"D-Xylose": "xyl__D",
+"D-arabinopyranose": "arab__D",
+"D-fructofuranose-1-phosphate": "f1p",
+"D-galactopyranose": "gal",
+"D-glucopyranose-6-phosphate": "g6p",
+"D-glucose-1-phosphates": "g1p",
+"D-mannopyranose": "man",
+"DADP": "dadp",
+"DAMP": "damp",
+"DATP": "datp",
+"DCDP": "dcdp",
+"DCMP": "dcmp",
+"DCTP": "dctp",
+"DEAMIDO-NAD": "dnad",
+"DEHYDRO-DEOXY-GALACTONATE-PHOSPHATE": "2dh3dgal6p",
+"DEHYDROQUINATE": "3dhq",
+"DELTA1-PIPERIDEINE-2-6-DICARBOXYLATE": "thdp",
+"DELTA3-ISOPENTENYL-PP": "ipdp",
+"DEMETHYLMENAQUINONE": "2dmmq8",
+"DEOXY-D-RIBOSE-1-PHOSPHATE": "2dr1p",
+"DEOXY-RIBOSE-5P": "2dr5p",
+"DEOXYADENOSINE": "dad_2",
+"DEOXYCYTIDINE": "dcyt",
+"DEOXYGUANOSINE": "dgsn",
+"DEOXYINOSINE": "din",
+"DEOXYURIDINE": "duri",
+"DEOXYXYLULOSE-5P": "dxyl5p",
+"DEPHOSPHO-COA": "dpcoa",
+"DETHIOBIOTIN": "dtbt",
+"DGDP": "dgdp",
+"DGMP": "dgmp",
+"DGTP": "dgtp",
+"DI-H-OROTATE": "dhor__S",
+"DI-H-URACIL": "56dura",
+"DIACETYLCHITOBIOSE-6-PHOSPHATE": "chtbs6p",
+"DIACYLGLYCEROL": "1",
+"DIAMINO-OH-PHOSPHORIBOSYLAMINO-PYR": "25drapp",
+"DIAMINONONANOATE": "dann",
+"DIHYDRO-DIOH-BENZOATE": "23ddhb",
+"DIHYDRO-NEO-PTERIN": "dhnpt",
+"DIHYDROFOLATE": "dhf",
+"DIHYDROMONAPTERIN-TRIPHOSPHATE": "dhmptp",
+"DIHYDRONEOPTERIN-P": "dhpmp",
+"DIHYDRONEOPTERIN-P3": "ahdt",
+"DIHYDROPTERIN-CH2OH-PP": "6hmhptpp",
+"DIHYDROSIROHYDROCHLORIN": "dscl",
+"DIHYDROXY-ACETONE-PHOSPHATE": "dhap",
+"DIHYDROXY-BUTANONE-P": "db4p",
+"DIHYDROXYACETONE": "dha",
+"DIHYDROXYNAPHTHOATE": "dhna",
+"DIHYDROXYPENTANEDIONE": "dhptd",
+"DIMETHYL-D-RIBITYL-LUMAZINE": "dmlz",
+"DIMETHYLBENZIMIDAZOLE": "dmbzid",
+"DIMP": "dimp",
+"DITP": "ditp",
+"DMSO": "dmso",
+"DOPAMINE": "dopa",
+"DPG": "13dpg",
+"DTDP-D-GLUCOSE": "dtdpglu",
+"DTDP-DEOH-DEOXY-GLUCOSE": "dtdp4d6dg",
+"DTDP-DEOH-DEOXY-MANNOSE": "dtdp4d6dm",
+"DTDP-RHAMNOSE": "dtdprmn",
+"DUDP": "dudp",
+"DUMP": "dump",
+"DUTP": "dutp",
+"Dodec-2-enoyl-ACPs": "tddec2eACP",
+"ENTEROBACTIN": "enter",
+"ERYTHRONATE-4P": "4per",
+"ERYTHROSE-4P": "e4p",
+"ETHANOL-AMINE": "etha",
+"ETOH": "etoh",
+"Elemental-Sulfur": "s",
+"Enoylglutaryl-ACP-methyl-esters": "egmeACP",
+"Enoylpimeloyl-ACP-methyl-esters": "epmeACP",
+"FAD": "fad",
+"FADH2": "fadh2",
+"FARNESYL-PP": "frdp",
+"FE+2": "fe2",
+"FE+3": "fe3",
+"FERRIC-CITRATE-COMPLEX": "fe3dcit",
+"FERRIC-ENTEROBACTIN-COMPLEX": "feenter",
+"FMN": "fmn",
+"FMNH2": "fmnh2",
+"FORMALDEHYDE": "fald",
+"FORMATE": "for",
+"FORMYL-COA": "forcoa",
+"FRU": "fru",
+"FRU1P": "f1p",
+"FRUCTOSE-16-DIPHOSPHATE": "fdp",
+"FRUCTOSE-6P": "f6p",
+"FRUCTOSELYSINE": "frulys",
+"FRUCTOSELYSINE-6-PHOSPHATE": "frulysp",
+"FUCULOSE-1P": "fc1p",
+"FUM": "fum",
+"Fructofuranose": "fru",
+"G3P": "3pg",
+"GALACTITOL": "galt",
+"GALACTITOL-1-PHOSPHATE": "galt1p",
+"GALACTOSE": "gal_bD",
+"GALACTOSE-1P": "gal1p",
+"GAMMA-BUTYROBETAINE": "gbbtn",
+"GAMMA-BUTYROBETAINYL-COA": "bbtcoa",
+"GAMMA-GLUTAMYL-GAMMA-AMINOBUTYRALDEH": "ggbutal",
+"GAMMA-GLUTAMYL-PUTRESCINE": "ggptrc",
+"GAP": "g3p",
+"GDP": "gdp",
+"GDP-4-DEHYDRO-6-DEOXY-D-MANNOSE": "gdpddman",
+"GDP-4-DEHYDRO-6-L-DEOXYGALACTOSE": "gdpofuc",
+"GDP-MANNOSE": "gdpmann",
+"GDP-TP": "gdptp",
+"GERANYL-PP": "grdp",
+"GLC": "glc__D",
+"GLC-1-P": "g1p",
+"GLC-6-P": "g6p",
+"GLN": "gln__L",
+"GLT": "glu__L",
+"GLT-tRNAs": "trnaglu",
+"GLUCONATE": "glcn",
+"GLUCOSAMINE": "gam",
+"GLUCOSAMINE-1P": "gam1p",
+"GLUCURONATE": "glcur",
+"GLUTAMATE-1-SEMIALDEHYDE": "glu1sa",
+"GLUTATHIONE": "gthrd",
+"GLUTATHIONYLSPERMIDINE": "gtspmd",
+"GLY": "gly",
+"GLYCERALD": "glyald",
+"GLYCERATE": "glyc__R",
+"GLYCEROL": "glyc",
+"GLYCEROL-3P": "glyc3p",
+"GLYCEROPHOSPHOGLYCEROL": "g3pg",
+"GLYCOLALDEHYDE": "gcald",
+"GLYCOLLATE": "glyclt",
+"GLYOX": "glx",
+"GMP": "gmp",
+"GTP": "gtp",
+"GUANINE": "gua",
+"GUANOSINE": "gsn",
+"GUANOSINE-5DP-3DP": "ppgpp",
+"Glucopyranose": "glc__D",
+"Glutaryl-ACP-methyl-esters": "gmeACP",
+"H2CO3": "hco3",
+"HCN": "cyan",
+"HCO3": "hco3",
+"HEPTA-ACYLATED-LIPID-A": "halipa",
+"HEXANOATE": "hxa",
+"HEXANOYL-COA": "hxcoa",
+"HG+2": "hg2",
+"HIS": "his__L",
+"HISTIDINOL": "histd",
+"HMP": "4ahmmp",
+"HOMO-CYS": "hcys__L",
+"HOMO-SER": "hom__L",
+"HS": "h2s",
+"HSCN": "tcynt",
+"HSO3": "so3",
+"HYDROGEN-MOLECULE": "h2",
+"HYDROGEN-PEROXIDE": "h2o2",
+"HYDROQUINONE": "hqn",
+"HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE": "arbt",
+"HYDROXY-METHYL-BUTENYL-DIP": "h2mb4p",
+"HYDROXYMETHYLBILANE": "hmbil",
+"HYDROXYPROPANAL": "3hppnl",
+"HYDRPHENYLAC-CPD": "4hoxpacd",
+"HYPOTAURINE": "hyptaur",
+"HYPOXANTHINE": "hxan",
+"Heme-b": "pheme",
+"Hex-2-enoyl-ACPs": "thex2eACP",
+"IDP": "idp",
+"ILE": "ile__L",
+"IMIDAZOLE-ACETOL-P": "imacp",
+"IMINOASPARTATE": "iasp",
+"IMP": "imp",
+"INDOLE": "indole",
+"INDOLE-3-GLYCEROL-P": "3ig3p",
+"INOSINE": "ins",
+"ISOCHORISMATE": "ichor",
+"ITP": "itp",
+"Inositols": "inost",
+"K+": "k",
+"K-HEXANOYL-COA": "3ohcoa",
+"KDO": "kdo",
+"KDO-8P": "kdo8p",
+"KDO-LIPID-IVA": "kdolipid4",
+"KDO2-LAUROYL-LIPID-IVA": "kdo2lipid4L",
+"KDO2-LIPID-A": "lipa",
+"KDO2-LIPID-IVA": "kdo2lipid4",
+"KDO2-LIPID-IVA-COLD": "lipa_cold",
+"KDO2-PALMITOLEOYL-LIPID-IVA": "kdo2lipid4p",
+"L-1-GLYCERO-PHOSPHORYLCHOLINE": "g3pc",
+"L-1-GLYCEROPHOSPHORYLETHANOL-AMINE": "g3pe",
+"L-ALLO-THREONINE": "athr__L",
+"L-ALPHA-ALANINE": "ala__L",
+"L-ARABINOSE": "arab__L",
+"L-ARGININO-SUCCINATE": "argsuc",
+"L-ASCORBATE-6-PHOSPHATE": "ascb6p",
+"L-ASPARTATE": "asp__L",
+"L-ASPARTATE-SEMIALDEHYDE": "aspsa",
+"L-BETA-ASPARTYL-P": "4pasp",
+"L-CARNITINYL-COA": "crncoa",
+"L-CITRULLINE": "citr__L",
+"L-CYSTATHIONINE": "cyst__L",
+"L-CYSTINE": "cysi__L",
+"L-DELTA1-PYRROLINE_5-CARBOXYLATE": "1pyr5c",
+"L-DI-GMP": "5pg35pg",
+"L-FUCULOSE": "fcl__L",
+"L-GAMMA-GLUTAMYLCYSTEINE": "glucys",
+"L-GLUTAMATE-5-P": "glu5p",
+"L-GLUTAMATE_GAMMA-SEMIALDEHYDE": "glu5sa",
+"L-HISTIDINOL-P": "hisp",
+"L-HOMOCYSTEATE": "hcys__L",
+"L-IDONATE": "idon__L",
+"L-LACTATE": "lac__L",
+"L-LYXOSE": "lyx__L",
+"L-Methionine-sulfoxides": "metsox_S__L",
+"L-ORNITHINE": "orn",
+"L-PANTOATE": "pant__R",
+"L-RIBULOSE": "rbl__L",
+"L-RIBULOSE-5-P": "ru5p__L",
+"L-THREONINE-O-3-PHOSPHATE": "thrp",
+"L-XYLULOSE": "xylu__L",
+"L-XYLULOSE-5-P": "xu5p__L",
+"L-fucoses": "fuc__L",
+"L-rhamnopyranose": "rmn",
+"L-rhamnose": "rmn",
+"LACTALD": "lald__L",
+"LAUROYLCOA-CPD": "ddcacoa",
+"LEU": "leu__L",
+"LIPID-IV-A": "lipidA",
+"LIPOIC-ACID": "lipoate",
+"LIPOYL-AMP": "lipoamp",
+"LL-DIAMINOPIMELATE": "26dap_LL",
+"LYS": "lys__L",
+"MAL": "mal__L",
+"MALONATE-S-ALD": "msa",
+"MALONYL-ACP": "malACP",
+"MALONYL-COA": "malcoa",
+"MALTOHEXAOSE": "malthx",
+"MALTOPENTAOSE": "maltpt",
+"MALTOSE": "malt",
+"MALTOTETRAOSE": "maltttr",
+"MALTOTRIOSE": "malttr",
+"MANNITOL": "mnl",
+"MANNITOL-1P": "mnl1p",
+"MANNOSE": "man",
+"MANNOSE-1P": "man1p",
+"MANNOSE-6P": "man6p",
+"MELIBIOSE": "melib",
+"MESO-DIAMINOPIMELATE": "26dap__M",
+"MET": "met__L",
+"METHYL-GLYOXAL": "mthgxl",
+"METHYL-MALONYL-COA": "mmcoa__R",
+"METHYLENE-THF": "mlthf",
+"METOH": "meoh",
+"MG+2": "mg2",
+"MI-HEXAKISPHOSPHATE": "minohp",
+"MN+2": "mn2",
+"MONOMETHYL-ESTER-OF-TRANS-ACONITATE": "aconm",
+"MYO-INOSITOL": "inost",
+"Mannose-6-phosphate": "man6p",
+"N-23-DIHYDROXYBENZOYL-L-SERINE": "23dhbzs",
+"N-5-PHOSPHORIBOSYL-ANTHRANILATE": "pran",
+"N-ACETYL-BETA-D-GLUCOSAMINE": "acgam",
+"N-ACETYL-BETA-D-MANNOSAMINE": "acmana",
+"N-ACETYL-D-GLUCOSAMINE-1-P": "acgam1p",
+"N-ACETYL-D-GLUCOSAMINE-6-P": "acgam6p",
+"N-ACETYL-D-MANNOSAMINE-6P": "acmanap",
+"N-ACETYL-GLUTAMYL-P": "acg5p",
+"N-ACETYLNEURAMINATE": "acnam",
+"N-ALPHA-ACETYLORNITHINE": "acorn",
+"N-METHYLTRYPTOPHAN": "Nmtrp",
+"N-SUCCINYL-2-AMINO-6-KETOPIMELATE": "sl2a6o",
+"N-SUCCINYLLL-2-6-DIAMINOPIMELATE": "sl26da",
+"N-acetyl-D-glucosamine": "acgam",
+"N-acetyl-D-mannosamine": "acmana",
+"N2-SUCCINYLGLUTAMATE": "sucglu",
+"N2-SUCCINYLORNITHINE": "sucorn",
+"NA+": "na1",
+"NACMUR": "acmum",
+"NAD": "nad",
+"NADH": "nadh",
+"NADP": "nadp",
+"NADPH": "nadph",
+"NI+2": "ni2",
+"NIACINAMIDE": "ncam",
+"NIACINE": "nac",
+"NICOTINAMIDE_NUCLEOTIDE": "nmn",
+"NICOTINATE_NUCLEOTIDE": "nicrnt",
+"NITRATE": "no3",
+"NITRIC-OXIDE": "no",
+"NITRITE": "no2",
+"NITROUS-OXIDE": "n2o",
+"O-PHOSPHO-L-HOMOSERINE": "phom",
+"O-SUCCINYL-L-HOMOSERINE": "suchms",
+"O-SUCCINYLBENZOATE": "sucbz",
+"OCTAPRENYL-DIPHOSPHATE": "octdp",
+"OCTAPRENYL-METHOXY-BENZOQUINONE": "2ombzl",
+"OCTAPRENYL-METHYL-METHOXY-BENZQ": "2ommbl",
+"OCTAPRENYL-METHYL-OH-METHOXY-BENZQ": "2omhmbl",
+"OH": "h2o",
+"OH-HEXANOYL-COA": "3hhcoa",
+"OH-MYRISTOYL": "u23ga",
+"OH-PYR": "hpyr",
+"OLEATE-CPD": "ocdcea",
+"OROTATE": "orot",
+"OROTIDINE-5-PHOSPHATE": "orot5p",
+"OXALACETIC_ACID": "oaa",
+"OXALATE": "oxa",
+"OXALYL-COA": "oxalcoa",
+"OXAMATE": "oxam",
+"OXIDIZED-GLUTATHIONE": "gthox",
+"OXOPENTENOATE": "op4en",
+"OXYGEN-MOLECULE": "o2",
+"Octadec-2-enoyl-ACPs": "toctd2eACP",
+"Ox-Thioredoxin": "trdox",
+"P-AMINO-BENZOATE": "4abz",
+"P-HYDROXY-PHENYLPYRUVATE": "34hpp",
+"P-RIBOSYL-4-SUCCCARB-AMINOIMIDAZOLE": "25aics",
+"P3I": "pppi",
+"PALMITATE": "hdca",
+"PALMITYL-COA": "pmtcoa",
+"PANTETHEINE-P": "pan4p",
+"PANTOTHENATE": "pnto__R",
+"PAPS": "paps",
+"PHE": "phe__L",
+"PHENYL-PYRUVATE": "phpyr",
+"PHENYLACETALDEHYDE": "pacald",
+"PHENYLACETATE": "pac",
+"PHENYLETHYLAMINE": "peamn",
+"PHOSPHO-ENOL-PYRUVATE": "pep",
+"PHOSPHONATE": "ppt",
+"PHOSPHORIBOSYL-AMP": "prbamp",
+"PHOSPHORIBOSYL-ATP": "prbatp",
+"PHOSPHORIBOSYL-CARBOXY-AMINOIMIDAZOLE": "5aizc",
+"PHOSPHORIBOSYL-FORMAMIDO-CARBOXAMIDE": "fprica",
+"PHOSPHORIBOSYL-FORMIMINO-AICAR-P": "prfp",
+"PHOSPHORIBULOSYL-FORMIMINO-AICAR-P": "prlp",
+"PORPHOBILINOGEN": "ppbng",
+"PPI": "ppi",
+"PREPHENATE": "pphn",
+"PRO": "pro__L",
+"PROPANE-1-2-DIOL": "12ppd__S",
+"PROPIONATE": "ppa",
+"PROPIONYL-COA": "ppcoa",
+"PROPIONYL-P": "ppap",
+"PROTOHEME": "pheme",
+"PROTON": "h",
+"PROTOPORPHYRINOGEN": "pppg9",
+"PROTOPORPHYRIN_IX": "ppp9",
+"PRPP": "prpp",
+"PSICOSELYSINE": "psclys",
+"PUTRESCINE": "ptrc",
+"PYRIDOXAL": "pydx",
+"PYRIDOXAL_PHOSPHATE": "pydx5p",
+"PYRIDOXAMINE": "pydam",
+"PYRIDOXAMINE-5P": "pyam5p",
+"PYRIDOXINE": "pydxn",
+"PYRIDOXINE-5P": "pdx5p",
+"PYRUVATE": "pyr",
+"Pi": "pi",
+"Pimeloyl-ACP-methyl-esters": "pmeACP",
+"Pimeloyl-ACPs": "pimACP",
+"QUINATE": "quin",
+"QUINOLINATE": "quln",
+"R-3-hydroxymyristoyl-ACPs": "3hmrsACP",
+"R-4-PHOSPHOPANTOTHENOYL-L-CYSTEINE": "4ppcys",
+"REDUCED-MENAQUINONE": "mql8",
+"RHAMNULOSE-1P": "rml1p",
+"RIBOFLAVIN": "ribflv",
+"RIBOSE-15-BISPHOSPHATE": "r15bp",
+"RIBOSE-1P": "r1p",
+"RIBOSE-5P": "r5p",
+"RIBULOSE-5P": "ru5p__D",
+"Red-Thioredoxin": "trdrd",
+"S-3-HYDROXYBUTANOYL-COA": "3hbcoa",
+"S-ADENOSYL-4-METHYLTHIO-2-OXOBUTANOATE": "amob",
+"S-ADENOSYLMETHIONINAMINE": "ametam",
+"S-ADENOSYLMETHIONINE": "amet",
+"S-ALLANTOIN": "alltn",
+"S-HYDROXYMETHYLGLUTATHIONE": "hmgth",
+"S-LACTOYL-GLUTATHIONE": "lgt__S",
+"S2O3": "tsul",
+"SARCOSINE": "sarcs",
+"SE-2": "seln",
+"SELENATE": "sel",
+"SELENITE": "slnt",
+"SEPO3": "selnp",
+"SER": "ser__L",
+"SERYL-AMP": "seramp",
+"SHIKIMATE": "skm",
+"SHIKIMATE-5P": "skm5p",
+"SIROHEME": "sheme",
+"SIROHYDROCHLORIN": "scl",
+"SO3": "so3",
+"SORBITOL": "sbt__D",
+"SPERMIDINE": "spmd",
+"STEARIC_ACID": "ocdca",
+"STEAROYL-COA": "stcoa",
+"SUC": "succ",
+"SUC-COA": "succoa",
+"SUCC-S-ALD": "sucsal",
+"SUCROSE": "sucr",
+"SUCROSE-6P": "suc6p",
+"SULFATE": "so4",
+"SUPER-OXIDE": "o2s",
+"T2-DECENOYL-COA": "dc2coa",
+"TAGATOSE-1-6-DIPHOSPHATE": "tagdp__D",
+"TAGATOSE-6-PHOSPHATE": "tag6p__D",
+"TARTRATE": "tartr__L",
+"TAURINE": "taur",
+"TDP": "dtdp",
+"TDP-D-FUCOSAMINE": "dtdp4addg",
+"TDP-FUC4NAC": "dtdp4aaddg",
+"TETRADECANOYL-COA": "tdcoa",
+"THF": "thf",
+"THIAMINE": "thm",
+"THIAMINE-P": "thmmp",
+"THIAMINE-PYROPHOSPHATE": "thmpp",
+"THR": "thr__L",
+"THREO-DS-ISO-CITRATE": "icit",
+"THYMIDINE": "thymd",
+"THYMINE": "thym",
+"THZ": "4mhetz",
+"THZ-P": "4mpetz",
+"TMP": "dtmp",
+"TREHALOSE": "tre",
+"TREHALOSE-6P": "tre6p",
+"TRIMETHYLAMINE": "tma",
+"TRIMETHYLAMINE-N-O": "tmao",
+"TRP": "trp__L",
+"TTP": "dttp",
+"TUNGSTATE": "tungs",
+"TYR": "tyr__L",
+"TYRAMINE": "tym",
+"Tetradec-2-enoyl-ACPs": "tmrs2eACP",
+"UBIQUINONE-8": "q8",
+"UDP": "udp",
+"UDP-4-AMINO-4-DEOXY-L-ARABINOSE": "udpLa4n",
+"UDP-AA-GLUTAMATE": "uamag",
+"UDP-AAGM-DIAMINOHEPTANEDIOATE": "ugmd",
+"UDP-ACETYL-CARBOXYVINYL-GLUCOSAMINE": "uaccg",
+"UDP-D-GALACTO-14-FURANOSE": "udpgalfur",
+"UDP-GLUCURONATE": "udpglcur",
+"UDP-L-ARA4-FORMYL-N": "udpLa4fn",
+"UDP-MANNAC": "uacmam",
+"UDP-MANNACA": "uacmamu",
+"UDP-MURNAC-TETRAPEPTIDE": "um4p",
+"UDP-N-ACETYL-D-GLUCOSAMINE": "uacgam",
+"UDP-N-ACETYLMURAMATE": "uamr",
+"UDP-OHMYR-ACETYLGLUCOSAMINE": "u3aga",
+"UDP-OHMYR-GLUCOSAMINE": "u3hga",
+"UMP": "ump",
+"UNDECAPRENYL-DIPHOSPHATE": "udcpdp",
+"URACIL": "ura",
+"URATE": "urate",
+"UREA": "urea",
+"URIDINE": "uri",
+"UROPORPHYRINOGEN-III": "uppg3",
+"UTP": "utp",
+"VAL": "val__L",
+"WATER": "h2o",
+"XANTHINE": "xan",
+"XANTHOSINE": "xtsn",
+"XANTHOSINE-5-PHOSPHATE": "xmp",
+"XDP": "xdp",
+"XTP": "xtp",
+"XYLULOSE-5-PHOSPHATE": "xu5p__D",
+"ZN+2": "zn2"
+},
+"n_matched": 2456,
+"n_reactions": 9460,
+"reactions": {
+"1.1.1.283-RXN (reverse)": [
+[
+"LALDO3",
+1
+]
+],
+"1.1.1.39-RXN": [
+[
+"ME1",
+1
+]
+],
+"1.1.1.83-RXN": [
+[
+"MALDDH",
+1
+]
+],
+"1.13.11.16-RXN": [
+[
+"HPPPNDO",
+1
+]
+],
+"1.5.1.20-RXN-5-METHYL-THF/NAD//METHYLENE-THF/NADH/PROTON.44.": [
+[
+"MTHFR2",
+-1
+]
+],
+"1.5.1.20-RXN-5-METHYL-THF/NAD//METHYLENE-THF/NADH/PROTON.44. (reverse)": [
+[
+"MTHFR2",
+1
+]
+],
+"1.8.4.14-RXN (reverse)": [
+[
+"METSOXR2",
+1
+]
+],
+"1.8.4.8-RXN (reverse)": [
+[
+"PAPSR",
+1
+]
+],
+"1PFRUCTPHOSN-RXN": [
+[
+"FRUK",
+1
+]
+],
+"1TRANSKETO-RXN": [
+[
+"TKT1",
+-1
+]
+],
+"1TRANSKETO-RXN (reverse)": [
+[
+"TKT1",
+1
+]
+],
+"1TRANSKETO-RXN-D-SEDOHEPTULOSE-7-P/GAP//CPD-15318/XYLULOSE-5-PHOSPHATE.56.": [
+[
+"TKT1",
+-1
+]
+],
+"1TRANSKETO-RXN-D-SEDOHEPTULOSE-7-P/GAP//CPD-15318/XYLULOSE-5-PHOSPHATE.56. (reverse)": [
+[
+"TKT1",
+1
+]
+],
+"1TRANSKETO-RXN-D-SEDOHEPTULOSE-7-P/GAP//CPD-15895/XYLULOSE-5-PHOSPHATE.56.": [
+[
+"TKT1",
+-1
+]
+],
+"1TRANSKETO-RXN-D-SEDOHEPTULOSE-7-P/GAP//CPD-15895/XYLULOSE-5-PHOSPHATE.56. (reverse)": [
+[
+"TKT1",
+1
+]
+],
+"1TRANSKETO-RXN-D-SEDOHEPTULOSE-7-P/GAP//CPD-16551/XYLULOSE-5-PHOSPHATE.56.": [
+[
+"TKT1",
+-1
+]
+],
+"1TRANSKETO-RXN-D-SEDOHEPTULOSE-7-P/GAP//CPD-16551/XYLULOSE-5-PHOSPHATE.56. (reverse)": [
+[
+"TKT1",
+1
+]
+],
+"2-DEHYDROPANTOATE-REDUCT-RXN (reverse)": [
+[
+"DPR",
+1
+]
+],
+"2-ISOPROPYLMALATESYN-RXN": [
+[
+"IPPS",
+1
+]
+],
+"2-METHYLCITRATE-DEHYDRATASE-RXN": [
+[
+"MCITD",
+1
+]
+],
+"2-METHYLCITRATE-SYNTHASE-RXN": [
+[
+"MCITS",
+1
+]
+],
+"2-OCTAPRENYL-6-METHOXYPHENOL-HYDROX-RXN": [
+[
+"OMPHHXy",
+1
+]
+],
+"2-OCTAPRENYL-6-OHPHENOL-METHY-RXN": [
+[
+"OHPHM",
+1
+]
+],
+"2-OCTAPRENYL-METHOXY-BENZOQ-METH-RXN": [
+[
+"OMBZLM",
+1
+]
+],
+"2-OCTAPRENYLPHENOL-HYDROX-RXN": [
+[
+"OPHHXy",
+1
+]
+],
+"2.3.1.157-RXN": [
+[
+"G1PACT",
+1
+]
+],
+"2.3.1.180-RXN": [
+[
+"KAS15",
+1
+]
+],
+"2.5.1.19-RXN": [
+[
+"PSCVT",
+1
+]
+],
+"2.5.1.19-RXN (reverse)": [
+[
+"PSCVT",
+-1
+]
+],
+"2.5.1.64-RXN": [
+[
+"SEPHCHCS",
+1
+]
+],
+"2.7.1.121-RXN": [
+[
+"DHAPT",
+1
+]
+],
+"2.7.1.148-RXN": [
+[
+"CDPMEK",
+1
+]
+],
+"2.7.7.1-RXN": [
+[
+"NMNAT",
+1
+]
+],
+"2.7.7.60-RXN": [
+[
+"MEPCT",
+1
+]
+],
+"2.7.8.25-RXN": [
+[
+"TPRDCOAS",
+1
+]
+],
+"2.7.9.3-RXN": [
+[
+"SELNPS",
+1
+]
+],
+"2OXOGLUTARATEDEH-RXN": [
+[
+"AKGDH",
+1
+]
+],
+"2PGADEHYDRAT-RXN": [
+[
+"ENO",
+1
+]
+],
+"2PGADEHYDRAT-RXN (reverse)": [
+[
+"ENO",
+-1
+]
+],
+"2TRANSKETO-RXN": [
+[
+"TKT2",
+1
+]
+],
+"2TRANSKETO-RXN (reverse)": [
+[
+"TKT2",
+-1
+]
+],
+"3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62.": [
+[
+"MOHMT",
+1
+]
+],
+"3-CH3-2-OXOBUTANOATE-OH-CH3-XFER-RXN-METHYLENE-THF/2-KETO-ISOVALERATE/WATER//2-DEHYDROPANTOATE/THF.62. (reverse)": [
+[
+"MOHMT",
+-1
+]
+],
+"3-DEHYDROQUINATE-DEHYDRATASE-RXN": [
+[
+"DHQTi",
+1
+]
+],
+"3-DEHYDROQUINATE-DEHYDRATASE-RXN (reverse)": [
+[
+"DHQTi",
+-1
+]
+],
+"3-DEHYDROQUINATE-SYNTHASE-RXN": [
+[
+"DHQS",
+1
+]
+],
+"3-ISOPROPYLMALDEHYDROG-RXN__3-ISOPROPYLMALDEHYDROG-CPLX": [
+[
+"IPMD",
+1
+]
+],
+"3-ISOPROPYLMALDEHYDROG-RXN__G6986-MONOMER": [
+[
+"IPMD",
+1
+]
+],
+"3-ISOPROPYLMALISOM-RXN": [
+[
+"IPPMIb",
+1
+]
+],
+"3-ISOPROPYLMALISOM-RXN (reverse)": [
+[
+"IPPMIb",
+-1
+]
+],
+"3-OCTAPRENYL-4-OHBENZOATE-DECARBOX-RXN": [
+[
+"OPHBDC",
+1
+]
+],
+"3-OXOACYL-ACP-SYNTH-BASE-RXN": [
+[
+"KAS14",
+1
+]
+],
+"3.1.3.68-RXN[CCO-CYTOSOL]-2-DEOXY-D-GLUCOSE-6-PHOSPHATE/WATER//2-DEOXY-D-GLUCOSE/Pi.71.": [
+[
+"2DOXG6PP",
+1
+]
+],
+"3.1.3.68-RXN[CCO-CYTOSOL]-2-DEOXY-D-GLUCOSE-6-PHOSPHATE/WATER//2-DEOXY-D-GLUCOSE/Pi.71.__G6932-MONOMER": [
+[
+"2DOXG6PP",
+1
+]
+],
+"3.1.3.74-RXN[CCO-CYTOSOL]-PYRIDOXAL_PHOSPHATE/WATER//PYRIDOXAL/Pi.53.__EG11239-MONOMER": [
+[
+"PYDXPP",
+1
+]
+],
+"3.1.3.74-RXN[CCO-CYTOSOL]-PYRIDOXAL_PHOSPHATE/WATER//PYRIDOXAL/Pi.53.__EG11470-MONOMER": [
+[
+"PYDXPP",
+1
+]
+],
+"3.1.3.74-RXN[CCO-CYTOSOL]-PYRIDOXAL_PHOSPHATE/WATER//PYRIDOXAL/Pi.53.__G6246-MONOMER": [
+[
+"PYDXPP",
+1
+]
+],
+"3.2.2.10-RXN-CMP/WATER//CPD-15318/CYTOSINE.30.": [
+[
+"CMPN",
+1
+]
+],
+"3.2.2.10-RXN-CMP/WATER//CPD-15895/CYTOSINE.30.": [
+[
+"CMPN",
+1
+]
+],
+"3.2.2.10-RXN-CMP/WATER//CPD-16551/CYTOSINE.30.": [
+[
+"CMPN",
+1
+]
+],
+"3.2.2.10-RXN-CMP/WATER//RIBOSE-5P/CYTOSINE.30.": [
+[
+"CMPN",
+1
+]
+],
+"3.4.13.22-RXN": [
+[
+"ALAALAD",
+1
+]
+],
+"3.6.1.41-RXN": [
+[
+"AP4AH",
+1
+]
+],
+"3.6.3.23-RXN-CYS-GLY/ATP/WATER//CYS-GLY/ADP/Pi/PROTON.41.": [
+[
+"CGLYabcpp",
+1
+]
+],
+"3.6.3.23-RXN-D-ALA-D-ALA/ATP/WATER//D-ALA-D-ALA/ADP/Pi/PROTON.49.": [
+[
+"ALAALAabcpp",
+1
+]
+],
+"3.6.3.23-RXN-GLUTATHIONE/ATP/WATER//GLUTATHIONE/ADP/Pi/PROTON.49.": [
+[
+"GTHRDabcpp",
+1
+]
+],
+"3.6.3.3-RXN": [
+[
+"CD2abcpp",
+1
+]
+],
+"3.6.3.39-RXN-KDO2-LIPID-IVA/ATP/WATER//KDO2-LIPID-IVA/ADP/Pi/PROTON.55.": [
+[
+"K2L4Aabcpp",
+1
+]
+],
+"325-BISPHOSPHATE-NUCLEOTIDASE-RXN": [
+[
+"BPNT",
+1
+]
+],
+"325-BISPHOSPHATE-NUCLEOTIDASE-RXN__EG10043-MONOMER": [
+[
+"BPNT",
+1
+]
+],
+"3PGAREARR-RXN": [
+[
+"PGM",
+1
+]
+],
+"3PGAREARR-RXN (reverse)": [
+[
+"PGM",
+-1
+]
+],
+"4-HYDROXYBUTYRATE-DEHYDROGENASE-RXN (reverse)": [
+[
+"GHBDHx",
+1
+]
+],
+"4.2.1.59-RXN": [
+[
+"3HAD80",
+1
+]
+],
+"4.2.1.99-RXN": [
+[
+"MICITDr",
+-1
+]
+],
+"4.2.1.99-RXN (reverse)": [
+[
+"MICITDr",
+1
+]
+],
+"4.3.1.15-RXN": [
+[
+"DAPAL",
+1
+]
+],
+"4.3.1.17-RXN": [
+[
+"SERD_L",
+1
+]
+],
+"4OHBENZOATE-OCTAPRENYLTRANSFER-RXN": [
+[
+"HBZOPT",
+1
+]
+],
+"5-NUCLEOTID-RXN[CCO-CYTOSOL]-XANTHOSINE-5-PHOSPHATE/WATER//XANTHOSINE/Pi.57.": [
+[
+"NTD10",
+1
+]
+],
+"5-NUCLEOTID-RXN[CCO-CYTOSOL]-XANTHOSINE-5-PHOSPHATE/WATER//XANTHOSINE/Pi.57.__EG11817-MONOMER": [
+[
+"NTD10",
+1
+]
+],
+"5-NUCLEOTID-RXN[CCO-PERI-BAC]-XANTHOSINE-5-PHOSPHATE/WATER//XANTHOSINE/Pi.58.": [
+[
+"NTD10pp",
+1
+]
+],
+"5.1.3.20-RXN": [
+[
+"AGMHE",
+1
+]
+],
+"5.4.2.10-RXN": [
+[
+"PGAMT",
+-1
+]
+],
+"5.4.2.10-RXN (reverse)": [
+[
+"PGAMT",
+1
+]
+],
+"5.4.2.10-RXN-CPD-13469//GLUCOSAMINE-1P.26.": [
+[
+"PGAMT",
+-1
+]
+],
+"5.4.2.10-RXN-CPD-13469//GLUCOSAMINE-1P.26. (reverse)": [
+[
+"PGAMT",
+1
+]
+],
+"6PFRUCTPHOS-RXN__6PFK-1-CPX": [
+[
+"PFK",
+1
+]
+],
+"6PFRUCTPHOS-RXN__6PFK-2-CPX": [
+[
+"PFK",
+1
+]
+],
+"6PGLUCONOLACT-RXN": [
+[
+"PGL",
+1
+]
+],
+"ABC-10-RXN": [
+[
+"FEENTERabcpp",
+1
+]
+],
+"ABC-11-RXN-ATP/CPD0-2114/WATER//ADP/CPD0-2114/Pi/PROTON.45.": [
+[
+"FE3HOXabcpp",
+1
+]
+],
+"ABC-11-RXN-ATP/CPD0-2241/WATER//ADP/CPD0-2241/Pi/PROTON.45.": [
+[
+"FECRMabcpp",
+1
+]
+],
+"ABC-11-RXN-ATP/CPD0-621/WATER//ADP/CPD0-621/Pi/PROTON.43.": [
+[
+"CPGNabcpp",
+1
+]
+],
+"ABC-12-RXN": [
+[
+"GLNabcpp",
+1
+]
+],
+"ABC-13-RXN": [
+[
+"GLUabcpp",
+1
+]
+],
+"ABC-14-RXN": [
+[
+"HISabcpp",
+1
+]
+],
+"ABC-15-RXN": [
+[
+"ILEabcpp",
+1
+]
+],
+"ABC-16-RXN-MALTOSE/ATP/WATER//MALTOSE/ADP/Pi/PROTON.41.": [
+[
+"MALTabcpp",
+1
+]
+],
+"ABC-18-RXN": [
+[
+"GALabcpp",
+1
+]
+],
+"ABC-18-RXN-ATP/ALPHA-D-GALACTOSE/WATER//ADP/ALPHA-D-GALACTOSE/Pi/PROTON.61.": [
+[
+"GALabcpp",
+1
+]
+],
+"ABC-18-RXN-ATP/ALPHA-D-GALACTOSE/WATER//ADP/D-galactopyranose/Pi/PROTON.61.": [
+[
+"GALabcpp",
+1
+]
+],
+"ABC-18-RXN-ATP/D-galactopyranose/WATER//ADP/ALPHA-D-GALACTOSE/Pi/PROTON.61.": [
+[
+"GALabcpp",
+1
+]
+],
+"ABC-18-RXN-ATP/D-galactopyranose/WATER//ADP/D-galactopyranose/Pi/PROTON.61.": [
+[
+"GALabcpp",
+1
+]
+],
+"ABC-19-RXN": [
+[
+"MOBDabcpp",
+1
+]
+],
+"ABC-2-RXN": [
+[
+"ARBabcpp",
+1
+]
+],
+"ABC-2-RXN-ATP/CPD-15699/WATER//ADP/CPD-15699/Pi/PROTON.45.": [
+[
+"ARBabcpp",
+1
+]
+],
+"ABC-2-RXN-ATP/CPD-15699/WATER//ADP/L-ARABINOSE/Pi/PROTON.47.": [
+[
+"ARBabcpp",
+1
+]
+],
+"ABC-2-RXN-ATP/L-ARABINOSE/WATER//ADP/CPD-15699/Pi/PROTON.47.": [
+[
+"ARBabcpp",
+1
+]
+],
+"ABC-2-RXN-ATP/L-ARABINOSE/WATER//ADP/L-ARABINOSE/Pi/PROTON.49.": [
+[
+"ARBabcpp",
+1
+]
+],
+"ABC-20-RXN": [
+[
+"NI2uabcpp",
+1
+]
+],
+"ABC-22-RXN-ATP/CYS-GLY/WATER//ADP/CYS-GLY/Pi/PROTON.41.": [
+[
+"CGLYabcpp",
+1
+]
+],
+"ABC-22-RXN-ATP/D-ALA-D-ALA/WATER//ADP/D-ALA-D-ALA/Pi/PROTON.49.": [
+[
+"ALAALAabcpp",
+1
+]
+],
+"ABC-22-RXN-ATP/GLUTATHIONE/WATER//ADP/GLUTATHIONE/Pi/PROTON.49.": [
+[
+"GTHRDabcpp",
+1
+]
+],
+"ABC-24-RXN": [
+[
+"SPMDabcpp",
+1
+]
+],
+"ABC-25-RXN": [
+[
+"PTRCabcpp",
+1
+]
+],
+"ABC-26-RXN": [
+[
+"PROabcpp",
+1
+]
+],
+"ABC-27-RXN": [
+[
+"PIuabcpp",
+1
+]
+],
+"ABC-28-RXN": [
+[
+"RIBabcpp",
+1
+]
+],
+"ABC-28-RXN-ATP/D-Ribopyranose/WATER//ADP/D-Ribopyranose/Pi/PROTON.55.": [
+[
+"RIBabcpp",
+1
+]
+],
+"ABC-3-RXN": [
+[
+"LYSabcpp",
+1
+]
+],
+"ABC-32-RXN": [
+[
+"THMabcpp",
+1
+]
+],
+"ABC-33-RXN": [
+[
+"XYLabcpp",
+1
+]
+],
+"ABC-33-RXN-ATP/CPD-25028/WATER//ADP/CPD-25028/Pi/PROTON.45.": [
+[
+"XYLabcpp",
+1
+]
+],
+"ABC-33-RXN-ATP/CPD-25028/WATER//ADP/D-Xylose/Pi/PROTON.44.": [
+[
+"XYLabcpp",
+1
+]
+],
+"ABC-33-RXN-ATP/D-Xylose/WATER//ADP/CPD-25028/Pi/PROTON.44.": [
+[
+"XYLabcpp",
+1
+]
+],
+"ABC-33-RXN-ATP/D-Xylose/WATER//ADP/D-Xylose/Pi/PROTON.43.": [
+[
+"XYLabcpp",
+1
+]
+],
+"ABC-34-RXN": [
+[
+"GLYC3Pabcpp",
+1
+]
+],
+"ABC-35-RXN": [
+[
+"LEUabcpp",
+1
+]
+],
+"ABC-36-RXN": [
+[
+"VALabcpp",
+1
+]
+],
+"ABC-37-RXN": [
+[
+"ORNabcpp",
+1
+]
+],
+"ABC-4-RXN": [
+[
+"ARGabcpp",
+1
+]
+],
+"ABC-5-RXN": [
+[
+"CBL1abcpp",
+1
+]
+],
+"ABC-56-RXN-ATP/CPD-10246/WATER//CPD-10246/ADP/Pi/PROTON.45.": [
+[
+"SULFACabcpp",
+1
+]
+],
+"ABC-56-RXN-ATP/CPD-10434/WATER//CPD-10434/ADP/Pi/PROTON.45.": [
+[
+"ETHSO3abcpp",
+1
+]
+],
+"ABC-56-RXN-ATP/CPD-3744/WATER//CPD-3744/ADP/Pi/PROTON.43.": [
+[
+"BUTSO3abcpp",
+1
+]
+],
+"ABC-56-RXN-ATP/CPD-3745/WATER//CPD-3745/ADP/Pi/PROTON.43.": [
+[
+"ISETACabcpp",
+1
+]
+],
+"ABC-56-RXN-ATP/CPD-3746/WATER//CPD-3746/ADP/Pi/PROTON.43.": [
+[
+"MSO3abcpp",
+1
+]
+],
+"ABC-63-RXN": [
+[
+"ZNabcpp",
+1
+]
+],
+"ABC-64-RXN": [
+[
+"TAURabcpp",
+1
+]
+],
+"ABC-7-RXN": [
+[
+"TSULabcpp",
+1
+]
+],
+"ABC-70-RXN": [
+[
+"SULabcpp",
+1
+]
+],
+"ABC-8-RXN-ATP/CYS-GLY/WATER//ADP/CYS-GLY/Pi/PROTON.41.": [
+[
+"CGLYabcpp",
+1
+]
+],
+"ABC-8-RXN-ATP/D-ALA-D-ALA/WATER//ADP/D-ALA-D-ALA/Pi/PROTON.49.": [
+[
+"ALAALAabcpp",
+1
+]
+],
+"ACECOATRANS-RXN-BUTYRYL-COA/ACET//BUTYRIC_ACID/ACETYL-COA.42.": [
+[
+"BUTCT",
+-1
+]
+],
+"ACECOATRANS-RXN-HEXANOYL-COA/ACET//HEXANOATE/ACETYL-COA.40.": [
+[
+"HXCT",
+-1
+]
+],
+"ACETALD-DEHYDROG-RXN": [
+[
+"ACALD",
+1
+]
+],
+"ACETALD-DEHYDROG-RXN (reverse)": [
+[
+"ACALD",
+-1
+]
+],
+"ACETALD-DEHYDROG-RXN__MHPF-MONOMER": [
+[
+"ACALD",
+1
+]
+],
+"ACETATE--COA-LIGASE-RXN": [
+[
+"ACS",
+1
+]
+],
+"ACETATEKIN-RXN": [
+[
+"ACKr",
+1
+]
+],
+"ACETATEKIN-RXN (reverse)": [
+[
+"ACKr",
+-1
+]
+],
+"ACETOACETYL-COA-TRANSFER-RXN": [
+[
+"ACACCT",
+1
+]
+],
+"ACETOACETYL-COA-TRANSFER-RXN (reverse)": [
+[
+"ACACCT",
+-1
+]
+],
+"ACETOLACTREDUCTOISOM-RXN (reverse)": [
+[
+"KARA1",
+-1
+]
+],
+"ACETOLACTSYN-RXN": [
+[
+"ACLS",
+1
+]
+],
+"ACETOLACTSYN-RXN__ACETOLACTSYNI-CPLX": [
+[
+"ACLS",
+1
+]
+],
+"ACETOLACTSYN-RXN__ACETOLACTSYNII-CPLX": [
+[
+"ACLS",
+1
+]
+],
+"ACETOOHBUTREDUCTOISOM-RXN (reverse)": [
+[
+"KARA2",
+1
+]
+],
+"ACETOOHBUTSYN-RXN": [
+[
+"ACHBS",
+1
+]
+],
+"ACETOOHBUTSYN-RXN__ACETOLACTSYNII-CPLX": [
+[
+"ACHBS",
+1
+]
+],
+"ACETYL-COA-ACETYLTRANSFER-RXN": [
+[
+"ACACT1r",
+1
+]
+],
+"ACETYL-COA-ACETYLTRANSFER-RXN (reverse)": [
+[
+"ACACT1r",
+-1
+]
+],
+"ACETYL-COA-CARBOXYLTRANSFER-RXN": [
+[
+"ACCOAC",
+1
+]
+],
+"ACETYLGLUTKIN-RXN": [
+[
+"ACGK",
+1
+]
+],
+"ACETYLORNDEACET-RXN": [
+[
+"ACODA",
+1
+]
+],
+"ACETYLORNTRANSAM-RXN (reverse)": [
+[
+"ACOTA",
+-1
+]
+],
+"ACNEULY-RXN": [
+[
+"ACNML",
+1
+]
+],
+"ACNEULY-RXN (reverse)": [
+[
+"ACNML",
+-1
+]
+],
+"ACNEULY-RXN-CPD0-1123//N-ACETYL-BETA-D-MANNOSAMINE/PYRUVATE.48.": [
+[
+"ACNML",
+1
+]
+],
+"ACNEULY-RXN-CPD0-1123//N-ACETYL-BETA-D-MANNOSAMINE/PYRUVATE.48. (reverse)": [
+[
+"ACNML",
+-1
+]
+],
+"ACNEULY-RXN-CPD0-1123//N-acetyl-D-mannosamine/PYRUVATE.43.": [
+[
+"ACNML",
+1
+]
+],
+"ACNEULY-RXN-CPD0-1123//N-acetyl-D-mannosamine/PYRUVATE.43. (reverse)": [
+[
+"ACNML",
+-1
+]
+],
+"ACNEULY-RXN-N-ACETYLNEURAMINATE//N-ACETYL-BETA-D-MANNOSAMINE/PYRUVATE.58.": [
+[
+"ACNML",
+1
+]
+],
+"ACNEULY-RXN-N-ACETYLNEURAMINATE//N-ACETYL-BETA-D-MANNOSAMINE/PYRUVATE.58. (reverse)": [
+[
+"ACNML",
+-1
+]
+],
+"ACONITATE-DELTA-ISOMERASE-RXN": [
+[
+"ACONIs",
+1
+]
+],
+"ACONITATE-DELTA-ISOMERASE-RXN (reverse)": [
+[
+"ACONIs",
+-1
+]
+],
+"ACONITATEDEHYDR-RXN": [
+[
+"ACONTa",
+1
+]
+],
+"ACONITATEDEHYDR-RXN (reverse)": [
+[
+"ACONTa",
+-1
+]
+],
+"ACONITATEHYDR-RXN": [
+[
+"ACONTb",
+1
+]
+],
+"ACONITATEHYDR-RXN (reverse)": [
+[
+"ACONTb",
+-1
+]
+],
+"ACP-S-ACETYLTRANSFER-RXN": [
+[
+"ACOATA",
+1
+]
+],
+"ACP-S-ACETYLTRANSFER-RXN (reverse)": [
+[
+"ACOATA",
+-1
+]
+],
+"ACSERLY-RXN": [
+[
+"CYSS",
+1
+]
+],
+"ADCLY-RXN": [
+[
+"ADCL",
+1
+]
+],
+"ADDALT-RXN": [
+[
+"DADA",
+1
+]
+],
+"ADENINE-DEAMINASE-RXN": [
+[
+"ADD",
+1
+]
+],
+"ADENODEAMIN-RXN": [
+[
+"ADA",
+1
+]
+],
+"ADENOSYLHOMOCYSTEINE-NUCLEOSIDASE-RXN": [
+[
+"AHCYSNS",
+1
+]
+],
+"ADENPHOSPHOR-RXN": [
+[
+"PUNP1",
+1
+]
+],
+"ADENPHOSPHOR-RXN (reverse)": [
+[
+"PUNP1",
+-1
+]
+],
+"ADENPHOSPHOR-RXN__DEOD-CPLX": [
+[
+"PUNP1",
+1
+]
+],
+"ADENPRIBOSYLTRAN-RXN (reverse)": [
+[
+"ADPT",
+1
+]
+],
+"ADENYL-KIN-RXN": [
+[
+"ADK1",
+1
+]
+],
+"ADENYL-KIN-RXN (reverse)": [
+[
+"ADK1",
+-1
+]
+],
+"ADENYLATECYC-RXN": [
+[
+"ADNCYC",
+1
+]
+],
+"ADENYLOSUCCINATE-SYNTHASE-RXN": [
+[
+"ADSS",
+1
+]
+],
+"ADENYLYLSULFKIN-RXN": [
+[
+"ADSK",
+1
+]
+],
+"ADOMET-DMK-METHYLTRANSFER-RXN": [
+[
+"AMMQLT8",
+1
+]
+],
+"ADPREDUCT-RXN (reverse)": [
+[
+"RNDR1",
+1
+]
+],
+"AGMATIN-RXN": [
+[
+"AGMT",
+1
+]
+],
+"AICARSYN-RXN": [
+[
+"ADSL2r",
+1
+]
+],
+"AICARTRANSFORM-RXN-10-FORMYL-THF/AICAR//THF/PHOSPHORIBOSYL-FORMAMIDO-CARBOXAMIDE.62.": [
+[
+"AICART",
+1
+]
+],
+"AICARTRANSFORM-RXN-10-FORMYL-THF/AICAR//THF/PHOSPHORIBOSYL-FORMAMIDO-CARBOXAMIDE.62. (reverse)": [
+[
+"AICART",
+-1
+]
+],
+"AIRS-RXN": [
+[
+"PRAIS",
+1
+]
+],
+"AKBLIG-RXN": [
+[
+"GLYAT",
+1
+]
+],
+"AKBLIG-RXN (reverse)": [
+[
+"GLYAT",
+-1
+]
+],
+"ALANINE-AMINOTRANSFERASE-RXN": [
+[
+"ALATA_L",
+1
+]
+],
+"ALANINE-AMINOTRANSFERASE-RXN (reverse)": [
+[
+"ALATA_L",
+-1
+]
+],
+"ALARACECAT-RXN": [
+[
+"ALAR",
+1
+]
+],
+"ALARACECAT-RXN (reverse)": [
+[
+"ALAR",
+-1
+]
+],
+"ALARACECAT-RXN__CPLX0-8202": [
+[
+"ALAR",
+1
+]
+],
+"ALARACECAT-RXN__CPLX0-8202 (reverse)": [
+[
+"ALAR",
+-1
+]
+],
+"ALCOHOL-DEHYDROG-RXN": [
+[
+"ALCD2x",
+1
+]
+],
+"ALCOHOL-DEHYDROG-RXN (reverse)": [
+[
+"ALCD2x",
+-1
+]
+],
+"ALCOHOL-DEHYDROG-RXN__CPLX0-8015": [
+[
+"ALCD2x",
+1
+]
+],
+"ALCOHOL-DEHYDROG-RXN__CPLX0-8015 (reverse)": [
+[
+"ALCD2x",
+-1
+]
+],
+"ALLANTOINASE-RXN": [
+[
+"ALLTN",
+1
+]
+],
+"ALLOSE-KINASE-RXN": [
+[
+"ALLK",
+1
+]
+],
+"ALPHAGALACTOSID-RXN": [
+[
+"GALS3",
+1
+]
+],
+"ALPHAGALACTOSID-RXN-MELIBIOSE/WATER//ALPHA-D-GALACTOSE/ALPHA-GLUCOSE.49.": [
+[
+"GALS3",
+1
+]
+],
+"ALPHAGALACTOSID-RXN-MELIBIOSE/WATER//ALPHA-D-GALACTOSE/GLC.39.": [
+[
+"GALS3",
+1
+]
+],
+"ALPHAGALACTOSID-RXN-MELIBIOSE/WATER//ALPHA-D-GALACTOSE/Glucopyranose.49.": [
+[
+"GALS3",
+1
+]
+],
+"ALPHAGALACTOSID-RXN-MELIBIOSE/WATER//D-galactopyranose/ALPHA-GLUCOSE.49.": [
+[
+"GALS3",
+1
+]
+],
+"ALPHAGALACTOSID-RXN-MELIBIOSE/WATER//D-galactopyranose/GLC.39.": [
+[
+"GALS3",
+1
+]
+],
+"ALTRO-OXIDOREDUCT-RXN": [
+[
+"TAGURr",
+1
+]
+],
+"ALTRO-OXIDOREDUCT-RXN (reverse)": [
+[
+"TAGURr",
+-1
+]
+],
+"ALTRODEHYDRAT-RXN": [
+[
+"ALTRH",
+1
+]
+],
+"AMINOBUTDEHYDROG-RXN": [
+[
+"ABUTD",
+1
+]
+],
+"AMINOBUTDEHYDROG-RXN__CPLX0-3641": [
+[
+"ABUTD",
+1
+]
+],
+"AMP-DEPHOSPHORYLATION-RXN": [
+[
+"NTD7pp",
+1
+]
+],
+"AMP-DEPHOSPHORYLATION-RXN__APHA-CPLX": [
+[
+"NTD7pp",
+1
+]
+],
+"AMP-NUCLEOSID-RXN": [
+[
+"AMPN",
+1
+]
+],
+"AMP-NUCLEOSID-RXN-AMP/WATER//CPD-15318/ADENINE.29.": [
+[
+"AMPN",
+1
+]
+],
+"AMP-NUCLEOSID-RXN-AMP/WATER//CPD-16551/ADENINE.29.": [
+[
+"AMPN",
+1
+]
+],
+"AMPSYN-RXN": [
+[
+"ADSL1r",
+1
+]
+],
+"AMYLOMALT-RXN": [
+[
+"AMALT1",
+-1
+]
+],
+"AMYLOMALT-RXN (reverse)": [
+[
+"AMALT1",
+1
+]
+],
+"AMYLOMALT-RXN-MALTOTETRAOSE/ALPHA-GLUCOSE//MALTOTRIOSE/MALTOSE.49.": [
+[
+"AMALT1",
+-1
+]
+],
+"AMYLOMALT-RXN-MALTOTETRAOSE/ALPHA-GLUCOSE//MALTOTRIOSE/MALTOSE.49. (reverse)": [
+[
+"AMALT1",
+1
+]
+],
+"AMYLOMALT-RXN-MALTOTETRAOSE/GLC//MALTOTRIOSE/MALTOSE.39.": [
+[
+"AMALT1",
+-1
+]
+],
+"AMYLOMALT-RXN-MALTOTETRAOSE/GLC//MALTOTRIOSE/MALTOSE.39. (reverse)": [
+[
+"AMALT1",
+1
+]
+],
+"ANTHRANSYN-RXN": [
+[
+"ANS",
+1
+]
+],
+"ARGDECARBOX-RXN[CCO-CYTOSOL]-ARG/PROTON//CARBON-DIOXIDE/AGMATHINE.50.": [
+[
+"ARGDC",
+1
+]
+],
+"ARGDECARBOX-RXN[CCO-PERI-BAC]-ARG/PROTON//CARBON-DIOXIDE/AGMATHINE.51.": [
+[
+"ARGDCpp",
+1
+]
+],
+"ARGININE-N-SUCCINYLTRANSFERASE-RXN": [
+[
+"AST",
+1
+]
+],
+"ARGSUCCINLYA-RXN": [
+[
+"ARGSL",
+1
+]
+],
+"ARGSUCCINLYA-RXN (reverse)": [
+[
+"ARGSL",
+-1
+]
+],
+"ARGSUCCINSYN-RXN": [
+[
+"ARGSS",
+1
+]
+],
+"ASNSYNA-RXN": [
+[
+"ASNS2",
+1
+]
+],
+"ASNSYNA-RXN__ASNSYNB-CPLX": [
+[
+"ASNS2",
+1
+]
+],
+"ASNSYNB-RXN": [
+[
+"ASNS1",
+1
+]
+],
+"ASPAMINOTRANS-RXN (reverse)": [
+[
+"ASPTA",
+-1
+]
+],
+"ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER": [
+[
+"ASPTA",
+1
+]
+],
+"ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER (reverse)": [
+[
+"ASPTA",
+-1
+]
+],
+"ASPAMINOTRANS-RXN__TYRB-DIMER": [
+[
+"ASPTA",
+1
+]
+],
+"ASPARAGHYD-RXN[CCO-CYTOSOL]-ASN/WATER//L-ASPARTATE/AMMONIUM.45.": [
+[
+"ASNN",
+1
+]
+],
+"ASPARAGHYD-RXN[CCO-PERI-BAC]-ASN/WATER//L-ASPARTATE/AMMONIUM.46.": [
+[
+"ASNNpp",
+1
+]
+],
+"ASPARTASE-RXN": [
+[
+"ASPT",
+1
+]
+],
+"ASPARTASE-RXN (reverse)": [
+[
+"ASPT",
+-1
+]
+],
+"ASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN": [
+[
+"ASAD",
+1
+]
+],
+"ASPARTATE-SEMIALDEHYDE-DEHYDROGENASE-RXN (reverse)": [
+[
+"ASAD",
+-1
+]
+],
+"ASPARTATEKIN-RXN": [
+[
+"ASPK",
+1
+]
+],
+"ASPARTATEKIN-RXN__ASPKINIHOMOSERDEHYDROGI-CPLX": [
+[
+"ASPK",
+1
+]
+],
+"ASPCARBTRANS-RXN": [
+[
+"ASPCT",
+1
+]
+],
+"ASPDECARBOX-RXN": [
+[
+"ASP1DC",
+1
+]
+],
+"ATP-PYROPHOSPHATASE-RXN": [
+[
+"NTPP6",
+1
+]
+],
+"ATPASE-RXN": [
+[
+"ATPM",
+1
+],
+[
+"ATPS4rpp",
+-1
+],
+[
+"NTP1",
+1
+]
+],
+"ATPPHOSPHORIBOSYLTRANS-RXN": [
+[
+"ATPPRT",
+-1
+]
+],
+"ATPPHOSPHORIBOSYLTRANS-RXN (reverse)": [
+[
+"ATPPRT",
+1
+]
+],
+"ATPSYN-RXN": [
+[
+"ATPM",
+1
+],
+[
+"ATPS4rpp",
+-1
+],
+[
+"NTP1",
+1
+]
+],
+"ATPSYN-RXN (reverse)": [
+[
+"ATPM",
+-1
+],
+[
+"ATPS4rpp",
+1
+],
+[
+"NTP1",
+-1
+]
+],
+"BADH-RXN": [
+[
+"BETALDHx",
+1
+]
+],
+"BRANCHED-CHAINAMINOTRANSFERILEU-RXN": [
+[
+"ILETA",
+1
+]
+],
+"BRANCHED-CHAINAMINOTRANSFERILEU-RXN (reverse)": [
+[
+"ILETA",
+-1
+]
+],
+"BRANCHED-CHAINAMINOTRANSFERLEU-RXN": [
+[
+"LEUTAi",
+-1
+]
+],
+"BRANCHED-CHAINAMINOTRANSFERLEU-RXN (reverse)": [
+[
+"LEUTAi",
+1
+]
+],
+"BRANCHED-CHAINAMINOTRANSFERLEU-RXN__BRANCHED-CHAINAMINOTRANSFER-CPLX": [
+[
+"LEUTAi",
+-1
+]
+],
+"BRANCHED-CHAINAMINOTRANSFERVAL-RXN": [
+[
+"VALTA",
+1
+]
+],
+"BRANCHED-CHAINAMINOTRANSFERVAL-RXN (reverse)": [
+[
+"VALTA",
+-1
+]
+],
+"CARBPSYN-RXN": [
+[
+"CBPS",
+1
+]
+],
+"CARNDETRU-RXN": [
+[
+"CRNCDH",
+1
+]
+],
+"CARNDETRU-RXN (reverse)": [
+[
+"CRNCDH",
+-1
+]
+],
+"CATAL-RXN": [
+[
+"CAT",
+1
+]
+],
+"CATAL-RXN__CPLX0-1683": [
+[
+"CAT",
+1
+]
+],
+"CATAL-RXN__HYDROPEROXIDI-CPLX": [
+[
+"CAT",
+1
+]
+],
+"CDPDIGLYPYPHOSPHA-RXN-CPD-12814/WATER//CPD0-1423/CMP/PROTON.38.": [
+[
+"CDAPPA180",
+1
+]
+],
+"CDPDIGLYPYPHOSPHA-RXN-CPD-18388/WATER//CPD0-1425/CMP/PROTON.38.": [
+[
+"CDAPPA140",
+1
+]
+],
+"CDPDIGLYSYN-RXN-CTP/CPD0-1423/PROTON//CPD-12814/PPI.36.": [
+[
+"DASYN180",
+1
+]
+],
+"CDPDIGLYSYN-RXN-CTP/CPD0-1425/PROTON//CPD-18388/PPI.36.": [
+[
+"DASYN140",
+1
+]
+],
+"CDPKIN-RXN": [
+[
+"NDPK3",
+1
+]
+],
+"CDPREDUCT-RXN (reverse)": [
+[
+"RNDR3",
+1
+]
+],
+"CHORISMATE-SYNTHASE-RXN": [
+[
+"CHORS",
+1
+]
+],
+"CHORISMATEMUT-RXN__CHORISMUTPREPHENDEHYDRAT-CPLX": [
+[
+"CHORM",
+1
+]
+],
+"CHORISMATEMUT-RXN__CHORISMUTPREPHENDEHYDROG-CPLX": [
+[
+"CHORM",
+1
+]
+],
+"CHORPYRLY-RXN": [
+[
+"CHRPL",
+1
+]
+],
+"CITLY-RXN": [
+[
+"CITL",
+1
+]
+],
+"CITSYN-RXN": [
+[
+"CS",
+1
+]
+],
+"COBINAMIDEKIN-RXN": [
+[
+"ADOCBIK",
+1
+]
+],
+"COBINPGUANYLYLTRANS-RXN": [
+[
+"ACBIPGT",
+1
+]
+],
+"CPM-KDOSYNTH-RXN": [
+[
+"KDOCT2",
+1
+]
+],
+"CTPSYN-RXN": [
+[
+"CTPS2",
+1
+]
+],
+"CYSTATHIONINE-BETA-LYASE-RXN": [
+[
+"CYSTL",
+1
+]
+],
+"CYSTEINE-AMINOTRANSFERASE-RXN": [
+[
+"CYSTA",
+1
+]
+],
+"CYSTEINE-AMINOTRANSFERASE-RXN (reverse)": [
+[
+"CYSTA",
+-1
+]
+],
+"CYTDEAM-RXN": [
+[
+"CSND",
+1
+]
+],
+"CYTIDEAM-RXN": [
+[
+"DCYTD",
+1
+]
+],
+"CYTIDEAM2-RXN": [
+[
+"CYTD",
+1
+]
+],
+"CYTIDINEKIN-RXN": [
+[
+"CYTDK2",
+1
+]
+],
+"CYTIKIN-RXN": [
+[
+"CYTDK1",
+1
+]
+],
+"D--TARTRATE-DEHYDRATASE-RXN": [
+[
+"DTARTD",
+1
+]
+],
+"D--TARTRATE-DEHYDRATASE-RXN (reverse)": [
+[
+"DTARTD",
+-1
+]
+],
+"D-PPENTOMUT-RXN": [
+[
+"PPM2",
+1
+]
+],
+"D-PPENTOMUT-RXN (reverse)": [
+[
+"PPM2",
+-1
+]
+],
+"DADPKIN-RXN": [
+[
+"NDPK8",
+1
+]
+],
+"DAHPSYN-RXN__AROF-CPLX": [
+[
+"DDPA",
+1
+]
+],
+"DAHPSYN-RXN__AROG-CPLX": [
+[
+"DDPA",
+1
+]
+],
+"DAHPSYN-RXN__AROH-CPLX": [
+[
+"DDPA",
+1
+]
+],
+"DALADALALIG-RXN__DALADALALIGA-MONOMER": [
+[
+"ALAALAr",
+1
+]
+],
+"DALADALALIG-RXN__DALADALALIGB-CPLX": [
+[
+"ALAALAr",
+1
+]
+],
+"DAPASYN-RXN": [
+[
+"AMAOTr",
+1
+]
+],
+"DARAB5PISOM-RXN__CPLX0-1262": [
+[
+"A5PISO",
+-1
+]
+],
+"DARAB5PISOM-RXN__CPLX0-1262 (reverse)": [
+[
+"A5PISO",
+1
+]
+],
+"DARAB5PISOM-RXN__CPLX0-3929": [
+[
+"A5PISO",
+-1
+]
+],
+"DARAB5PISOM-RXN__CPLX0-3929 (reverse)": [
+[
+"A5PISO",
+1
+]
+],
+"DARABISOM-RXN": [
+[
+"ARABDI",
+1
+]
+],
+"DARABISOM-RXN (reverse)": [
+[
+"ARABDI",
+-1
+]
+],
+"DCDPKIN-RXN": [
+[
+"NDPK7",
+1
+]
+],
+"DCTP-DEAM-RXN": [
+[
+"DCTPD",
+1
+]
+],
+"DCTP-PYROPHOSPHATASE-RXN": [
+[
+"NTPP3",
+1
+]
+],
+"DCYSDESULF-RXN": [
+[
+"CYSDDS",
+1
+]
+],
+"DEHYDDEOXGALACTKIN-RXN": [
+[
+"DDGALK",
+1
+]
+],
+"DEHYDDEOXPHOSGALACT-ALDOL-RXN": [
+[
+"DDPGALA",
+1
+]
+],
+"DEHYDDEOXPHOSGALACT-ALDOL-RXN (reverse)": [
+[
+"DDPGALA",
+-1
+]
+],
+"DEOXYADENPHOSPHOR-RXN": [
+[
+"PUNP2",
+1
+]
+],
+"DEOXYGLUCONOKIN-RXN": [
+[
+"DDGLK",
+1
+]
+],
+"DEOXYGUANPHOSPHOR-RXN": [
+[
+"PUNP4",
+1
+]
+],
+"DEOXYINOPHOSPHOR-RXN": [
+[
+"PUNP6",
+1
+]
+],
+"DEOXYRIBOSE-P-ALD-RXN": [
+[
+"DRPA",
+1
+]
+],
+"DEOXYRIBOSE-P-ALD-RXN (reverse)": [
+[
+"DRPA",
+-1
+]
+],
+"DEPHOSPHOCOAKIN-RXN": [
+[
+"DPCOAK",
+1
+]
+],
+"DETHIOBIOTIN-SYN-RXN": [
+[
+"DBTS",
+1
+]
+],
+"DGDPKIN-RXN": [
+[
+"NDPK5",
+1
+]
+],
+"DGTPTRIPHYDRO-RXN": [
+[
+"NTPTP1",
+1
+]
+],
+"DHBAMPLIG-RXN": [
+[
+"DHBS",
+1
+]
+],
+"DHBDEHYD-RXN": [
+[
+"DHBD",
+1
+]
+],
+"DHHB-METHYLTRANSFER-RXN": [
+[
+"DMQMT",
+1
+]
+],
+"DIAMINOPIMDECARB-RXN": [
+[
+"DAPDC",
+1
+]
+],
+"DIAMINOPIMEPIM-RXN": [
+[
+"DAPE",
+1
+]
+],
+"DIAMINOPIMEPIM-RXN (reverse)": [
+[
+"DAPE",
+-1
+]
+],
+"DIHYDROFOLATESYNTH-RXN": [
+[
+"DHFS",
+1
+]
+],
+"DIHYDRONEOPTERIN-MONO-P-DEPHOS-RXN": [
+[
+"DNMPPA",
+1
+]
+],
+"DIHYDROOROT-RXN": [
+[
+"DHORTS",
+1
+]
+],
+"DIHYDROOROT-RXN (reverse)": [
+[
+"DHORTS",
+-1
+]
+],
+"DIHYDROURACIL-DEHYDROGENASE-NAD+-RXN": [
+[
+"DURADx",
+1
+]
+],
+"DIHYDROURACIL-DEHYDROGENASE-NAD+-RXN (reverse)": [
+[
+"DURADx",
+-1
+]
+],
+"DIHYDROXYISOVALDEHYDRAT-RXN": [
+[
+"DHAD1",
+1
+]
+],
+"DIHYDROXYMETVALDEHYDRAT-RXN": [
+[
+"DHAD2",
+1
+]
+],
+"DIMETHUROPORDEHYDROG-RXN": [
+[
+"SHCHD2",
+1
+]
+],
+"DIOHBUTANONEPSYN-RXN": [
+[
+"DB4PS",
+1
+]
+],
+"DLACTDEHYDROGNAD-RXN (reverse)": [
+[
+"LDH_D",
+-1
+]
+],
+"DMBPPRIBOSYLTRANS-RXN": [
+[
+"NNDMBRT",
+1
+]
+],
+"DMK-RXN": [
+[
+"DHNAOT4",
+1
+]
+],
+"DSERDEAM-RXN": [
+[
+"SERD_D",
+1
+]
+],
+"DTDPDEHYDRHAMEPIM-RXN": [
+[
+"TDPDRE",
+1
+]
+],
+"DTDPDEHYRHAMREDUCT-RXN (reverse)": [
+[
+"TDPDRR",
+1
+]
+],
+"DTDPGLUCDEHYDRAT-RXN": [
+[
+"TDPGDH",
+1
+]
+],
+"DTDPGLUCDEHYDRAT-RXN__DTDPGLUCDEHYDRAT-CPLX": [
+[
+"TDPGDH",
+1
+]
+],
+"DTDPGLUCOSEPP-RXN": [
+[
+"G1PTT",
+1
+]
+],
+"DTDPKIN-RXN": [
+[
+"NDPK4",
+1
+]
+],
+"DTMPKI-RXN": [
+[
+"DTMPK",
+1
+]
+],
+"DUDPKIN-RXN": [
+[
+"NDPK6",
+1
+]
+],
+"DURIDKI-RXN": [
+[
+"DURIK1",
+1
+]
+],
+"DUTP-PYROP-RXN": [
+[
+"DUTPDP",
+1
+]
+],
+"DUTP-PYROP-RXN__DUTP-PYROP-CPLX": [
+[
+"DUTPDP",
+1
+]
+],
+"DUTP-PYROP-RXN__G7164-MONOMER": [
+[
+"DUTPDP",
+1
+]
+],
+"DXPREDISOM-RXN": [
+[
+"DXPRIi",
+-1
+]
+],
+"DXPREDISOM-RXN (reverse)": [
+[
+"DXPRIi",
+1
+]
+],
+"DXS-RXN": [
+[
+"DXPS",
+1
+]
+],
+"ENOYL-COA-HYDRAT-RXN-CPD0-2171//CPD-15568/WATER.27.": [
+[
+"ECOAH6",
+1
+]
+],
+"ENOYL-COA-HYDRAT-RXN-CPD0-2171//CPD-15568/WATER.27. (reverse)": [
+[
+"ECOAH6",
+-1
+]
+],
+"ENOYL-COA-HYDRAT-RXN-CPD0-2253//CPD-10262/WATER.27.": [
+[
+"ECOAH8",
+1
+]
+],
+"ENOYL-COA-HYDRAT-RXN-CPD0-2253//CPD-10262/WATER.27. (reverse)": [
+[
+"ECOAH8",
+-1
+]
+],
+"ENTF-RXN": [
+[
+"SERASr",
+1
+]
+],
+"ERYTH4PDEHYDROG-RXN": [
+[
+"E4PD",
+1
+]
+],
+"ERYTHRON4PDEHYDROG-RXN": [
+[
+"PERD",
+1
+]
+],
+"ETHAMLY-RXN": [
+[
+"ETHAAL",
+1
+]
+],
+"F16ALDOLASE-RXN (reverse)": [
+[
+"FBA",
+-1
+]
+],
+"F16ALDOLASE-RXN__FRUCBISALD-CLASSI": [
+[
+"FBA",
+1
+]
+],
+"F16ALDOLASE-RXN__FRUCBISALD-CLASSII": [
+[
+"FBA",
+1
+]
+],
+"F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.": [
+[
+"FBP",
+1
+]
+],
+"F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.__CPLX0-303": [
+[
+"FBP",
+1
+]
+],
+"F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.__CPLX0-7776": [
+[
+"FBP",
+1
+]
+],
+"F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.__EG11239-MONOMER": [
+[
+"FBP",
+1
+]
+],
+"F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.__F16B-CPLX": [
+[
+"FBP",
+1
+]
+],
+"FADSYN-RXN": [
+[
+"FMNAT",
+1
+]
+],
+"FCLEPIM-RXN": [
+[
+"GDMANE",
+1
+]
+],
+"FCLREDUCT-RXN (reverse)": [
+[
+"GOFUCR",
+1
+]
+],
+"FGAMSYN-RXN": [
+[
+"PRFGS",
+1
+]
+],
+"FHLMULTI-RXN": [
+[
+"FHL",
+1
+]
+],
+"FORMYLTHFDEFORMYL-RXN-10-FORMYL-THF/WATER//THF/FORMATE/PROTON.40.": [
+[
+"FTHFD",
+1
+]
+],
+"FPPSYN-RXN": [
+[
+"GRTT",
+1
+]
+],
+"FUC4NACTRANS-RXN": [
+[
+"AADDGT",
+1
+]
+],
+"FUCPALDOL-RXN": [
+[
+"FCLPA",
+1
+]
+],
+"FUCULOKIN-RXN": [
+[
+"FCLK",
+1
+]
+],
+"FUMHYDR-RXN": [
+[
+"FUM",
+-1
+]
+],
+"FUMHYDR-RXN (reverse)": [
+[
+"FUM",
+1
+]
+],
+"FUMHYDR-RXN__FUMARASE-A": [
+[
+"FUM",
+-1
+]
+],
+"FUMHYDR-RXN__FUMARASE-A (reverse)": [
+[
+"FUM",
+1
+]
+],
+"FUMHYDR-RXN__FUMARASE-C": [
+[
+"FUM",
+-1
+]
+],
+"FUMHYDR-RXN__FUMARASE-C (reverse)": [
+[
+"FUM",
+1
+]
+],
+"GABATRANSAM-RXN": [
+[
+"ABTA",
+1
+]
+],
+"GABATRANSAM-RXN (reverse)": [
+[
+"ABTA",
+-1
+]
+],
+"GABATRANSAM-RXN__G6646-MONOMER": [
+[
+"ABTA",
+1
+]
+],
+"GALACTARDEHYDRA-RXN": [
+[
+"GALCTD",
+1
+]
+],
+"GALACTOKIN-RXN": [
+[
+"GALKr",
+1
+]
+],
+"GALACTONDEHYDRAT-RXN": [
+[
+"GALCTND",
+1
+]
+],
+"GALACTURIDYLYLTRANS-RXN": [
+[
+"UGLT",
+1
+]
+],
+"GALACTURIDYLYLTRANS-RXN (reverse)": [
+[
+"UGLT",
+-1
+]
+],
+"GALPMUT-RXN": [
+[
+"UDPGALM",
+1
+]
+],
+"GALPMUT-RXN (reverse)": [
+[
+"UDPGALM",
+-1
+]
+],
+"GAPOXNPHOSPHN-RXN": [
+[
+"GAPD",
+1
+]
+],
+"GAPOXNPHOSPHN-RXN (reverse)": [
+[
+"GAPD",
+-1
+]
+],
+"GART-RXN-10-FORMYL-THF/5-PHOSPHO-RIBOSYL-GLYCINEAMIDE//THF/5-P-RIBOSYL-N-FORMYLGLYCINEAMIDE/PROTON.90.": [
+[
+"GARFT",
+1
+]
+],
+"GART-RXN-10-FORMYL-THF/5-PHOSPHO-RIBOSYL-GLYCINEAMIDE//THF/5-P-RIBOSYL-N-FORMYLGLYCINEAMIDE/PROTON.90. (reverse)": [
+[
+"GARFT",
+-1
+]
+],
+"GARTRANSFORMYL2-RXN": [
+[
+"GART",
+1
+]
+],
+"GCVMULTI-RXN-GLY/THF/NAD//METHYLENE-THF/AMMONIUM/CARBON-DIOXIDE/NADH.56.": [
+[
+"GLYCL",
+1
+]
+],
+"GDPKIN-RXN": [
+[
+"NDPK1",
+1
+]
+],
+"GDPMANDEHYDRA-RXN": [
+[
+"GMAND",
+1
+]
+],
+"GDPMANMANHYDRO-RXN": [
+[
+"GDPMNH",
+1
+]
+],
+"GDPPYPHOSKIN-RXN": [
+[
+"GDPDPK",
+1
+]
+],
+"GDPREDUCT-RXN (reverse)": [
+[
+"RNDR2",
+1
+]
+],
+"GKI-RXN": [
+[
+"GLYCK2",
+1
+]
+],
+"GKI-RXN__GKI-MONOMER": [
+[
+"GLYCK2",
+1
+]
+],
+"GLU6PDEHYDROG-RXN": [
+[
+"G6PDH2r",
+1
+]
+],
+"GLU6PDEHYDROG-RXN-ALPHA-GLC-6-P/NADP//D-6-P-GLUCONO-DELTA-LACTONE/NADPH/PROTON.61.": [
+[
+"G6PDH2r",
+1
+]
+],
+"GLU6PDEHYDROG-RXN-GLC-6-P/NADP//D-6-P-GLUCONO-DELTA-LACTONE/NADPH/PROTON.55.": [
+[
+"G6PDH2r",
+1
+]
+],
+"GLUC1PADENYLTRANS-RXN": [
+[
+"GLGC",
+1
+]
+],
+"GLUC1PURIDYLTRANS-RXN": [
+[
+"GALUi",
+1
+]
+],
+"GLUCARDEHYDRA-RXN": [
+[
+"GLCRD",
+1
+]
+],
+"GLUCOKIN-RXN": [
+[
+"HEX1",
+1
+]
+],
+"GLUCOKIN-RXN-ALPHA-GLUCOSE/ATP//ALPHA-GLC-6-P/ADP/PROTON.44.": [
+[
+"HEX1",
+1
+]
+],
+"GLUCOKIN-RXN-ALPHA-GLUCOSE/ATP//D-glucopyranose-6-phosphate/ADP/PROTON.58.": [
+[
+"HEX1",
+1
+]
+],
+"GLUCOKIN-RXN-ALPHA-GLUCOSE/ATP//GLC-6-P/ADP/PROTON.38.": [
+[
+"HEX1",
+1
+]
+],
+"GLUCOKIN-RXN-GLC/ATP//ALPHA-GLC-6-P/ADP/PROTON.34.": [
+[
+"HEX1",
+1
+]
+],
+"GLUCOKIN-RXN-GLC/ATP//D-glucopyranose-6-phosphate/ADP/PROTON.48.": [
+[
+"HEX1",
+1
+]
+],
+"GLUCOKIN-RXN-GLC/ATP//GLC-6-P/ADP/PROTON.28.": [
+[
+"HEX1",
+1
+]
+],
+"GLUCOKIN-RXN-Glucopyranose/ATP//ALPHA-GLC-6-P/ADP/PROTON.44.": [
+[
+"HEX1",
+1
+]
+],
+"GLUCOKIN-RXN-Glucopyranose/ATP//GLC-6-P/ADP/PROTON.38.": [
+[
+"HEX1",
+1
+]
+],
+"GLUCONATE-5-DEHYDROGENASE-RXN-GLUCONATE/NADP//5-DEHYDROGLUCONATE/NADPH/PROTON.48. (reverse)": [
+[
+"5DGLCNR",
+1
+]
+],
+"GLUCONOKIN-RXN": [
+[
+"GNK",
+1
+]
+],
+"GLUCOSAMINE-6-P-DEAMIN-RXN": [
+[
+"G6PDA",
+1
+]
+],
+"GLUCOSAMINE-6-P-DEAMIN-RXN (reverse)": [
+[
+"G6PDA",
+-1
+]
+],
+"GLUCOSAMINE-6-P-DEAMIN-RXN-CPD-13469/WATER//AMMONIUM/FRUCTOSE-6P.38.": [
+[
+"G6PDA",
+1
+]
+],
+"GLUCOSAMINE-6-P-DEAMIN-RXN-CPD-13469/WATER//AMMONIUM/FRUCTOSE-6P.38. (reverse)": [
+[
+"G6PDA",
+-1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-CYTOSOL]-GLC-1-P/WATER//ALPHA-GLUCOSE/Pi.45.": [
+[
+"G1PP",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-CYTOSOL]-GLC-1-P/WATER//ALPHA-GLUCOSE/Pi.45.__EG11850-MONOMER": [
+[
+"G1PP",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-CYTOSOL]-GLC-1-P/WATER//GLC/Pi.35.": [
+[
+"G1PP",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-CYTOSOL]-GLC-1-P/WATER//GLC/Pi.35.__EG11850-MONOMER": [
+[
+"G1PP",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-CYTOSOL]-GLC-1-P/WATER//Glucopyranose/Pi.45.": [
+[
+"G1PP",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-CYTOSOL]-GLC-1-P/WATER//Glucopyranose/Pi.45.__EG11850-MONOMER": [
+[
+"G1PP",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-PERI-BAC]-GLC-1-P/WATER//ALPHA-GLUCOSE/Pi.46.": [
+[
+"G1PPpp",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-PERI-BAC]-GLC-1-P/WATER//ALPHA-GLUCOSE/Pi.46.__GLUCOSE-1-PHOSPHAT-CPLX": [
+[
+"G1PPpp",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-PERI-BAC]-GLC-1-P/WATER//GLC/Pi.36.": [
+[
+"G1PPpp",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-PERI-BAC]-GLC-1-P/WATER//GLC/Pi.36.__GLUCOSE-1-PHOSPHAT-CPLX": [
+[
+"G1PPpp",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-PERI-BAC]-GLC-1-P/WATER//Glucopyranose/Pi.46.": [
+[
+"G1PPpp",
+1
+]
+],
+"GLUCOSE-1-PHOSPHAT-RXN[CCO-PERI-BAC]-GLC-1-P/WATER//Glucopyranose/Pi.46.__GLUCOSE-1-PHOSPHAT-CPLX": [
+[
+"G1PPpp",
+1
+]
+],
+"GLUCOSE-6-PHOSPHATASE-RXN": [
+[
+"G6PP",
+1
+]
+],
+"GLUCOSE-6-PHOSPHATASE-RXN__EG11470-MONOMER": [
+[
+"G6PP",
+1
+]
+],
+"GLUTAMATESYN-RXN (reverse)": [
+[
+"GLUSy",
+1
+]
+],
+"GLUTAMIDOTRANS-RXN": [
+[
+"IG3PS",
+1
+]
+],
+"GLUTAMIN-RXN": [
+[
+"GLUN",
+1
+]
+],
+"GLUTAMIN-RXN__ASNSYNB-CPLX": [
+[
+"GLUN",
+1
+]
+],
+"GLUTAMIN-RXN__CARBPSYN-CPLX": [
+[
+"GLUN",
+1
+]
+],
+"GLUTAMIN-RXN__CPLX0-7694": [
+[
+"GLUN",
+1
+]
+],
+"GLUTAMIN-RXN__CPLX0-7695": [
+[
+"GLUN",
+1
+]
+],
+"GLUTAMIN-RXN__CTPSYN-CPLX": [
+[
+"GLUN",
+1
+]
+],
+"GLUTAMINESYN-RXN": [
+[
+"GLNS",
+1
+]
+],
+"GLUTATHIONE-PEROXIDASE-RXN": [
+[
+"GTHPi",
+1
+]
+],
+"GLUTATHIONE-REDUCT-NADPH-RXN (reverse)": [
+[
+"GTHOr",
+1
+]
+],
+"GLUTATHIONE-SYN-RXN": [
+[
+"GTHS",
+1
+]
+],
+"GLUTCYSLIG-RXN": [
+[
+"GLUCYS",
+1
+]
+],
+"GLUTDECARBOX-RXN": [
+[
+"GLUDC",
+1
+]
+],
+"GLUTDECARBOX-RXN__GLUTDECARBOXB-CPLX": [
+[
+"GLUDC",
+1
+]
+],
+"GLUTDEHYD-RXN": [
+[
+"GLUDy",
+1
+]
+],
+"GLUTDEHYD-RXN (reverse)": [
+[
+"GLUDy",
+-1
+]
+],
+"GLUTDEHYD-RXN__GDHA-CPLX": [
+[
+"GLUDy",
+1
+]
+],
+"GLUTKIN-RXN": [
+[
+"GLU5K",
+1
+]
+],
+"GLUTRACE-RXN": [
+[
+"GLUR",
+-1
+]
+],
+"GLUTRACE-RXN (reverse)": [
+[
+"GLUR",
+1
+]
+],
+"GLUTSEMIALDEHYDROG-RXN (reverse)": [
+[
+"G5SD",
+1
+]
+],
+"GLY3KIN-RXN": [
+[
+"GLYCK",
+1
+]
+],
+"GLYC3PDEHYDROGBIOSYN-RXN-GLYCEROL-3P/NADP//DIHYDROXY-ACETONE-PHOSPHATE/NADPH/PROTON.59. (reverse)": [
+[
+"G3PD2",
+-1
+]
+],
+"GLYCDEH-RXN": [
+[
+"GLYCDx",
+1
+]
+],
+"GLYCDEH-RXN (reverse)": [
+[
+"GLYCDx",
+-1
+]
+],
+"GLYCEROL-2-PHOSPHATASE-RXN[CCO-CYTOSOL]-CPD-536/WATER//GLYCEROL/Pi.40.": [
+[
+"G2PP",
+1
+]
+],
+"GLYCEROL-2-PHOSPHATASE-RXN[CCO-PERI-BAC]-CPD-536/WATER//GLYCEROL/Pi.41.": [
+[
+"G2PPpp",
+1
+]
+],
+"GLYCEROL-KIN-RXN": [
+[
+"GLYK",
+1
+]
+],
+"GLYCOLALD-DEHYDROG-RXN": [
+[
+"GCALDD",
+1
+]
+],
+"GLYOHMETRANS-RXN-GLY/METHYLENE-THF/WATER//SER/THF.33.": [
+[
+"GHMT2r",
+-1
+]
+],
+"GLYOHMETRANS-RXN-GLY/METHYLENE-THF/WATER//SER/THF.33. (reverse)": [
+[
+"GHMT2r",
+1
+]
+],
+"GLYOXI-RXN (reverse)": [
+[
+"LGTHL",
+1
+]
+],
+"GLYOXII-RXN": [
+[
+"GLYOX",
+1
+]
+],
+"GLYOXII-RXN__CPLX0-3954": [
+[
+"GLYOX",
+1
+]
+],
+"GLYOXII-RXN__G6475-MONOMER": [
+[
+"GLYOX",
+1
+]
+],
+"GLYOXIII-RXN (reverse)": [
+[
+"GLYOX3",
+1
+]
+],
+"GLYOXYLATE-REDUCTASE-NADP+-RXN (reverse)": [
+[
+"GLYCLTDy",
+1
+]
+],
+"GLYRIBONUCSYN-RXN": [
+[
+"PRAGSr",
+1
+]
+],
+"GMKALT-RXN": [
+[
+"DGK1",
+1
+]
+],
+"GMKALT-RXN (reverse)": [
+[
+"DGK1",
+-1
+]
+],
+"GMP-REDUCT-RXN (reverse)": [
+[
+"GMPR",
+1
+]
+],
+"GMP-SYN-GLUT-RXN": [
+[
+"GMPS2",
+1
+]
+],
+"GMP-SYN-NH3-RXN": [
+[
+"GMPS",
+1
+]
+],
+"GPH-RXN[CCO-CYTOSOL]-CPD-67/WATER//GLYCOLLATE/Pi.41.": [
+[
+"PGLYCP",
+1
+]
+],
+"GPPSYN-RXN": [
+[
+"DMATT",
+1
+]
+],
+"GSAAMINOTRANS-RXN": [
+[
+"G1SAT",
+1
+]
+],
+"GSPAMID-RXN": [
+[
+"GSPMDA",
+1
+]
+],
+"GSPSYN-RXN": [
+[
+"GSPMDS",
+1
+]
+],
+"GTP-CYCLOHYDRO-I-RXN": [
+[
+"GTPCI",
+1
+]
+],
+"GTPPYPHOSKIN-RXN": [
+[
+"GTPDPK",
+1
+]
+],
+"GUANINE-DEAMINASE-RXN": [
+[
+"GUAD",
+1
+]
+],
+"GUANOSINE-DIPHOSPHATASE-RXN": [
+[
+"NDP3",
+1
+]
+],
+"GUANOSINEKIN-RXN": [
+[
+"GSNK",
+1
+]
+],
+"GUANPRIBOSYLTRAN-RXN (reverse)": [
+[
+"GUAPRT",
+1
+]
+],
+"GUANYL-KIN-RXN": [
+[
+"GK1",
+1
+]
+],
+"GUANYL-KIN-RXN (reverse)": [
+[
+"GK1",
+-1
+]
+],
+"GUANYLCYC-RXN": [
+[
+"GUACYC",
+1
+]
+],
+"H2NEOPTERINALDOL-RXN": [
+[
+"DHNPA2r",
+1
+]
+],
+"H2NEOPTERINP3PYROPHOSPHOHYDRO-RXN": [
+[
+"DNTPPA",
+1
+]
+],
+"H2NTPEPIM-RXN": [
+[
+"DHPTPE",
+1
+]
+],
+"H2NTPEPIM-RXN (reverse)": [
+[
+"DHPTPE",
+-1
+]
+],
+"H2PTERIDINEPYROPHOSPHOKIN-RXN": [
+[
+"HPPK2",
+1
+]
+],
+"H2PTEROATESYNTH-RXN": [
+[
+"DHPS2",
+1
+]
+],
+"HCAMULTI-RXN": [
+[
+"PPPNDO",
+1
+]
+],
+"HEMEOSYN-RXN": [
+[
+"HEMEOS",
+1
+]
+],
+"HEMN-RXN": [
+[
+"CPPPGO2",
+1
+]
+],
+"HISTAMINOTRANS-RXN": [
+[
+"HSTPT",
+-1
+]
+],
+"HISTAMINOTRANS-RXN (reverse)": [
+[
+"HSTPT",
+1
+]
+],
+"HISTCYCLOHYD-RXN": [
+[
+"PRAMPC",
+1
+]
+],
+"HISTIDPHOS-RXN[CCO-CYTOSOL]-L-HISTIDINOL-P/WATER//HISTIDINOL/Pi.49.": [
+[
+"HISTP",
+1
+]
+],
+"HISTPRATPHYD-RXN": [
+[
+"PRATPP",
+1
+]
+],
+"HOMOCYSMETB12-RXN-HOMO-CYS/5-METHYL-THF//MET/THF.31.": [
+[
+"METS",
+1
+]
+],
+"HOMOCYSTEINE-S-METHYLTRANSFERASE-RXN": [
+[
+"HCYSMT",
+1
+]
+],
+"HOMOSERDEHYDROG-RXN-HOMO-SER/NADP//L-ASPARTATE-SEMIALDEHYDE/NADPH/PROTON.53. (reverse)": [
+[
+"HSDy",
+-1
+]
+],
+"HOMOSERKIN-RXN": [
+[
+"HSK",
+1
+]
+],
+"HOMSUCTRAN-RXN": [
+[
+"HSST",
+1
+]
+],
+"HYPOXANPRIBOSYLTRAN-RXN (reverse)": [
+[
+"HXPRT",
+1
+]
+],
+"IGPSYN-RXN": [
+[
+"IGPS",
+1
+]
+],
+"IMIDPHOSDEHYD-RXN": [
+[
+"IGPDH",
+1
+]
+],
+"IMP-DEHYDROG-RXN": [
+[
+"IMPD",
+1
+]
+],
+"IMPCYCLOHYDROLASE-RXN": [
+[
+"IMPC",
+1
+]
+],
+"IMPCYCLOHYDROLASE-RXN (reverse)": [
+[
+"IMPC",
+-1
+]
+],
+"INOPHOSPHOR-RXN": [
+[
+"PUNP5",
+1
+]
+],
+"INOPHOSPHOR-RXN__DEOD-CPLX": [
+[
+"PUNP5",
+1
+]
+],
+"INORGPYROPHOSPHAT-RXN[CCO-CYTOSOL]-PPI/WATER//Pi/PROTON.34.": [
+[
+"PPA",
+1
+]
+],
+"INOSINEKIN-RXN": [
+[
+"INSK",
+1
+]
+],
+"IPPISOM-RXN": [
+[
+"IPDDI",
+1
+]
+],
+"IPPISOM-RXN (reverse)": [
+[
+"IPDDI",
+-1
+]
+],
+"ISOCHORMAT-RXN": [
+[
+"ICHORT",
+1
+]
+],
+"ISOCHORSYN-RXN (reverse)": [
+[
+"ICHORS_copy1",
+-1
+],
+[
+"ICHORS_copy2",
+-1
+]
+],
+"ISOCHORSYN-RXN__ENTC-MONOMER": [
+[
+"ICHORS_copy1",
+1
+],
+[
+"ICHORS_copy2",
+1
+]
+],
+"ISOCHORSYN-RXN__ENTC-MONOMER (reverse)": [
+[
+"ICHORS_copy1",
+-1
+],
+[
+"ICHORS_copy2",
+-1
+]
+],
+"ISOCHORSYN-RXN__MENF-CPLX": [
+[
+"ICHORS_copy1",
+1
+],
+[
+"ICHORS_copy2",
+1
+]
+],
+"ISOCIT-CLEAV-RXN": [
+[
+"ICL",
+1
+]
+],
+"ISOCIT-CLEAV-RXN (reverse)": [
+[
+"ICL",
+-1
+]
+],
+"ISOCITDEH-RXN": [
+[
+"ICDHyr",
+1
+]
+],
+"KDO-8PPHOSPHAT-RXN": [
+[
+"KDOPP",
+1
+]
+],
+"KDOTRANS-RXN": [
+[
+"MOAT",
+1
+]
+],
+"KDOTRANS2-RXN": [
+[
+"MOAT2",
+1
+]
+],
+"KDPGALDOL-RXN": [
+[
+"EDA",
+1
+]
+],
+"KETOACYLCOATHIOL-RXN-LAUROYLCOA-CPD/ACETYL-COA//CPD-10284/CO-A.42. (reverse)": [
+[
+"ACACT6r",
+-1
+]
+],
+"KETOACYLCOATHIOL-RXN-PALMITYL-COA/ACETYL-COA//CPD-10260/CO-A.40. (reverse)": [
+[
+"ACACT8r",
+1
+]
+],
+"KETOACYLCOATHIOL-RXN-TETRADECANOYL-COA/ACETYL-COA//3-OXOPALMITOYL-COA/CO-A.54. (reverse)": [
+[
+"ACACT7r",
+-1
+]
+],
+"KETOBUTFORMLY-RXN (reverse)": [
+[
+"OBTFL",
+1
+]
+],
+"L-ASPARTATE-OXID-RXN": [
+[
+"ASPO6",
+1
+]
+],
+"L-GLN-FRUCT-6-P-AMINOTRANS-RXN": [
+[
+"GF6PTA",
+1
+]
+],
+"L-GLN-FRUCT-6-P-AMINOTRANS-RXN-FRUCTOSE-6P/GLN//CPD-13469/GLT.31.": [
+[
+"GF6PTA",
+1
+]
+],
+"L-IDONATE-2-DEHYDROGENASE-RXN": [
+[
+"IDOND2",
+-1
+]
+],
+"LACTALDDEHYDROG-RXN": [
+[
+"LCADi",
+1
+]
+],
+"LACTALDREDUCT-RXN": [
+[
+"LCARS",
+-1
+]
+],
+"LACTALDREDUCT-RXN (reverse)": [
+[
+"LCARS",
+1
+]
+],
+"LCYSDESULF-RXN": [
+[
+"CYSDS",
+1
+]
+],
+"LIPIDADISACCHARIDESYNTH-RXN": [
+[
+"LPADSS",
+1
+]
+],
+"LIPIDXSYNTHESIS-RXN": [
+[
+"USHD",
+1
+]
+],
+"LTAA-RXN": [
+[
+"THRA2",
+1
+]
+],
+"LTAA-RXN (reverse)": [
+[
+"THRA2",
+-1
+]
+],
+"LTARTDEHYDRA-RXN": [
+[
+"TARTD",
+1
+]
+],
+"LUMAZINESYN-RXN": [
+[
+"RBFSa",
+1
+]
+],
+"LXULRU5P-RXN (reverse)": [
+[
+"X5PL3E",
+1
+]
+],
+"LYSDECARBOX-RXN": [
+[
+"LYSDC",
+1
+]
+],
+"LYSDECARBOX-RXN__LYSDECARBOX-CPLX": [
+[
+"LYSDC",
+1
+]
+],
+"LYXISOM-RXN": [
+[
+"LYXI",
+1
+]
+],
+"LYXISOM-RXN (reverse)": [
+[
+"LYXI",
+-1
+]
+],
+"LYXK-RXN": [
+[
+"XYLK2",
+1
+]
+],
+"MALATE-DEH-RXN": [
+[
+"MDH",
+1
+]
+],
+"MALATE-DEH-RXN (reverse)": [
+[
+"MDH",
+-1
+]
+],
+"MALATE-DEH-RXN__MALATE-DEHASE (reverse)": [
+[
+"MDH",
+-1
+]
+],
+"MALIC-NADP-RXN": [
+[
+"ME2",
+1
+]
+],
+"MALONYL-ACPDECARBOX-RXN": [
+[
+"MACPD",
+1
+]
+],
+"MALONYL-COA-ACP-TRANSACYL-RXN": [
+[
+"MCOATA",
+1
+]
+],
+"MALSYN-RXN": [
+[
+"MALS",
+1
+]
+],
+"MALTACETYLTRAN-RXN": [
+[
+"MALTATr",
+1
+]
+],
+"MALTODEG-RXN": [
+[
+"AMALT4",
+1
+]
+],
+"MALTODEG-RXN-MALTOSE/MALTOHEXAOSE//CPD0-1133/ALPHA-GLUCOSE.46.": [
+[
+"AMALT4",
+1
+]
+],
+"MALTODEG-RXN-MALTOSE/MALTOHEXAOSE//CPD0-1133/GLC.36.": [
+[
+"AMALT4",
+1
+]
+],
+"MANNKIN-RXN": [
+[
+"HEX4",
+1
+]
+],
+"MANNKIN-RXN-D-mannopyranose/ATP//MANNOSE-6P/ADP/PROTON.43.": [
+[
+"HEX4",
+1
+]
+],
+"MANNONDEHYDRAT-RXN": [
+[
+"MNNH",
+1
+]
+],
+"MANNPDEHYDROG-RXN": [
+[
+"M1PD",
+1
+]
+],
+"MANNPDEHYDROG-RXN (reverse)": [
+[
+"M1PD",
+-1
+]
+],
+"MANNPISOM-RXN": [
+[
+"MAN6PI",
+1
+]
+],
+"MANNPISOM-RXN (reverse)": [
+[
+"MAN6PI",
+-1
+]
+],
+"MANNPISOM-RXN-MANNOSE-6P//FRUCTOSE-6P.24.": [
+[
+"MAN6PI",
+1
+]
+],
+"MANNPISOM-RXN-MANNOSE-6P//FRUCTOSE-6P.24. (reverse)": [
+[
+"MAN6PI",
+-1
+]
+],
+"METHENYLTHFCYCLOHYDRO-RXN-5-10-METHENYL-THF/WATER//10-FORMYL-THF/PROTON.46.": [
+[
+"MTHFC",
+1
+]
+],
+"METHENYLTHFCYCLOHYDRO-RXN-5-10-METHENYL-THF/WATER//10-FORMYL-THF/PROTON.46. (reverse)": [
+[
+"MTHFC",
+-1
+]
+],
+"METHGLYSYN-RXN": [
+[
+"MGSA",
+1
+]
+],
+"METHYLENETHFDEHYDROG-NADP-RXN-METHYLENE-THF/NADP//5-10-METHENYL-THF/NADPH.44.": [
+[
+"MTHFD",
+1
+]
+],
+"METHYLENETHFDEHYDROG-NADP-RXN-METHYLENE-THF/NADP//5-10-METHENYL-THF/NADPH.44. (reverse)": [
+[
+"MTHFD",
+-1
+]
+],
+"METHYLISOCITRATE-LYASE-RXN": [
+[
+"MCITL2",
+1
+]
+],
+"METHYLISOCITRATE-LYASE-RXN (reverse)": [
+[
+"MCITL2",
+-1
+]
+],
+"METHYLTHIOADENOSINE-NUCLEOSIDASE-RXN": [
+[
+"MTAN",
+1
+]
+],
+"MHPELY-RXN": [
+[
+"HOPNTAL",
+1
+]
+],
+"MHPELY-RXN (reverse)": [
+[
+"HOPNTAL",
+-1
+]
+],
+"MHPHYDROXY-RXN": [
+[
+"3HPPPNH",
+1
+]
+],
+"MMUM-RXN": [
+[
+"HCYSMT2",
+1
+]
+],
+"N-ACETYLGLUCOSAMINE-KINASE-RXN": [
+[
+"ACGAMK",
+1
+]
+],
+"N-ACETYLGLUCOSAMINE-KINASE-RXN-N-ACETYL-BETA-D-GLUCOSAMINE/ATP//CPD-16168/ADP/PROTON.54.": [
+[
+"ACGAMK",
+1
+]
+],
+"N-ACETYLGLUCOSAMINE-KINASE-RXN-N-ACETYL-BETA-D-GLUCOSAMINE/ATP//N-ACETYL-D-GLUCOSAMINE-6-P/ADP/PROTON.71.": [
+[
+"ACGAMK",
+1
+]
+],
+"N-ACETYLGLUTPREDUCT-RXN": [
+[
+"AGPR",
+1
+]
+],
+"N-ACETYLGLUTPREDUCT-RXN (reverse)": [
+[
+"AGPR",
+-1
+]
+],
+"N-ACETYLTRANSFER-RXN": [
+[
+"ACGS",
+1
+]
+],
+"NACGLCTRANS-RXN": [
+[
+"UAGPT3",
+1
+]
+],
+"NACGLCTRANS-RXN (reverse)": [
+[
+"UAGPT3",
+-1
+]
+],
+"NAD-KIN-RXN": [
+[
+"NADK",
+1
+]
+],
+"NAD-SYNTH-NH3-RXN": [
+[
+"NADS1",
+1
+]
+],
+"NADPH-DEHYDROGENASE-FLAVIN-RXN (reverse)": [
+[
+"FLVR",
+1
+]
+],
+"NADPYROPHOSPHAT-RXN": [
+[
+"NADDP",
+1
+]
+],
+"NAG1P-URIDYLTRANS-RXN": [
+[
+"UAGDP",
+1
+]
+],
+"NAG6PDEACET-RXN": [
+[
+"AGDC",
+1
+]
+],
+"NAG6PDEACET-RXN-CPD-16168/WATER//CPD-13469/ACET.32.": [
+[
+"AGDC",
+1
+]
+],
+"NAG6PDEACET-RXN-CPD-16168/WATER//D-GLUCOSAMINE-6-P/ACET.40.": [
+[
+"AGDC",
+1
+]
+],
+"NAG6PDEACET-RXN-N-ACETYL-D-GLUCOSAMINE-6-P/WATER//CPD-13469/ACET.49.": [
+[
+"AGDC",
+1
+]
+],
+"NANE-RXN": [
+[
+"AMANAPEr",
+1
+]
+],
+"NANE-RXN (reverse)": [
+[
+"AMANAPEr",
+-1
+]
+],
+"NANE-RXN-N-ACETYL-D-MANNOSAMINE-6P//CPD-16168.37.": [
+[
+"AMANAPEr",
+1
+]
+],
+"NANE-RXN-N-ACETYL-D-MANNOSAMINE-6P//CPD-16168.37. (reverse)": [
+[
+"AMANAPEr",
+-1
+]
+],
+"NANK-RXN": [
+[
+"AMANK",
+1
+]
+],
+"NANK-RXN-N-ACETYL-BETA-D-MANNOSAMINE/ATP//N-ACETYL-D-MANNOSAMINE-6P/ADP/PROTON.70.": [
+[
+"AMANK",
+1
+]
+],
+"NICONUCADENYLYLTRAN-RXN": [
+[
+"NNATr",
+1
+]
+],
+"NICOTINAMID-RXN": [
+[
+"NNAM",
+1
+]
+],
+"NICOTINATEPRIBOSYLTRANS-RXN": [
+[
+"NAMNPP",
+1
+]
+],
+"NMNAMIDOHYDRO-RXN": [
+[
+"NMNDA",
+1
+]
+],
+"NMNNUCLEOSID-RXN": [
+[
+"NMNN",
+1
+]
+],
+"NMNNUCLEOSID-RXN-NICOTINAMIDE_NUCLEOTIDE/WATER//CPD-15318/NIACINAMIDE/PROTON.60.": [
+[
+"NMNN",
+1
+]
+],
+"NMNNUCLEOSID-RXN-NICOTINAMIDE_NUCLEOTIDE/WATER//CPD-16551/NIACINAMIDE/PROTON.60.": [
+[
+"NMNN",
+1
+]
+],
+"NUCLEOSIDE-DIPHOSPHATASE-RXN-CDP/WATER//CMP/Pi/PROTON.25.": [
+[
+"CDPPH",
+1
+]
+],
+"NUCLEOTIDE-PYROPHOSPHATASE-RXN-GTP/WATER//GMP/PPI/PROTON.26.": [
+[
+"NTPP2",
+1
+]
+],
+"O-SUCCHOMOSERLYASE-RXN": [
+[
+"SHSL1",
+1
+]
+],
+"O-SUCCHOMOSERLYASE-RXN (reverse)": [
+[
+"SHSL1",
+-1
+]
+],
+"O-SUCCINYLBENZOATE-COA-LIG-RXN": [
+[
+"SUCBZL",
+1
+]
+],
+"O-SUCCINYLBENZOATE-COA-SYN-RXN": [
+[
+"SUCBZS",
+1
+]
+],
+"OHACYL-COA-DEHYDROG-RXN-NAD/CPD0-2171//NADH/CPD-10284/PROTON.37.": [
+[
+"HACD6",
+-1
+]
+],
+"OHACYL-COA-DEHYDROG-RXN-NAD/CPD0-2253//NADH/CPD-10260/PROTON.37.": [
+[
+"HACD8",
+-1
+]
+],
+"OHMETHYLBILANESYN-RXN": [
+[
+"HMBS",
+1
+]
+],
+"OHMETPYRKIN-RXN__HMP-P-KIN-CPLX": [
+[
+"HMPK1",
+1
+]
+],
+"OHMETPYRKIN-RXN__PDXK-CPLX": [
+[
+"HMPK1",
+1
+]
+],
+"ORNCARBAMTRANSFER-RXN": [
+[
+"OCBT",
+1
+]
+],
+"ORNCARBAMTRANSFER-RXN (reverse)": [
+[
+"OCBT",
+-1
+]
+],
+"ORNDECARBOX-RXN": [
+[
+"ORNDC",
+1
+]
+],
+"OROPRIBTRANS-RXN": [
+[
+"ORPT",
+1
+]
+],
+"OROPRIBTRANS-RXN (reverse)": [
+[
+"ORPT",
+-1
+]
+],
+"OROTPDECARB-RXN": [
+[
+"OMPDC",
+1
+]
+],
+"OXALODECARB-RXN": [
+[
+"OAADC",
+1
+]
+],
+"OXALYL-COA-DECARBOXYLASE-RXN": [
+[
+"OXCDC",
+1
+]
+],
+"OXAMATE-CARBAMOYLTRANSFERASE-RXN": [
+[
+"OXAMTC",
+-1
+]
+],
+"OXAMATE-CARBAMOYLTRANSFERASE-RXN (reverse)": [
+[
+"OXAMTC",
+1
+]
+],
+"P-PANTOCYSDECARB-RXN": [
+[
+"PPCDC",
+1
+]
+],
+"P-PANTOCYSLIG-RXN": [
+[
+"PPNCL2",
+1
+]
+],
+"PABASYN-RXN": [
+[
+"ADCS",
+1
+]
+],
+"PALMITOYL-COA-HYDROLASE-RXN": [
+[
+"FACOAE160",
+1
+]
+],
+"PANTEPADENYLYLTRAN-RXN": [
+[
+"PTPATi",
+1
+]
+],
+"PANTOATE-BETA-ALANINE-LIG-RXN": [
+[
+"PANTS",
+1
+]
+],
+"PANTOTHENATE-KIN-RXN": [
+[
+"PNTK",
+1
+]
+],
+"PEPCARBOXYKIN-RXN": [
+[
+"PPCK",
+1
+]
+],
+"PEPDEPHOS-RXN (reverse)": [
+[
+"PYK",
+1
+]
+],
+"PEPSYNTH-RXN": [
+[
+"PPS",
+1
+]
+],
+"PGLUCISOM-RXN": [
+[
+"PGI",
+1
+]
+],
+"PGLUCISOM-RXN (reverse)": [
+[
+"PGI",
+-1
+]
+],
+"PGLUCONDEHYDRAT-RXN": [
+[
+"EDD",
+1
+]
+],
+"PGLYCDEHYDROG-RXN": [
+[
+"PGCD",
+1
+]
+],
+"PGLYCDEHYDROG-RXN (reverse)": [
+[
+"PGCD",
+-1
+]
+],
+"PGPPHOSPHA-RXN-CPD-12820/WATER//CPD-12822/Pi.30.": [
+[
+"PGPP180",
+1
+]
+],
+"PGPPHOSPHA-RXN-CPD-12821/WATER//CPD-8260/Pi.29.": [
+[
+"PGPP160",
+1
+]
+],
+"PGPPHOSPHA-RXN-CPD0-2230/WATER//CPD0-2330/Pi.30.": [
+[
+"PGPP161",
+1
+]
+],
+"PHENDEHYD-RXN": [
+[
+"ALDD19xr",
+1
+]
+],
+"PHENPRODIOLDEHYDROG-RXN": [
+[
+"DHPPD",
+1
+]
+],
+"PHOSACETYLTRANS-RXN__CPLX0-7912": [
+[
+"PTAr",
+1
+]
+],
+"PHOSACETYLTRANS-RXN__CPLX0-7912 (reverse)": [
+[
+"PTAr",
+-1
+]
+],
+"PHOSACETYLTRANS-RXN__PHOSACETYLTRANS-CPLX": [
+[
+"PTAr",
+1
+]
+],
+"PHOSACETYLTRANS-RXN__PHOSACETYLTRANS-CPLX (reverse)": [
+[
+"PTAr",
+-1
+]
+],
+"PHOSGLYPHOS-RXN": [
+[
+"PGK",
+1
+]
+],
+"PHOSGLYPHOS-RXN (reverse)": [
+[
+"PGK",
+-1
+]
+],
+"PHOSMANMUT-RXN": [
+[
+"PMANM",
+1
+]
+],
+"PHOSMANMUT-RXN (reverse)": [
+[
+"PMANM",
+-1
+]
+],
+"PHOSMANMUT-RXN-MANNOSE-1P//MANNOSE-6P.23.": [
+[
+"PMANM",
+1
+]
+],
+"PHOSMANMUT-RXN-MANNOSE-1P//MANNOSE-6P.23. (reverse)": [
+[
+"PMANM",
+-1
+]
+],
+"PHOSPHAGLYPSYN-RXN-CPD-12814/GLYCEROL-3P//CMP/CPD-12820/PROTON.44.": [
+[
+"PGSA180",
+1
+]
+],
+"PHOSPHASERDECARB-RXN-CPD-12816/PROTON//CPD-12818/CARBON-DIOXIDE.43.": [
+[
+"PSD180",
+1
+]
+],
+"PHOSPHASERDECARB-RXN-CPD-12817/PROTON//CPD-12819/CARBON-DIOXIDE.43.": [
+[
+"PSD160",
+1
+]
+],
+"PHOSPHASERSYN-RXN-CPD-12814/SER//CMP/CPD-12816/PROTON.36.": [
+[
+"PSSA180",
+1
+]
+],
+"PHOSPHOGLUCMUT-RXN": [
+[
+"PGMT",
+1
+]
+],
+"PHOSPHOGLUCMUT-RXN (reverse)": [
+[
+"PGMT",
+-1
+]
+],
+"PHOSPHOGLUCMUT-RXN-GLC-1-P//ALPHA-GLC-6-P.23.": [
+[
+"PGMT",
+1
+]
+],
+"PHOSPHOGLUCMUT-RXN-GLC-1-P//ALPHA-GLC-6-P.23. (reverse)": [
+[
+"PGMT",
+-1
+]
+],
+"PHOSPHOGLUCMUT-RXN-GLC-1-P//GLC-6-P.17.": [
+[
+"PGMT",
+1
+]
+],
+"PHOSPHOGLUCMUT-RXN-GLC-1-P//GLC-6-P.17. (reverse)": [
+[
+"PGMT",
+-1
+]
+],
+"PMPOXI-RXN": [
+[
+"PYAM5PO",
+1
+]
+],
+"PNKIN-RXN": [
+[
+"PYDXNK",
+1
+]
+],
+"PNPOXI-RXN": [
+[
+"PDX5POi",
+1
+]
+],
+"PORPHOBILSYNTH-RXN": [
+[
+"PPBNGS",
+1
+]
+],
+"PPENTOMUT-RXN": [
+[
+"PPM",
+1
+]
+],
+"PPENTOMUT-RXN (reverse)": [
+[
+"PPM",
+-1
+]
+],
+"PPENTOMUT-RXN-RIBOSE-1P//CPD-15318.21.": [
+[
+"PPM",
+1
+]
+],
+"PPENTOMUT-RXN-RIBOSE-1P//CPD-15318.21. (reverse)": [
+[
+"PPM",
+-1
+]
+],
+"PPENTOMUT-RXN-RIBOSE-1P//CPD-15895.21.": [
+[
+"PPM",
+1
+]
+],
+"PPENTOMUT-RXN-RIBOSE-1P//CPD-15895.21. (reverse)": [
+[
+"PPM",
+-1
+]
+],
+"PPENTOMUT-RXN-RIBOSE-1P//CPD-16551.21.": [
+[
+"PPM",
+1
+]
+],
+"PPENTOMUT-RXN-RIBOSE-1P//CPD-16551.21. (reverse)": [
+[
+"PPM",
+-1
+]
+],
+"PPGPPSYN-RXN": [
+[
+"PPGPPDP",
+1
+]
+],
+"PPPGPPHYDRO-RXN": [
+[
+"GTPDPDP",
+1
+]
+],
+"PPPGPPHYDRO-RXN__PPPGPPHYDRO-CPLX": [
+[
+"GTPDPDP",
+1
+]
+],
+"PRAISOM-RXN": [
+[
+"PRAIi",
+1
+]
+],
+"PREPHENATEDEHYDRAT-RXN": [
+[
+"PPNDH",
+1
+]
+],
+"PREPHENATEDEHYDROG-RXN": [
+[
+"PPND",
+1
+]
+],
+"PRIBFAICARPISOM-RXN": [
+[
+"PRMICI",
+1
+]
+],
+"PROPKIN-RXN": [
+[
+"PPAKr",
+-1
+]
+],
+"PROPKIN-RXN (reverse)": [
+[
+"PPAKr",
+1
+]
+],
+"PROTOHEMEFERROCHELAT-RXN[CCO-CYTOSOL]-PROTOHEME/PROTON//PROTOPORPHYRIN_IX/FE+2.54.": [
+[
+"FCLT",
+-1
+]
+],
+"PROTOHEMEFERROCHELAT-RXN[CCO-CYTOSOL]-PROTOHEME/PROTON//PROTOPORPHYRIN_IX/FE+2.54. (reverse)": [
+[
+"FCLT",
+1
+]
+],
+"PRPPAMIDOTRANS-RXN (reverse)": [
+[
+"GLUPRT",
+1
+]
+],
+"PRPPSYN-RXN": [
+[
+"PRPPS",
+1
+]
+],
+"PRPPSYN-RXN-CPD-15318/ATP//PRPP/AMP/PROTON.31.": [
+[
+"PRPPS",
+1
+]
+],
+"PRPPSYN-RXN-CPD-15895/ATP//PRPP/AMP/PROTON.31.": [
+[
+"PRPPS",
+1
+]
+],
+"PRPPSYN-RXN-CPD-16551/ATP//PRPP/AMP/PROTON.31.": [
+[
+"PRPPS",
+1
+]
+],
+"PRTRANS-RXN (reverse)": [
+[
+"ANPRT",
+1
+]
+],
+"PSERTRANSAM-RXN": [
+[
+"PSERT",
+-1
+]
+],
+"PSERTRANSAM-RXN (reverse)": [
+[
+"PSERT",
+1
+]
+],
+"PSERTRANSAMPYR-RXN": [
+[
+"OHPBAT",
+-1
+]
+],
+"PSERTRANSAMPYR-RXN (reverse)": [
+[
+"OHPBAT",
+1
+]
+],
+"PTAALT-RXN": [
+[
+"PTA2",
+1
+]
+],
+"PUTTRANSAM-RXN": [
+[
+"PTRCTA",
+1
+]
+],
+"PUTTRANSAM-RXN (reverse)": [
+[
+"PTRCTA",
+-1
+]
+],
+"PYRAMKIN-RXN": [
+[
+"PYDAMK",
+1
+]
+],
+"PYRIDOXKIN-RXN": [
+[
+"PYDXK",
+1
+]
+],
+"PYRIDOXKIN-RXN__PDXK-CPLX": [
+[
+"PYDXK",
+1
+]
+],
+"PYRIMSYN3-RXN": [
+[
+"PMPK",
+1
+]
+],
+"PYRNUTRANSHYDROGEN-RXN": [
+[
+"NADTRHD",
+1
+],
+[
+"THD2pp",
+-1
+]
+],
+"PYRROLINECARBDEHYDROG-RXN": [
+[
+"P5CD",
+1
+]
+],
+"PYRROLINECARBREDUCT-RXN-PRO/NADP//L-DELTA1-PYRROLINE_5-CARBOXYLATE/NADPH/PROTON.56. (reverse)": [
+[
+"P5CR",
+1
+]
+],
+"PYRUVDEH-RXN": [
+[
+"PDH",
+1
+]
+],
+"PYRUVFORMLY-RXN (reverse)": [
+[
+"PFL",
+1
+]
+],
+"QUINATE-5-DEHYDROGENASE-RXN-QUINATE/NAD//DEHYDROQUINATE/NADH/PROTON.40.": [
+[
+"QUINDH",
+1
+]
+],
+"QUINATE-5-DEHYDROGENASE-RXN-QUINATE/NADP//DEHYDROQUINATE/NADPH/PROTON.42.": [
+[
+"QUINDHyi",
+1
+]
+],
+"QUINOLINATE-SYNTHA-RXN": [
+[
+"QULNS",
+1
+]
+],
+"QUINOPRIBOTRANS-RXN (reverse)": [
+[
+"NNDPR",
+1
+]
+],
+"R621-RXN-NITRIC-OXIDE/NADH/OXYGEN-MOLECULE//NITRATE/NAD/PROTON.54.": [
+[
+"NODOx",
+1
+]
+],
+"R621-RXN-NITRIC-OXIDE/NADPH/OXYGEN-MOLECULE//NITRATE/NADP/PROTON.56.": [
+[
+"NODOy",
+1
+]
+],
+"RFFTRANS-RXN (reverse)": [
+[
+"TDPAGTA",
+1
+]
+],
+"RHAMNULPALDOL-RXN": [
+[
+"RMPA",
+1
+]
+],
+"RHAMNULPALDOL-RXN (reverse)": [
+[
+"RMPA",
+-1
+]
+],
+"RIB5PISOM-RXN": [
+[
+"RPI",
+1
+]
+],
+"RIB5PISOM-RXN (reverse)": [
+[
+"RPI",
+-1
+]
+],
+"RIB5PISOM-RXN-CPD-15318//RIBULOSE-5P.23.": [
+[
+"RPI",
+1
+]
+],
+"RIB5PISOM-RXN-CPD-15318//RIBULOSE-5P.23. (reverse)": [
+[
+"RPI",
+-1
+]
+],
+"RIB5PISOM-RXN-CPD-15895//RIBULOSE-5P.23.": [
+[
+"RPI",
+1
+]
+],
+"RIB5PISOM-RXN-CPD-15895//RIBULOSE-5P.23. (reverse)": [
+[
+"RPI",
+-1
+]
+],
+"RIB5PISOM-RXN-CPD-16551//RIBULOSE-5P.23.": [
+[
+"RPI",
+1
+]
+],
+"RIB5PISOM-RXN-CPD-16551//RIBULOSE-5P.23. (reverse)": [
+[
+"RPI",
+-1
+]
+],
+"RIB5PISOM-RXN__RIB5PISOMA-CPLX": [
+[
+"RPI",
+1
+]
+],
+"RIBOFLAVIN-SYN-RXN": [
+[
+"RBFSb",
+1
+]
+],
+"RIBOFLAVINKIN-RXN": [
+[
+"RBFK",
+1
+]
+],
+"RIBOFLAVINSYNDEAM-RXN": [
+[
+"DHPPDA2",
+1
+]
+],
+"RIBOFLAVINSYNREDUC-RXN (reverse)": [
+[
+"APRAUR",
+1
+]
+],
+"RIBOKIN-RXN": [
+[
+"RBK",
+1
+]
+],
+"RIBOKIN-RXN-CPD-10330/ATP//CPD-15317/ADP/PROTON.36.": [
+[
+"RBK",
+1
+]
+],
+"RIBOKIN-RXN-CPD-10330/ATP//CPD-15318/ADP/PROTON.36.": [
+[
+"RBK",
+1
+]
+],
+"RIBOKIN-RXN-CPD-10330/ATP//CPD-16551/ADP/PROTON.36.": [
+[
+"RBK",
+1
+]
+],
+"RIBOKIN-RXN-D-Ribofuranose/ATP//CPD-15318/ADP/PROTON.41.": [
+[
+"RBK",
+1
+]
+],
+"RIBOKIN-RXN-D-Ribofuranose/ATP//CPD-16551/ADP/PROTON.41.": [
+[
+"RBK",
+1
+]
+],
+"RIBOPHOSPHAT-RXN": [
+[
+"PMDPHT",
+1
+]
+],
+"RIBOSYLHOMOCYSTEINASE-RXN": [
+[
+"RHCCE",
+1
+]
+],
+"RIBULP3EPIM-RXN": [
+[
+"RPE",
+1
+]
+],
+"RIBULP3EPIM-RXN (reverse)": [
+[
+"RPE",
+-1
+]
+],
+"RIBULPEPIM-RXN (reverse)": [
+[
+"RBP4E",
+-1
+]
+],
+"RIBULPEPIM-RXN__EG12287-MONOMER": [
+[
+"RBP4E",
+1
+]
+],
+"RIBULPEPIM-RXN__G7860-MONOMER": [
+[
+"RBP4E",
+1
+]
+],
+"RIBULPEPIM-RXN__RIBULPEPIM-CPLX": [
+[
+"RBP4E",
+1
+]
+],
+"RXN-10015": [
+[
+"DHPTDCs2",
+1
+]
+],
+"RXN-10017": [
+[
+"MTHTHFSs",
+1
+]
+],
+"RXN-10040": [
+[
+"3HCINNMH",
+1
+]
+],
+"RXN-10814": [
+[
+"PHETA1",
+1
+]
+],
+"RXN-10814 (reverse)": [
+[
+"PHETA1",
+-1
+]
+],
+"RXN-10817": [
+[
+"PEAMNOpp",
+1
+]
+],
+"RXN-10819": [
+[
+"PACCOAL",
+1
+]
+],
+"RXN-11319": [
+[
+"TYRL",
+1
+]
+],
+"RXN-11477": [
+[
+"OGMEACPD",
+1
+]
+],
+"RXN-11481": [
+[
+"OPMEACPD",
+1
+]
+],
+"RXN-11483": [
+[
+"PMEACPE",
+1
+]
+],
+"RXN-11484": [
+[
+"AOXSr2",
+1
+]
+],
+"RXN-11662": [
+[
+"HACD1",
+-1
+]
+],
+"RXN-11662 (reverse)": [
+[
+"HACD1",
+1
+]
+],
+"RXN-11667": [
+[
+"ECOAH1",
+1
+]
+],
+"RXN-11667 (reverse)": [
+[
+"ECOAH1",
+-1
+]
+],
+"RXN-11832": [
+[
+"CYTK1",
+1
+]
+],
+"RXN-11832 (reverse)": [
+[
+"CYTK1",
+-1
+]
+],
+"RXN-12002": [
+[
+"UMPK",
+1
+]
+],
+"RXN-12071": [
+[
+"DHCIND",
+1
+]
+],
+"RXN-12072": [
+[
+"CINNDO",
+1
+]
+],
+"RXN-12073": [
+[
+"DHCINDO",
+1
+]
+],
+"RXN-12093": [
+[
+"CCGS",
+1
+]
+],
+"RXN-12107": [
+[
+"IDOND",
+-1
+]
+],
+"RXN-12195": [
+[
+"NTP5",
+1
+]
+],
+"RXN-12444 (reverse)": [
+[
+"FMNRx2",
+1
+]
+],
+"RXN-12445-CPD-316/NAD//RIBOFLAVIN/NADH/PROTON.36. (reverse)": [
+[
+"FLVRx",
+1
+]
+],
+"RXN-12490": [
+[
+"HACD4",
+-1
+]
+],
+"RXN-12565": [
+[
+"ACACT2r",
+1
+]
+],
+"RXN-12565 (reverse)": [
+[
+"ACACT2r",
+-1
+]
+],
+"RXN-12567": [
+[
+"ECOAH2",
+1
+]
+],
+"RXN-12567 (reverse)": [
+[
+"ECOAH2",
+-1
+]
+],
+"RXN-12570": [
+[
+"HACD2",
+-1
+]
+],
+"RXN-12618": [
+[
+"GTHRDHpp",
+1
+]
+],
+"RXN-12864": [
+[
+"SELGTHR",
+1
+]
+],
+"RXN-12893": [
+[
+"CYNTAH",
+1
+]
+],
+"RXN-13329": [
+[
+"DHGLYH",
+1
+]
+],
+"RXN-13403": [
+[
+"UPP3MT",
+1
+]
+],
+"RXN-13418": [
+[
+"FDMO",
+1
+]
+],
+"RXN-13616": [
+[
+"ECOAH4",
+1
+]
+],
+"RXN-13616 (reverse)": [
+[
+"ECOAH4",
+-1
+]
+],
+"RXN-13617": [
+[
+"ACACT4r",
+1
+]
+],
+"RXN-13617 (reverse)": [
+[
+"ACACT4r",
+-1
+]
+],
+"RXN-13854 (reverse)": [
+[
+"NTRIR2x",
+1
+]
+],
+"RXN-13859": [
+[
+"NADN",
+1
+]
+],
+"RXN-14025": [
+[
+"NTD2pp",
+1
+]
+],
+"RXN-14026": [
+[
+"NTD4pp",
+1
+]
+],
+"RXN-14026__APHA-CPLX": [
+[
+"NTD4pp",
+1
+]
+],
+"RXN-14064": [
+[
+"23PDE9pp",
+1
+]
+],
+"RXN-14065": [
+[
+"CMPN",
+1
+]
+],
+"RXN-14065-CMP/WATER//CYTOSINE/CPD-15318.30.": [
+[
+"CMPN",
+1
+]
+],
+"RXN-14065-CMP/WATER//CYTOSINE/CPD-16551.30.": [
+[
+"CMPN",
+1
+]
+],
+"RXN-14073": [
+[
+"GPDDA4",
+1
+]
+],
+"RXN-14073__GLYCPDIESTER-CYTO-MONOMER": [
+[
+"GPDDA4",
+1
+]
+],
+"RXN-14074": [
+[
+"ADK3",
+1
+]
+],
+"RXN-14090[CCO-PERI-BAC]-CPD-3711/WATER//CYTIDINE/Pi.42.": [
+[
+"3NTD4pp",
+1
+]
+],
+"RXN-14090[CCO-PERI-BAC]-CPD-3711/WATER//CYTIDINE/Pi.42.__APHA-CPLX": [
+[
+"3NTD4pp",
+1
+]
+],
+"RXN-14091": [
+[
+"23PDE2pp",
+1
+]
+],
+"RXN-14112": [
+[
+"23PDE4pp",
+1
+]
+],
+"RXN-14113": [
+[
+"23PDE7pp",
+1
+]
+],
+"RXN-14115": [
+[
+"3NTD2pp",
+1
+]
+],
+"RXN-14124": [
+[
+"3NTD9pp",
+1
+]
+],
+"RXN-14126[CCO-PERI-BAC]-CPD-3706/WATER//ADENOSINE/Pi.43.": [
+[
+"3NTD7pp",
+1
+]
+],
+"RXN-14126[CCO-PERI-BAC]-CPD-3706/WATER//ADENOSINE/Pi.43.__APHA-CPLX": [
+[
+"3NTD7pp",
+1
+]
+],
+"RXN-14136": [
+[
+"GPDDA3",
+1
+]
+],
+"RXN-14139": [
+[
+"NTPP8",
+1
+]
+],
+"RXN-14139__CPLX0-8106": [
+[
+"NTPP8",
+1
+]
+],
+"RXN-14142[CCO-CYTOSOL]-DGMP/WATER//DEOXYGUANOSINE/Pi.43.": [
+[
+"NTD8",
+1
+]
+],
+"RXN-14142[CCO-CYTOSOL]-DGMP/WATER//DEOXYGUANOSINE/Pi.43.__EG11817-MONOMER": [
+[
+"NTD8",
+1
+]
+],
+"RXN-14142[CCO-PERI-BAC]-DGMP/WATER//DEOXYGUANOSINE/Pi.44.": [
+[
+"NTD8pp",
+1
+]
+],
+"RXN-14142[CCO-PERI-BAC]-DGMP/WATER//DEOXYGUANOSINE/Pi.44.__APHA-CPLX": [
+[
+"NTD8pp",
+1
+]
+],
+"RXN-14143": [
+[
+"NTD1",
+1
+]
+],
+"RXN-14160": [
+[
+"GPDDA2",
+1
+]
+],
+"RXN-14160__GLYCPDIESTER-CYTO-MONOMER": [
+[
+"GPDDA2",
+1
+]
+],
+"RXN-14161[CCO-CYTOSOL]-DAMP/WATER//DEOXYADENOSINE/Pi.43.": [
+[
+"NTD6",
+1
+]
+],
+"RXN-14161[CCO-CYTOSOL]-DAMP/WATER//DEOXYADENOSINE/Pi.43.__CPLX0-7625": [
+[
+"NTD6",
+1
+]
+],
+"RXN-14161[CCO-PERI-BAC]-DAMP/WATER//DEOXYADENOSINE/Pi.44.": [
+[
+"NTD6pp",
+1
+]
+],
+"RXN-14161[CCO-PERI-BAC]-DAMP/WATER//DEOXYADENOSINE/Pi.44.__APHA-CPLX": [
+[
+"NTD6pp",
+1
+]
+],
+"RXN-14260": [
+[
+"AMALT2",
+-1
+]
+],
+"RXN-14260 (reverse)": [
+[
+"AMALT2",
+1
+]
+],
+"RXN-14260-MALTOPENTAOSE/ALPHA-GLUCOSE//MALTOTETRAOSE/MALTOSE.51.": [
+[
+"AMALT2",
+-1
+]
+],
+"RXN-14260-MALTOPENTAOSE/ALPHA-GLUCOSE//MALTOTETRAOSE/MALTOSE.51. (reverse)": [
+[
+"AMALT2",
+1
+]
+],
+"RXN-14260-MALTOPENTAOSE/GLC//MALTOTETRAOSE/MALTOSE.41.": [
+[
+"AMALT2",
+-1
+]
+],
+"RXN-14260-MALTOPENTAOSE/GLC//MALTOTETRAOSE/MALTOSE.41. (reverse)": [
+[
+"AMALT2",
+1
+]
+],
+"RXN-14261": [
+[
+"AMALT3",
+-1
+]
+],
+"RXN-14261 (reverse)": [
+[
+"AMALT3",
+1
+]
+],
+"RXN-14261-MALTOHEXAOSE/ALPHA-GLUCOSE//MALTOPENTAOSE/MALTOSE.50.": [
+[
+"AMALT3",
+-1
+]
+],
+"RXN-14261-MALTOHEXAOSE/ALPHA-GLUCOSE//MALTOPENTAOSE/MALTOSE.50. (reverse)": [
+[
+"AMALT3",
+1
+]
+],
+"RXN-14261-MALTOHEXAOSE/GLC//MALTOPENTAOSE/MALTOSE.40.": [
+[
+"AMALT3",
+-1
+]
+],
+"RXN-14261-MALTOHEXAOSE/GLC//MALTOPENTAOSE/MALTOSE.40. (reverse)": [
+[
+"AMALT3",
+1
+]
+],
+"RXN-14274": [
+[
+"ACACT5r",
+1
+]
+],
+"RXN-14274 (reverse)": [
+[
+"ACACT5r",
+-1
+]
+],
+"RXN-14277": [
+[
+"ACACT3r",
+1
+]
+],
+"RXN-14277 (reverse)": [
+[
+"ACACT3r",
+-1
+]
+],
+"RXN-14281": [
+[
+"MLTG3",
+1
+]
+],
+"RXN-14281-MALTOPENTAOSE/WATER//MALTOTETRAOSE/ALPHA-GLUCOSE.49.": [
+[
+"MLTG3",
+1
+]
+],
+"RXN-14281-MALTOPENTAOSE/WATER//MALTOTETRAOSE/GLC.39.": [
+[
+"MLTG3",
+1
+]
+],
+"RXN-14282": [
+[
+"MLTG4",
+1
+]
+],
+"RXN-14282-MALTOHEXAOSE/WATER//MALTOPENTAOSE/ALPHA-GLUCOSE.48.": [
+[
+"MLTG4",
+1
+]
+],
+"RXN-14282-MALTOHEXAOSE/WATER//MALTOPENTAOSE/GLC.38.": [
+[
+"MLTG4",
+1
+]
+],
+"RXN-14283": [
+[
+"MLTG5",
+1
+]
+],
+"RXN-14283-CPD0-1133/WATER//MALTOHEXAOSE/ALPHA-GLUCOSE.44.": [
+[
+"MLTG5",
+1
+]
+],
+"RXN-14283-CPD0-1133/WATER//MALTOHEXAOSE/GLC.34.": [
+[
+"MLTG5",
+1
+]
+],
+"RXN-14284": [
+[
+"MLTP1",
+1
+]
+],
+"RXN-14285": [
+[
+"MLTP2",
+1
+]
+],
+"RXN-14286": [
+[
+"MLTP3",
+1
+]
+],
+"RXN-14455": [
+[
+"CU1abcpp",
+1
+]
+],
+"RXN-14473-DIMP/WATER//DEOXYINOSINE/Pi.28.": [
+[
+"NTD12pp",
+1
+]
+],
+"RXN-14473-XANTHOSINE-5-PHOSPHATE/WATER//XANTHOSINE/Pi.44.": [
+[
+"NTD10pp",
+1
+]
+],
+"RXN-14505": [
+[
+"PTHRpp",
+1
+]
+],
+"RXN-14534": [
+[
+"TYRPpp",
+1
+]
+],
+"RXN-15312": [
+[
+"G6PP",
+1
+]
+],
+"RXN-15314": [
+[
+"ACNAMt2pp",
+1
+]
+],
+"RXN-15315": [
+[
+"ACNAMtex",
+1
+]
+],
+"RXN-15513": [
+[
+"PGM",
+1
+]
+],
+"RXN-15513 (reverse)": [
+[
+"PGM",
+-1
+]
+],
+"RXN-15743 (reverse)": [
+[
+"PPDOy",
+1
+]
+],
+"RXN-15744 (reverse)": [
+[
+"LCARSyi",
+1
+]
+],
+"RXN-16000": [
+[
+"ATHRDHr",
+1
+]
+],
+"RXN-16701": [
+[
+"AHGDx",
+1
+]
+],
+"RXN-16701 (reverse)": [
+[
+"AHGDx",
+-1
+]
+],
+"RXN-16788": [
+[
+"RZ5PP",
+1
+]
+],
+"RXN-17330": [
+[
+"G1PPpp",
+1
+]
+],
+"RXN-17330-D-glucose-1-phosphates/WATER//ALPHA-GLUCOSE/Pi.47.": [
+[
+"G1PPpp",
+1
+]
+],
+"RXN-17330-D-glucose-1-phosphates/WATER//GLC/Pi.37.": [
+[
+"G1PPpp",
+1
+]
+],
+"RXN-17330-GLC-1-P/WATER//ALPHA-GLUCOSE/Pi.32.": [
+[
+"G1PPpp",
+1
+]
+],
+"RXN-17330-GLC-1-P/WATER//GLC/Pi.22.": [
+[
+"G1PPpp",
+1
+]
+],
+"RXN-19312-CPD-8353/WATER//PALMITATE/L-1-GLYCEROPHOSPHORYLETHANOL-AMINE/PROTON.68.": [
+[
+"LPLIPAL1E160pp",
+1
+]
+],
+"RXN-19312-CPD0-2147/WATER//CPD-7836/L-1-GLYCEROPHOSPHORYLETHANOL-AMINE/PROTON.68.": [
+[
+"LPLIPAL1E140pp",
+1
+]
+],
+"RXN-19312-CPD0-2152/WATER//STEARIC_ACID/L-1-GLYCEROPHOSPHORYLETHANOL-AMINE/PROTON.72.": [
+[
+"LPLIPAL1E180pp",
+1
+]
+],
+"RXN-19329 (reverse)": [
+[
+"DHFR",
+1
+]
+],
+"RXN-20084 (reverse)": [
+[
+"GLUDy",
+-1
+]
+],
+"RXN-20675": [
+[
+"ECOAH5",
+1
+]
+],
+"RXN-20675 (reverse)": [
+[
+"ECOAH5",
+-1
+]
+],
+"RXN-20676": [
+[
+"HACD5",
+-1
+]
+],
+"RXN-20678": [
+[
+"ECOAH3",
+1
+]
+],
+"RXN-20678 (reverse)": [
+[
+"ECOAH3",
+-1
+]
+],
+"RXN-20679": [
+[
+"HACD3",
+-1
+]
+],
+"RXN-22438-5-METHYL-THF/NAD//METHYLENE-THF/NADH/PROTON.44.": [
+[
+"MTHFR2",
+-1
+]
+],
+"RXN-22438-5-METHYL-THF/NAD//METHYLENE-THF/NADH/PROTON.44. (reverse)": [
+[
+"MTHFR2",
+1
+]
+],
+"RXN-22449": [
+[
+"THRt4pp",
+1
+]
+],
+"RXN-22734": [
+[
+"ASNS2",
+1
+]
+],
+"RXN-23966": [
+[
+"CYStpp",
+-1
+]
+],
+"RXN-24479-SELENITE/CPD-9728/WATER//SELENATE/REDUCED-MENAQUINONE.54. (reverse)": [
+[
+"SELR",
+1
+]
+],
+"RXN-2961 (reverse)": [
+[
+"FALGTHLs",
+1
+]
+],
+"RXN-2962-S-HYDROXYMETHYLGLUTATHIONE/NAD//CPD-548/NADH/PROTON.52.": [
+[
+"FALDH2",
+1
+]
+],
+"RXN-3641 (reverse)": [
+[
+"3OXCOAT",
+1
+]
+],
+"RXN-5076": [
+[
+"XANt2pp",
+1
+],
+[
+"XANtpp",
+1
+]
+],
+"RXN-5822[CCO-CYTOSOL]-NADP/WATER//NAD/Pi.32.": [
+[
+"NADPPPS",
+1
+]
+],
+"RXN-6321-5-10-METHENYL-THF/WATER//5-FORMYL-THF/PROTON.45.": [
+[
+"FOMETRi",
+-1
+],
+[
+"THFAT",
+1
+]
+],
+"RXN-6622": [
+[
+"AMPTASECG",
+1
+]
+],
+"RXN-6622__CPLX0-8122": [
+[
+"AMPTASECG",
+1
+]
+],
+"RXN-7607[CCO-CYTOSOL]-IMP/WATER//INOSINE/Pi.35.": [
+[
+"NTD11",
+1
+]
+],
+"RXN-7607[CCO-CYTOSOL]-IMP/WATER//INOSINE/Pi.35.__G7742-MONOMER": [
+[
+"NTD11",
+1
+]
+],
+"RXN-7607[CCO-PERI-BAC]-IMP/WATER//INOSINE/Pi.36.": [
+[
+"NTD11pp",
+1
+]
+],
+"RXN-7609[CCO-CYTOSOL]-GMP/WATER//GUANOSINE/Pi.37.": [
+[
+"NTD9",
+1
+]
+],
+"RXN-7609[CCO-CYTOSOL]-GMP/WATER//GUANOSINE/Pi.37.__G7742-MONOMER": [
+[
+"NTD9",
+1
+]
+],
+"RXN-7609[CCO-PERI-BAC]-GMP/WATER//GUANOSINE/Pi.38.__APHA-CPLX": [
+[
+"NTD9pp",
+1
+]
+],
+"RXN-7609[CCO-PERI-BAC]-GMP/WATER//GUANOSINE/Pi.38.__G7742-MONOMER": [
+[
+"NTD9pp",
+1
+]
+],
+"RXN-7682": [
+[
+"HXAND",
+1
+]
+],
+"RXN-7800": [
+[
+"OMCDC",
+1
+]
+],
+"RXN-7913": [
+[
+"CYTK2",
+1
+]
+],
+"RXN-8001": [
+[
+"HISTD",
+1
+]
+],
+"RXN-8344": [
+[
+"MPTAT",
+1
+]
+],
+"RXN-8506 (reverse)": [
+[
+"FADRx",
+1
+]
+],
+"RXN-8638-BETAINE/ATP/WATER//BETAINE/ADP/Pi/PROTON.41.": [
+[
+"GLYBabcpp",
+1
+]
+],
+"RXN-8638-CARNITINE/ATP/WATER//CARNITINE/ADP/Pi/PROTON.45.": [
+[
+"CRNabcpp",
+1
+]
+],
+"RXN-8638-CHOLINE/ATP/WATER//CHOLINE/ADP/Pi/PROTON.41.": [
+[
+"CHLabcpp",
+1
+]
+],
+"RXN-8638-CROTONO-BETAINE/ATP/WATER//CROTONO-BETAINE/ADP/Pi/PROTON.57.": [
+[
+"CTBTabcpp",
+1
+]
+],
+"RXN-8638-D-CARNITINE/ATP/WATER//D-CARNITINE/ADP/Pi/PROTON.49.": [
+[
+"CRNDabcpp",
+1
+]
+],
+"RXN-8654": [
+[
+"LIPATPT",
+1
+]
+],
+"RXN-8974 (reverse)": [
+[
+"MSAR",
+1
+]
+],
+"RXN-8991": [
+[
+"IPPMIa",
+1
+]
+],
+"RXN-8991 (reverse)": [
+[
+"IPPMIa",
+-1
+]
+],
+"RXN-8992": [
+[
+"OCTDPS",
+1
+]
+],
+"RXN-8999": [
+[
+"UDCPDPS",
+1
+]
+],
+"RXN-9087 (reverse)": [
+[
+"PCNO",
+-1
+]
+],
+"RXN-9310": [
+[
+"SHCHCS3",
+1
+]
+],
+"RXN-9510 (reverse)": [
+[
+"FMNRx",
+1
+]
+],
+"RXN-9524 (reverse)": [
+[
+"3OAR80",
+1
+]
+],
+"RXN-9528 (reverse)": [
+[
+"3OAR100",
+1
+]
+],
+"RXN-9536 (reverse)": [
+[
+"3OAR140",
+1
+]
+],
+"RXN-9537": [
+[
+"3HAD140",
+1
+]
+],
+"RXN-9615": [
+[
+"NH4tpp",
+1
+]
+],
+"RXN-9628": [
+[
+"FACOAE100",
+1
+]
+],
+"RXN-9772": [
+[
+"ASPO5",
+1
+]
+],
+"RXN-9952": [
+[
+"GND",
+1
+]
+],
+"RXN0-0": [
+[
+"ACNAMtex",
+1
+]
+],
+"RXN0-0-CPD0-1123//CPD0-1123.21.": [
+[
+"ACNAMtex",
+1
+]
+],
+"RXN0-0-CPD0-1123//N-ACETYLNEURAMINATE.31.": [
+[
+"ACNAMtex",
+1
+]
+],
+"RXN0-0-N-ACETYLNEURAMINATE//CPD0-1123.31.": [
+[
+"ACNAMtex",
+1
+]
+],
+"RXN0-0-N-ACETYLNEURAMINATE//N-ACETYLNEURAMINATE.41.": [
+[
+"ACNAMtex",
+1
+]
+],
+"RXN0-10": [
+[
+"CD2t3pp",
+-1
+],
+[
+"CD2tpp",
+1
+]
+],
+"RXN0-11": [
+[
+"GTHRDabcpp",
+1
+]
+],
+"RXN0-12": [
+[
+"ZN2t3pp",
+-1
+],
+[
+"ZN2tpp",
+1
+]
+],
+"RXN0-1382": [
+[
+"FORCT",
+1
+]
+],
+"RXN0-1382 (reverse)": [
+[
+"FORCT",
+-1
+]
+],
+"RXN0-1401": [
+[
+"R15BPK",
+1
+]
+],
+"RXN0-1401 (reverse)": [
+[
+"R15BPK",
+-1
+]
+],
+"RXN0-1441": [
+[
+"ADPRDP",
+1
+]
+],
+"RXN0-1441-ADENOSINE_DIPHOSPHATE_RIBOSE/WATER//AMP/CPD-15318/PROTON.57.": [
+[
+"ADPRDP",
+1
+]
+],
+"RXN0-1441-ADENOSINE_DIPHOSPHATE_RIBOSE/WATER//AMP/CPD-16551/PROTON.57.": [
+[
+"ADPRDP",
+1
+]
+],
+"RXN0-1461": [
+[
+"CPPPGO",
+1
+]
+],
+"RXN0-1483[CCO-PERI-BAC]-FE+2/PROTON/OXYGEN-MOLECULE//FE+3/WATER.54.": [
+[
+"FEROpp",
+1
+]
+],
+"RXN0-1565": [
+[
+"CBL1tonex",
+1
+]
+],
+"RXN0-16": [
+[
+"MN2t3pp",
+-1
+],
+[
+"MN2tipp",
+-1
+],
+[
+"MN2tpp",
+1
+],
+[
+"MNt2pp",
+1
+]
+],
+"RXN0-1602": [
+[
+"NTPP10",
+1
+]
+],
+"RXN0-1603": [
+[
+"NTPP11",
+1
+]
+],
+"RXN0-1661": [
+[
+"ENTERES",
+1
+]
+],
+"RXN0-1682": [
+[
+"FEENTERtonex",
+1
+]
+],
+"RXN0-1684": [
+[
+"FE3DCITtonex",
+1
+]
+],
+"RXN0-1701": [
+[
+"FECRMtonex",
+1
+]
+],
+"RXN0-1702": [
+[
+"CPGNtonex",
+1
+]
+],
+"RXN0-1741-MALTOSE//MALTOSE.17.": [
+[
+"MALTtexi",
+1
+]
+],
+"RXN0-18": [
+[
+"INSt2pp",
+-1
+],
+[
+"INSt3pp",
+1
+]
+],
+"RXN0-1802-CPD-7836//CPD-7836.19.": [
+[
+"TTDCAtexi",
+1
+]
+],
+"RXN0-1802-OLEATE-CPD//OLEATE-CPD.23.": [
+[
+"OCDCEAtexi",
+1
+]
+],
+"RXN0-1802-PALMITATE//PALMITATE.21.": [
+[
+"HDCAtexi",
+1
+]
+],
+"RXN0-1802-STEARIC_ACID//STEARIC_ACID.27.": [
+[
+"OCDCAtexi",
+1
+]
+],
+"RXN0-1861": [
+[
+"UDPGDC",
+1
+]
+],
+"RXN0-1862-UDP-4-AMINO-4-DEOXY-L-ARABINOSE/10-FORMYL-THF//UDP-L-ARA4-FORMYL-N/THF/PROTON.78.": [
+[
+"ULA4NFT",
+1
+]
+],
+"RXN0-1863": [
+[
+"UDPKAAT",
+-1
+]
+],
+"RXN0-1863 (reverse)": [
+[
+"UDPKAAT",
+1
+]
+],
+"RXN0-1923": [
+[
+"ACSERtpp",
+1
+]
+],
+"RXN0-1924": [
+[
+"CYStpp",
+1
+]
+],
+"RXN0-1981": [
+[
+"ACt4pp",
+1
+]
+],
+"RXN0-2044": [
+[
+"HADPCOADH3",
+1
+]
+],
+"RXN0-2044 (reverse)": [
+[
+"HADPCOADH3",
+-1
+]
+],
+"RXN0-2061": [
+[
+"UM4PCP",
+1
+]
+],
+"RXN0-21": [
+[
+"GTHRDabc2pp",
+1
+]
+],
+"RXN0-2162": [
+[
+"ARGAGMt7pp",
+1
+]
+],
+"RXN0-22": [
+[
+"GSNt2pp",
+-1
+],
+[
+"GSNt3pp",
+1
+]
+],
+"RXN0-2201": [
+[
+"LSERDHr",
+1
+]
+],
+"RXN0-2381": [
+[
+"TRPS3",
+1
+]
+],
+"RXN0-2381 (reverse)": [
+[
+"TRPS3",
+-1
+]
+],
+"RXN0-2382": [
+[
+"TRPS2",
+1
+]
+],
+"RXN0-2441": [
+[
+"ACONMT",
+1
+]
+],
+"RXN0-2501": [
+[
+"CLt3_2pp",
+1
+],
+[
+"CLtipp",
+1
+]
+],
+"RXN0-267": [
+[
+"THIORDXi",
+1
+]
+],
+"RXN0-268": [
+[
+"PPCSCT",
+1
+]
+],
+"RXN0-268 (reverse)": [
+[
+"PPCSCT",
+-1
+]
+],
+"RXN0-280-CPD-10434/FMNH2/OXYGEN-MOLECULE//ACETALD/SO3/FMN/WATER/PROTON.62.": [
+[
+"FDMO3",
+1
+]
+],
+"RXN0-280-CPD-3746/FMNH2/OXYGEN-MOLECULE//FORMALDEHYDE/SO3/FMN/WATER/PROTON.66.": [
+[
+"FDMO2",
+1
+]
+],
+"RXN0-2945": [
+[
+"CU1Opp",
+1
+]
+],
+"RXN0-299": [
+[
+"TAUDO",
+1
+]
+],
+"RXN0-3": [
+[
+"CYSabc2pp",
+1
+]
+],
+"RXN0-300 (reverse)": [
+[
+"HPYRRy",
+1
+]
+],
+"RXN0-302": [
+[
+"MECDPS",
+1
+]
+],
+"RXN0-303": [
+[
+"ALLPI",
+1
+]
+],
+"RXN0-303 (reverse)": [
+[
+"ALLPI",
+-1
+]
+],
+"RXN0-304": [
+[
+"ALLULPE",
+1
+]
+],
+"RXN0-313": [
+[
+"F6PA",
+1
+]
+],
+"RXN0-313 (reverse)": [
+[
+"F6PA",
+-1
+]
+],
+"RXN0-313__CPLX0-201 (reverse)": [
+[
+"F6PA",
+-1
+]
+],
+"RXN0-3542": [
+[
+"TDP",
+1
+]
+],
+"RXN0-3543": [
+[
+"2MAHMP",
+1
+]
+],
+"RXN0-3601": [
+[
+"CRNBTCT",
+1
+]
+],
+"RXN0-3741[CCO-CYTOSOL]-DIMP/WATER//DEOXYINOSINE/Pi.41.__CPLX0-7625": [
+[
+"NTD12",
+1
+]
+],
+"RXN0-3741[CCO-CYTOSOL]-DIMP/WATER//DEOXYINOSINE/Pi.41.__G7230-MONOMER": [
+[
+"NTD12",
+1
+]
+],
+"RXN0-3741[CCO-PERI-BAC]-DIMP/WATER//DEOXYINOSINE/Pi.42.": [
+[
+"NTD12pp",
+1
+]
+],
+"RXN0-382": [
+[
+"DXYLK",
+1
+]
+],
+"RXN0-383": [
+[
+"NTPP4",
+1
+]
+],
+"RXN0-384": [
+[
+"NTPP5",
+1
+]
+],
+"RXN0-384__H2NEOPTERINP3PYROPHOSPHOHYDRO-MONOMER": [
+[
+"NTPP5",
+1
+]
+],
+"RXN0-385": [
+[
+"NTPP1",
+1
+]
+],
+"RXN0-3901": [
+[
+"GGPTRCS",
+1
+]
+],
+"RXN0-3921": [
+[
+"GGPTRCO",
+1
+]
+],
+"RXN0-3922-GAMMA-GLUTAMYL-GAMMA-AMINOBUTYRALDEH/NADP/WATER//CPD-9000/NADPH/PROTON.71.": [
+[
+"GGGABADr",
+1
+]
+],
+"RXN0-3942": [
+[
+"GGGABAH",
+1
+]
+],
+"RXN0-3962": [
+[
+"ALDD2y",
+1
+]
+],
+"RXN0-4022 (reverse)": [
+[
+"CDGR",
+1
+]
+],
+"RXN0-4083": [
+[
+"SERt4pp",
+1
+]
+],
+"RXN0-4281 (reverse)": [
+[
+"ALR2",
+1
+]
+],
+"RXN0-4301": [
+[
+"S7PI",
+1
+]
+],
+"RXN0-4341": [
+[
+"GMHEPK",
+1
+]
+],
+"RXN0-4342": [
+[
+"GMHEPAT",
+1
+]
+],
+"RXN0-4361": [
+[
+"GMHEPPA",
+1
+]
+],
+"RXN0-4522": [
+[
+"METabcpp",
+1
+]
+],
+"RXN0-4621": [
+[
+"ANHMK",
+1
+]
+],
+"RXN0-4641": [
+[
+"ACM6PH",
+1
+]
+],
+"RXN0-4641 (reverse)": [
+[
+"ACM6PH",
+-1
+]
+],
+"RXN0-4641-CPD0-881/WATER//CPD-16168/D-LACTATE.36.": [
+[
+"ACM6PH",
+1
+]
+],
+"RXN0-4641-CPD0-881/WATER//CPD-16168/D-LACTATE.36. (reverse)": [
+[
+"ACM6PH",
+-1
+]
+],
+"RXN0-4841": [
+[
+"FRULYSE",
+-1
+]
+],
+"RXN0-4841 (reverse)": [
+[
+"FRULYSE",
+1
+]
+],
+"RXN0-5038": [
+[
+"PDE1",
+1
+]
+],
+"RXN0-5061": [
+[
+"HEPT2",
+1
+]
+],
+"RXN0-5073": [
+[
+"NTP10",
+1
+]
+],
+"RXN0-5074": [
+[
+"NTP12",
+1
+]
+],
+"RXN0-5107": [
+[
+"NTPP7",
+1
+]
+],
+"RXN0-5107__CPLX0-8106": [
+[
+"NTPP7",
+1
+]
+],
+"RXN0-5107__G7164-MONOMER": [
+[
+"NTPP7",
+1
+]
+],
+"RXN0-5108": [
+[
+"GDPMNP",
+1
+]
+],
+"RXN0-5111": [
+[
+"GLYCLTt4pp",
+1
+]
+],
+"RXN0-5114[CCO-CYTOSOL]-3-P-SERINE/WATER//SER/Pi.38.": [
+[
+"PSP_L",
+1
+]
+],
+"RXN0-5114[CCO-PERI-BAC]-3-P-SERINE/WATER//SER/Pi.39.": [
+[
+"PSP_Lpp",
+1
+]
+],
+"RXN0-5116": [
+[
+"RBK_L1",
+1
+]
+],
+"RXN0-5118": [
+[
+"HEPT1",
+1
+]
+],
+"RXN0-5130": [
+[
+"DSERt2pp",
+1
+]
+],
+"RXN0-5183": [
+[
+"MLTG1",
+1
+]
+],
+"RXN0-5183-MALTOTRIOSE/WATER//MALTOSE/ALPHA-GLUCOSE.41.": [
+[
+"MLTG1",
+1
+]
+],
+"RXN0-5183-MALTOTRIOSE/WATER//MALTOSE/GLC.31.": [
+[
+"MLTG1",
+1
+]
+],
+"RXN0-5185[CCO-CYTOSOL]-CPD-2961/WATER//GLUCONATE/Pi.42.": [
+[
+"GNP",
+1
+]
+],
+"RXN0-5187[CCO-CYTOSOL]-FMN/WATER//RIBOFLAVIN/Pi.38.__EG11202-MONOMER": [
+[
+"ACP1_FMN",
+1
+]
+],
+"RXN0-5187[CCO-CYTOSOL]-FMN/WATER//RIBOFLAVIN/Pi.38.__G6442-MONOMER": [
+[
+"ACP1_FMN",
+1
+]
+],
+"RXN0-5187[CCO-PERI-BAC]-FMN/WATER//RIBOFLAVIN/Pi.39.": [
+[
+"ACP1p",
+1
+]
+],
+"RXN0-5199": [
+[
+"PUNP3",
+1
+]
+],
+"RXN0-5201": [
+[
+"BALAt2pp",
+1
+]
+],
+"RXN0-5202": [
+[
+"ALAt2pp",
+1
+],
+[
+"ALAtpp",
+-1
+]
+],
+"RXN0-5205": [
+[
+"ZN2abcpp",
+1
+]
+],
+"RXN0-5208": [
+[
+"AP4AS",
+1
+]
+],
+"RXN0-5213": [
+[
+"ALR2x",
+1
+]
+],
+"RXN0-5214": [
+[
+"ASCBPL",
+1
+]
+],
+"RXN0-5216": [
+[
+"MANPGH",
+1
+]
+],
+"RXN0-5216-CPD0-1063/WATER//MANNOSE-6P/GLYCERATE.38.": [
+[
+"MANPGH",
+1
+]
+],
+"RXN0-5217": [
+[
+"APCS",
+1
+]
+],
+"RXN0-5222": [
+[
+"CBMD",
+1
+]
+],
+"RXN0-5224": [
+[
+"HCO3E",
+-1
+]
+],
+"RXN0-5224 (reverse)": [
+[
+"HCO3E",
+1
+]
+],
+"RXN0-5226": [
+[
+"AGMH",
+1
+]
+],
+"RXN0-5226-CPD0-1081/WATER//N-ACETYL-BETA-D-GLUCOSAMINE/CPD0-882.54.": [
+[
+"AGMH",
+1
+]
+],
+"RXN0-5228": [
+[
+"ALAGLUE",
+1
+]
+],
+"RXN0-5228 (reverse)": [
+[
+"ALAGLUE",
+-1
+]
+],
+"RXN0-5229": [
+[
+"GALCTLO",
+1
+]
+],
+"RXN0-5234": [
+[
+"THRA2",
+1
+]
+],
+"RXN0-5240": [
+[
+"ALATA_D2",
+1
+]
+],
+"RXN0-5240 (reverse)": [
+[
+"ALATA_D2",
+-1
+]
+],
+"RXN0-5291": [
+[
+"ThDPAT",
+1
+]
+],
+"RXN0-5291 (reverse)": [
+[
+"ThDPAT",
+-1
+]
+],
+"RXN0-5292[CCO-CYTOSOL]-DCMP/WATER//DEOXYCYTIDINE/Pi.42.": [
+[
+"NTD3",
+1
+]
+],
+"RXN0-5292[CCO-PERI-BAC]-DCMP/WATER//DEOXYCYTIDINE/Pi.43.": [
+[
+"NTD3pp",
+1
+]
+],
+"RXN0-5295": [
+[
+"AB6PGH",
+1
+]
+],
+"RXN0-5408": [
+[
+"MI1PP",
+1
+]
+],
+"RXN0-5462[CCI-PERI-BAC-GN]-GTP/WATER//GDP/Pi/PROTON.42.": [
+[
+"NTP3pp",
+1
+]
+],
+"RXN0-5462[CCO-CYTOSOL]-GTP/WATER//GDP/Pi/PROTON.38.": [
+[
+"NTP3",
+1
+]
+],
+"RXN0-5462[CCO-CYTOSOL]-GTP/WATER//GDP/Pi/PROTON.38.__CPLX0-3561": [
+[
+"NTP3",
+1
+]
+],
+"RXN0-5462[CCO-CYTOSOL]-GTP/WATER//GDP/Pi/PROTON.38.__EG10021-MONOMER": [
+[
+"NTP3",
+1
+]
+],
+"RXN0-5462[CCO-CYTOSOL]-GTP/WATER//GDP/Pi/PROTON.38.__EG12104-MONOMER": [
+[
+"NTP3",
+1
+]
+],
+"RXN0-5462[CCO-CYTOSOL]-GTP/WATER//GDP/Pi/PROTON.38.__G7841-MONOMER": [
+[
+"NTP3",
+1
+]
+],
+"RXN0-5507": [
+[
+"CPH4S",
+1
+]
+],
+"RXN0-6": [
+[
+"FE2t2pp",
+-1
+],
+[
+"FE2t3pp",
+1
+],
+[
+"FE2tpp",
+-1
+]
+],
+"RXN0-6382": [
+[
+"NTPP9",
+1
+]
+],
+"RXN0-6427": [
+[
+"GDPTPDP",
+1
+]
+],
+"RXN0-6452": [
+[
+"3AMACHYD",
+1
+]
+],
+"RXN0-6511": [
+[
+"OXCOAHDH",
+1
+]
+],
+"RXN0-6541": [
+[
+"PFK_3",
+1
+]
+],
+"RXN0-6550": [
+[
+"5DOAN",
+1
+]
+],
+"RXN0-6562": [
+[
+"HPYRP",
+1
+]
+],
+"RXN0-6563": [
+[
+"4HTHRA",
+1
+]
+],
+"RXN0-6563 (reverse)": [
+[
+"4HTHRA",
+-1
+]
+],
+"RXN0-6564": [
+[
+"4HTHRK",
+1
+]
+],
+"RXN0-6575": [
+[
+"CDGS",
+1
+]
+],
+"RXN0-6721": [
+[
+"METOX1s",
+1
+]
+],
+"RXN0-6725-CPD-12818/WATER//STEARIC_ACID/CPD0-2152/PROTON.47.": [
+[
+"PLIPA2E180pp",
+1
+]
+],
+"RXN0-6973": [
+[
+"FDMO4",
+1
+]
+],
+"RXN0-6981": [
+[
+"LALGP",
+1
+]
+],
+"RXN0-7024": [
+[
+"URDGLYCD",
+1
+]
+],
+"RXN0-703 (reverse)": [
+[
+"DOGULNR",
+1
+]
+],
+"RXN0-704": [
+[
+"3KGK",
+1
+]
+],
+"RXN0-7050": [
+[
+"METt3pp",
+1
+]
+],
+"RXN0-705__CPLX0-7744": [
+[
+"KG6PDC",
+1
+]
+],
+"RXN0-705__EG12285-MONOMER": [
+[
+"KG6PDC",
+1
+]
+],
+"RXN0-7075": [
+[
+"ACOXT",
+1
+]
+],
+"RXN0-7075 (reverse)": [
+[
+"ACOXT",
+-1
+]
+],
+"RXN0-7077": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-ALPHA-GLUCOSE/PROTON//ALPHA-GLUCOSE/PROTON.43.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-ALPHA-GLUCOSE/PROTON//D-Glucose/PROTON.39.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-ALPHA-GLUCOSE/PROTON//GLC/PROTON.33.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-D-Glucose/PROTON//ALPHA-GLUCOSE/PROTON.39.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-D-Glucose/PROTON//D-Glucose/PROTON.35.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-D-Glucose/PROTON//GLC/PROTON.29.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-GLC/PROTON//ALPHA-GLUCOSE/PROTON.33.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-GLC/PROTON//D-Glucose/PROTON.29.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7077-GLC/PROTON//GLC/PROTON.23.": [
+[
+"GLCt2pp",
+1
+]
+],
+"RXN0-7101": [
+[
+"5DKGR",
+1
+]
+],
+"RXN0-7101 (reverse)": [
+[
+"5DKGR",
+-1
+]
+],
+"RXN0-7101__KDUD-MONOMER": [
+[
+"5DKGR",
+1
+]
+],
+"RXN0-7101__KDUD-MONOMER (reverse)": [
+[
+"5DKGR",
+-1
+]
+],
+"RXN0-7104": [
+[
+"PACOAT",
+1
+]
+],
+"RXN0-7165": [
+[
+"SPMDAT2",
+1
+]
+],
+"RXN0-7185": [
+[
+"METSOX2abcpp",
+1
+]
+],
+"RXN0-7188": [
+[
+"METOX2s",
+1
+]
+],
+"RXN0-7189-CPD0-2170//CPD0-2170.21.": [
+[
+"2AGPE141tipp",
+1
+]
+],
+"RXN0-7189-CPD0-2170//CPD0-2170.21. (reverse)": [
+[
+"2AGPE141tipp",
+-1
+]
+],
+"RXN0-7189-CPD0-2174//CPD0-2174.21.": [
+[
+"2AGPE181tipp",
+1
+]
+],
+"RXN0-7189-CPD0-2174//CPD0-2174.21. (reverse)": [
+[
+"2AGPE181tipp",
+-1
+]
+],
+"RXN0-7189-CPD0-2204//CPD0-2204.21.": [
+[
+"2AGPE161tipp",
+1
+]
+],
+"RXN0-7189-CPD0-2204//CPD0-2204.21. (reverse)": [
+[
+"2AGPE161tipp",
+-1
+]
+],
+"RXN0-7189-GLYCEROL//GLYCEROL.19.": [
+[
+"GLYCtpp",
+-1
+]
+],
+"RXN0-7189-GLYCEROL//GLYCEROL.19. (reverse)": [
+[
+"GLYCtpp",
+1
+]
+],
+"RXN0-7199-ADENOSINE//ADENOSINE.21.": [
+[
+"ADNtex",
+-1
+]
+],
+"RXN0-7199-ADENOSINE//ADENOSINE.21. (reverse)": [
+[
+"ADNtex",
+1
+]
+],
+"RXN0-7199-CYTIDINE//CYTIDINE.19.": [
+[
+"CYTDtex",
+-1
+]
+],
+"RXN0-7199-CYTIDINE//CYTIDINE.19. (reverse)": [
+[
+"CYTDtex",
+1
+]
+],
+"RXN0-7199-DEOXYADENOSINE//DEOXYADENOSINE.31.": [
+[
+"DADNtex",
+-1
+]
+],
+"RXN0-7199-DEOXYADENOSINE//DEOXYADENOSINE.31. (reverse)": [
+[
+"DADNtex",
+1
+]
+],
+"RXN0-7199-DEOXYCYTIDINE//DEOXYCYTIDINE.29.": [
+[
+"DCYTtex",
+-1
+]
+],
+"RXN0-7199-DEOXYCYTIDINE//DEOXYCYTIDINE.29. (reverse)": [
+[
+"DCYTtex",
+1
+]
+],
+"RXN0-7199-DEOXYGUANOSINE//DEOXYGUANOSINE.31.": [
+[
+"DGSNtex",
+-1
+]
+],
+"RXN0-7199-DEOXYGUANOSINE//DEOXYGUANOSINE.31. (reverse)": [
+[
+"DGSNtex",
+1
+]
+],
+"RXN0-7199-DEOXYINOSINE//DEOXYINOSINE.27.": [
+[
+"DINStex",
+-1
+]
+],
+"RXN0-7199-DEOXYINOSINE//DEOXYINOSINE.27. (reverse)": [
+[
+"DINStex",
+1
+]
+],
+"RXN0-7199-DEOXYURIDINE//DEOXYURIDINE.27.": [
+[
+"DURItex",
+-1
+]
+],
+"RXN0-7199-DEOXYURIDINE//DEOXYURIDINE.27. (reverse)": [
+[
+"DURItex",
+1
+]
+],
+"RXN0-7199-GUANOSINE//GUANOSINE.21.": [
+[
+"GSNtex",
+-1
+]
+],
+"RXN0-7199-GUANOSINE//GUANOSINE.21. (reverse)": [
+[
+"GSNtex",
+1
+]
+],
+"RXN0-7199-INOSINE//INOSINE.17.": [
+[
+"INStex",
+-1
+]
+],
+"RXN0-7199-INOSINE//INOSINE.17. (reverse)": [
+[
+"INStex",
+1
+]
+],
+"RXN0-7199-THYMIDINE//THYMIDINE.21.": [
+[
+"THMDtex",
+-1
+]
+],
+"RXN0-7199-THYMIDINE//THYMIDINE.21. (reverse)": [
+[
+"THMDtex",
+1
+]
+],
+"RXN0-7199-URIDINE//URIDINE.17.": [
+[
+"URItex",
+-1
+]
+],
+"RXN0-7199-URIDINE//URIDINE.17. (reverse)": [
+[
+"URItex",
+1
+]
+],
+"RXN0-7199-XANTHOSINE//XANTHOSINE.23.": [
+[
+"XTSNtex",
+-1
+]
+],
+"RXN0-7199-XANTHOSINE//XANTHOSINE.23. (reverse)": [
+[
+"XTSNtex",
+1
+]
+],
+"RXN0-7200-AMP//AMP.9.": [
+[
+"AMPtex",
+-1
+]
+],
+"RXN0-7200-AMP//AMP.9. (reverse)": [
+[
+"AMPtex",
+1
+]
+],
+"RXN0-7200-CMP//CMP.9.": [
+[
+"CMPtex",
+-1
+]
+],
+"RXN0-7200-CMP//CMP.9. (reverse)": [
+[
+"CMPtex",
+1
+]
+],
+"RXN0-7200-CPD-12575//CPD-12575.21.": [
+[
+"UDPGtex",
+-1
+]
+],
+"RXN0-7200-CPD-12575//CPD-12575.21. (reverse)": [
+[
+"UDPGtex",
+1
+]
+],
+"RXN0-7200-CPD-14553//CPD-14553.21.": [
+[
+"UDPGALtex",
+-1
+]
+],
+"RXN0-7200-CPD-14553//CPD-14553.21. (reverse)": [
+[
+"UDPGALtex",
+1
+]
+],
+"RXN0-7200-CPD-3707//CPD-3707.19.": [
+[
+"23CAMPtex",
+-1
+]
+],
+"RXN0-7200-CPD-3707//CPD-3707.19. (reverse)": [
+[
+"23CAMPtex",
+1
+]
+],
+"RXN0-7200-CPD-3709//CPD-3709.19.": [
+[
+"23CGMPtex",
+-1
+]
+],
+"RXN0-7200-CPD-3709//CPD-3709.19. (reverse)": [
+[
+"23CGMPtex",
+1
+]
+],
+"RXN0-7200-CPD-3713//CPD-3713.19.": [
+[
+"23CCMPtex",
+-1
+]
+],
+"RXN0-7200-CPD-3713//CPD-3713.19. (reverse)": [
+[
+"23CCMPtex",
+1
+]
+],
+"RXN0-7200-CPD-3725//CPD-3725.19.": [
+[
+"23CUMPtex",
+-1
+]
+],
+"RXN0-7200-CPD-3725//CPD-3725.19. (reverse)": [
+[
+"23CUMPtex",
+1
+]
+],
+"RXN0-7200-DAMP//DAMP.11.": [
+[
+"DAMPtex",
+-1
+]
+],
+"RXN0-7200-DAMP//DAMP.11. (reverse)": [
+[
+"DAMPtex",
+1
+]
+],
+"RXN0-7200-DCMP//DCMP.11.": [
+[
+"DCMPtex",
+-1
+]
+],
+"RXN0-7200-DCMP//DCMP.11. (reverse)": [
+[
+"DCMPtex",
+1
+]
+],
+"RXN0-7200-DGMP//DGMP.11.": [
+[
+"DGMPtex",
+-1
+]
+],
+"RXN0-7200-DGMP//DGMP.11. (reverse)": [
+[
+"DGMPtex",
+1
+]
+],
+"RXN0-7200-DIMP//DIMP.11.": [
+[
+"DIMPtex",
+-1
+]
+],
+"RXN0-7200-DIMP//DIMP.11. (reverse)": [
+[
+"DIMPtex",
+1
+]
+],
+"RXN0-7200-DUMP//DUMP.11.": [
+[
+"DUMPtex",
+-1
+]
+],
+"RXN0-7200-DUMP//DUMP.11. (reverse)": [
+[
+"DUMPtex",
+1
+]
+],
+"RXN0-7200-GMP//GMP.9.": [
+[
+"GMPtex",
+-1
+]
+],
+"RXN0-7200-GMP//GMP.9. (reverse)": [
+[
+"GMPtex",
+1
+]
+],
+"RXN0-7200-GTP//GTP.9.": [
+[
+"GTPtex",
+-1
+]
+],
+"RXN0-7200-GTP//GTP.9. (reverse)": [
+[
+"GTPtex",
+1
+]
+],
+"RXN0-7200-IMP//IMP.9.": [
+[
+"IMPtex",
+-1
+]
+],
+"RXN0-7200-IMP//IMP.9. (reverse)": [
+[
+"IMPtex",
+1
+]
+],
+"RXN0-7200-NICOTINAMIDE_NUCLEOTIDE//NICOTINAMIDE_NUCLEOTIDE.49.": [
+[
+"NMNtex",
+-1
+]
+],
+"RXN0-7200-NICOTINAMIDE_NUCLEOTIDE//NICOTINAMIDE_NUCLEOTIDE.49. (reverse)": [
+[
+"NMNtex",
+1
+]
+],
+"RXN0-7200-TMP//TMP.9.": [
+[
+"DTMPtex",
+-1
+]
+],
+"RXN0-7200-TMP//TMP.9. (reverse)": [
+[
+"DTMPtex",
+1
+]
+],
+"RXN0-7200-UDP-GLUCURONATE//UDP-GLUCURONATE.33.": [
+[
+"UDPGLCURtex",
+-1
+]
+],
+"RXN0-7200-UDP-GLUCURONATE//UDP-GLUCURONATE.33. (reverse)": [
+[
+"UDPGLCURtex",
+1
+]
+],
+"RXN0-7200-UDP-N-ACETYL-D-GLUCOSAMINE//UDP-N-ACETYL-D-GLUCOSAMINE.55.": [
+[
+"UACGAMtex",
+-1
+]
+],
+"RXN0-7200-UDP-N-ACETYL-D-GLUCOSAMINE//UDP-N-ACETYL-D-GLUCOSAMINE.55. (reverse)": [
+[
+"UACGAMtex",
+1
+]
+],
+"RXN0-7200-UMP//UMP.9.": [
+[
+"UMPtex",
+-1
+]
+],
+"RXN0-7200-UMP//UMP.9. (reverse)": [
+[
+"UMPtex",
+1
+]
+],
+"RXN0-7200-XANTHOSINE-5-PHOSPHATE//XANTHOSINE-5-PHOSPHATE.47.": [
+[
+"XMPtex",
+-1
+]
+],
+"RXN0-7200-XANTHOSINE-5-PHOSPHATE//XANTHOSINE-5-PHOSPHATE.47. (reverse)": [
+[
+"XMPtex",
+1
+]
+],
+"RXN0-7201-CPD-12575//CPD-12575.21.": [
+[
+"UDPGtex",
+-1
+]
+],
+"RXN0-7201-CPD-12575//CPD-12575.21. (reverse)": [
+[
+"UDPGtex",
+1
+]
+],
+"RXN0-7201-CPD-14553//CPD-14553.21.": [
+[
+"UDPGALtex",
+-1
+]
+],
+"RXN0-7201-CPD-14553//CPD-14553.21. (reverse)": [
+[
+"UDPGALtex",
+1
+]
+],
+"RXN0-7201-UDP-GLUCURONATE//UDP-GLUCURONATE.33.": [
+[
+"UDPGLCURtex",
+-1
+]
+],
+"RXN0-7201-UDP-GLUCURONATE//UDP-GLUCURONATE.33. (reverse)": [
+[
+"UDPGLCURtex",
+1
+]
+],
+"RXN0-7201-UDP-N-ACETYL-D-GLUCOSAMINE//UDP-N-ACETYL-D-GLUCOSAMINE.55.": [
+[
+"UACGAMtex",
+-1
+]
+],
+"RXN0-7201-UDP-N-ACETYL-D-GLUCOSAMINE//UDP-N-ACETYL-D-GLUCOSAMINE.55. (reverse)": [
+[
+"UACGAMtex",
+1
+]
+],
+"RXN0-7202-CPD0-1445//CPD0-1445.21.": [
+[
+"LALALGLUtex",
+-1
+]
+],
+"RXN0-7202-CPD0-1445//CPD0-1445.21. (reverse)": [
+[
+"LALALGLUtex",
+1
+]
+],
+"RXN0-7202-CPD0-2190//CPD0-2190.21.": [
+[
+"LALADGLUtex",
+-1
+]
+],
+"RXN0-7202-CPD0-2190//CPD0-2190.21. (reverse)": [
+[
+"LALADGLUtex",
+1
+]
+],
+"RXN0-7202-CYS-GLY//CYS-GLY.17.": [
+[
+"CGLYtex",
+-1
+]
+],
+"RXN0-7202-CYS-GLY//CYS-GLY.17. (reverse)": [
+[
+"CGLYtex",
+1
+]
+],
+"RXN0-7202-D-ALA-D-ALA//D-ALA-D-ALA.25.": [
+[
+"ALAALAtex",
+-1
+]
+],
+"RXN0-7202-D-ALA-D-ALA//D-ALA-D-ALA.25. (reverse)": [
+[
+"ALAALAtex",
+1
+]
+],
+"RXN0-7202-GLUTATHIONE//GLUTATHIONE.25.": [
+[
+"GTHRDtex",
+-1
+]
+],
+"RXN0-7202-GLUTATHIONE//GLUTATHIONE.25. (reverse)": [
+[
+"GTHRDtex",
+1
+]
+],
+"RXN0-7203-CELLOBIOSE//CELLOBIOSE.23.": [
+[
+"CLBtex",
+-1
+]
+],
+"RXN0-7203-CELLOBIOSE//CELLOBIOSE.23. (reverse)": [
+[
+"CLBtex",
+1
+]
+],
+"RXN0-7203-CPD-15971//CPD-15971.21.": [
+[
+"LCTStex",
+-1
+]
+],
+"RXN0-7203-CPD-15971//CPD-15971.21. (reverse)": [
+[
+"LCTStex",
+1
+]
+],
+"RXN0-7203-MELIBIOSE//MELIBIOSE.21.": [
+[
+"MELIBtex",
+-1
+]
+],
+"RXN0-7203-MELIBIOSE//MELIBIOSE.21. (reverse)": [
+[
+"MELIBtex",
+1
+]
+],
+"RXN0-7203-SUCROSE//SUCROSE.17.": [
+[
+"SUCRtex",
+-1
+]
+],
+"RXN0-7203-SUCROSE//SUCROSE.17. (reverse)": [
+[
+"SUCRtex",
+1
+]
+],
+"RXN0-7203-TREHALOSE//TREHALOSE.21.": [
+[
+"TREtex",
+-1
+]
+],
+"RXN0-7203-TREHALOSE//TREHALOSE.21. (reverse)": [
+[
+"TREtex",
+1
+]
+],
+"RXN0-7204-MALTOTRIOSE//MALTOTRIOSE.25.": [
+[
+"MALTTRtexi",
+-1
+]
+],
+"RXN0-7204-MALTOTRIOSE//MALTOTRIOSE.25. (reverse)": [
+[
+"MALTTRtexi",
+1
+]
+],
+"RXN0-7205-MALTOTETRAOSE//MALTOTETRAOSE.29.": [
+[
+"MALTTTRtexi",
+-1
+]
+],
+"RXN0-7205-MALTOTETRAOSE//MALTOTETRAOSE.29. (reverse)": [
+[
+"MALTTTRtexi",
+1
+]
+],
+"RXN0-7206-3-HYDROXYPHENYL-PROPIONATE//3-HYDROXYPHENYL-PROPIONATE.55.": [
+[
+"HPPPNtex",
+-1
+]
+],
+"RXN0-7206-3-HYDROXYPHENYL-PROPIONATE//3-HYDROXYPHENYL-PROPIONATE.55. (reverse)": [
+[
+"HPPPNtex",
+1
+]
+],
+"RXN0-7206-3-PHENYLPROPIONATE//3-PHENYLPROPIONATE.39.": [
+[
+"PPPNtex",
+-1
+]
+],
+"RXN0-7206-3-PHENYLPROPIONATE//3-PHENYLPROPIONATE.39. (reverse)": [
+[
+"PPPNtex",
+1
+]
+],
+"RXN0-7206-ADENINE//ADENINE.17.": [
+[
+"ADEtex",
+-1
+]
+],
+"RXN0-7206-ADENINE//ADENINE.17. (reverse)": [
+[
+"ADEtex",
+1
+]
+],
+"RXN0-7206-ADENOSINE//ADENOSINE.21.": [
+[
+"ADNtex",
+-1
+]
+],
+"RXN0-7206-ADENOSINE//ADENOSINE.21. (reverse)": [
+[
+"ADNtex",
+1
+]
+],
+"RXN0-7206-ADENOSYLCOBALAMIN//ADENOSYLCOBALAMIN.37.": [
+[
+"ADOCBLtonex",
+-1
+]
+],
+"RXN0-7206-ADENOSYLCOBALAMIN//ADENOSYLCOBALAMIN.37. (reverse)": [
+[
+"ADOCBLtonex",
+1
+]
+],
+"RXN0-7206-AMP//AMP.9.": [
+[
+"AMPtex",
+-1
+]
+],
+"RXN0-7206-AMP//AMP.9. (reverse)": [
+[
+"AMPtex",
+1
+]
+],
+"RXN0-7206-CMP//CMP.9.": [
+[
+"CMPtex",
+-1
+]
+],
+"RXN0-7206-CMP//CMP.9. (reverse)": [
+[
+"CMPtex",
+1
+]
+],
+"RXN0-7206-COB-I-ALAMIN//COB-I-ALAMIN.27.": [
+[
+"CBL1tonex",
+-1
+]
+],
+"RXN0-7206-COB-I-ALAMIN//COB-I-ALAMIN.27. (reverse)": [
+[
+"CBL1tonex",
+1
+]
+],
+"RXN0-7206-COBINAMIDE//COBINAMIDE.23.": [
+[
+"CBItonex",
+-1
+]
+],
+"RXN0-7206-COBINAMIDE//COBINAMIDE.23. (reverse)": [
+[
+"CBItonex",
+1
+]
+],
+"RXN0-7206-CPD-10797//CPD-10797.21.": [
+[
+"HCINNMtex",
+-1
+]
+],
+"RXN0-7206-CPD-10797//CPD-10797.21. (reverse)": [
+[
+"HCINNMtex",
+1
+]
+],
+"RXN0-7206-CPD-12575//CPD-12575.21.": [
+[
+"UDPGtex",
+-1
+]
+],
+"RXN0-7206-CPD-12575//CPD-12575.21. (reverse)": [
+[
+"UDPGtex",
+1
+]
+],
+"RXN0-7206-CPD-14553//CPD-14553.21.": [
+[
+"UDPGALtex",
+-1
+]
+],
+"RXN0-7206-CPD-14553//CPD-14553.21. (reverse)": [
+[
+"UDPGALtex",
+1
+]
+],
+"RXN0-7206-CPD-15332//CPD-15332.21.": [
+[
+"URATEtex",
+-1
+]
+],
+"RXN0-7206-CPD-15332//CPD-15332.21. (reverse)": [
+[
+"URATEtex",
+1
+]
+],
+"RXN0-7206-CPD-3711//CPD-3711.19.": [
+[
+"3CMPtex",
+-1
+]
+],
+"RXN0-7206-CPD-3711//CPD-3711.19. (reverse)": [
+[
+"3CMPtex",
+1
+]
+],
+"RXN0-7206-CPD-3713//CPD-3713.19.": [
+[
+"23CCMPtex",
+-1
+]
+],
+"RXN0-7206-CPD-3713//CPD-3713.19. (reverse)": [
+[
+"23CCMPtex",
+1
+]
+],
+"RXN0-7206-CPD-3724//CPD-3724.19.": [
+[
+"3UMPtex",
+-1
+]
+],
+"RXN0-7206-CPD-3724//CPD-3724.19. (reverse)": [
+[
+"3UMPtex",
+1
+]
+],
+"RXN0-7206-CPD-3725//CPD-3725.19.": [
+[
+"23CUMPtex",
+-1
+]
+],
+"RXN0-7206-CPD-3725//CPD-3725.19. (reverse)": [
+[
+"23CUMPtex",
+1
+]
+],
+"RXN0-7206-CYTIDINE//CYTIDINE.19.": [
+[
+"CYTDtex",
+-1
+]
+],
+"RXN0-7206-CYTIDINE//CYTIDINE.19. (reverse)": [
+[
+"CYTDtex",
+1
+]
+],
+"RXN0-7206-CYTOSINE//CYTOSINE.19.": [
+[
+"CSNtex",
+-1
+]
+],
+"RXN0-7206-CYTOSINE//CYTOSINE.19. (reverse)": [
+[
+"CSNtex",
+1
+]
+],
+"RXN0-7206-DAMP//DAMP.11.": [
+[
+"DAMPtex",
+-1
+]
+],
+"RXN0-7206-DAMP//DAMP.11. (reverse)": [
+[
+"DAMPtex",
+1
+]
+],
+"RXN0-7206-DCMP//DCMP.11.": [
+[
+"DCMPtex",
+-1
+]
+],
+"RXN0-7206-DCMP//DCMP.11. (reverse)": [
+[
+"DCMPtex",
+1
+]
+],
+"RXN0-7206-DEOXYADENOSINE//DEOXYADENOSINE.31.": [
+[
+"DADNtex",
+-1
+]
+],
+"RXN0-7206-DEOXYADENOSINE//DEOXYADENOSINE.31. (reverse)": [
+[
+"DADNtex",
+1
+]
+],
+"RXN0-7206-DEOXYGUANOSINE//DEOXYGUANOSINE.31.": [
+[
+"DGSNtex",
+-1
+]
+],
+"RXN0-7206-DEOXYGUANOSINE//DEOXYGUANOSINE.31. (reverse)": [
+[
+"DGSNtex",
+1
+]
+],
+"RXN0-7206-DEOXYINOSINE//DEOXYINOSINE.27.": [
+[
+"DINStex",
+-1
+]
+],
+"RXN0-7206-DEOXYINOSINE//DEOXYINOSINE.27. (reverse)": [
+[
+"DINStex",
+1
+]
+],
+"RXN0-7206-DGMP//DGMP.11.": [
+[
+"DGMPtex",
+-1
+]
+],
+"RXN0-7206-DGMP//DGMP.11. (reverse)": [
+[
+"DGMPtex",
+1
+]
+],
+"RXN0-7206-DIMP//DIMP.11.": [
+[
+"DIMPtex",
+-1
+]
+],
+"RXN0-7206-DIMP//DIMP.11. (reverse)": [
+[
+"DIMPtex",
+1
+]
+],
+"RXN0-7206-DOPAMINE//DOPAMINE.19.": [
+[
+"DOPAtex",
+-1
+]
+],
+"RXN0-7206-DOPAMINE//DOPAMINE.19. (reverse)": [
+[
+"DOPAtex",
+1
+]
+],
+"RXN0-7206-DUMP//DUMP.11.": [
+[
+"DUMPtex",
+-1
+]
+],
+"RXN0-7206-DUMP//DUMP.11. (reverse)": [
+[
+"DUMPtex",
+1
+]
+],
+"RXN0-7206-ENTEROBACTIN//ENTEROBACTIN.27.": [
+[
+"FEENTERtex",
+1
+]
+],
+"RXN0-7206-ENTEROBACTIN//ENTEROBACTIN.27. (reverse)": [
+[
+"FEENTERtex",
+-1
+]
+],
+"RXN0-7206-FAD//FAD.9.": [
+[
+"FADtex",
+1
+]
+],
+"RXN0-7206-FAD//FAD.9. (reverse)": [
+[
+"FADtex",
+-1
+]
+],
+"RXN0-7206-FERRIC-ENTEROBACTIN-COMPLEX//FERRIC-ENTEROBACTIN-COMPLEX.57.": [
+[
+"FEENTERtonex",
+-1
+]
+],
+"RXN0-7206-FERRIC-ENTEROBACTIN-COMPLEX//FERRIC-ENTEROBACTIN-COMPLEX.57. (reverse)": [
+[
+"FEENTERtonex",
+1
+]
+],
+"RXN0-7206-FMN//FMN.9.": [
+[
+"FMNtex",
+1
+]
+],
+"RXN0-7206-FMN//FMN.9. (reverse)": [
+[
+"FMNtex",
+-1
+]
+],
+"RXN0-7206-GMP//GMP.9.": [
+[
+"GMPtex",
+-1
+]
+],
+"RXN0-7206-GMP//GMP.9. (reverse)": [
+[
+"GMPtex",
+1
+]
+],
+"RXN0-7206-GTP//GTP.9.": [
+[
+"GTPtex",
+-1
+]
+],
+"RXN0-7206-GTP//GTP.9. (reverse)": [
+[
+"GTPtex",
+1
+]
+],
+"RXN0-7206-GUANINE//GUANINE.17.": [
+[
+"GUAtex",
+-1
+]
+],
+"RXN0-7206-GUANINE//GUANINE.17. (reverse)": [
+[
+"GUAtex",
+1
+]
+],
+"RXN0-7206-GUANOSINE//GUANOSINE.21.": [
+[
+"GSNtex",
+-1
+]
+],
+"RXN0-7206-GUANOSINE//GUANOSINE.21. (reverse)": [
+[
+"GSNtex",
+1
+]
+],
+"RXN0-7206-HIS//HIS.9.": [
+[
+"HIStex",
+-1
+]
+],
+"RXN0-7206-HIS//HIS.9. (reverse)": [
+[
+"HIStex",
+1
+]
+],
+"RXN0-7206-HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE//HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE.77.": [
+[
+"ARBTtex",
+-1
+]
+],
+"RXN0-7206-HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE//HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE.77. (reverse)": [
+[
+"ARBTtex",
+1
+]
+],
+"RXN0-7206-HYDRPHENYLAC-CPD//HYDRPHENYLAC-CPD.35.": [
+[
+"4HOXPACDtex",
+-1
+]
+],
+"RXN0-7206-HYDRPHENYLAC-CPD//HYDRPHENYLAC-CPD.35. (reverse)": [
+[
+"4HOXPACDtex",
+1
+]
+],
+"RXN0-7206-HYPOXANTHINE//HYPOXANTHINE.27.": [
+[
+"HYXNtex",
+-1
+]
+],
+"RXN0-7206-HYPOXANTHINE//HYPOXANTHINE.27. (reverse)": [
+[
+"HYXNtex",
+1
+]
+],
+"RXN0-7206-IMP//IMP.9.": [
+[
+"IMPtex",
+-1
+]
+],
+"RXN0-7206-IMP//IMP.9. (reverse)": [
+[
+"IMPtex",
+1
+]
+],
+"RXN0-7206-INDOLE//INDOLE.15.": [
+[
+"INDOLEtex",
+-1
+]
+],
+"RXN0-7206-INDOLE//INDOLE.15. (reverse)": [
+[
+"INDOLEtex",
+1
+]
+],
+"RXN0-7206-INOSINE//INOSINE.17.": [
+[
+"INStex",
+-1
+]
+],
+"RXN0-7206-INOSINE//INOSINE.17. (reverse)": [
+[
+"INStex",
+1
+]
+],
+"RXN0-7206-NIACINE//NIACINE.17.": [
+[
+"NACtex",
+-1
+]
+],
+"RXN0-7206-NIACINE//NIACINE.17. (reverse)": [
+[
+"NACtex",
+1
+]
+],
+"RXN0-7206-OROTATE//OROTATE.17.": [
+[
+"OROTtex",
+-1
+]
+],
+"RXN0-7206-OROTATE//OROTATE.17. (reverse)": [
+[
+"OROTtex",
+1
+]
+],
+"RXN0-7206-PHE//PHE.9.": [
+[
+"PHEtex",
+-1
+]
+],
+"RXN0-7206-PHE//PHE.9. (reverse)": [
+[
+"PHEtex",
+1
+]
+],
+"RXN0-7206-PHENYLACETALDEHYDE//PHENYLACETALDEHYDE.39.": [
+[
+"PACALDtex",
+-1
+]
+],
+"RXN0-7206-PHENYLACETALDEHYDE//PHENYLACETALDEHYDE.39. (reverse)": [
+[
+"PACALDtex",
+1
+]
+],
+"RXN0-7206-PHENYLETHYLAMINE//PHENYLETHYLAMINE.35.": [
+[
+"PEAMNtex",
+-1
+]
+],
+"RXN0-7206-PHENYLETHYLAMINE//PHENYLETHYLAMINE.35. (reverse)": [
+[
+"PEAMNtex",
+1
+]
+],
+"RXN0-7206-PROTOHEME//PROTOHEME.21.": [
+[
+"PHEMEtiex",
+1
+]
+],
+"RXN0-7206-PROTOHEME//PROTOHEME.21. (reverse)": [
+[
+"PHEMEtiex",
+-1
+]
+],
+"RXN0-7206-THYMIDINE//THYMIDINE.21.": [
+[
+"THMDtex",
+-1
+]
+],
+"RXN0-7206-THYMIDINE//THYMIDINE.21. (reverse)": [
+[
+"THMDtex",
+1
+]
+],
+"RXN0-7206-THYMINE//THYMINE.17.": [
+[
+"THYMtex",
+-1
+]
+],
+"RXN0-7206-THYMINE//THYMINE.17. (reverse)": [
+[
+"THYMtex",
+1
+]
+],
+"RXN0-7206-TMP//TMP.9.": [
+[
+"DTMPtex",
+-1
+]
+],
+"RXN0-7206-TMP//TMP.9. (reverse)": [
+[
+"DTMPtex",
+1
+]
+],
+"RXN0-7206-TRP//TRP.9.": [
+[
+"TRPtex",
+-1
+]
+],
+"RXN0-7206-TRP//TRP.9. (reverse)": [
+[
+"TRPtex",
+1
+]
+],
+"RXN0-7206-TYR//TYR.9.": [
+[
+"TYRtex",
+-1
+]
+],
+"RXN0-7206-TYR//TYR.9. (reverse)": [
+[
+"TYRtex",
+1
+]
+],
+"RXN0-7206-TYRAMINE//TYRAMINE.19.": [
+[
+"TYMtex",
+-1
+]
+],
+"RXN0-7206-TYRAMINE//TYRAMINE.19. (reverse)": [
+[
+"TYMtex",
+1
+]
+],
+"RXN0-7206-UDP-GLUCURONATE//UDP-GLUCURONATE.33.": [
+[
+"UDPGLCURtex",
+-1
+]
+],
+"RXN0-7206-UDP-GLUCURONATE//UDP-GLUCURONATE.33. (reverse)": [
+[
+"UDPGLCURtex",
+1
+]
+],
+"RXN0-7206-UDP-N-ACETYL-D-GLUCOSAMINE//UDP-N-ACETYL-D-GLUCOSAMINE.55.": [
+[
+"UACGAMtex",
+-1
+]
+],
+"RXN0-7206-UDP-N-ACETYL-D-GLUCOSAMINE//UDP-N-ACETYL-D-GLUCOSAMINE.55. (reverse)": [
+[
+"UACGAMtex",
+1
+]
+],
+"RXN0-7206-UMP//UMP.9.": [
+[
+"UMPtex",
+-1
+]
+],
+"RXN0-7206-UMP//UMP.9. (reverse)": [
+[
+"UMPtex",
+1
+]
+],
+"RXN0-7206-URACIL//URACIL.15.": [
+[
+"URAtex",
+-1
+]
+],
+"RXN0-7206-URACIL//URACIL.15. (reverse)": [
+[
+"URAtex",
+1
+]
+],
+"RXN0-7206-URATE//URATE.13.": [
+[
+"URATEtex",
+-1
+]
+],
+"RXN0-7206-URATE//URATE.13. (reverse)": [
+[
+"URATEtex",
+1
+]
+],
+"RXN0-7206-URIDINE//URIDINE.17.": [
+[
+"URItex",
+-1
+]
+],
+"RXN0-7206-URIDINE//URIDINE.17. (reverse)": [
+[
+"URItex",
+1
+]
+],
+"RXN0-7206-XANTHOSINE-5-PHOSPHATE//XANTHOSINE-5-PHOSPHATE.47.": [
+[
+"XMPtex",
+-1
+]
+],
+"RXN0-7206-XANTHOSINE-5-PHOSPHATE//XANTHOSINE-5-PHOSPHATE.47. (reverse)": [
+[
+"XMPtex",
+1
+]
+],
+"RXN0-7206-XANTHOSINE//XANTHOSINE.23.": [
+[
+"XTSNtex",
+-1
+]
+],
+"RXN0-7206-XANTHOSINE//XANTHOSINE.23. (reverse)": [
+[
+"XTSNtex",
+1
+]
+],
+"RXN0-7207-3-HYDROXYPHENYL-PROPIONATE//3-HYDROXYPHENYL-PROPIONATE.55.": [
+[
+"HPPPNtex",
+-1
+]
+],
+"RXN0-7207-3-HYDROXYPHENYL-PROPIONATE//3-HYDROXYPHENYL-PROPIONATE.55. (reverse)": [
+[
+"HPPPNtex",
+1
+]
+],
+"RXN0-7207-3-PHENYLPROPIONATE//3-PHENYLPROPIONATE.39.": [
+[
+"PPPNtex",
+-1
+]
+],
+"RXN0-7207-3-PHENYLPROPIONATE//3-PHENYLPROPIONATE.39. (reverse)": [
+[
+"PPPNtex",
+1
+]
+],
+"RXN0-7207-BETAINE//BETAINE.17.": [
+[
+"GLYBtex",
+-1
+]
+],
+"RXN0-7207-BETAINE//BETAINE.17. (reverse)": [
+[
+"GLYBtex",
+1
+]
+],
+"RXN0-7207-CARNITINE//CARNITINE.21.": [
+[
+"CRNtex",
+-1
+]
+],
+"RXN0-7207-CARNITINE//CARNITINE.21. (reverse)": [
+[
+"CRNtex",
+1
+]
+],
+"RXN0-7207-CPD0-1083//CPD0-1083.21.": [
+[
+"GALCTNLtex",
+-1
+]
+],
+"RXN0-7207-CPD0-1083//CPD0-1083.21. (reverse)": [
+[
+"GALCTNLtex",
+1
+]
+],
+"RXN0-7207-D-GALACTONATE//D-GALACTONATE.29.": [
+[
+"GALCTNtex",
+-1
+]
+],
+"RXN0-7207-D-GALACTONATE//D-GALACTONATE.29. (reverse)": [
+[
+"GALCTNtex",
+1
+]
+],
+"RXN0-7207-GAMMA-BUTYROBETAINE//GAMMA-BUTYROBETAINE.41.": [
+[
+"GBBTNtex",
+-1
+]
+],
+"RXN0-7207-GAMMA-BUTYROBETAINE//GAMMA-BUTYROBETAINE.41. (reverse)": [
+[
+"GBBTNtex",
+1
+]
+],
+"RXN0-7207-GLUCONATE//GLUCONATE.21.": [
+[
+"GLCNtex",
+-1
+]
+],
+"RXN0-7207-GLUCONATE//GLUCONATE.21. (reverse)": [
+[
+"GLCNtex",
+1
+]
+],
+"RXN0-7207-GLYCERATE//GLYCERATE.21.": [
+[
+"GLYCAtex",
+-1
+]
+],
+"RXN0-7207-GLYCERATE//GLYCERATE.21. (reverse)": [
+[
+"GLYCAtex",
+1
+]
+],
+"RXN0-7207-GLYCOLLATE//GLYCOLLATE.23.": [
+[
+"GLYCLTtex",
+-1
+]
+],
+"RXN0-7207-GLYCOLLATE//GLYCOLLATE.23. (reverse)": [
+[
+"GLYCLTtex",
+1
+]
+],
+"RXN0-7207-L-IDONATE//L-IDONATE.21.": [
+[
+"IDONtex",
+-1
+]
+],
+"RXN0-7207-L-IDONATE//L-IDONATE.21. (reverse)": [
+[
+"IDONtex",
+1
+]
+],
+"RXN0-7207-NIACINE//NIACINE.17.": [
+[
+"NACtex",
+-1
+]
+],
+"RXN0-7207-NIACINE//NIACINE.17. (reverse)": [
+[
+"NACtex",
+1
+]
+],
+"RXN0-7207-OROTATE//OROTATE.17.": [
+[
+"OROTtex",
+-1
+]
+],
+"RXN0-7207-OROTATE//OROTATE.17. (reverse)": [
+[
+"OROTtex",
+1
+]
+],
+"RXN0-7207-SHIKIMATE//SHIKIMATE.21.": [
+[
+"SKMtex",
+-1
+]
+],
+"RXN0-7207-SHIKIMATE//SHIKIMATE.21. (reverse)": [
+[
+"SKMtex",
+1
+]
+],
+"RXN0-7208-ALPHA-GLC-6-P//ALPHA-GLC-6-P.29.": [
+[
+"G6Ptex",
+-1
+]
+],
+"RXN0-7208-ALPHA-GLC-6-P//ALPHA-GLC-6-P.29. (reverse)": [
+[
+"G6Ptex",
+1
+]
+],
+"RXN0-7208-CPD-13469//CPD-13469.21.": [
+[
+"GAMAN6Ptex",
+-1
+]
+],
+"RXN0-7208-CPD-13469//CPD-13469.21. (reverse)": [
+[
+"GAMAN6Ptex",
+1
+]
+],
+"RXN0-7208-CPD-15318//CPD-15318.21.": [
+[
+"R5Ptex",
+-1
+]
+],
+"RXN0-7208-CPD-15318//CPD-15318.21. (reverse)": [
+[
+"R5Ptex",
+1
+]
+],
+"RXN0-7208-CPD-15895//CPD-15895.21.": [
+[
+"R5Ptex",
+-1
+]
+],
+"RXN0-7208-CPD-15895//CPD-15895.21. (reverse)": [
+[
+"R5Ptex",
+1
+]
+],
+"RXN0-7208-CPD-16551//CPD-16551.21.": [
+[
+"R5Ptex",
+-1
+]
+],
+"RXN0-7208-CPD-16551//CPD-16551.21. (reverse)": [
+[
+"R5Ptex",
+1
+]
+],
+"RXN0-7208-CPD-7246//CPD-7246.19.": [
+[
+"ACGAL1Ptex",
+-1
+]
+],
+"RXN0-7208-CPD-7246//CPD-7246.19. (reverse)": [
+[
+"ACGAL1Ptex",
+1
+]
+],
+"RXN0-7208-FRUCTOSE-6P//FRUCTOSE-6P.25.": [
+[
+"F6Ptex",
+-1
+]
+],
+"RXN0-7208-FRUCTOSE-6P//FRUCTOSE-6P.25. (reverse)": [
+[
+"F6Ptex",
+1
+]
+],
+"RXN0-7208-GALACTOSE-1P//GALACTOSE-1P.27.": [
+[
+"GAL1Ptex",
+-1
+]
+],
+"RXN0-7208-GALACTOSE-1P//GALACTOSE-1P.27. (reverse)": [
+[
+"GAL1Ptex",
+1
+]
+],
+"RXN0-7208-GLC-1-P//GLC-1-P.17.": [
+[
+"G1Ptex",
+-1
+]
+],
+"RXN0-7208-GLC-1-P//GLC-1-P.17. (reverse)": [
+[
+"G1Ptex",
+1
+]
+],
+"RXN0-7208-GLC-6-P//GLC-6-P.17.": [
+[
+"G6Ptex",
+-1
+]
+],
+"RXN0-7208-GLC-6-P//GLC-6-P.17. (reverse)": [
+[
+"G6Ptex",
+1
+]
+],
+"RXN0-7208-MANNOSE-6P//MANNOSE-6P.23.": [
+[
+"MAN6Ptex",
+-1
+]
+],
+"RXN0-7208-MANNOSE-6P//MANNOSE-6P.23. (reverse)": [
+[
+"MAN6Ptex",
+1
+]
+],
+"RXN0-7208-N-ACETYL-D-GLUCOSAMINE-1-P//N-ACETYL-D-GLUCOSAMINE-1-P.55.": [
+[
+"ACGAM1Ptex",
+-1
+]
+],
+"RXN0-7208-N-ACETYL-D-GLUCOSAMINE-1-P//N-ACETYL-D-GLUCOSAMINE-1-P.55. (reverse)": [
+[
+"ACGAM1Ptex",
+1
+]
+],
+"RXN0-7209-ALPHA-D-GALACTOSE//ALPHA-D-GALACTOSE.37.": [
+[
+"GALtex",
+-1
+]
+],
+"RXN0-7209-ALPHA-D-GALACTOSE//ALPHA-D-GALACTOSE.37. (reverse)": [
+[
+"GALtex",
+1
+]
+],
+"RXN0-7209-ALPHA-GLC-6-P//ALPHA-GLC-6-P.29.": [
+[
+"G6Ptex",
+-1
+]
+],
+"RXN0-7209-ALPHA-GLC-6-P//ALPHA-GLC-6-P.29. (reverse)": [
+[
+"G6Ptex",
+1
+]
+],
+"RXN0-7209-ALPHA-GLUCOSE//ALPHA-GLUCOSE.29.": [
+[
+"GLCtex_copy1",
+-1
+],
+[
+"GLCtex_copy2",
+-1
+]
+],
+"RXN0-7209-ALPHA-GLUCOSE//ALPHA-GLUCOSE.29. (reverse)": [
+[
+"GLCtex_copy1",
+1
+],
+[
+"GLCtex_copy2",
+1
+]
+],
+"RXN0-7209-CELLOBIOSE//CELLOBIOSE.23.": [
+[
+"CLBtex",
+-1
+]
+],
+"RXN0-7209-CELLOBIOSE//CELLOBIOSE.23. (reverse)": [
+[
+"CLBtex",
+1
+]
+],
+"RXN0-7209-CPD-10330//CPD-10330.21.": [
+[
+"RIBtex",
+-1
+]
+],
+"RXN0-7209-CPD-10330//CPD-10330.21. (reverse)": [
+[
+"RIBtex",
+1
+]
+],
+"RXN0-7209-CPD-10725//CPD-10725.21.": [
+[
+"FRUtex",
+-1
+]
+],
+"RXN0-7209-CPD-10725//CPD-10725.21. (reverse)": [
+[
+"FRUtex",
+1
+]
+],
+"RXN0-7209-CPD-12575//CPD-12575.21.": [
+[
+"UDPGtex",
+-1
+]
+],
+"RXN0-7209-CPD-12575//CPD-12575.21. (reverse)": [
+[
+"UDPGtex",
+1
+]
+],
+"RXN0-7209-CPD-13469//CPD-13469.21.": [
+[
+"GAMAN6Ptex",
+-1
+]
+],
+"RXN0-7209-CPD-13469//CPD-13469.21. (reverse)": [
+[
+"GAMAN6Ptex",
+1
+]
+],
+"RXN0-7209-CPD-14553//CPD-14553.21.": [
+[
+"UDPGALtex",
+-1
+]
+],
+"RXN0-7209-CPD-14553//CPD-14553.21. (reverse)": [
+[
+"UDPGALtex",
+1
+]
+],
+"RXN0-7209-CPD-15318//CPD-15318.21.": [
+[
+"R5Ptex",
+-1
+]
+],
+"RXN0-7209-CPD-15318//CPD-15318.21. (reverse)": [
+[
+"R5Ptex",
+1
+]
+],
+"RXN0-7209-CPD-15382//CPD-15382.21.": [
+[
+"FRUtex",
+-1
+]
+],
+"RXN0-7209-CPD-15382//CPD-15382.21. (reverse)": [
+[
+"FRUtex",
+1
+]
+],
+"RXN0-7209-CPD-15619//CPD-15619.21.": [
+[
+"FUCtex",
+-1
+]
+],
+"RXN0-7209-CPD-15619//CPD-15619.21. (reverse)": [
+[
+"FUCtex",
+1
+]
+],
+"RXN0-7209-CPD-15699//CPD-15699.21.": [
+[
+"ARBtex",
+-1
+]
+],
+"RXN0-7209-CPD-15699//CPD-15699.21. (reverse)": [
+[
+"ARBtex",
+1
+]
+],
+"RXN0-7209-CPD-15895//CPD-15895.21.": [
+[
+"R5Ptex",
+-1
+]
+],
+"RXN0-7209-CPD-15895//CPD-15895.21. (reverse)": [
+[
+"R5Ptex",
+1
+]
+],
+"RXN0-7209-CPD-15971//CPD-15971.21.": [
+[
+"LCTStex",
+-1
+]
+],
+"RXN0-7209-CPD-15971//CPD-15971.21. (reverse)": [
+[
+"LCTStex",
+1
+]
+],
+"RXN0-7209-CPD-16551//CPD-16551.21.": [
+[
+"R5Ptex",
+-1
+]
+],
+"RXN0-7209-CPD-16551//CPD-16551.21. (reverse)": [
+[
+"R5Ptex",
+1
+]
+],
+"RXN0-7209-CPD-25028//CPD-25028.21.": [
+[
+"XYLtex",
+-1
+]
+],
+"RXN0-7209-CPD-25028//CPD-25028.21. (reverse)": [
+[
+"XYLtex",
+1
+]
+],
+"RXN0-7209-CPD-3604//CPD-3604.19.": [
+[
+"ACGALtex",
+-1
+]
+],
+"RXN0-7209-CPD-3604//CPD-3604.19. (reverse)": [
+[
+"ACGALtex",
+1
+]
+],
+"RXN0-7209-CPD-7246//CPD-7246.19.": [
+[
+"ACGAL1Ptex",
+-1
+]
+],
+"RXN0-7209-CPD-7246//CPD-7246.19. (reverse)": [
+[
+"ACGAL1Ptex",
+1
+]
+],
+"RXN0-7209-CPD0-1123//CPD0-1123.21.": [
+[
+"ACNAMtex",
+-1
+]
+],
+"RXN0-7209-CPD0-1123//CPD0-1123.21. (reverse)": [
+[
+"ACNAMtex",
+1
+]
+],
+"RXN0-7209-DIHYDROXYACETONE//DIHYDROXYACETONE.35.": [
+[
+"DHAtex",
+-1
+]
+],
+"RXN0-7209-DIHYDROXYACETONE//DIHYDROXYACETONE.35. (reverse)": [
+[
+"DHAtex",
+1
+]
+],
+"RXN0-7209-FRUCTOSE-6P//FRUCTOSE-6P.25.": [
+[
+"F6Ptex",
+-1
+]
+],
+"RXN0-7209-FRUCTOSE-6P//FRUCTOSE-6P.25. (reverse)": [
+[
+"F6Ptex",
+1
+]
+],
+"RXN0-7209-GALACTOSE-1P//GALACTOSE-1P.27.": [
+[
+"GAL1Ptex",
+-1
+]
+],
+"RXN0-7209-GALACTOSE-1P//GALACTOSE-1P.27. (reverse)": [
+[
+"GAL1Ptex",
+1
+]
+],
+"RXN0-7209-GALACTOSE//GALACTOSE.21.": [
+[
+"GALBDtex",
+-1
+]
+],
+"RXN0-7209-GALACTOSE//GALACTOSE.21. (reverse)": [
+[
+"GALBDtex",
+1
+]
+],
+"RXN0-7209-GLC-1-P//GLC-1-P.17.": [
+[
+"G1Ptex",
+-1
+]
+],
+"RXN0-7209-GLC-1-P//GLC-1-P.17. (reverse)": [
+[
+"G1Ptex",
+1
+]
+],
+"RXN0-7209-GLC-6-P//GLC-6-P.17.": [
+[
+"G6Ptex",
+-1
+]
+],
+"RXN0-7209-GLC-6-P//GLC-6-P.17. (reverse)": [
+[
+"G6Ptex",
+1
+]
+],
+"RXN0-7209-GLC//GLC.9.": [
+[
+"GLCtex_copy1",
+-1
+],
+[
+"GLCtex_copy2",
+-1
+]
+],
+"RXN0-7209-GLC//GLC.9. (reverse)": [
+[
+"GLCtex_copy1",
+1
+],
+[
+"GLCtex_copy2",
+1
+]
+],
+"RXN0-7209-GLYCERALD//GLYCERALD.21.": [
+[
+"GLYALDtex",
+-1
+]
+],
+"RXN0-7209-GLYCERALD//GLYCERALD.21. (reverse)": [
+[
+"GLYALDtex",
+1
+]
+],
+"RXN0-7209-L-LYXOSE//L-LYXOSE.19.": [
+[
+"LYXtex",
+-1
+]
+],
+"RXN0-7209-L-LYXOSE//L-LYXOSE.19. (reverse)": [
+[
+"LYXtex",
+1
+]
+],
+"RXN0-7209-MANNOSE-6P//MANNOSE-6P.23.": [
+[
+"MAN6Ptex",
+-1
+]
+],
+"RXN0-7209-MANNOSE-6P//MANNOSE-6P.23. (reverse)": [
+[
+"MAN6Ptex",
+1
+]
+],
+"RXN0-7209-MELIBIOSE//MELIBIOSE.21.": [
+[
+"MELIBtex",
+-1
+]
+],
+"RXN0-7209-MELIBIOSE//MELIBIOSE.21. (reverse)": [
+[
+"MELIBtex",
+1
+]
+],
+"RXN0-7209-N-ACETYL-BETA-D-GLUCOSAMINE//N-ACETYL-BETA-D-GLUCOSAMINE.57.": [
+[
+"ACGAtex",
+-1
+]
+],
+"RXN0-7209-N-ACETYL-BETA-D-GLUCOSAMINE//N-ACETYL-BETA-D-GLUCOSAMINE.57. (reverse)": [
+[
+"ACGAtex",
+1
+]
+],
+"RXN0-7209-N-ACETYL-BETA-D-MANNOSAMINE//N-ACETYL-BETA-D-MANNOSAMINE.57.": [
+[
+"ACMANAtex",
+-1
+]
+],
+"RXN0-7209-N-ACETYL-BETA-D-MANNOSAMINE//N-ACETYL-BETA-D-MANNOSAMINE.57. (reverse)": [
+[
+"ACMANAtex",
+1
+]
+],
+"RXN0-7209-N-ACETYL-D-GLUCOSAMINE-1-P//N-ACETYL-D-GLUCOSAMINE-1-P.55.": [
+[
+"ACGAM1Ptex",
+-1
+]
+],
+"RXN0-7209-N-ACETYL-D-GLUCOSAMINE-1-P//N-ACETYL-D-GLUCOSAMINE-1-P.55. (reverse)": [
+[
+"ACGAM1Ptex",
+1
+]
+],
+"RXN0-7209-SUCROSE//SUCROSE.17.": [
+[
+"SUCRtex",
+-1
+]
+],
+"RXN0-7209-SUCROSE//SUCROSE.17. (reverse)": [
+[
+"SUCRtex",
+1
+]
+],
+"RXN0-7209-TREHALOSE//TREHALOSE.21.": [
+[
+"TREtex",
+-1
+]
+],
+"RXN0-7209-TREHALOSE//TREHALOSE.21. (reverse)": [
+[
+"TREtex",
+1
+]
+],
+"RXN0-7209-UDP-GLUCURONATE//UDP-GLUCURONATE.33.": [
+[
+"UDPGLCURtex",
+-1
+]
+],
+"RXN0-7209-UDP-GLUCURONATE//UDP-GLUCURONATE.33. (reverse)": [
+[
+"UDPGLCURtex",
+1
+]
+],
+"RXN0-7209-UDP-N-ACETYL-D-GLUCOSAMINE//UDP-N-ACETYL-D-GLUCOSAMINE.55.": [
+[
+"UACGAMtex",
+-1
+]
+],
+"RXN0-7209-UDP-N-ACETYL-D-GLUCOSAMINE//UDP-N-ACETYL-D-GLUCOSAMINE.55. (reverse)": [
+[
+"UACGAMtex",
+1
+]
+],
+"RXN0-7210-CPD-13973//CPD-13973.21.": [
+[
+"DOXRBCNtex",
+-1
+],
+[
+"DOXRBCNtpp",
+1
+]
+],
+"RXN0-7210-CPD-13973//CPD-13973.21. (reverse)": [
+[
+"DOXRBCNtex",
+1
+],
+[
+"DOXRBCNtpp",
+-1
+]
+],
+"RXN0-7210-CPD-14553//CPD-14553.21.": [
+[
+"UDPGALtex",
+-1
+]
+],
+"RXN0-7210-CPD-14553//CPD-14553.21. (reverse)": [
+[
+"UDPGALtex",
+1
+]
+],
+"RXN0-7210-HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE//HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE.77.": [
+[
+"ARBTtex",
+-1
+]
+],
+"RXN0-7210-HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE//HYDROQUINONE-O-BETA-D-GLUCOPYRANOSIDE.77. (reverse)": [
+[
+"ARBTtex",
+1
+]
+],
+"RXN0-7210-SUCROSE//SUCROSE.17.": [
+[
+"SUCRtex",
+-1
+]
+],
+"RXN0-7210-SUCROSE//SUCROSE.17. (reverse)": [
+[
+"SUCRtex",
+1
+]
+],
+"RXN0-7241-CPD-195//CPD-195.17.": [
+[
+"OCTAtex",
+-1
+]
+],
+"RXN0-7241-CPD-195//CPD-195.17. (reverse)": [
+[
+"OCTAtex",
+1
+]
+],
+"RXN0-7241-CPD-3617//CPD-3617.19.": [
+[
+"DCAtex",
+-1
+]
+],
+"RXN0-7241-CPD-3617//CPD-3617.19. (reverse)": [
+[
+"DCAtex",
+1
+]
+],
+"RXN0-7241-HEXANOATE//HEXANOATE.21.": [
+[
+"HXAtex",
+-1
+]
+],
+"RXN0-7241-HEXANOATE//HEXANOATE.21. (reverse)": [
+[
+"HXAtex",
+1
+]
+],
+"RXN0-7242-CPD0-1083//CPD0-1083.21.": [
+[
+"GALCTNLtex",
+-1
+]
+],
+"RXN0-7242-CPD0-1083//CPD0-1083.21. (reverse)": [
+[
+"GALCTNLtex",
+1
+]
+],
+"RXN0-7242-D-GALACTONATE//D-GALACTONATE.29.": [
+[
+"GALCTNtex",
+-1
+]
+],
+"RXN0-7242-D-GALACTONATE//D-GALACTONATE.29. (reverse)": [
+[
+"GALCTNtex",
+1
+]
+],
+"RXN0-7242-GLUCONATE//GLUCONATE.21.": [
+[
+"GLCNtex",
+-1
+]
+],
+"RXN0-7242-GLUCONATE//GLUCONATE.21. (reverse)": [
+[
+"GLCNtex",
+1
+]
+],
+"RXN0-7242-GLYCERATE//GLYCERATE.21.": [
+[
+"GLYCAtex",
+-1
+]
+],
+"RXN0-7242-GLYCERATE//GLYCERATE.21. (reverse)": [
+[
+"GLYCAtex",
+1
+]
+],
+"RXN0-7242-L-IDONATE//L-IDONATE.21.": [
+[
+"IDONtex",
+-1
+]
+],
+"RXN0-7242-L-IDONATE//L-IDONATE.21. (reverse)": [
+[
+"IDONtex",
+1
+]
+],
+"RXN0-7243-CPD-24843//CPD-24843.21.": [
+[
+"D_LACtex",
+-1
+]
+],
+"RXN0-7243-CPD-24843//CPD-24843.21. (reverse)": [
+[
+"D_LACtex",
+1
+]
+],
+"RXN0-7243-CPD-24844//CPD-24844.21.": [
+[
+"L_LACtex",
+-1
+]
+],
+"RXN0-7243-CPD-24844//CPD-24844.21. (reverse)": [
+[
+"L_LACtex",
+1
+]
+],
+"RXN0-7243-D-LACTATE//D-LACTATE.21.": [
+[
+"D_LACtex",
+-1
+]
+],
+"RXN0-7243-D-LACTATE//D-LACTATE.21. (reverse)": [
+[
+"D_LACtex",
+1
+]
+],
+"RXN0-7243-GLYCERATE//GLYCERATE.21.": [
+[
+"GLYCAtex",
+-1
+]
+],
+"RXN0-7243-GLYCERATE//GLYCERATE.21. (reverse)": [
+[
+"GLYCAtex",
+1
+]
+],
+"RXN0-7243-GLYCOLLATE//GLYCOLLATE.23.": [
+[
+"GLYCLTtex",
+-1
+]
+],
+"RXN0-7243-GLYCOLLATE//GLYCOLLATE.23. (reverse)": [
+[
+"GLYCLTtex",
+1
+]
+],
+"RXN0-7243-L-LACTATE//L-LACTATE.21.": [
+[
+"L_LACtex",
+-1
+]
+],
+"RXN0-7243-L-LACTATE//L-LACTATE.21. (reverse)": [
+[
+"L_LACtex",
+1
+]
+],
+"RXN0-7244-4-AMINO-BUTYRATE//4-AMINO-BUTYRATE.35.": [
+[
+"ABUTtex",
+-1
+]
+],
+"RXN0-7244-4-AMINO-BUTYRATE//4-AMINO-BUTYRATE.35. (reverse)": [
+[
+"ABUTtex",
+1
+]
+],
+"RXN0-7244-AGMATHINE//AGMATHINE.21.": [
+[
+"AGMtex",
+-1
+]
+],
+"RXN0-7244-AGMATHINE//AGMATHINE.21. (reverse)": [
+[
+"AGMtex",
+1
+]
+],
+"RXN0-7244-BETAINE//BETAINE.17.": [
+[
+"GLYBtex",
+-1
+]
+],
+"RXN0-7244-BETAINE//BETAINE.17. (reverse)": [
+[
+"GLYBtex",
+1
+]
+],
+"RXN0-7244-CADAVERINE//CADAVERINE.23.": [
+[
+"DAPtex",
+-1
+]
+],
+"RXN0-7244-CADAVERINE//CADAVERINE.23. (reverse)": [
+[
+"DAPtex",
+1
+]
+],
+"RXN0-7244-CARNITINE//CARNITINE.21.": [
+[
+"CRNtex",
+-1
+]
+],
+"RXN0-7244-CARNITINE//CARNITINE.21. (reverse)": [
+[
+"CRNtex",
+1
+]
+],
+"RXN0-7244-CHOLINE//CHOLINE.17.": [
+[
+"CHLtex",
+-1
+]
+],
+"RXN0-7244-CHOLINE//CHOLINE.17. (reverse)": [
+[
+"CHLtex",
+1
+]
+],
+"RXN0-7244-CPD-3604//CPD-3604.19.": [
+[
+"ACGALtex",
+-1
+]
+],
+"RXN0-7244-CPD-3604//CPD-3604.19. (reverse)": [
+[
+"ACGALtex",
+1
+]
+],
+"RXN0-7244-CPD-7246//CPD-7246.19.": [
+[
+"ACGAL1Ptex",
+-1
+]
+],
+"RXN0-7244-CPD-7246//CPD-7246.19. (reverse)": [
+[
+"ACGAL1Ptex",
+1
+]
+],
+"RXN0-7244-CPD0-1123//CPD0-1123.21.": [
+[
+"ACNAMtex",
+-1
+]
+],
+"RXN0-7244-CPD0-1123//CPD0-1123.21. (reverse)": [
+[
+"ACNAMtex",
+1
+]
+],
+"RXN0-7244-D-CARNITINE//D-CARNITINE.25.": [
+[
+"CRNDtex",
+-1
+]
+],
+"RXN0-7244-D-CARNITINE//D-CARNITINE.25. (reverse)": [
+[
+"CRNDtex",
+1
+]
+],
+"RXN0-7244-DOPAMINE//DOPAMINE.19.": [
+[
+"DOPAtex",
+-1
+]
+],
+"RXN0-7244-DOPAMINE//DOPAMINE.19. (reverse)": [
+[
+"DOPAtex",
+1
+]
+],
+"RXN0-7244-ETHANOL-AMINE//ETHANOL-AMINE.29.": [
+[
+"ETHAtex",
+-1
+]
+],
+"RXN0-7244-ETHANOL-AMINE//ETHANOL-AMINE.29. (reverse)": [
+[
+"ETHAtex",
+1
+]
+],
+"RXN0-7244-GAMMA-BUTYROBETAINE//GAMMA-BUTYROBETAINE.41.": [
+[
+"GBBTNtex",
+-1
+]
+],
+"RXN0-7244-GAMMA-BUTYROBETAINE//GAMMA-BUTYROBETAINE.41. (reverse)": [
+[
+"GBBTNtex",
+1
+]
+],
+"RXN0-7244-N-ACETYL-BETA-D-GLUCOSAMINE//N-ACETYL-BETA-D-GLUCOSAMINE.57.": [
+[
+"ACGAtex",
+-1
+]
+],
+"RXN0-7244-N-ACETYL-BETA-D-GLUCOSAMINE//N-ACETYL-BETA-D-GLUCOSAMINE.57. (reverse)": [
+[
+"ACGAtex",
+1
+]
+],
+"RXN0-7244-N-ACETYL-BETA-D-MANNOSAMINE//N-ACETYL-BETA-D-MANNOSAMINE.57.": [
+[
+"ACMANAtex",
+-1
+]
+],
+"RXN0-7244-N-ACETYL-BETA-D-MANNOSAMINE//N-ACETYL-BETA-D-MANNOSAMINE.57. (reverse)": [
+[
+"ACMANAtex",
+1
+]
+],
+"RXN0-7244-N-ACETYL-D-GLUCOSAMINE-1-P//N-ACETYL-D-GLUCOSAMINE-1-P.55.": [
+[
+"ACGAM1Ptex",
+-1
+]
+],
+"RXN0-7244-N-ACETYL-D-GLUCOSAMINE-1-P//N-ACETYL-D-GLUCOSAMINE-1-P.55. (reverse)": [
+[
+"ACGAM1Ptex",
+1
+]
+],
+"RXN0-7244-PHENYLETHYLAMINE//PHENYLETHYLAMINE.35.": [
+[
+"PEAMNtex",
+-1
+]
+],
+"RXN0-7244-PHENYLETHYLAMINE//PHENYLETHYLAMINE.35. (reverse)": [
+[
+"PEAMNtex",
+1
+]
+],
+"RXN0-7244-PUTRESCINE//PUTRESCINE.23.": [
+[
+"PTRCtex",
+-1
+]
+],
+"RXN0-7244-PUTRESCINE//PUTRESCINE.23. (reverse)": [
+[
+"PTRCtex",
+1
+]
+],
+"RXN0-7244-SPERMIDINE//SPERMIDINE.23.": [
+[
+"SPMDtex",
+-1
+]
+],
+"RXN0-7244-SPERMIDINE//SPERMIDINE.23. (reverse)": [
+[
+"SPMDtex",
+1
+]
+],
+"RXN0-7244-TRIMETHYLAMINE-N-O//TRIMETHYLAMINE-N-O.39.": [
+[
+"TMAOtex",
+-1
+]
+],
+"RXN0-7244-TRIMETHYLAMINE-N-O//TRIMETHYLAMINE-N-O.39. (reverse)": [
+[
+"TMAOtex",
+1
+]
+],
+"RXN0-7244-TRIMETHYLAMINE//TRIMETHYLAMINE.31.": [
+[
+"TMAtex",
+-1
+]
+],
+"RXN0-7244-TRIMETHYLAMINE//TRIMETHYLAMINE.31. (reverse)": [
+[
+"TMAtex",
+1
+]
+],
+"RXN0-7244-TYRAMINE//TYRAMINE.19.": [
+[
+"TYMtex",
+-1
+]
+],
+"RXN0-7244-TYRAMINE//TYRAMINE.19. (reverse)": [
+[
+"TYMtex",
+1
+]
+],
+"RXN0-7245-CPD-18727//CPD-18727.21.": [
+[
+"RFAMPtex",
+-1
+],
+[
+"RFAMPtpp",
+1
+]
+],
+"RXN0-7245-CPD-18727//CPD-18727.21. (reverse)": [
+[
+"RFAMPtex",
+1
+],
+[
+"RFAMPtpp",
+-1
+]
+],
+"RXN0-7245-S-ALLANTOIN//S-ALLANTOIN.25.": [
+[
+"ALLTNtex",
+-1
+]
+],
+"RXN0-7245-S-ALLANTOIN//S-ALLANTOIN.25. (reverse)": [
+[
+"ALLTNtex",
+1
+]
+],
+"RXN0-7245-UREA//UREA.11.": [
+[
+"UREAtex",
+-1
+]
+],
+"RXN0-7245-UREA//UREA.11. (reverse)": [
+[
+"UREAtex",
+1
+]
+],
+"RXN0-7247-ACETALD//ACETALD.17.": [
+[
+"ACALDtex",
+-1
+]
+],
+"RXN0-7247-ACETALD//ACETALD.17. (reverse)": [
+[
+"ACALDtex",
+1
+]
+],
+"RXN0-7247-ALPHA-D-GALACTOSE//ALPHA-D-GALACTOSE.37.": [
+[
+"GALtex",
+-1
+]
+],
+"RXN0-7247-ALPHA-D-GALACTOSE//ALPHA-D-GALACTOSE.37. (reverse)": [
+[
+"GALtex",
+1
+]
+],
+"RXN0-7247-ALPHA-GLUCOSE//ALPHA-GLUCOSE.29.": [
+[
+"GLCtex_copy1",
+-1
+],
+[
+"GLCtex_copy2",
+-1
+]
+],
+"RXN0-7247-ALPHA-GLUCOSE//ALPHA-GLUCOSE.29. (reverse)": [
+[
+"GLCtex_copy1",
+1
+],
+[
+"GLCtex_copy2",
+1
+]
+],
+"RXN0-7247-CPD-10330//CPD-10330.21.": [
+[
+"RIBtex",
+-1
+]
+],
+"RXN0-7247-CPD-10330//CPD-10330.21. (reverse)": [
+[
+"RIBtex",
+1
+]
+],
+"RXN0-7247-CPD-10725//CPD-10725.21.": [
+[
+"FRUtex",
+-1
+]
+],
+"RXN0-7247-CPD-10725//CPD-10725.21. (reverse)": [
+[
+"FRUtex",
+1
+]
+],
+"RXN0-7247-CPD-15619//CPD-15619.21.": [
+[
+"FUCtex",
+-1
+]
+],
+"RXN0-7247-CPD-15619//CPD-15619.21. (reverse)": [
+[
+"FUCtex",
+1
+]
+],
+"RXN0-7247-CPD-15699//CPD-15699.21.": [
+[
+"ARBtex",
+-1
+]
+],
+"RXN0-7247-CPD-15699//CPD-15699.21. (reverse)": [
+[
+"ARBtex",
+1
+]
+],
+"RXN0-7247-CPD-25028//CPD-25028.21.": [
+[
+"XYLtex",
+-1
+]
+],
+"RXN0-7247-CPD-25028//CPD-25028.21. (reverse)": [
+[
+"XYLtex",
+1
+]
+],
+"RXN0-7247-CPD-665//CPD-665.17.": [
+[
+"PPALtex",
+-1
+]
+],
+"RXN0-7247-CPD-665//CPD-665.17. (reverse)": [
+[
+"PPALtex",
+1
+]
+],
+"RXN0-7247-FORMALDEHYDE//FORMALDEHYDE.27.": [
+[
+"FALDtex",
+-1
+]
+],
+"RXN0-7247-FORMALDEHYDE//FORMALDEHYDE.27. (reverse)": [
+[
+"FALDtex",
+1
+]
+],
+"RXN0-7247-GALACTOSE//GALACTOSE.21.": [
+[
+"GALBDtex",
+-1
+]
+],
+"RXN0-7247-GALACTOSE//GALACTOSE.21. (reverse)": [
+[
+"GALBDtex",
+1
+]
+],
+"RXN0-7247-GLC//GLC.9.": [
+[
+"GLCtex_copy1",
+-1
+],
+[
+"GLCtex_copy2",
+-1
+]
+],
+"RXN0-7247-GLC//GLC.9. (reverse)": [
+[
+"GLCtex_copy1",
+1
+],
+[
+"GLCtex_copy2",
+1
+]
+],
+"RXN0-7247-GLYCERALD//GLYCERALD.21.": [
+[
+"GLYALDtex",
+-1
+]
+],
+"RXN0-7247-GLYCERALD//GLYCERALD.21. (reverse)": [
+[
+"GLYALDtex",
+1
+]
+],
+"RXN0-7247-HYDRPHENYLAC-CPD//HYDRPHENYLAC-CPD.35.": [
+[
+"4HOXPACDtex",
+-1
+]
+],
+"RXN0-7247-HYDRPHENYLAC-CPD//HYDRPHENYLAC-CPD.35. (reverse)": [
+[
+"4HOXPACDtex",
+1
+]
+],
+"RXN0-7247-L-LYXOSE//L-LYXOSE.19.": [
+[
+"LYXtex",
+-1
+]
+],
+"RXN0-7247-L-LYXOSE//L-LYXOSE.19. (reverse)": [
+[
+"LYXtex",
+1
+]
+],
+"RXN0-7247-PHENYLACETALDEHYDE//PHENYLACETALDEHYDE.39.": [
+[
+"PACALDtex",
+-1
+]
+],
+"RXN0-7247-PHENYLACETALDEHYDE//PHENYLACETALDEHYDE.39. (reverse)": [
+[
+"PACALDtex",
+1
+]
+],
+"RXN0-7385-CPD-9728/NADPH/PROTON//REDUCED-MENAQUINONE/NADP.48.": [
+[
+"NADPHQR3",
+1
+]
+],
+"RXN0-7385-DEMETHYLMENAQUINONE/NADPH/PROTON//CPD-12115/NADP.49.": [
+[
+"NADPHQR4",
+1
+]
+],
+"RXN0-7385-UBIQUINONE-8/NADPH/PROTON//CPD-9956/NADP.41.": [
+[
+"NADPHQR2",
+1
+]
+],
+"RXN0-7386-CPD-9728/NADH/PROTON//REDUCED-MENAQUINONE/NAD.46.": [
+[
+"NADH10",
+1
+],
+[
+"NADH17pp",
+1
+]
+],
+"RXN0-7386-CPD-9728/NADPH/PROTON//REDUCED-MENAQUINONE/NADP.48.": [
+[
+"NADPHQR3",
+1
+]
+],
+"RXN0-7386-DEMETHYLMENAQUINONE/NADH/PROTON//CPD-12115/NAD.47.": [
+[
+"NADH18pp",
+1
+],
+[
+"NADH9",
+1
+]
+],
+"RXN0-7386-DEMETHYLMENAQUINONE/NADPH/PROTON//CPD-12115/NADP.49.": [
+[
+"NADPHQR4",
+1
+]
+],
+"RXN0-7386-UBIQUINONE-8/NADH/PROTON//CPD-9956/NAD.39.": [
+[
+"NADH16pp",
+1
+],
+[
+"NADH5",
+1
+]
+],
+"RXN0-7386-UBIQUINONE-8/NADPH/PROTON//CPD-9956/NADP.41.": [
+[
+"NADPHQR2",
+1
+]
+],
+"RXN0-742": [
+[
+"AIRC2",
+1
+]
+],
+"RXN0-743": [
+[
+"AIRC3",
+-1
+]
+],
+"RXN0-901": [
+[
+"XAND",
+1
+]
+],
+"RXN0-901 (reverse)": [
+[
+"XAND",
+-1
+]
+],
+"RXN0-962": [
+[
+"FRULYSK",
+1
+]
+],
+"RXN0-963": [
+[
+"FRULYSDG",
+1
+]
+],
+"RXN66-448 (reverse)": [
+[
+"ARGt3pp",
+1
+]
+],
+"S-ADENMETSYN-RXN": [
+[
+"METAT",
+1
+]
+],
+"S-FORMYLGLUTATHIONE-HYDROLASE-RXN__CPLX0-3954": [
+[
+"SFGTHi",
+1
+]
+],
+"S-FORMYLGLUTATHIONE-HYDROLASE-RXN__G6208-MONOMER": [
+[
+"SFGTHi",
+1
+]
+],
+"SAICARSYN-RXN": [
+[
+"PRASCSi",
+1
+]
+],
+"SAMDECARB-RXN": [
+[
+"ADMDC",
+1
+]
+],
+"SEDOBISALDOL-RXN": [
+[
+"FBA3",
+1
+]
+],
+"SEDOBISALDOL-RXN (reverse)": [
+[
+"FBA3",
+-1
+]
+],
+"SERINE-O-ACETTRAN-RXN__CPLX0-237": [
+[
+"SERAT",
+1
+]
+],
+"SERINE-O-ACETTRAN-RXN__CYSSYNMULTI-CPLX": [
+[
+"SERAT",
+1
+]
+],
+"SHIKIMATE-5-DEHYDROGENASE-RXN (reverse)": [
+[
+"SHK3Dr",
+1
+]
+],
+"SHIKIMATE-KINASE-RXN": [
+[
+"SHKK",
+1
+]
+],
+"SIROHEME-FERROCHELAT-RXN": [
+[
+"SHCHF",
+1
+]
+],
+"SORB6PDEHYDROG-RXN-D-SORBITOL-6-P/NAD//FRUCTOSE-6P/NADH/PROTON.44.": [
+[
+"SBTPD",
+1
+]
+],
+"SORB6PDEHYDROG-RXN-D-SORBITOL-6-P/NAD//FRUCTOSE-6P/NADH/PROTON.44. (reverse)": [
+[
+"SBTPD",
+-1
+]
+],
+"SPERMACTRAN-RXN": [
+[
+"SPMDAT1",
+1
+]
+],
+"SPERMIDINESYN-RXN": [
+[
+"SPMS",
+1
+]
+],
+"SPONTPRO-RXN": [
+[
+"G5SADs",
+-1
+]
+],
+"SPONTPRO-RXN (reverse)": [
+[
+"G5SADs",
+1
+]
+],
+"SUCCARGDIHYDRO-RXN": [
+[
+"SADH",
+1
+]
+],
+"SUCCCOASYN-RXN": [
+[
+"SUCOAS",
+1
+]
+],
+"SUCCCOASYN-RXN (reverse)": [
+[
+"SUCOAS",
+-1
+]
+],
+"SUCCDIAMINOPIMDESUCC-RXN": [
+[
+"SDPDS",
+1
+]
+],
+"SUCCGLUALDDEHYD-RXN": [
+[
+"SGSAD",
+1
+]
+],
+"SUCCGLUDESUCC-RXN": [
+[
+"SGDS",
+1
+]
+],
+"SUCCINATE-SEMIALDEHYDE-DEHYDROGENASE-RXN": [
+[
+"SSALx",
+1
+]
+],
+"SUCCINYLDIAMINOPIMTRANS-RXN (reverse)": [
+[
+"SDPTA",
+-1
+]
+],
+"SUCCORNTRANSAM-RXN": [
+[
+"SOTA",
+1
+]
+],
+"SUCCORNTRANSAM-RXN (reverse)": [
+[
+"SOTA",
+-1
+]
+],
+"SUCCSEMIALDDEHYDROG-RXN": [
+[
+"SSALy",
+1
+]
+],
+"SULFITE-REDUCT-RXN (reverse)": [
+[
+"SULR",
+1
+]
+],
+"SUPEROX-DISMUT-RXN[CCO-CYTOSOL]-SUPER-OXIDE/PROTON//HYDROGEN-PEROXIDE/OXYGEN-MOLECULE.67.": [
+[
+"SPODM",
+1
+]
+],
+"SUPEROX-DISMUT-RXN[CCO-PERI-BAC]-SUPER-OXIDE/PROTON//HYDROGEN-PEROXIDE/OXYGEN-MOLECULE.68.": [
+[
+"SPODMpp",
+1
+]
+],
+"TAGAALDOL-RXN": [
+[
+"TGBPA",
+1
+]
+],
+"TAGAKIN-RXN": [
+[
+"PFK_2",
+1
+]
+],
+"TDPFUCACTRANS-RXN": [
+[
+"TDPADGAT",
+1
+]
+],
+"TETHYDPICSUCC-RXN": [
+[
+"THDPS",
+1
+]
+],
+"TETRAACYLDISACC4KIN-RXN": [
+[
+"TDSK",
+1
+]
+],
+"THI-P-KIN-RXN": [
+[
+"TMPK",
+1
+]
+],
+"THI-P-SYN-RXN": [
+[
+"TMPPP",
+1
+]
+],
+"THIAZOLSYN3-RXN": [
+[
+"HETZK",
+1
+]
+],
+"THIKIN-RXN": [
+[
+"TMK",
+1
+]
+],
+"THIOREDOXIN-REDUCT-NADPH-RXN (reverse)": [
+[
+"TRDR",
+1
+]
+],
+"THIOSULFATE-SULFURTRANSFERASE-RXN[CCO-CYTOSOL]-S2O3/HCN//HSCN/SO3/PROTON.39.": [
+[
+"CYANST",
+1
+]
+],
+"THIOSULFATE-SULFURTRANSFERASE-RXN[CCO-CYTOSOL]-S2O3/HCN//HSCN/SO3/PROTON.39.__CPLX0-242": [
+[
+"CYANST",
+1
+]
+],
+"THIOSULFATE-SULFURTRANSFERASE-RXN[CCO-PERI-BAC]-S2O3/HCN//HSCN/SO3/PROTON.40.": [
+[
+"CYANSTpp",
+1
+]
+],
+"THREDEHYD-RXN": [
+[
+"THRD_L",
+1
+]
+],
+"THREODEHYD-RXN": [
+[
+"THRD",
+1
+]
+],
+"THREODEHYD-RXN__THREODEHYD-CPLX": [
+[
+"THRD",
+1
+]
+],
+"THREONINE-ALDOLASE-RXN": [
+[
+"THRA",
+1
+]
+],
+"THREONINE-ALDOLASE-RXN (reverse)": [
+[
+"THRA",
+-1
+]
+],
+"THREOSPON-RXN": [
+[
+"AOBUTDs",
+1
+]
+],
+"THRESYN-RXN": [
+[
+"THRS",
+1
+]
+],
+"THYKI-RXN": [
+[
+"TMDK1",
+1
+]
+],
+"THYM-PHOSPH-RXN": [
+[
+"TMDPP",
+1
+]
+],
+"THYM-PHOSPH-RXN (reverse)": [
+[
+"TMDPP",
+-1
+]
+],
+"THYM-PHOSPH-RXN__DEOA-CPLX": [
+[
+"TMDPP",
+1
+]
+],
+"THYMIDYLATE-5-PHOSPHATASE-RXN": [
+[
+"NTD5",
+1
+]
+],
+"THYMIDYLATESYN-RXN-METHYLENE-THF/DUMP//TMP/DIHYDROFOLATE.38.": [
+[
+"TMDS",
+1
+]
+],
+"TRANS-RXN-1": [
+[
+"FORt2pp",
+-1
+],
+[
+"FORtppi",
+1
+]
+],
+"TRANS-RXN-1 (reverse)": [
+[
+"FORt2pp",
+1
+],
+[
+"FORtppi",
+-1
+]
+],
+"TRANS-RXN-10": [
+[
+"ARBt2rpp",
+1
+],
+[
+"ARBt3ipp",
+-1
+]
+],
+"TRANS-RXN-10-CPD-15699/PROTON//CPD-15699/PROTON.35.": [
+[
+"ARBt2rpp",
+1
+],
+[
+"ARBt3ipp",
+-1
+]
+],
+"TRANS-RXN-10-CPD-15699/PROTON//L-ARABINOSE/PROTON.37.": [
+[
+"ARBt2rpp",
+1
+],
+[
+"ARBt3ipp",
+-1
+]
+],
+"TRANS-RXN-10-L-ARABINOSE/PROTON//CPD-15699/PROTON.37.": [
+[
+"ARBt2rpp",
+1
+],
+[
+"ARBt3ipp",
+-1
+]
+],
+"TRANS-RXN-10-L-ARABINOSE/PROTON//L-ARABINOSE/PROTON.39.": [
+[
+"ARBt2rpp",
+1
+],
+[
+"ARBt3ipp",
+-1
+]
+],
+"TRANS-RXN-100": [
+[
+"CRNt7pp",
+1
+]
+],
+"TRANS-RXN-101": [
+[
+"NAt3_1p5pp",
+1
+],
+[
+"NAt3_2pp",
+1
+],
+[
+"NAt3pp",
+1
+]
+],
+"TRANS-RXN-104": [
+[
+"L_LACt2rpp",
+1
+]
+],
+"TRANS-RXN-105": [
+[
+"GLYCLTt2rpp",
+1
+]
+],
+"TRANS-RXN-106": [
+[
+"SUCFUMtpp",
+1
+]
+],
+"TRANS-RXN-106A": [
+[
+"SUCASPtpp",
+1
+]
+],
+"TRANS-RXN-106B": [
+[
+"SUCMALtpp",
+1
+]
+],
+"TRANS-RXN-108-ADENOSINE/PROTON//ADENOSINE/PROTON.35.": [
+[
+"ADNt2pp_copy1",
+1
+],
+[
+"ADNt2pp_copy2",
+1
+]
+],
+"TRANS-RXN-108-CYTIDINE/PROTON//CYTIDINE/PROTON.33.": [
+[
+"CYTDt2pp_copy1",
+1
+],
+[
+"CYTDt2pp_copy2",
+1
+]
+],
+"TRANS-RXN-108-DEOXYADENOSINE/PROTON//DEOXYADENOSINE/PROTON.45.": [
+[
+"DADNt2pp",
+1
+]
+],
+"TRANS-RXN-108-DEOXYCYTIDINE/PROTON//DEOXYCYTIDINE/PROTON.43.": [
+[
+"DCYTt2pp",
+1
+]
+],
+"TRANS-RXN-108-DEOXYGUANOSINE/PROTON//DEOXYGUANOSINE/PROTON.45.": [
+[
+"DGSNt2pp",
+1
+]
+],
+"TRANS-RXN-108-DEOXYINOSINE/PROTON//DEOXYINOSINE/PROTON.41.": [
+[
+"DINSt2pp",
+1
+]
+],
+"TRANS-RXN-108-DEOXYURIDINE/PROTON//DEOXYURIDINE/PROTON.41.": [
+[
+"DURIt2pp",
+1
+]
+],
+"TRANS-RXN-108-GUANOSINE/PROTON//GUANOSINE/PROTON.35.": [
+[
+"GSNt2pp",
+1
+],
+[
+"GSNt3pp",
+-1
+]
+],
+"TRANS-RXN-108-INOSINE/PROTON//INOSINE/PROTON.31.": [
+[
+"INSt2pp",
+1
+],
+[
+"INSt3pp",
+-1
+]
+],
+"TRANS-RXN-108-THYMIDINE/PROTON//THYMIDINE/PROTON.35.": [
+[
+"THMDt2pp_copy1",
+1
+],
+[
+"THMDt2pp_copy2",
+1
+]
+],
+"TRANS-RXN-108-URIDINE/PROTON//URIDINE/PROTON.31.": [
+[
+"URIt2pp_copy1",
+1
+],
+[
+"URIt2pp_copy2",
+1
+]
+],
+"TRANS-RXN-108-XANTHOSINE/PROTON//XANTHOSINE/PROTON.37.": [
+[
+"XTSNt2rpp",
+1
+]
+],
+"TRANS-RXN-108A": [
+[
+"ADNt2pp_copy1",
+1
+],
+[
+"ADNt2pp_copy2",
+1
+]
+],
+"TRANS-RXN-108B": [
+[
+"CYTDt2pp_copy1",
+1
+],
+[
+"CYTDt2pp_copy2",
+1
+]
+],
+"TRANS-RXN-108C": [
+[
+"DADNt2pp",
+1
+]
+],
+"TRANS-RXN-108D": [
+[
+"DCYTt2pp",
+1
+]
+],
+"TRANS-RXN-108E": [
+[
+"DINSt2pp",
+1
+]
+],
+"TRANS-RXN-108F": [
+[
+"DURIt2pp",
+1
+]
+],
+"TRANS-RXN-108G": [
+[
+"INSt2pp",
+1
+],
+[
+"INSt3pp",
+-1
+]
+],
+"TRANS-RXN-108H": [
+[
+"THMDt2pp_copy1",
+1
+],
+[
+"THMDt2pp_copy2",
+1
+]
+],
+"TRANS-RXN-108I": [
+[
+"URIt2pp_copy1",
+1
+],
+[
+"URIt2pp_copy2",
+1
+]
+],
+"TRANS-RXN-112": [
+[
+"RMNtpp",
+1
+]
+],
+"TRANS-RXN-113": [
+[
+"DDGLCNt2rpp",
+1
+]
+],
+"TRANS-RXN-114": [
+[
+"PIt2rpp",
+1
+],
+[
+"PItpp",
+-1
+]
+],
+"TRANS-RXN-116": [
+[
+"CSNt2pp",
+1
+]
+],
+"TRANS-RXN-117": [
+[
+"PNTOt4pp",
+1
+]
+],
+"TRANS-RXN-118": [
+[
+"PROt4pp",
+1
+]
+],
+"TRANS-RXN-121": [
+[
+"SUCCt1pp",
+1
+],
+[
+"SUCCt2_2pp",
+1
+],
+[
+"SUCCt2_3pp",
+1
+]
+],
+"TRANS-RXN-121A": [
+[
+"MALt2_2pp",
+1
+],
+[
+"MALt2_3pp",
+1
+],
+[
+"MALt3pp",
+-1
+]
+],
+"TRANS-RXN-121C": [
+[
+"OROTt2_2pp",
+1
+]
+],
+"TRANS-RXN-122": [
+[
+"GLUt4pp",
+1
+]
+],
+"TRANS-RXN-122A": [
+[
+"ASPt2_2pp",
+1
+],
+[
+"ASPt2_3pp",
+1
+],
+[
+"ASPt2pp",
+1
+],
+[
+"ASPtpp",
+1
+]
+],
+"TRANS-RXN-123": [
+[
+"GALURt2rpp",
+1
+]
+],
+"TRANS-RXN-127": [
+[
+"TARTRt7pp",
+1
+]
+],
+"TRANS-RXN-127 (reverse)": [
+[
+"TARTRt7pp",
+-1
+]
+],
+"TRANS-RXN-129": [
+[
+"NAt3_1p5pp",
+1
+],
+[
+"NAt3_2pp",
+1
+],
+[
+"NAt3pp",
+1
+]
+],
+"TRANS-RXN-130": [
+[
+"NAt3_1p5pp",
+1
+],
+[
+"NAt3_2pp",
+1
+],
+[
+"NAt3pp",
+1
+]
+],
+"TRANS-RXN-131": [
+[
+"GLYCtpp",
+-1
+]
+],
+"TRANS-RXN-131 (reverse)": [
+[
+"GLYCtpp",
+1
+]
+],
+"TRANS-RXN-132": [
+[
+"URAt2pp",
+1
+],
+[
+"URAtpp",
+-1
+]
+],
+"TRANS-RXN-137": [
+[
+"NO2t2rpp",
+1
+]
+],
+"TRANS-RXN-137 (reverse)": [
+[
+"NO2t2rpp",
+-1
+]
+],
+"TRANS-RXN-14": [
+[
+"CYNTt2pp",
+1
+]
+],
+"TRANS-RXN-141": [
+[
+"MG2t3_2pp",
+1
+],
+[
+"MG2tpp",
+1
+]
+],
+"TRANS-RXN-141A": [
+[
+"COBALT2t3pp",
+-1
+],
+[
+"COBALT2tpp",
+1
+]
+],
+"TRANS-RXN-141B": [
+[
+"NI2t3pp",
+-1
+],
+[
+"NI2tpp",
+1
+]
+],
+"TRANS-RXN-142": [
+[
+"INDOLEt2pp",
+-1
+],
+[
+"INDOLEt2rpp",
+1
+]
+],
+"TRANS-RXN-144": [
+[
+"CA2t3pp",
+1
+]
+],
+"TRANS-RXN-144 (reverse)": [
+[
+"CA2t3pp",
+-1
+]
+],
+"TRANS-RXN-146": [
+[
+"O16AUNDtpp",
+1
+]
+],
+"TRANS-RXN-1540": [
+[
+"PHEMEabcpp",
+1
+]
+],
+"TRANS-RXN-1552-CPD-13973/PROTON//CPD-13973/PROTON.35.": [
+[
+"DOXRBCNtex",
+-1
+],
+[
+"DOXRBCNtpp",
+1
+]
+],
+"TRANS-RXN-1592": [
+[
+"ADOCBLtonex",
+1
+]
+],
+"TRANS-RXN-16": [
+[
+"GALCTNt2pp",
+1
+]
+],
+"TRANS-RXN-162": [
+[
+"GLUt2rpp",
+1
+]
+],
+"TRANS-RXN-181A": [
+[
+"IDONt2rpp",
+1
+]
+],
+"TRANS-RXN-2": [
+[
+"Kabcpp",
+1
+]
+],
+"TRANS-RXN-20": [
+[
+"FUCtpp",
+1
+]
+],
+"TRANS-RXN-20-CPD-15619/PROTON//CPD-15619/PROTON.35.": [
+[
+"FUCtpp",
+1
+]
+],
+"TRANS-RXN-20-CPD-15619/PROTON//L-fucoses/PROTON.35.": [
+[
+"FUCtpp",
+1
+]
+],
+"TRANS-RXN-20-L-fucoses/PROTON//CPD-15619/PROTON.35.": [
+[
+"FUCtpp",
+1
+]
+],
+"TRANS-RXN-20-L-fucoses/PROTON//L-fucoses/PROTON.35.": [
+[
+"FUCtpp",
+1
+]
+],
+"TRANS-RXN-21": [
+[
+"GALt2pp",
+1
+]
+],
+"TRANS-RXN-21-ALPHA-D-GALACTOSE/PROTON//ALPHA-D-GALACTOSE/PROTON.51.": [
+[
+"GALt2pp",
+1
+]
+],
+"TRANS-RXN-21-ALPHA-D-GALACTOSE/PROTON//D-galactopyranose/PROTON.51.": [
+[
+"GALt2pp",
+1
+]
+],
+"TRANS-RXN-21-D-galactopyranose/PROTON//ALPHA-D-GALACTOSE/PROTON.51.": [
+[
+"GALt2pp",
+1
+]
+],
+"TRANS-RXN-21-D-galactopyranose/PROTON//D-galactopyranose/PROTON.51.": [
+[
+"GALt2pp",
+1
+]
+],
+"TRANS-RXN-22": [
+[
+"GLYC3Pt6pp",
+1
+]
+],
+"TRANS-RXN-23": [
+[
+"AKGt2rpp",
+1
+]
+],
+"TRANS-RXN-236-CPD0-939/ATP/WATER//CPD0-939/ADP/Pi/PROTON.43.": [
+[
+"COLIPAabcpp",
+1
+]
+],
+"TRANS-RXN-24": [
+[
+"LCTSt3ipp",
+-1
+],
+[
+"LCTStpp",
+1
+]
+],
+"TRANS-RXN-24-CPD-15971/PROTON//CPD-15971/PROTON.35.": [
+[
+"LCTSt3ipp",
+-1
+],
+[
+"LCTStpp",
+1
+]
+],
+"TRANS-RXN-24-CPD-15971/PROTON//CPD-15972/PROTON.35.": [
+[
+"LCTSt3ipp",
+-1
+],
+[
+"LCTStpp",
+1
+]
+],
+"TRANS-RXN-24-CPD-15972/PROTON//CPD-15971/PROTON.35.": [
+[
+"LCTSt3ipp",
+-1
+],
+[
+"LCTStpp",
+1
+]
+],
+"TRANS-RXN-24-CPD-15972/PROTON//CPD-15972/PROTON.35.": [
+[
+"LCTSt3ipp",
+-1
+],
+[
+"LCTStpp",
+1
+]
+],
+"TRANS-RXN-241": [
+[
+"MN2t3pp",
+-1
+],
+[
+"MN2tipp",
+-1
+],
+[
+"MN2tpp",
+1
+],
+[
+"MNt2pp",
+1
+]
+],
+"TRANS-RXN-242": [
+[
+"HOMt2pp",
+1
+]
+],
+"TRANS-RXN-25": [
+[
+"ACNAMt2pp",
+1
+]
+],
+"TRANS-RXN-25 (reverse)": [
+[
+"ACNAMt2pp",
+-1
+]
+],
+"TRANS-RXN-25-CPD0-1123/PROTON//CPD0-1123/PROTON.35.": [
+[
+"ACNAMt2pp",
+1
+]
+],
+"TRANS-RXN-25-CPD0-1123/PROTON//CPD0-1123/PROTON.35. (reverse)": [
+[
+"ACNAMt2pp",
+-1
+]
+],
+"TRANS-RXN-25-CPD0-1123/PROTON//N-ACETYLNEURAMINATE/PROTON.45.": [
+[
+"ACNAMt2pp",
+1
+]
+],
+"TRANS-RXN-25-CPD0-1123/PROTON//N-ACETYLNEURAMINATE/PROTON.45. (reverse)": [
+[
+"ACNAMt2pp",
+-1
+]
+],
+"TRANS-RXN-25-N-ACETYLNEURAMINATE/PROTON//CPD0-1123/PROTON.45.": [
+[
+"ACNAMt2pp",
+1
+]
+],
+"TRANS-RXN-25-N-ACETYLNEURAMINATE/PROTON//CPD0-1123/PROTON.45. (reverse)": [
+[
+"ACNAMt2pp",
+-1
+]
+],
+"TRANS-RXN-25-N-ACETYLNEURAMINATE/PROTON//N-ACETYLNEURAMINATE/PROTON.55.": [
+[
+"ACNAMt2pp",
+1
+]
+],
+"TRANS-RXN-25-N-ACETYLNEURAMINATE/PROTON//N-ACETYLNEURAMINATE/PROTON.55. (reverse)": [
+[
+"ACNAMt2pp",
+-1
+]
+],
+"TRANS-RXN-250": [
+[
+"MG2uabcpp",
+1
+]
+],
+"TRANS-RXN-261": [
+[
+"GLUABUTt7pp",
+1
+]
+],
+"TRANS-RXN-262": [
+[
+"ASNt2rpp",
+1
+]
+],
+"TRANS-RXN-267-L-CYSTINE//L-CYSTINE.21.": [
+[
+"CYSItpp",
+1
+]
+],
+"TRANS-RXN-27": [
+[
+"SKMt2pp",
+1
+]
+],
+"TRANS-RXN-272": [
+[
+"FADt",
+1
+]
+],
+"TRANS-RXN-281": [
+[
+"ILEt2rpp",
+-1
+],
+[
+"ILEt3pp",
+1
+]
+],
+"TRANS-RXN-282": [
+[
+"VALt2rpp",
+-1
+],
+[
+"VALt3pp",
+1
+]
+],
+"TRANS-RXN-283": [
+[
+"GLYBabcpp",
+1
+]
+],
+"TRANS-RXN-29": [
+[
+"PROt2rpp",
+1
+]
+],
+"TRANS-RXN-291": [
+[
+"DAPabcpp",
+1
+]
+],
+"TRANS-RXN-295-CPD-8363//CPD-8363.19.": [
+[
+"2AGPG160tipp",
+1
+]
+],
+"TRANS-RXN-295-CPD0-2134//CPD0-2134.21.": [
+[
+"2AGPG141tipp",
+1
+]
+],
+"TRANS-RXN-295-CPD0-2173//CPD0-2173.21.": [
+[
+"2AGPG140tipp",
+1
+]
+],
+"TRANS-RXN-295-CPD0-2207//CPD0-2207.21.": [
+[
+"2AGPG120tipp",
+1
+]
+],
+"TRANS-RXN-295-CPD0-2229//CPD0-2229.21.": [
+[
+"2AGPG181tipp",
+1
+]
+],
+"TRANS-RXN-297": [
+[
+"CPGNabcpp",
+1
+]
+],
+"TRANS-RXN-298": [
+[
+"FECRMabcpp",
+1
+]
+],
+"TRANS-RXN-299": [
+[
+"FUMt1pp",
+1
+],
+[
+"FUMt2_2pp",
+1
+],
+[
+"FUMt2_3pp",
+1
+]
+],
+"TRANS-RXN-29A": [
+[
+"GLYBt2pp",
+1
+],
+[
+"GLYBt3pp",
+-1
+]
+],
+"TRANS-RXN-3": [
+[
+"Kt2pp",
+1
+],
+[
+"Kt3pp",
+-1
+]
+],
+"TRANS-RXN-30": [
+[
+"XYLt2pp",
+1
+]
+],
+"TRANS-RXN-30-CPD-25028/PROTON//CPD-25028/PROTON.35.": [
+[
+"XYLt2pp",
+1
+]
+],
+"TRANS-RXN-30-CPD-25028/PROTON//D-Xylose/PROTON.34.": [
+[
+"XYLt2pp",
+1
+]
+],
+"TRANS-RXN-30-D-Xylose/PROTON//CPD-25028/PROTON.34.": [
+[
+"XYLt2pp",
+1
+]
+],
+"TRANS-RXN-30-D-Xylose/PROTON//D-Xylose/PROTON.33.": [
+[
+"XYLt2pp",
+1
+]
+],
+"TRANS-RXN-300": [
+[
+"SUCCt1pp",
+-1
+],
+[
+"SUCCt2_2pp",
+-1
+],
+[
+"SUCCt2_3pp",
+-1
+]
+],
+"TRANS-RXN-31": [
+[
+"XTSNt2rpp",
+1
+]
+],
+"TRANS-RXN-310": [
+[
+"H2St1pp",
+1
+]
+],
+"TRANS-RXN-310 (reverse)": [
+[
+"H2St1pp",
+-1
+]
+],
+"TRANS-RXN-313": [
+[
+"DALAt2pp",
+-1
+]
+],
+"TRANS-RXN-320": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-ALPHA-GLUCOSE/ATP/WATER//ALPHA-GLUCOSE/ADP/Pi/PROTON.53.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-ALPHA-GLUCOSE/ATP/WATER//GLC/ADP/Pi/PROTON.43.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-ALPHA-GLUCOSE/ATP/WATER//Glucopyranose/ADP/Pi/PROTON.53.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-GLC/ATP/WATER//ALPHA-GLUCOSE/ADP/Pi/PROTON.43.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-GLC/ATP/WATER//GLC/ADP/Pi/PROTON.33.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-GLC/ATP/WATER//Glucopyranose/ADP/Pi/PROTON.43.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-Glucopyranose/ATP/WATER//ALPHA-GLUCOSE/ADP/Pi/PROTON.53.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-Glucopyranose/ATP/WATER//GLC/ADP/Pi/PROTON.43.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-320-Glucopyranose/ATP/WATER//Glucopyranose/ADP/Pi/PROTON.53.": [
+[
+"GLCabcpp",
+1
+]
+],
+"TRANS-RXN-33": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-ALPHA-GLC-6-P/Pi//ALPHA-GLC-6-P/Pi.35.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-ALPHA-GLC-6-P/Pi//D-glucopyranose-6-phosphate/Pi.49.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-ALPHA-GLC-6-P/Pi//GLC-6-P/Pi.29.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-D-glucopyranose-6-phosphate/Pi//ALPHA-GLC-6-P/Pi.49.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-D-glucopyranose-6-phosphate/Pi//D-glucopyranose-6-phosphate/Pi.63.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-D-glucopyranose-6-phosphate/Pi//GLC-6-P/Pi.43.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-GLC-6-P/Pi//ALPHA-GLC-6-P/Pi.29.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-GLC-6-P/Pi//D-glucopyranose-6-phosphate/Pi.43.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-33-GLC-6-P/Pi//GLC-6-P/Pi.23.": [
+[
+"G6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN-335": [
+[
+"PYRt2rpp",
+1
+]
+],
+"TRANS-RXN-336": [
+[
+"Kt2pp",
+-1
+],
+[
+"Kt3pp",
+1
+]
+],
+"TRANS-RXN-346": [
+[
+"ZN2t3pp",
+-1
+],
+[
+"ZN2tpp",
+1
+]
+],
+"TRANS-RXN-35": [
+[
+"GLCURt2rpp",
+1
+]
+],
+"TRANS-RXN-353": [
+[
+"NOVBCNtex",
+-1
+],
+[
+"NOVBCNtpp",
+1
+]
+],
+"TRANS-RXN-356": [
+[
+"DCAtex",
+-1
+]
+],
+"TRANS-RXN-357": [
+[
+"FEENTERtex",
+1
+]
+],
+"TRANS-RXN-362": [
+[
+"THYMt3pp",
+-1
+]
+],
+"TRANS-RXN-40": [
+[
+"ARBt2rpp",
+-1
+],
+[
+"ARBt3ipp",
+1
+]
+],
+"TRANS-RXN-40-CPD-15699/PROTON//CPD-15699/PROTON.35.": [
+[
+"ARBt2rpp",
+-1
+],
+[
+"ARBt3ipp",
+1
+]
+],
+"TRANS-RXN-40-CPD-15699/PROTON//L-ARABINOSE/PROTON.37.": [
+[
+"ARBt2rpp",
+-1
+],
+[
+"ARBt3ipp",
+1
+]
+],
+"TRANS-RXN-40-L-ARABINOSE/PROTON//CPD-15699/PROTON.37.": [
+[
+"ARBt2rpp",
+-1
+],
+[
+"ARBt3ipp",
+1
+]
+],
+"TRANS-RXN-40-L-ARABINOSE/PROTON//L-ARABINOSE/PROTON.39.": [
+[
+"ARBt2rpp",
+-1
+],
+[
+"ARBt3ipp",
+1
+]
+],
+"TRANS-RXN-401": [
+[
+"LYSt2pp",
+-1
+],
+[
+"LYSt3pp",
+1
+]
+],
+"TRANS-RXN-42": [
+[
+"Kt2pp",
+-1
+],
+[
+"Kt3pp",
+1
+]
+],
+"TRANS-RXN-474": [
+[
+"GSNt2pp",
+1
+],
+[
+"GSNt3pp",
+-1
+]
+],
+"TRANS-RXN-475": [
+[
+"DGSNt2pp",
+1
+]
+],
+"TRANS-RXN-56": [
+[
+"PHEt2rpp",
+1
+],
+[
+"PHEtipp",
+-1
+]
+],
+"TRANS-RXN-57": [
+[
+"ABUTt2pp",
+1
+]
+],
+"TRANS-RXN-58": [
+[
+"LYSt2pp",
+1
+],
+[
+"LYSt3pp",
+-1
+]
+],
+"TRANS-RXN-61": [
+[
+"HPPPNt2rpp",
+1
+]
+],
+"TRANS-RXN-62A": [
+[
+"DALAt2pp",
+1
+]
+],
+"TRANS-RXN-62B": [
+[
+"GLYt2pp",
+1
+],
+[
+"GLYtpp",
+-1
+]
+],
+"TRANS-RXN-68": [
+[
+"CADVtpp",
+1
+]
+],
+"TRANS-RXN-69": [
+[
+"PTRCt2pp",
+1
+]
+],
+"TRANS-RXN-71": [
+[
+"SERt2rpp",
+1
+],
+[
+"SERtpp",
+-1
+]
+],
+"TRANS-RXN-72": [
+[
+"THRt2pp",
+-1
+],
+[
+"THRt2rpp",
+1
+]
+],
+"TRANS-RXN-76": [
+[
+"TRPt2rpp",
+1
+],
+[
+"TRPtipp",
+-1
+]
+],
+"TRANS-RXN-77": [
+[
+"TYRt2rpp",
+1
+],
+[
+"TYRtipp",
+-1
+]
+],
+"TRANS-RXN-8": [
+[
+"FE2t2pp",
+1
+],
+[
+"FE2t3pp",
+-1
+],
+[
+"FE2tpp",
+1
+]
+],
+"TRANS-RXN-82": [
+[
+"LCTSt3ipp",
+1
+],
+[
+"LCTStpp",
+-1
+]
+],
+"TRANS-RXN-82-CPD-15971/PROTON//CPD-15971/PROTON.35.": [
+[
+"LCTSt3ipp",
+1
+],
+[
+"LCTStpp",
+-1
+]
+],
+"TRANS-RXN-82-CPD-15971/PROTON//CPD-15972/PROTON.35.": [
+[
+"LCTSt3ipp",
+1
+],
+[
+"LCTStpp",
+-1
+]
+],
+"TRANS-RXN-82-CPD-15972/PROTON//CPD-15971/PROTON.35.": [
+[
+"LCTSt3ipp",
+1
+],
+[
+"LCTStpp",
+-1
+]
+],
+"TRANS-RXN-82-CPD-15972/PROTON//CPD-15972/PROTON.35.": [
+[
+"LCTSt3ipp",
+1
+],
+[
+"LCTStpp",
+-1
+]
+],
+"TRANS-RXN-90": [
+[
+"AGt3",
+1
+]
+],
+"TRANS-RXN-94": [
+[
+"MELIBt2pp",
+1
+],
+[
+"MELIBt3ipp",
+-1
+]
+],
+"TRANS-RXN-99": [
+[
+"CHLt2pp",
+1
+],
+[
+"CHLt3pp",
+-1
+]
+],
+"TRANS-RXN0-0244": [
+[
+"THRt2pp",
+1
+],
+[
+"THRt2rpp",
+-1
+]
+],
+"TRANS-RXN0-200": [
+[
+"ZN2t3pp",
+1
+],
+[
+"ZN2tpp",
+-1
+]
+],
+"TRANS-RXN0-201": [
+[
+"CITt7pp",
+1
+]
+],
+"TRANS-RXN0-202": [
+[
+"METDabcpp",
+1
+]
+],
+"TRANS-RXN0-203": [
+[
+"GALCTt2rpp",
+1
+]
+],
+"TRANS-RXN0-204": [
+[
+"GLCRt2rpp",
+1
+]
+],
+"TRANS-RXN0-205": [
+[
+"PYDXNtpp",
+1
+]
+],
+"TRANS-RXN0-209": [
+[
+"GLCNt2rpp",
+1
+]
+],
+"TRANS-RXN0-211 (reverse)": [
+[
+"PTRCORNt7pp",
+-1
+]
+],
+"TRANS-RXN0-213": [
+[
+"PYDAMtpp",
+1
+]
+],
+"TRANS-RXN0-214": [
+[
+"PYDXtpp",
+1
+]
+],
+"TRANS-RXN0-222": [
+[
+"ASPabcpp",
+1
+]
+],
+"TRANS-RXN0-227": [
+[
+"GALCTNLt2pp",
+1
+]
+],
+"TRANS-RXN0-228": [
+[
+"5DGLCNt2rpp",
+1
+]
+],
+"TRANS-RXN0-233": [
+[
+"4HBZt3pp",
+1
+]
+],
+"TRANS-RXN0-235": [
+[
+"23DOGULNt4pp",
+1
+]
+],
+"TRANS-RXN0-236-CPD-15867/PROTON//CPD-15867/PROTON.35.": [
+[
+"LYXt2pp",
+1
+]
+],
+"TRANS-RXN0-236-CPD-15867/PROTON//L-LYXOSE/PROTON.34.": [
+[
+"LYXt2pp",
+1
+]
+],
+"TRANS-RXN0-236-L-LYXOSE/PROTON//CPD-15867/PROTON.34.": [
+[
+"LYXt2pp",
+1
+]
+],
+"TRANS-RXN0-236-L-LYXOSE/PROTON//L-LYXOSE/PROTON.33.": [
+[
+"LYXt2pp",
+1
+]
+],
+"TRANS-RXN0-239": [
+[
+"NO3t7pp",
+1
+]
+],
+"TRANS-RXN0-240": [
+[
+"BTNt2ipp",
+1
+]
+],
+"TRANS-RXN0-244": [
+[
+"CD2t3pp",
+1
+],
+[
+"CD2tpp",
+-1
+]
+],
+"TRANS-RXN0-258": [
+[
+"AGMt2pp",
+1
+]
+],
+"TRANS-RXN0-265-4-AMINO-BUTYRATE//4-AMINO-BUTYRATE.35.": [
+[
+"ABUTt2pp",
+-1
+]
+],
+"TRANS-RXN0-265-ACETYLSERINE//ACETYLSERINE.27.": [
+[
+"ACSERtpp",
+1
+]
+],
+"TRANS-RXN0-265-ARG//ARG.9.": [
+[
+"ARGt3pp",
+1
+]
+],
+"TRANS-RXN0-265-ASN//ASN.9.": [
+[
+"ASNt2rpp",
+-1
+]
+],
+"TRANS-RXN0-265-B-ALANINE//B-ALANINE.21.": [
+[
+"BALAt2pp",
+-1
+]
+],
+"TRANS-RXN0-265-CPD-219//CPD-219.17.": [
+[
+"LYSt2pp",
+-1
+],
+[
+"LYSt3pp",
+1
+]
+],
+"TRANS-RXN0-265-CPD-397//CPD-397.17.": [
+[
+"MMETt2pp",
+-1
+]
+],
+"TRANS-RXN0-265-CYS//CYS.9.": [
+[
+"CYStpp",
+1
+]
+],
+"TRANS-RXN0-265-D-ALANINE//D-ALANINE.21.": [
+[
+"DALAt2pp",
+-1
+]
+],
+"TRANS-RXN0-265-D-SERINE//D-SERINE.19.": [
+[
+"DSERt2pp",
+-1
+]
+],
+"TRANS-RXN0-265-FRUCTOSELYSINE//FRUCTOSELYSINE.31.": [
+[
+"FRULYSt2pp",
+-1
+]
+],
+"TRANS-RXN0-265-GLT//GLT.9.": [
+[
+"GLUt2rpp",
+-1
+]
+],
+"TRANS-RXN0-265-GLY//GLY.9.": [
+[
+"GLYt2pp",
+-1
+],
+[
+"GLYtpp",
+1
+]
+],
+"TRANS-RXN0-265-HIS//HIS.9.": [
+[
+"HISt2rpp",
+-1
+]
+],
+"TRANS-RXN0-265-HOMO-SER//HOMO-SER.19.": [
+[
+"HOMt2pp",
+1
+]
+],
+"TRANS-RXN0-265-ILE//ILE.9.": [
+[
+"ILEt2rpp",
+-1
+],
+[
+"ILEt3pp",
+1
+]
+],
+"TRANS-RXN0-265-L-ALPHA-ALANINE//L-ALPHA-ALANINE.33.": [
+[
+"ALAt2pp",
+-1
+],
+[
+"ALAtpp",
+1
+]
+],
+"TRANS-RXN0-265-L-ASPARTATE//L-ASPARTATE.25.": [
+[
+"ASPt2_2pp",
+-1
+],
+[
+"ASPt2_3pp",
+-1
+],
+[
+"ASPt2pp",
+-1
+],
+[
+"ASPtpp",
+-1
+]
+],
+"TRANS-RXN0-265-L-CYSTINE//L-CYSTINE.21.": [
+[
+"CYSItpp",
+1
+]
+],
+"TRANS-RXN0-265-LEU//LEU.9.": [
+[
+"LEUt2rpp",
+-1
+],
+[
+"LEUt3pp",
+1
+]
+],
+"TRANS-RXN0-265-LYS//LYS.9.": [
+[
+"LYSt2pp",
+-1
+],
+[
+"LYSt3pp",
+1
+]
+],
+"TRANS-RXN0-265-MET//MET.9.": [
+[
+"METt3pp",
+1
+]
+],
+"TRANS-RXN0-265-PHE//PHE.9.": [
+[
+"PHEt2rpp",
+-1
+],
+[
+"PHEtipp",
+1
+]
+],
+"TRANS-RXN0-265-PRO//PRO.9.": [
+[
+"PROt2rpp",
+-1
+]
+],
+"TRANS-RXN0-265-PSICOSELYSINE//PSICOSELYSINE.29.": [
+[
+"PSCLYSt2pp",
+-1
+]
+],
+"TRANS-RXN0-265-SER//SER.9.": [
+[
+"SERt2rpp",
+-1
+],
+[
+"SERtpp",
+1
+]
+],
+"TRANS-RXN0-265-THR//THR.9.": [
+[
+"THRt2pp",
+1
+],
+[
+"THRt2rpp",
+-1
+]
+],
+"TRANS-RXN0-265-TRP//TRP.9.": [
+[
+"TRPt2rpp",
+-1
+],
+[
+"TRPtipp",
+1
+]
+],
+"TRANS-RXN0-265-TYR//TYR.9.": [
+[
+"TYRt2rpp",
+-1
+],
+[
+"TYRtipp",
+1
+]
+],
+"TRANS-RXN0-265-VAL//VAL.9.": [
+[
+"VALt2rpp",
+-1
+],
+[
+"VALt3pp",
+1
+]
+],
+"TRANS-RXN0-266": [
+[
+"SPMDt3pp",
+1
+]
+],
+"TRANS-RXN0-269": [
+[
+"VALt2rpp",
+-1
+],
+[
+"VALt3pp",
+1
+]
+],
+"TRANS-RXN0-270": [
+[
+"LEUt2rpp",
+-1
+],
+[
+"LEUt3pp",
+1
+]
+],
+"TRANS-RXN0-273": [
+[
+"DMSOtpp",
+1
+]
+],
+"TRANS-RXN0-273 (reverse)": [
+[
+"DMSOtpp",
+-1
+]
+],
+"TRANS-RXN0-276": [
+[
+"ULA4Ntppi",
+1
+]
+],
+"TRANS-RXN0-277 (reverse)": [
+[
+"NADTRHD",
+-1
+],
+[
+"THD2pp",
+1
+]
+],
+"TRANS-RXN0-278": [
+[
+"LIPOt2pp",
+1
+]
+],
+"TRANS-RXN0-279": [
+[
+"ECAtpp",
+1
+]
+],
+"TRANS-RXN0-280": [
+[
+"CUt3",
+1
+]
+],
+"TRANS-RXN0-281": [
+[
+"ACACt2pp",
+1
+]
+],
+"TRANS-RXN0-282": [
+[
+"PPPNt2rpp",
+1
+]
+],
+"TRANS-RXN0-284": [
+[
+"PACALDt2rpp",
+1
+]
+],
+"TRANS-RXN0-288-CPD0-1445/PROTON//CPD0-1445/PROTON.35.": [
+[
+"LALALGLUtpp",
+1
+]
+],
+"TRANS-RXN0-288-CPD0-2190/PROTON//CPD0-2190/PROTON.35.": [
+[
+"LALADGLUtpp",
+1
+]
+],
+"TRANS-RXN0-417": [
+[
+"FRULYSt2pp",
+1
+]
+],
+"TRANS-RXN0-418": [
+[
+"PSCLYSt2pp",
+1
+]
+],
+"TRANS-RXN0-444": [
+[
+"ALLTNt2rpp",
+1
+]
+],
+"TRANS-RXN0-447": [
+[
+"ADEt2rpp",
+1
+]
+],
+"TRANS-RXN0-451": [
+[
+"MALDt2_2pp",
+1
+]
+],
+"TRANS-RXN0-453": [
+[
+"AI2tpp",
+1
+]
+],
+"TRANS-RXN0-454": [
+[
+"AI2abcpp",
+1
+]
+],
+"TRANS-RXN0-457": [
+[
+"HCINNMt2rpp",
+1
+]
+],
+"TRANS-RXN0-459": [
+[
+"MEOHtrpp",
+-1
+]
+],
+"TRANS-RXN0-460": [
+[
+"UREAtpp",
+-1
+]
+],
+"TRANS-RXN0-460 (reverse)": [
+[
+"UREAtpp",
+1
+]
+],
+"TRANS-RXN0-461": [
+[
+"5MTRtpp",
+1
+]
+],
+"TRANS-RXN0-465": [
+[
+"3HPPtpp",
+1
+]
+],
+"TRANS-RXN0-467": [
+[
+"12PPDRtpp",
+-1
+]
+],
+"TRANS-RXN0-468-ADENOSINE//ADENOSINE.21.": [
+[
+"ADNtex",
+1
+]
+],
+"TRANS-RXN0-468-CYTIDINE//CYTIDINE.19.": [
+[
+"CYTDtex",
+1
+]
+],
+"TRANS-RXN0-468-DEOXYADENOSINE//DEOXYADENOSINE.31.": [
+[
+"DADNtex",
+1
+]
+],
+"TRANS-RXN0-468-DEOXYCYTIDINE//DEOXYCYTIDINE.29.": [
+[
+"DCYTtex",
+1
+]
+],
+"TRANS-RXN0-468-DEOXYGUANOSINE//DEOXYGUANOSINE.31.": [
+[
+"DGSNtex",
+1
+]
+],
+"TRANS-RXN0-468-DEOXYINOSINE//DEOXYINOSINE.27.": [
+[
+"DINStex",
+1
+]
+],
+"TRANS-RXN0-468-DEOXYURIDINE//DEOXYURIDINE.27.": [
+[
+"DURItex",
+1
+]
+],
+"TRANS-RXN0-468-GUANOSINE//GUANOSINE.21.": [
+[
+"GSNtex",
+1
+]
+],
+"TRANS-RXN0-468-INOSINE//INOSINE.17.": [
+[
+"INStex",
+1
+]
+],
+"TRANS-RXN0-468-THYMIDINE//THYMIDINE.21.": [
+[
+"THMDtex",
+1
+]
+],
+"TRANS-RXN0-468-URIDINE//URIDINE.17.": [
+[
+"URItex",
+1
+]
+],
+"TRANS-RXN0-468-XANTHOSINE//XANTHOSINE.23.": [
+[
+"XTSNtex",
+1
+]
+],
+"TRANS-RXN0-469": [
+[
+"ALAt2pp",
+-1
+],
+[
+"ALAtpp",
+1
+]
+],
+"TRANS-RXN0-470": [
+[
+"PIt2rpp",
+-1
+],
+[
+"PItpp",
+1
+]
+],
+"TRANS-RXN0-474": [
+[
+"O2tpp",
+1
+]
+],
+"TRANS-RXN0-474 (reverse)": [
+[
+"O2tpp",
+-1
+]
+],
+"TRANS-RXN0-476": [
+[
+"ETHAt2pp",
+1
+]
+],
+"TRANS-RXN0-478": [
+[
+"SELabcpp",
+1
+]
+],
+"TRANS-RXN0-479": [
+[
+"SLNTabcpp",
+1
+]
+],
+"TRANS-RXN0-486": [
+[
+"MMETt2pp",
+1
+]
+],
+"TRANS-RXN0-487": [
+[
+"MN2t3pp",
+1
+],
+[
+"MN2tipp",
+1
+],
+[
+"MN2tpp",
+-1
+],
+[
+"MNt2pp",
+-1
+]
+],
+"TRANS-RXN0-490": [
+[
+"GLYBtex",
+1
+]
+],
+"TRANS-RXN0-490 (reverse)": [
+[
+"GLYBtex",
+-1
+]
+],
+"TRANS-RXN0-495": [
+[
+"DSERt2pp",
+1
+]
+],
+"TRANS-RXN0-496": [
+[
+"FEENTERtpp",
+1
+]
+],
+"TRANS-RXN0-499": [
+[
+"SUCTARTtpp",
+1
+]
+],
+"TRANS-RXN0-501-FRUCTOSE-6P/Pi//FRUCTOSE-6P/Pi.31.": [
+[
+"F6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN0-502": [
+[
+"MAN6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN0-502-CPD-15979/Pi//CPD-15979/Pi.27.": [
+[
+"MAN6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN0-502-CPD-15979/Pi//MANNOSE-6P/Pi.28.": [
+[
+"MAN6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN0-502-MANNOSE-6P/Pi//CPD-15979/Pi.28.": [
+[
+"MAN6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN0-502-MANNOSE-6P/Pi//MANNOSE-6P/Pi.29.": [
+[
+"MAN6Pt6_2pp",
+1
+]
+],
+"TRANS-RXN0-503": [
+[
+"MALTTRabcpp",
+1
+]
+],
+"TRANS-RXN0-504": [
+[
+"MALTTTRabcpp",
+1
+]
+],
+"TRANS-RXN0-511": [
+[
+"METSOX1abcpp",
+1
+]
+],
+"TRANS-RXN0-511-CPD-8990/ATP/WATER//CPD-8990/ADP/Pi/PROTON.43.": [
+[
+"METSOX2abcpp",
+1
+]
+],
+"TRANS-RXN0-515": [
+[
+"D_LACt2pp",
+1
+]
+],
+"TRANS-RXN0-517-CPD-660/PROTON//CPD-660/PROTON.31.": [
+[
+"MALDt2_2pp",
+1
+]
+],
+"TRANS-RXN0-517-FUM/PROTON//FUM/PROTON.23.": [
+[
+"FUMt1pp",
+1
+],
+[
+"FUMt2_2pp",
+1
+],
+[
+"FUMt2_3pp",
+1
+]
+],
+"TRANS-RXN0-517-L-ASPARTATE/PROTON//L-ASPARTATE/PROTON.39.": [
+[
+"ASPt2_2pp",
+1
+],
+[
+"ASPt2_3pp",
+1
+],
+[
+"ASPt2pp",
+1
+],
+[
+"ASPtpp",
+1
+]
+],
+"TRANS-RXN0-517-MAL/PROTON//MAL/PROTON.23.": [
+[
+"MALt2_2pp",
+1
+],
+[
+"MALt2_3pp",
+1
+],
+[
+"MALt3pp",
+-1
+]
+],
+"TRANS-RXN0-517-SUC/PROTON//SUC/PROTON.23.": [
+[
+"SUCCt1pp",
+1
+],
+[
+"SUCCt2_2pp",
+1
+],
+[
+"SUCCt2_3pp",
+1
+]
+],
+"TRANS-RXN0-523": [
+[
+"GLYCAt2rpp",
+1
+]
+],
+"TRANS-RXN0-524": [
+[
+"THYMt3pp",
+1
+]
+],
+"TRANS-RXN0-526": [
+[
+"CH4t2pp",
+1
+]
+],
+"TRANS-RXN0-527": [
+[
+"CHOLATEtpp",
+-1
+]
+],
+"TRANS-RXN0-530": [
+[
+"URATEtpp",
+1
+]
+],
+"TRANS-RXN0-532": [
+[
+"GLYBt2pp",
+-1
+],
+[
+"GLYBt3pp",
+1
+]
+],
+"TRANS-RXN0-533": [
+[
+"CHLt2pp",
+-1
+],
+[
+"CHLt3pp",
+1
+]
+],
+"TRANS-RXN0-533 (reverse)": [
+[
+"CHLt2pp",
+1
+],
+[
+"CHLt3pp",
+-1
+]
+],
+"TRANS-RXN0-537": [
+[
+"GLYt2pp",
+1
+],
+[
+"GLYtpp",
+-1
+]
+],
+"TRANS-RXN0-537 (reverse)": [
+[
+"GLYt2pp",
+-1
+],
+[
+"GLYtpp",
+1
+]
+],
+"TRANS-RXN0-544": [
+[
+"NH4tpp",
+1
+]
+],
+"TRANS-RXN0-544 (reverse)": [
+[
+"NH4tpp",
+-1
+]
+],
+"TRANS-RXN0-545[CCO-OUTER-MEM]-CARBON-DIOXIDE//CARBON-DIOXIDE.46.": [
+[
+"CO2tex",
+1
+]
+],
+"TRANS-RXN0-545[CCO-OUTER-MEM]-CARBON-DIOXIDE//CARBON-DIOXIDE.46. (reverse)": [
+[
+"CO2tex",
+-1
+]
+],
+"TRANS-RXN0-545[CCO-PM-BAC-NEG]-CARBON-DIOXIDE//CARBON-DIOXIDE.47.": [
+[
+"CO2tpp",
+1
+]
+],
+"TRANS-RXN0-545[CCO-PM-BAC-NEG]-CARBON-DIOXIDE//CARBON-DIOXIDE.47. (reverse)": [
+[
+"CO2tpp",
+-1
+]
+],
+"TRANS-RXN0-546": [
+[
+"ETOHtrpp",
+1
+]
+],
+"TRANS-RXN0-546 (reverse)": [
+[
+"ETOHtrpp",
+-1
+]
+],
+"TRANS-RXN0-553": [
+[
+"FUMt1pp",
+1
+],
+[
+"FUMt2_2pp",
+1
+],
+[
+"FUMt2_3pp",
+1
+]
+],
+"TRANS-RXN0-557": [
+[
+"ALLTNt2rpp",
+1
+]
+],
+"TRANS-RXN0-557-S-ALLANTOIN/PROTON//S-ALLANTOIN/PROTON.39.": [
+[
+"ALLTNt2rpp",
+1
+]
+],
+"TRANS-RXN0-559": [
+[
+"DHAtpp",
+1
+]
+],
+"TRANS-RXN0-560": [
+[
+"URAt2pp",
+-1
+],
+[
+"URAtpp",
+1
+]
+],
+"TRANS-RXN0-561": [
+[
+"XANt2pp",
+-1
+],
+[
+"XANtpp",
+-1
+]
+],
+"TRANS-RXN0-562 (reverse)": [
+[
+"HYXNtpp",
+1
+]
+],
+"TRANS-RXN0-563": [
+[
+"INDOLEt2pp",
+1
+],
+[
+"INDOLEt2rpp",
+-1
+]
+],
+"TRANS-RXN0-563 (reverse)": [
+[
+"INDOLEt2pp",
+-1
+],
+[
+"INDOLEt2rpp",
+1
+]
+],
+"TRANS-RXN0-568-CPD-24843//CPD-24843.21.": [
+[
+"D_LACt2pp",
+-1
+]
+],
+"TRANS-RXN0-568-CPD-24843//CPD-24843.21. (reverse)": [
+[
+"D_LACt2pp",
+1
+]
+],
+"TRANS-RXN0-568-CPD-24844//CPD-24844.21.": [
+[
+"L_LACt2rpp",
+-1
+]
+],
+"TRANS-RXN0-568-CPD-24844//CPD-24844.21. (reverse)": [
+[
+"L_LACt2rpp",
+1
+]
+],
+"TRANS-RXN0-569": [
+[
+"LYSt2pp",
+-1
+],
+[
+"LYSt3pp",
+1
+]
+],
+"TRANS-RXN0-570": [
+[
+"PYRt2rpp",
+-1
+]
+],
+"TRANS-RXN0-571": [
+[
+"ACt2rpp",
+1
+]
+],
+"TRANS-RXN0-571 (reverse)": [
+[
+"ACt2rpp",
+-1
+]
+],
+"TRANS-RXN0-572": [
+[
+"H2O2tex",
+-1
+]
+],
+"TRANS-RXN0-572 (reverse)": [
+[
+"H2O2tex",
+1
+]
+],
+"TRANS-RXN0-573-CPD0-2030/ATP/WATER//CPD0-2030/ADP/Pi/PROTON.45.": [
+[
+"G3PSabcpp",
+1
+]
+],
+"TRANS-RXN0-573-GLYCEROL-3P/ATP/WATER//GLYCEROL-3P/ADP/Pi/PROTON.49.": [
+[
+"GLYC3Pabcpp",
+1
+]
+],
+"TRANS-RXN0-573-GLYCEROPHOSPHOGLYCEROL/ATP/WATER//GLYCEROPHOSPHOGLYCEROL/ADP/Pi/PROTON.71.": [
+[
+"G3PGabcpp",
+1
+]
+],
+"TRANS-RXN0-573-L-1-GLYCERO-PHOSPHORYLCHOLINE/ATP/WATER//L-1-GLYCERO-PHOSPHORYLCHOLINE/ADP/Pi/PROTON.85.": [
+[
+"G3PCabcpp",
+1
+]
+],
+"TRANS-RXN0-573-L-1-GLYCEROPHOSPHORYLETHANOL-AMINE/ATP/WATER//L-1-GLYCEROPHOSPHORYLETHANOL-AMINE/ADP/Pi/PROTON.95.": [
+[
+"G3PEabcpp",
+1
+]
+],
+"TRANS-RXN0-574": [
+[
+"GLCt2pp",
+1
+]
+],
+"TRANS-RXN0-574-ALPHA-GLUCOSE//ALPHA-GLUCOSE.29.": [
+[
+"GLCt2pp",
+1
+]
+],
+"TRANS-RXN0-574-ALPHA-GLUCOSE//Glucopyranose.29.": [
+[
+"GLCt2pp",
+1
+]
+],
+"TRANS-RXN0-574-GLC//GLC.9.": [
+[
+"GLCt2pp",
+1
+]
+],
+"TRANS-RXN0-574-GLC//Glucopyranose.19.": [
+[
+"GLCt2pp",
+1
+]
+],
+"TRANS-RXN0-574-Glucopyranose//ALPHA-GLUCOSE.29.": [
+[
+"GLCt2pp",
+1
+]
+],
+"TRANS-RXN0-574-Glucopyranose//GLC.19.": [
+[
+"GLCt2pp",
+1
+]
+],
+"TRANS-RXN0-574-Glucopyranose//Glucopyranose.29.": [
+[
+"GLCt2pp",
+1
+]
+],
+"TRANS-RXN0-577": [
+[
+"ADEt2rpp",
+1
+]
+],
+"TRANS-RXN0-578": [
+[
+"GUAt2pp",
+1
+],
+[
+"GUAtpp",
+1
+]
+],
+"TRANS-RXN0-579": [
+[
+"HYXNtpp",
+-1
+]
+],
+"TRANS-RXN0-584": [
+[
+"NI2t3pp",
+1
+],
+[
+"NI2tpp",
+-1
+]
+],
+"TRANS-RXN0-585": [
+[
+"COBALT2t3pp",
+1
+],
+[
+"COBALT2tpp",
+-1
+]
+],
+"TRANS-RXN0-586": [
+[
+"SO4t2pp",
+1
+]
+],
+"TRANS-RXN0-588": [
+[
+"CHOLATEtpp",
+1
+]
+],
+"TRANS-RXN0-595": [
+[
+"FMNt",
+1
+]
+],
+"TRANS-RXN0-598-GLYCEROL-3P//GLYCEROL-3P.25.": [
+[
+"GLYC3Ptex",
+-1
+]
+],
+"TRANS-RXN0-598-GLYCEROL-3P//GLYCEROL-3P.25. (reverse)": [
+[
+"GLYC3Ptex",
+1
+]
+],
+"TRANS-RXN0-600-AMMONIA//AMMONIA.17.": [
+[
+"NH4tex",
+-1
+]
+],
+"TRANS-RXN0-600-AMMONIA//AMMONIA.17. (reverse)": [
+[
+"NH4tex",
+1
+]
+],
+"TRANS-RXN0-600-CPD0-2040//CPD0-2040.21.": [
+[
+"ASO3tex",
+-1
+]
+],
+"TRANS-RXN0-600-CPD0-2040//CPD0-2040.21. (reverse)": [
+[
+"ASO3tex",
+1
+]
+],
+"TRANS-RXN0-600-HS//HS.7.": [
+[
+"H2Stex",
+-1
+]
+],
+"TRANS-RXN0-600-HS//HS.7. (reverse)": [
+[
+"H2Stex",
+1
+]
+],
+"TRANS-RXN0-600-HYDROGEN-MOLECULE//HYDROGEN-MOLECULE.37.": [
+[
+"H2tex",
+-1
+]
+],
+"TRANS-RXN0-600-HYDROGEN-MOLECULE//HYDROGEN-MOLECULE.37. (reverse)": [
+[
+"H2tex",
+1
+]
+],
+"TRANS-RXN0-600-NITRIC-OXIDE//NITRIC-OXIDE.27.": [
+[
+"NOtex",
+-1
+]
+],
+"TRANS-RXN0-600-NITRIC-OXIDE//NITRIC-OXIDE.27. (reverse)": [
+[
+"NOtex",
+1
+]
+],
+"TRANS-RXN0-600-NITROUS-OXIDE//NITROUS-OXIDE.29.": [
+[
+"N2Otex",
+-1
+]
+],
+"TRANS-RXN0-600-NITROUS-OXIDE//NITROUS-OXIDE.29. (reverse)": [
+[
+"N2Otex",
+1
+]
+],
+"TRANS-RXN0-600-OXYGEN-MOLECULE//OXYGEN-MOLECULE.33.": [
+[
+"O2tex",
+-1
+]
+],
+"TRANS-RXN0-600-OXYGEN-MOLECULE//OXYGEN-MOLECULE.33. (reverse)": [
+[
+"O2tex",
+1
+]
+],
+"TRANS-RXN0-601-AMMONIUM//AMMONIUM.19.": [
+[
+"NH4tex",
+-1
+]
+],
+"TRANS-RXN0-601-AMMONIUM//AMMONIUM.19. (reverse)": [
+[
+"NH4tex",
+1
+]
+],
+"TRANS-RXN0-601-CA+2//CA+2.11.": [
+[
+"CA2tex",
+-1
+]
+],
+"TRANS-RXN0-601-CA+2//CA+2.11. (reverse)": [
+[
+"CA2tex",
+1
+]
+],
+"TRANS-RXN0-601-CD+2//CD+2.11.": [
+[
+"CD2tex",
+-1
+]
+],
+"TRANS-RXN0-601-CD+2//CD+2.11. (reverse)": [
+[
+"CD2tex",
+1
+]
+],
+"TRANS-RXN0-601-CL-//CL-.9.": [
+[
+"CLtex",
+-1
+]
+],
+"TRANS-RXN0-601-CL-//CL-.9. (reverse)": [
+[
+"CLtex",
+1
+]
+],
+"TRANS-RXN0-601-CO+2//CO+2.11.": [
+[
+"COBALT2tex",
+-1
+]
+],
+"TRANS-RXN0-601-CO+2//CO+2.11. (reverse)": [
+[
+"COBALT2tex",
+1
+]
+],
+"TRANS-RXN0-601-CPD-13584//CPD-13584.21.": [
+[
+"CYANtex",
+-1
+]
+],
+"TRANS-RXN0-601-CPD-13584//CPD-13584.21. (reverse)": [
+[
+"CYANtex",
+1
+]
+],
+"TRANS-RXN0-601-CPD-16459//CPD-16459.21.": [
+[
+"PItex",
+-1
+]
+],
+"TRANS-RXN0-601-CPD-16459//CPD-16459.21. (reverse)": [
+[
+"PItex",
+1
+]
+],
+"TRANS-RXN0-601-CPD-24318//CPD-24318.21.": [
+[
+"ASO3tex",
+-1
+]
+],
+"TRANS-RXN0-601-CPD-24318//CPD-24318.21. (reverse)": [
+[
+"ASO3tex",
+1
+]
+],
+"TRANS-RXN0-601-CPD-24319//CPD-24319.21.": [
+[
+"ASO3tex",
+-1
+]
+],
+"TRANS-RXN0-601-CPD-24319//CPD-24319.21. (reverse)": [
+[
+"ASO3tex",
+1
+]
+],
+"TRANS-RXN0-601-CPD-3//CPD-3.13.": [
+[
+"MOBDtex",
+-1
+]
+],
+"TRANS-RXN0-601-CPD-3//CPD-3.13. (reverse)": [
+[
+"MOBDtex",
+1
+]
+],
+"TRANS-RXN0-601-CPD-7046//CPD-7046.19.": [
+[
+"H2Stex",
+-1
+]
+],
+"TRANS-RXN0-601-CPD-7046//CPD-7046.19. (reverse)": [
+[
+"H2Stex",
+1
+]
+],
+"TRANS-RXN0-601-CPD-763//CPD-763.17.": [
+[
+"ASO3tex",
+-1
+]
+],
+"TRANS-RXN0-601-CPD-763//CPD-763.17. (reverse)": [
+[
+"ASO3tex",
+1
+]
+],
+"TRANS-RXN0-601-CPD-846//CPD-846.17.": [
+[
+"H2Stex",
+-1
+]
+],
+"TRANS-RXN0-601-CPD-846//CPD-846.17. (reverse)": [
+[
+"H2Stex",
+1
+]
+],
+"TRANS-RXN0-601-CU+//CU+.9.": [
+[
+"CUtex",
+-1
+]
+],
+"TRANS-RXN0-601-CU+//CU+.9. (reverse)": [
+[
+"CUtex",
+1
+]
+],
+"TRANS-RXN0-601-CU+2//CU+2.11.": [
+[
+"CU2tex",
+-1
+]
+],
+"TRANS-RXN0-601-CU+2//CU+2.11. (reverse)": [
+[
+"CU2tex",
+1
+]
+],
+"TRANS-RXN0-601-FE+2//FE+2.11.": [
+[
+"FE2tex",
+-1
+]
+],
+"TRANS-RXN0-601-FE+2//FE+2.11. (reverse)": [
+[
+"FE2tex",
+1
+]
+],
+"TRANS-RXN0-601-FE+3//FE+3.11.": [
+[
+"FE3tex",
+-1
+]
+],
+"TRANS-RXN0-601-FE+3//FE+3.11. (reverse)": [
+[
+"FE3tex",
+1
+]
+],
+"TRANS-RXN0-601-HG+2//HG+2.11.": [
+[
+"HG2tex",
+-1
+]
+],
+"TRANS-RXN0-601-HG+2//HG+2.11. (reverse)": [
+[
+"HG2tex",
+1
+]
+],
+"TRANS-RXN0-601-HSO3//HSO3.11.": [
+[
+"SO3tex",
+-1
+]
+],
+"TRANS-RXN0-601-HSO3//HSO3.11. (reverse)": [
+[
+"SO3tex",
+1
+]
+],
+"TRANS-RXN0-601-K+//K+.7.": [
+[
+"Ktex",
+-1
+]
+],
+"TRANS-RXN0-601-K+//K+.7. (reverse)": [
+[
+"Ktex",
+1
+]
+],
+"TRANS-RXN0-601-MG+2//MG+2.11.": [
+[
+"MG2tex",
+-1
+]
+],
+"TRANS-RXN0-601-MG+2//MG+2.11. (reverse)": [
+[
+"MG2tex",
+1
+]
+],
+"TRANS-RXN0-601-MN+2//MN+2.11.": [
+[
+"MNtex",
+-1
+]
+],
+"TRANS-RXN0-601-MN+2//MN+2.11. (reverse)": [
+[
+"MNtex",
+1
+]
+],
+"TRANS-RXN0-601-NA+//NA+.9.": [
+[
+"NAtex",
+-1
+]
+],
+"TRANS-RXN0-601-NA+//NA+.9. (reverse)": [
+[
+"NAtex",
+1
+]
+],
+"TRANS-RXN0-601-NI+2//NI+2.11.": [
+[
+"NI2tex",
+-1
+]
+],
+"TRANS-RXN0-601-NI+2//NI+2.11. (reverse)": [
+[
+"NI2tex",
+1
+]
+],
+"TRANS-RXN0-601-NITRATE//NITRATE.17.": [
+[
+"NO3tex",
+-1
+]
+],
+"TRANS-RXN0-601-NITRATE//NITRATE.17. (reverse)": [
+[
+"NO3tex",
+1
+]
+],
+"TRANS-RXN0-601-NITRITE//NITRITE.17.": [
+[
+"NO2tex",
+-1
+]
+],
+"TRANS-RXN0-601-NITRITE//NITRITE.17. (reverse)": [
+[
+"NO2tex",
+1
+]
+],
+"TRANS-RXN0-601-PHOSPHONATE//PHOSPHONATE.25.": [
+[
+"PPTtex",
+-1
+]
+],
+"TRANS-RXN0-601-PHOSPHONATE//PHOSPHONATE.25. (reverse)": [
+[
+"PPTtex",
+1
+]
+],
+"TRANS-RXN0-601-Pi//Pi.7.": [
+[
+"PItex",
+-1
+]
+],
+"TRANS-RXN0-601-Pi//Pi.7. (reverse)": [
+[
+"PItex",
+1
+]
+],
+"TRANS-RXN0-601-S2O3//S2O3.11.": [
+[
+"TSULtex",
+-1
+]
+],
+"TRANS-RXN0-601-S2O3//S2O3.11. (reverse)": [
+[
+"TSULtex",
+1
+]
+],
+"TRANS-RXN0-601-SELENATE//SELENATE.19.": [
+[
+"SELtex",
+-1
+]
+],
+"TRANS-RXN0-601-SELENATE//SELENATE.19. (reverse)": [
+[
+"SELtex",
+1
+]
+],
+"TRANS-RXN0-601-SELENITE//SELENITE.19.": [
+[
+"SLNTtex",
+-1
+]
+],
+"TRANS-RXN0-601-SELENITE//SELENITE.19. (reverse)": [
+[
+"SLNTtex",
+1
+]
+],
+"TRANS-RXN0-601-SO3//SO3.9.": [
+[
+"SO3tex",
+-1
+]
+],
+"TRANS-RXN0-601-SO3//SO3.9. (reverse)": [
+[
+"SO3tex",
+1
+]
+],
+"TRANS-RXN0-601-SULFATE//SULFATE.17.": [
+[
+"SO4tex",
+-1
+]
+],
+"TRANS-RXN0-601-SULFATE//SULFATE.17. (reverse)": [
+[
+"SO4tex",
+1
+]
+],
+"TRANS-RXN0-601-SUPER-OXIDE//SUPER-OXIDE.25.": [
+[
+"O2Stex",
+-1
+]
+],
+"TRANS-RXN0-601-SUPER-OXIDE//SUPER-OXIDE.25. (reverse)": [
+[
+"O2Stex",
+1
+]
+],
+"TRANS-RXN0-601-TUNGSTATE//TUNGSTATE.21.": [
+[
+"TUNGStex",
+-1
+]
+],
+"TRANS-RXN0-601-TUNGSTATE//TUNGSTATE.21. (reverse)": [
+[
+"TUNGStex",
+1
+]
+],
+"TRANS-RXN0-601-ZN+2//ZN+2.11.": [
+[
+"Zn2tex",
+-1
+]
+],
+"TRANS-RXN0-601-ZN+2//ZN+2.11. (reverse)": [
+[
+"Zn2tex",
+1
+]
+],
+"TRANS-RXN0-604-BIOTIN//BIOTIN.15.": [
+[
+"BTNtex",
+-1
+]
+],
+"TRANS-RXN0-604-BIOTIN//BIOTIN.15. (reverse)": [
+[
+"BTNtex",
+1
+]
+],
+"TRANS-RXN0-604-CPD-10246//CPD-10246.21.": [
+[
+"SULFACtex",
+-1
+]
+],
+"TRANS-RXN0-604-CPD-10246//CPD-10246.21. (reverse)": [
+[
+"SULFACtex",
+1
+]
+],
+"TRANS-RXN0-604-CPD-10434//CPD-10434.21.": [
+[
+"ETHSO3tex",
+-1
+]
+],
+"TRANS-RXN0-604-CPD-10434//CPD-10434.21. (reverse)": [
+[
+"ETHSO3tex",
+1
+]
+],
+"TRANS-RXN0-604-CPD-3744//CPD-3744.19.": [
+[
+"BUTSO3tex",
+-1
+]
+],
+"TRANS-RXN0-604-CPD-3744//CPD-3744.19. (reverse)": [
+[
+"BUTSO3tex",
+1
+]
+],
+"TRANS-RXN0-604-CPD-3745//CPD-3745.19.": [
+[
+"ISETACtex",
+-1
+]
+],
+"TRANS-RXN0-604-CPD-3745//CPD-3745.19. (reverse)": [
+[
+"ISETACtex",
+1
+]
+],
+"TRANS-RXN0-604-CPD-3746//CPD-3746.19.": [
+[
+"MSO3tex",
+-1
+]
+],
+"TRANS-RXN0-604-CPD-3746//CPD-3746.19. (reverse)": [
+[
+"MSO3tex",
+1
+]
+],
+"TRANS-RXN0-604-CPD-397//CPD-397.17.": [
+[
+"MMETtex",
+-1
+]
+],
+"TRANS-RXN0-604-CPD-397//CPD-397.17. (reverse)": [
+[
+"MMETtex",
+1
+]
+],
+"TRANS-RXN0-604-CPD-7670//CPD-7670.19.": [
+[
+"DMStex",
+-1
+]
+],
+"TRANS-RXN0-604-CPD-7670//CPD-7670.19. (reverse)": [
+[
+"DMStex",
+1
+]
+],
+"TRANS-RXN0-604-CPD-8990//CPD-8990.19.": [
+[
+"METSOX2tex",
+-1
+]
+],
+"TRANS-RXN0-604-CPD-8990//CPD-8990.19. (reverse)": [
+[
+"METSOX2tex",
+1
+]
+],
+"TRANS-RXN0-604-DMSO//DMSO.11.": [
+[
+"DMSOtex",
+-1
+]
+],
+"TRANS-RXN0-604-DMSO//DMSO.11. (reverse)": [
+[
+"DMSOtex",
+1
+]
+],
+"TRANS-RXN0-604-GLUTATHIONE//GLUTATHIONE.25.": [
+[
+"GTHRDtex",
+-1
+]
+],
+"TRANS-RXN0-604-GLUTATHIONE//GLUTATHIONE.25. (reverse)": [
+[
+"GTHRDtex",
+1
+]
+],
+"TRANS-RXN0-604-HSCN//HSCN.11.": [
+[
+"TCYNTtex",
+-1
+]
+],
+"TRANS-RXN0-604-HSCN//HSCN.11. (reverse)": [
+[
+"TCYNTtex",
+1
+]
+],
+"TRANS-RXN0-604-LIPOIC-ACID//LIPOIC-ACID.25.": [
+[
+"LIPOtex",
+-1
+]
+],
+"TRANS-RXN0-604-LIPOIC-ACID//LIPOIC-ACID.25. (reverse)": [
+[
+"LIPOtex",
+1
+]
+],
+"TRANS-RXN0-604-OXIDIZED-GLUTATHIONE//OXIDIZED-GLUTATHIONE.43.": [
+[
+"GTHOXtex",
+-1
+]
+],
+"TRANS-RXN0-604-OXIDIZED-GLUTATHIONE//OXIDIZED-GLUTATHIONE.43. (reverse)": [
+[
+"GTHOXtex",
+1
+]
+],
+"TRANS-RXN0-604-TAURINE//TAURINE.17.": [
+[
+"TAURtex",
+-1
+]
+],
+"TRANS-RXN0-604-TAURINE//TAURINE.17. (reverse)": [
+[
+"TAURtex",
+1
+]
+],
+"TRANS-RXN0-604-THIAMINE//THIAMINE.19.": [
+[
+"THMtex",
+-1
+]
+],
+"TRANS-RXN0-604-THIAMINE//THIAMINE.19. (reverse)": [
+[
+"THMtex",
+1
+]
+],
+"TRANS-RXN0-606-ACET//ACET.11.": [
+[
+"ACtex",
+-1
+]
+],
+"TRANS-RXN0-606-ACET//ACET.11. (reverse)": [
+[
+"ACtex",
+1
+]
+],
+"TRANS-RXN0-606-BUTYRIC_ACID//BUTYRIC_ACID.27.": [
+[
+"BUTtex",
+-1
+]
+],
+"TRANS-RXN0-606-BUTYRIC_ACID//BUTYRIC_ACID.27. (reverse)": [
+[
+"BUTtex",
+1
+]
+],
+"TRANS-RXN0-606-CPD-24335//CPD-24335.21.": [
+[
+"ACtex",
+-1
+]
+],
+"TRANS-RXN0-606-CPD-24335//CPD-24335.21. (reverse)": [
+[
+"ACtex",
+1
+]
+],
+"TRANS-RXN0-606-CPD-24843//CPD-24843.21.": [
+[
+"D_LACtex",
+-1
+]
+],
+"TRANS-RXN0-606-CPD-24843//CPD-24843.21. (reverse)": [
+[
+"D_LACtex",
+1
+]
+],
+"TRANS-RXN0-606-CPD-24844//CPD-24844.21.": [
+[
+"L_LACtex",
+-1
+]
+],
+"TRANS-RXN0-606-CPD-24844//CPD-24844.21. (reverse)": [
+[
+"L_LACtex",
+1
+]
+],
+"TRANS-RXN0-606-D-LACTATE//D-LACTATE.21.": [
+[
+"D_LACtex",
+-1
+]
+],
+"TRANS-RXN0-606-D-LACTATE//D-LACTATE.21. (reverse)": [
+[
+"D_LACtex",
+1
+]
+],
+"TRANS-RXN0-606-FORMATE//FORMATE.17.": [
+[
+"FORtex",
+-1
+]
+],
+"TRANS-RXN0-606-FORMATE//FORMATE.17. (reverse)": [
+[
+"FORtex",
+1
+]
+],
+"TRANS-RXN0-606-L-LACTATE//L-LACTATE.21.": [
+[
+"L_LACtex",
+-1
+]
+],
+"TRANS-RXN0-606-L-LACTATE//L-LACTATE.21. (reverse)": [
+[
+"L_LACtex",
+1
+]
+],
+"TRANS-RXN0-606-PROPIONATE//PROPIONATE.23.": [
+[
+"PPAtex",
+-1
+]
+],
+"TRANS-RXN0-606-PROPIONATE//PROPIONATE.23. (reverse)": [
+[
+"PPAtex",
+1
+]
+],
+"TRANS-RXN0-606-PYRUVATE//PYRUVATE.19.": [
+[
+"PYRtex",
+-1
+]
+],
+"TRANS-RXN0-606-PYRUVATE//PYRUVATE.19. (reverse)": [
+[
+"PYRtex",
+1
+]
+],
+"TRANS-RXN0-607-ETOH//ETOH.11.": [
+[
+"ETOHtex",
+-1
+]
+],
+"TRANS-RXN0-607-ETOH//ETOH.11. (reverse)": [
+[
+"ETOHtex",
+1
+]
+],
+"TRANS-RXN0-607-METOH//METOH.13.": [
+[
+"MEOHtex",
+-1
+]
+],
+"TRANS-RXN0-607-METOH//METOH.13. (reverse)": [
+[
+"MEOHtex",
+1
+]
+],
+"TRANS-RXN0-608-CPD0-2030//CPD0-2030.21.": [
+[
+"G3PStex",
+-1
+]
+],
+"TRANS-RXN0-608-CPD0-2030//CPD0-2030.21. (reverse)": [
+[
+"G3PStex",
+1
+]
+],
+"TRANS-RXN0-608-GALACTITOL//GALACTITOL.23.": [
+[
+"GALTtex",
+-1
+]
+],
+"TRANS-RXN0-608-GALACTITOL//GALACTITOL.23. (reverse)": [
+[
+"GALTtex",
+1
+]
+],
+"TRANS-RXN0-608-GLYCEROL-3P//GLYCEROL-3P.25.": [
+[
+"GLYC3Ptex",
+-1
+]
+],
+"TRANS-RXN0-608-GLYCEROL-3P//GLYCEROL-3P.25. (reverse)": [
+[
+"GLYC3Ptex",
+1
+]
+],
+"TRANS-RXN0-608-GLYCEROL//GLYCEROL.19.": [
+[
+"GLYCtex",
+-1
+]
+],
+"TRANS-RXN0-608-GLYCEROL//GLYCEROL.19. (reverse)": [
+[
+"GLYCtex",
+1
+]
+],
+"TRANS-RXN0-608-GLYCEROPHOSPHOGLYCEROL//GLYCEROPHOSPHOGLYCEROL.47.": [
+[
+"G3PGtex",
+-1
+]
+],
+"TRANS-RXN0-608-GLYCEROPHOSPHOGLYCEROL//GLYCEROPHOSPHOGLYCEROL.47. (reverse)": [
+[
+"G3PGtex",
+1
+]
+],
+"TRANS-RXN0-608-L-1-GLYCERO-PHOSPHORYLCHOLINE//L-1-GLYCERO-PHOSPHORYLCHOLINE.61.": [
+[
+"G3PCtex",
+-1
+]
+],
+"TRANS-RXN0-608-L-1-GLYCERO-PHOSPHORYLCHOLINE//L-1-GLYCERO-PHOSPHORYLCHOLINE.61. (reverse)": [
+[
+"G3PCtex",
+1
+]
+],
+"TRANS-RXN0-608-L-1-GLYCEROPHOSPHORYLETHANOL-AMINE//L-1-GLYCEROPHOSPHORYLETHANOL-AMINE.71.": [
+[
+"G3PEtex",
+-1
+]
+],
+"TRANS-RXN0-608-L-1-GLYCEROPHOSPHORYLETHANOL-AMINE//L-1-GLYCEROPHOSPHORYLETHANOL-AMINE.71. (reverse)": [
+[
+"G3PEtex",
+1
+]
+],
+"TRANS-RXN0-608-MANNITOL//MANNITOL.19.": [
+[
+"MNLtex",
+-1
+]
+],
+"TRANS-RXN0-608-MANNITOL//MANNITOL.19. (reverse)": [
+[
+"MNLtex",
+1
+]
+],
+"TRANS-RXN0-608-SORBITOL//SORBITOL.19.": [
+[
+"SBTtex",
+-1
+]
+],
+"TRANS-RXN0-608-SORBITOL//SORBITOL.19. (reverse)": [
+[
+"SBTtex",
+1
+]
+],
+"TRANS-RXN0-609-2-KETOGLUTARATE//2-KETOGLUTARATE.33.": [
+[
+"AKGtex",
+-1
+]
+],
+"TRANS-RXN0-609-2-KETOGLUTARATE//2-KETOGLUTARATE.33. (reverse)": [
+[
+"AKGtex",
+1
+]
+],
+"TRANS-RXN0-609-CPD-660//CPD-660.17.": [
+[
+"MALDtex",
+-1
+]
+],
+"TRANS-RXN0-609-CPD-660//CPD-660.17. (reverse)": [
+[
+"MALDtex",
+1
+]
+],
+"TRANS-RXN0-609-D-GALACTARATE//D-GALACTARATE.29.": [
+[
+"GALCTtex",
+-1
+]
+],
+"TRANS-RXN0-609-D-GALACTARATE//D-GALACTARATE.29. (reverse)": [
+[
+"GALCTtex",
+1
+]
+],
+"TRANS-RXN0-609-D-GLUCARATE//D-GLUCARATE.25.": [
+[
+"GLCRtex",
+-1
+]
+],
+"TRANS-RXN0-609-D-GLUCARATE//D-GLUCARATE.25. (reverse)": [
+[
+"GLCRtex",
+1
+]
+],
+"TRANS-RXN0-609-FUM//FUM.9.": [
+[
+"FUMtex",
+-1
+]
+],
+"TRANS-RXN0-609-FUM//FUM.9. (reverse)": [
+[
+"FUMtex",
+1
+]
+],
+"TRANS-RXN0-609-L-ASPARTATE//L-ASPARTATE.25.": [
+[
+"ASPtex",
+-1
+]
+],
+"TRANS-RXN0-609-L-ASPARTATE//L-ASPARTATE.25. (reverse)": [
+[
+"ASPtex",
+1
+]
+],
+"TRANS-RXN0-609-MAL//MAL.9.": [
+[
+"MALtex",
+-1
+]
+],
+"TRANS-RXN0-609-MAL//MAL.9. (reverse)": [
+[
+"MALtex",
+1
+]
+],
+"TRANS-RXN0-609-SUC//SUC.9.": [
+[
+"SUCCtex",
+-1
+]
+],
+"TRANS-RXN0-609-SUC//SUC.9. (reverse)": [
+[
+"SUCCtex",
+1
+]
+],
+"TRANS-RXN0-610[CCO-OUTER-MEM]-HYDROGEN-MOLECULE//HYDROGEN-MOLECULE.52.": [
+[
+"H2tex",
+-1
+]
+],
+"TRANS-RXN0-610[CCO-OUTER-MEM]-HYDROGEN-MOLECULE//HYDROGEN-MOLECULE.52. (reverse)": [
+[
+"H2tex",
+1
+]
+],
+"TRANS-RXN0-610[CCO-PM-BAC-NEG]-HYDROGEN-MOLECULE//HYDROGEN-MOLECULE.53.": [
+[
+"H2tpp",
+-1
+]
+],
+"TRANS-RXN0-610[CCO-PM-BAC-NEG]-HYDROGEN-MOLECULE//HYDROGEN-MOLECULE.53. (reverse)": [
+[
+"H2tpp",
+1
+]
+],
+"TRANS-RXN0-611-ADENINE//ADENINE.17.": [
+[
+"ADEtex",
+-1
+]
+],
+"TRANS-RXN0-611-ADENINE//ADENINE.17. (reverse)": [
+[
+"ADEtex",
+1
+]
+],
+"TRANS-RXN0-611-CYTOSINE//CYTOSINE.19.": [
+[
+"CSNtex",
+-1
+]
+],
+"TRANS-RXN0-611-CYTOSINE//CYTOSINE.19. (reverse)": [
+[
+"CSNtex",
+1
+]
+],
+"TRANS-RXN0-611-GUANINE//GUANINE.17.": [
+[
+"GUAtex",
+-1
+]
+],
+"TRANS-RXN0-611-GUANINE//GUANINE.17. (reverse)": [
+[
+"GUAtex",
+1
+]
+],
+"TRANS-RXN0-611-HYPOXANTHINE//HYPOXANTHINE.27.": [
+[
+"HYXNtex",
+-1
+]
+],
+"TRANS-RXN0-611-HYPOXANTHINE//HYPOXANTHINE.27. (reverse)": [
+[
+"HYXNtex",
+1
+]
+],
+"TRANS-RXN0-611-THYMINE//THYMINE.17.": [
+[
+"THYMtex",
+-1
+]
+],
+"TRANS-RXN0-611-THYMINE//THYMINE.17. (reverse)": [
+[
+"THYMtex",
+1
+]
+],
+"TRANS-RXN0-611-URACIL//URACIL.15.": [
+[
+"URAtex",
+-1
+]
+],
+"TRANS-RXN0-611-URACIL//URACIL.15. (reverse)": [
+[
+"URAtex",
+1
+]
+],
+"TRANS-RXN0-612-3-P-SERINE//3-P-SERINE.23.": [
+[
+"PSERtex",
+-1
+]
+],
+"TRANS-RXN0-612-3-P-SERINE//3-P-SERINE.23. (reverse)": [
+[
+"PSERtex",
+1
+]
+],
+"TRANS-RXN0-612-4-AMINO-BUTYRATE//4-AMINO-BUTYRATE.35.": [
+[
+"ABUTtex",
+-1
+]
+],
+"TRANS-RXN0-612-4-AMINO-BUTYRATE//4-AMINO-BUTYRATE.35. (reverse)": [
+[
+"ABUTtex",
+1
+]
+],
+"TRANS-RXN0-612-ACETYLSERINE//ACETYLSERINE.27.": [
+[
+"ACSERtex",
+-1
+]
+],
+"TRANS-RXN0-612-ACETYLSERINE//ACETYLSERINE.27. (reverse)": [
+[
+"ACSERtex",
+1
+]
+],
+"TRANS-RXN0-612-ARG//ARG.9.": [
+[
+"ARGtex",
+-1
+]
+],
+"TRANS-RXN0-612-ARG//ARG.9. (reverse)": [
+[
+"ARGtex",
+1
+]
+],
+"TRANS-RXN0-612-ASN//ASN.9.": [
+[
+"ASNtex",
+-1
+]
+],
+"TRANS-RXN0-612-ASN//ASN.9. (reverse)": [
+[
+"ASNtex",
+1
+]
+],
+"TRANS-RXN0-612-B-ALANINE//B-ALANINE.21.": [
+[
+"BALAtex",
+-1
+]
+],
+"TRANS-RXN0-612-B-ALANINE//B-ALANINE.21. (reverse)": [
+[
+"BALAtex",
+1
+]
+],
+"TRANS-RXN0-612-CPD-218//CPD-218.17.": [
+[
+"METDtex",
+-1
+]
+],
+"TRANS-RXN0-612-CPD-218//CPD-218.17. (reverse)": [
+[
+"METDtex",
+1
+]
+],
+"TRANS-RXN0-612-CPD-219//CPD-219.17.": [
+[
+"LYStex",
+-1
+]
+],
+"TRANS-RXN0-612-CPD-219//CPD-219.17. (reverse)": [
+[
+"LYStex",
+1
+]
+],
+"TRANS-RXN0-612-CPD-3728//CPD-3728.19.": [
+[
+"TYRPtex",
+-1
+]
+],
+"TRANS-RXN0-612-CPD-3728//CPD-3728.19. (reverse)": [
+[
+"TYRPtex",
+1
+]
+],
+"TRANS-RXN0-612-CPD-397//CPD-397.17.": [
+[
+"MMETtex",
+-1
+]
+],
+"TRANS-RXN0-612-CPD-397//CPD-397.17. (reverse)": [
+[
+"MMETtex",
+1
+]
+],
+"TRANS-RXN0-612-CPD-8990//CPD-8990.19.": [
+[
+"METSOX2tex",
+-1
+]
+],
+"TRANS-RXN0-612-CPD-8990//CPD-8990.19. (reverse)": [
+[
+"METSOX2tex",
+1
+]
+],
+"TRANS-RXN0-612-CYS//CYS.9.": [
+[
+"CYStex",
+-1
+]
+],
+"TRANS-RXN0-612-CYS//CYS.9. (reverse)": [
+[
+"CYStex",
+1
+]
+],
+"TRANS-RXN0-612-D-ALANINE//D-ALANINE.21.": [
+[
+"DALAtex",
+-1
+]
+],
+"TRANS-RXN0-612-D-ALANINE//D-ALANINE.21. (reverse)": [
+[
+"DALAtex",
+1
+]
+],
+"TRANS-RXN0-612-D-CYSTEINE//D-CYSTEINE.23.": [
+[
+"CYSDtex",
+-1
+]
+],
+"TRANS-RXN0-612-D-CYSTEINE//D-CYSTEINE.23. (reverse)": [
+[
+"CYSDtex",
+1
+]
+],
+"TRANS-RXN0-612-D-SERINE//D-SERINE.19.": [
+[
+"DSERtex",
+-1
+]
+],
+"TRANS-RXN0-612-D-SERINE//D-SERINE.19. (reverse)": [
+[
+"DSERtex",
+1
+]
+],
+"TRANS-RXN0-612-FRUCTOSELYSINE//FRUCTOSELYSINE.31.": [
+[
+"FRULYStex",
+-1
+]
+],
+"TRANS-RXN0-612-FRUCTOSELYSINE//FRUCTOSELYSINE.31. (reverse)": [
+[
+"FRULYStex",
+1
+]
+],
+"TRANS-RXN0-612-GLN//GLN.9.": [
+[
+"GLNtex",
+-1
+]
+],
+"TRANS-RXN0-612-GLN//GLN.9. (reverse)": [
+[
+"GLNtex",
+1
+]
+],
+"TRANS-RXN0-612-GLT//GLT.9.": [
+[
+"GLUtex",
+-1
+]
+],
+"TRANS-RXN0-612-GLT//GLT.9. (reverse)": [
+[
+"GLUtex",
+1
+]
+],
+"TRANS-RXN0-612-GLY//GLY.9.": [
+[
+"GLYtex",
+-1
+]
+],
+"TRANS-RXN0-612-GLY//GLY.9. (reverse)": [
+[
+"GLYtex",
+1
+]
+],
+"TRANS-RXN0-612-HIS//HIS.9.": [
+[
+"HIStex",
+-1
+]
+],
+"TRANS-RXN0-612-HIS//HIS.9. (reverse)": [
+[
+"HIStex",
+1
+]
+],
+"TRANS-RXN0-612-HOMO-SER//HOMO-SER.19.": [
+[
+"HOMtex",
+-1
+]
+],
+"TRANS-RXN0-612-HOMO-SER//HOMO-SER.19. (reverse)": [
+[
+"HOMtex",
+1
+]
+],
+"TRANS-RXN0-612-ILE//ILE.9.": [
+[
+"ILEtex",
+-1
+]
+],
+"TRANS-RXN0-612-ILE//ILE.9. (reverse)": [
+[
+"ILEtex",
+1
+]
+],
+"TRANS-RXN0-612-L-ALPHA-ALANINE//L-ALPHA-ALANINE.33.": [
+[
+"ALAtex",
+-1
+]
+],
+"TRANS-RXN0-612-L-ALPHA-ALANINE//L-ALPHA-ALANINE.33. (reverse)": [
+[
+"ALAtex",
+1
+]
+],
+"TRANS-RXN0-612-L-ASPARTATE//L-ASPARTATE.25.": [
+[
+"ASPtex",
+-1
+]
+],
+"TRANS-RXN0-612-L-ASPARTATE//L-ASPARTATE.25. (reverse)": [
+[
+"ASPtex",
+1
+]
+],
+"TRANS-RXN0-612-L-CYSTINE//L-CYSTINE.21.": [
+[
+"CYSItex",
+-1
+]
+],
+"TRANS-RXN0-612-L-CYSTINE//L-CYSTINE.21. (reverse)": [
+[
+"CYSItex",
+1
+]
+],
+"TRANS-RXN0-612-L-ORNITHINE//L-ORNITHINE.25.": [
+[
+"ORNtex",
+-1
+]
+],
+"TRANS-RXN0-612-L-ORNITHINE//L-ORNITHINE.25. (reverse)": [
+[
+"ORNtex",
+1
+]
+],
+"TRANS-RXN0-612-L-THREONINE-O-3-PHOSPHATE//L-THREONINE-O-3-PHOSPHATE.53.": [
+[
+"THRPtex",
+-1
+]
+],
+"TRANS-RXN0-612-L-THREONINE-O-3-PHOSPHATE//L-THREONINE-O-3-PHOSPHATE.53. (reverse)": [
+[
+"THRPtex",
+1
+]
+],
+"TRANS-RXN0-612-LEU//LEU.9.": [
+[
+"LEUtex",
+-1
+]
+],
+"TRANS-RXN0-612-LEU//LEU.9. (reverse)": [
+[
+"LEUtex",
+1
+]
+],
+"TRANS-RXN0-612-LYS//LYS.9.": [
+[
+"LYStex",
+-1
+]
+],
+"TRANS-RXN0-612-LYS//LYS.9. (reverse)": [
+[
+"LYStex",
+1
+]
+],
+"TRANS-RXN0-612-MESO-DIAMINOPIMELATE//MESO-DIAMINOPIMELATE.43.": [
+[
+"26DAHtex",
+-1
+]
+],
+"TRANS-RXN0-612-MESO-DIAMINOPIMELATE//MESO-DIAMINOPIMELATE.43. (reverse)": [
+[
+"26DAHtex",
+1
+]
+],
+"TRANS-RXN0-612-MET//MET.9.": [
+[
+"METtex",
+-1
+]
+],
+"TRANS-RXN0-612-MET//MET.9. (reverse)": [
+[
+"METtex",
+1
+]
+],
+"TRANS-RXN0-612-PHE//PHE.9.": [
+[
+"PHEtex",
+-1
+]
+],
+"TRANS-RXN0-612-PHE//PHE.9. (reverse)": [
+[
+"PHEtex",
+1
+]
+],
+"TRANS-RXN0-612-PRO//PRO.9.": [
+[
+"PROtex",
+-1
+]
+],
+"TRANS-RXN0-612-PRO//PRO.9. (reverse)": [
+[
+"PROtex",
+1
+]
+],
+"TRANS-RXN0-612-PSICOSELYSINE//PSICOSELYSINE.29.": [
+[
+"PSCLYStex",
+-1
+]
+],
+"TRANS-RXN0-612-PSICOSELYSINE//PSICOSELYSINE.29. (reverse)": [
+[
+"PSCLYStex",
+1
+]
+],
+"TRANS-RXN0-612-SER//SER.9.": [
+[
+"SERtex",
+-1
+]
+],
+"TRANS-RXN0-612-SER//SER.9. (reverse)": [
+[
+"SERtex",
+1
+]
+],
+"TRANS-RXN0-612-THR//THR.9.": [
+[
+"THRtex",
+-1
+]
+],
+"TRANS-RXN0-612-THR//THR.9. (reverse)": [
+[
+"THRtex",
+1
+]
+],
+"TRANS-RXN0-612-TRP//TRP.9.": [
+[
+"TRPtex",
+-1
+]
+],
+"TRANS-RXN0-612-TRP//TRP.9. (reverse)": [
+[
+"TRPtex",
+1
+]
+],
+"TRANS-RXN0-612-TYR//TYR.9.": [
+[
+"TYRtex",
+-1
+]
+],
+"TRANS-RXN0-612-TYR//TYR.9. (reverse)": [
+[
+"TYRtex",
+1
+]
+],
+"TRANS-RXN0-612-VAL//VAL.9.": [
+[
+"VALtex",
+-1
+]
+],
+"TRANS-RXN0-612-VAL//VAL.9. (reverse)": [
+[
+"VALtex",
+1
+]
+],
+"TRANS-RXN0-614": [
+[
+"INSTtex",
+-1
+]
+],
+"TRANS-RXN0-614 (reverse)": [
+[
+"INSTtex",
+1
+]
+],
+"TRANS-RXN0-614-CPD-541//CPD-541.17.": [
+[
+"G3PItex",
+-1
+]
+],
+"TRANS-RXN0-614-CPD-541//CPD-541.17. (reverse)": [
+[
+"G3PItex",
+1
+]
+],
+"TRANS-RXN0-614-MI-HEXAKISPHOSPHATE//MI-HEXAKISPHOSPHATE.41.": [
+[
+"MINOHPtexi",
+-1
+]
+],
+"TRANS-RXN0-614-MI-HEXAKISPHOSPHATE//MI-HEXAKISPHOSPHATE.41. (reverse)": [
+[
+"MINOHPtexi",
+1
+]
+],
+"TRANS-RXN0-614-MYO-INOSITOL//MYO-INOSITOL.27.": [
+[
+"INSTtex",
+-1
+]
+],
+"TRANS-RXN0-614-MYO-INOSITOL//MYO-INOSITOL.27. (reverse)": [
+[
+"INSTtex",
+1
+]
+],
+"TRANS-RXN0-615": [
+[
+"5MTRtex",
+-1
+]
+],
+"TRANS-RXN0-615 (reverse)": [
+[
+"5MTRtex",
+1
+]
+],
+"TRANS-RXN0-631-ADENOSINE//ADENOSINE.21.": [
+[
+"ADNt2pp_copy1",
+1
+],
+[
+"ADNt2pp_copy2",
+1
+]
+],
+"TRANS-RXN0-631-DEOXYADENOSINE//DEOXYADENOSINE.31.": [
+[
+"DADNt2pp",
+1
+]
+],
+"TRANS-RXN0-631-DEOXYGUANOSINE//DEOXYGUANOSINE.31.": [
+[
+"DGSNt2pp",
+1
+]
+],
+"TRANS-RXN0-631-DEOXYINOSINE//DEOXYINOSINE.27.": [
+[
+"DINSt2pp",
+1
+]
+],
+"TRANS-RXN0-631-GUANOSINE//GUANOSINE.21.": [
+[
+"GSNt2pp",
+1
+],
+[
+"GSNt3pp",
+-1
+]
+],
+"TRANS-RXN0-631-INOSINE//INOSINE.17.": [
+[
+"INSt2pp",
+1
+],
+[
+"INSt3pp",
+-1
+]
+],
+"TRANS-RXN0-631-XANTHOSINE//XANTHOSINE.23.": [
+[
+"XTSNt2rpp",
+1
+]
+],
+"TRANSALDOL-RXN": [
+[
+"TALA",
+1
+]
+],
+"TRANSALDOL-RXN (reverse)": [
+[
+"TALA",
+-1
+]
+],
+"TRE6PHYDRO-RXN": [
+[
+"TRE6PH",
+1
+]
+],
+"TRE6PHYDRO-RXN-TREHALOSE-6P/WATER//ALPHA-GLC-6-P/ALPHA-GLUCOSE.48.": [
+[
+"TRE6PH",
+1
+]
+],
+"TRE6PHYDRO-RXN-TREHALOSE-6P/WATER//ALPHA-GLC-6-P/GLC.38.": [
+[
+"TRE6PH",
+1
+]
+],
+"TRE6PHYDRO-RXN-TREHALOSE-6P/WATER//ALPHA-GLC-6-P/Glucopyranose.48.": [
+[
+"TRE6PH",
+1
+]
+],
+"TRE6PHYDRO-RXN-TREHALOSE-6P/WATER//D-glucopyranose-6-phosphate/ALPHA-GLUCOSE.62.": [
+[
+"TRE6PH",
+1
+]
+],
+"TRE6PHYDRO-RXN-TREHALOSE-6P/WATER//D-glucopyranose-6-phosphate/GLC.52.": [
+[
+"TRE6PH",
+1
+]
+],
+"TRE6PHYDRO-RXN-TREHALOSE-6P/WATER//GLC-6-P/ALPHA-GLUCOSE.42.": [
+[
+"TRE6PH",
+1
+]
+],
+"TRE6PHYDRO-RXN-TREHALOSE-6P/WATER//GLC-6-P/GLC.32.": [
+[
+"TRE6PH",
+1
+]
+],
+"TRE6PHYDRO-RXN-TREHALOSE-6P/WATER//GLC-6-P/Glucopyranose.42.": [
+[
+"TRE6PH",
+1
+]
+],
+"TREHALA-RXN[CCO-CYTOSOL]-TREHALOSE/WATER//GLC/ALPHA-GLUCOSE.48.": [
+[
+"TREH",
+1
+]
+],
+"TREHALA-RXN[CCO-PERI-BAC]-TREHALOSE/WATER//GLC/ALPHA-GLUCOSE.49.": [
+[
+"TREHpp",
+1
+]
+],
+"TREHALOSE6PSYN-RXN": [
+[
+"TRE6PS",
+1
+]
+],
+"TREHALOSE6PSYN-RXN-CPD-12575/ALPHA-GLC-6-P//UDP/TREHALOSE-6P/PROTON.49.": [
+[
+"TRE6PS",
+1
+]
+],
+"TREHALOSE6PSYN-RXN-CPD-12575/GLC-6-P//UDP/TREHALOSE-6P/PROTON.43.": [
+[
+"TRE6PS",
+1
+]
+],
+"TREHALOSEPHOSPHA-RXN": [
+[
+"TRE6PP",
+1
+]
+],
+"TREHALOSEPHOSPHA-RXN__TREHALOSEPHOSPHASYN-MONOMER": [
+[
+"TRE6PP",
+1
+]
+],
+"TRIOSEPISOMERIZATION-RXN": [
+[
+"TPI",
+-1
+]
+],
+"TRIOSEPISOMERIZATION-RXN (reverse)": [
+[
+"TPI",
+1
+]
+],
+"TRIPHOSPHATASE-RXN[CCO-CYTOSOL]-P3I/WATER//PPI/Pi/PROTON.38.": [
+[
+"PPA2",
+1
+]
+],
+"TRIPHOSPHATASE-RXN[CCO-CYTOSOL]-P3I/WATER//PPI/Pi/PROTON.38.__CPLX0-243": [
+[
+"PPA2",
+1
+]
+],
+"TRYPSYN-RXN": [
+[
+"TRPS1",
+1
+]
+],
+"TRYPTOPHAN-RXN": [
+[
+"TRPAS2",
+1
+]
+],
+"TYROSINE-AMINOTRANSFERASE-RXN": [
+[
+"TYRTA",
+1
+]
+],
+"TYROSINE-AMINOTRANSFERASE-RXN (reverse)": [
+[
+"TYRTA",
+-1
+]
+],
+"TYROSINE-AMINOTRANSFERASE-RXN__TYRB-DIMER": [
+[
+"TYRTA",
+1
+]
+],
+"UDP-NACMUR-ALA-LIG-RXN": [
+[
+"UAMAS",
+1
+]
+],
+"UDP-NACMURALA-GLU-LIG-RXN": [
+[
+"UAMAGS",
+1
+]
+],
+"UDP-NACMURALGLDAPAALIG-RXN": [
+[
+"UGMDDS",
+1
+]
+],
+"UDP-NACMURALGLDAPLIG-RXN": [
+[
+"UAAGDS",
+1
+]
+],
+"UDPACYLGLCNACDEACETYL-RXN": [
+[
+"UHGADA",
+1
+]
+],
+"UDPGLCNACEPIM-RXN": [
+[
+"UAG2E",
+1
+]
+],
+"UDPGLCNACEPIM-RXN (reverse)": [
+[
+"UAG2E",
+-1
+]
+],
+"UDPGLUCEPIM-RXN": [
+[
+"UDPG4E",
+1
+]
+],
+"UDPGLUCEPIM-RXN (reverse)": [
+[
+"UDPG4E",
+-1
+]
+],
+"UDPHYDROXYMYRGLUCOSAMNACETYLTRANS-RXN": [
+[
+"U23GAAT",
+1
+]
+],
+"UDPKIN-RXN": [
+[
+"NDPK2",
+1
+]
+],
+"UDPMANACATRANS-RXN": [
+[
+"ACMAMUT",
+1
+]
+],
+"UDPMANNACADEHYDROG-RXN": [
+[
+"UACMAMO",
+1
+]
+],
+"UDPNACETYLGLUCOSAMACYLTRANS-RXN": [
+[
+"UAGAAT",
+1
+]
+],
+"UDPNACETYLGLUCOSAMENOLPYRTRANS-RXN": [
+[
+"UAGCVT",
+1
+]
+],
+"UDPNACETYLMURAMATEDEHYDROG-RXN (reverse)": [
+[
+"UAPGR",
+1
+]
+],
+"UDPREDUCT-RXN (reverse)": [
+[
+"RNDR4",
+1
+]
+],
+"UGD-RXN": [
+[
+"UDPGD",
+1
+]
+],
+"URA-PHOSPH-RXN": [
+[
+"DURIPP",
+1
+]
+],
+"URA-PHOSPH-RXN (reverse)": [
+[
+"DURIPP",
+-1
+]
+],
+"URACIL-PRIBOSYLTRANS-RXN (reverse)": [
+[
+"UPPRT",
+1
+]
+],
+"URIDINEKIN-RXN": [
+[
+"URIK1",
+1
+]
+],
+"URKI-RXN": [
+[
+"URIK2",
+1
+]
+],
+"UROGENDECARBOX-RXN": [
+[
+"UPPDC1",
+1
+]
+],
+"UROGENIIISYN-RXN": [
+[
+"UPP3S",
+1
+]
+],
+"URPHOS-RXN": [
+[
+"PYNP2r",
+1
+]
+],
+"URPHOS-RXN (reverse)": [
+[
+"PYNP2r",
+-1
+]
+],
+"URPHOS-RXN__URPHOS-CPLX": [
+[
+"PYNP2r",
+1
+]
+],
+"VALINE-PYRUVATE-AMINOTRANSFER-RXN": [
+[
+"VPAMTr",
+-1
+]
+],
+"VALINE-PYRUVATE-AMINOTRANSFER-RXN (reverse)": [
+[
+"VPAMTr",
+1
+]
+],
+"XANPRIBOSYLTRAN-RXN (reverse)": [
+[
+"XPPT",
+1
+]
+],
+"XANTHOSINEPHOSPHORY-RXN": [
+[
+"PUNP7",
+1
+]
+],
+"YIAE1-RXN (reverse)": [
+[
+"DKGLCNR2y",
+1
+]
+]
+},
+"routes": {
+"BiGG's MetaCyc link": 835,
+"EcoCyc's BiGG link": 79,
+"checked by hand": 9,
+"shared CHEBI id": 12,
+"shared HMDB id": 2,
+"shared LIGAND-CPD id": 6,
+"shared SEED id": 1
+}
+}

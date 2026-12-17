@@ -52,6 +52,24 @@ def history_table(run, columns):
                              for f in files], promote_options="permissive").sort_by("global_time")
 
 
+def history_batches(run, columns, batch_size=64):
+    """The run's own per-tick output for these columns, a few ticks at a time (pyarrow record batches, in file
+    order; not sorted): for columns too large to hold for every tick at once. Columns a file lacks are left out
+    of its batches. A run that supplies ``read_history`` (a generation opened from a lineage) is read whole."""
+    if hasattr(run, "read_history"):
+        yield from run.read_history(columns).to_batches(batch_size)
+        return
+    import pyarrow.parquet as pq
+    files = _checked(run, _generation_files(sorted(Path(run.meta["parquet_dir"]).glob("**/history/**/*.pq")), run.meta))
+    for f in files:
+        pf = pq.ParquetFile(f)
+        have = set(pf.schema_arrow.names)
+        cols = [c for c in columns if c in have]
+        if "global_time" not in cols:
+            continue
+        yield from pf.iter_batches(batch_size=batch_size, columns=cols)
+
+
 class RunLedger:
     def __init__(self, run_dir):
         self.dir = Path(run_dir)
@@ -282,6 +300,10 @@ class RunLedger:
             "ledger_version": self.version,
             "has_order": self.has_order,
             "has_unique": self.has_unique,
+            # what the recording turned on besides the model's own output, and the medium it grew in
+            "record_options": m.get("record_options") or [],
+            "emit_paths": m.get("emit_paths") or [],
+            "media": m.get("media"),
         }
 
     def species(self, species_id: str, n_bins: int = 60, top: int = 4) -> dict | None:
@@ -458,6 +480,26 @@ def model_facts(run) -> dict:
         return MODEL_FACTS(run)
     from viva_wholecell_explorer import builders
     return builders.build_now("model_facts", run.meta["cache_dir"], settings=run.meta.get("settings"))
+
+class ReactionFluxes:
+    """A run's reaction fluxes as its recorder kept them, in a file of its own any model's recorder can write:
+    ``reaction_fluxes.npz`` with ``rxn_ids`` (the model's reaction ids, as its name index names them),
+    ``flux_t`` (reactions x recorded ticks, float32; a tick with no flux recorded: NaN), ``row_time`` (each
+    tick's time, s) and ``unit`` (the fluxes' unit, as the model states it)."""
+
+    FILE = "reaction_fluxes.npz"
+
+    def __init__(self, run: "RunLedger"):
+        with np.load(run.dir / self.FILE) as z:
+            self.rxn_ids = [str(x) for x in z["rxn_ids"]]
+            self.flux_t = z["flux_t"]
+            self.row_time = z["row_time"]
+            self.unit = str(z["unit"]) if "unit" in z.files else ""
+
+    @staticmethod
+    def available(run: "RunLedger") -> bool:
+        return (run.dir / ReactionFluxes.FILE).exists()
+
 
 class MetabolismFluxes:
     """Per-tick FBA reaction fluxes for a run, from its parquet output.

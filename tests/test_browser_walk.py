@@ -236,6 +236,27 @@ def test_search_finds_an_entry_by_its_name_and_opens_it(page, no_run):
     assert s.text("#side h1"), "the search's first result opened a page with no title"
 
 
+def test_compartments_lists_each_one_and_a_number_opens_its_list_filtered_to_it(page, no_run):
+    """Every compartment the model names is a row, and a number in it opens its list with that compartment's
+    filter on, showing as many as the number said."""
+    code, d = cf._get(no_run, "/api/compartments")
+    assert code == 200 and d["compartments"], (code, d)
+    p = page(no_run)
+    p.open("/#compartments", "#comp-table tbody tr", timeout=FIRST_WAIT_MS)
+    tags = p.pg.evaluate("[...document.querySelectorAll('#comp-table tbody tr')].map((r) => r.dataset.tag)")
+    assert tags == [c["tag"] for c in d["compartments"]], tags
+    link = p.pg.locator("#comp-table tbody a[href*='browse=']").first
+    assert link.count(), "no compartment links to a list"
+    href, n = link.get_attribute("href"), int(link.inner_text().replace(",", ""))
+    want = urllib.parse.unquote(href.split("&f=", 1)[1])
+    link.click()
+    p.wait(".btab tbody tr")
+    p.pg.wait_for_function("(f) => [...document.querySelectorAll('input[data-f]')].some((b) => b.checked && b.dataset.f === f)",
+                           arg=want, timeout=WAIT_MS)
+    said = re.search(r"([\d,]+) match", p.text("#content"))
+    assert said and int(said.group(1).replace(",", "")) == n, f"{href}: the list does not show the {n} the page said"
+
+
 def test_all_runs_opens_with_no_runs(page, no_run):
     p = page(no_run)
     p.open("/#runs", "#content")
@@ -285,6 +306,120 @@ def test_with_the_run_every_card_opens(page, with_run):
             # with a run, the whole cell and the process map draw it
             p.to(href, "#content :is(svg, canvas)")
             assert p.pg.locator("#content :is(svg, canvas)").count() > 0, f"{label}: nothing drawn with the run"
+
+
+def test_compare_groups_opens_and_offers_the_run_as_a_sample(page, with_run):
+    p = page(with_run)
+    p.open("/#groups", "#g-run", timeout=FIRST_WAIT_MS)
+    offered = p.pg.eval_on_selector('select[data-add="0"]', "el => [...el.options].map((o) => o.value)")
+    assert f"run:{RUN}" in offered, f"the recorded run is not offered as a sample: {offered}"
+    p.pg.select_option('select[data-add="0"]', f"run:{RUN}")
+    p.wait(".gsamples li span[title]")
+    assert RUN in p.text(".gcards"), "the run picked is not listed in its group"
+
+
+def test_the_cell_player_plays_the_recorded_run(page, with_run):
+    p = page(with_run)
+    p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)
+    n = int(p.pg.eval_on_selector("#pl-range", "el => +el.max")) + 1
+    assert n > 1, "the player has a single tick"
+    p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
+    p.pg.wait_for_timeout(1500)
+    assert "tick" in p.text("#pl-time")
+    # the clock says the run's time in hours, minutes and seconds (not minutes:seconds), and its last
+    said = p.text("#pl-time")
+    assert said == p.pg.evaluate("tickTime(PLAYER.meta.time, PLAYER.i, PLAYER.meta.start_s, PLAYER.lin).say") and " of " in said
+    assert not re.search(r"\d:\d\d", said), f"the clock reads as minutes:seconds: {said!r}"
+    assert p.pg.locator("#pl-cellcounts").inner_text().strip(), "the cell's numbers, under its title, are empty"
+    assert p.pg.locator("#pl-cellleg").text_content().strip(), "the cell's key (behind its Key button) is empty"
+    assert p.pg.locator("#pl-strip svg").count() > 0, "the strip under the drawings shows no chart"
+    p.pg.evaluate("plPlay()")
+    p.pg.wait_for_timeout(2000)
+    assert p.pg.evaluate("PLAYER.i") > n // 2, "playing did not move the timeline on"
+    p.pg.evaluate("plStop()")
+
+
+def test_the_metabolic_network_shows_the_runs_fluxes(page, with_run):
+    """The run's recorder kept every reaction's flux: the whole network opens with them, its clock in the run's
+    time, and says so where they never change."""
+    p = page(with_run)
+    p.open(f"/?run={RUN}#network", "#net-range", timeout=FIRST_WAIT_MS)
+    d = p.pg.evaluate("({active: MN.d.active.length, ticks: MN.d.time.length, unit: MN.d.unit, why: MN.d.no_flux,"
+                      " steady: MN.d.steady})")
+    assert d["why"] is None and d["active"] > 0 and d["ticks"] > 1 and d["unit"], d
+    assert not re.search(r"\d:\d\d", p.text("#net-time")) and " of " in p.text("#net-time")
+    side = p.text("#net-side") if p.pg.locator("#net-side").count() else p.pg.locator("body").inner_text()
+    assert ("same flux at every tick" in side) == bool(d["steady"]), "the unchanging-fluxes note does not match the run"
+
+
+@pytest.mark.parametrize("kind", ["proteins", "complexes", "rnas"])
+def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, kind):
+    """Following a protein (or a complex, through its subunits, or an RNA a gene makes) the run recorded: the player shows its gene-to-
+    protein steps (the cell drawn, its charts over the run), or says in words why the model cannot be followed so;
+    never a blank or an error on the page."""
+    p = page(with_run)
+    if kind == "rnas":
+        # an RNA a gene makes (not an mRNA): the first one on a transcription unit of the model's list
+        code, cat = cf._get(with_run, f"/api/catalog?kind=tus&size=400&run={RUN}")
+        assert code == 200, cat
+        recorded = []
+        for row in cat.get("rows") or []:
+            code, ex = cf._get(with_run, f"/api/expression?id={urllib.parse.quote(row['id'])}&run={RUN}")
+            recorded = [c["id"] for c in (ex.get("cistrons") or []) if code == 200 and not c.get("is_mRNA")]
+            if recorded:
+                break
+        if not recorded:
+            pytest.skip("no transcription unit in the list carries an RNA gene that is not an mRNA")
+    else:
+        code, cat = cf._get(with_run, f"/api/catalog?kind={kind}&size=100000&run={RUN}")
+        assert code == 200, cat
+        recorded = [r["id"] for r in cat.get("rows") or [] if r.get("end") is not None]
+    if not recorded and kind == "complexes":
+        pytest.skip("the run recorded no complex the list can show")
+    assert recorded, f"the run recorded no {kind} the list can show"
+    pid = recorded[0]
+    p.open(f"/?run={RUN}#player/{urllib.parse.quote(pid)}", ".plfollow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("typeof PLAYER !== 'undefined' && PLAYER.focus && PLAYER.focus.id", timeout=WAIT_MS)
+    focus = p.pg.evaluate("PLAYER.focus")
+    if focus.get("error"):
+        assert p.text(".plfollow .gerr"), f"{pid}: following failed and the page did not say why"
+        return
+    if not focus.get("steps"):
+        # a run that recorded none of its steps: the page says so where its charts would be
+        p.wait("#pl-strip .plnone")
+        return
+    p.wait("#pl-strip svg")
+    assert p.pg.locator("#pl-strip svg").count() == len(p.pg.evaluate(
+        "(() => { const FX = plFocus(); return plFocusPanelDefs(FX).filter((x) => x.keys.some((k) => FX.step[k])); })()")), \
+        f"{pid}: a recorded step has no chart"
+    p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
+    p.pg.wait_for_timeout(1500)
+    assert p.pg.locator("#pl-cellcv").count() == 1, "the cell is not drawn"
+    assert p.text("#pl-cellcounts"), f"{pid}: the cell's numbers are empty"
+    assert p.pg.locator("#pl-cellleg").text_content().strip(), f"{pid}: the cell's key is empty"
+
+
+def test_the_cell_player_follows_several_side_by_side(page, with_run):
+    """Following two proteins the run recorded at once: a chip each, their charts side by side in the strip (one line
+    each), and a tab each below that picks the one shown in detail; never an error on the page."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    recorded = [r["id"] for r in cat.get("rows") or [] if r.get("end") is not None][:2]
+    if len(recorded) < 2:
+        pytest.skip("the run recorded fewer than two proteins the list can show")
+    p.open(f"/?run={RUN}#player/{','.join(urllib.parse.quote(x) for x in recorded)}", ".plfollow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("typeof PLAYER !== 'undefined' && PLAYER.focuses.length === 2", timeout=WAIT_MS)
+    assert p.pg.locator(".plfollow .plchip").count() == 2, "not a chip for each one followed"
+    if any(f.get("error") or not f.get("steps") for f in p.pg.evaluate("PLAYER.focuses")):
+        return                                          # what a model cannot follow is said by the single-follow test
+    p.wait("#pl-strip svg")
+    lines = p.pg.evaluate("[...document.querySelectorAll('#pl-strip [data-cv]')].map((el) => el.dataset.cv.split(',').length)")
+    assert lines and max(lines) == 2, "the strip does not put the two side by side"
+    tabs = p.pg.locator("#pl-cellrest [data-tab]")
+    assert tabs.count() == 2, "not a tab for each one followed"
+    tabs.nth(1).click()
+    p.pg.wait_for_function("PLAYER.primary === 1", timeout=WAIT_MS)
 
 
 def test_a_recorded_molecule_shows_its_run_chart(page, with_run):

@@ -138,6 +138,13 @@ def causes(run: str = RUN, molecule: str = MOLECULE, ws: Path = Depends(get_work
     return _forward(ws, "causes", {"run": run, "molecule": molecule})
 
 
+@router.get("/explorer/groups", **_doc("groups"))
+def groups(comparison: Optional[str] = Query(None, description=PARAMS["comparison"] + " Omit to list them."),
+           molecule: Optional[str] = Query(None, description=PARAMS["molecule"] + " Omit for the comparison's summary."),
+           limit: Optional[int] = Query(None, description=PARAMS["limit"]), ws: Path = Depends(get_workspace)) -> dict:
+    return _forward(ws, "groups", {"comparison": comparison, "molecule": molecule, "limit": limit})
+
+
 @router.get("/explorer/plot", **_doc("plot"))
 def plot(run: str = RUN, panels: str = Query(..., description=PARAMS["panels"]), ws: Path = Depends(get_workspace)) -> dict:
     return _forward(ws, "plot", {"run": run, "panels": panels})

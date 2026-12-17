@@ -113,6 +113,8 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
                     {"tag": comp, "label": COMPARTMENTS.get(comp, comp), "species": f"{base}[{comp}]", "count": None})
             continue
         add(base, m.name, "metabolite", comps=(comp,), texts=[("synonym", m.formula and f"formula {m.formula}")])
+        if m.formula:
+            entries[base]["formula"] = m.formula           # the network's drawing pairs metabolites by it
     for r in model.reactions:
         stoich = {}
         for m, coeff in r.metabolites.items():

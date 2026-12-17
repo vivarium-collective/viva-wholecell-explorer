@@ -44,6 +44,8 @@ items they have in common; what only one model has is marked as such.*
 | **Attribute changes to processes** | A recorded simulation stores every change each process made to each molecule, so the processes that produced or consumed a molecule can be identified at each time step. |
 | **Verify a simulation** | Data checks on every simulation. A replay re-executes one generation with the original command and compares the result with the original at each time step. |
 | **Compare** | Two simulations, two seeds, a variant against its baseline, or two branches of the model; and two models side by side, of one organism or of different ones (Compare with: both models' numbers on the front page, and in each list the items both have, matched one to one, each match with what it rests on). |
+| **Play a run** | The Cell player steps through a recorded run on one timeline: the chromosome as replication shapes it (forks, transcribing RNA polymerases, bound factors and collisions, where the model records them), the cell with its chromosome and contents, and every declared quantity with a cursor at that moment. Follow one protein to see its gene, transcription, mRNA, ribosomes and copies, tick by tick. |
+| **Compare groups of runs** | Any number of groups (variants, knockouts, doses), each a set of seeds or runs, compared molecule by molecule with a moderated t test and false-discovery-rate control; volcano plots, a heatmap, every sample's value, and a methods line saying what was done. |
 | **Query with a chat assistant** | A set of read-only tools for a chat assistant; every answer cites the data it was derived from. |
 
 ---
@@ -148,6 +150,40 @@ be of one organism or of different ones, or two branches of the same model.
 *The same protein in both models: how the two were matched, both models' values row by row, and its count in
 each model's recorded run, drawn together from birth to division.*
 
+## Comparing groups of runs
+
+*Compare groups* (top bar) compares any number of groups of runs, molecule by molecule: a panel of knockouts
+against wild type, a dose series, several variants with several seeds each.
+
+- **Samples and groups.** A sample is one independent replicate: a seed's lineage, or a single run. A group is a
+  set of samples given one treatment. The seeds of each variant on this machine are offered as ready-made
+  groups; any lineage or run can be added by hand.
+- **Contrasts.** Each group against a reference, every pair, each group against the one before it, or a linear
+  trend over the groups in order.
+- **Molecules and cell properties.** Every molecule each sample recorded is tested (proteins, complexes,
+  metabolites, RNAs and other; a kind can be left out). Cell properties are tested beside them: the generation
+  time, what the model's whole-cell declaration names (masses, volume, ppGpp …) and any single-number field
+  its listeners record, each with its own t test (they are in different units), as a ratio or a difference.
+- **The value compared.** One number per sample per molecule: the mean over each generation, or the value at
+  birth or at division; per cell or per µm³; over all generations or a window. Every group is measured the same way.
+- **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
+  3-5 seeds per group give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
+  sample in every group there is nothing to test against: fold changes only, said so. A molecule absent from one
+  side is on/off; one too rare everywhere is not tested.
+- **The result.** A methods line saying exactly what was done; for each contrast the numbers up and down and a
+  volcano plot (an MA plot when nothing could be tested); a heatmap of the molecules called; every molecule with its group means, fold changes and q, and
+  each sample's value on request. It downloads as CSV with the methods line first.
+- **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
+  a small YAML file: the recipe, not the results. Opening it reads its samples again and says if one has gone.
+
+- **On the lists and in the chat.** A saved comparison adds a log2 fold change and q column per contrast to the
+  lists of proteins, complexes, metabolites, transcription factors and units (and a filter for the molecules
+  called). The chat's `groups` tool reads a saved comparison, cited, so its numbers are checked like any other.
+
+Compare with and Multiseed use the same test for two groups, for molecules and for every measurement: a field
+that differs from the compared run or seeds is marked on its Measurements page, as a molecule is on its list,
+and *Open as a comparison* opens the two on Compare groups. The builder explains each setting as it is chosen.
+
 ## Using the Explorer in a workspace
 
 The Explorer is not part of every workbench workspace. A workspace has it when the Explorer is installed
@@ -222,3 +258,22 @@ any change, by a person or an agent: [AGENTS.md](AGENTS.md).
 
 Apache 2.0. Split out of `v2ecoli/browser` in
 [vivarium-collective/v2ecoli](https://github.com/vivarium-collective/v2ecoli), with its history.
+
+The Metabolism page draws on Escher's maps of *E. coli* metabolism, shipped in
+`src/viva_wholecell_explorer_builders/v2ecoli/escher_maps/` under their own MIT licence (© The Regents of the
+University of California; see the `LICENSE` file there), from [escher/escher.github.io](https://github.com/escher/escher.github.io).
+Escher: King ZA, Dräger A, Ebrahim A, Sonnenschein N, Lewis NE, Palsson BO (2015). Escher: a web application for
+building, sharing, and embedding data-rich visualizations of biological pathways. *PLoS Comput Biol* 11(8): e1004321.
+[doi:10.1371/journal.pcbi.1004321](https://doi.org/10.1371/journal.pcbi.1004321)
+
+The Metabolism page's map of all reactions follows the way KEGG's global map of metabolic pathways is drawn
+([map01100](https://www.kegg.jp/pathway/map01100)): reactions as lines between metabolites, and each class of
+metabolism in its own colour and region. The drawing is the Explorer's own, made from the model's network; no KEGG
+map or data is included. KEGG: Kanehisa M, Goto S (2000). KEGG: Kyoto Encyclopedia of Genes and Genomes. *Nucleic
+Acids Res* 28(1): 27–30. [doi:10.1093/nar/28.1.27](https://doi.org/10.1093/nar/28.1.27)
+
+Each section of that map, and each section opened on its own, is laid out by the method of Karp and Paley and of
+Becker and Rojas: a loop of reactions drawn as a circle, the rest in layers (`network_map.py`). Karp PD, Paley SM
+(1994). Automated drawing of metabolic pathways. *Proceedings of the Third International Conference on
+Bioinformatics and Genome Research*. Becker MY, Rojas I (2001). A graph layout algorithm for drawing metabolic
+pathways. *Bioinformatics* 17(5): 461–467. Its lines and metabolites are drawn the way Escher draws them (above).

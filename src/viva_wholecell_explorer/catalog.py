@@ -25,6 +25,10 @@ KINDS = {
     "parameters": "Parameters",
 }
 METABOLITE_KINDS = {"metabolite"}
+PROTEIN_KINDS = {"protein", "modified protein"}
+RNA_KINDS = {"RNA", "mRNA", "tRNA", "rRNA", "charged tRNA"}
+#: entries that are not molecules in a compartment (a transcription unit is a stretch of the chromosome)
+NOT_MOLECULES = {"transcription unit"}
 HL_SHORT = {"measured (pulsed SILAC)": "SILAC", "measured": "measured",
             "default (N-end rule)": "N-end rule (default)", "set by hand": "set by hand"}
 RAN = 1e-6      # reactions/s; FBA fluxes below this are solver noise, not a reaction
@@ -66,6 +70,68 @@ def run_counts(change: dict, e: dict) -> "dict | None":
     return {"start": s0, "end": s1, "net": s1 - s0}
 
 
+def _compartments(index) -> dict:
+    """The model's compartments, tag -> name, in its own order (its name index's meta)."""
+    return dict((getattr(index, "meta", None) or {}).get("compartments") or {})
+
+
+def _tags(e) -> list:
+    """The compartments a molecule is in (its species' tags), in order, each once."""
+    return list(dict.fromkeys(c["tag"] for c in e.get("compartments", [])))
+
+
+def compartment_filters(index, rows, what="") -> list:
+    """A filter for each of the model's compartments some row is in (``c:<tag>``, any of): the lists'
+    "where it is", by the compartment's name; ``what`` says how a row is in it, where it is not simply in it."""
+    have = {t for r in rows for t in r.get("ctags") or ()}
+    comps = _compartments(index)
+    if len(comps) < 2:
+        return []
+    return [{"key": "c:" + t, "label": f"{what} {lab}".strip()} for t, lab in comps.items() if t in have]
+
+
+def compartments(index) -> list:
+    """Each of the model's compartments: how many of each kind of molecule are in it, the copies of its proteins and
+    complexes at the start (the cache's counts, the model's initial state), the names of its other molecules (those
+    of no kind above) and the reactions that move a molecule into or out of it."""
+    groups = {"metabolites": METABOLITE_KINDS, "proteins": PROTEIN_KINDS, "complexes": {"complex"},
+              "rnas": RNA_KINDS}
+    out = {t: {"tag": t, "label": lab, **{g: 0 for g in groups}, "other": 0, "other_names": [], "protein_copies0": 0,
+               "reactions": 0}
+           for t, lab in _compartments(index).items()}
+    for e in index.entries.values():
+        if not e.get("in_model", True):
+            continue
+        k = e.get("kind")
+        g = next((g for g, ks in groups.items() if k in ks), None)
+        if g is None and k in NOT_MOLECULES:
+            continue
+        for c in e.get("compartments", []):
+            row = out.get(c["tag"])
+            if row is None:
+                continue
+            row[g or "other"] += 1
+            if g is None:
+                row["other_names"].append(e.get("short") or e.get("name") or c["species"])
+            if g in ("proteins", "complexes"):
+                row["protein_copies0"] += c.get("count") or 0
+    for rid in index.reactions:
+        for t in _moved(index, rid):
+            if t in out:
+                out[t]["reactions"] += 1
+    return list(out.values())
+
+
+def _moved(index, rid) -> set:
+    """The compartments a reaction moves a molecule into or out of (the same molecule, or one converted as it
+    crosses)."""
+    mv = index.moves(rid)
+    if mv:
+        return {t for m in mv for t in (m["from"], m["to"])}
+    x = index.crossing(rid)
+    return {x["from"], x["to"]} if x else set()
+
+
 def fba_turnover(mf, rates) -> dict:
     """species id -> (made/s, used/s) by metabolism's FBA reactions, mean over
     the run. Each reaction id (forward and '(reverse)' separately) has a
@@ -101,7 +167,7 @@ def metabolites(index, run=None, mf=None, rates=None):
         if e.get("kind") not in METABOLITE_KINDS or not e.get("in_model"):
             continue
         r = {"id": eid, "name": e.get("short") or e.get("name") or eid, "full": e.get("name"),
-             "compartments": ", ".join(c["tag"] for c in e.get("compartments", [])),
+             "compartments": ", ".join(c["tag"] for c in e.get("compartments", [])), "ctags": _tags(e),
              "count0": e.get("total_count", 0), "in_medium": bool(e.get("in_medium")),
              "n_reactions": e.get("n_reactions", 0)}
         if change is not None:
@@ -115,7 +181,7 @@ def metabolites(index, run=None, mf=None, rates=None):
                     u += turnover[i][1]
             r.update(made=m, used=u)
         rows.append(r)
-    filters = [{"key": "in_medium", "label": "in the medium"}]
+    filters = [{"key": "in_medium", "label": "in the medium"}] + compartment_filters(index, rows)
     if turnover is not None:
         filters += [{"key": "fba_active", "label": "made or used by FBA"},
                     {"key": "made_not_used", "label": "made, never used (FBA)"},
@@ -129,7 +195,10 @@ def metabolites(index, run=None, mf=None, rates=None):
 
 
 def proteins(index, reg, run=None, series=None):
+    comps = _compartments(index)
     cols = [col("name", "Protein", "link"), col("gene", "Gene", "gene")]
+    if len(comps) > 1:
+        cols.append(col("compartments", "Compartment"))
     if series is not None:
         cols += [col("start", "Copies at start", "num", True), col("end", "at end", "num", True),
                  col("net", "Net", "signed", True),
@@ -169,7 +238,8 @@ def proteins(index, reg, run=None, series=None):
              "n_tu": len(tu_ids), "regulators": ", ".join(regs), "n_regulators": len(regs),
              "half_life": round(m["half_life_min"], 1) if m.get("half_life_min") else None,
              "hl_kind": HL_SHORT.get(hl.get("kind", ""), hl.get("kind", "")),
-             "te_pct": round(100 * m["te_percentile"]) if m.get("te_percentile") is not None else None}
+             "te_pct": round(100 * m["te_percentile"]) if m.get("te_percentile") is not None else None,
+             "ctags": _tags(e), "compartments": ", ".join(comps.get(t, t) for t in _tags(e))}
         if change is not None:
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if series is not None:
@@ -180,7 +250,7 @@ def proteins(index, reg, run=None, series=None):
             r["initiations"] = int(sum(init_tot[u] for u in tu_ids))
         rows.append(r)
     filters = [{"key": "regulated", "label": "regulated by a TF"},
-               {"key": "default_hl", "label": "default (unmeasured) half-life"}]
+               {"key": "default_hl", "label": "default (unmeasured) half-life"}] + compartment_filters(index, rows)
     if series is not None:
         filters = [{"key": "never_transcribed", "label": "never transcribed in the run"},
                    {"key": "low_copies", "label": "fewer than 10 copies at the end"}] + filters
@@ -219,6 +289,7 @@ def reactions(index, reg, rates=None):
                                 + ", ".join(m["name"] for m in x["given"]) + f" ({x['to_label']}) · converted")
                 row["membranes"] = [x["membrane"]]
                 row["crosses"] = True
+        row["ctags"] = sorted(_moved(index, rid))
         chk = index.compartment_checks(rid)
         if chk:
             row["check"] = "warn" if any(c["level"] == "warn" for c in chk) else "note"
@@ -242,6 +313,7 @@ def reactions(index, reg, rates=None):
         MEMBRANES["c-e"] = "membrane (outside ↔ cytoplasm)"       # one membrane, no periplasm
     have = {m for r in rows for m in r.get("membranes", ())}
     filters += [{"key": "mv:" + k, "label": "  across the " + lab} for k, lab in MEMBRANES.items() if k in have]
+    filters += compartment_filters(index, rows, "moves a molecule into or out of:")
     if rates is not None:
         filters += [{"key": "ran", "label": "ran in the run"},
                     {"key": "never_ran", "label": "metabolic, never ran"}]
@@ -259,9 +331,12 @@ def complexes(index, reg, run=None, free_subunits=True):
     one product), how they form, and -- with a run -- their counts and the
     subunit with the fewest free copies per complex at the end."""
     from viva_wholecell_explorer.name_index import REACTION_TYPES
+    comps = _compartments(index)
     cols = [col("name", "Complex", "link"), col("subunits", "Protein subunits", "clip"),
             col("n_subunits", "Subunit types", "num"), col("formed_by", "Formed by"),
             col("count0", "At start (cache)", "num")]
+    if len(comps) > 1:
+        cols.insert(1, col("compartments", "Compartment"))
     change = bulk_change(run) if run is not None else None
     if change is not None:
         cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True),
@@ -290,7 +365,8 @@ def complexes(index, reg, run=None, free_subunits=True):
         r = {"id": eid, "name": e.get("short") or e.get("name") or eid, "full": e.get("name"),
              "subunits": ", ".join((f"{x['n']:g}× " if x["n"] != 1 else "") + n for x, n in zip(subs, names)),
              "n_subunits": len(subs), "formed_by": ", ".join(sorted(formed.get(eid, []))),
-             "count0": e.get("total_count", 0)}
+             "count0": e.get("total_count", 0),
+             "ctags": _tags(e), "compartments": ", ".join(comps.get(t, t) for t in _tags(e))}
         if change is not None:
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if change is not None and free_subunits:
@@ -304,10 +380,10 @@ def complexes(index, reg, run=None, free_subunits=True):
                         best = (per, n, free)
             r["limiting"] = f"{best[1]} ({best[2]:,.0f} free)" if best else ""
         rows.append(r)
-    filters = []
+    filters = compartment_filters(index, rows)
     if change is not None:
         filters = [{"key": "never_present", "label": "never present in the run"},
-                   {"key": "formed", "label": "more at the end than at the start"}]
+                   {"key": "formed", "label": "more at the end than at the start"}] + filters
     summary = {"total": len(rows)}
     if change is not None:
         summary["never_present"] = sum(1 for r in rows if r.get("start") == 0 and r.get("end") == 0)
@@ -970,6 +1046,53 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
     return cols, out, filters, dict(summary, behav=n, behav_compared=n_compared, behav_ref=ref_label)
 
 
+def overlay_comparison(built, res: dict, index=None):
+    """A saved comparison of groups of runs (comparisons.compute) on a list: for each contrast, a log2 fold
+    change column and a q column; a row whose molecule is in several compartments takes the one with the
+    smallest q (tested), else the largest change, and says which on hover. ``cmpg_called`` marks a row called
+    in any contrast (a filter); rows the comparison does not have stay empty, never 0."""
+    from viva_wholecell_explorer.behaviour import entity_of_species
+    cols, rows, filters, summary = built
+    by: dict = {}
+    for i, m in enumerate(res["molecules"]):
+        by.setdefault(entity_of_species(m), []).append(i)
+    if index is not None:
+        for e in list(by):
+            sym = ((index.entries.get(e) or {}).get("gene") or {}).get("symbol")
+            if sym:
+                by.setdefault(f"gene:{sym.lower()}", by[e])
+    K = len(res["contrasts"])
+
+    def rank(k, i):
+        q, lfc = res["q"][k][i], res["lfc"][k][i]
+        return (q is None, q if q is not None else 1.0, -(abs(lfc) if lfc is not None else -1.0))
+    out, n = [], 0
+    for r in rows:
+        ids = by.get(r.get("id")) or by.get(r.get("href_id") or "")
+        if ids is None and r.get("gene"):
+            ids = by.get(f"gene:{str(r['gene']).lower()}")
+        if ids:
+            add, hover, called = {}, [], False
+            for k in range(K):
+                best = min(ids, key=lambda i, k=k: rank(k, i))
+                add[f"cmpg{k}_lfc"], add[f"cmpg{k}_q"] = res["lfc"][k][best], res["q"][k][best]
+                called = called or any(res["call"][k][i] for i in ids)
+                if len(ids) > 1:
+                    hover.append(f"{res['contrasts'][k]['name']}: {res['molecules'][best]}")
+            n += called
+            r = dict(r, **add, cmpg_called=called, **({"cmpg_which": "; ".join(hover)} if hover else {}))
+        out.append(r)
+    new = []
+    for k, c in enumerate(res["contrasts"]):
+        new += [dict(col(f"cmpg{k}_lfc", f"log2FC {c['name']}", "val",
+                         help=f"log2 fold change of (value + 1), {c['name']}, in the comparison {res['name']}"),
+                     short="log2FC"),
+                dict(col(f"cmpg{k}_q", f"q {c['name']}", "val",
+                         help=f"Benjamini-Hochberg q, {c['name']}; empty when not tested"), short="q")]
+    filters = list(filters) + [{"key": "cmpg", "label": f"called in {res['name']}"}]
+    return cols + new, out, filters, dict(summary, cmpg=res["name"], cmpg_called=n, cmpg_methods=res["methods"])
+
+
 def overlay_model(built, matched: dict, this_name: str, other_name: str):
     """Marks the rows that have a counterpart in the model compared with (``matching.match``, one list):
     a column naming it (what the match rests on, on hover), ``vs_match`` on every row, filters and counts."""
@@ -1115,6 +1238,8 @@ def _passes(r, f):
         return r.get("vs_match") is False
     if f == "behav":
         return r.get("behav_diff")
+    if f == "cmpg":
+        return r.get("cmpg_called")
     if f == "setup":
         return r.get("setup_diff")
     if f == "recorded":
@@ -1189,6 +1314,8 @@ def _passes(r, f):
         return bool(r.get("check"))
     if f.startswith("mv:"):
         return f[3:] in (r.get("membranes") or ())
+    if f.startswith("c:"):                  # in a compartment (a reaction: moves a molecule into or out of it)
+        return f[2:] in (r.get("ctags") or ())
     if f == "changed_molecules_u":
         return (r.get("created") or 0) > 0 or (r.get("removed") or 0) > 0
     if f == "kinetics":
@@ -1204,12 +1331,13 @@ def _passes(r, f):
 
 def query(rows, q="", filters=(), sort=None, desc=True, page=0, size=100):
     words = [w for w in (q or "").lower().split() if w]
-    # prefixed filters (type, kind, membrane) are any-of within their prefix; the rest are all-of
+    # prefixed filters (type, kind, membrane, compartment) are any-of within their prefix; the rest are all-of
+    anyof = ("t:", "k:", "mv:", "route:", "c:")
     groups: dict = {}
     for f in filters:
-        if f.startswith(("t:", "k:", "mv:", "route:")):
+        if f.startswith(anyof):
             groups.setdefault(f.split(":", 1)[0], []).append(f)
-    other = [f for f in filters if not f.startswith(("t:", "k:", "mv:", "route:"))]
+    other = [f for f in filters if not f.startswith(anyof)]
     out = []
     for r in rows:
         if words:

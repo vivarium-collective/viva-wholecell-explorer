@@ -15,6 +15,24 @@ PANELS = [
         {"key": "dna_mass", "label": "DNA", "column": "listeners__mass__dna_mass"}]},
     {"title": "Volume", "unit": "fL", "series": [
         {"key": "volume", "label": "volume", "column": "listeners__mass__volume"}]},
+    # where the mass is: each compartment's molecules (count by mass, by the compartment on their ids), as the mass
+    # listener sums them (mass_deriver); the molecules it tracks one by one (ribosomes, polymerases, chromosomes,
+    # transcripts) it puts in the cytosol, as it does the cell's water. Its own charts only: one scale for all would
+    # flatten the rest under the cytosol's, so not in the Cell player's strip, and not ticked in Compare by default
+    {"title": "Mass by compartment", "unit": "fg", "player": False, "compare_default": False,
+     "opts": {"wide": True, "cols": 3},             # as wide as the page, its nine charts three to a row
+     "note": "each compartment's molecules, as the mass listener sums them; the cytosol's includes the cell's water and "
+             "every molecule tracked one by one (ribosomes, polymerases, chromosomes, transcripts)",
+     "series": [
+        {"key": "mass_extracellular", "label": "extracellular mass", "column": "listeners__mass__extracellular_mass"},
+        {"key": "mass_outer_membrane", "label": "outer membrane mass", "column": "listeners__mass__outer_membrane_mass"},
+        {"key": "mass_periplasm", "label": "periplasm mass", "column": "listeners__mass__periplasm_mass"},
+        {"key": "mass_inner_membrane", "label": "inner membrane mass", "column": "listeners__mass__inner_membrane_mass"},
+        {"key": "mass_membrane", "label": "membrane mass (which membrane not said)", "column": "listeners__mass__membrane_mass"},
+        {"key": "mass_cytosol", "label": "cytosol mass", "column": "listeners__mass__cytosol_mass"},
+        {"key": "mass_projection", "label": "cell projection mass", "column": "listeners__mass__projection_mass"},
+        {"key": "mass_pilus", "label": "pilus mass", "column": "listeners__mass__pilus_mass"},
+        {"key": "mass_flagellum", "label": "flagellum mass", "column": "listeners__mass__flagellum_mass"}]},
     {"title": "Replication", "unit": "", "opts": {"int": True, "step": True, "zero": True, "eventLabels": True}, "series": [
         {"key": "n_oric", "label": "oriC", "column": "listeners__replication_data__number_of_oric"},
         {"key": "replisomes", "label": "replisomes (forks)", "unique": "active_replisome"},
@@ -37,3 +55,167 @@ EXTRA = [{"key": "cell_mass", "label": "cell mass", "unit": "fg", "column": "lis
 
 #: the listeners these come from, named on the page
 SOURCES = ["mass", "replication_data", "growth_limits", "ribosome_data"]
+
+#: the chromosome at each tick, for the Cell player: where things sit on it, as the listeners write them at the
+#: end of each tick -- a position in bp from oriC (+ clockwise, - counter-clockwise; replication_data's and
+#: rnap_data's convention) and the chromosome domain it is on (a copy made by replication has its own)
+CHROMOSOME = {
+    "origin": "oriC", "terminus": "terminus",
+    "forks": {"label": "replication forks", "short": "forks", "coordinate": "listeners__replication_data__fork_coordinates",
+              "domain": "listeners__replication_data__fork_domains"},
+    "layers": [
+        {"key": "rnap", "label": "transcribing RNA polymerases", "short": "RNA polymerases",
+         "coordinate": "listeners__rnap_data__active_rnap_coordinates",
+         "domain": "listeners__rnap_data__active_rnap_domain_indexes",
+         # how many there are (a quantity above): a tick whose list is not that long did not list them (the
+         # listener writes an empty list at the first tick, before it has run), and is said, not drawn as none
+         "count": "active_rnap"},
+        {"key": "tf", "label": "bound transcription factors", "short": "transcription factors",
+         "coordinate": "listeners__rna_synth_prob__bound_TF_coordinates",
+         "domain": "listeners__rna_synth_prob__bound_TF_domains",
+         # which transcription unit's promoter each is bound to, and which factor it is (its index in the
+         # model's TFs): what lets the player keep only the factors on one gene's units
+         "unit": "listeners__rna_synth_prob__bound_TF_TUs",
+         "which": "listeners__rna_synth_prob__bound_TF_indexes"}],
+    # the family tree of the copies (each copy's two children), where a run kept the model's own list of them (a run
+    # recorded with per-molecule output; until viva-emitters#66 only up to the first round it records): else the
+    # player works it out from when each copy starts being copied and how the model numbers new copies
+    "tree": {"domains": "unique__chromosome_domain__domain_index", "children": "unique__chromosome_domain__child_domains",
+             "live": "unique__chromosome_domain___entryState"},
+    "events": [
+        {"key": "headon", "label": "head-on collisions", "short": "head-on",
+         "about": "a replication fork passed an RNA polymerase transcribing towards it; the polymerase was removed and its transcript cut short",
+         "coordinate": "listeners__rnap_data__headon_collision_coordinates"},
+        {"key": "codirectional", "label": "co-directional collisions", "short": "co-directional",
+         "about": "a replication fork passed an RNA polymerase transcribing the same way; in this model it is removed too, its transcript cut short",
+         "coordinate": "listeners__rnap_data__codirectional_collision_coordinates"}],
+}
+
+#: what the Cell player's readouts show, by the keys above: the cell's size, its machinery at work, and the parts
+#: its dry mass is made of
+CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "replisomes", "n_oric", "chromosomes"],
+        "mass_parts": ["protein_mass", "rna_mass", "dna_mass", "small_molecule_mass"], "mass_total": "dry_mass",
+        # the cell envelope, for the Cell player: where a followed molecule's copies are drawn, by the compartment the
+        # model puts it in (its species' tag; names.COMPARTMENTS). "outer" and "inner": on the outer and inner
+        # membrane; "between": in the periplasm between them; "envelope": anywhere across it (a membrane the model
+        # does not name); "outside": just outside the cell. A compartment not listed (the cytosol) is the inside.
+        "envelope": [
+            {"tag": "o", "at": "outer", "label": "outer membrane"},
+            {"tag": "p", "at": "between", "label": "periplasm"},
+            {"tag": "i", "at": "inner", "label": "inner membrane"},
+            {"tag": "m", "at": "envelope", "label": "membrane (which one not said)"},
+            {"tag": "l", "at": "outside", "label": "pilus"},
+            {"tag": "j", "at": "outside", "label": "cell projection"},
+            {"tag": "s", "at": "outside", "label": "flagellum"},
+            {"tag": "e", "at": "outside", "label": "extracellular"}]}
+
+
+#: each molecule on its own, for the Cell player's exact view (each transcript on its own RNA polymerase, each ribosome
+#: on its own mRNA): what a recording adds to its parquet output to keep it (``emit_paths``: v2ecoli's emitter
+#: writes the whole ``unique`` store for these), and, per kind, its columns: the flag that marks a row as a molecule
+#: (``live``; the arrays keep free slots too: viva-emitters#63), the count of that kind the run records each tick,
+#: which the live rows must equal, and the fields the player reads. A run recorded without it has none of these
+#: columns, and the player draws what the listeners record instead.
+PER_MOLECULE = {
+    "emit_paths": [["unique", "RNA"], ["unique", "active_RNAP"], ["unique", "active_ribosome"]],
+    "kinds": {
+        "rna": {"live": "unique__RNA___entryState", "count": "listeners__unique_molecule_counts__RNA",
+                "fields": {"id": "unique__RNA__unique_index", "unit": "unique__RNA__TU_index",
+                           "polymerase": "unique__RNA__RNAP_index", "length": "unique__RNA__transcript_length",
+                           "finished": "unique__RNA__is_full_transcript", "translatable": "unique__RNA__can_translate"}},
+        "rnap": {"live": "unique__active_RNAP___entryState", "count": "listeners__unique_molecule_counts__active_RNAP",
+                 "fields": {"id": "unique__active_RNAP__unique_index", "coordinate": "unique__active_RNAP__coordinates",
+                            "domain": "unique__active_RNAP__domain_index", "forward": "unique__active_RNAP__is_forward"}},
+        "ribosome": {"live": "unique__active_ribosome___entryState",
+                     "count": "listeners__unique_molecule_counts__active_ribosome",
+                     "fields": {"id": "unique__active_ribosome__unique_index", "protein": "unique__active_ribosome__protein_index",
+                                "mrna": "unique__active_ribosome__mRNA_index",
+                                "position": "unique__active_ribosome__pos_on_mRNA"}},
+    },
+}
+
+#: the Metabolism page: maps the run's reaction fluxes are drawn on (each a file beside this module, in Escher's
+#: format), the mapping from the model's reactions and metabolites to the maps' ids (made by ``escher_mapping``), and
+#: the unit of the fluxes the run records (fba_results.reaction_fluxes: the FBA's concentration change per step over
+#: the step, metabolism.py)
+METABOLISM_MAP = {
+    "maps": [{"file": "escher_maps/iJO1366.Central_metabolism.json", "title": "Central metabolism"},
+             {"file": "escher_maps/iJO1366.Nucleotide_metabolism.json", "title": "Nucleotide metabolism"},
+             {"file": "escher_maps/iJO1366.Nucleotide_and_histidine_biosynthesis.json",
+              "title": "Nucleotide and histidine biosynthesis"},
+             {"file": "escher_maps/iJO1366.Fatty_acid_biosynthesis__saturated_.json",
+              "title": "Fatty acid biosynthesis (saturated)"},
+             {"file": "escher_maps/iJO1366.Fatty_acid_beta-oxidation.json", "title": "Fatty acid beta-oxidation"}],
+    "mapping": "escher_mapping.json",
+    "flux_unit": "mmol/L/s",
+    # what the Metabolism page calls them, and says of them on hover
+    "label": "Escher maps",
+    "about": "Maps of parts of metabolism drawn by Escher's authors, with the model's reactions matched onto them",
+    "source": "Escher's maps of E. coli metabolism (escher.github.io, MIT licence), drawn for the BiGG model iJO1366",
+    "cite": {"text": "King et al. (2015) Escher: a web application for building, sharing, and embedding data-rich "
+                     "visualizations of biological pathways. PLoS Comput Biol 11(8): e1004321",
+             "url": "https://doi.org/10.1371/journal.pcbi.1004321"},
+    "matched": "each of the model's reactions matched to the map's by their metabolites (EcoCyc compounds linked to "
+               "BiGG's; protons and water left out), escher_mapping.py",
+}
+
+#: the Metabolic network page: the model's own reaction network (its metabolism's reactions, model_facts), drawn whole.
+#: ``cofactors``: compounds so many reactions share (in any compartment) that drawing them as nodes would tie the
+#: whole network into one knot -- each reaction names them instead. ``pathways``: how its reactions can be grouped by
+#: pathway, built on this machine from an EcoCyc release (ecocyc_pathways; BioCyc's licence: not shipped); without it
+#: the page groups them by how they connect.
+METABOLIC_NETWORK = {
+    "cofactors": ["PROTON", "WATER", "ATP", "ADP", "AMP", "Pi", "PPI", "NAD", "NADH", "NADP", "NADPH", "FAD", "FADH2",
+                  "CO-A", "CARBON-DIOXIDE", "AMMONIUM", "OXYGEN-MOLECULE", "S-ADENOSYLMETHIONINE",
+                  "ADENOSYL-HOMO-CYS", "GTP", "GDP", "UTP", "UDP", "CTP", "CDP", "Hpr-Histidine",
+                  "Hpr-pi-phospho-L-histidines"],
+    "flux_unit": "mmol/L/s",
+    # the page's categories, drawn as KEGG's global metabolic map draws its own (kegg.jp/pathway/map01100): each a
+    # colour and a region (place: centre, top, top-right, right, bottom-right, bottom, bottom-left, left, top-left;
+    # below: a strip under the rest); the pathway list gives each pathway one (ecocyc_pathways.CATEGORY)
+    "categories": [
+        {"name": "Carbohydrates and energy", "place": "centre", "colour": "#5b63d3"},
+        {"name": "Cell envelope and glycans", "place": "top", "colour": "#4fa3e3"},
+        {"name": "Nucleotides", "place": "top-right", "colour": "#e0525b"},
+        {"name": "Cofactors and vitamins", "place": "right", "colour": "#e0679e"},
+        {"name": "Amino acids", "place": "bottom-right", "colour": "#eb9a2a"},
+        {"name": "Lipids", "place": "left", "colour": "#2fa39a"},
+        {"name": "Terpenoids, aromatics and secondary metabolites", "place": "top-left", "colour": "#69b33f"},
+        {"name": "Other metabolism", "place": "bottom-left", "colour": "#a07f5c"},
+        {"name": "Transport", "place": "below", "colour": "#8a94a6"},
+        {"name": "Not in a pathway", "place": "below", "colour": "#9aa0a8"},
+    ],
+    "pathways": {"file": "network_groups_v2ecoli.json", "source": "EcoCyc",
+                 "make": "python -m viva_wholecell_explorer_builders.v2ecoli.ecocyc_pathways "
+                         "--ecocyc-dir <EcoCyc release>/data --index-dir {index_dir}"},
+}
+
+# What "Record a run" can turn on besides the model's own output: each only changes what the recording keeps, never
+# what the cell does (a feature that changes the cell is a different model: a study's variant). Each says what it adds
+# to the Explorer and what it costs, and how the recorder turns it on: store paths to keep ("emit_paths") or the
+# model's own '<process>.<key>' settings ("config", applied as v2ecoli's config_overrides). "media": the recording may
+# grow the cell in one of the cache's saved media instead of its own. Sizes: on disk, measured from a 2-minute recording
+# with every option on and scaled to a 42-minute generation (a recording without options: about 500 MB).
+RECORD = {
+    "options": [
+        {"key": "per_molecule", "label": "each molecule on its own",
+         "adds": "which RNA polymerase is making which transcript and where each ribosome is on it: the Cell player's "
+                 "coloured polymerases, its \"show transcripts\" and the copies' family tree",
+         "size": "about 250 MB more a generation",
+         "emit_paths": PER_MOLECULE["emit_paths"]},
+        {"key": "synth_prob_breakdown", "label": "initiation-probability breakdown",
+         "adds": "what each unit's target synthesis probability is made of (basal, after transcription factors, its "
+                 "share): the steps in a unit's \"From regulation to protein\"",
+         "size": "about 110 MB more a generation",
+         "config": {"ecoli-transcript-initiation.emit_synth_prob_breakdown": True}},
+        {"key": "rna_degraded_per_rna", "label": "degraded RNAs, per RNA",
+         "adds": "how many copies of each RNA are degraded each tick, not only per gene",
+         "size": "under 1 MB more a generation (mostly zeros, which compress away)",
+         "config": {"ecoli-rna-degradation.emit_per_rna_degradation_counts": True}},
+        {"key": "tf_per_unit", "label": "bound transcription factors, per unit",
+         "adds": "how many of each transcription factor are bound to each transcription unit (and per gene)",
+         "size": "about 12 MB more a generation (mostly zeros, which compress away)",
+         "config": {"ecoli-tf-binding.emit_n_bound_TF_per_TU": True}},
+    ],
+    "media": True,
+}

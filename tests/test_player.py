@@ -1,0 +1,340 @@
+"""The Cell player (player_routes.py): what each model declares for it is consistent, and a frame is the tick's
+own lists, never another tick's."""
+from __future__ import annotations
+
+import pytest
+
+from viva_wholecell_explorer import player_routes
+from viva_wholecell_explorer_builders import whole_cell
+
+FAMILIES = ["v2ecoli", "mgen"]
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_what_a_model_declares_for_the_player_names_its_own_quantities(family):
+    spec = whole_cell(family)
+    keys = {x["key"] for p in spec["panels"] for x in p["series"]} | {x["key"] for x in spec.get("extra") or []}
+    cell = spec.get("cell") or {}
+    named = [cell.get("volume"), cell.get("division"), cell.get("mass_total"), *(cell.get("machinery") or []),
+             *(cell.get("mass_parts") or [])]
+    for k in [k for k in named if k]:
+        assert k in keys, f"{family}: the player's {k!r} is not one of its declared quantities"
+    chrom = spec.get("chromosome") or {}
+    for k in ("copied_fraction", "segregated_fraction"):
+        if chrom.get(k):
+            assert chrom[k] in keys, f"{family}: the chromosome's {k} is not one of its declared quantities"
+    for col in player_routes._columns(chrom):
+        assert col.startswith("listeners__"), f"{family}: {col!r} is not a recorded listener column"
+    layer_keys = [x["key"] for x in (chrom.get("layers") or []) + (chrom.get("events") or [])]
+    assert len(layer_keys) == len(set(layer_keys))
+    for x in chrom.get("layers") or []:
+        if x.get("count"):
+            assert x["count"] in keys, f"{family}: the {x['key']!r} layer's count is not one of its declared quantities"
+
+
+def test_a_list_shorter_than_its_recorded_count_is_not_drawn_as_complete():
+    """A layer's list at a tick, against the count the model declares for it: the same length is the tick's list;
+    another length (a listener's empty default before it first ran) was not written for that tick."""
+    listed = [12, -40, 77]
+    assert player_routes._listed_in_full(listed, float(len(listed)))
+    assert not player_routes._listed_in_full([], float(len(listed)))            # empty while there are some: unlisted
+    assert not player_routes._listed_in_full(listed, float(len(listed) + 2))
+    assert player_routes._listed_in_full([], 0.0)                               # truly none: none
+    assert player_routes._listed_in_full(listed, None)                          # no count declared: the list stands
+    assert player_routes._listed_in_full(listed, float("nan"))                  # count not recorded: cannot say
+
+
+def test_a_frame_reads_only_its_own_tick():
+    import pyarrow as pa
+    arrays = {"c": pa.array([[1, -2], [], None, [5]]), "s": pa.array([7, 8, 9, 10])}
+    assert player_routes._at(arrays, "c", 0) == [1, -2]
+    assert player_routes._at(arrays, "c", 1) == []
+    assert player_routes._at(arrays, "c", 2) == []            # nothing listed that tick: an empty list, not another tick's
+    assert player_routes._at(arrays, "s", 3) == [10]
+    assert player_routes._at(arrays, "absent", 0) is None     # not recorded: None, said by the page
+
+
+def test_a_followed_step_is_none_where_its_tick_was_not_recorded():
+    """One entity's values at the player's ticks: a tick the run did not record is None, never 0, and a quantity
+    the run did not record at all is None for the whole."""
+    import numpy as np
+
+    values = np.array([[3.0, 0.0, 5.0, 2.0, 7.0], [1.0, 4.0, 0.0, 6.0, 2.0]])     # two entities, five ticks
+    recorded = np.array([True, True, False, True, True])
+
+    class Series:
+        a = {"k": values}
+
+        def _series(self, key, i):
+            return np.where(recorded, values[i], 0.0), recorded.copy()
+
+    idx = np.array([4, 2, 0, 1])                                                  # the player's ticks, in its order
+    got = player_routes._ticks_of(Series(), idx, "k", 1)
+    assert got == [values[1, j] if recorded[j] else None for j in idx]
+    assert got[1] is None                                                         # tick 2 was not recorded: None
+    assert player_routes._ticks_of(Series(), idx, "absent", 1) is None            # never recorded: no series at all
+    assert player_routes._ticks_of(None, idx, "k", 1) is None
+
+
+def test_a_complex_is_counted_where_its_copies_are():
+    """A complex's copies after each tick: its own species, plus each larger complex it is in (times how many that
+    holds), plus active machinery holding it, plus copies bound to promoters when it is a TF; a model table that does
+    not say where complexes are gives None, not 0."""
+    import numpy as np
+    from viva_wholecell_explorer import regulation as regm
+
+    own, bigger, active = np.array([5.0, 3.0, 8.0]), np.array([1.0, 4.0, 0.0]), np.array([2.0, 0.0, 6.0])
+    held = 3.0                                                  # copies of the complex in one larger complex
+
+    class Run:
+        times = [0.0, 1.0, 2.0]
+        n_unique_ticks = 3
+
+        def bulk_counts(self, sid):
+            return {"C[c]": own, "BIG[c]": bigger}.get(sid)
+
+        def unique_counts(self, utype):
+            return {"machine": active}.get(utype)
+
+    reg = {"tfs": [], "complex_membership": {"C": [["C[c]", 1.0], ["BIG[c]", held]]},
+           "complex_machinery": {"C": {"machine": 1.0}}}
+    s = regm.ExpressionSeries.__new__(regm.ExpressionSeries)
+    s.run, s.reg = Run(), reg
+    total, parts = s.complex_total("C")
+    assert list(total) == list(own + held * bigger + active)
+    assert {p["kind"] for p in parts} == {"free", "complex", "machinery"}
+    s.reg = {"tfs": []}                                         # a table built before it said where complexes are
+    assert s.complex_total("C") is None
+
+
+def test_an_rna_is_counted_where_its_copies_are():
+    """An RNA gene's RNA after each tick: its own species, its charged form (a tRNA), each complex holding it (times
+    how many), and active machinery holding it; a model table that does not say where RNAs are gives None, not 0."""
+    import numpy as np
+    from viva_wholecell_explorer import regulation as regm
+
+    own, charged, sub, active = np.array([4.0, 1.0, 6.0]), np.array([2.0, 7.0, 3.0]), np.array([0.0, 5.0, 2.0]), np.array([9.0, 2.0, 4.0])
+
+    class Run:
+        times = [0.0, 1.0, 2.0]
+        n_unique_ticks = 3
+
+        def bulk_counts(self, sid):
+            return {"R[c]": own, "charged-R[c]": charged, "SUB[c]": sub}.get(sid)
+
+        def unique_counts(self, utype):
+            return {"machine": active}.get(utype)
+
+    held = 2.0
+    reg = {"tfs": [], "rna_membership": {"R": [["R[c]", 1.0], ["charged-R[c]", 1.0], ["SUB[c]", held]]},
+           "rna_machinery": {"R": {"machine": 1.0}}}
+    s = regm.ExpressionSeries.__new__(regm.ExpressionSeries)
+    s.run, s.reg = Run(), reg
+    total, _ = s.rna_total("R")
+    assert list(total) == list(own + charged + held * sub + active)
+    assert s.rna_total("NOT-AN-RNA") is None
+    s.reg = {"tfs": []}
+    assert s.rna_total("R") is None
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_what_a_model_declares_for_each_molecule_names_live_flags_counts_and_fields(family):
+    """Each molecule on its own, where a model declares it: each kind has its live flag, the count it must equal,
+    and the fields the player reads, all columns of the output; and the paths a recording adds to keep them."""
+    pm = (whole_cell(family) or {}).get("per_molecule")
+    if not pm:
+        pytest.skip(f"{family} declares no per-molecule output")
+    assert pm["emit_paths"] and all(isinstance(p, list) and p for p in pm["emit_paths"])
+    assert {"rna", "rnap", "ribosome"} <= set(pm["kinds"])
+    for k, kind in pm["kinds"].items():
+        assert kind["live"].startswith("unique__") and kind["count"].startswith("listeners__"), k
+        assert all(c.startswith("unique__") for c in kind["fields"].values()), k
+
+
+def test_each_molecule_is_read_only_where_its_live_rows_number_what_the_run_counts():
+    """Per tick: only live rows (never a free slot), only the followed units' transcripts and the ribosomes on them,
+    a transcript still being made placed at its own polymerase, ids as strings; and a tick whose live rows do not
+    number the run's own count is unlisted, not drawn from."""
+    import pyarrow as pa
+
+    pm = whole_cell("v2ecoli")["per_molecule"]
+    K = pm["kinds"]
+    big = 2 ** 62                                    # a 64-bit id, beyond what a page's numbers hold exactly
+    # two ticks; slot 2 of each array is free (flag 0); the followed unit is 7, another is 3
+    rna = {"id": [big + 5, big + 9, 0, big + 1], "unit": [7, 3, 0, 7], "polymerase": [41, 42, 0, 0],
+           "length": [900, 400, 0, 2600], "finished": [False, False, False, True], "translatable": [True, True, False, False]}
+    rnap = {"id": [42, 41, 0], "coordinate": [-1200, 5300, 0], "domain": [2, 1, 0], "forward": [False, True, False]}
+    ribo = {"id": [11, 12, 0, 13], "protein": [4, 8, 0, 4], "mrna": [big + 5, big + 9, 0, big + 1], "position": [30, 60, 0, 2400]}
+    live = {"rna": [1, 1, 0, 1], "rnap": [1, 1, 0], "ribosome": [1, 1, 0, 1]}
+    cols = {"global_time": [10.0, 20.0]}
+    for k, F in (("rna", rna), ("rnap", rnap), ("ribosome", ribo)):
+        for f, c in K[k]["fields"].items():
+            cols[c] = [F[f], F[f]]
+        cols[K[k]["live"]] = [live[k], live[k]]
+        n = sum(live[k])
+        cols[K[k]["count"]] = [n, n + 1]             # the second tick's count disagrees: unlisted
+    table = pa.table(cols)
+
+    class Run:
+        def read_history(self, columns):
+            return table.select([c for c in columns if c in table.column_names])
+
+    import viva_wholecell_explorer.player_routes as pr
+    got = pr._molecule_frames(Run(), pm, {7}, {10.0: 0, 20.0: 1})
+    first, second = got[0], got[1]
+    assert set(second["unlisted"]) == {"rna", "rnap", "ribosome"} and "rna" not in second
+    want = [j for j in range(len(rna["id"])) if live["rna"][j] and rna["unit"][j] == 7]
+    assert [r[0] for r in first["rna"]] == [str(rna["id"][j]) for j in want]
+    pol = {rnap["id"][j]: j for j in range(len(rnap["id"])) if live["rnap"][j]}
+    for r, j in zip(first["rna"], want):
+        if rna["finished"][j]:
+            assert r[5] is None and r[6] is None
+        else:
+            p = pol[rna["polymerase"][j]]
+            assert (r[5], r[6]) == (rnap["coordinate"][p], rnap["domain"][p])
+    on = {str(rna["id"][j]) for j in want}
+    assert sorted(x[0] for x in first["ribo"]) == sorted(str(m) for j, m in enumerate(ribo["mrna"]) if live["ribosome"][j] and str(m) in on)
+
+
+def test_each_finished_transcript_keeps_its_own_ribosomes_at_its_own_tick():
+    """The polysome lists: per player tick, the ribosomes on each finished transcript of the followed units, in the
+    run's own order; a tick whose lists disagree in length, or hold nothing, is None, never another tick's."""
+    import numpy as np
+    import pyarrow as pa
+
+    import viva_wholecell_explorer.player_routes as pr
+
+    cols = ("listeners__ribosome_data__mRNA_TU_index", "listeners__ribosome_data__n_ribosomes_on_each_mRNA")
+    tus = [[4, 9, 4, 2], [9, 9], [4], None]
+    rib = [[7, 3, 12, 5], [1, 6], [8, 2], None]          # tick 2: lengths disagree
+    times = [30.0, 10.0, 20.0, 40.0]                      # not in time order
+    table = pa.table({"global_time": times, cols[0]: tus, cols[1]: rib})
+
+    class Run:
+        name = "synthetic-polysomes"
+        def read_history(self, columns):
+            return table.select([c for c in columns if c in table.column_names])
+
+    class Series:
+        POLYSOME = cols
+
+    run = Run()
+    run.times = np.array(sorted(times))
+    idx = np.array([2, 0, 1, 3])                          # the player's ticks: rows of run.times, in its own order
+    got = pr._polysomes(run, Series(), [4, 9], idx)
+    for j, r in enumerate(idx):
+        k = times.index(run.times[r])
+        ok = tus[k] is not None and rib[k] is not None and len(tus[k]) == len(rib[k])
+        for u in (4, 9):
+            want = [n for t, n in zip(tus[k], rib[k]) if t == u] if ok else None
+            assert got[u][j] == want, (u, j)
+
+
+def test_the_copies_family_tree_follows_the_run_and_the_models_numbering():
+    """The chromosome copies' family tree: a copy being copied at the first tick has, as its two new copies, the two
+    lowest-numbered copies above it seen before any new round (its sibling may have gone to the other cell); a round
+    started later gets the next numbers above the highest there has been, in pairs, in the order of its parents; and
+    where the run kept the model's own list of each copy's children, that list is used."""
+    import pyarrow as pa
+
+    import viva_wholecell_explorer.player_routes as pr
+
+    chrom = {"forks": {"coordinate": "fc", "domain": "fd"}, "layers": [{"key": "p", "coordinate": "pc", "domain": "pd"}],
+             "tree": {"domains": "td", "children": "tc", "live": "tl"}}
+    born, gone = 11, 12                                  # the copy being copied at birth; its sibling went elsewhere
+    a, b = born + 3, born + 4                            # its two new copies (the next numbers above, skipping gone)
+    fd = [[born], [born], [born, a, b], [a, b]]          # a new round on both new copies at the third tick
+    pd = [[born, a, b], [a, b], [a, b], [a, b]]
+    top = max(born, gone, a, b)
+    table = pa.table({"global_time": [0.0, 1.0, 2.0, 3.0], "fd": fd, "fc": [[0] * len(x) for x in fd], "pd": pd,
+                      "pc": [[0] * len(x) for x in pd]})
+
+    class Run:
+        name = "synthetic-tree"
+        def read_history(self, columns):
+            return table.select([c for c in columns if c in table.column_names])
+
+    got = pr._copy_tree(Run(), chrom)
+    assert got[a] == born and got[b] == born
+    assert gone not in got
+    assert {k for k, p in got.items() if p == a} == {top + 1, top + 2}          # the round on a: the first new pair
+    assert {k for k, p in got.items() if p == b} == {top + 3, top + 4}          # the round on b: the next pair
+
+    # the run's own list wins where it is kept: here it pairs the later round the other way round from the numbering
+    own = {born: [a, b], a: [top + 3, top + 4], b: [top + 1, top + 2]}
+    t2 = table.append_column("td", pa.array([list(own)] * 4)).append_column("tc", pa.array([list(own.values())] * 4)) \
+        .append_column("tl", pa.array([[1] * len(own)] * 4))
+    class Run2(Run):
+        name = "synthetic-tree-kept"
+        def read_history(self, columns):
+            return t2.select([c for c in columns if c in t2.column_names])
+    got2 = pr._copy_tree(Run2(), chrom)
+    assert got2[a] == born and got2[b] == born
+    assert {k for k, p in got2.items() if p == a} == {top + 3, top + 4}
+    assert {k for k, p in got2.items() if p == b} == {top + 1, top + 2}
+
+
+def test_a_run_recorded_with_another_build_is_said_so_not_said_unrecorded(monkeypatch):
+    """A run whose listeners are there but whose layout is not known to be this build's: its gene-level steps are
+    not read (a build can number genes differently), and the page is told why -- never that the run did not record
+    them. A readable run, or one without the listeners, is not that case."""
+    from types import SimpleNamespace
+    from viva_wholecell_explorer import regulation as regm
+    kept = {"yes": True}
+    monkeypatch.setattr(regm.ExpressionSeries, "available", staticmethod(lambda run: kept["yes"]))
+    h = lambda same: SimpleNamespace(_same_layout=lambda run: same)            # noqa: E731
+    run = SimpleNamespace(meta={})
+    assert player_routes._other_build(h(False), run)
+    assert not player_routes._other_build(h(True), run)
+    kept["yes"] = False
+    assert not player_routes._other_build(h(False), run), "no listeners kept: it truly did not record them"
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_the_players_meta_gives_every_declared_quantitys_values_and_the_cells_birth(family, monkeypatch):
+    """What the page plays from: each quantity the model declares comes back with its values tick by tick, beside
+    the run's times and its recorder's start time (the cell's birth, for the clock)."""
+    from types import SimpleNamespace
+    from viva_wholecell_explorer import run_view
+    spec = whole_cell(family)
+    keys = [x["key"] for x in run_view.CellSeries.quantities(spec)]
+    time = [0.0, 3.0, 1.5 + 3.0, 4.0 + 3.0]                         # uneven steps
+    vals = {k: [float(j * (i % 3) - i) for i in range(len(time))] for j, k in enumerate(keys, 1)}   # non-monotone
+    start = time[1] * 7.0
+    cs = SimpleNamespace(time=time, series=vals, units={k: "" for k in keys})
+    monkeypatch.setattr(player_routes, "_spec", lambda h: spec)
+    monkeypatch.setattr(player_routes, "_series", lambda h, run, sp: cs)
+    monkeypatch.setattr(run_view.CellSeries, "available", staticmethod(lambda run: True))
+    run = SimpleNamespace(name="r", meta={"start_time_s": start})
+    h = SimpleNamespace(_run=lambda qs: run, _json=lambda body, code=200: body, _replichores=lambda run: None,
+                        _model_name=lambda: family)
+    got = player_routes.meta(h, {})
+    assert got["time"] == time and got["start_s"] == start
+    assert got["series"] == vals, "a declared quantity's values are missing or changed"
+
+
+def test_a_followed_molecule_is_where_the_models_index_puts_it_each_compartment_once_in_order():
+    """The follow route's ``where``: the compartments of the molecule's species, as its name index lists them, each
+    once (a species per compartment), in that order; none for a molecule the index does not have."""
+    from types import SimpleNamespace
+    species = [("y", "the wall"), ("x", "inside"), ("y", "the wall")]               # out of order, one twice
+    entries = {"M": {"compartments": [{"tag": t, "label": lab, "species": f"M[{t}]", "count": 1} for t, lab in species]}}
+    h = SimpleNamespace(index=SimpleNamespace(entries=entries))
+    want = [{"tag": t, "label": lab} for t, lab in dict.fromkeys(species)]
+    assert player_routes._where(h, "M") == want
+    assert player_routes._where(h, "not there") == []
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_a_models_envelope_names_each_compartment_once_at_a_layer_the_player_draws(family):
+    """What a model declares for the Cell player's envelope: each compartment (by its tag) once, at one of the layers
+    the player draws, with a name; the periplasm-like "between" only with both membranes it lies between."""
+    env = (whole_cell(family).get("cell") or {}).get("envelope") or []
+    tags = [e["tag"] for e in env]
+    assert len(tags) == len(set(tags)), f"{family}: a compartment declared twice"
+    for e in env:
+        assert e["at"] in {"outer", "between", "inner", "envelope", "outside"}, e
+        assert e.get("label"), e
+    ats = {e["at"] for e in env}
+    if "between" in ats:
+        assert {"outer", "inner"} <= ats, f"{family}: a layer between membranes it does not declare"

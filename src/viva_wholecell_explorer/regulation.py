@@ -36,6 +36,26 @@ from viva_wholecell_explorer import builders
 from viva_wholecell_explorer_builders.v2ecoli.names import base_of  # noqa: F401
 from viva_wholecell_explorer_builders.v2ecoli.regulation import TF_TYPE_LABEL  # noqa: F401
 
+
+def layout_of(reg: dict) -> str:
+    """A model build's layout, as a fingerprint: where each transcription unit, gene (cistron), protein and
+    transcription factor sits in the arrays a run's listeners record per unit, per gene, per protein and per factor
+    -- their ids and positions only, no values. Two builds with the same layout number them the same way, so a run
+    recorded with one is read with the other; a parameter change leaves the layout as it is, a reordering changes it.
+    (Bulk molecules need none: a run keeps its own list of them.)"""
+    import hashlib
+    lay = {
+        "n": {k: reg.get(k) for k in sorted(reg) if k.startswith("n_")},
+        "tus": [[t["id"], t.get("cistrons")] for t in reg.get("tus") or []],
+        "cistrons": [[c["id"], c.get("tus"), c.get("mrna_pos"), c.get("rrna_pos"), c.get("mature_pos")]
+                     for c in reg.get("cistrons") or []],
+        "monomers": sorted([m["index"], m["id"], m.get("cistron")] for m in (reg.get("monomers") or {}).values()),
+        "tfs": [[t.get("index"), t["id"], t.get("bound_id")] for t in reg.get("tfs") or []],
+        "tf_parts": {k: (reg.get("tf_parts") or {})[k] for k in sorted(reg.get("tf_parts") or {})},
+        "attenuated": reg.get("attenuated"),
+    }
+    return hashlib.sha256(json.dumps(lay, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
 REGULATION_VERSION = 5
 
 
@@ -705,14 +725,35 @@ class ExpressionSeries:
     def protein_total(self, mon: str):
         """Every copy of a protein after each tick, and where it is: free, in
         each complex, in active machinery, in promoter-bound TFs."""
+        return self._copies(mon, self.reg["membership"].get(mon, []), self.reg["machinery"].get(mon) or {},
+                            self.reg["tf_parts"].get(mon, []))
+
+    def complex_total(self, cid: str):
+        """Every copy of a complex after each tick, and where it is, as protein_total: free, in each larger
+        complex, in active machinery, bound to promoters (when it is a TF). None for a model table without
+        where complexes are (built before it recorded that)."""
+        if "complex_membership" not in self.reg:
+            return None
+        bound = [[tf["index"], 1.0] for tf in self.reg["tfs"] if tf["id"] == cid]
+        return self._copies(cid, self.reg["complex_membership"].get(cid, []),
+                            (self.reg.get("complex_machinery") or {}).get(cid) or {}, bound)
+
+    def rna_total(self, cid: str):
+        """Every copy of an RNA gene's RNA (not an mRNA) after each tick, and where it is, as protein_total: free, its
+        charged form (a tRNA), in each complex, in active machinery. None for a model table without where RNAs are."""
+        if "rna_membership" not in self.reg or cid not in self.reg["rna_membership"]:
+            return None
+        return self._copies(cid, self.reg["rna_membership"][cid], (self.reg.get("rna_machinery") or {}).get(cid) or {}, [])
+
+    def _copies(self, mon: str, membership, machinery, tf_parts):
         n = len(self.run.times)
         # unique molecules can be checked over fewer ticks than bulk ones (RunLedger): a total that
         # adds copies in active machinery covers only the ticks both were checked for
-        if self.reg["machinery"].get(mon):
+        if machinery:
             n = min(n, getattr(self.run, "n_unique_ticks", n))
         total = np.zeros(n)
         parts = []
-        for sid, k in self.reg["membership"].get(mon, []):
+        for sid, k in membership:
             c = self.run.bulk_counts(sid)
             if c is not None and k:
                 c = c[:n]
@@ -720,14 +761,14 @@ class ExpressionSeries:
                 parts.append({"where": sid, "kind": "free" if base_of(sid) == mon else "complex",
                               "n_per": k, "last": float(k * c[-1]) if n else 0.0,
                               "mean": float(k * c.mean()) if n else 0.0})
-        for utype, k in (self.reg["machinery"].get(mon) or {}).items():
+        for utype, k in machinery.items():
             c = self.run.unique_counts(utype)
             if c is not None:
                 c = c[:n]
                 total += k * c
                 parts.append({"where": utype, "kind": "machinery", "n_per": k,
                               "last": float(k * c[-1]) if n else 0.0, "mean": float(k * c.mean()) if n else 0.0})
-        for j, k in self.reg["tf_parts"].get(mon, []):
+        for j, k in tf_parts:
             b = self.bound_per_tick(j)[:n]
             total += k * b
             parts.append({"where": self.reg["tfs"][j]["id"], "kind": "bound TF",

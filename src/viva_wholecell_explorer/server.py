@@ -55,7 +55,7 @@ from viva_wholecell_explorer import model_flow as model_flow_mod
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
-from viva_wholecell_explorer import ask, ask_routes, chat, mcp
+from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp, metabolism_routes, network_routes, player_routes
 from viva_wholecell_explorer.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
 STATIC = Path(__file__).parent / "static"
@@ -998,6 +998,12 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     return self._json({"error": "body is not JSON"}, 400)
                 return chat.stream(self, body if isinstance(body, dict) else {})
+            if url.path in ("/api/comparison", "/api/comparison-delete"):   # groups of runs compared; kept or removed
+                try:
+                    body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                except ValueError:
+                    return self._json({"error": "body is not JSON"}, 400)
+                return comparison_routes.post(self, url.path, body if isinstance(body, dict) else {})
             if url.path not in ("/api/replay", "/api/replay-delete", "/api/replay-unqueue", "/api/record",
                                 "/api/ask/focus", "/api/ask/check"):
                 return self._json({"error": "not found"}, 404)
@@ -1016,9 +1022,19 @@ class Handler(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     return self._json({"error": "seed must be a whole number"}, 400)
                 # one generation: until the cell divides (the recorder stops there), capped in case it never does
-                cap = replay_jobs.record_cap_s(checkout_mod.family_of(checkout_mod.default()))
+                family = checkout_mod.family_of(checkout_mod.default())
+                cap = replay_jobs.record_cap_s(family)
+                # what the model lets a recording turn on (its builder's RECORD), and a medium of its cache's own
+                offer = self._record_offer()
+                options = [str(k) for k in (body.get("options") or [])]
+                unknown = [k for k in options if k not in {o["key"] for o in offer["options"]}]
+                if unknown:
+                    return self._json({"error": f"this model offers no recording option {', '.join(unknown)}"}, 400)
+                media = str(body.get("media") or "") or None
+                if media and media not in offer["media"]:
+                    return self._json({"error": f"{media} is not one of this model's saved media"}, 400)
                 return self._json(*self.jobs.record(self.index.meta.get("cache_dir"), str(body.get("name") or ""),
-                                                    seed=seed, duration_s=cap))
+                                                    seed=seed, duration_s=cap, options=options, media=media))
             if url.path == "/api/replay-delete":            # one replay's folder and log, from the run page
                 reply, code = self.jobs.delete(str(body.get("name") or ""))
                 if code == 200 and hasattr(self.runs, "forget"):
@@ -1203,14 +1219,16 @@ class Handler(BaseHTTPRequestHandler):
                 exists = checkout_mod.has_build(cache, path=self.models.compared[mk].checkout
                                                 if mk not in (None, "this") else None)
                 # the cache the run points to was rebuilt after it was recorded: its own model build
-                # is gone, so model values beside its counts are the new build's, and its per-gene
-                # records (stored by position) cannot be matched. None when it is the same build.
-                rebuilt = None
+                # is gone, so model values beside its counts are the new build's; its per-gene records
+                # (stored by position) are read only when the new build has the run's layout. None when it
+                # is the same build.
+                rebuilt, same_layout = None, False
                 if exists and r.meta.get("sim_data_sha256"):
                     m = self.models.default if cache == self.models.default.cache else self.models.for_cache(cache)
                     now = m.index.meta.get("sim_data_sha256")
                     if now and now != r.meta["sim_data_sha256"]:
                         rebuilt = now
+                        same_layout = bool(r.meta.get("layout")) and r.meta["layout"] == _model_layout(m)
                 mf = self._medium_flag(r, cache) if exists else None
                 out.append(dict(r.summary(), model=cache.name,
                                 model_default=cache == self.models.default.cache,
@@ -1221,7 +1239,7 @@ class Handler(BaseHTTPRequestHandler):
                                 # its own model, whose condition is not the run's); None if not recorded
                                 cache_media=None if exists else _cache_media(cache),
                                 cache_check=replay_jobs.cache_check(str(cache)),
-                                flags=_run_flags(r) + ([anomalies.rebuilt_flag(r.meta, rebuilt, r.name)] if rebuilt else [])
+                                flags=_run_flags(r) + ([anomalies.rebuilt_flag(r.meta, rebuilt, r.name, same_layout)] if rebuilt else [])
                                 + ([mf] if mf else []),
                                 generation=r.meta.get("generation", 1),
                                 replay=r.meta.get("replay")))
@@ -1304,6 +1322,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._catalog_csv(qs)
             else:
                 self._json(*self._catalog(qs))
+        elif url.path == "/api/record-options":           # what "Record a run" offers for this model
+            self._json(self._record_offer())
         elif url.path == "/api/media":
             if not self._supports()["media"]:
                 self._json({"error": f"media and conditions are not available for {self._model_name()} yet"}, 404)
@@ -1311,6 +1331,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(*self._media(qs))
         elif url.path == "/api/cell":
             self._json(*self._cell(qs))
+        elif url.path == "/api/compartments":             # each compartment: what is in it, what moves in and out
+            self._json(*self._compartments())
         elif url.path == "/api/differences":
             self._json(*self._differences(qs))
         elif url.path == "/api/measurements":
@@ -1443,6 +1465,24 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path.startswith("/api/ask/"):
             # small cited answers for a chat (ask.py); the workbench plugin forwards to these
             ask_routes.get(self, url.path, qs)
+        elif url.path == "/api/player":                       # the Cell player: a run's ticks and declared quantities
+            player_routes.meta(self, qs)
+        elif url.path == "/api/player-frames":                # ... and its chromosome, a few ticks at a time
+            player_routes.frames(self, qs)
+        elif url.path == "/api/player-focus":                 # ... and one protein followed through it
+            player_routes.focus(self, qs)
+        elif url.path == "/api/metabolism-map":               # the Metabolism page: a run's fluxes on a map
+            metabolism_routes.get(self, qs)
+        elif url.path == "/api/metabolic-network":            # the Metabolic network page: the model's own network
+            network_routes.get(self, qs)
+        elif url.path == "/api/metabolic-network-frames":     # ... and its fluxes, a few ticks at a time
+            network_routes.frames(self, qs)
+        elif url.path == "/api/player-molecules":             # ... and its transcripts and ribosomes, each on its own
+            player_routes.molecules(self, qs)
+        elif url.path == "/api/compare-measurements":         # Compare with / Multiseed: every recorded field
+            comparison_routes.side_measurements(self, qs)
+        elif url.path in ("/api/comparisons", "/api/comparison", "/api/comparison.csv", "/api/comparison-molecule"):
+            comparison_routes.get(self, url.path, qs)          # groups of runs compared (comparisons.py)
         else:
             self._json({"error": "not found"}, 404)
 
@@ -1523,17 +1563,52 @@ class Handler(BaseHTTPRequestHandler):
                 got = list(pool.map(self._lineage_means, [*A, *B]))
             ma = [m for m in got[:len(A)] if m]
             mb = [m for m in got[len(A):] if m]
-            diff, n = behaviour_mod.compare_sets(ma, mb) if ma and mb else ({}, 0)
+            res = behaviour_mod.compare_samples(ma, mb, behaviour_mod.LINEAGE_VALUE)
             label = (lineages_mod.lineage_meta(other) or {}).get("label") or Path(other).name
-            hit = self._behav_cache[key] = (behaviour_mod.by_entity_sets(diff, self.index),
-                                            qs.get("vslabel") or label, n, len(ma), len(mb))
+            hit = self._behav_cache[key] = (behaviour_mod.by_entity(res, self.index),
+                                            qs.get("vslabel") or label, res["compared"], len(ma), len(mb),
+                                            res["methods"], res["tested"])
         return hit
+
+    def _compare_sides(self, qs) -> "dict | None":
+        """The two sides of what Compare with or Multiseed compares now, as samples a comparison of groups takes:
+        {"mode", "groups": [{name, samples}, {name, samples}]}, this side first; None without a comparison."""
+        run = self._run(qs)
+        if run is None:
+            return None
+        if qs.get("vsl"):
+            mine = getattr(run, "lineage", None) or (run.meta.get("replay") or {}).get("source_run")
+            other = qs["vsl"]
+            if not mine or lineages_mod.lineage_meta(other) is None:
+                return None
+            seeds = qs.get("seeds") == "1"
+            reg = run_registry(wait=False)
+
+            def side(d):
+                if seeds:
+                    got = [{"lineage": x["path"], "label": x.get("label") or x["path"]}
+                           for x in wb_runs.seed_set(d, reg)["seeds"]]
+                    if got:
+                        return got
+                p = str(Path(d).resolve())
+                return [{"lineage": p, "label": (lineages_mod.lineage_meta(p) or {}).get("label") or Path(p).name}]
+            label = qs.get("vslabel") or (lineages_mod.lineage_meta(other) or {}).get("label") or Path(other).name
+            here = (lineages_mod.lineage_meta(mine) or {}).get("label") or Path(str(mine)).name
+            return {"mode": "seeds" if seeds else "lineage",
+                    "groups": [{"name": f"this {'variant' if seeds else 'lineage'} ({here})", "samples": side(mine)},
+                               {"name": label, "samples": side(other)}]}
+        name = qs.get("cmp", "")
+        if not name or name == run.name:
+            return None
+        return {"mode": "generation", "groups": [{"name": f"this run ({run.name})", "samples": [{"run": run.name, "label": run.name}]},
+                                                 {"name": name, "samples": [{"run": name, "label": name}]}]}
 
     def _behaviour(self, qs):
         if qs.get("vsl"):
             got = self._behaviour_lineages(qs)
             return None if got is None else got[:3] + ({"mode": "seeds" if qs.get("seeds") == "1" else "lineage",
-                                                         "n_mine": got[3], "n_ref": got[4]},)
+                                                         "n_mine": got[3], "n_ref": got[4],
+                                                         "methods": got[5], "tested": got[6]},)
         run = self._run(qs)
         name = qs.get("cmp", "")
         ref = self.runs.get(name) or (self.runs.open_recorded(name) if hasattr(self.runs, "open_recorded") else None)
@@ -1542,9 +1617,10 @@ class Handler(BaseHTTPRequestHandler):
         key = (run.name, ref.name)
         hit = self._behav_cache.get(key)
         if hit is None:
-            diff, n = behaviour_mod.compare(self._means(run), self._means(ref))
-            hit = self._behav_cache[key] = (behaviour_mod.by_entity(diff, self.index), ref.name, n)
-        return hit + ({"mode": "generation", "n_mine": 1, "n_ref": 1},)
+            res = behaviour_mod.compare_samples([self._means(run)], [self._means(ref)], behaviour_mod.RUN_VALUE)
+            hit = self._behav_cache[key] = (behaviour_mod.by_entity(res, self.index), ref.name, res["compared"],
+                                            res["methods"], res["tested"])
+        return hit[:3] + ({"mode": "generation", "n_mine": 1, "n_ref": 1, "methods": hit[3], "tested": hit[4]},)
 
     # ---- what differs between the open run and a reference (the baseline model, or another run)
     _diff_cache: dict = {}
@@ -1680,8 +1756,21 @@ class Handler(BaseHTTPRequestHandler):
                 # what to draw, as the model declares it: each panel's quantities by key (not their columns)
                 "panels": [dict(p, series=[{"key": x["key"], "label": x["label"]} for x in p["series"]])
                            for p in spec["panels"]],
+                # the panels of recorded columns the model declares that this run kept none of (its recording left
+                # them out): said on the page, not drawn empty or left out without a word. Those of molecules the
+                # ledger counts are not: a run opened from its own output has them after a replay, which it says
+                "not_kept": [p["title"] for p in spec["panels"] if any(x.get("column") for x in p["series"])
+                             and not any(x["key"] in cs.series for x in p["series"] if x.get("column"))],
                 "sources": spec.get("sources") or [],
                 "counts_unique": any(q.get("unique") for q in run_view.CellSeries.quantities(spec))}, 200
+
+    def _compartments(self):
+        """The model's compartments, each with the molecules in it by kind, their copies at the start and the
+        reactions that move a molecule into or out of it (the lists' compartment filters, by tag)."""
+        rows = catalog_mod.compartments(self.index)
+        if not rows:
+            return {"error": f"{self._model_name()} names no compartments"}, 404
+        return {"compartments": rows}, 200
 
     _col_names: dict = {}
     _lin_cache: dict = {}
@@ -2332,7 +2421,7 @@ class Handler(BaseHTTPRequestHandler):
         tus = {differences_mod.entity_of(t["id"]) for t in reg.get("tus") or []}
         mons, tfs = set(reg.get("monomers") or {}), {str(t.get("id")) for t in reg.get("tfs") or []}
         kind_of = lambda e: (self.index.entries.get(e) or {}).get("kind")        # noqa: E731
-        return {"ref": got[1], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
+        return {"ref": got[1], "methods": got[3]["methods"], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
                 "tfs": sum(e in tfs for e in ents),
                 "complexes": sum("complex" in str(kind_of(e) or "") for e in ents),
                 "metabolites": sum(kind_of(e) in catalog_mod.METABOLITE_KINDS for e in ents)}, 200
@@ -2800,13 +2889,24 @@ class Handler(BaseHTTPRequestHandler):
             hit = self._checks_cache[run.name] = datachecks_mod.run_checks(run, {"fluxes": fluxes, "regulation": reg})
         return {"run": run.name, "checks": hit}, 200
 
+    def _same_layout(self, run) -> bool:
+        """The run's records stored by position (per gene, per unit, per protein, per factor) can be read with
+        this Explorer's model build: the run was recorded with this very build, or with one of the same layout
+        (its meta keeps the layout: same ids in the same places). A rebuild writes a different file even from the
+        same inputs, so the file alone cannot say; values the model gives beside them are the build's own, which
+        the run bar's "model rebuilt since" says."""
+        its = run.meta.get("sim_data_sha256")
+        if its and its == self.index.meta.get("sim_data_sha256"):
+            return True
+        lay = run.meta.get("layout")
+        return bool(lay) and lay == _model_layout(self)
+
     def _series_of(self, run):
-        """The run's per-entity series (ExpressionSeries), when its model build is this
-        Explorer's; None otherwise."""
+        """The run's per-entity series (ExpressionSeries), when its records can be read with this
+        Explorer's model build (_same_layout); None otherwise."""
         if self.regulation is None:
             return None
-        if not (run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256")
-                and regulation_mod.ExpressionSeries.available(run)):
+        if not (self._same_layout(run) and regulation_mod.ExpressionSeries.available(run)):
             return None
         series = self._expr_cache.get(run.name)
         if series is None:
@@ -2931,8 +3031,7 @@ class Handler(BaseHTTPRequestHandler):
         u = next((t for t in reg["tus"] if t["id"] == sp), None)
         if u is None or not u["is_mRNA"] or u["mrna_pos"] < 0:
             return None
-        if not (run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256")
-                and regulation_mod.ExpressionSeries.available(run)):
+        if not (self._same_layout(run) and regulation_mod.ExpressionSeries.available(run)):
             return None
         try:
             series = self._expr_cache.get(run.name)
@@ -3421,7 +3520,16 @@ class Handler(BaseHTTPRequestHandler):
                 ents, label, n_compared, how = got
                 built = catalog_mod.overlay_behaviour(built, ents, label, n_compared)
                 built = built[:3] + (dict(built[3], behav_mode=how["mode"], behav_n_mine=how["n_mine"],
-                                          behav_n_ref=how["n_ref"]),)
+                                          behav_n_ref=how["n_ref"], behav_methods=how["methods"],
+                                          behav_tested=how["tested"]),)
+        # a saved comparison of groups of runs (?comparison=<name>): a fold change and q column per contrast
+        if qs.get("comparison") and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
+            try:
+                res = comparison_routes.results(self, comparison_routes.store().get(qs["comparison"]))
+                built = catalog_mod.overlay_comparison(built, res, self.index)
+            except (FileNotFoundError, ValueError) as e:
+                built = built[:3] + (dict(built[3], cmpg_error=f"comparison {qs['comparison']!r}: "
+                                                               f"{'not saved' if isinstance(e, FileNotFoundError) else e}"),)
         # which of these the model in Compare with has too (?vsmodel=<key>): matched, with what the match rests on
         vs_other = None
         if qs.get("vsmodel") and kind in matching_mod.KINDS:
@@ -3791,6 +3899,12 @@ class Handler(BaseHTTPRequestHandler):
                 built = catalog_mod.overlay_model(built, got[0][kind], got[1], got[2])
                 built = self._vs_run_columns(kind, qs, built, out.get("run"))
         built = self._per_volume(qs, built, out.get("run"))
+        if qs.get("comparison") and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
+            try:                                   # a saved comparison's columns, as on the page
+                built = catalog_mod.overlay_comparison(
+                    built, comparison_routes.results(self, comparison_routes.store().get(qs["comparison"])), self.index)
+            except (FileNotFoundError, ValueError):
+                pass                               # the page said why; the table is exported without them
         if kind == "metabolites":
             built = self._met_sub(built, qs, out.get("run"))[0]
         cols, rows = built[0], built[1]
@@ -3837,6 +3951,26 @@ class Handler(BaseHTTPRequestHandler):
         return flag
 
     _exch_cache: dict = {}
+
+    def _record_offer(self) -> dict:
+        """What "Record a run" offers for this Explorer's model: the recording options its builder declares (each
+        with what it adds and costs; not how it is turned on) and, where the model takes a medium, its cache's saved
+        media with the cache's own first. Nothing for a model that declares none."""
+        from viva_wholecell_explorer import ledger
+        family = checkout_mod.family_of(checkout_mod.default())
+        decl = ledger.record_options(family)
+        opts = [{k: o.get(k) for k in ("key", "label", "adds", "size", "heavy")} for o in decl["options"]]
+        media, own = [], None
+        if decl["media"]:
+            try:
+                md = self.regulation().get("media") or {}
+                media = sorted((md.get("media") or {}).keys())
+                own = ((md.get("conditions") or {}).get(md.get("condition")) or {}).get("nutrients")
+            except Exception:                    # noqa: BLE001 -- the model's media not readable: none offered
+                media = []
+        if own in media:
+            media = [own] + [m for m in media if m != own]
+        return {"options": opts, "media": media, "own_media": own if own in media else None}
 
     def _media(self, qs):
         """The medium (recipe, or the run's), the model's conditions, and the
@@ -4058,7 +4192,7 @@ class Handler(BaseHTTPRequestHandler):
         # a model whose runs do not record the expression listeners (outside the ParCa lineage): what its
         # verified counts say (mRNA and protein copies), from any replayed run of it
         counts_only = not self._supports()["parca"] and hasattr(run, "offsets")
-        if run is not None and run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256") \
+        if run is not None and self._same_layout(run) \
                 and (regulation_mod.ExpressionSeries.available(run) or counts_only):
             series = self._expr_cache.get(run.name)
             if series is None:
@@ -4332,6 +4466,22 @@ def _recorder_module() -> "str | None":
 _DEFAULT_FAMILY = object()
 
 
+_MODEL_LAYOUTS: dict = {}
+
+
+def _model_layout(m) -> "str | None":
+    """A model's build layout (regulation.layout_of), once per build (``m``: a model, or a request handler, each with
+    its ``index`` and ``regulation``); None when it has no regulation table to say it."""
+    key = m.index.meta.get("sim_data_sha256") or id(m.index)     # a build is its file: one layout each
+    if key not in _MODEL_LAYOUTS:
+        try:
+            reg = m.regulation() if m.regulation is not None else None
+        except Exception:                      # noqa: BLE001 -- no table: no layout, so nothing is read by it
+            reg = None
+        _MODEL_LAYOUTS[key] = regulation_mod.layout_of(reg) if reg else None
+    return _MODEL_LAYOUTS[key]
+
+
 def _supports(family=_DEFAULT_FAMILY) -> dict:
     """What the page can offer for a model of ``family`` (default: the model this Explorer reads): runs
     (the family has a recorder), and the pages that read a ParCa build -- the model pipeline, media and
@@ -4349,8 +4499,13 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     import importlib.util
     own_pipeline = bool(family) and family not in PARCA_LINEAGE and importlib.util.find_spec(
         f"viva_wholecell_explorer_builders.{family}.model_pipeline") is not None
+    wc = whole_cell(family)
     return {"runs": replay_jobs.can_record(family), "pipeline": parca or own_pipeline, "media": parca, "parca": parca,
-            "cell": whole_cell(family) is not None, "replays": parca}
+            "cell": wc is not None, "replays": parca,
+            # the Metabolism page: its maps where the model declares maps of its metabolism (and runs can be opened);
+            # its network of all reactions for every model (its name index lists them; a run adds the fluxes)
+            "metabolism": bool(wc and wc.get("metabolism_map")) and replay_jobs.can_record(family),
+            "network": True}
 
 
 def _identity_of(model) -> dict:
@@ -4484,6 +4639,9 @@ def main(argv=None):
     integrity.ROOT = Path(a.index_dir) / "fingerprints"   # what each run's output was when first read
     ask_routes.REFS = ask.Refs(Path(a.index_dir) / "ask" / "refs.json")   # cited answers, checkable later
     WORKSPACES[:] = [Path(w) for w in a.workspace]
+    # saved comparisons of groups of runs: in the workspace served, else beside the Explorer's own index
+    comparison_routes.FOLDER = (WORKSPACES[0] / ".explorer" / "comparisons" if WORKSPACES
+                                else Path(a.index_dir) / "comparisons")
     wb_runs.warm(known_workspaces())      # the workbench's run list takes a while for a big workspace
     jobs = replay_jobs.ReplayJobs(a.runs_dir, on_done=runs.refresh)
     # the cache checks take a second or two each; do them before the first page asks
