@@ -1331,6 +1331,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(*self._media(qs))
         elif url.path == "/api/cell":
             self._json(*self._cell(qs))
+        elif url.path == "/api/compartments":             # each compartment: what is in it, what moves in and out
+            self._json(*self._compartments())
         elif url.path == "/api/differences":
             self._json(*self._differences(qs))
         elif url.path == "/api/measurements":
@@ -1761,6 +1763,14 @@ class Handler(BaseHTTPRequestHandler):
                              and not any(x["key"] in cs.series for x in p["series"] if x.get("column"))],
                 "sources": spec.get("sources") or [],
                 "counts_unique": any(q.get("unique") for q in run_view.CellSeries.quantities(spec))}, 200
+
+    def _compartments(self):
+        """The model's compartments, each with the molecules in it by kind, their copies at the start and the
+        reactions that move a molecule into or out of it (the lists' compartment filters, by tag)."""
+        rows = catalog_mod.compartments(self.index)
+        if not rows:
+            return {"error": f"{self._model_name()} names no compartments"}, 404
+        return {"compartments": rows}, 200
 
     _col_names: dict = {}
     _lin_cache: dict = {}

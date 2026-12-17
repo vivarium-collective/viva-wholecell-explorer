@@ -236,6 +236,27 @@ def test_search_finds_an_entry_by_its_name_and_opens_it(page, no_run):
     assert s.text("#side h1"), "the search's first result opened a page with no title"
 
 
+def test_compartments_lists_each_one_and_a_number_opens_its_list_filtered_to_it(page, no_run):
+    """Every compartment the model names is a row, and a number in it opens its list with that compartment's
+    filter on, showing as many as the number said."""
+    code, d = cf._get(no_run, "/api/compartments")
+    assert code == 200 and d["compartments"], (code, d)
+    p = page(no_run)
+    p.open("/#compartments", "#comp-table tbody tr", timeout=FIRST_WAIT_MS)
+    tags = p.pg.evaluate("[...document.querySelectorAll('#comp-table tbody tr')].map((r) => r.dataset.tag)")
+    assert tags == [c["tag"] for c in d["compartments"]], tags
+    link = p.pg.locator("#comp-table tbody a[href*='browse=']").first
+    assert link.count(), "no compartment links to a list"
+    href, n = link.get_attribute("href"), int(link.inner_text().replace(",", ""))
+    want = urllib.parse.unquote(href.split("&f=", 1)[1])
+    link.click()
+    p.wait(".btab tbody tr")
+    p.pg.wait_for_function("(f) => [...document.querySelectorAll('input[data-f]')].some((b) => b.checked && b.dataset.f === f)",
+                           arg=want, timeout=WAIT_MS)
+    said = re.search(r"([\d,]+) match", p.text("#content"))
+    assert said and int(said.group(1).replace(",", "")) == n, f"{href}: the list does not show the {n} the page said"
+
+
 def test_all_runs_opens_with_no_runs(page, no_run):
     p = page(no_run)
     p.open("/#runs", "#content")

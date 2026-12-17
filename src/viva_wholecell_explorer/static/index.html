@@ -6560,10 +6560,10 @@ const BROWSE_KINDS = [["metabolites", "Metabolites", "Small molecules: what they
 // are: {browse, subs, sub} (a table and its subcategories), {measure, listener} (a Measurements area,
 // with its listeners), or {page: "media" | "cell"}. The Measurements areas come from the cached
 // catalog, filled in once it is there.
-const NAV_GROUPS = [["Molecules & genes", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique"]],
+const NAV_GROUPS = [["Molecules & genes", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique", "@compartments"]],
                     ["Mechanisms & inputs", ["reactions", "processes", "parameters", "@media"]],
                     ["Simulation results", ["@cell", "@map"]]];
-const NAV_PAGES = {media: ["#media", "Media & conditions"], cell: ["#cell", "The whole cell"], map: ["#map", "Process map"], how: ["#how", "How the model works"]};
+const NAV_PAGES = {compartments: ["#compartments", "Compartments"], media: ["#media", "Media & conditions"], cell: ["#cell", "The whole cell"], map: ["#map", "Process map"], how: ["#how", "How the model works"]};
 function navAreas(cur, M) {
   if (!M || !M.areas) return "";
   return M.areas.map((a) => {
@@ -10025,6 +10025,38 @@ function drawLines(host, t, series, opt = {}) {
   chartTools(host, series.map((sr) => ({name: sr.name, t: tOf(sr), v: sr.v, color: sr.color, dash: sr.dash})), opt.label, opt.unit);
 }
 
+// ---------------------------------------------------------------- compartments (server: catalog.compartments)
+// Each of the model's compartments, in its own order: how many molecules of each kind are in it (by the compartment
+// on their species' ids), their copies at the start, and the reactions that move a molecule into or out of it. Each
+// number opens its list with that compartment's filter on.
+async function showCompartments() {
+  $("#app").classList.remove("landing", "browsing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  side.innerHTML = `<p class="cat">Loading…</p>`; content.innerHTML = "";
+  const res = await fetch("/api/compartments"), d = await res.json();
+  if (!res.ok) { side.innerHTML = `<span class="kind">compartments</span><p>${esc(d.error || "No compartments")}.</p>${siteNav({page: "compartments"})}`; return; }
+  const C = d.compartments;
+  side.innerHTML = `
+    <span class="kind">the model's compartments</span>
+    <h1>Compartments</h1>
+    <div class="facts"><div class="fact"><div class="v">${fmt(C.length)}</div><div class="k">compartments</div></div></div>
+    ${siteNav({page: "compartments"})}
+    <div class="provenance">From the model's build: a molecule is in the compartment its species' id names (a metabolite can be in several, a species in each). Copies at the start are the cache's counts of its proteins and complexes, the model's initial state. A reaction moves a molecule into or out of a compartment when, as written, it uses it up in one compartment and makes it in another, or converts it as it crosses.</div>`;
+  const link = (n, kind, t) => n ? `<a href="#browse=${kind}&f=${encodeURIComponent("c:" + t)}">${fmt(n)}</a>` : fmt(n);
+  const cols = [["metabolites", "Metabolites", "metabolites"], ["proteins", "Proteins", "proteins"], ["complexes", "Complexes", "complexes"],
+                ["rnas", "RNAs", null], ["other", "Other molecules", null]];
+  content.innerHTML = `
+    <div class="runhead"><h2>Compartments</h2></div>
+    <section class="panel">
+      <div class="phead"><div><h2 class="ptitle">What is in each compartment</h2>
+        <div class="psub">Molecules by kind (a number opens its list, filtered to the compartment; hover <em>Other molecules</em> for their names), the copies of its proteins and complexes at the start, and the reactions that move a molecule into or out of it.</div></div></div>
+      <div class="tablewrap"><table class="btab" id="comp-table"><thead><tr><th>Compartment</th>${cols.map(([, l]) => `<th class="num">${esc(l)}</th>`).join("")}<th class="num" title="the cache's counts of the compartment's proteins and complexes: the model's initial state">Protein and complex copies at start</th><th class="num">Reactions in or out</th></tr></thead>
+        <tbody>${C.map((c) => `<tr data-tag="${esc(c.tag)}"><td>${esc(c.label)} <span class="cat mono">[${esc(c.tag)}]</span></td>
+          ${cols.map(([k, , kind]) => `<td class="num"${k === "other" && c.other_names.length ? ` title="${esc(c.other_names.join(", "))}"` : ""}>${kind ? link(c[k], kind, c.tag) : fmt(c[k])}</td>`).join("")}
+          <td class="num">${fmt(c.protein_copies0)}</td><td class="num">${link(c.reactions, "reactions", c.tag)}</td></tr>`).join("")}</tbody></table></div>
+    </section>`;
+}
+
 async function showCell() {
   $("#app").classList.remove("landing", "browsing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
@@ -12343,6 +12375,7 @@ function fromHash() {
   const p = hashParams();
   if (location.hash === "#media" || p.has("medium")) return showMedia(p.get("medium"));
   if (location.hash === "#cell") return showCell();
+  if (location.hash === "#compartments") return showCompartments();
   if (location.hash === "#runs" || p.has("runs")) return showAllRuns(p.get("runs") || null, p.get("study"));
   if (location.hash === "#differs") return showDiffs();
   if (location.hash === "#measure" || p.has("measure")) return showMeasure(p.get("measure") || null);
@@ -12354,6 +12387,8 @@ function fromHash() {
     if (p.has("comparison")) { BROWSE.cmpg = p.get("comparison") || null; BROWSE.data = null; }
     if (p.get("nm") === "1") { if (BROWSE.kind !== k) Object.assign(BROWSE, {kind: k, q: "", f: new Set(), page: 0, data: null});
       Object.assign(BROWSE, {nm: true, sub: sub || BROWSE.sub, page: 0}); }
+    else if (p.has("f")) {              // a link to a list with its filters on (#browse=proteins&f=c:i, from Compartments)
+      Object.assign(BROWSE, {kind: k, sub: sub || null, q: "", f: new Set(p.getAll("f")), page: 0, data: null, nm: false}); }
     else if (sub) {                     // a link straight to a subcategory (#browse=metabolites&sub=amino_acids)
       if (BROWSE.kind !== k) Object.assign(BROWSE, {kind: k, q: "", f: new Set(), sort: "name", dir: "asc"});
       Object.assign(BROWSE, {sub, page: 0, data: null}); }
