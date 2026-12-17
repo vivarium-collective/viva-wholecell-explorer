@@ -644,14 +644,16 @@ class Recording:
 
 
 def record_options(family) -> dict:
-    """What a recording of a model ``family`` can turn on (its builder's ``RECORD``): {"options": [...], "media": bool};
-    nothing when the model declares none. Only the family's own builder: another family that draws with this one's
-    panels (the ParCa lineage) records with its own recorder, which takes none of these."""
+    """What a recording of a model ``family`` can turn on (its builder's ``RECORD``): {"options": [...], "media": bool,
+    "conditions": {"cache", "build"} or None}; nothing when the model declares none. Only the family's own builder:
+    another family that draws with this one's panels (the ParCa lineage) records with its own recorder, which takes
+    none of these."""
     import importlib
     import importlib.util
     name = f"viva_wholecell_explorer_builders.{family}.whole_cell"
     rec = (getattr(importlib.import_module(name), "RECORD", None) if family and importlib.util.find_spec(name) else None) or {}
-    return {"options": list(rec.get("options") or []), "media": bool(rec.get("media"))}
+    return {"options": list(rec.get("options") or []), "media": bool(rec.get("media")),
+            "conditions": rec.get("conditions") or None}
 
 
 def resolve_options(family, keys) -> dict:

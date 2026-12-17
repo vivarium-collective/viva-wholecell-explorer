@@ -217,5 +217,15 @@ RECORD = {
          "size": "about 12 MB more a generation (mostly zeros, which compress away)",
          "config": {"ecoli-tf-binding.emit_n_bound_TF_per_TU": True}},
     ],
+    # a shift: the cell as the cache made it, grown in another of the cache's saved media
     "media": True,
+    # a cell of another of the model's conditions (sim_data.conditions: its medium and doubling time): recorded from a
+    # cache built for that condition, from the same ParCa fit (no ParCa run; seconds), which the Explorer builds the
+    # first time it is asked for, in the model's checkout. "cache": where (relative to the checkout); "build": the
+    # command, run with the checkout's Python ({condition}, {media}, {cache} filled in)
+    "conditions": {
+        "cache": "out/cache_{condition}",
+        "build": ["scripts/build_cache.py", "--media-condition", "{condition}", "--fixed-media", "{media}",
+                  "--cache", "{cache}"],
+    },
 }

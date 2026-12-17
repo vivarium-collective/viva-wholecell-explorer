@@ -2450,7 +2450,7 @@ function runStatusPill(x) {
   // before recording options were said: only its kept store paths are known)
   const recOpts = (x.record_options || []).map((o) => o.label || o.key);
   if (!recOpts.length && (x.emit_paths || []).length) recOpts.push(`also kept ${x.emit_paths.map((p) => p.join("/")).join(", ")}`);
-  if (recOpts.length || x.media) lines.push(`Recorded with ${recOpts.length ? recOpts.join(" · ") : "the model's own output only"}${x.media ? `; grown in ${x.media}` : ""}.`);
+  if (recOpts.length || x.media) lines.push(`Recorded with ${recOpts.length ? recOpts.join(" · ") : "the model's own output only"}${x.media ? `; shifted to ${x.media}: the cell started as its cache made it, in that cache's own condition, then grew in this medium` : ""}.`);
   if (x.replay) {
     lines.push(`Replay of ${x.replay.experiment_id} generation ${x.replay.generation}, started from ${x.replay.started_from}. ` +
       (c.compared ? `Compared with the original (${c.against}): ${c.columns} listener columns over ${c.ticks} ticks${c.identical ? ": identical, division at the same time." : `; first differs at t = ${c.first_difference_time} s.`}` : (c.reason || "Not compared with the original.")));
@@ -2708,20 +2708,27 @@ async function openRecordDialog() {
   d.querySelector('button[value="cancel"]').addEventListener("click", () => d.close());
   // what this model lets a recording turn on, and the media it can grow in (its builder says; none: nothing shown)
   fetch("/api/record-options").then((x) => x.ok ? x.json() : null).catch(() => null).then((o) => {
-    const box = d.querySelector(".rec-more"); if (!o || !box || (!(o.options || []).length && !(o.media || []).length)) return;
+    const box = d.querySelector(".rec-more"); if (!o || !box || (!(o.options || []).length && !(o.media || []).length && !(o.conditions || []).length)) return;
+    // the model's conditions: a cell of that condition, from its own cache (built first, in seconds, if it is not yet)
+    const condSel = (o.conditions || []).length > 1 ? `<label>Condition <select name="condition">${o.conditions.map((c) => `<option value="${c.own ? "" : esc(c.name)}">${esc(c.name)} · ${esc(c.media || "")}${c.doubling_min != null ? ` · about ${fmt(c.doubling_min)} min` : ""}${c.own ? " (the cache's own)" : c.built ? "" : " · its cache is built first"}</option>`).join("")}</select>
+        <span class="cat">a cell of that condition, as the model fits it: its own starting cell and medium</span></label>` : "";
     box.innerHTML = `${(o.options || []).length ? `<fieldset class="rec-opts"><legend>Also record <span class="cat">(off unless ticked: each only changes what is kept, not the cell)</span></legend>
         ${o.options.map((x) => `<label class="rec-opt"><input type="checkbox" name="opt" value="${esc(x.key)}">
           <span><b>${esc(x.label)}</b>${x.heavy ? ' <span class="rec-heavy">heavy</span>' : ""} <span class="cat">· ${esc(x.size || "")}</span>
           <span class="cat" style="display:block">${esc(x.adds || "")}</span></span></label>`).join("")}</fieldset>` : ""}
-      ${(o.media || []).length ? `<label>Medium <select name="media">${o.media.map((m) => `<option value="${m === o.own_media ? "" : esc(m)}">${esc(m)}${m === o.own_media ? " (the cache's own)" : ""}</option>`).join("")}</select>
-        <span class="cat">another medium: the cell starts as the cache made it, then grows in this one</span></label>` : ""}`;
+      ${condSel}
+      ${(o.media || []).length ? `<label>${condSel ? "Or shift the medium" : "Medium"} <select name="media">${o.media.map((m) => `<option value="${m === o.own_media ? "" : esc(m)}">${m === o.own_media && condSel ? "no shift" : esc(m)}${m === o.own_media ? ` (the cache's own${condSel ? `: ${esc(m)}` : ""})` : ""}</option>`).join("")}</select>
+        <span class="cat">a shift: the cell starts as the cache made it, then grows in this medium</span></label>` : ""}`;
     box.hidden = false;
+    // a condition's cell grows in its own medium: no shift with it
+    const cs = box.querySelector('select[name="condition"]'), ms = box.querySelector('select[name="media"]');
+    if (cs && ms) cs.addEventListener("change", () => { ms.disabled = !!cs.value; if (cs.value) ms.value = ""; });
   });
   d.querySelector("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(e.target), err = d.querySelector(".rec-err");
     const body = {name: String(f.get("name") || "").trim(), seed: f.get("seed"),     // the server reads the number
-                  options: f.getAll("opt").map(String), media: String(f.get("media") || "")};
+                  options: f.getAll("opt").map(String), media: String(f.get("media") || ""), condition: String(f.get("condition") || "")};
     const r = await fetch("/api/record", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
       .then(async (x) => ({ok: x.ok, b: await x.json().catch(() => ({}))})).catch((x) => ({ok: false, b: {error: String(x)}}));
     if (!r.ok) { err.textContent = r.b.error || "Could not start the recording."; err.hidden = false; return; }

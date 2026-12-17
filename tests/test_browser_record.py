@@ -144,3 +144,51 @@ def test_a_recording_is_one_generation_until_division(jobs):
     assert cap == replays.RECORD_CAP_S and cap >= 2 * 3600
     log = (jobs["runs"] / replays.LOG_DIR / "one_gen.log").read_text()
     assert "one generation" in log and "until division" in log
+
+
+def test_a_conditions_cell_is_recorded_from_its_cache_built_first(jobs, monkeypatch, tmp_path):
+    """Another of the model's conditions: its cache is built first (the builder's command, in the job), then the cell
+    is recorded from that cache, never the Explorer's own."""
+    cond_cache = tmp_path / "cache_cond"
+    built = []
+
+    def run(cmd, **kw):
+        built.append(cmd)
+        cond_cache.mkdir()
+        return type("R", (), {"returncode": 0})()
+
+    monkeypatch.setattr(replays.subprocess, "run", run)
+    build = ["/model/.venv/bin/python", "build.py", "--cache", str(cond_cache)]
+    reply, code = jobs["q"].record(str(cond_cache), "cond_s0", condition="cond", build=build)
+    assert code == 202, reply
+    status = _settle(jobs["q"])
+    assert built == [build], "the condition's cache was not built first"
+    cmd = jobs["launched"][0]["cmd"]
+    assert Path(cmd[cmd.index("--cache") + 1]) == cond_cache.resolve()
+    assert status["state"] == "done"
+
+
+def test_a_conditions_cache_that_cannot_be_built_fails_the_recording_without_recording(jobs, monkeypatch, tmp_path):
+    monkeypatch.setattr(replays.subprocess, "run", lambda cmd, **kw: type("R", (), {"returncode": 3})())
+    monkeypatch.setattr(replays, "cache_check", lambda c, *a, **k: {"cache": str(c), "fresh": False, "missing": True})
+    jobs["q"].record(str(tmp_path / "never"), "cond_s1", condition="cond", build=["/model/.venv/bin/python", "build.py"])
+    status = _settle(jobs["q"])
+    assert status["state"] == "failed" and not jobs["launched"]
+    assert "could not be built" in (jobs["runs"] / replays.LOG_DIR / "cond_s1.log").read_text()
+
+
+def test_a_conditions_cache_and_its_build_are_where_and_as_the_model_declares(monkeypatch, tmp_path):
+    """The cache inside the model's checkout, the build command with its blanks filled and the checkout's Python; a
+    condition name that could leave the checkout is refused."""
+    from viva_wholecell_explorer import checkout, ledger
+    decl = {"cache": "out/c_{condition}", "build": ["mk.py", "--c", "{condition}", "--m", "{media}", "--to", "{cache}"]}
+    monkeypatch.setattr(checkout, "family_of", lambda code: "fam")
+    monkeypatch.setattr(ledger, "record_options", lambda fam: {"options": [], "media": True, "conditions": decl})
+    monkeypatch.setattr(replays, "model_python", lambda repo=None: "/model/.venv/bin/python")
+    where = replays.condition_cache(tmp_path, "rich")
+    assert where == (tmp_path / "out" / "c_rich").resolve()
+    assert replays.condition_build_command(tmp_path, "rich", "rich_medium", where) == \
+        ["/model/.venv/bin/python", "mk.py", "--c", "rich", "--m", "rich_medium", "--to", str(where)]
+    for bad in ["../up", "a/b", "", "x" * 61]:
+        with pytest.raises(ValueError):
+            replays.condition_cache(tmp_path, bad)

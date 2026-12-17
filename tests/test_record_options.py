@@ -83,3 +83,14 @@ def test_the_record_command_passes_each_option_and_the_medium(tmp_path, monkeypa
         assert cmd[cmd.index("--media") + 1] == medium
         plain = record_command(tmp_path, tmp_path / "cache", tmp_path / "out", 60.0, 0)
         assert "--option" not in plain and "--media" not in plain
+
+
+@pytest.mark.parametrize("fam", ["v2ecoli", "mgen", "vecoli"])
+def test_a_models_condition_caches_are_declared_with_their_blanks(fam):
+    """Where a model declares how to build a condition's cache: the cache's place names the condition, and the command
+    names where to put it."""
+    decl = ledger.record_options(fam)["conditions"]
+    if decl is None:
+        return
+    assert "{condition}" in decl["cache"] and not decl["cache"].startswith("/")
+    assert any("{cache}" in a for a in decl["build"]) and any("{condition}" in a for a in decl["build"])
