@@ -13972,7 +13972,24 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       body: JSON.stringify({run: v.run, lineage: v.lineage, generation: v.generation, fields: v.field ? [v.field] : [],
         page: v.page, screen: s})}).catch(() => {});
   }
-  let AI_STATUS;                // the workbench's chat status, read once per page load
+  let AI_STATUS;                // the chat's status (the workbench's, or this Explorer's own), read once per page load
+  // which chat answers: the Explorer's own (chat.py, an AI on this computer) on its own, and in a workbench whose chat
+  // is not installed (or cannot be reached); else the workbench's, with the model set in its Chat
+  let SOLO = WB === null;
+  async function chatStatus() {
+    const own = () => fetch("/api/ai/status").then((r) => r.ok ? r.json() : null).catch(() => null);   // this Explorer's, through the workbench too
+    if (WB === null) return own();
+    const wb = await _fetch(`${WB}/api/ai/status`).then((r) => r.ok ? r.json() : null).catch(() => null);
+    // a workbench chat that is there (on, or turned off on purpose) is the one used: only a missing one is stood in for
+    if (wb && (wb.available || !/not installed/.test(wb.reason || ""))) return wb;
+    const mine = await own();
+    // and only where this page may start one: behind a workbench whose proxy does not pass the page's origin on, the
+    // Explorer's chat refuses every turn, so the workbench's own message is shown instead
+    const takes = mine && mine.available && await fetch("/api/chat/turn", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({probe: true})}).then((r) => r.ok).catch(() => false);
+    if (takes) { SOLO = true; return {...mine, instead: wb ? "not installed" : "unreachable"}; }
+    return wb;
+  }
   // the chat can answer: its extra installed and on, and a model connected (a selection alone can outlive its key)
   const aiReady = (st) => !!(st && st.available && st.selected && (st.providers || []).some((p) => p.configured));
   const PROVIDER_NAMES = {"claude-code": "Claude Code", anthropic: "Anthropic", openai: "OpenAI", google: "Google",
@@ -13994,14 +14011,14 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   const wrap = (q) => {
     const v = view();
     const mn = (META && META.model_name) || "v2ecoli";
-    return [`[You are the Whole-Cell Explorer's assistant, for ${mn}, in the chat panel beside the Explorer (${WB === null ? "the Explorer's own chat" : "the workbench's chat"},`
+    return [`[You are the Whole-Cell Explorer's assistant, for ${mn}, in the chat panel beside the Explorer (${SOLO ? "the Explorer's own chat" : "the workbench's chat"},`
       + ` reading the Explorer's data); when greeted or asked who you are, introduce yourself as the Whole-Cell Explorer assistant, for ${mn}.`,
       `The user is looking at the Whole-Cell Explorer, on ${mn}: run ${v.run || "(none)"}`
       + (v.field ? `, field ${v.field}` : "") + `, page ${v.page}.`
       + (v.run ? "" : " No run is open: answer questions about the model itself (regulated_by, with no run); for"
         + " one about what a run did, say it needs a run and ask the user to pick one (Pick a run) or record one;"
         + " never choose a run for them."),
-      `Answer from the Whole-Cell Explorer tools only (${WB === null ? "your tools" : 'list_operations with query "v2ecoli"'}; they are read-only),`
+      `Answer from the Whole-Cell Explorer tools only (${SOLO ? "your tools" : 'list_operations with query "v2ecoli"'}; they are read-only),`
       + " following their RULES: quote only numbers they return, each followed by its [ref:…] exactly. Be brief."
       + " For anything about what is on the page (a card, a colour, a highlight), call the focus tool: it returns the"
       + " page's visible text and what each highlight means. Explain the page only from that; never guess."
@@ -14245,9 +14262,11 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     const say = (k, t) => { const last = segs[segs.length - 1]; if (last && last.k === k) last.t += t; else segs.push({k, t}); live(); };
     try {
       await postFocus();
-      const r = await _fetch(`${WB || ""}/api/chat/turn`, {method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({messages: transcript, prompt: wrap(q), mode: "ask", include_manifest: false,
-                              ...(WB === null ? soloPick() || {} : {})})});
+      // the Explorer's own chat through the page's own address (behind the workbench too), else the workbench's
+      const r = await (SOLO ? fetch("/api/chat/turn", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({messages: transcript, prompt: wrap(q), mode: "ask", include_manifest: false, ...(soloPick() || {})})})
+        : _fetch(`${WB || ""}/api/chat/turn`, {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({messages: transcript, prompt: wrap(q), mode: "ask", include_manifest: false})}));
       if (!r.ok) {
         const e = await r.json().catch(() => ({}));
         throw new Error(r.status === 409 ? `${e.error || "no chat provider"}. Pick one in the workbench's chat settings, then ask again.`
@@ -14312,14 +14331,13 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       `<option value="${esc(JSON.stringify(v))}"${v[0] === cur.provider && v[1] === (cur.model ?? null) ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>, on this computer</p>`;
   }
   function open() {
-    if (WB === null && AI_STATUS === undefined) {      // on its own: can this Explorer chat? (chat.py) Asked once
-      fetch("/api/ai/status").then((r) => r.ok ? r.json() : null).catch(() => null)
-        .then((st) => { AI_STATUS = st; if (!dock) open(); });
+    if (AI_STATUS === undefined) {                     // which chat can answer, and with what: asked once
+      chatStatus().then((st) => { AI_STATUS = st; if (!dock) open(); });
       return;
     }
     dock = document.createElement("aside");
     dock.className = "askdock"; dock.setAttribute("aria-label", "Ask about this view");
-    if (WB === null && !(AI_STATUS && AI_STATUS.available)) {   // "" is the workbench served at its root: hosted
+    if (SOLO && !(AI_STATUS && AI_STATUS.available)) {   // "" is the workbench served at its root: hosted
       // on its own the Explorer has no chat of its own: the user's assistant connects to its tools over MCP
       // (viva_wholecell_explorer/mcp.py), and the box here checks the numbers in an answer pasted back
       const mcpUrl = `${location.origin}/mcp`;
@@ -14385,7 +14403,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
           <p>The chat needs a model to answer with. In the workbench, open <b>Chat</b> and click the gear to add a key (Anthropic, OpenAI, Google, Bedrock, or a local Ollama), or sign in to Claude Code on this computer.</p>
           <a href="${esc(WB || "")}/" target="_blank" rel="noopener">Open the workbench</a></div>`;
         else html = intro + `<div class="askex">${(runState.run ? EXAMPLES : EXAMPLES_NO_RUN).map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`
-          + (st.standalone ? soloPicker(st)
+          + (st.standalone ? soloPicker(st) + (st.instead ? `<p class="askvia">${st.instead === "not installed" ? "This workbench has no chat installed" : "The workbench's chat could not be reached"}, so the Explorer's own chat answers, with an AI on this computer and the same read-only tools.</p>` : "")
             : `<p class="askvia">Using ${esc(PROVIDER_NAMES[st.selected.provider] || st.selected.provider)}${st.selected.model ? ` · ${esc(st.selected.model)}` : ""}, set in the workbench's chat</p>`);
         ready = aiReady(st);
         const d = add("bot", html);
@@ -14398,8 +14416,6 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
         if (sendBtn && st !== undefined) { sendBtn.disabled = !ready; box.placeholder = ready ? "Ask about this run or this page…" : "Set up the chat first (see above)"; }
       };
       empty();
-      if (AI_STATUS === undefined) _fetch(`${WB || ""}/api/ai/status`).then((r) => r.ok ? r.json() : null).catch(() => null)
-        .then((st) => { AI_STATUS = st; if (dock) empty(); });
       box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 200) + "px"; });
       box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
       dock.querySelector(".askcompose button").onclick = send;
