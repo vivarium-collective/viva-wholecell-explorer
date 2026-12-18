@@ -12,22 +12,26 @@ import pytest
 
 from viva_wholecell_explorer import catalog
 
-# five genes: g0 and g2 share a unit, so their mRNAs have no page of their own; g1's is a unit by itself, and has
-# one; g3 makes no protein, g4 neither a protein nor an RNA with a page
+# five genes: g0 and g2 share a unit; g1 is on two, the second transcribed more; g3 is on none and its RNA has a page;
+# g4's unit has no page
 CIS = ["g0_RNA", "g1_RNA", "g2_RNA", "g3_RNA", "g4_RNA"]
+UNITS = {"TU02": ([0, 2], 0.2), "TU1a": ([1], 0.05), "TU1b": ([1], 0.4), "TUx": ([4], 0.1)}
 PROTEIN = {"P0": 0, "P1": 1, "P2": 2}
-PAGES = [*PROTEIN, "g1_RNA", "g3_RNA", "TU02"]
+PAGES = [*PROTEIN, "g3_RNA", "TU02", "TU1a", "TU1b"]
 
 
 @pytest.fixture
 def model():
     half_life = {c: {"half_life": {"model": 3.0 + (7 * i) % 5, "kind": "measured"}} for i, c in enumerate(CIS)}
     kin = {r: {"used_in_fba": True, "kcat_range": [1.0, 2.0, 4.0], "rows": []} for r in ("R1", "R2 (reverse)", "GONE")}
-    reg = {"tus": [{"id": "TU02[c]", "cistrons": [0, 2], "is_mRNA": True, "is_rRNA": False, "is_tRNA": False,
-                    "basal_prob": 0.2, "ppgpp_fold": 1.4, "attenuation_adj": 0.01, "tfs": []}],
+    reg = {"tus": [{"id": f"{u}[c]", "cistrons": c, "is_mRNA": True, "is_rRNA": False, "is_tRNA": False,
+                    "basal_prob": p, "ppgpp_fold": 1.4, "attenuation_adj": 0.01, "tfs": [{"tf": 0, "fold_bound": 2.0, "delta": 0.1}]}
+                   for u, (c, p) in UNITS.items()],
            "monomers": {m: {"index": i, "id": f"{m}[c]", "cistron": c, "half_life_min": 20.0, "translation_efficiency": 0.7}
                         for i, (m, c) in enumerate(PROTEIN.items())},
-           "cistrons": [{"id": c, "gene_id": c.split("_")[0]} for c in CIS], "tfs": [], "attenuated": [],
+           "cistrons": [{"id": c, "gene_id": c.split("_")[0], "tus": [k for k, (on, _) in enumerate(UNITS.values()) if i in on]}
+                        for i, c in enumerate(CIS)],
+           "tfs": [{"id": "TF1", "gene": "tfA"}], "attenuated": [],
            "sources": {"cistrons": half_life, "kinetics": kin}}
     return SimpleNamespace(entries={p: {"short": p.lower(), "name": p} for p in PAGES},
                            reactions={"R1": {"type": "metabolic"}, "R2": {"type": "metabolic"}}, meta={}), reg
@@ -38,9 +42,21 @@ def _links(model, sub):
     return {r["id"]: r["href_id"] for r in rows}
 
 
-def test_an_mrna_half_life_opens_its_genes_protein_else_the_rna_else_nothing(model):
-    assert _links(model, "mrna_half_life") == {"g0_RNA": "P0", "g1_RNA": "P1", "g2_RNA": "P2", "g3_RNA": "g3_RNA",
+def test_an_mrna_half_life_opens_the_unit_most_of_it_is_made_on(model):
+    """A gene on no unit opens its RNA, and one whose unit has no page opens nothing."""
+    assert _links(model, "mrna_half_life") == {"g0_RNA": "TU02", "g1_RNA": "TU1b", "g2_RNA": "TU02", "g3_RNA": "g3_RNA",
                                                "g4_RNA": None}
+
+
+def test_a_link_goes_to_a_place_the_page_has(model):
+    """Each row says where on the page its value is, by a name the page's markup carries (data-at)."""
+    page = (Path(catalog.__file__).parent / "static" / "index.html").read_text(encoding="utf-8")
+    at = lambda sub: {r.get("at") for r in catalog.parameters(*model, {"processes": {}}, sub)[1]}  # noqa: E731
+    assert at("mrna_half_life") == {f"mrna_half_life:{c}" for c in CIS}
+    assert at("tf_effects") == {"tf_effects:TF1"}
+    assert at("basal_prob") == {"basal_prob"} and at("rna_decay") <= {None}        # a page without the value: the page only
+    for sub in (*catalog.ON_PAGE, "mrna_half_life:", "tf_effects:"):
+        assert f'data-at="{sub}' in page or f', "{sub}"]' in page, sub
 
 
 def test_a_constraint_on_the_reverse_direction_opens_the_reaction(model):
@@ -51,7 +67,7 @@ def test_a_constraint_on_the_reverse_direction_opens_the_reaction(model):
                                        ("basal_prob", "TU02"), ("ppgpp", "TU02"), ("attenuation", "TU02")])
 def test_a_parameter_of_a_protein_or_unit_opens_it(model, sub, page):
     links = _links(model, sub)
-    assert links[page] == page and all(k == v for k, v in links.items())
+    assert links[page] == page and all(v in (k, None) for k, v in links.items())
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")

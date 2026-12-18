@@ -710,6 +710,11 @@ def _ref(r):
     return f"{r['file']}:{r['line']}" if r and r.get("line") else (r or {}).get("file", "")
 
 
+#: parameter lists whose value has a place on the page its name opens, which the link goes to (``at``)
+ON_PAGE = ("protein_half_life", "translation_efficiency", "basal_prob", "ppgpp", "attenuation", "kinetics", "binding",
+           "metabolite_targets")
+
+
 def _page_of(index, eid: str) -> "str | None":
     """The page a parameter's name opens: its molecule's, or its reaction's (a constraint on the reverse
     direction is shown on the reaction's one page). None, so no link, when the Explorer has no page for it."""
@@ -768,14 +773,15 @@ def parameters(index, reg, cat, sub="scalars"):
     elif sub == "mrna_half_life":
         cols = [col("name", "Gene", "link"), col("value", "Half-life (min)", "val"), col("kind", "From"), col("src", "File", "src")]
         cis_by_id = {c["id"]: c for c in reg["cistrons"]}
-        # a gene's mRNA is usually part of a longer unit's, with no page of its own: its row opens the gene's
-        # protein, whose page shows this half-life
-        protein_of = {reg["cistrons"][m["cistron"]]["id"]: mon for mon, m in reg["monomers"].items()
-                      if m.get("cistron") is not None}
+        # a gene's mRNA is made as part of its transcription unit: its row opens the unit, where its half-life is.
+        # Of several units, the one ParCa transcribes most (the unit's page names the others)
+        tus = reg["tus"]
+        unit_of = {c["id"]: base_of(tus[max(c["tus"], key=lambda u: tus[u].get("basal_prob") or 0.0)]["id"])
+                   for c in reg["cistrons"] if c.get("tus")}
         for cid, v in (src.get("cistrons") or {}).items():
             p_ = v.get("half_life") or {}
             g = cis_by_id.get(cid, {}).get("gene_id", cid)
-            rows.append(srcrow({"id": cid, "name": gene_sym.get(g, g), "href_id": protein_of.get(cid, cid), "value": p_.get("model"),
+            rows.append(srcrow({"id": cid, "name": gene_sym.get(g, g), "href_id": unit_of.get(cid, cid), "at": f"mrna_half_life:{cid}", "value": p_.get("model"),
                                 "kind": p_.get("kind", "")}, p_))
         filters = [{"key": "default_kind", "label": "default (not measured)"}]
     elif sub == "translation_efficiency":
@@ -813,7 +819,7 @@ def parameters(index, reg, cat, sub="scalars"):
                 g = tf.get("gene") or tf["id"]
                 p_ = ((tus_src.get(str(u)) or {}).get("tfs") or {}).get(tf["id"]) or {}
                 ms = p_.get("measured") or []
-                r = {"id": f"{b}::{tf['id']}", "name": nm(b), "href_id": b, "tf": g[:1].upper() + g[1:],
+                r = {"id": f"{b}::{tf['id']}", "name": nm(b), "href_id": b, "at": f"tf_effects:{tf['id']}", "tf": g[:1].upper() + g[1:],
                      "value": x["fold_bound"], "delta": x["delta"],
                      "measured": ", ".join(f"{m_['target']} ×{m_['fold']:.3g}" for m_ in ms)}
                 if ms:
@@ -920,6 +926,8 @@ def parameters(index, reg, cat, sub="scalars"):
     if cols and cols[0]["kind"] == "link":
         for r in rows:
             r["href_id"] = _page_of(index, r.get("href_id") or r["id"])
+            if sub in ON_PAGE:                        # the page shows the value: where (the page's data-at)
+                r.setdefault("at", sub)
     counts = param_counts(reg, cat, index)
     summary = {"total": len(rows), "numbers": counts.get(sub, len(rows)), "all_numbers": sum(counts.values())}
     return cols, rows, filters, summary
