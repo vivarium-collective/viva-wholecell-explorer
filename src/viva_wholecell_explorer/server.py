@@ -1266,6 +1266,10 @@ class Handler(BaseHTTPRequestHandler):
                                 generation=r.meta.get("generation", 1),
                                 replay=r.meta.get("replay")))
             self._json({"runs": out, "lineages": discover_lineages(LINEAGE_ROOTS, self.runs)})
+        elif url.path == "/api/own-parameters":              # the constants a molecule's page lists in a panel of their own
+            lists = {k: self._catalog_rows("parameters", {"sub": k})[0][1] for k in catalog_mod.OWN_LISTS} \
+                if self._supports()["parca"] else {}
+            self._json({"rows": catalog_mod.own_parameters(lists, qs.get("id", ""))})
         elif url.path == "/api/tf-bound":
             self._json(*self._tf_bound(qs))
         elif url.path == "/api/forks":

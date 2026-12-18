@@ -709,11 +709,11 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
   margin: -24px -28px 18px; padding: 10px 28px; background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .jump span { color: var(--muted); margin-right: 4px; }
-#run, #expr, #net, #rx-panel, #tu-schematic, #run h3.secthead { scroll-margin-top: calc(var(--head, 64px) + 64px); }
+#run, #expr, #own-params, #net, #rx-panel, #tu-schematic, #run h3.secthead { scroll-margin-top: calc(var(--head, 64px) + 64px); }
 .jump button { font: 500 12.5px var(--font); color: var(--text); background: var(--panel); border: 1px solid var(--line);
   border-radius: 99px; padding: 4px 12px; cursor: pointer; }
 .jump button:hover { border-color: var(--accent); color: var(--accent); }
-#run, #expr, #net, #rx-panel { scroll-margin-top: calc(var(--head) + 60px); }
+#run, #expr, #own-params, #net, #rx-panel { scroll-margin-top: calc(var(--head) + 60px); }
 @media (max-width: 900px) { .jump { margin: -16px -16px 14px; padding: 8px 16px; } }
 #rx-sort { font: 12.5px var(--font); padding: 3px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
 
@@ -1702,6 +1702,7 @@ async function showEntity(id, comp) {
     <nav class="jump" id="jumpnav" aria-label="Sections on this page"${jumps.length > 1 ? "" : " hidden"}><span>Jump to</span>${jumps.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}</nav>
     ${e.in_model ? `<div id="run"></div>` : ""}
     ${e.in_model ? `<div id="expr"></div>` : ""}
+    ${e.in_model ? `<div id="own-params"></div>` : ""}
     ${e.n_reactions ? `<div id="net"></div>` : ""}
     ${e.in_model || e.n_reactions || e.n_catalyzed ? `<section class="panel" id="rx-panel" style="margin-top:20px">
         <div class="phead"><h2 class="ptitle" id="rx-title">Reactions${e.n_reactions || e.n_catalyzed ? "" : " (0)"}</h2></div>
@@ -1709,7 +1710,7 @@ async function showEntity(id, comp) {
     ${!e.in_model && !(e.n_reactions || e.n_catalyzed) ? `<section class="panel"><p class="cat">Nothing to show for a molecule that is not in the model.</p></section>` : ""}
   `;
   if (e.n_reactions || e.n_catalyzed) loadReactions(e.id);
-  if (e.in_model) { loadRun(e, comp); loadExpression(e); }
+  if (e.in_model) { loadRun(e, comp); loadExpression(e); loadOwnParams(e); }
   diffCallout(e.id);
   showCounterpart(e);
 }
@@ -4789,6 +4790,7 @@ function refreshJumps() {
   // (its own title: a panel switched to the compared run keeps it in data-title)
   const ex = document.querySelector("#expr .exprwrap");
   if (has("expr")) items.push(["expr", (ex && ex.dataset.title) || ((document.querySelector("#expr h2") || {}).textContent || "").trim() || "From regulation to protein"]);
+  if (has("own-params")) items.push(["own-params", "Parameters"]);
   if (has("net")) items.push(["net", "Network"]);
   if (has("rx-panel")) items.push(["rx-panel", "Reactions"]);
   const html = `<span>Jump to</span>${items.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}`;
@@ -5076,6 +5078,23 @@ function drawSpark(host, bins, unit, color = "--s1", second = null) {
   svg.addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); });
 }
 
+// constants the model keeps that no other part of the page shows: one table, each with its place (data-at)
+function paramPanel(title, sub, rows) {
+  const val = (v) => typeof v === "number" ? num(v) : typeof v === "boolean" ? (v ? "on" : "off") : esc(v == null ? "—" : String(v));
+  const has = (k) => rows.some((r) => r[k]);
+  let g = null;
+  return `<section class="panel span-2 ownparams" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">${title}</h2><div class="psub">${sub}</div></div></div>
+    <div class="tablewrap"><table class="wtab"${has("note") || has("src") ? "" : ' style="max-width:640px"'}><tbody>${rows.map((r) => { const head = r.group && r.group !== g ? `<tr><td colspan="4" class="cat" style="padding-top:10px"><b>${esc(/^[a-z]+\b/.test(r.group) && !/^[a-z]+[A-Z]/.test(r.group) ? r.group.charAt(0).toUpperCase() + r.group.slice(1) : r.group)}</b></td></tr>` : ""; g = r.group;
+      return `${head}<tr data-at="${esc(r.at)}"><td>${esc(r.label)}</td><td class="num" style="white-space:nowrap">${val(r.value)}${r.units ? ` ${esc(r.units)}` : ""}</td>
+        ${has("note") ? `<td class="cat">${esc(r.note || "")}</td>` : ""}${has("src") ? `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(r.src)}</a>` : `<span class="cat">${esc(r.src || "")}</span>`}</td>` : ""}</tr>`; }).join("")}</tbody></table></div></section>`;
+}
+async function loadOwnParams(e) {
+  const d = await fetch(`/api/own-parameters?id=${encodeURIComponent(e.id)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const box = document.getElementById("own-params");
+  if (!box || side.dataset.eid !== e.id || !d || !(d.rows || []).length) return;
+  box.innerHTML = paramPanel("Parameters", `Constants the model keeps for ${esc(e.short || e.name)}. <a href="#browse=parameters">All parameters</a>`, d.rows);
+}
+
 async function loadExpression(e) {
   const box = document.getElementById("expr");
   if (!box) return;
@@ -5285,7 +5304,7 @@ function chainPanel(v, e) {
   const m = v.monomer, mr = m && m.run, tl = m && m.translation;
   const prot = m ? `<div class="big">${esc(e.short || e.name)}</div>
       <dl class="kv"><dt>half-life</dt><dd data-at="protein_half_life">${hl(m.half_life_min)}${srcBtn(m.half_life_source)}</dd>
-        ${m.te_percentile != null ? `<dt>translation efficiency</dt><dd data-at="translation_efficiency" title="relative efficiency ${m.translation_efficiency}; higher than ${Math.round(100 * m.te_percentile)}% of proteins">${ordinal(Math.round(100 * m.te_percentile))} percentile${srcBtn(m.te_source)}</dd>` : ""}
+        ${m.te_percentile != null ? `<dt>translation efficiency</dt><dd data-at="translation_efficiency" title="relative efficiency ${m.translation_efficiency}; higher than ${Math.round(100 * m.te_percentile)}% of proteins">${num(m.translation_efficiency)} <span class="cat">(${ordinal(Math.round(100 * m.te_percentile))} percentile)</span>${srcBtn(m.te_source)}</dd>` : ""}
         ${tl && tl.target_mean != null ? `<dt title="target_prob_translation_per_transcript (ribosome_data, mean): this protein's share of each tick's new ribosomes, from translation efficiency × its mRNA copies">target share (mean)</dt><dd>${sci(tl.target_mean)}</dd>` : ""}
         ${tl && tl.actual_mean != null ? `<dt title="actual_prob_translation_per_transcript (ribosome_data, mean): the target after the cap on ribosomes per mRNA (footprint and elongation rate), with the other proteins scaled up to make it up; what initiation samples from">actual share (mean)</dt><dd>${sci(tl.actual_mean)}</dd>` : ""}
         ${tl && tl.initiations_total != null ? `<dt title="ribosome_init_event_per_monomer (ribosome_data): ribosomes that started on this protein's mRNA, counted each tick">translation initiations</dt><dd>${fmt(tl.initiations_total)}</dd>
@@ -11849,6 +11868,8 @@ async function showProcess(path) {
         ${ports.length ? `<details class="mx" style="margin-top:12px"><summary style="cursor:pointer;font-size:13px"><b>Port descriptions</b> <span class="cat">— from its contract</span></summary>
           <table class="wtab" style="margin-top:6px">${ports.map(([k, v]) => `<tr><td class="mono" style="font-size:12px;white-space:nowrap">${esc(k)}</td><td class="cat">${esc(v)}</td></tr>`).join("")}</table></details>` : ""}
       </section>
+      ${Object.keys(p.settings || {}).length ? paramPanel("Settings", "The single values this process was built with (its tables and arrays are not listed).",
+        Object.entries(p.settings).map(([k, v]) => ({at: `settings:${k}`, label: k, value: v}))) : ""}
       ${(p.writes_listeners || []).length ? `<section class="panel span-2" id="p-records">
         <div class="phead"><div><h2 class="ptitle">What it records</h2>
           <div class="psub">The listener fields it declares it writes each tick (its output schema), and where the Explorer draws each.</div></div></div>

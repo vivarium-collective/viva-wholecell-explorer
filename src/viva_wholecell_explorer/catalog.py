@@ -715,12 +715,35 @@ ON_PAGE = ("protein_half_life", "translation_efficiency", "basal_prob", "ppgpp",
            "metabolite_targets")
 
 
-def _page_of(index, eid: str) -> "str | None":
+#: lists whose values no other part of a molecule's page shows: its Parameters panel does (``own_parameters``)
+OWN_LISTS = ("amino_acids", "rna_decay")
+
+
+def own_parameters(lists: dict, eid: str) -> list:
+    """The constants the model keeps for molecule ``eid`` in OWN_LISTS (``lists``: list -> its rows), for the
+    Parameters panel of its page: what each is, its value and unit, and where it comes from."""
+    out = []
+    for r in lists.get("amino_acids") or []:
+        if r.get("href_id") == eid:
+            out.append({"at": r["at"], "group": r["group"], "label": r["param"], "value": r["value"], "units": r["units"],
+                        "note": r["note"], "src": r["src"], "href_src": r["href_src"]})
+    for r in lists.get("rna_decay") or []:
+        if r.get("href_id") == eid:
+            hl, how = r.get("half_life"), r.get("hl_from")
+            out.append({"at": r["at"], "group": "degradation", "label": "Km of the endoRNases for it", "value": r["value"],
+                        "units": "µM", "note": (f"fitted to this RNA's own half-life in the model, {hl:.3g} min" + (f" ({how})" if how else "")) if hl is not None else "",
+                        "src": r["src"], "href_src": r["href_src"]})
+    return out
+
+
+def _page_of(index, eid: str, cat=None) -> "str | None":
     """The page a parameter's name opens: its molecule's, or its reaction's (a constraint on the reverse
     direction is shown on the reaction's one page). None, so no link, when the Explorer has no page for it."""
     if eid.startswith("reaction:"):
         rid = eid[len("reaction:"):]
         return next(("reaction:" + x for x in (rid, rid.removesuffix(" (reverse)")) if x in index.reactions), None)
+    if eid.startswith("process:"):
+        return eid if eid[len("process:"):] in ((cat or {}).get("processes") or {}) else None
     return eid if eid in index.entries else None
 
 
@@ -757,10 +780,11 @@ def parameters(index, reg, cat, sub="scalars"):
             rows.append(srcrow({"id": g["name"], "name": g["param"], "doubling": g["doubling_min"], "value": g["value"],
                                 "units": g["units"]}, g))
     elif sub == "settings":
-        cols = [col("name", "Setting", "text"), col("value", "Value", "val"), col("where", "Process", "plink")]
+        cols = [col("name", "Setting", "link"), col("value", "Value", "val"), col("where", "Process", "plink")]
         for path, pr in (cat.get("processes") or {}).items():
             for k, v in (pr.get("settings") or {}).items():
-                rows.append({"id": f"{path}::{k}", "name": k, "value": v, "where": pr["label"], "where_href": "#id=process:" + path})
+                rows.append({"id": f"{path}::{k}", "name": k, "value": v, "where": pr["label"], "where_href": "#id=process:" + path,
+                             "href_id": "process:" + path, "at": f"settings:{k}"})
     elif sub == "protein_half_life":
         cols = [col("name", "Protein", "link"), col("value", "Half-life (min)", "val"), col("kind", "From"),
                 col("adjusted", "Adjusted", "clip"), col("src", "File", "src")]
@@ -925,9 +949,11 @@ def parameters(index, reg, cat, sub="scalars"):
                    for k in ("mRNA", "rRNA", "tRNA", "misc_RNA", "mature_rRNA", "mature_tRNA")]
     if cols and cols[0]["kind"] == "link":
         for r in rows:
-            r["href_id"] = _page_of(index, r.get("href_id") or r["id"])
+            r["href_id"] = _page_of(index, r.get("href_id") or r["id"], cat)
             if sub in ON_PAGE:                        # the page shows the value: where (the page's data-at)
                 r.setdefault("at", sub)
+            elif sub in OWN_LISTS:
+                r["at"] = f"{sub}:{r['id']}"
     counts = param_counts(reg, cat, index)
     summary = {"total": len(rows), "numbers": counts.get(sub, len(rows)), "all_numbers": sum(counts.values())}
     return cols, rows, filters, summary

@@ -54,7 +54,7 @@ def test_a_link_goes_to_a_place_the_page_has(model):
     at = lambda sub: {r.get("at") for r in catalog.parameters(*model, {"processes": {}}, sub)[1]}  # noqa: E731
     assert at("mrna_half_life") == {f"mrna_half_life:{c}" for c in CIS}
     assert at("tf_effects") == {"tf_effects:TF1"}
-    assert at("basal_prob") == {"basal_prob"} and at("rna_decay") <= {None}        # a page without the value: the page only
+    assert at("basal_prob") == {"basal_prob"}
     for sub in (*catalog.ON_PAGE, "mrna_half_life:", "tf_effects:"):
         assert f'data-at="{sub}' in page or f', "{sub}"]' in page, sub
 
@@ -90,3 +90,24 @@ def test_a_gene_symbol_is_shown_without_its_databases_markup():
     entry = lambda symbol: {"name": "a", "short": "a", "kind": "RNA", "texts": [], "gene": symbol and {"id": "G", "symbol": symbol}}  # noqa: E731
     idx = NameIndex(entries={"A": entry("3'ETS-<i>leuZ</i>"), "B": entry("dnaA"), "C": entry(None)})
     assert [(idx.entity(i)["gene"] or {}).get("symbol") for i in "ABC"] == ["3'ETS-leuZ", "dnaA", None]
+
+
+def test_a_setting_opens_its_process(model):
+    index, reg = model
+    cat = {"processes": {"agents/0/p": {"label": "p", "settings": {"b": 2, "a": False}}}}
+    _, rows, _, _ = catalog.parameters(index, reg, cat, "settings")
+    assert {(r["name"], r["href_id"], r["at"]) for r in rows} == {("b", "process:agents/0/p", "settings:b"), ("a", "process:agents/0/p", "settings:a")}
+
+
+def test_a_molecules_page_lists_the_constants_shown_nowhere_else_on_it(model):
+    """Every amino-acid and RNA-decay row has its place in its molecule's Parameters panel, with the same value."""
+    index, reg = model
+    reg["sources"].update(amino_acids=[{"id": "P0", "kcat_fwd": 7.5, "ki": 3e-4}, {"id": "P2", "kcat_fwd": 2.5}],
+                          rna_decay=[{"id": "TU1b[c]", "km": 12.0, "kind": "mRNA", "half_life_min": 4.0}, {"id": "TU02[c]", "km": 5.0, "kind": "mRNA"}])
+    lists = {k: catalog.parameters(index, reg, {"processes": {}}, k)[1] for k in catalog.OWN_LISTS}
+    assert all(lists.values())
+    for rows in lists.values():
+        for r in rows:
+            mine = {x["at"]: x["value"] for x in catalog.own_parameters(lists, r["href_id"])}
+            assert mine[r["at"]] == r["value"]
+    assert catalog.own_parameters(lists, "P1") == []
