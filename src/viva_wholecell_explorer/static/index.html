@@ -1160,6 +1160,8 @@ canvas.gvol { width: 100%; height: 240px; display: block; } .gcap { font-size: 1
 .gpager { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
 .gsaved + p .mono, .gside + p .mono { word-break: break-all; }
 .gsaved { list-style: none; padding: 0; margin: 0; font-size: 13px; } .gsaved li { margin-bottom: 8px; } .gsaved a[aria-current] { font-weight: 600; }
+.gplots { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; } .gplots svg { max-width: 100%; height: auto; }
+.glegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 2px 0 4px; } .glegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
 .gprops { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .gchip { display: inline-flex; align-items: baseline; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12.5px; background: var(--panel-2); }
@@ -7833,6 +7835,116 @@ function gMA(cv, res, k) {
     hit: big, rank: (i) => -Math.abs(lfc[i])});
 }
 
+// ---- the comparison's standard plots: samples (PCA), each molecule's samples and course, called molecules × samples
+const G_COLS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
+const gCol = (j) => G_COLS[j] || "var(--s-other)";
+const gLegend = (names) => `<div class="glegend">${names.map((n, j) => `<span><i style="background:${gCol(j)}"></i>${esc(n)}</span>`).join("")}</div>`;
+const gTicks = (lo, hi, n = 4) => { const st = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(st || 1)), step = [1, 2, 5, 10].map((m) => m * p).find((m) => m >= st) || st;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toPrecision(6)); return out; };
+
+function gPCA(res) {
+  const P = res.pca;
+  if (!P) return `<p class="cat">Needs three or more samples to place them.</p>`;
+  const gi = res.groups.map((g) => g.name), W = 440, H = 300, l = 44, r = 14, t = 10, b = 36;
+  const xs = P.x, ys = P.y, pad = (a) => { const lo = Math.min(...a), hi = Math.max(...a), d = (hi - lo) || 1; return [lo - d * 0.12, hi + d * 0.12]; };
+  const [x0, x1] = pad(xs), [y0, y1] = pad(ys);
+  const X = (v) => l + (v - x0) / (x1 - x0) * (W - l - r), Y = (v) => t + (1 - (v - y0) / (y1 - y0)) * (H - t - b);
+  const axes = `<line x1="${l}" x2="${W - r}" y1="${H - b}" y2="${H - b}" stroke="var(--line)"/><line x1="${l}" x2="${l}" y1="${t}" y2="${H - b}" stroke="var(--line)"/>
+    <text x="${(l + W - r) / 2}" y="${H - 8}" text-anchor="middle" font-size="11.5" fill="var(--muted)">PC1 (${Math.round(P.var[0] * 100)}% of the variation)</text>
+    <text transform="translate(12,${(t + H - b) / 2}) rotate(-90)" text-anchor="middle" font-size="11.5" fill="var(--muted)">PC2 (${Math.round(P.var[1] * 100)}%)</text>`;
+  const pts = res.samples.map((s, i) => `<circle cx="${X(xs[i])}" cy="${Y(ys[i])}" r="6" fill="${gCol(gi.indexOf(s.group))}" fill-opacity=".85" stroke="var(--panel)" stroke-width="1.5"><title>${esc(s.label)} · ${esc(s.group)}</title></circle>`).join("");
+  return `<div>${gLegend(gi)}<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Samples on their two main axes of variation">${axes}${pts}</svg>
+    <p class="cat gcap">Each sample by its two main axes of variation over the ${fmt(P.molecules)} molecules tested (log2, centred). Seeds of one group should sit together.</p></div>`;
+}
+
+function gPHist(res, k) {
+  const p = res.p[k].filter((v, i) => v != null && res.status[k][i] === "tested");
+  if (p.length < 20) return "";
+  const B = 20, n = new Array(B).fill(0); p.forEach((v) => { n[Math.min(B - 1, Math.floor(v * B))]++; });
+  const W = 220, H = 110, l = 30, b = 22, t = 6, mx = Math.max(...n), bw = (W - l - 6) / B;
+  const bars = n.map((c, i) => `<rect x="${l + i * bw + 0.5}" y="${t + (1 - c / mx) * (H - t - b)}" width="${bw - 1}" height="${c / mx * (H - t - b)}" fill="var(--run-a)" fill-opacity=".7"><title>p ${(i / B).toFixed(2)}–${((i + 1) / B).toFixed(2)}: ${c}</title></rect>`).join("");
+  const flat = p.length / B, fy = t + (1 - flat / mx) * (H - t - b);
+  return `<div><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Histogram of raw p-values">${bars}
+      <line x1="${l}" x2="${W - 6}" y1="${fy}" y2="${fy}" stroke="var(--muted)" stroke-dasharray="3 3"><title>if no molecule changed: ${Math.round(flat)} per bar</title></line>
+      <line x1="${l}" x2="${W - 6}" y1="${H - b}" y2="${H - b}" stroke="var(--line)"/>
+      <text x="${l}" y="${H - 6}" font-size="10.5" fill="var(--muted)">0</text><text x="${W - 6}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">1</text>
+      <text x="${(l + W) / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">raw p</text>
+      <text x="${l - 4}" y="${t + 9}" text-anchor="end" font-size="10.5" fill="var(--muted)">${mx}</text></svg>
+    <p class="cat gcap" style="max-width:${W}px">p-values: flat (dashed) where nothing changed, with a peak near 0 for real changes.</p></div>`;
+}
+
+function gSampleHeat(res) {
+  const H_ = res.heat;
+  if (!H_) return `<p class="cat">No molecule ${res.contrasts.some((c) => c.tested) ? `is called at q &lt; ${res.alpha}` : "changes at least 2-fold"}.</p>`;
+  const S = res.samples, gi = res.groups.map((g) => g.name), rows = H_.rows;
+  const fam = getComputedStyle(document.body).fontFamily, ctx = (gSampleHeat.ctx ||= document.createElement("canvas").getContext("2d"));
+  const width = (tx, px) => { ctx.font = `${px}px ${fam}`; return ctx.measureText(tx).width; };
+  const LMAX = 60, short = (tx) => tx.length > LMAX ? tx.slice(0, LMAX - 1) + "…" : tx;
+  const cw = Math.max(18, Math.min(44, 700 / S.length)), rh = 16, lw = Math.ceil(Math.max(120, ...rows.map((i) => width(short(gLabel(res, res.molecules[i])), 11.5))) + 12);
+  const top = 26, W = lw + S.length * cw + 8, H = top + rows.length * rh + 4, lim = 2;
+  const mix = (v) => { const a = Math.min(1, Math.abs(v) / lim); return `color-mix(in srgb, ${v > 0 ? "var(--up)" : "var(--down)"} ${Math.round(8 + 92 * a)}%, var(--panel))`; };
+  const band = S.map((sm, c) => `<rect x="${lw + c * cw}" y="${top - 10}" width="${cw - 1}" height="6" fill="${gCol(gi.indexOf(sm.group))}"><title>${esc(sm.group)}: ${esc(sm.label)}</title></rect>`).join("");
+  const cells = rows.map((i, r) => S.map((sm, c) => { const z = H_.z[r][c];
+    return `<rect x="${lw + c * cw}" y="${top + r * rh}" width="${cw - 1}" height="${rh - 1}" fill="${z == null ? "var(--line-2)" : mix(z)}"><title>${esc(gLabel(res, res.molecules[i]))} · ${esc(sm.label)}: log2 ${H_.log2[r][c]} (z ${z})</title></rect>`; }).join("")).join("");
+  const labels = rows.map((i, r) => `<a href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 6}" y="${top + r * rh + 11.5}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
+  return `${gLegend(gi)}<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Called molecules in every sample">${band}${labels}${cells}</svg>
+    <p class="cat gcap">Each molecule's log2 value in every sample, as a z-score across the samples (<span class='gsw up'></span> above its mean, <span class='gsw down'></span> below, full at ±${lim}); molecules that move together are next to each other. ${rows.length} with the smallest q.</p>`;
+}
+
+// a y scale for values that may span orders of magnitude: log10 when every value is above 0 and they span more
+// than 100-fold (said on the axis), else linear from 0. Returns the mapping (to 0..1, 1 at the top) and its ticks.
+function gYScale(vals) {
+  const v = vals.filter((x) => x != null && isFinite(x)), lo = Math.min(...v), hi = Math.max(...v);
+  if (v.length && lo > 0 && hi / lo > 100) {
+    const a = Math.floor(Math.log10(lo)), b = Math.ceil(Math.log10(hi));
+    const ticks = []; for (let e = a; e <= b; e++) ticks.push(10 ** e);
+    return {log: true, f: (x) => x > 0 ? (Math.log10(x) - a) / (b - a || 1) : NaN, ticks, lo: 10 ** a, hi: 10 ** b};
+  }
+  const top = Math.max(hi, 0) || 1, b0 = Math.min(lo, 0);
+  return {log: false, f: (x) => (x - b0) / (top - b0), ticks: gTicks(b0, top), lo: b0, hi: top};
+}
+
+// an axis label in a few characters: 1.2k, 30M
+const gShort = (v) => { const a = Math.abs(v);
+  for (const [d, u] of [[1e12, "T"], [1e9, "G"], [1e6, "M"], [1e3, "k"]]) if (a >= d) return `${+(v / d).toPrecision(3)}${u}`;
+  return `${+v.toPrecision(3)}`; };
+
+// the t quantile for a 95% interval with df degrees of freedom (exact to 4 df, Cornish-Fisher beyond: within 0.01)
+const gT975 = (df) => [NaN, 12.706, 4.303, 3.182, 2.776][df] ?? (() => { const z = 1.959964;
+  return z + (z ** 3 + z) / (4 * df) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df * df); })();
+
+function gTraj(d) {
+  const T = d.trajectory;
+  if (!T) return "";
+  const gi = d.groups.map((g) => g.name), B = T.bins, have = T.samples.filter((s) => s.values);
+  if (!have.length) return `<div class="cat">${T.samples.map((s) => `${esc(s.label)}: ${esc(s.why || "no values")}`).join("; ")}</div>`;
+  const all = have.flatMap((s) => s.values).filter((v) => v != null);
+  const sc = gYScale(all), W = 440, H = 220, l = 54, r = 10, t = 10, b = 34;
+  const X = (j) => l + (j + 0.5) / B * (W - l - r), Y = (v) => t + (1 - sc.f(v)) * (H - t - b);
+  const path = (vals) => { let out = "", pen = false; vals.forEach((v, j) => { if (v == null || !isFinite(Y(v))) { pen = false; return; } out += `${pen ? "L" : "M"}${X(j).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; }); return out; };
+  const groups = gi.map((gname, gj) => {
+    const mine = have.filter((s) => s.group === gname);
+    if (!mine.length) return "";
+    const per = [...Array(B).keys()].map((j) => mine.map((s) => s.values[j]).filter((v) => v != null));
+    const mean = per.map((v) => v.length ? v.reduce((a, c) => a + c, 0) / v.length : null);
+    let band = "";
+    if (mine.length > 1) {                       // the range across its samples, where every one was recorded
+      const ok = per.map((v) => v.length === mine.length);
+      const up = per.map((v, j) => ok[j] ? Math.max(...v) : null), dn = per.map((v, j) => ok[j] ? Math.min(...v) : null);
+      const idx = [...Array(B).keys()].filter((j) => ok[j]);
+      if (idx.length > 1) band = `<path d="M${idx.map((j) => `${X(j).toFixed(1)},${Y(up[j]).toFixed(1)}`).join("L")}L${idx.slice().reverse().map((j) => `${X(j).toFixed(1)},${Y(dn[j]).toFixed(1)}`).join("L")}Z" fill="${gCol(gj)}" fill-opacity=".14"/>`;
+    }
+    const lines = mine.map((s) => `<path d="${path(s.values)}" fill="none" stroke="${gCol(gj)}" stroke-opacity=".35" stroke-width="1"><title>${esc(s.label)}</title></path>`).join("");
+    return `${band}${lines}<path d="${path(mean)}" fill="none" stroke="${gCol(gj)}" stroke-width="2.2"><title>${esc(gname)}: mean of ${mine.length}</title></path>`;
+  }).join("");
+  const yt = sc.ticks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line-2)"/><text x="${l - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${gShort(v)}</text>`).join("");
+  const xt = [0, 0.5, 1].map((f) => `<text x="${l + f * (W - l - r)}" y="${H - b + 14}" text-anchor="${f ? f === 1 ? "end" : "middle" : "start"}" font-size="10.5" fill="var(--muted)">${["birth", "half-way", "division"][f * 2]}</text>`).join("");
+  const missing = T.samples.filter((s) => !s.values);
+  return `<div>${gLegend(gi)}<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${esc(d.molecule)} through the cell cycle, by group">${yt}${groups}${xt}
+      <text x="${(l + W - r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">through the cell cycle${sc.log ? " · log scale" : ""}</text></svg>
+    <p class="cat gcap" style="max-width:${W}px">${T.per === "um3" ? "Per µm³" : "Count per cell"} in ${B} slices from birth to division, each sample averaged over its generations; bold: the group's mean, band: its samples' range.${missing.length ? ` Not drawn: ${missing.map((s) => `${esc(s.label)} (${esc(s.why)})`).join(", ")}.` : ""}</p></div>`;
+}
+
 function gNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-2) ? v.toExponential(2) : +v.toPrecision(4); }
 
 function gProps(res) {
@@ -7900,6 +8012,7 @@ function gRenderResult(res, el, slug) {
     <section class="panel gmethods"><b>How this was made.</b> ${esc(res.methods)}</section>
     <section class="panel"><h3 class="gh">Groups</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
       <ul>${x.samples.map((s) => `<li${s.ok ? "" : ' class="gerr"'}>${esc(s.label)}${s.ok ? ` <span class="cat">${fmt(s.molecules)} molecules</span>` : `: not used, ${esc(s.problem)}`}</li>`).join("")}</ul></div>`).join("")}</div></section>
+    <section class="panel"><h3 class="gh">Samples</h3>${gPCA(res)}</section>
     ${(res.properties || []).length ? `<section class="panel ginforoot"><h3 class="gh">Cell properties ${gInfoBtn("props", "this test")}</h3>${gProps(res)}
       <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div></section>` : ""}
     <section class="panel"><h3 class="gh">Molecules</h3><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
@@ -7909,11 +8022,12 @@ function gRenderResult(res, el, slug) {
       ${res.kinds && c.tested ? `<div class="gkinds">${Object.entries(res.kind_labels).map(([kk, l]) => { const up = res.call[k].filter((v, i) => v > 0 && res.kinds[i] === kk).length, dn = res.call[k].filter((v, i) => v < 0 && res.kinds[i] === kk).length;
         return up || dn ? `<span>${esc(l)}: <b class="gup">${up}</b> up, <b class="gdown">${dn}</b> down</span>` : ""; }).join("")}</div>` : ""}
       ${c.tested ? `<canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>
-        <p class="cat gcap">Volcano plot: each tested molecule by its log2 fold change and −log10 q; above the dashed line q &lt; ${res.alpha}; coloured and named: called.</p>`
+        <p class="cat gcap">Volcano plot: each tested molecule by its log2 fold change and −log10 q; above the dashed line q &lt; ${res.alpha}; coloured and named: called.</p>${gPHist(res, k)}`
       : `<canvas class="gvol gma" data-k="${k}" role="img" aria-label="Fold change against abundance for ${esc(c.name)}"></canvas>
         <p class="cat gcap">Not tested, so no volcano plot: one sample a side has no spread to test against. Instead, each molecule's log2 fold change against its abundance; dashed lines: 2-fold; coloured and named: at least 2-fold, which may be seed noise.</p>`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">On the lists, as a column per contrast: ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
-    <section class="panel"><h3 class="gh">${tested ? "Molecules called" : "Largest changes"}</h3>${gHeatmap(res)}</section>
+    <section class="panel"><h3 class="gh">${tested ? "Molecules called, in every sample" : "Largest changes, in every sample"}</h3>${gSampleHeat(res)}</section>
+    ${K > 1 ? `<section class="panel"><h3 class="gh">Fold change by contrast</h3>${gHeatmap(res)}</section>` : ""}
     <section class="panel"><div class="gtools"><h3 class="gh">Every molecule</h3>
       <input id="g-q" type="search" placeholder="Filter by name or id" value="${esc(GROUPS.q)}">
       ${tested ? `<label><input type="checkbox" id="g-only"${GROUPS.only ? " checked" : ""}> called only</label>` : ""}
@@ -7948,12 +8062,12 @@ function gRenderResult(res, el, slug) {
       <div class="tablewrap"><table class="gtable"><thead><tr><th>Molecule</th>${g.map((x) => `<th class="num">Mean ${esc(x.name)}</th>`).join("")}
         ${res.contrasts.map((c) => `<th class="num" colspan="2">${esc(c.name)}<br><span class="cat">log2FC · q</span></th>`).join("")}</tr></thead>
       <tbody>${shown.map((i) => { const m = res.molecules[i], e = gEntity(res, m);
-        return `<tr><td><a href="#id=${encodeURIComponent(e.id)}">${esc(gLabel(res, m))}</a><br><span class="cat mono" style="font-size:11px">${esc(m)}</span>${slug ? ` <button class="gx gdots" data-mol="${esc(m)}" title="Every sample's value">samples</button>` : ""}</td>
+        return `<tr><td><a href="#id=${encodeURIComponent(e.id)}">${esc(gLabel(res, m))}</a><br><span class="cat mono" style="font-size:11px">${esc(m)}</span> <button class="gx gdots" data-mol="${esc(m)}" title="Every sample's value, and its course through the cell cycle">samples</button></td>
           ${g.map((x, j) => `<td class="num">${res.means[j][i] == null ? "—" : fmt(+res.means[j][i].toPrecision(3))}</td>`).join("")}${res.contrasts.map((c, k) => cell(k, i)).join("")}</tr><tr class="gmolrow" hidden><td colspan="${1 + g.length + 2 * K}"></td></tr>`; }).join("")}</tbody></table></div>
       ${pages > 1 ? `<div class="gpager"><button class="pbtn" id="g-prev"${GROUPS.page ? "" : " disabled"}>← previous</button><span class="cat">page ${GROUPS.page + 1} of ${pages}</span><button class="pbtn" id="g-next"${GROUPS.page < pages - 1 ? "" : " disabled"}>next →</button></div>` : ""}`;
     $("#g-prev")?.addEventListener("click", () => { GROUPS.page--; table(); });
     $("#g-next")?.addEventListener("click", () => { GROUPS.page++; table(); });
-    el.querySelectorAll("[data-mol]").forEach((b) => b.addEventListener("click", () => gMolecule(b, slug)));
+    el.querySelectorAll("[data-mol]").forEach((b) => b.addEventListener("click", () => gMolecule(b, slug, res)));
   };
   table();
   $("#g-q").addEventListener("input", (e) => { GROUPS.q = e.target.value; GROUPS.page = 0; table(); });
@@ -7975,28 +8089,39 @@ function gRenderResult(res, el, slug) {
   });
 }
 
-async function gMolecule(btn, slug) {
+async function gMolecule(btn, slug, res) {
   const row = btn.closest("tr").nextElementSibling;
   if (!row.hidden) { row.hidden = true; return; }
-  row.hidden = false; const td = row.firstElementChild; td.innerHTML = `<span class="cat">Reading…</span>`;
-  const d = await fetch(`/api/comparison-molecule?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(btn.dataset.mol)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
-  td.innerHTML = d.error ? `<span class="gerr">${esc(d.error)}</span>` : gStrip(d);
+  row.hidden = false; const td = row.firstElementChild; td.innerHTML = `<span class="cat">Reading every sample… a long lineage takes a few seconds the first time.</span>`;
+  const sp = btn.dataset.mol;
+  const d = await (slug ? fetch(`/api/comparison-molecule?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(sp)}&trajectory=1`)
+    : fetch("/api/comparison-molecule", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec: res.spec, species: sp, trajectory: true})}))
+    .then((r) => r.json()).catch((e) => ({error: String(e)}));
+  td.innerHTML = d.error ? `<span class="gerr">${esc(d.error)}</span>` : `<div class="gplots">${gStrip(d)}${gTraj(d)}</div>`;
 }
 
 function gStrip(d) {
-  // one column per group: every sample's value as a dot, the group mean as a bar; a value-scale axis from 0
+  // one column per group: every sample's value as a dot, the group mean as a bar, its 95% interval beside it;
+  // a log axis when the values span more than 100-fold (gYScale), else linear from 0
   const vals = d.groups.flatMap((g) => g.samples.map((s) => s.value)).filter((v) => v != null);
   if (!vals.length) return `<span class="cat">No sample recorded this molecule.</span>`;
-  const top0 = Math.max(...vals, ...d.groups.map((g) => g.mean).filter((v) => v != null)), hi = top0 > 0 ? top0 : 1, cw = 110, H = 150, top = 12, bot = 34, lw = 54;
-  const Y = (v) => top + (1 - v / hi) * (H - top - bot), W = lw + d.groups.length * cw + 10;
-  const ticks = [0, hi / 2, hi];
-  const cols = d.groups.map((g, j) => { const x = lw + j * cw + cw / 2;
-    return `${g.mean != null ? `<line x1="${x - 22}" x2="${x + 22}" y1="${Y(g.mean)}" y2="${Y(g.mean)}" stroke="var(--text)" stroke-width="2"><title>mean ${g.mean}</title></line>` : ""}
-      ${g.samples.map((s, i) => s.value == null ? "" : `<circle cx="${x - 14 + (g.samples.length > 1 ? 28 * i / (g.samples.length - 1) : 14)}" cy="${Y(s.value)}" r="4" fill="var(--run-a)" fill-opacity=".75"><title>${esc(s.label)}: ${s.value}</title></circle>`).join("")}
+  const sc = gYScale([...vals, ...d.groups.map((g) => g.mean).filter((v) => v != null)]), cw = 110, H = 170, top = 14, bot = 34, lw = 58;
+  const Y = (v) => top + (1 - sc.f(v)) * (H - top - bot), W = lw + d.groups.length * cw + 10, hi = sc.hi;
+  const ticks = sc.ticks;
+  // the mean of the samples' values with its 95% interval (t, n − 1 df), clipped to the drawing
+  const ci = (g) => { const v = g.samples.map((s) => s.value).filter((x) => x != null), n = v.length;
+    if (n < 2) return null; const m = v.reduce((a, c) => a + c, 0) / n, sd = Math.sqrt(v.reduce((a, c) => a + (c - m) ** 2, 0) / (n - 1));
+    const h = gT975(n - 1) * sd / Math.sqrt(n); return [m - h, m + h]; };
+  const clip = (v) => Math.max(sc.lo, Math.min(hi, v));
+  const cols = d.groups.map((g, j) => { const x = lw + j * cw + cw / 2, iv = ci(g);
+    return `${iv ? `<line x1="${x + 26}" x2="${x + 26}" y1="${Y(clip(iv[0]))}" y2="${Y(clip(iv[1]))}" stroke="var(--text)" stroke-width="1.5"><title>95% interval of the mean: ${gNum(iv[0])} to ${gNum(iv[1])}</title></line>
+        <line x1="${x + 22}" x2="${x + 30}" y1="${Y(clip(iv[0]))}" y2="${Y(clip(iv[0]))}" stroke="var(--text)"/><line x1="${x + 22}" x2="${x + 30}" y1="${Y(clip(iv[1]))}" y2="${Y(clip(iv[1]))}" stroke="var(--text)"/>` : ""}
+      ${g.mean != null ? `<line x1="${x - 22}" x2="${x + 30}" y1="${Y(g.mean)}" y2="${Y(g.mean)}" stroke="var(--text)" stroke-width="2"><title>mean ${g.mean}</title></line>` : ""}
+      ${g.samples.map((s, i) => s.value == null ? "" : `<circle cx="${x - 14 + (g.samples.length > 1 ? 28 * i / (g.samples.length - 1) : 14)}" cy="${Y(s.value)}" r="4.5" fill="${gCol(j)}" fill-opacity=".85"><title>${esc(s.label)}: ${s.value}</title></circle>`).join("")}
       <text x="${x}" y="${H - bot + 16}" text-anchor="middle" font-size="11.5" fill="var(--text)">${esc(g.name.length > 16 ? g.name.slice(0, 15) + "…" : g.name)}<title>${esc(g.name)}</title></text>
       <text x="${x}" y="${H - bot + 29}" text-anchor="middle" font-size="10.5" fill="var(--muted)">n = ${g.samples.filter((s) => s.value != null).length}</text>`; }).join("");
-  const axis = ticks.map((t) => `<line x1="${lw - 4}" x2="${W - 6}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line-2)"/><text x="${lw - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${fmt(+t.toPrecision(3))}</text>`).join("");
-  return `<div class="gstrip"><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Each sample's value of ${esc(d.molecule)} by group">${axis}${cols}</svg>
+  const axis = ticks.map((t) => `<line x1="${lw - 4}" x2="${W - 6}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line-2)"/><text x="${lw - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${gShort(t)}</text>`).join("");
+  return `<div class="gstrip"><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Each sample's value of ${esc(d.molecule)} by group">${axis}${cols}${sc.log ? `<text x="4" y="${H - 6}" font-size="10.5" fill="var(--muted)">log scale</text>` : ""}</svg>
     <div class="cat">${d.contrasts.map((c) => `${esc(c.name)}: ${c.lfc == null ? "—" : `log2FC ${c.lfc > 0 ? "+" : ""}${c.lfc.toFixed(2)}`}${c.ci && c.ci[0] != null ? ` (95% CI ${c.ci[0].toFixed(2)} to ${c.ci[1].toFixed(2)})` : ""}${c.q != null ? `, q ${c.q}` : ` (${esc(c.status)})`}`).join("<br>")}</div></div>`;
 }
 

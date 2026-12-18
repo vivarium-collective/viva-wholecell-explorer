@@ -16,6 +16,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
+
 from viva_wholecell_explorer import comparisons as cmp_mod
 from viva_wholecell_explorer import lineages as lineages_mod
 from viva_wholecell_explorer import samples as samples_mod
@@ -75,6 +77,63 @@ def _reader(h, settings: dict):
                 _VALUES[k] = got
         return got
     return read
+
+
+_TRAJ: dict = {}                    # (sample key, per, generations, when it last changed) -> (ids, bins × species)
+
+
+def _trajectory_reader(h, settings: dict):
+    """A sample's every molecule through the cell cycle (samples.lineage_trajectories), read once per sample."""
+    key_s = json.dumps({k: v for k, v in settings.items() if k != "at"}, sort_keys=True)
+
+    def read(x: dict):
+        k = (cmp_mod.sample_key(x), key_s, _stamp(x))
+        with _LOCK:
+            got = _TRAJ.get(k)
+        if got is None:
+            if x.get("lineage"):
+                got = samples_mod.lineage_trajectories(x["lineage"], settings, _volume(h, x["lineage"]))
+            else:
+                run = h._run({"run": x["run"]})
+                if run is None:
+                    raise samples_mod.NotRecorded("no run of that name")
+                got = samples_mod.run_trajectories(run, settings)
+            with _LOCK:
+                _TRAJ[k] = got
+        return got
+    return read
+
+
+def _one_molecule(h, res: dict, species: str, trajectory: bool) -> dict:
+    """One molecule across a comparison: every sample's value (cmp_mod.molecule), and with ``trajectory``
+    each sample's course through the cell cycle."""
+    read = _reader(h, res["spec"]["value"])
+    values = {}
+    for g in res["spec"]["groups"]:
+        for x in g["samples"]:
+            try:
+                values[cmp_mod.sample_key(x)] = read(x)
+            except Exception:        # noqa: BLE001 -- listed as not read in the results already
+                pass
+    out = cmp_mod.molecule(res, values, species)
+    if trajectory:
+        tread = _trajectory_reader(h, res["spec"]["value"])
+        traj = []
+        for g in res["spec"]["groups"]:
+            for x in g["samples"]:
+                try:
+                    ids, m = tread(x)
+                except Exception as e:  # noqa: BLE001 -- that sample has no course to draw: said so
+                    traj.append({"group": g["name"], "label": x.get("label") or cmp_mod.sample_key(x), "why": str(e)})
+                    continue
+                col = ids.index(species) if species in ids else None
+                traj.append({"group": g["name"], "label": x.get("label") or cmp_mod.sample_key(x),
+                             "values": None if col is None else [None if not np.isfinite(v) else round(float(v), 4)
+                                                                 for v in m[:, col]],
+                             "why": None if col is not None else "did not record this molecule"})
+        out["trajectory"] = {"bins": samples_mod.TRAJ_BINS, "samples": traj,
+                             "per": res["spec"]["value"].get("per", "cell")}
+    return out
 
 
 def fields(h) -> list:
@@ -235,15 +294,7 @@ def get(h, path: str, qs: dict):
             h.wfile.write(body)
             return None
         if path == "/api/comparison-molecule":
-            read = _reader(h, res["spec"]["value"])
-            values = {}
-            for g in res["spec"]["groups"]:
-                for x in g["samples"]:
-                    try:
-                        values[cmp_mod.sample_key(x)] = read(x)
-                    except Exception:        # noqa: BLE001 -- listed as not read in the results already
-                        pass
-            return h._json(cmp_mod.molecule(res, values, qs.get("species", "")))
+            return h._json(_one_molecule(h, res, qs.get("species", ""), qs.get("trajectory") == "1"))
     except FileNotFoundError:
         return h._json({"error": f"no saved comparison {qs.get('name', '')!r}"}, 404)
     except KeyError:
@@ -265,8 +316,13 @@ def post(h, path: str, body: dict):
                 saved = store().save(spec)["slug"]
             res = results(h, spec)
             return h._json(dict(res, names=_names(h, res), slug=saved))
+        if path == "/api/comparison-molecule":           # an unsaved comparison: its spec, as it was compared
+            res = results(h, cmp_mod.normalize(body.get("spec") or {}))
+            return h._json(_one_molecule(h, res, str(body.get("species") or ""), bool(body.get("trajectory"))))
         if path == "/api/comparison-delete":
             return h._json({"deleted": store().delete(str(body.get("name") or ""))})
+    except KeyError:
+        return h._json({"error": f"{body.get('species', '')!r} is not in this comparison"}, 404)
     except ValueError as e:
         return h._json({"error": str(e)}, 400)
     return h._json({"error": "not found"}, 404)

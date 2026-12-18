@@ -280,7 +280,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     ``samples.NotRecorded`` or ValueError to say it cannot); such a sample is left out and listed.
     ``read_props(sample, keys)`` reads its cell properties (``properties``)."""
     spec = normalize(spec)
-    vals, groups_of, used = [], [], []
+    vals, groups_of, used, labels_of = [], [], [], []
     report = []
     for g in spec["groups"]:
         rows = []
@@ -289,6 +289,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                 v = read(x)
                 vals.append(v)
                 groups_of.append(g["name"])
+                labels_of.append(x.get("label") or sample_key(x).split(":", 1)[1])
                 rows.append({"key": sample_key(x), "label": x.get("label") or sample_key(x).split(":", 1)[1],
                              "ok": True, "molecules": len(v)})
                 used.append(x)
@@ -326,6 +327,8 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                + f"{r.test()}. Not tested if every group's mean < {r.settings['min_mean']:g}. "
                + f"Called at q < {r.settings['alpha']:g}.")
     props = properties(spec, used, groups_of, read_props, labels) if read_props is not None else {"items": [], "methods": ""}
+    y = np.log2(x + r.settings["pseudo"])
+    smp = [{"label": lb, "group": g} for lb, g in zip(labels_of, groups_of)]
     return {"name": spec["name"], "spec": spec, "methods": methods, "groups": report, "contrasts": out_contrasts,
             "properties": props["items"], "properties_methods": props["methods"],
             "molecules": ids, "kinds": kinds, "kind_labels": KINDS,
@@ -336,7 +339,56 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             "call": [[int(c) for c in calls[:, k]] for k in range(len(r.contrasts))],
             "means": [[_r(v) for v in r.means[:, j]] for j in range(len(r.groups))],
             "n": [[int(v) for v in r.n[:, j]] for j in range(len(r.groups))],
-            "d0": _r(r.d0), "alpha": r.settings["alpha"]}
+            "d0": _r(r.d0), "alpha": r.settings["alpha"],
+            # the raw p-values (their histogram says whether the test behaves), the samples on their two main
+            # axes of variation, and the called molecules' values in every sample
+            "p": [[_r(v, 4) for v in r.p[:, k]] for k in range(len(r.contrasts))],
+            "samples": smp, "pca": pca(y, r.status), "heat": heat(y, r, calls)}
+
+
+def pca(y: np.ndarray, status: np.ndarray) -> "dict | None":
+    """The samples placed by their two main axes of variation (principal components) over the molecules tested
+    in some contrast and recorded by every sample: log2 values, centred per molecule, not scaled (so a molecule
+    that varies more weighs more, as in limma's MDS plot). None with fewer than 3 samples or 2 such molecules."""
+    keep = np.any(status == stats.TESTED, axis=1) & np.all(np.isfinite(y), axis=0)
+    z = y[:, keep]
+    z = z[:, z.std(axis=0) > 0]
+    if z.shape[0] < 3 or z.shape[1] < 2:
+        return None
+    z = z - z.mean(axis=0)
+    u, sv, _ = np.linalg.svd(z, full_matrices=False)
+    var = sv ** 2 / np.sum(sv ** 2)
+    xy = u[:, :2] * sv[:2]
+    return {"x": [_r(v) for v in xy[:, 0]], "y": [_r(v) for v in xy[:, 1]],
+            "var": [_r(float(v), 3) for v in var[:2]], "molecules": int(z.shape[1])}
+
+
+HEAT_ROWS = 50
+
+
+def heat(y: np.ndarray, r, calls: np.ndarray) -> "dict | None":
+    """The molecules called (the HEAT_ROWS with the smallest q; with nothing tested, the largest changes, at
+    least 2-fold) in every sample, each row as its own z-score (centred and scaled across the samples), the
+    rows ordered so that molecules that move together sit together (average-linkage clustering)."""
+    called = np.any(calls != 0, axis=1)
+    if called.any():
+        q = np.where(np.isfinite(r.q), r.q, 2.0).min(axis=1)
+        rows = [i for i in np.argsort(q, kind="stable") if called[i]]
+    else:
+        big = np.nanmax(np.abs(np.where(np.isfinite(r.lfc), r.lfc, 0.0)), axis=1)
+        rows = [i for i in np.argsort(-big, kind="stable") if big[i] >= 1]
+    rows = [i for i in rows if np.all(np.isfinite(y[:, i]))][:HEAT_ROWS]
+    if not rows:
+        return None
+    m = y[:, rows].T                                    # molecules × samples
+    sd = m.std(axis=1, keepdims=True)
+    z = np.where(sd > 0, (m - m.mean(axis=1, keepdims=True)) / np.where(sd > 0, sd, 1), 0.0)
+    order = list(range(len(rows)))
+    if len(rows) >= 3:
+        from scipy.cluster.hierarchy import leaves_list, linkage
+        order = [int(i) for i in leaves_list(linkage(z, method="average", metric="euclidean"))]
+    return {"rows": [int(rows[i]) for i in order], "z": [[_r(v, 3) for v in z[i]] for i in order],
+            "log2": [[_r(v, 3) for v in m[i]] for i in order]}
 
 
 def to_csv(result: dict) -> str:

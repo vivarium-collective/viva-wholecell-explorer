@@ -172,6 +172,127 @@ def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
     raise NotRecorded(f"it kept {meta['kept'] or 'no history'}, not molecule counts")
 
 
+TRAJ_BINS = 40
+
+
+def _bin(frac: np.ndarray, arr: np.ndarray, bins: int) -> np.ndarray:
+    """ticks × species -> bins × species: each species' mean over the ticks recorded in each slice of the cycle;
+    NaN where no tick of it was recorded there (a tick it did not record counts for nothing, not as 0)."""
+    idx = np.clip((frac * bins).astype(int), 0, bins - 1)
+    seen = np.isfinite(arr)
+    tot, n = np.zeros((bins, arr.shape[1])), np.zeros((bins, arr.shape[1]))
+    np.add.at(tot, idx, np.where(seen, arr, 0.0))
+    np.add.at(n, idx, seen.astype(float))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(n > 0, tot / np.where(n > 0, n, 1.0), np.nan)
+
+
+def _frac(tt: np.ndarray) -> np.ndarray:
+    span = float(tt.max() - tt.min()) if len(tt) else 0.0
+    return (tt - tt.min()) / span if span > 0 else np.zeros(len(tt))
+
+
+def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: int = TRAJ_BINS) -> tuple:
+    """(species ids, bins × species): each molecule through the cell cycle -- its value in each of ``bins``
+    equal slices of a generation, from birth (0) to division (1), averaged over the generations ``s`` asks for.
+    Per cell or per µm³ as ``s`` says; the point in the cycle (``s["at"]``) does not apply."""
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    from viva_wholecell_explorer.integrity import check_parquet
+    from viva_wholecell_explorer.lineages import bulk_ids, history_files, lineage_meta
+    from viva_wholecell_explorer.run_view import column_species
+    meta = lineage_meta(lineage)
+    if meta is None:
+        raise NotRecorded("not a lineage")
+    vcol = None
+    if s["per"] == "um3":
+        if volume is None or volume[1] not in ("fL", "µm³"):
+            raise NotRecorded("its volume is not recorded in fL")
+        vcol = volume[0]
+    per_gen, ids = [], None
+    if meta["kept"] == "full history":
+        for g in _gens(meta, s):
+            tts, arrs = [], []
+            for f in check_parquet(lineage, history_files(lineage, g["gen"], g.get("agent_id"))):
+                have = set(pq.read_schema(f).names)
+                if vcol is not None and vcol not in have:
+                    raise NotRecorded(f"generation {g['gen']} recorded no volume")
+                t = pq.read_table(f, columns=[c for c in ["global_time", "bulk__count"] + ([vcol] if vcol else []) if c in have])
+                if ids is None:
+                    ids = bulk_ids(f) or []
+                c = t["bulk__count"].combine_chunks()
+                if not len(c):
+                    continue
+                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1).astype(float)
+                tt = (np.asarray(t["global_time"].to_numpy(), dtype=float) if "global_time" in t.column_names
+                      else np.arange(len(c), dtype=float))
+                if vcol:
+                    v = np.asarray(t[vcol].to_numpy(zero_copy_only=False), dtype=float)
+                    ok = np.isfinite(v) & (v > 0)
+                    arr, tt = arr[ok] / v[ok][:, None], tt[ok]
+                tts.append(tt), arrs.append(arr)
+            if arrs:
+                tt = np.concatenate(tts)
+                per_gen.append(_bin(_frac(tt), np.vstack(arrs), bins))
+    elif meta["kept"] == "distilled":
+        sp = column_species(lineage)
+        path = Path(lineage) / "distilled.pq"
+        if not sp or not path.exists():
+            raise NotRecorded("its distilled table names no molecule counts")
+        check_parquet(lineage, [path])
+        have = set(pq.read_schema(path).names)
+        cols = [c for c in sp if c in have]
+        clock = "global_time" if "global_time" in have else "time" if "time" in have else None
+        if clock is None or (vcol is not None and vcol not in have):
+            raise NotRecorded("its distilled table kept no clock" if clock is None else "its distilled table kept no volume")
+        extra = ["agent_id"] if "agent_id" in have else []
+        t = pq.read_table(path, columns=["generation", clock] + extra + cols + ([vcol] if vcol else []))
+        ids = [sp[c] for c in cols]
+        for g in _gens(meta, s):
+            sub = t.filter(pc.equal(t["generation"], g["gen"]))
+            if g.get("agent_id") and "agent_id" in t.column_names:
+                mine = sub.filter(pc.equal(sub["agent_id"], g["agent_id"]))
+                sub = mine if mine.num_rows else sub
+            if not sub.num_rows:
+                continue
+            arr = np.column_stack([np.asarray(sub[c].to_numpy(zero_copy_only=False), dtype=float) for c in cols])
+            tt = np.asarray(sub[clock].to_numpy(zero_copy_only=False), dtype=float)
+            if vcol:
+                v = np.asarray(sub[vcol].to_numpy(zero_copy_only=False), dtype=float)
+                ok = np.isfinite(v) & (v > 0)
+                arr, tt = arr[ok] / v[ok][:, None], tt[ok]
+            per_gen.append(_bin(_frac(tt), arr, bins))
+    else:
+        raise NotRecorded(f"it kept {meta['kept'] or 'no history'}, not molecule counts")
+    if not per_gen or not ids:
+        raise NotRecorded("no molecule counts in the generations asked for")
+    with np.errstate(invalid="ignore"):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)       # a slice no generation reached stays NaN
+            return ids, np.nanmean(np.stack(per_gen), axis=0)
+
+
+def run_trajectories(run, s: dict, bins: int = TRAJ_BINS) -> tuple:
+    """As lineage_trajectories, for one run (one generation, ticks evenly spread through it)."""
+    if s["per"] == "um3":
+        raise NotRecorded("per µm³ is computed for lineages; this sample is a single run")
+    bulk = getattr(run, "_bulk", None)
+    if bulk is not None and getattr(run, "bulk_ids", None):
+        arr = np.asarray(bulk, dtype=float).T
+        return list(run.bulk_ids), _bin(_frac(np.arange(len(arr), dtype=float)), arr, bins)
+    ids, cols = [], []
+    for sp in list(getattr(run, "column_of", {}) or {}) or list(getattr(run, "bulk_ids", []) or []):
+        c = run.bulk_counts(sp)
+        if c is not None and len(c):
+            ids.append(sp), cols.append(np.asarray(c, dtype=float))
+    if not ids:
+        raise NotRecorded("it recorded no molecule counts")
+    n = min(len(c) for c in cols)
+    arr = np.column_stack([c[:n] for c in cols])
+    return ids, _bin(_frac(np.arange(n, dtype=float)), arr, bins)
+
+
 def run_values(run, s: dict) -> dict:
     """species id -> value for one run (one generation of one cell). Per µm³ is not offered for a single run
     here (its volume is read per tick only for lineages): raises NotRecorded."""

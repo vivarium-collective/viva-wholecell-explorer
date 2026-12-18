@@ -998,7 +998,7 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     return self._json({"error": "body is not JSON"}, 400)
                 return chat.stream(self, body if isinstance(body, dict) else {})
-            if url.path in ("/api/comparison", "/api/comparison-delete"):   # groups of runs compared; kept or removed
+            if url.path in ("/api/comparison", "/api/comparison-delete", "/api/comparison-molecule"):   # groups of runs compared; kept or removed; one molecule
                 try:
                     body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 except ValueError:
