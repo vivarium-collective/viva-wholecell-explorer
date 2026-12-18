@@ -1148,10 +1148,11 @@ h3.gh { margin-top: 0; }
 .gerr { color: var(--used); font-size: 13px; }
 .gmethods { font-size: 13px; line-height: 1.55; border-left: 3px solid var(--accent); }
 .ggroups { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
-.gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
-.gcon { font-size: 13px; max-width: 520px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
+.gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 680px), 1fr)); gap: 24px; }
+.gcon { font-size: 13px; max-width: 1100px; } .gvolrow { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-start; }
+.gvolrow > .gvolbox { flex: 1 1 420px; max-width: 760px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
 .gup { color: var(--up); } .gdown { color: var(--down); }
-canvas.gvol { width: 100%; height: 240px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
+canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
 .gheat { max-width: 100%; height: auto; } .gsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .gsw.up { background: var(--up); } .gsw.down { background: var(--down); }
 .gtools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 6px; } .gtools h3 { margin: 0 8px 0 0; }
@@ -7611,6 +7612,7 @@ const G_HELP = {
   at: "A molecule's count grows through each generation and halves at division, so <i>when</i> it is read matters. <b>Mean over each generation</b> uses every recorded moment and is the steadiest choice. <b>At birth</b> or <b>at division</b> compare cells at the same point in their cycle: useful when the groups grow at different rates, since a faster-growing cell is larger at any moment. (For a molecule that keeps pace with growth, the value at division is about twice that at birth.)",
   per: "<b>Per cell</b> compares amounts. <b>Per µm³</b> divides each moment's count by the cell's volume at that moment, comparing concentrations, so a change in cell size is not read as a change in the molecule. It needs the lineages to record the volume the model declares.",
   gens: "Leave empty to use every generation. A lineage started from a saved state often takes a few generations to settle: start from, say, generation 4 to leave that out. Each generation used counts the same, and the methods line says which were used.",
+  phist: "Each tested molecule's raw p-value, before the correction for testing thousands at once. For a molecule that did not change, the test's p-value is equally likely to fall anywhere from 0 to 1, so thousands of unchanged molecules spread out <b>flat</b> (the dashed line). Molecules that did change have small p-values and <b>pile up near 0</b>.</p><p><b>Flat with a peak at 0</b>: the test behaves; trust the q-values. <b>Rising towards 0 with no flat part</b>: the test underestimates the spread, so too much looks changed (in simulations: seeds that are nearly identical, or one lineage counted as several samples). <b>A hump in the middle, or a pile near 1</b>: it overestimates the spread or its assumptions do not fit (many zero counts), and it will miss real changes. <b>All flat</b>: nothing changed, or too few seeds to see it.</p><p>The height of the flat part also says roughly how many molecules did not change: at the dashed line, nearly all; well below it, many changed a little.",
   q: "<b>q</b> is a molecule's p-value corrected for testing thousands of molecules at once (the false discovery rate). Calling every molecule with q &lt; 0.05 means that, of the molecules called, about 5% are expected to be false calls. A smaller value (0.01) calls fewer molecules with more confidence; a larger one (0.1) calls more, and more of them are false. 0.05 is the usual choice.",
   fold: "Leave it at 1 to call any change the seeds show is real, however small. Set it to, say, 1.5 to call only molecules whose change is shown to be larger than 1.5-fold. This is part of the test, so it is stricter than sorting by fold change afterwards: a molecule 1.6-fold up with a wide spread across seeds is not called.",
 };
@@ -7864,13 +7866,13 @@ function gPHist(res, k) {
   const W = 220, H = 110, l = 30, b = 22, t = 6, mx = Math.max(...n), bw = (W - l - 6) / B;
   const bars = n.map((c, i) => `<rect x="${l + i * bw + 0.5}" y="${t + (1 - c / mx) * (H - t - b)}" width="${bw - 1}" height="${c / mx * (H - t - b)}" fill="var(--run-a)" fill-opacity=".7"><title>p ${(i / B).toFixed(2)}–${((i + 1) / B).toFixed(2)}: ${c}</title></rect>`).join("");
   const flat = p.length / B, fy = t + (1 - flat / mx) * (H - t - b);
-  return `<div><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Histogram of raw p-values">${bars}
+  return `<div class="gphist"><div class="cat" style="font-size:12px;margin-bottom:2px"><b style="color:var(--text)">Is the test sound?</b> ${gInfoBtn("phist", "this check")}</div><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Histogram of raw p-values">${bars}
       <line x1="${l}" x2="${W - 6}" y1="${fy}" y2="${fy}" stroke="var(--muted)" stroke-dasharray="3 3"><title>if no molecule changed: ${Math.round(flat)} per bar</title></line>
       <line x1="${l}" x2="${W - 6}" y1="${H - b}" y2="${H - b}" stroke="var(--line)"/>
       <text x="${l}" y="${H - 6}" font-size="10.5" fill="var(--muted)">0</text><text x="${W - 6}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">1</text>
       <text x="${(l + W) / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">raw p</text>
       <text x="${l - 4}" y="${t + 9}" text-anchor="end" font-size="10.5" fill="var(--muted)">${mx}</text></svg>
-    <p class="cat gcap" style="max-width:${W}px">p-values: flat (dashed) where nothing changed, with a peak near 0 for real changes.</p></div>`;
+    <p class="cat gcap" style="max-width:${W}px">Checks the test: unchanged molecules spread evenly (dashed line), real changes pile up near 0. A rise towards 0 with no flat part, or a pile near 1, means the q-values are off.</p></div>`;
 }
 
 function gSampleHeat(res) {
@@ -8015,14 +8017,14 @@ function gRenderResult(res, el, slug) {
     <section class="panel"><h3 class="gh">Samples</h3>${gPCA(res)}</section>
     ${(res.properties || []).length ? `<section class="panel ginforoot"><h3 class="gh">Cell properties ${gInfoBtn("props", "this test")}</h3>${gProps(res)}
       <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div></section>` : ""}
-    <section class="panel"><h3 class="gh">Molecules</h3><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
+    <section class="panel ginforoot gmolpanel"><h3 class="gh">Molecules</h3><div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
       <b>${esc(c.name)}</b>
       <div class="gcounts">${c.tested ? `<span><b class="gup">${fmt(c.up)}</b> up</span><span><b class="gdown">${fmt(c.down)}</b> down</span><span>${fmt(c.tested)} tested</span>` : `<span>not tested: fold changes only</span>`}
         ${c.on_off ? `<span>${fmt(c.on_off)} on/off</span>` : ""}${c.too_rare ? `<span>${fmt(c.too_rare)} too rare</span>` : ""}${c.missing ? `<span>${fmt(c.missing)} missing</span>` : ""}</div>
       ${res.kinds && c.tested ? `<div class="gkinds">${Object.entries(res.kind_labels).map(([kk, l]) => { const up = res.call[k].filter((v, i) => v > 0 && res.kinds[i] === kk).length, dn = res.call[k].filter((v, i) => v < 0 && res.kinds[i] === kk).length;
         return up || dn ? `<span>${esc(l)}: <b class="gup">${up}</b> up, <b class="gdown">${dn}</b> down</span>` : ""; }).join("")}</div>` : ""}
-      ${c.tested ? `<canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>
-        <p class="cat gcap">Volcano plot: each tested molecule by its log2 fold change and −log10 q; above the dashed line q &lt; ${res.alpha}; coloured and named: called.</p>${gPHist(res, k)}`
+      ${c.tested ? `<div class="gvolrow"><div class="gvolbox"><canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>
+        <p class="cat gcap">Volcano plot: each tested molecule by its log2 fold change and −log10 q; above the dashed line q &lt; ${res.alpha}; coloured and named: called.</p></div>${gPHist(res, k)}</div>`
       : `<canvas class="gvol gma" data-k="${k}" role="img" aria-label="Fold change against abundance for ${esc(c.name)}"></canvas>
         <p class="cat gcap">Not tested, so no volcano plot: one sample a side has no spread to test against. Instead, each molecule's log2 fold change against its abundance; dashed lines: 2-fold; coloured and named: at least 2-fold, which may be seed noise.</p>`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">On the lists, as a column per contrast: ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
@@ -8035,8 +8037,7 @@ function gRenderResult(res, el, slug) {
       <label>Sort <select id="g-sort"><option value="q">smallest q</option><option value="lfc">largest change</option><option value="name">name</option></select></label></div>
       <div id="g-table"></div></section>`;
   G_HELP.props = esc(res.properties_methods || "");
-  const propsPanel = el.querySelector(".ginforoot");
-  if (propsPanel) gInfoWire(propsPanel);
+  el.querySelectorAll(".ginforoot").forEach((panel) => gInfoWire(panel));
   el.querySelectorAll("[data-prop]").forEach((tr) => tr.addEventListener("click", () => {
     const row = tr.nextElementSibling; row.hidden = !row.hidden;
     if (!row.hidden) row.firstElementChild.innerHTML = gPropStrip(res, res.properties[+tr.dataset.prop]);
