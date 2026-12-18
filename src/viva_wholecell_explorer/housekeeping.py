@@ -2,8 +2,9 @@
 
 Under ``<index_dir>`` the Explorer keeps regenerable copies:
 
-* ``converted/``: zarr and sqlite runs converted to the parquet layout (stores.py), each
-  lineage stamped with its source (``.converted_from``);
+* ``converted/``: zarr and sqlite runs converted to the parquet layout (stores.py), and
+  single-file lineages read through a folder (a link to the file, or a copy with its columns
+  renamed), each stamped with its source (``.converted_from``); removing one never touches the source;
 * ``recorded/``: one generation's molecule counts as a matrix (recorded.py), stamped with its
   lineage (``source.json``);
 * ``means/``: a lineage's average count of every molecule (behaviour.py), naming its lineage;
@@ -75,7 +76,8 @@ def tidy(index_dir) -> list:
                 if src is not None and not src.exists():
                     _remove(stamp.parent, removed)
             # nothing left that came from a source (and not a folder a conversion just made)
-            if not any(top.rglob(_STAMP)) and now - top.stat().st_mtime > STALE_TEMP_S:
+            # (a single-file lineage's folder is itself the converted lineage: already removed above)
+            if top.exists() and not any(top.rglob(_STAMP)) and now - top.stat().st_mtime > STALE_TEMP_S:
                 _remove(top, removed)
 
     rec = root / "recorded"

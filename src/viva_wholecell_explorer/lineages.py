@@ -140,6 +140,41 @@ def lineage_meta(d) -> "dict | None":
     return meta
 
 
+_STORE_PATH = re.compile(r"^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+$")      # a recorded path joined by dots: a.b.c
+_FILE_CACHE: dict = {}
+
+
+def is_lineage_file(f) -> bool:
+    """Whether one parquet file is a whole lineage on its own (a distilled table kept as a file, not
+    as a folder's ``distilled.pq``): it has a ``generation`` column, a clock (``global_time``, or a study's
+    own ``time``) and recorded store paths (``a__b__c`` as the Explorer names them, or the same path joined
+    by dots, ``a.b.c``). A table of hand-named columns (a bare ``c``) is not: nothing says which recorded
+    value each one is. A file inside a parquet history (``generation=G/...``) is one tick range
+    of a lineage, not a lineage."""
+    f = Path(f)
+    if not f.is_file() or f.suffix not in (".parquet", ".pq") or f.name == "distilled.pq" \
+            or any("=" in x for x in f.parts):
+        return False
+    key = (str(f.resolve()), f.stat().st_mtime)
+    if key not in _FILE_CACHE:
+        import pyarrow.parquet as pq
+        try:
+            names = set(pq.read_schema(f).names)
+        except Exception:                          # noqa: BLE001 -- not a parquet file we can read
+            names = set()
+        _FILE_CACHE[key] = "generation" in names and bool({"global_time", "time"} & names) and any(
+            "__" in n or _STORE_PATH.match(n) for n in names)
+    return _FILE_CACHE[key]
+
+
+def lineage_files_in(folder) -> list:
+    """The single-file lineages directly in ``folder`` (``is_lineage_file``)."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        return []
+    return sorted(f.resolve() for f in folder.iterdir() if is_lineage_file(f))
+
+
 def _converted_from(d: Path) -> "str | None":
     try:
         return json.loads((Path(d) / ".converted_from").read_text(encoding="utf-8")).get("source")
@@ -198,12 +233,15 @@ def _distilled_meta(d: Path) -> "dict | None":
         man = json.loads((d / "distilled_manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         man = {}
-    name = d.name
+    src = _converted_from(d)
+    # a single-file lineage, read through a folder of the Explorer's own: named as its file is
+    name = Path(src).stem if src and Path(src).suffix in (".parquet", ".pq") else d.name
     cache = man.get("cache_dir") or kept_build(d)
     meta = {"layout": "distilled", "path": str(d), "name": name, "experiment_id": name, "label": name,
             "variant": None, "seed": None, "cfg": {"experiment_id": name, "cache_dir": cache, "seed": None},
             "summary": {}, "gens": gens, "max_min": None, "cache_dir": cache,
-            "out_dir": None, "perturbations": {}, "kept": "distilled"}
+            "out_dir": None, "perturbations": {}, "kept": "distilled",
+            "converted_from": src}
     _META_CACHE[key] = meta
     return meta
 
