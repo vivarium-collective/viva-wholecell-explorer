@@ -5212,16 +5212,44 @@ function breakdownHTML(t, ru) {
 function chainPanel(v, e) {
   const me = new Set([(e.gene || {}).id].filter(Boolean));
   const has = v.has_run;
+  // a gene is DNA, like the unit it is on: its copies are on every unit's card that shows it. Its other figures (gene_run)
+  // add up every unit it is on: for a gene on one unit they are that unit's, folded in its card; for a gene on
+  // several they are no one unit's, and have a card of their own below the units
+  const unitOf = (t) => t.id.replace(/\[[^\]]*\]$/, "");
+  const on = (c, t) => (c.units || []).some((u) => u.id === unitOf(t));
+  const onOne = (c) => (c.units || []).length <= 1;
+  const span = (xs) => { const lo = Math.min(...xs.map((x) => x[0])), hi = Math.max(...xs.map((x) => x[1])); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
+  const copiesKV = (t) => {
+    const xs = v.cistrons.filter((c) => on(c, t) && c.gene_run && c.gene_run.copies);
+    return xs.length ? `<dt title="gene_copy_number: copies of ${xs.length > 1 ? "its genes" : "the gene"} on the chromosome, over the run">gene copies</dt><dd>${span(xs.map((c) => c.gene_run.copies))}</dd>` : "";
+  };
+  const geneKV = (g) => `
+        <dt title="rna_init_event_per_cistron (rnap_data): how many times transcription of this gene started, summed over the units it is on, counted each tick. At t=0 this listener writes 0, so the count can be one below its unit's.">initiations</dt><dd>${g.initiations == null ? "—" : `${fmt(g.initiations)}${g.minutes ? ` <span class="cat">(${(g.initiations / g.minutes).toPrecision(2)} per min)</span>` : ""}`}</dd>
+        <dt title="target_rna_synth_prob_per_cistron (mean): the target shares of the units the gene is on, added up, then rescaled so every gene's adds to 1 (as vEcoli's listener does). One RNA polymerase transcribes every gene of its unit, so the genes' shares add to more than the units' before rescaling: a gene's share is lower than its unit's, by the same factor for every gene each tick (about half in the baseline model).">target share (rescaled)</dt><dd>${g.target != null ? sci(g.target) : "—"}</dd>
+        <dt title="actual_rna_synth_prob_per_cistron (mean): the same, from the shares after the crowding cap, rescaled the same way">actual share (rescaled)</dt><dd>${g.actual != null ? sci(g.actual) : "—"}</dd>`;
+  // genes with the same recorded figures share a row
+  const sameFigures = (cs) => { const out = []; for (const c of cs) { const key = JSON.stringify([(c.units || []).map((u) => u.id).sort(), c.gene_run.initiations, c.gene_run.target, c.gene_run.actual]);
+    const g = out.find((x) => x.key === key); if (g) g.members.push(c); else out.push({key, members: [c]}); } return out.map((x) => x.members); };
+  const names = (ms) => ms.map((m) => `<i>${esc(m.gene.symbol)}</i>`).join(" ");
+  const ownGenes = (t) => {
+    const gs = sameFigures(v.cistrons.filter((c) => c.gene_run && onOne(c) && on(c, t)));
+    return gs.length ? `<details class="gmore"><summary title="The run also records these per gene. For a gene on this unit only they are this unit's, with the shares rescaled over all genes.">Per gene, as recorded</summary>${gs.map((ms) => `<div class="ggroup"><div class="cat" style="margin-top:6px">${names(ms)}</div><dl class="kv">${geneKV(ms[0].gene_run)}</dl></div>`).join("")}</details>` : "";
+  };
+  const shared = sameFigures(v.cistrons.filter((c) => c.gene_run && !onOne(c)));
+  const sharedCard = shared.length ? `<div class="lane"><div></div><div></div><div class="stage"><h4>${shared.flat().length > 1 ? "Genes" : "Gene"} on several units <span style="opacity:.75">· DNA</span></h4>
+      <div class="cat" style="margin-bottom:6px">All the units together.</div>${shared.map((ms) => `<div class="ggroup"><div class="big">${names(ms)}</div>
+        <div class="cat" style="margin:-2px 0 4px">on ${listAnd(ms[0].units.map((u) => v.tus.some((t) => unitOf(t) === u.id) ? esc(u.name) : entLink(u.id, u.name)))}</div><dl class="kv">${geneKV(ms[0].gene_run)}</dl></div>`).join("")}</div></div>` : "";
   const lanes = v.tus.map((t, k) => {
     const ru = t.run;
     const genes = t.genes.map((g) => me.has(g.id) ? `<span class="me">${esc(g.symbol)}</span>` : g.entity ? `<a href="#id=${encodeURIComponent(g.entity)}">${esc(g.symbol)}</a>` : `<span>${esc(g.symbol)}</span>`).join("");
     return `<div class="lane">
       <div class="stage regs"><h4>Controls</h4>${regLines(t, v)}</div>
       <div class="arr">${ARROW}</div>
-      <div class="stage"><h4>Transcription unit</h4>
+      <div class="stage"><h4>Transcription unit <span style="opacity:.75">· DNA</span></h4>
         <div class="big">${esc(t.name)}</div><div class="cat mono" style="font-size:11px">${esc(t.id)}</div>
         ${t.genes.length > 1 ? `<div class="gl">${genes}</div>` : ""}
         <dl class="kv">
+          ${copiesKV(t)}
           ${t.basal_prob != null ? `<dt>basal probability (ParCa)</dt><dd data-at="basal_prob">${sci(t.basal_prob)}</dd>` : ""}
           ${ru ? `<dt title="This unit's share of each tick's new RNA polymerases, after regulation (target_rna_synth_prob)">target share (mean)</dt><dd>${sci(ru.synth_prob_mean)}</dd>
           ${ru.actual_prob_mean != null ? `<dt title="The target after the overcrowding cap: what initiation samples from (actual_rna_synth_prob)">actual share (mean)</dt><dd>${sci(ru.actual_prob_mean)}</dd>` : ""}
@@ -5234,6 +5262,7 @@ function chainPanel(v, e) {
         ${ru && ru.actual_prob ? `<div class="sphead"><span><i style="background:var(--s1)"></i>target share</span><span><i style="background:var(--s2)"></i>actual share</span></div>${sparkSVG(`sp-prob-${k}`)}
           <div class="cat" style="font-size:11.5px;margin:2px 0 8px">${ru.cut_ticks ? `${ru.cut_from === "recorded" ? "Capped by promoter crowding" : "Cut by promoter crowding (actual over 1% below target)"} on ${fmt(ru.cut_ticks)} of ${fmt(ru.ticks)} ticks` : "Never capped by promoter crowding, so the lines coincide"}; the lines are ${Math.round(ru.ticks / ru.actual_prob.values.length)}-tick means.</div>` : ""}
         ${ru ? (ru.initiations_total ? `<div class="sphead"><span>initiations</span></div>${sparkSVG(`sp-init-${k}`)}` : `<div class="callout">Never transcribed in this run.</div>`) : ""}
+        ${ownGenes(t)}
       </div></div>`;
   }).join("");
   const cis = v.cistrons.filter((c) => c.is_mRNA);
@@ -5261,15 +5290,10 @@ function chainPanel(v, e) {
     return `<details class="hls"><summary>${lo === hi ? hl(lo) : `${hl(lo).replace(" min", "")}–${hl(hi)}`}</summary>
       <ul class="parts">${ms.map((c) => `<li data-at="mrna_half_life:${esc(c.id)}"><span><i>${esc(c.gene.symbol)}</i></span><span>${hl(c.half_life_min)}${srcBtn(c.half_life_source)}</span></li>`).join("")}</ul></details>`;
   };
-  const geneKV = (g) => {
-    const cp = g.copies ? (g.copies[0] === g.copies[1] ? `${g.copies[0]}` : `${g.copies[0]}–${g.copies[1]}`) : "—";
-    return `<dt title="gene_copy_number: copies of the gene on the chromosome">copies</dt><dd>${cp}</dd>
-        <dt title="target_rna_synth_prob_per_cistron (mean): the target shares of the units the gene is on, added up, then rescaled so every gene's adds to 1 (as vEcoli's listener does). One RNA polymerase transcribes every gene of its unit, so the genes' shares add to more than the units' before rescaling: a gene's share is lower than its unit's, by the same factor for every gene each tick (about half in the baseline model).">target share</dt><dd>${g.target != null ? sci(g.target) : "—"}</dd>
-        <dt title="actual_rna_synth_prob_per_cistron (mean): the same, from the shares after the crowding cap, rescaled the same way">actual share</dt><dd>${g.actual != null ? sci(g.actual) : "—"}</dd>
-        <dt title="rna_init_event_per_cistron (rnap_data): how many times transcription of this gene started, summed over the units it is on, counted each tick. At t=0 this listener writes 0, so the count can be one below its unit's.">initiations</dt><dd>${g.initiations == null ? "—" : `${fmt(g.initiations)}${g.minutes ? ` <span class="cat">(${(g.initiations / g.minutes).toPrecision(2)} per min)</span>` : ""}`}</dd>
+  // what becomes of the gene's RNA (gene_run): counted per gene, over every unit it is on
+  const rnaKV = (g) => `
         ${g.matured != null ? `<dt title="mature_rnas_generated (rna_maturation_listener): copies of this gene's mature RNA cut out of the units it is on, counted each tick${g.folded_into ? `. Maturation then folds them into ${g.folded_into}'s count, the same RNA` : ""}">made by maturation</dt><dd>${fmt(g.matured)}${g.folded_into ? ` <span class="cat">(then counted as <a href="#id=${encodeURIComponent(g.folded_into)}">${esc(g.folded_into)}</a>)</span>` : ""}</dd>` : ""}
         ${g.degraded != null ? `<dt title="count_RNA_degraded_per_cistron (rna_degradation_listener): copies of this gene's RNA degraded, summed over the units it is on and its mature RNA, counted each tick. An mRNA counts when its full-length transcript is removed.">degraded</dt><dd>${fmt(g.degraded)}${g.minutes ? ` <span class="cat">(${(g.degraded / g.minutes).toPrecision(2)} per min)</span>` : ""}</dd>` : ""}`;
-  };
   // basal expression from RNA-seq, with where it comes from (one per gene when several share a row)
   const exprKV = (ms) => {
     const xs = ms.filter((c) => c.expression_source);
@@ -5278,28 +5302,27 @@ function chainPanel(v, e) {
     return `<dt title="The gene's RNA-seq expression (TPM) that ParCa starts basal expression from">basal expression</dt>${xs.length === 1 ? `<dd>${one(xs[0])}</dd>`
       : `<dd class="wide"><ul class="parts">${xs.map((c) => `<li><span><i>${esc(c.gene.symbol)}</i></span><span>${one(c)}</span></li>`).join("")}</ul></dd>`}`;
   };
+  const hlKV = (ms) => ms.some((m) => m.half_life_min != null) ? `<dt title="The gene's own value, measured or the average: an input. The cell degrades whole RNAs, with the half-life each has of its own.">half-life (per gene)</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>` : "";
   const mrnaKV = (ms) => {
     const ru = ms[0].run;
-    return `<dt title="The gene's own value, measured or the average. The cell degrades whole mRNAs, with the half-life under Whole mRNA.">mRNA half-life (per gene)</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>
-      ${ru ? `<dt>mRNA copies (mean)</dt><dd>${ru.mean.toPrecision(2)}</dd>
+    return `${ru ? `<dt>mRNA copies (mean)</dt><dd>${ru.mean.toPrecision(2)}</dd>
         ${ru.full_mean != null ? `<dt title="full_mRNA_cistron_counts and partial_mRNA_cistron_counts (rna_counts): they add up to the copies every tick">full-length · being made</dt><dd>${ru.full_mean.toPrecision(2)} · ${ru.partial_mean.toPrecision(2)}</dd>` : ""}
         <dt>time with no mRNA</dt><dd>${Math.round(100 * ru.zero_frac)}%</dd>` : ""}`;
   };
   const several = groups.length > 1;
   // the RNA itself, as the cell degrades it: a unit's whole transcript carries all its genes, so it has one half-life,
   // which ParCa works out from its genes' (and can differ from them); a mature RNA has its own
-  const whole = [...v.cistrons.filter((c) => c.decay).map((c) => ["Mature RNA", c.decay, ""]),
-    ...v.tus.filter((t) => t.decay).map((t) => [t.is_mRNA ? "Whole mRNA" : "Whole RNA", t.decay, v.tus.length > 1 ? t.name || t.id : "", t.genes.length])];
-  const rnas = whole.map(([what, d, of, n]) => `<div class="ggroup"><div class="big">${what}</div>
-      <div class="cat" style="margin:-2px 0 4px">${of ? `${esc(of)}: ` : ""}${what === "Mature RNA" ? "cut out of its unit's transcript" : n > 1 ? `${n} genes on one molecule` : "one gene"}</div>
+  const whole = [...v.cistrons.filter((c) => c.decay).map((c) => ["Mature RNA", c.decay, c.gene.symbol]),
+    ...v.tus.filter((t) => t.decay).map((t) => [t.is_mRNA ? "mRNA" : "RNA", t.decay, t.name || unitOf(t), t.genes.length])];
+  const rnas = whole.map(([what, d, of, n]) => `<div class="ggroup"><div class="big">${esc(of)} ${what === "Mature RNA" ? "mature RNA" : what}</div>
+      <div class="cat" style="margin:-2px 0 4px">${what === "Mature RNA" ? "cut out of its unit's transcript" : n > 1 ? `the whole molecule, ${n} genes` : "the whole molecule, one gene"}</div>
       <dl class="kv" data-at="rna_decay:${esc(d.id)}">${d.half_life_min != null ? `<dt title="The half-life the cell degrades this molecule with${d.half_life_from ? ` (${esc(d.half_life_from)})` : ""}. ${what === "Mature RNA" ? "" : "Unless measured, ParCa works it out from its genes' half-lives."}">half-life</dt><dd>${hl(d.half_life_min)}</dd>` : ""}
         <dt title="Michaelis constant of the endoRNases for this RNA, fitted so it decays with that half-life">endoRNase Km</dt><dd>${num(d.km)} µM${srcBtn({what: "endoRNase Km", kind: "fitted by ParCa", model: d.km, unit: "µM", source: d.source, note: "fitted so the RNA decays with its half-life"})}</dd></dl></div>`).join("");
   const genes = groups.map(({members: ms}) => {
     const c = ms[0], ru = c.run;
-    const kind = c.gene_run && c.is_mRNA ? "" : c.is_mRNA ? " mRNA" : " gene";
-    return `<div class="ggroup"><div class="big">${ms.map((m) => `<i>${esc(m.gene.symbol)}</i>`).join(" ")}${kind}</div>
+    return `<div class="ggroup"><div class="big">${ms.map((m) => `<i>${esc(m.gene.symbol)}</i>`).join(" ")}</div>
       ${several ? `<div class="cat" style="margin:-2px 0 4px">${where(c)}</div>` : ""}
-      <dl class="kv">${exprKV(ms)}${c.gene_run ? geneKV(c.gene_run) : ""}${c.is_mRNA ? mrnaKV(ms) : ms.some((m) => m.half_life_min != null) ? `<dt>RNA half-life</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>` : ""}</dl>
+      <dl class="kv">${c.is_mRNA ? mrnaKV(ms) : ""}${c.gene_run ? rnaKV(c.gene_run) : ""}${hlKV(ms)}${exprKV(ms)}</dl>
       ${ru && ru.mean > 0 ? sparkSVG(`sp-mrna-${v.cistrons.indexOf(c)}`) : ""}</div>`;
   }).join("");
   const rrnaGroups = [];
@@ -5343,9 +5366,9 @@ function chainPanel(v, e) {
     <div class="phead"><div><h2 class="ptitle">From regulation to protein</h2>
       <div class="psub">From gene to protein: what controls transcription of each unit this gene is on, then the mRNA and the protein. ${runNote}${has ? ` Protein copies ${(v.copies_include || []).length ? `include those in ${listAnd(v.copies_include)}` : "are the free copies"}, counted from the verified ledger.` : ""}</div></div></div>
     ${v.tus.length ? `<div class="chain">
-      <div class="lanes">${lanes}</div>
-      <div class="arr">${cis.length ? ARROW : ""}</div>
-      <div class="stage"><h4>${v.cistrons.some((c) => c.gene_run) ? (cis.length ? "Gene and mRNA" : "Gene and RNA") : "mRNA"}</h4>${several ? `<div class="cat" style="margin-bottom:6px">Each gene's figures add up every unit it is on; genes with the same figures share a row.</div>` : ""}${genes}${rrna}${rnas}${!cis.length && !rrna && !rnas ? `<div class="cat">Not an mRNA.</div>` : ""}</div>
+      <div class="lanes">${lanes}${sharedCard}</div>
+      <div class="arr">${cis.length || rnas ? ARROW : ""}</div>
+      <div class="stage"><h4>${cis.length ? "mRNA" : "RNA"}</h4>${rnas}${genes && rnas ? `<div class="ggroup"><div class="cat">${several ? "Each gene's part, over every mRNA it is on. Genes with the same figures share a row." : v.tus.length > 1 ? "The gene's part, over every mRNA it is on." : "The gene's part of it."}</div></div>` : ""}${genes}${rrna}${!genes && !rrna && !rnas ? `<div class="cat">No RNA figures.</div>` : ""}</div>
       <div class="arr">${m || prots.length ? ARROW : ""}</div>
       <div class="stage"><h4>${prots.length > 1 && !m ? "Proteins" : "Protein"}</h4>${prot || protList || `<div class="cat">No protein product.</div>`}</div>
     </div>` : `<div class="stage" style="margin-top:10px"><h4>Protein</h4>${prot}</div>`}
