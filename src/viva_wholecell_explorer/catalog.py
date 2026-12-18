@@ -710,6 +710,15 @@ def _ref(r):
     return f"{r['file']}:{r['line']}" if r and r.get("line") else (r or {}).get("file", "")
 
 
+def _page_of(index, eid: str) -> "str | None":
+    """The page a parameter's name opens: its molecule's, or its reaction's (a constraint on the reverse
+    direction is shown on the reaction's one page). None, so no link, when the Explorer has no page for it."""
+    if eid.startswith("reaction:"):
+        rid = eid[len("reaction:"):]
+        return next(("reaction:" + x for x in (rid, rid.removesuffix(" (reverse)")) if x in index.reactions), None)
+    return eid if eid in index.entries else None
+
+
 def parameters(index, reg, cat, sub="scalars"):
     """One subcategory of the model's parameters: its values, where each comes
     from, and what ParCa did to it."""
@@ -759,10 +768,14 @@ def parameters(index, reg, cat, sub="scalars"):
     elif sub == "mrna_half_life":
         cols = [col("name", "Gene", "link"), col("value", "Half-life (min)", "val"), col("kind", "From"), col("src", "File", "src")]
         cis_by_id = {c["id"]: c for c in reg["cistrons"]}
+        # a gene's mRNA is usually part of a longer unit's, with no page of its own: its row opens the gene's
+        # protein, whose page shows this half-life
+        protein_of = {reg["cistrons"][m["cistron"]]["id"]: mon for mon, m in reg["monomers"].items()
+                      if m.get("cistron") is not None}
         for cid, v in (src.get("cistrons") or {}).items():
             p_ = v.get("half_life") or {}
             g = cis_by_id.get(cid, {}).get("gene_id", cid)
-            rows.append(srcrow({"id": cid, "name": gene_sym.get(g, g), "href_id": cid, "value": p_.get("model"),
+            rows.append(srcrow({"id": cid, "name": gene_sym.get(g, g), "href_id": protein_of.get(cid, cid), "value": p_.get("model"),
                                 "kind": p_.get("kind", "")}, p_))
         filters = [{"key": "default_kind", "label": "default (not measured)"}]
     elif sub == "translation_efficiency":
@@ -904,6 +917,9 @@ def parameters(index, reg, cat, sub="scalars"):
                          "src": _ref(s_), "href_src": s_.get("url")})
         filters = [{"key": f"k:{k}", "label": k.replace("_", " ")}
                    for k in ("mRNA", "rRNA", "tRNA", "misc_RNA", "mature_rRNA", "mature_tRNA")]
+    if cols and cols[0]["kind"] == "link":
+        for r in rows:
+            r["href_id"] = _page_of(index, r.get("href_id") or r["id"])
     counts = param_counts(reg, cat, index)
     summary = {"total": len(rows), "numbers": counts.get(sub, len(rows)), "all_numbers": sum(counts.values())}
     return cols, rows, filters, summary

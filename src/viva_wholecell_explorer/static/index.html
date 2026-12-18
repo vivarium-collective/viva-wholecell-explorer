@@ -4415,6 +4415,12 @@ function renderRecorded(box, head, run, s) {
 
 // ---------------------------------------------------------------- sources
 const SRC = [];
+// a table file on GitHub opens as its lines (?plain=1): its preview heads many of them with an error about columns.
+// Set as the link is pressed, so it holds wherever a link is drawn and for every model's
+const plainTable = (href) => href.replace(/^(https:\/\/github\.com\/[^?#]+\/blob\/[^?#]+\.[ct]sv)(?=#|$)/, "$1?plain=1");
+["pointerdown", "click"].forEach((ev) => document.addEventListener(ev, (e) => {
+  const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+  const to = plainTable(a.href); if (to !== a.href) a.href = to; }, true));
 const fileLink = (r) => (r && r.url ? `<a class="ext fl" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.file)}${r.line ? `:${r.line}` : ""}</a> <span class="cat">${esc(r.where || "")}</span>` : `<span class="fl">${esc((r && r.file) || "—")}</span>`)
   // a data file ParCa reads (it has a bundle key): trace it into the model on the How page
   + (r && r.key ? ` <a class="ffl" href="#how" data-follow-file="${esc(r.key)}" title="Where this file goes in the model">follow file →</a>` : "");
