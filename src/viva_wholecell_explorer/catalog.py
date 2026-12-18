@@ -1047,7 +1047,7 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
 
 
 def overlay_comparison(built, res: dict, index=None):
-    """A saved comparison of groups of runs (comparisons.compute) on a list: for each contrast, a log2 fold
+    """A saved comparison of variants (comparisons.compute) on a list: for each contrast, a log2 fold
     change column and a q column; a row whose molecule is in several compartments takes the one with the
     smallest q (tested), else the largest change, and says which on hover. ``cmpg_called`` marks a row called
     in any contrast (a filter); rows the comparison does not have stay empty, never 0."""

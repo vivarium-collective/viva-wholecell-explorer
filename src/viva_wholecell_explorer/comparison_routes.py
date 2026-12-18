@@ -1,9 +1,9 @@
-"""The Explorer's comparison routes: groups of runs compared (comparisons.py) served over HTTP.
+"""The Explorer's comparison routes: variants compared (comparisons.py) served over HTTP.
 
-GET  /api/comparisons                          saved comparisons, the groups the runs already form, the runs
+GET  /api/comparisons                          saved comparisons, the variants the runs already form, the runs
 GET  /api/comparison?name=                     a saved comparison's results
 GET  /api/comparison.csv?name=                 its results as CSV, the methods line first
-GET  /api/comparison-molecule?name=&species=   one molecule: every sample's value by group, each contrast
+GET  /api/comparison-molecule?name=&species=   one molecule: every sample's value by variant, each contrast
 POST /api/comparison        {spec, save}       results of a comparison (kept when ``save``)
 POST /api/comparison-delete {name}             a saved comparison removed
 

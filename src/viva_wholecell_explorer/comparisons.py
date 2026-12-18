@@ -1,11 +1,12 @@
-"""Comparisons of groups of samples: what they are, where they are kept, and their results.
+"""Comparisons of variants (each a set of samples): what they are, where they are kept, and their results.
 
-A comparison names its groups (each a list of samples: a seed's lineage, or one run), the contrasts to test
-(a preset: each group against a reference, every pair, each against the one before it, or a trend over an
+A comparison names its variants (each a list of samples: a seed's lineage, or one run; ``groups`` in the code,
+the saved files and the links), the contrasts to test
+(a preset: each variant against a reference, every pair, each against the one before it, or a trend over an
 order), how each sample's value is made (``samples.settings``) and the test's settings. It is kept as a small
 YAML file -- the recipe, not the results: opening it reads the samples again, and says when one has gone.
 
-``compute`` runs ``stats.compare`` on it; ``auto_groups`` finds the groups the runs on this machine already
+``compute`` runs ``stats.compare`` on it; ``auto_groups`` finds the variants the runs on this machine already
 form (the seeds of one variant: ``workbench_runs.seed_set``).
 """
 from __future__ import annotations
@@ -20,8 +21,8 @@ import numpy as np
 from viva_wholecell_explorer import samples as samples_mod
 from viva_wholecell_explorer import stats
 
-PRESETS = {"reference": "each group against a reference", "pairs": "every pair of groups",
-           "steps": "each group against the one before it", "trend": "a linear trend over the groups in order"}
+PRESETS = {"reference": "each variant against a reference", "pairs": "every pair of variants",
+           "steps": "each variant against the one before it", "trend": "a linear trend over the variants in order"}
 FILE_VERSION = 1
 #: the categories a molecule falls in (``kind_of``), in the order the page lists them; a comparison tests the
 #: ones it names (all when it names none)
@@ -37,8 +38,8 @@ def slug(name: str) -> str:
 
 
 def normalize(spec: dict) -> dict:
-    """The comparison, checked: at least two groups with distinct names, each with samples; a known preset
-    whose reference or order names those groups. Raises ValueError saying what is wrong."""
+    """The comparison, checked: at least two variants with distinct names, each with samples; a known preset
+    whose reference or order names those variants. Raises ValueError saying what is wrong."""
     if not isinstance(spec, dict):
         raise ValueError("a comparison is an object")
     name = str(spec.get("name") or "").strip()
@@ -51,20 +52,20 @@ def normalize(spec: dict) -> dict:
                 kind = "lineage" if x.get("lineage") else "run"
                 smp.append({kind: str(x[kind]), **({"label": str(x["label"])} if x.get("label") else {})})
             else:
-                raise ValueError(f"a sample of {gname or 'a group'} names neither a lineage nor a run")
+                raise ValueError(f"a sample of {gname or 'a variant'} names neither a lineage nor a run")
         if not gname:
-            raise ValueError("every group needs a name")
+            raise ValueError("every variant needs a name")
         if not smp:
-            raise ValueError(f"group {gname!r} has no samples")
+            raise ValueError(f"variant {gname!r} has no samples")
         groups.append({"name": gname, "samples": smp})
     names = [g["name"] for g in groups]
     if len(groups) < 2:
-        raise ValueError("a comparison needs at least two groups")
+        raise ValueError("a comparison needs at least two variants")
     if len(set(names)) != len(names):
-        raise ValueError("two groups have the same name")
+        raise ValueError("two variants have the same name")
     keys = [tuple(sorted(s.items())) for g in groups for s in g["samples"]]
     if len(set(k for k in keys)) != len(keys):
-        raise ValueError("a sample is in more than one group")
+        raise ValueError("a sample is in more than one variant")
     design = dict(spec.get("design") or {})
     preset = design.get("preset") or "reference"
     if preset not in PRESETS:
@@ -73,12 +74,12 @@ def normalize(spec: dict) -> dict:
     if preset == "reference":
         ref = design.get("reference") or names[0]
         if ref not in names:
-            raise ValueError(f"the reference {ref!r} is not a group")
+            raise ValueError(f"the reference {ref!r} is not a variant")
         out_design["reference"] = ref
     if preset in ("steps", "trend"):
         order = list(design.get("order") or names)
         if sorted(order) != sorted(names):
-            raise ValueError("the order must list every group once")
+            raise ValueError("the order must list every variant once")
         out_design["order"] = order
     st = dict(spec.get("stats") or {})
     try:
@@ -160,7 +161,7 @@ class Store:
         self.folder.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=self.folder, suffix=".tmp")
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write("# A comparison of groups of runs, kept by the Whole-Cell Explorer: the recipe, not the results.\n")
+            fh.write("# A comparison of variants, kept by the Whole-Cell Explorer: the recipe, not the results.\n")
             yaml.safe_dump({"version": FILE_VERSION, **spec}, fh, sort_keys=False, allow_unicode=True)
         os.replace(tmp, self.folder / f"{s}.yaml")
         return dict(spec, slug=s)
@@ -173,14 +174,14 @@ class Store:
         return False
 
 
-# -- groups the runs already form --------------------------------------------------------------------------------
+# -- variants the runs already form --------------------------------------------------------------------------------
 
 SEED_SUFFIX = re.compile(r"(\s*·\s*seed\s*\d+|[_-]?(lineage_)?seed[=_]?\d+|[_-]s\d+)$", re.IGNORECASE)
 
 
 def auto_groups(lineages: list, seed_set, kept=None) -> list:
-    """The seed sets of the lineages on this machine, one group each (``seed_set(path)`` -> its seeds), named
-    after the lineage without its seed (and its study, when it has one); a lineage alone in its set is a group
+    """The seed sets of the lineages on this machine, one variant each (``seed_set(path)`` -> its seeds), named
+    after the lineage without its seed (and its study, when it has one); a lineage alone in its set is a variant
     of one. Each set once. ``kept(path)``: what a lineage kept; one that kept no molecule counts is left out."""
     seen, out = set(), []
     for lin in lineages:
@@ -234,7 +235,7 @@ def properties(spec: dict, used: list, groups_of: list, read_props, labels: "dic
                    for x, d in zip(used, got) if not np.isfinite(d.get(key, np.nan))]
         item = {"key": key, "label": lab, "unit": unit, "missing": missing or None,
                 "samples": [{"group": g, "label": x.get("label") or sample_key(x).split(":", 1)[1],
-                             "value": _r(float(val)), "i": i}       # i: which of the result's ``samples``
+                             "value": _r(float(val))}
                             for i, (g, x, val) in enumerate(zip(groups_of, used, v)) if np.isfinite(val)]}
         ok = v[np.isfinite(v)]
         present = {g for g, val in zip(groups_of, v) if np.isfinite(val)}
@@ -322,10 +323,10 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     value = samples_mod.describe(spec["value"])
     which = ("every molecule recorded" if spec["molecules"] is None
              else "only " + ", ".join(KINDS[k] for k in spec["molecules"]))
-    methods = (f"Molecules: {which} ({len(ids):,}). Value per sample: {value}. Groups: "
+    methods = (f"Molecules: {which} ({len(ids):,}). Value per sample: {value}. Variants: "
                + ", ".join(f"{g['name']} (n={g['n']})" for g in report)
                + f". Contrasts: {PRESETS[spec['design']['preset']]}. Test on log2(value + {r.settings['pseudo']:g}): "
-               + f"{r.test()}. Not tested if every group's mean < {r.settings['min_mean']:g}. "
+               + f"{r.test()}. Not tested if every variant's mean < {r.settings['min_mean']:g}. "
                + f"Called at q < {r.settings['alpha']:g}.")
     props = properties(spec, used, groups_of, read_props, labels) if read_props is not None else {"items": [], "methods": ""}
     y = np.log2(x + r.settings["pseudo"])
@@ -341,39 +342,10 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             "means": [[_r(v) for v in r.means[:, j]] for j in range(len(r.groups))],
             "n": [[int(v) for v in r.n[:, j]] for j in range(len(r.groups))],
             "d0": _r(r.d0), "alpha": r.settings["alpha"],
-            # the raw p-values (their histogram says whether the test behaves), the samples on their two main
-            # axes of variation, and the called molecules' values in every sample
+            # the raw p-values (their histogram says whether the test behaves), and the called molecules'
+            # values in every sample
             "p": [[_r(v, 4) for v in r.p[:, k]] for k in range(len(r.contrasts))],
-            "samples": smp, "pca": pca(y, r.status), "heat": heat(y, r, calls)}
-
-
-PCA_DRIVERS = 6
-
-
-def pca(y: np.ndarray, status: np.ndarray) -> "dict | None":
-    """The samples placed by their two main axes of variation (principal components) over the molecules tested
-    in some contrast and recorded by every sample: log2 values, centred per molecule, not scaled (so a molecule
-    that varies more weighs more, as in limma's MDS plot). ``drivers``: per axis, the molecules with the most
-    weight on it (``i``: their place in ``molecules``; ``up``: higher towards the axis' positive end; ``share``:
-    the part of the axis each makes up, the squared weights of all molecules adding to 1). ``breadth``: per axis,
-    how few molecules make up half of it, and the fraction of all that are higher towards its positive end: an
-    axis of thousands of molecules moving one way is a shift of the whole cell, not of the few named.
-    None with fewer than 3 samples or 2 such molecules."""
-    cols = np.flatnonzero(np.any(status == stats.TESTED, axis=1) & np.all(np.isfinite(y), axis=0))
-    cols = cols[y[:, cols].std(axis=0) > 0]
-    z = y[:, cols]
-    if z.shape[0] < 3 or z.shape[1] < 2:
-        return None
-    z = z - z.mean(axis=0)
-    u, sv, vt = np.linalg.svd(z, full_matrices=False)
-    var = sv ** 2 / np.sum(sv ** 2)
-    xy = u[:, :2] * sv[:2]
-    return {"x": [_r(v) for v in xy[:, 0]], "y": [_r(v) for v in xy[:, 1]],
-            "var": [_r(float(v), 3) for v in var[:2]], "molecules": int(z.shape[1]),
-            "breadth": [{"half": int(np.searchsorted(np.cumsum(np.sort(w ** 2)[::-1]), 0.5) + 1),
-                         "up": _r(float(np.mean(w > 0)), 3)} for w in vt[:2]],
-            "drivers": [[{"i": int(cols[j]), "up": bool(w[j] > 0), "share": _r(float(w[j] ** 2), 3)}
-                         for j in np.argsort(-np.abs(w), kind="stable")[:PCA_DRIVERS]] for w in vt[:2]]}
+            "samples": smp, "heat": heat(y, r, calls)}
 
 
 HEAT_ROWS = 50
@@ -405,7 +377,7 @@ def heat(y: np.ndarray, r, calls: np.ndarray) -> "dict | None":
 
 
 def to_csv(result: dict) -> str:
-    """One row per molecule: each group's mean and n, then each contrast's log2 fold change, CI, q, status.
+    """One row per molecule: each variant's mean and n, then each contrast's log2 fold change, CI, q, status.
     The methods line heads the file as a comment."""
     buf = io.StringIO()
     buf.write(f"# {result['name']}: {result['methods']}\n")
@@ -441,7 +413,7 @@ def to_csv(result: dict) -> str:
 
 
 def molecule(result: dict, values: dict, species: str) -> dict:
-    """One molecule across a comparison: every sample's value by group (``values``: sample key -> its
+    """One molecule across a comparison: every sample's value by variant (``values``: sample key -> its
     values) and each contrast's figures."""
     if species not in result["molecules"]:
         raise KeyError(species)

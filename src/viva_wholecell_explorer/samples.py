@@ -1,6 +1,6 @@
 """One value per molecule for one sample (a seed's lineage, or one run), made the way a comparison asks.
 
-A comparison fixes how every sample's value is made, so all groups are measured alike:
+A comparison fixes how every sample's value is made, so all variants are measured alike:
 
 * ``at``: ``mean`` (the average over each generation's ticks), ``birth`` (its first recorded tick) or
   ``division`` (its last);

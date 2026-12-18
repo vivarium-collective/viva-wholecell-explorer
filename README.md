@@ -45,7 +45,7 @@ items they have in common; what only one model has is marked as such.*
 | **Verify a simulation** | Data checks on every simulation. A replay re-executes one generation with the original command and compares the result with the original at each time step. |
 | **Compare** | Two simulations, two seeds, a variant against its baseline, or two branches of the model; and two models side by side, of one organism or of different ones (Compare with: both models' numbers on the front page, and in each list the items both have, matched one to one, each match with what it rests on). |
 | **Play a run** | The Cell player steps through a recorded run on one timeline: the chromosome as replication shapes it (forks, transcribing RNA polymerases, bound factors and collisions, where the model records them), the cell with its chromosome and contents, and every declared quantity with a cursor at that moment. Follow one protein to see its gene, transcription, mRNA, ribosomes and copies, tick by tick. |
-| **Compare groups of runs** | Any number of groups (variants, knockouts, doses), each a set of seeds or runs, compared molecule by molecule with a moderated t test and false-discovery-rate control; volcano plots, a heatmap, every sample's value, and a methods line saying what was done. |
+| **Compare variants** | Any number of variants (knockouts, doses, conditions), each a set of seeds or runs, compared molecule by molecule with a moderated t test and false-discovery-rate control; volcano plots, a heatmap, every sample's value, and a methods line saying what was done. |
 | **Query with a chat assistant** | A set of read-only tools for a chat assistant; every answer cites the data it was derived from. |
 
 ---
@@ -150,28 +150,27 @@ be of one organism or of different ones, or two branches of the same model.
 *The same protein in both models: how the two were matched, both models' values row by row, and its count in
 each model's recorded run, drawn together from birth to division.*
 
-## Comparing groups of runs
+## Comparing variants
 
-*Compare groups* (top bar) compares any number of groups of runs, molecule by molecule: a panel of knockouts
+*Compare variants* (top bar) compares any number of variants, molecule by molecule: a panel of knockouts
 against wild type, a dose series, several variants with several seeds each.
 
-- **Samples and groups.** A sample is one independent replicate: a seed's lineage, or a single run. A group is a
-  set of samples given one treatment. The seeds of each variant on this machine are offered as ready-made
-  groups; any lineage or run can be added by hand.
-- **Contrasts.** Each group against a reference, every pair, each group against the one before it, or a linear
-  trend over the groups in order.
+- **Samples and variants.** A sample is one independent replicate: a seed's lineage, or a single run. A variant is a
+  set of samples set up the same way. The seeds of each variant on this machine are offered ready-made; any lineage or run can be added by hand.
+- **Contrasts.** Each variant against a reference, every pair, each variant against the one before it, or a linear
+  trend over the variants in order.
 - **Molecules and cell properties.** Every molecule each sample recorded is tested (proteins, complexes,
   metabolites, RNAs and other; a kind can be left out). Cell properties are tested beside them: the generation
   time, what the model's whole-cell declaration names (masses, volume, ppGpp …) and any single-number field
   its listeners record, each with its own t test (they are in different units), as a ratio or a difference.
 - **The value compared.** One number per sample per molecule: the mean over each generation, or the value at
-  birth or at division; per cell or per µm³; over all generations or a window. Every group is measured the same way.
+  birth or at division; per cell or per µm³; over all generations or a window. Every variant is measured the same way.
 - **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
-  3-5 seeds per group give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
-  sample in every group there is nothing to test against: fold changes only, said so. A molecule absent from one
+  3-5 seeds per variant give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
+  sample in every variant there is nothing to test against: fold changes only, said so. A molecule absent from one
   side is on/off; one too rare everywhere is not tested.
 - **The result.** A methods line saying exactly what was done; for each contrast the numbers up and down and a
-  volcano plot (an MA plot when nothing could be tested); a heatmap of the molecules called; every molecule with its group means, fold changes and q, and
+  volcano plot (an MA plot when nothing could be tested); a heatmap of the molecules called; every molecule with each variant's mean, fold changes and q, and
   each sample's value on request. It downloads as CSV with the methods line first.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
   a small YAML file: the recipe, not the results. Opening it reads its samples again and says if one has gone.
@@ -180,9 +179,9 @@ against wild type, a dose series, several variants with several seeds each.
   lists of proteins, complexes, metabolites, transcription factors and units (and a filter for the molecules
   called). The chat's `groups` tool reads a saved comparison, cited, so its numbers are checked like any other.
 
-Compare with and Multiseed use the same test for two groups, for molecules and for every measurement: a field
+Compare with and Multiseed use the same test for two variants, for molecules and for every measurement: a field
 that differs from the compared run or seeds is marked on its Measurements page, as a molecule is on its list,
-and *Open as a comparison* opens the two on Compare groups. The builder explains each setting as it is chosen.
+and *Open as a comparison* opens the two on Compare variants. The builder explains each setting as it is chosen.
 
 ## Using the Explorer in a workspace
 
