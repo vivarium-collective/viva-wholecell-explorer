@@ -234,7 +234,8 @@ def properties(spec: dict, used: list, groups_of: list, read_props, labels: "dic
                    for x, d in zip(used, got) if not np.isfinite(d.get(key, np.nan))]
         item = {"key": key, "label": lab, "unit": unit, "missing": missing or None,
                 "samples": [{"group": g, "label": x.get("label") or sample_key(x).split(":", 1)[1],
-                             "value": _r(float(val))} for g, x, val in zip(groups_of, used, v) if np.isfinite(val)]}
+                             "value": _r(float(val)), "i": i}       # i: which of the result's ``samples``
+                            for i, (g, x, val) in enumerate(zip(groups_of, used, v)) if np.isfinite(val)]}
         ok = v[np.isfinite(v)]
         present = {g for g, val in zip(groups_of, v) if np.isfinite(val)}
         if not ok.size or any(g not in present for g in names):
@@ -346,21 +347,33 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             "samples": smp, "pca": pca(y, r.status), "heat": heat(y, r, calls)}
 
 
+PCA_DRIVERS = 6
+
+
 def pca(y: np.ndarray, status: np.ndarray) -> "dict | None":
     """The samples placed by their two main axes of variation (principal components) over the molecules tested
     in some contrast and recorded by every sample: log2 values, centred per molecule, not scaled (so a molecule
-    that varies more weighs more, as in limma's MDS plot). None with fewer than 3 samples or 2 such molecules."""
-    keep = np.any(status == stats.TESTED, axis=1) & np.all(np.isfinite(y), axis=0)
-    z = y[:, keep]
-    z = z[:, z.std(axis=0) > 0]
+    that varies more weighs more, as in limma's MDS plot). ``drivers``: per axis, the molecules with the most
+    weight on it (``i``: their place in ``molecules``; ``up``: higher towards the axis' positive end; ``share``:
+    the part of the axis each makes up, the squared weights of all molecules adding to 1). ``breadth``: per axis,
+    how few molecules make up half of it, and the fraction of all that are higher towards its positive end: an
+    axis of thousands of molecules moving one way is a shift of the whole cell, not of the few named.
+    None with fewer than 3 samples or 2 such molecules."""
+    cols = np.flatnonzero(np.any(status == stats.TESTED, axis=1) & np.all(np.isfinite(y), axis=0))
+    cols = cols[y[:, cols].std(axis=0) > 0]
+    z = y[:, cols]
     if z.shape[0] < 3 or z.shape[1] < 2:
         return None
     z = z - z.mean(axis=0)
-    u, sv, _ = np.linalg.svd(z, full_matrices=False)
+    u, sv, vt = np.linalg.svd(z, full_matrices=False)
     var = sv ** 2 / np.sum(sv ** 2)
     xy = u[:, :2] * sv[:2]
     return {"x": [_r(v) for v in xy[:, 0]], "y": [_r(v) for v in xy[:, 1]],
-            "var": [_r(float(v), 3) for v in var[:2]], "molecules": int(z.shape[1])}
+            "var": [_r(float(v), 3) for v in var[:2]], "molecules": int(z.shape[1]),
+            "breadth": [{"half": int(np.searchsorted(np.cumsum(np.sort(w ** 2)[::-1]), 0.5) + 1),
+                         "up": _r(float(np.mean(w > 0)), 3)} for w in vt[:2]],
+            "drivers": [[{"i": int(cols[j]), "up": bool(w[j] > 0), "share": _r(float(w[j] ** 2), 3)}
+                         for j in np.argsort(-np.abs(w), kind="stable")[:PCA_DRIVERS]] for w in vt[:2]]}
 
 
 HEAT_ROWS = 50

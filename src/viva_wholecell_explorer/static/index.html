@@ -1163,6 +1163,8 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .gsaved { list-style: none; padding: 0; margin: 0; font-size: 13px; } .gsaved li { margin-bottom: 8px; } .gsaved a[aria-current] { font-weight: 600; }
 .gplots { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; } .gplots svg { max-width: 100%; height: auto; }
 .glegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 2px 0 4px; } .glegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.gpcacol { display: inline-block; margin: 0 0 8px; font-size: 13px; } .gdrivers { flex: 1 1 260px; max-width: 420px; font-size: 12.5px; padding-top: 4px; } .gdrivers > div { margin-bottom: 12px; } .gdrv { margin: 3px 0; line-height: 1.5; }
+.glegend i.gramp { width: 90px; border-radius: 3px; margin: 0 5px; }
 .gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
 .gprops { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .gchip { display: inline-flex; align-items: baseline; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12.5px; background: var(--panel-2); }
@@ -7612,6 +7614,7 @@ const G_HELP = {
   at: "A molecule's count grows through each generation and halves at division, so <i>when</i> it is read matters. <b>Mean over each generation</b> uses every recorded moment and is the steadiest choice. <b>At birth</b> or <b>at division</b> compare cells at the same point in their cycle: useful when the groups grow at different rates, since a faster-growing cell is larger at any moment. (For a molecule that keeps pace with growth, the value at division is about twice that at birth.)",
   per: "<b>Per cell</b> compares amounts. <b>Per µm³</b> divides each moment's count by the cell's volume at that moment, comparing concentrations, so a change in cell size is not read as a change in the molecule. It needs the lineages to record the volume the model declares.",
   gens: "Leave empty to use every generation. A lineage started from a saved state often takes a few generations to settle: start from, say, generation 4 to leave that out. Each generation used counts the same, and the methods line says which were used.",
+  pca: "Each dot is one sample: a run, or one seed's lineage. Its amounts of every molecule tested are squeezed into one position (a principal component analysis), so <b>samples that are alike land close together</b>. The axes have no unit; only the distances matter. Left to right (PC1) is the largest difference between the samples, up and down (PC2) the next largest; the percentages say how much of all the differences each holds.</p><p>Look at it before the lists of changed molecules. <b>Each group in its own cluster</b>: the groups are sound. <b>One sample away from its group</b>: an outlier, or a sample of another condition. <b>Groups mixed together</b>: what sets them apart is smaller than the differences within them. <b>Colour by</b> a cell property to see whether it, rather than the groups, runs along an axis.</p><p>Beside the plot: how many molecules make up each axis, and those with the most weight (hover for how much). When nearly all molecules are higher on one side, the axis is a shift of the whole cell, such as a larger one holding more of everything; the few named are then a small part of it.",
   phist: "Each tested molecule's raw p-value, before the correction for testing thousands at once. For a molecule that did not change, the test's p-value is equally likely to fall anywhere from 0 to 1, so thousands of unchanged molecules spread out <b>flat</b> (the dashed line). Molecules that did change have small p-values and <b>pile up near 0</b>.</p><p><b>Flat with a peak at 0</b>: the test behaves; trust the q-values. <b>Rising towards 0 with no flat part</b>: the test underestimates the spread, so too much looks changed (in simulations: seeds that are nearly identical, or one lineage counted as several samples). <b>A hump in the middle, or a pile near 1</b>: it overestimates the spread or its assumptions do not fit (many zero counts), and it will miss real changes. <b>All flat</b>: nothing changed, or too few seeds to see it.</p><p>The height of the flat part also says roughly how many molecules did not change: at the dashed line, nearly all; well below it, many changed a little.",
   q: "<b>q</b> is a molecule's p-value corrected for testing thousands of molecules at once (the false discovery rate). Calling every molecule with q &lt; 0.05 means that, of the molecules called, about 5% are expected to be false calls. A smaller value (0.01) calls fewer molecules with more confidence; a larger one (0.1) calls more, and more of them are false. 0.05 is the usual choice.",
   fold: "Leave it at 1 to call any change the seeds show is real, however small. Set it to, say, 1.5 to call only molecules whose change is shown to be larger than 1.5-fold. This is part of the test, so it is stricter than sorting by fold change afterwards: a molecule 1.6-fold up with a wide spread across seeds is not called.",
@@ -7844,19 +7847,57 @@ const gLegend = (names) => `<div class="glegend">${names.map((n, j) => `<span><i
 const gTicks = (lo, hi, n = 4) => { const st = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(st || 1)), step = [1, 2, 5, 10].map((m) => m * p).find((m) => m >= st) || st;
   const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toPrecision(6)); return out; };
 
+// how alike the samples are: the panel's frame; gPCADraw fills it, again when the colouring changes
 function gPCA(res) {
-  const P = res.pca;
-  if (!P) return `<p class="cat">Needs three or more samples to place them.</p>`;
-  const gi = res.groups.map((g) => g.name), W = 440, H = 300, l = 44, r = 14, t = 10, b = 36;
-  const xs = P.x, ys = P.y, pad = (a) => { const lo = Math.min(...a), hi = Math.max(...a), d = (hi - lo) || 1; return [lo - d * 0.12, hi + d * 0.12]; };
-  const [x0, x1] = pad(xs), [y0, y1] = pad(ys);
+  if (!res.pca) return `<p class="cat">Needs three or more samples to place them.</p>`;
+  const props = (res.properties || []).filter((p) => (p.samples || []).length > 1);
+  const D = res.pca.drivers || [];
+  // how broad an axis is, before the few molecules named: most of one is usually many moving together
+  const broad = (k, lo, hi) => { const b = (res.pca.breadth || [])[k]; if (!b) return "";
+    const up = b.up >= 0.5, f = Math.round((up ? b.up : 1 - b.up) * 100);
+    return `<div class="gdrv">${f}% of all molecules are higher ${up ? hi : lo}${f >= 80 ? ": a shift of the whole cell" : ""}. ${b.half === 1 ? "One molecule makes" : `It takes ${fmt(b.half)} molecules to make`} up half of this axis.</div>`; };
+  const list = (k, lo, hi) => `<div><b>${k ? "Up and down" : "Left to right"}</b> <span class="cat">PC${k + 1}</span>${broad(k, lo, hi)}
+    ${[[true, hi], [false, lo]].map(([up, where]) => { const m = (D[k] || []).filter((d) => d.up === up);
+      return m.length ? `<div class="gdrv"><span class="cat">higher ${where}</span> ${m.map((d) => { const id = res.molecules[d.i];
+        return `<a href="#id=${encodeURIComponent(gEntity(res, id).id)}" title="${esc(id)}: ${(d.share * 100).toPrecision(2)}% of this axis">${esc(gLabel(res, id))}</a>`; }).join(", ")}</div>` : ""; }).join("")}</div>`;
+  return `${props.length ? `<label class="gpcacol">Colour by <select id="g-pcacol"><option value="">group</option>${props.map((p) => `<option value="${esc(p.key)}">${esc(p.label)}</option>`).join("")}</select></label>` : ""}
+    <div class="gplots"><div id="g-pca"></div>
+      <div class="gdrivers"><p class="cat" style="margin:0 0 6px">What each axis is made of, and the molecules with the most weight on it</p>${list(0, "on the left", "on the right")}${list(1, "at the bottom", "at the top")}</div></div>`;
+}
+
+function gPCADraw(res, key) {
+  const P = res.pca, box = $("#g-pca"); if (!P || !box) return;
+  const gi = res.groups.map((g) => g.name), prop = key ? res.properties.find((p) => p.key === key) : null;
+  const W = 620, H = 360, l = 34, r = 16, t = 14, b = 34, R = 7, xs = P.x, ys = P.y;
+  const pad = (a, f) => { const lo = Math.min(...a), hi = Math.max(...a), d = (hi - lo) || 1; return [lo - d * f, hi + d * f]; };
+  const [x0, x1] = pad(xs, 0.16), [y0, y1] = pad(ys, 0.12);
   const X = (v) => l + (v - x0) / (x1 - x0) * (W - l - r), Y = (v) => t + (1 - (v - y0) / (y1 - y0)) * (H - t - b);
-  const axes = `<line x1="${l}" x2="${W - r}" y1="${H - b}" y2="${H - b}" stroke="var(--line)"/><line x1="${l}" x2="${l}" y1="${t}" y2="${H - b}" stroke="var(--line)"/>
-    <text x="${(l + W - r) / 2}" y="${H - 8}" text-anchor="middle" font-size="11.5" fill="var(--muted)">PC1 (${Math.round(P.var[0] * 100)}% of the variation)</text>
-    <text transform="translate(12,${(t + H - b) / 2}) rotate(-90)" text-anchor="middle" font-size="11.5" fill="var(--muted)">PC2 (${Math.round(P.var[1] * 100)}%)</text>`;
-  const pts = res.samples.map((s, i) => `<circle cx="${X(xs[i])}" cy="${Y(ys[i])}" r="6" fill="${gCol(gi.indexOf(s.group))}" fill-opacity=".85" stroke="var(--panel)" stroke-width="1.5"><title>${esc(s.label)} · ${esc(s.group)}</title></circle>`).join("");
-  return `<div>${gLegend(gi)}<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Samples on their two main axes of variation">${axes}${pts}</svg>
-    <p class="cat gcap">Each sample by its two main axes of variation over the ${fmt(P.molecules)} molecules tested (log2, centred). Seeds of one group should sit together.</p></div>`;
+  const at = res.samples.map((s, i) => [X(xs[i]), Y(ys[i])]);
+  // colour: the sample's group, or its value of a cell property from pale (lowest) to dark (highest)
+  const val = {}; if (prop) prop.samples.forEach((s) => { val[s.i] = s.value; });
+  const vs = Object.values(val), lo = Math.min(...vs), hi = Math.max(...vs);
+  const shade = (f) => `color-mix(in srgb, var(--accent) ${Math.round(12 + 88 * f)}%, var(--panel))`;
+  const fill = (i) => !prop ? gCol(gi.indexOf(res.samples[i].group)) : val[i] == null ? "none" : shade(hi > lo ? (val[i] - lo) / (hi - lo) : 1);
+  const unit = prop && prop.unit ? ` ${prop.unit}` : "";
+  // names beside the dots: right, left, above, else below, the first place clear of every dot and name; a name with no
+  // clear place is left to the hover
+  const ctx = (gPCADraw.ctx ||= document.createElement("canvas").getContext("2d")); ctx.font = `11.5px ${getComputedStyle(document.body).fontFamily}`;
+  const taken = at.map(([x, y]) => [x - R - 1, y - R - 1, x + R + 1, y + R + 1]);
+  const names = res.samples.map((s, i) => { const [x, y] = at[i], w = ctx.measureText(s.label).width;
+    for (const [tx, ty] of [[x + R + 5, y + 4], [x - R - 5 - w, y + 4], [x - w / 2, y - R - 5], [x - w / 2, y + R + 14]]) {
+      const q = [tx - 2, ty - 11, tx + w + 2, ty + 3];
+      if (q[0] < l || q[2] > W || q[1] < 0 || q[3] > H - b) continue;
+      if (taken.some((o, k) => k !== i && q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) continue;
+      taken.push(q); return `<text x="${tx}" y="${ty}" font-size="11.5" fill="var(--text)">${esc(s.label)}</text>`; }
+    return ""; });
+  const dots = res.samples.map((s, i) => `<circle cx="${at[i][0]}" cy="${at[i][1]}" r="${R}" fill="${fill(i)}" stroke="${prop ? gCol(gi.indexOf(s.group)) : "var(--panel)"}" stroke-width="${prop ? 2.5 : 1.5}"><title>${esc(s.label)} · ${esc(s.group)}${prop ? ` · ${esc(prop.label)}: ${val[i] == null ? "not recorded" : gNum(val[i]) + esc(unit)}` : ""}</title></circle>`).join("");
+  const hidden = names.filter((n) => !n).length;
+  box.innerHTML = `${gLegend(gi)}${prop ? `<div class="glegend"><span>${esc(prop.label)}: ${gNum(lo)}${esc(unit)} <i class="gramp" style="background:linear-gradient(90deg, ${shade(0)}, ${shade(1)})"></i>${gNum(hi)}${esc(unit)}</span><span>ring: the group</span></div>` : ""}
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="How alike the samples are: each on the two main axes of variation">
+      <line x1="${l}" x2="${W - r}" y1="${H - b}" y2="${H - b}" stroke="var(--line)"/><line x1="${l}" x2="${l}" y1="${t}" y2="${H - b}" stroke="var(--line)"/>
+      <text x="${(l + W - r) / 2}" y="${H - 10}" text-anchor="middle" font-size="11.5" fill="var(--muted)">PC1: ${Math.round(P.var[0] * 100)}% of the differences</text>
+      <text transform="translate(16,${(t + H - b) / 2}) rotate(-90)" text-anchor="middle" font-size="11.5" fill="var(--muted)">PC2: ${Math.round(P.var[1] * 100)}%</text>${dots}${names.join("")}</svg>
+    <p class="cat gcap">Dots close together are samples with similar amounts of the ${fmt(P.molecules)} molecules tested. Samples of one group should sit together.${hidden ? ` ${hidden} name${hidden === 1 ? "" : "s"} left out for room: hover over a dot.` : ""}</p>`;
 }
 
 function gPHist(res, k) {
@@ -8014,7 +8055,8 @@ function gRenderResult(res, el, slug) {
     <section class="panel gmethods"><b>How this was made.</b> ${esc(res.methods)}</section>
     <section class="panel"><h3 class="gh">Groups</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
       <ul>${x.samples.map((s) => `<li${s.ok ? "" : ' class="gerr"'}>${esc(s.label)}${s.ok ? ` <span class="cat">${fmt(s.molecules)} molecules</span>` : `: not used, ${esc(s.problem)}`}</li>`).join("")}</ul></div>`).join("")}</div></section>
-    <section class="panel"><h3 class="gh">Samples</h3>${gPCA(res)}</section>
+    <section class="panel ginforoot"><h3 class="gh">How alike are the samples? <span class="cat">PCA</span> ${gInfoBtn("pca", "this plot")}</h3>${gPCA(res)}
+      <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div></section>
     ${(res.properties || []).length ? `<section class="panel ginforoot"><h3 class="gh">Cell properties ${gInfoBtn("props", "this test")}</h3>${gProps(res)}
       <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div></section>` : ""}
     <section class="panel ginforoot gmolpanel"><h3 class="gh">Molecules</h3><div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
@@ -8036,6 +8078,8 @@ function gRenderResult(res, el, slug) {
       ${res.kinds ? `<label>Kind <select id="g-kind"><option value="">all</option>${Object.entries(res.kind_labels).filter(([k]) => res.kinds.includes(k)).map(([k, l]) => `<option value="${k}">${esc(l)} (${fmt(res.kinds.filter((x) => x === k).length)})</option>`).join("")}</select></label>` : ""}
       <label>Sort <select id="g-sort"><option value="q">smallest q</option><option value="lfc">largest change</option><option value="name">name</option></select></label></div>
       <div id="g-table"></div></section>`;
+  gPCADraw(res, "");
+  $("#g-pcacol")?.addEventListener("change", (e) => gPCADraw(res, e.target.value));
   G_HELP.props = esc(res.properties_methods || "");
   el.querySelectorAll(".ginforoot").forEach((panel) => gInfoWire(panel));
   el.querySelectorAll("[data-prop]").forEach((tr) => tr.addEventListener("click", () => {
