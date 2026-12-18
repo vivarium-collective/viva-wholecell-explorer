@@ -27,7 +27,8 @@ def model():
     reg = {"tus": [{"id": f"{u}[c]", "cistrons": c, "is_mRNA": True, "is_rRNA": False, "is_tRNA": False,
                     "basal_prob": p, "ppgpp_fold": 1.4, "attenuation_adj": 0.01, "tfs": [{"tf": 0, "fold_bound": 2.0, "delta": 0.1}]}
                    for u, (c, p) in UNITS.items()],
-           "monomers": {m: {"index": i, "id": f"{m}[c]", "cistron": c, "half_life_min": 20.0, "translation_efficiency": 0.7}
+           "monomers": {m: {"index": i, "id": f"{m}[c]", "cistron": c, "half_life_min": 20.0, "translation_efficiency": 0.7,
+                            "te_percentile": 0.5, "length": 100}
                         for i, (m, c) in enumerate(PROTEIN.items())},
            "cistrons": [{"id": c, "gene_id": c.split("_")[0], "tus": [k for k, (on, _) in enumerate(UNITS.values()) if i in on]}
                         for i, c in enumerate(CIS)],
@@ -99,15 +100,33 @@ def test_a_setting_opens_its_process(model):
     assert {(r["name"], r["href_id"], r["at"]) for r in rows} == {("b", "process:agents/0/p", "settings:b"), ("a", "process:agents/0/p", "settings:a")}
 
 
-def test_a_molecules_page_lists_the_constants_shown_nowhere_else_on_it(model):
-    """Every amino-acid and RNA-decay row has its place in its molecule's Parameters panel, with the same value."""
+def test_an_amino_acids_page_lists_its_constants(model):
+    """Every row of the list has its place in its molecule's Parameters panel, with the same value."""
     index, reg = model
-    reg["sources"].update(amino_acids=[{"id": "P0", "kcat_fwd": 7.5, "ki": 3e-4}, {"id": "P2", "kcat_fwd": 2.5}],
-                          rna_decay=[{"id": "TU1b[c]", "km": 12.0, "kind": "mRNA", "half_life_min": 4.0}, {"id": "TU02[c]", "km": 5.0, "kind": "mRNA"}])
+    reg["sources"]["amino_acids"] = [{"id": "P0", "kcat_fwd": 7.5, "ki": 3e-4}, {"id": "P2", "kcat_fwd": 2.5}]
     lists = {k: catalog.parameters(index, reg, {"processes": {}}, k)[1] for k in catalog.OWN_LISTS}
     assert all(lists.values())
-    for rows in lists.values():
-        for r in rows:
-            mine = {x["at"]: x["value"] for x in catalog.own_parameters(lists, r["href_id"])}
-            assert mine[r["at"]] == r["value"]
+    for r in (r for rows in lists.values() for r in rows):
+        assert {x["at"]: x["value"] for x in catalog.own_parameters(lists, r["href_id"])}[r["at"]] == r["value"]
     assert catalog.own_parameters(lists, "P1") == []
+
+
+def test_an_rnas_own_decay_is_on_its_units_card(model):
+    """The whole transcript's half-life and Km, beside its genes' own half-lives; a mature RNA's on its own page."""
+    from viva_wholecell_explorer import regulation
+    index, reg = model
+    for t in reg["tus"]:
+        t.update(half_life_min=6.0, coordinate=0, forward=True, attenuation_pos=-1)
+    for c in reg["cistrons"]:
+        c.update(half_life_min=5.0, is_mRNA=c["id"] != "g3_RNA", mrna_pos=-1)
+    reg.update(tu_index={t["id"][:-3]: k for k, t in enumerate(reg["tus"])}, complexes={},
+               cistron_index={c["id"]: k for k, c in enumerate(reg["cistrons"])})
+    reg["tfs"][0].update(index=0, bound_id="TF1b", type_label="", targets=[], listed_unfitted=[])
+    reg["cistrons"][3]["tus"] = [3]
+    reg["sources"]["rna_decay"] = [{"id": "TU1b[c]", "km": 12.0, "kind": "mRNA", "half_life_min": 91.0, "mature": False},
+                                   {"id": "g3_RNA[c]", "km": 5.0, "kind": "mature tRNA", "half_life_min": 2880.0, "mature": True}]
+    _, rows, _, _ = catalog.parameters(index, reg, {"processes": {}}, "rna_decay")
+    assert len(rows) == 2
+    for r in rows:
+        v = regulation.expression_view(reg, r["href_id"])
+        assert r["at"] in {f"rna_decay:{x['decay']['id']}" for x in v["tus"] + v["cistrons"] if x.get("decay")}

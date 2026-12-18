@@ -716,7 +716,7 @@ ON_PAGE = ("protein_half_life", "translation_efficiency", "basal_prob", "ppgpp",
 
 
 #: lists whose values no other part of a molecule's page shows: its Parameters panel does (``own_parameters``)
-OWN_LISTS = ("amino_acids", "rna_decay")
+OWN_LISTS = ("amino_acids",)
 
 
 def own_parameters(lists: dict, eid: str) -> list:
@@ -727,12 +727,6 @@ def own_parameters(lists: dict, eid: str) -> list:
         if r.get("href_id") == eid:
             out.append({"at": r["at"], "group": r["group"], "label": r["param"], "value": r["value"], "units": r["units"],
                         "note": r["note"], "src": r["src"], "href_src": r["href_src"]})
-    for r in lists.get("rna_decay") or []:
-        if r.get("href_id") == eid:
-            hl, how = r.get("half_life"), r.get("hl_from")
-            out.append({"at": r["at"], "group": "degradation", "label": "Km of the endoRNases for it", "value": r["value"],
-                        "units": "µM", "note": (f"fitted to this RNA's own half-life in the model, {hl:.3g} min" + (f" ({how})" if how else "")) if hl is not None else "",
-                        "src": r["src"], "href_src": r["href_src"]})
     return out
 
 
@@ -952,7 +946,7 @@ def parameters(index, reg, cat, sub="scalars"):
             r["href_id"] = _page_of(index, r.get("href_id") or r["id"], cat)
             if sub in ON_PAGE:                        # the page shows the value: where (the page's data-at)
                 r.setdefault("at", sub)
-            elif sub in OWN_LISTS:
+            elif sub in (*OWN_LISTS, "rna_decay"):
                 r["at"] = f"{sub}:{r['id']}"
     counts = param_counts(reg, cat, index)
     summary = {"total": len(rows), "numbers": counts.get(sub, len(rows)), "all_numbers": sum(counts.values())}

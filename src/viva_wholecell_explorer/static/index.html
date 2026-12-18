@@ -5177,7 +5177,7 @@ function regLines(t, v) {
     const on = v.flags.attenuation_enabled;
     L.push(`<div class="reg ${on ? "" : "off"}" data-at="attenuation"><span class="g na">≈</span><div>
       <div class="what">tRNA attenuation</div>
-      <div class="sub">${on ? "elongation can stop early when charged tRNA is low" : "initiation is raised to offset attenuation, but attenuation in elongation is off in this model"}</div></div></div>`);
+      <div class="sub">${on ? "elongation can stop early when charged tRNA is low" : "initiation is raised to offset attenuation, but attenuation in elongation is off in this model"}${t.attenuation_adj != null ? ` · basal probability ${t.attenuation_adj < 0 ? "" : "+"}${num(t.attenuation_adj)}` : ""}</div></div></div>`);
   }
   if (t.autoreg) {                      // the model's own description of it
     const on = t.autoreg_active;
@@ -5280,12 +5280,20 @@ function chainPanel(v, e) {
   };
   const mrnaKV = (ms) => {
     const ru = ms[0].run;
-    return `<dt>mRNA half-life</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>
+    return `<dt title="The gene's own value, measured or the average. The cell degrades whole mRNAs, with the half-life under Whole mRNA.">mRNA half-life (per gene)</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>
       ${ru ? `<dt>mRNA copies (mean)</dt><dd>${ru.mean.toPrecision(2)}</dd>
         ${ru.full_mean != null ? `<dt title="full_mRNA_cistron_counts and partial_mRNA_cistron_counts (rna_counts): they add up to the copies every tick">full-length · being made</dt><dd>${ru.full_mean.toPrecision(2)} · ${ru.partial_mean.toPrecision(2)}</dd>` : ""}
         <dt>time with no mRNA</dt><dd>${Math.round(100 * ru.zero_frac)}%</dd>` : ""}`;
   };
   const several = groups.length > 1;
+  // the RNA itself, as the cell degrades it: a unit's whole transcript carries all its genes, so it has one half-life,
+  // which ParCa works out from its genes' (and can differ from them); a mature RNA has its own
+  const whole = [...v.cistrons.filter((c) => c.decay).map((c) => ["Mature RNA", c.decay, ""]),
+    ...v.tus.filter((t) => t.decay).map((t) => [t.is_mRNA ? "Whole mRNA" : "Whole RNA", t.decay, v.tus.length > 1 ? t.name || t.id : "", t.genes.length])];
+  const rnas = whole.map(([what, d, of, n]) => `<div class="ggroup"><div class="big">${what}</div>
+      <div class="cat" style="margin:-2px 0 4px">${of ? `${esc(of)}: ` : ""}${what === "Mature RNA" ? "cut out of its unit's transcript" : n > 1 ? `${n} genes on one molecule` : "one gene"}</div>
+      <dl class="kv" data-at="rna_decay:${esc(d.id)}">${d.half_life_min != null ? `<dt title="The half-life the cell degrades this molecule with${d.half_life_from ? ` (${esc(d.half_life_from)})` : ""}. ${what === "Mature RNA" ? "" : "Unless measured, ParCa works it out from its genes' half-lives."}">half-life</dt><dd>${hl(d.half_life_min)}</dd>` : ""}
+        <dt title="Michaelis constant of the endoRNases for this RNA, fitted so it decays with that half-life">endoRNase Km</dt><dd>${num(d.km)} µM${srcBtn({what: "endoRNase Km", kind: "fitted by ParCa", model: d.km, unit: "µM", source: d.source, note: "fitted so the RNA decays with its half-life"})}</dd></dl></div>`).join("");
   const genes = groups.map(({members: ms}) => {
     const c = ms[0], ru = c.run;
     const kind = c.gene_run && c.is_mRNA ? "" : c.is_mRNA ? " mRNA" : " gene";
@@ -5337,7 +5345,7 @@ function chainPanel(v, e) {
     ${v.tus.length ? `<div class="chain">
       <div class="lanes">${lanes}</div>
       <div class="arr">${cis.length ? ARROW : ""}</div>
-      <div class="stage"><h4>${v.cistrons.some((c) => c.gene_run) ? (cis.length ? "Gene and mRNA" : "Gene and RNA") : "mRNA"}</h4>${several ? `<div class="cat" style="margin-bottom:6px">Each gene's figures add up every unit it is on; genes with the same figures share a row.</div>` : ""}${genes}${rrna}${!cis.length && !rrna ? `<div class="cat">Not an mRNA.</div>` : ""}</div>
+      <div class="stage"><h4>${v.cistrons.some((c) => c.gene_run) ? (cis.length ? "Gene and mRNA" : "Gene and RNA") : "mRNA"}</h4>${several ? `<div class="cat" style="margin-bottom:6px">Each gene's figures add up every unit it is on; genes with the same figures share a row.</div>` : ""}${genes}${rrna}${rnas}${!cis.length && !rrna && !rnas ? `<div class="cat">Not an mRNA.</div>` : ""}</div>
       <div class="arr">${m || prots.length ? ARROW : ""}</div>
       <div class="stage"><h4>${prots.length > 1 && !m ? "Proteins" : "Protein"}</h4>${prot || protList || `<div class="cat">No protein product.</div>`}</div>
     </div>` : `<div class="stage" style="margin-top:10px"><h4>Protein</h4>${prot}</div>`}
