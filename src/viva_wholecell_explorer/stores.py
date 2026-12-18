@@ -172,10 +172,46 @@ def _sqlite_target(db: Path, sim_id: str, dest: Path) -> Path:
     return _dest_for(dest, db, sim_id) / "history" / f"experiment_id={exp}" / "variant=0" / "lineage_seed=0"
 
 
+def _file_target(f: Path, dest: Path) -> Path:
+    return _dest_for(dest, f, "lineage-file")
+
+
+def convert_lineage_file(f: Path, dest: Path) -> Path:
+    """A single-file lineage (lineages.is_lineage_file) -> a folder holding it as ``distilled.pq``, so
+    every page reads it as a distilled lineage. Its columns already named as the Explorer names recorded
+    paths (``a__b__c``): the folder links to the file, nothing is copied. Named by dots (``a.b.c``): a copy
+    with each such path joined by ``__`` instead, values as they are."""
+    import pyarrow.parquet as pq
+    from viva_wholecell_explorer.lineages import _STORE_PATH
+    f = Path(f).resolve()
+    out = _file_target(f, dest)
+    if _fresh(out, f) and out.is_dir():
+        return out
+    from viva_wholecell_explorer.integrity import check_parquet
+    (f,) = check_parquet(f.parent, [f])          # as the run wrote it, before it is read through a copy
+    names = pq.read_schema(f).names
+    dotted = {n: n.replace(".", "__") for n in names if _STORE_PATH.match(n) and n.replace(".", "__") not in names}
+    tmp = Path(tempfile.mkdtemp(dir=dest, prefix=".converting_"))
+    try:
+        if dotted:                               # the file checked just above (check_parquet)
+            t = pq.read_table(f)
+            pq.write_table(t.rename_columns([dotted.get(c, c) for c in t.column_names]), tmp / "distilled.pq")
+        else:                                    # the file checked above (check_parquet); read through it
+            os.symlink(f, tmp / "distilled.pq")
+        return _finish(tmp, out, f)
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+
+
 def converted_lineages(path, dest, sim_id=None) -> "list | None":
     """The converted lineages for ``path`` if every one is already converted
     from its current version; None if any still needs converting."""
     path, dest = Path(path), Path(dest)
+    from viva_wholecell_explorer.lineages import is_lineage_file
+    if is_lineage_file(path):
+        out = _file_target(path.resolve(), dest)
+        return [out] if out.is_dir() and _fresh(out, path.resolve()) else None
     if path.is_file() and path.suffix in (".db", ".sqlite", ".sqlite3"):
         targets = [(path, _sqlite_target(path, s, dest)) for s in ([sim_id] if sim_id else sqlite_simulations(path))]
     else:
@@ -434,6 +470,9 @@ def readable_lineages(path, dest, field_listener: dict, bulk_ids: "list | None" 
 
 
 def _readable(path: Path, dest: Path, field_listener: dict, bulk_ids, sim_id) -> list:
+    from viva_wholecell_explorer.lineages import is_lineage_file
+    if is_lineage_file(path):
+        return [convert_lineage_file(path, dest)]
     if path.is_file() and path.suffix in (".db", ".sqlite", ".sqlite3"):
         sims = [sim_id] if sim_id else sqlite_simulations(path)
         return [convert_sqlite_simulation(path, s, dest) for s in sims]

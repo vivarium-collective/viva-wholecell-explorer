@@ -111,7 +111,9 @@ def _existing(location: str, bases) -> list:
             hits = sorted(Path(full.anchor).glob(str(full.relative_to(full.anchor)))) if any(
                 ch in one for ch in "*?[") else ([full] if full.exists() else [])
             for h in hits:
-                h = h if h.is_dir() or h.suffix in (".db", ".sqlite", ".sqlite3") else h.parent
+                # a file names its folder, unless it is the store or the lineage itself
+                h = h if h.is_dir() or h.suffix in (".db", ".sqlite", ".sqlite3") \
+                    or lineages_mod.is_lineage_file(h) else h.parent
                 if h.resolve() not in found:
                     found.append(h.resolve())
             if hits:
@@ -334,8 +336,9 @@ def _locate(ws: Path, p) -> "Path | None":
     for q in ([c] if c.is_absolute() else [ws / c]):
         if q.is_dir():
             return q.resolve()
-        if q.is_file():                       # a sqlite store is the file itself; anything else, its folder
-            return q.resolve() if q.suffix in (".db", ".sqlite", ".sqlite3") else q.parent.resolve()
+        if q.is_file():                       # a sqlite store or a single-file lineage is the file itself;
+            keep = q.suffix in (".db", ".sqlite", ".sqlite3") or lineages_mod.is_lineage_file(q)
+            return q.resolve() if keep else q.parent.resolve()     # anything else, its folder
     return None
 
 
@@ -356,7 +359,16 @@ def lineages_at(outp, run_id: "str | None" = None) -> list:
         if lineages_mod.lineage_meta(outp) is not None:
             return [str(outp)]
         got = [x["path"] for x in lineages_mod.container_lineages(outp)]
-        if got:
+        # single-file lineages beside them (one parquet file per lineage), each read through a folder
+        # of the Explorer's own (stores.convert_lineage_file)
+        files = lineages_mod.lineage_files_in(outp) if STORE_READER is not None else []
+        for f in files:
+            try:
+                got += [str(p) for p in STORE_READER(f, None) if str(p) not in got]
+            except Exception:               # noqa: BLE001 -- that file stays unread; the others still open
+                import traceback
+                traceback.print_exc()
+        if got or files:
             return got
     if STORE_READER is None:
         return []
