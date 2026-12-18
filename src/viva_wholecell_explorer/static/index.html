@@ -7869,13 +7869,24 @@ function gHeatmap(res) {
   rows.sort((a, b) => tested ? minq(a) - minq(b) : Math.max(...res.lfc.map((l) => l[b] == null ? -1 : Math.abs(l[b]))) - Math.max(...res.lfc.map((l) => l[a] == null ? -1 : Math.abs(l[a]))));
   const total = rows.length; rows = rows.slice(0, 60);
   if (!rows.length) return `<p class="cat">No molecule ${tested ? `is called in any contrast at q &lt; ${res.alpha}` : "changes at least 2-fold"}.</p>`;
-  const cw = 64, rh = 18, lw = 220, top = 70, W = lw + K * cw + 140, H = top + rows.length * rh + 6, lim = 4;
+  // room for the whole names, measured in the page's font: molecule names on the left (a very long one is
+  // shortened, its full name on hover), contrast names slanted at 30° above the columns
+  const fam = getComputedStyle(document.body).fontFamily, ctx = (gHeatmap.ctx ||= document.createElement("canvas").getContext("2d"));
+  const width = (t, px) => { ctx.font = `${px}px ${fam}`; return ctx.measureText(t).width; };
+  const LMAX = 60, short = (t) => t.length > LMAX ? t.slice(0, LMAX - 1) + "…" : t;
+  const cos = Math.cos(Math.PI / 6), sin = Math.sin(Math.PI / 6);
+  const cw = 64, rh = 18, lim = 4;
+  const lw = Math.ceil(Math.max(120, ...rows.map((i) => width(short(gLabel(res, res.molecules[i])), 11.5))) + 16);
+  const hw = res.contrasts.map((c) => width(c.name, 11));
+  const top = Math.ceil(Math.max(30, ...hw.map((w) => w * sin + 10)));
+  // a header starts mid-column and runs up and right: the last one sets how far right the drawing reaches
+  const W = Math.ceil(lw + Math.max(K * cw, ...hw.map((w, k) => (k + 0.5) * cw + w * cos + 8))), H = top + rows.length * rh + 6;
   const mix = (v) => { const t = Math.min(1, Math.abs(v) / lim); return `color-mix(in srgb, ${v > 0 ? "var(--up)" : "var(--down)"} ${Math.round(12 + 88 * t)}%, var(--panel))`; };
   const cells = rows.map((i, r) => res.contrasts.map((c, k) => { const v = res.lfc[k][i], st = res.status[k][i];
     const fill = v == null || (tested && st !== "tested" && st !== "not tested") ? "var(--line-2)" : mix(v);
     return `<rect x="${lw + k * cw}" y="${top + r * rh}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${fill}" stroke="${res.call[k][i] ? "var(--text)" : "none"}" stroke-width="${res.call[k][i] ? 1 : 0}"><title>${esc(gLabel(res, res.molecules[i]))} · ${esc(c.name)}: log2FC ${v == null ? "—" : v.toFixed(2)}${res.q[k][i] != null ? `, q ${res.q[k][i]}` : ""} (${esc(st)})</title></rect>`; }).join("")).join("");
-  const labels = rows.map((i, r) => `<a href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 8}" y="${top + r * rh + 12}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(gLabel(res, res.molecules[i]).slice(0, 34))}</text></a>`).join("");
-  const heads = res.contrasts.map((c, k) => `<text transform="translate(${lw + k * cw + cw / 2},${top - 6}) rotate(-30)" font-size="11" fill="var(--muted)">${esc(c.name.length > 26 ? c.name.slice(0, 25) + "…" : c.name)}<title>${esc(c.name)}</title></text>`).join("");
+  const labels = rows.map((i, r) => `<a href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 8}" y="${top + r * rh + 12}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
+  const heads = res.contrasts.map((c, k) => `<text transform="translate(${lw + k * cw + cw / 2},${top - 6}) rotate(-30)" font-size="11" fill="var(--muted)">${esc(c.name)}<title>${esc(c.name)}</title></text>`).join("");
   return `<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Log2 fold change of the molecules called, by contrast">${heads}${labels}${cells}</svg>
     <p class="cat">${total > rows.length ? `The ${rows.length} with the smallest q of ${fmt(total)}; the table lists all. ` : ""}Colour: log2 fold change (${"<span class='gsw up'></span>"} up, ${"<span class='gsw down'></span>"} down, full at ±${lim}); outlined: called; grey: not tested.</p>`;
 }
