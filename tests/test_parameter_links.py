@@ -67,3 +67,10 @@ def test_a_table_file_on_github_opens_as_its_lines():
         out = subprocess.run(["node", "-e", f"{fn} process.stdout.write(plainTable(process.argv[1]))", href],
                              capture_output=True, text=True, check=True).stdout
         assert out == to
+
+
+def test_a_gene_symbol_is_shown_without_its_databases_markup():
+    from viva_wholecell_explorer.name_index import NameIndex
+    entry = lambda symbol: {"name": "a", "short": "a", "kind": "RNA", "texts": [], "gene": symbol and {"id": "G", "symbol": symbol}}  # noqa: E731
+    idx = NameIndex(entries={"A": entry("3'ETS-<i>leuZ</i>"), "B": entry("dnaA"), "C": entry(None)})
+    assert [(idx.entity(i)["gene"] or {}).get("symbol") for i in "ABC"] == ["3'ETS-leuZ", "dnaA", None]
