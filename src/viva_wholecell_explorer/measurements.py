@@ -216,8 +216,8 @@ SAME_AS = {
                          "that time step): the realised fraction, not a synthesis probability",
     # allocator.py: the ATP row of each partitioned process's request and grant
     "atp_requested": "ATP requested from the allocator by RNA degradation, transcript elongation and polypeptide "
-                     "elongation; shown on each process page under “Asked, granted, used”",
-    "atp_allocated_initial": "ATP allocated to each of those processes; shown on each process page under “Asked, granted, used”",
+                     "elongation; shown on each process page under “Requested, allocated, consumed”",
+    "atp_allocated_initial": "ATP allocated to each of those processes; shown on each process page under “Requested, allocated, consumed”",
     # metabolism.py: counts read and written at metabolism's turn in the tick
     "delta_metabolites": "net change of each metabolite by metabolism per time step; shown on each metabolite's page under "
                          "“Production and consumption by process”",

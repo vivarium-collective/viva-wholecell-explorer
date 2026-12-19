@@ -1,5 +1,5 @@
 """Where each data file goes: from the file ParCa reads to the parts of the model and the cell's
-processes that use it -- "Follow this file" on the Explorer's "How the model works" page.
+processes that use it -- "Follow this file" on the Explorer's "Model pipeline" page.
 
 Read from the code, not written by hand:
 

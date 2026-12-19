@@ -141,7 +141,7 @@ be of one organism or of different ones, or two branches of the same model.
   by row. With a recorded run of each model open, its count over time is drawn for both on one chart, aligned
   from birth to division (each model's own time on its own axis), and *Production and consumption by process* lists both models'
   processes.
-- **Switching models.** Whole-model pages (the process map, the pipeline, the whole cell, media, measurements)
+- **Switching models.** Whole-model pages (the process map, the model pipeline, whole-cell quantities, media, measurements)
   have a switch to the other model's page. When both models have a recorded run, the other cards on a molecule
   page (the process order within a time step, when each process acted, regulation, reactions) switch between the two runs.
 

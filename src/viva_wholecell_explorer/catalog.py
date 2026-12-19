@@ -421,8 +421,11 @@ def tfs(index, reg, series=None):
 
 # the order the process list opens in: the biology first, the plumbing after
 PROCESS_GROUPS = [("Biological processes", ("process", "evolver")), ("Listeners", ("listener",)),
-                  ("Partitioning", ("requester", "allocator")), ("Unique-molecule updates", ("unique update",)),
+                  ("Partitioning", ("requester", "allocator")), ("Unique-molecule update steps", ("unique update",)),
                   ("Infrastructure", ("infrastructure",))]
+# a kind filter's label, where the kind's own key does not say it
+KIND_FILTERS = {"requester": "request step (partitioned)", "evolver": "evolve step (partitioned)",
+                "unique_update": "unique-molecule update"}
 
 
 def processes(cat, run=None):
@@ -430,16 +433,16 @@ def processes(cat, run=None):
     made and used (from the ledger) and how many species it touched."""
     from viva_wholecell_explorer.matching import ROLES
     has_roles = any(pr.get("roles") for pr in cat["processes"].values())
-    cols = [col("name", "Process", "link")] + ([col("role", "Role", "text", help="what it is for, as its model says (hover a row for why)")] if has_roles else []) \
+    cols = [col("name", "Process", "link")] + ([col("role", "Role", "text", help="Biological role declared by the model (hover a row for the rationale)")] if has_roles else []) \
         + [col("kind", "Kind"), col("class", "Class")]
     per = {}
     if run is not None and not hasattr(run, "tick"):
         run = None                        # opened without a replay: per-process counts need the recorder
     if run is not None:
-        cols += [col("made", "Molecules made", "num", True), col("used", "Molecules used", "num", True),
+        cols += [col("made", "Molecules produced (run total)", "num", True), col("used", "Molecules consumed (run total)", "num", True),
                  # distinct species: two processes' counts do not add up (one touched by both counts once)
                  # how many species, not an amount of them: not summed, nor divided by the cell's volume
-                 dict(col("touched", "Species touched", "num", True), sums=False, scales=False)]
+                 dict(col("touched", "Species modified", "num", True), sums=False, scales=False)]
         n = len(run.times)
         keep = run.tick < n
         w, d = run.writer[keep], run.delta[keep]
@@ -472,9 +475,9 @@ def processes(cat, run=None):
     rows.sort(key=lambda r: r["_rank"])                  # stable: model order within a group
     kinds = sorted({r["kind_key"] for r in rows})
     filters = [{"key": "biological", "label": "biological processes"}] + \
-        [{"key": "k:" + k, "label": k.replace("_", " ")} for k in kinds]
+        [{"key": "k:" + k, "label": KIND_FILTERS.get(k, k.replace("_", " "))} for k in kinds]
     if run is not None:
-        filters.append({"key": "changed_molecules", "label": "changed molecule counts in the run"})
+        filters.append({"key": "changed_molecules", "label": "modified molecule counts in the run"})
     return cols, rows, filters, {"total": len(rows)}
 
 

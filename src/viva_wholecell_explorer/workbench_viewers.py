@@ -155,7 +155,7 @@ def _explorer_stale(port: int, ws_root=None) -> "tuple[bool, Optional[int], str]
         return False, None, ""          # current -- or an Explorer too old to say: left alone
     job = _explorer_get(port, "/api/replay")
     if job.get("state") == "running" or job.get("queue"):
-        return True, None, "it is running older code, but a replay is running or queued there; restart it after"
+        return True, None, "it is running outdated code; restart it after the active or queued replay completes"
     return True, started.get("pid"), ""
 
 
@@ -500,15 +500,15 @@ def _explorer_launch(ws_root, study=None, run=None, ctx=None) -> dict:
     ms = _models(ws_root)
     installed_first = bool(ms and ms[0].get("package"))
     if s["cache"] is None and not installed_first:
-        return {"error": "this workspace names no model for the Explorer: it is not a model's checkout, and its "
-                         "workspace.yaml has no ui.explorer.models (or ui.explorer.cache). Name the model it reads "
-                         "there (see the Explorer's README, Using the Explorer in a workspace).", "status": 404}
+        return {"error": "no model configured for the Explorer: this workspace is not a model checkout, and its "
+                         "workspace.yaml has no ui.explorer.models (or ui.explorer.cache). Set one of them "
+                         "(see the Explorer's README, Using the Explorer in a workspace).", "status": 404}
     if s["cache"] is not None and not _checkout.has_build(s["cache"], Path(ws_root)):
         py = ".venv/bin/python" if (Path(ws_root) / ".venv" / "bin" / "python").exists() else (sys.executable or "python")
         hint = BUILD_HINT.get(_family(ws_root, ms[0] if ms else None) or "", "the model's own build step, writing to {cache}")
-        return {"error": f"no model build at {s['cache']} (from {s['cache_source']}). Build it first, "
+        return {"error": f"model build not found: {s['cache']} (source: {s['cache_source']}). Build it "
                          f"in {Path(ws_root).resolve()}: {hint.format(py=py, cache=s['cache'])}, "
-                         "then open the Explorer again.",
+                         "then reopen the Explorer.",
                 "status": 404}
     log = ws_root / "out" / "browser" / "server.log"
     log.parent.mkdir(parents=True, exist_ok=True)

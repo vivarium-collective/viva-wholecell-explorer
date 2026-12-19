@@ -39,7 +39,7 @@ def tools() -> list:
     for name, (summary, description, params, required) in ask.TOOLS.items():
         out.append({
             "name": name,
-            "title": f"v2ecoli: {summary}",
+            "title": f"Whole-Cell Explorer: {summary}",
             "description": f"{description} {ask.RULES}",
             "inputSchema": {"type": "object",
                             "properties": {p: {"type": _TYPES.get(p, "string"), "description": _PARAM_DOC[p]}

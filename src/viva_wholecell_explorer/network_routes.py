@@ -136,8 +136,8 @@ def get(h, qs):
     kept = _kept(run)
     # the run's fluxes; with none (no run open, or one that kept none), the network alone, saying why
     names, v, times, unit = _flux(h, run, net) if kept else ([], np.zeros((0, 0)), [], None)
-    why = None if kept else ("Open a run for its fluxes on the network." if run is None
-                             else f"{run.name} kept no reaction fluxes, so the network is drawn without them.")
+    why = None if kept else ("No run selected: network shown without reaction fluxes." if run is None
+                             else f"{run.name}: reaction fluxes not recorded; network shown without fluxes.")
     ent = h.index.entries
     short = lambda i: (ent.get(i) or {}).get("short") or (ent.get(i) or {}).get("name") or i      # noqa: E731
     shown = {network.species_base(m[0]) for sec in lay["sections"] for m in sec["mnodes"]} | set(net)
@@ -169,11 +169,11 @@ def frames(h, qs):
         return h._json(*h._no_run(qs))
     spec = _spec(h) or {}
     if not _kept(run):
-        return h._json({"error": f"{run.name} kept no reaction fluxes"}, 404)
+        return h._json({"error": f"{run.name}: reaction fluxes not recorded"}, 404)
     try:
         i, n = int(qs.get("i", 0)), min(MAX_FRAMES, max(1, int(qs.get("n", 60))))
     except ValueError:
-        return h._json({"error": "i and n are time step numbers"}, 400)
+        return h._json({"error": "time step index (i) and count (n) must be integers"}, 400)
     names, v, times, _ = _flux(h, run, _network(h, run, spec)["net"])
     i = max(0, min(i, len(times) - 1))
     rows = v[:, i:i + n].T

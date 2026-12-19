@@ -374,8 +374,8 @@ def main(argv=None) -> int:
             check("a complexation reaction says how often it ran",
                   bool(re.search(r"[\d,]+ events", text(pg.locator(".rxk")))))
             jumps = pg.locator("#jumpnav button").all_inner_texts()
-            check("  the Jump to row names the page's own sections (a complex: Made from)",
-                  "Made from" in jumps and "From regulation to protein" not in jumps, ", ".join(jumps))
+            check("  the Sections row names the page's own sections (a complex: Subunit composition)",
+                  "Subunit composition" in jumps and "From regulation to protein" not in jumps, ", ".join(jumps))
             # equilibrium: a reaction's net change, or that its product is shared (reaction_rates)
             find("#id=CPLX0-7796", ".rxk")
             rxk = text(pg.locator(".rxk"))

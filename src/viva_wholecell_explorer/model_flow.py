@@ -1,6 +1,6 @@
 """How the model is made, as one flow: the experimental data files, ParCa's ten steps, the model
-build they write, the cell built from it, and what a run records -- for the Explorer's "How the
-model works" page.
+build they write, the cell built from it, and what a run records -- for the Explorer's "Model
+pipeline" page.
 
 Everything is read from the code and the model on disk, nothing is written by hand, so the page
 follows the code: the files are the ones ParCa resolves (``SourceBundle``: the pinned
@@ -23,9 +23,9 @@ OVERRIDES_DIR = lazy("v2ecoli", "processes", "parca", "reconstruction", "ecoli",
 _PLUMBING = {"getter", "relation", "molecule_ids", "molecule_groups"}
 # the files of the model build, in the order the cell uses them
 CACHE_FILES = (("simData.cPickle", "the fitted model (sim_data)"),
-               ("sim_data_cache.dill", "per-process configurations, built from it"),
-               ("initial_state.json", "the starting cell"),
-               ("metadata.json", "how the build was made"))
+               ("sim_data_cache.dill", "per-process configurations, derived from sim_data"),
+               ("initial_state.json", "initial cell state"),
+               ("metadata.json", "build provenance (inputs, versions)"))
 
 
 def _group(key: str) -> str:
@@ -45,7 +45,7 @@ def sources() -> dict:
     overrides = sorted(p.stem for p in OVERRIDES_DIR.glob("*.tsv")) if OVERRIDES_DIR.is_dir() else []
     return {"n_files": len(keys), "groups": [{"name": g, "files": groups[g]} for g in order],
             "package": view.get("package") or {"name": "ecoli-sources", "version": None, "commit": None},
-            "overrides": overrides}
+            "overrides": overrides, "overrides_dir": "/".join(OVERRIDES_DIR._parts)}
 
 
 def _literal(tree: ast.Module, name: str, _seen=None):
@@ -228,10 +228,10 @@ def parts(steps: list) -> dict:
 # the configuration code that hands the field to the process), so the outline can't drift from it.
 FOLLOW = {
     "protein half-life": {
-        "steps": [[1, "Picks the value: set by hand, else measured, else pulsed SILAC, else from the protein's first residue (the N-end rule)."],
+        "steps": [[1, "Selection order: manual override, measured, pulsed SILAC, then the N-end rule (N-terminal residue)."],
                   [2, "Applies a literature correction (protein_deg_rates_adjustments), if this protein is listed."]],
         "part": "translation", "field": "monomer_data[\"deg_rate\"]",
-        "as": "a degradation rate: ln 2 ÷ half-life",
+        "as": "first-order rate constant k = ln 2 / t½ (1/s)",
         "process": "protein_degradation", "config": "raw_degradation_rate",
         "run": "Each time step, protein degradation removes copies of the protein at that rate.",
     },
@@ -240,7 +240,7 @@ FOLLOW = {
                   [2, "Applies a literature correction (rna_deg_rates_adjustments), if this RNA is listed."],
                   [3, "Fits RNA decay (endoRNase kinetics) so RNAs decay at these rates."]],
         "part": "transcription", "field": "cistron_data[\"deg_rate\"]",
-        "as": "a degradation rate, carried into each transcription unit that holds the gene (rna_data[\"deg_rate\"])",
+        "as": "a first-order degradation rate constant (1/s), used to derive that of each transcription unit holding the gene (rna_data[\"deg_rate\"])",
         "process": "rna_degradation", "config": "rna_deg_rates",
         "run": "Each time step, RNA degradation breaks down copies of the RNA at that rate.",
     },
@@ -249,9 +249,9 @@ FOLLOW = {
                   [2, "Applies a literature correction (balanced_translation_efficiencies), if listed."],
                   [3, "Uses it when fitting expression: how much protein each mRNA makes (steps 4 and 5 do the same for the other conditions)."]],
         "part": "translation", "field": "translation_efficiencies_by_monomer",
-        "as": "a relative efficiency per protein",
+        "as": "relative translation efficiency per protein (dimensionless; normalized when the process is configured)",
         "process": "polypeptide_initiation", "config": "translation_efficiencies",
-        "run": "Polypeptide initiation starts ribosomes on each protein's mRNA in proportion to it (normalized over all proteins); polypeptide elongation then makes the protein.",
+        "run": "Polypeptide initiation: the probability of ribosome initiation on each protein's mRNA is proportional to mRNA count × translation efficiency (normalized over all proteins); polypeptide elongation then synthesizes the protein.",
     },
     "TF effect": {
         "steps": [[1, "Reads the measured fold changes (fold_changes.tsv, then fold_changes_nca.tsv)."],
@@ -264,18 +264,18 @@ FOLLOW = {
         "run": "While the factor is bound (set each time step by the TF binding step), transcript initiation raises or lowers the unit's synthesis probability by Δ.",
     },
     "RNA expression": {
-        "steps": [[1, "Takes the gene's TPM from the RNA-seq table, in the tier and condition the build records, and divides by the sum over all genes (after short operon mRNAs the data shows at zero get a value from their operon); then spreads each gene's share onto the transcription units that carry it."],
+        "steps": [[1, "Takes the gene's TPM from the RNA-seq table, in the tier and condition the build records, and divides by the sum over all genes (zero-TPM short operon mRNAs are first assigned a value from their operon); then distributes each gene's share over the transcription units that carry it."],
                   [2, "Multiplies a unit's expression by rna_expression_adjustments, if one of its genes is listed, and renormalizes."],
-                  [3, "Refits basal expression: rRNA and tRNA get their shares, and each mRNA is rescaled so the cell makes enough of its protein; the units' synthesis probabilities follow from expression and degradation."],
+                  [3, "Refits basal expression: rRNA and tRNA are set to their shares, and each mRNA's expression is rescaled to meet the demand for its protein; the units' synthesis probabilities follow from expression and degradation."],
                   [6, "Fits each unit's basal promoter probability together with the transcription factors' effects."],
                   [7, "Adjusts promoter probabilities to the fitted TF binding."]],
         "part": "transcription", "field": "cistron_expression[\"basal\"]",
-        "as": "a share of all basal expression (the RNA-seq data's, before step 3's fit)",
+        "as": "fraction of total basal expression (RNA-seq, before the step 3 fit)",
         "process": "transcript_initiation", "config": "basal_prob", "config_part": "transcription_regulation",
         "run": "Each time step, transcript initiation starts RNA polymerases on each transcription unit in proportion to its promoter probability: basal_prob, changed by any bound transcription factor (delta_prob).",
     },
     "complex stoichiometry": {
-        "steps": [[1, "Merges the reaction's rows (removed rows dropped, added rows appended, modified rows overwrite), turns a miscRNA subunit with its own transcription unit into that unit, tags each molecule's compartment, and writes the complexation matrix; a subunit given no count becomes one copy, flagged unknown."],
+        "steps": [[1, "Merges the reaction's rows (removed, added, modified); maps a miscRNA subunit with its own transcription unit to that unit; assigns compartments; builds the complexation matrix (missing subunit counts set to 1 and flagged unknown)."],
                   [3, "Sets how many ribosomal and RNA polymerase subunits the cell needs from the ribosome's and RNA polymerase's stoichiometry, while fitting basal expression."],
                   [4, "Does the same in each transcription-factor condition."],
                   [5, "Samples cells and runs complexation to steady state with this matrix, to get each condition's average counts."]],
@@ -287,7 +287,7 @@ FOLLOW = {
     "binding rates": {
         "steps": [[1, "Takes each binding reaction's forward and reverse rates from equilibrium_reaction_rates.tsv (else the file's medians); a two-component reaction takes its template's rates."],
                   [5, "Runs the binding reactions to steady state in sampled cells, to get each condition's average counts."],
-                  [7, "Refits the reverse rate of each one-component TF's ligand binding, so the TF is bound as often as the promoter fit needs."]],
+                  [7, "Refits the reverse rate of each one-component TF's ligand binding, to match the TF occupancy required by the promoter fit."]],
         "part": "equilibrium", "field": "rates_rev",
         "as": "mass-action rate constants on concentrations in mol/L (k_fwd, k_rev; K = k_rev / k_fwd)",
         "process": "equilibrium", "config": "rates_rev",
@@ -303,14 +303,14 @@ FOLLOW = {
     "ppGpp response": {
         "steps": [[1, "Gives each ppGpp-regulated gene a log2 fold change: the direction from ppgpp_regulation.tsv (with its added and removed rows), the size from ppgpp_fc.tsv when its category is A–D and agrees, else a default."],
                   [3, "Splits each unit's basal expression into expression with ppGpp-bound and with free RNA polymerase, from the genes' fold changes."],
-                  [9, "Refits both so the cell makes the RNA polymerase and ribosomes it needs across growth rates."]],
+                  [9, "Refits both to meet RNA polymerase and ribosome requirements across growth rates."]],
         "part": "transcription", "field": "ppgpp_fold_changes",
         "as": "a log2 fold change per gene; per unit, expression with ppGpp-bound and free RNA polymerase (exp_ppgpp, exp_free)",
         "process": "transcript_initiation", "config": "exp_ppgpp", "config_part": "transcription",
         "run": "Each time step, transcript initiation mixes each unit's two expressions by the fraction of RNA polymerase bound to ppGpp at the cell's ppGpp level (synth_prob_from_ppgpp).",
     },
     "mass fraction": {
-        "steps": [[1, "Fits a spline through dry_mass_composition.tsv against doubling time for each component, evaluates it at the doubling time and normalizes; DNA comes from the genome's mass and the C and D periods."],
+        "steps": [[1, "Fits a cubic spline to dry_mass_composition.tsv against doubling time for each component, evaluates it at the model's doubling time and normalizes; DNA comes from the genome's mass and the C and D periods."],
                   [3, "Uses the RNA and protein mass to set how much RNA and protein the basal cell makes."],
                   [4, "Does the same in each transcription-factor condition."],
                   [8, "Sets each condition's dry mass and the share of small molecules."]],
@@ -377,4 +377,5 @@ def model_flow(meta: dict, catalog: "dict | None" = None, n_runs: "int | None" =
     return {"sources": _STATIC["sources"], "parca": _STATIC["steps"], "parts": _STATIC["parts"], "follow": FOLLOW,
             "files": _STATIC["files"],
             "build": model_build(meta),
+            "config_file": "/".join(SIM_DATA_PY._parts),
             "cell": cell(catalog), "n_runs": n_runs}

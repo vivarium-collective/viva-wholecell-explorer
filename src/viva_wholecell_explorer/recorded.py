@@ -95,7 +95,7 @@ class RecordedRun:
         self.lineage = Path(lineage).resolve()
         lm = lineage_meta(self.lineage)
         if lm is None:
-            raise ValueError(f"{self.lineage} is not a lineage the Explorer can read")
+            raise ValueError(f"{self.lineage}: unrecognised lineage format")
         self.layout = lm["layout"]
         cfg = lm["cfg"]
         gens = {g.get("gen"): g for g in lm["gens"]}

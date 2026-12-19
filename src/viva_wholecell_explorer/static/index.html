@@ -1375,27 +1375,27 @@ body.pldrag, body.pldrag * { user-select: none; }
 </head>
 <body>
 <header class="topbar">
-  <div class="brand" id="home" title="Back to start"><div class="logo" id="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.6" stroke="#fff" stroke-width="1.5"/><path d="M7.5 14.2 12 9.6l4.5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7.5" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="16.5" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b>Whole-Cell</b> <span>Explorer</span></div></div>
+  <div class="brand" id="home" title="Home"><div class="logo" id="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.6" stroke="#fff" stroke-width="1.5"/><path d="M7.5 14.2 12 9.6l4.5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7.5" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="16.5" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b>Whole-Cell</b> <span>Explorer</span></div></div>
   <div class="search">
     <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" autofocus
-           placeholder="Search a metabolite, protein, gene, complex, reaction…" aria-label="Search molecules, reactions and processes"
+           placeholder="Search metabolites, proteins, genes, complexes, reactions…" aria-label="Search molecules, reactions and processes"
            role="combobox" aria-expanded="false" aria-controls="dd">
     <kbd>/</kbd>
     <div id="dd" class="dropdown" role="listbox" hidden></div>
   </div>
   <div class="navmenu" id="viewsmenu">
-    <button type="button" class="navlink" id="viewslink" aria-haspopup="menu" aria-expanded="false" title="The model's process map and pipeline, and the Cell player"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span class="nltxt">Views</span><span class="dm-caret" aria-hidden="true">▾</span></button>   <!-- icon: Lucide layout-grid (ISC) -->
+    <button type="button" class="navlink" id="viewslink" aria-haspopup="menu" aria-expanded="false" title="Model-wide views: process map, model pipeline, cell player, metabolism"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span class="nltxt">Views</span><span class="dm-caret" aria-hidden="true">▾</span></button>   <!-- icon: Lucide layout-grid (ISC) -->
     <div class="navpop" role="menu" aria-label="Views" hidden>
-      <a class="navitem" id="maplink" href="#map" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/> <path d="M7 11v4a2 2 0 0 0 2 2h4"/> <rect width="8" height="8" x="13" y="13" rx="2"/></svg><span><b>Process map</b><small>how processes pass molecules to each other</small></span></a>
-      <a class="navitem" id="howlink" href="#how" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg><span><b>Model pipeline</b><small>how the model is made, from its data files to the cell</small></span></a>
-      <a class="navitem" id="playerlink" href="#player" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span><b>Cell player</b><small>a recorded run, drawn at each time step</small></span></a>   <!-- icon: Lucide circle-play (ISC) -->
-      <a class="navitem" id="metabolismlink" href="#metabolism" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.6 7.5 10.8 15.4M15.4 7.5 13.2 15.4M9 6h6"/></svg><span><b>Metabolism</b><small>every reaction of the model on one map, with a recorded run's fluxes</small></span></a>
+      <a class="navitem" id="maplink" href="#map" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/> <path d="M7 11v4a2 2 0 0 0 2 2h4"/> <rect width="8" height="8" x="13" y="13" rx="2"/></svg><span><b>Process map</b><small>estimated molecule flux between processes</small></span></a>
+      <a class="navitem" id="howlink" href="#how" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg><span><b>Model pipeline</b><small>model construction, from data files to the simulated cell</small></span></a>
+      <a class="navitem" id="playerlink" href="#player" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span><b>Cell player</b><small>cell state at each time step of a recorded run</small></span></a>   <!-- icon: Lucide circle-play (ISC) -->
+      <a class="navitem" id="metabolismlink" href="#metabolism" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.6 7.5 10.8 15.4M15.4 7.5 13.2 15.4M9 6h6"/></svg><span><b>Metabolism</b><small>metabolic network map with a recorded run's reaction fluxes</small></span></a>
 
     </div>
   </div>
-  <a class="navlink" id="groupslink" href="#groups" title="Compare variants: each a set of runs or seeds, tested molecule by molecule" aria-label="Compare variants"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg><span class="nltxt">Compare variants</span></a>   <!-- icon: Lucide git-compare (ISC) -->
-  <a class="navlink" id="plotslink" href="#plots" title="Plots: the fields and molecules you collected with + Plot, stacked on one time axis" aria-label="Plots"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg><span class="nltxt">Plots</span><span class="pcount" hidden></span></a>   <!-- icon: Lucide chart-line (ISC) -->   <!-- icon: Lucide route (ISC) -->
+  <a class="navlink" id="groupslink" href="#groups" title="Compare variants: per-molecule fold change between sets of runs or seeds, with significance tests (Benjamini–Hochberg q)" aria-label="Compare variants"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg><span class="nltxt">Compare variants</span></a>   <!-- icon: Lucide git-compare (ISC) -->
+  <a class="navlink" id="plotslink" href="#plots" title="Plots: time series added with + Plot, on a shared time axis" aria-label="Plots"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg><span class="nltxt">Plots</span><span class="pcount" hidden></span></a>   <!-- icon: Lucide chart-line (ISC) -->   <!-- icon: Lucide route (ISC) -->
   <div class="modelpill" id="modelpill"></div>
 </header>
 <nav class="linbar" id="linbar" hidden aria-label="The run"></nav>
@@ -1409,7 +1409,7 @@ body.pldrag, body.pldrag * { user-select: none; }
   <main class="main" id="main">
     <section class="hero" id="landing">
       <h1><span id="herotitle">Whole-cell model</span><span id="strain"></span></h1>
-      <p>Molecules, genes, reactions and parameters, traced from source data to simulation.</p>
+      <p>Molecules, genes, reactions and parameters, with provenance from source data to simulation output.</p>
       <div class="hero-search" id="hero-search"></div>
       <div class="tryline" id="examples"></div>
       <div class="bgroups" id="browse-row"></div>
@@ -1495,7 +1495,7 @@ if (STATIC && !STATIC.recording) {
 // the page shown for a link to something the demo did not save
 const notSavedHTML = () => `<section class="panel notsaved"><h2>Not in the online demo</h2>
   <p>${esc(NOT_SAVED)}</p>${STATIC && STATIC.install_url ? `<p><a href="${esc(STATIC.install_url)}">How to install the Explorer</a></p>` : ""}
-  <p><a href="#">Back to the start page</a>, or pick a page below it.</p></section>`;
+  <p><a href="#">Return to the start page</a>, which lists the saved pages.</p></section>`;
 // the demo's bar under the top bar, and its list of saved pages on the start page
 function showDemo() {
   if (!STATIC) return;
@@ -1519,7 +1519,7 @@ const dbInfo = () => IDENTITY.database || null;      // {name, url, missing} or 
 // what the page can offer for this model (/api/meta supports): runs, the model pipeline, media, ParCa's
 // tables. A model that does not support one does not see it; unknown counts as supported.
 const supports = (k) => !(META && META.supports && META.supports[k] === false);
-const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare variants", player: "Cell player", metabolism: "Metabolism: maps", network: "Metabolism", media: "Media & conditions", cell: "The whole cell"};
+const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare variants", player: "Cell player", metabolism: "Metabolism: maps", network: "Metabolism", media: "Media & conditions", cell: "Whole-cell quantities"};
 const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "cell", how: "pipeline", media: "media", metabolism: "metabolism", network: "network"};
 function applySupports() {
   for (const [id, need] of [["maplink", "runs"], ["plotslink", "runs"], ["howlink", "pipeline"], ["playerlink", "cell"], ["metabolismlink", "metabolism"]]) {
@@ -1535,15 +1535,15 @@ function showUnavailable(page) {
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   const model = esc((META && META.model_name) || "this model");
   const what = {
-    runs: `It needs a recorded run, and runs of ${model} cannot be recorded or opened here yet.`,
-    cell: `It draws the E. coli models' own cell measurements (mass, replication, ppGpp); ${model}'s are under Plots and Measurements.`,
-    pipeline: `It shows how a ParCa model build is made, from the data files to the cell; ${model} is not built by ParCa.`,
-    media: `It shows the growth medium and what the cell exchanges, as a ParCa model build sets them; ${model} does not describe its medium to the Explorer yet.`,
-    metabolism: `It draws a recorded run's reaction fluxes on maps of metabolism; ${model} declares no maps of its metabolism.`,
-    network: `It draws the model's own metabolic network with a recorded run's fluxes; ${model} lists no metabolic reactions.`,
+    runs: `Requires a recorded run; runs of ${model} cannot be recorded or opened here.`,
+    cell: `This page plots the whole-cell quantities a model declares (e.g. mass, growth, replication); ${model} declares none. Its recorded measurements are under Plots and Measurements.`,
+    pipeline: `This page shows model construction from data files to the cell; no pipeline is available for ${model}.`,
+    media: `This page shows medium composition and exchange fluxes as set in a ParCa model build; ${model} has no such description.`,
+    metabolism: `This page plots a recorded run's reaction fluxes on metabolic maps; ${model} declares no metabolic maps.`,
+    network: `This page plots the model's metabolic network with a recorded run's fluxes; ${model} lists no metabolic reactions.`,
   }[PAGE_NEEDS[page]] || "";
-  side.innerHTML = `<span class="kind">${esc(PAGE_TITLES[page] || page)}</span><p>Not available for this model yet.</p>`;
-  content.innerHTML = `<section class="panel"><h2>${esc(PAGE_TITLES[page] || page)}</h2><p>${what}</p><p class="cat"><a href="#">Back to the model</a></p></section>`;
+  side.innerHTML = `<span class="kind">${esc(PAGE_TITLES[page] || page)}</span><p>Not available for this model.</p>`;
+  content.innerHTML = `<section class="panel"><h2>${esc(PAGE_TITLES[page] || page)}</h2><p>${what}</p><p class="cat"><a href="#">Return to the model overview</a></p></section>`;
 }
 function applyIdentity(idn) {
   IDENTITY = idn || {};
@@ -1572,18 +1572,18 @@ function usage(r) {
   const b = [];
   if (r.kind === "reaction") return r.catalysts && r.catalysts.length ? `<span class="badge">${esc(r.catalysts.join(", "))}</span>` : "";
   if (STATIC && r.saved === false) b.push(`<span class="badge absent" title="${esc(NOT_SAVED)}">not in the demo</span>`);
-  if (r.reaction_only) b.push(`<span class="badge" title="Named in the model's reactions; the model keeps no count of it">in reactions only</span>`);
-  else if (!r.in_model) return `<span class="badge absent">not in model</span>`;
+  if (r.reaction_only) b.push(`<span class="badge" title="Reaction participant only: no simulated count">reaction participant only</span>`);
+  else if (!r.in_model) return `<span class="badge absent">not a model species</span>`;
   if (r.in_medium) b.push(`<span class="badge medium">in medium · ${r.medium_unlimited ? "unlimited" : `${r.medium_mM} mM`}</span>`);
   if (r.n_reactions) b.push(`<span class="badge used">${r.n_reactions} reaction${r.n_reactions === 1 ? "" : "s"}</span>`);
-  if (r.kind === "unique molecule") b.push(`<span class="badge used">${fmt(r.total_count)} at t=0</span>`);
-  else if (r.total_count > 0) b.push(`<span class="badge">${fmt(r.total_count)} at t=0</span>`);
+  if (r.kind === "unique molecule") b.push(`<span class="badge used">${fmt(r.total_count)} molecules at t = 0</span>`);
+  else if (r.total_count > 0) b.push(`<span class="badge">${fmt(r.total_count)} molecules at t = 0</span>`);
   return b.join(" ");
 }
 
 function renderDropdown(q) {
   if (!results.length) {
-    dd.innerHTML = `<div class="empty">Nothing matches “${esc(q)}”.</div>`;
+    dd.innerHTML = `<div class="empty">No matches for “${esc(q)}”.</div>`;
   } else {
     dd.innerHTML = results.map((r, i) => `
       <div class="row ${r.in_model ? "" : "absent"} ${i === active ? "active" : ""}" role="option" data-i="${i}">
@@ -1595,7 +1595,7 @@ function renderDropdown(q) {
         <div class="meta">
           <span style="font-family:var(--mono)">${esc(r.kind === "reaction" ? r.rid : r.id)}</span>
           ${r.matched.text.toLowerCase() !== r.name.toLowerCase()
-            ? ` · matched ${esc(r.matched.how)} “${highlight(r.matched.text, q)}”` : ""}
+            ? ` · match: ${esc(r.matched.how)} “${highlight(r.matched.text, q)}”` : ""}
         </div>
         ${r.compartments.length > 1 ? `<div class="chips">${r.compartments.map((c) =>
           `<button class="chip" data-i="${i}" data-c="${esc(c.tag)}" title="${esc(c.species)}">${esc(c.label)}<span class="n">${fmt(c.count)}</span></button>`
@@ -1668,7 +1668,7 @@ async function showEntity(id, comp) {
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   if (!res.ok) {
     if (STATIC) { side.innerHTML = `<p class="notsaved"><code>${esc(id)}</code></p>`; content.innerHTML = notSavedHTML(); return; }
-    side.innerHTML = `<p>Unknown molecule <code>${esc(id)}</code>.</p>`; content.innerHTML = ""; return;
+    side.innerHTML = `<p>No molecule with id <code>${esc(id)}</code> in this model.</p>`; content.innerHTML = ""; return;
   }
   const e = await res.json(), m = lastMatch[id];
   NET.entity = e;
@@ -1710,10 +1710,10 @@ async function showEntity(id, comp) {
     ${META ? `<div class="provenance">Model: <span class="mono">${esc(META.cache_dir.split("/").pop())}</span><br>${supports("parca") ? "sim_data" : "build"} <span class="mono">${esc(META.sim_data_sha256.slice(0, 12))}</span> ${META.condition ? ` · ${esc(META.condition)}${META.media_id ? ` (${esc(META.media_id)} medium)` : ""}` : ""}</div>` : ""}
   `;
   const jumps = [e.in_model && supports("runs") && ["run", "Simulation run"],
-                 e.n_reactions && ["net", "Network"],
+                 e.n_reactions && ["net", "Metabolic flux network"],
                  (e.in_model || e.n_reactions || e.n_catalyzed) && ["rx-panel", "Reactions"]].filter(Boolean);
   content.innerHTML = `<div id="diffcall"></div>
-    <nav class="jump" id="jumpnav" aria-label="Sections on this page"${jumps.length > 1 ? "" : " hidden"}><span>Jump to</span>${jumps.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}</nav>
+    <nav class="jump" id="jumpnav" aria-label="Sections on this page"${jumps.length > 1 ? "" : " hidden"}><span>Sections</span>${jumps.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}</nav>
     ${e.in_model ? `<div id="run"></div>` : ""}
     ${e.in_model ? `<div id="expr"></div>` : ""}
     ${e.in_model ? `<div id="own-params"></div>` : ""}
@@ -2272,14 +2272,14 @@ function cacheGoneHTML(run, what) {
   const c = r.cache_dir || "its cache";
   return `<div class="needsreplay" data-gone="1" data-what="${esc(what)}" data-g="${esc(run.name)}" data-lin="gone">${r.recorded
     // opened from what its run kept: a replay would add this, but needs the run's cache
-    ? `<b>Needs a replay, which can't run here.</b> ${esc(what)}: not in this generation's own output (${esc(r.recorded.kept)}). A replay rebuilds the cell from the run's cache, <span class="mono">${esc(c.split("/").slice(-2).join("/"))}</span>, which isn't on this machine. Restore or rebuild it to replay this generation.`
+    ? `<b>Replay required but unavailable.</b> ${esc(what)}: not in this generation's output (${esc(r.recorded.kept)}). The model cache a replay needs (<span class="mono">${esc(c.split("/").slice(-2).join("/"))}</span>) was not found on this machine. Restore or rebuild the cache to replay this generation.`
     // a recording or replay: its records are there, but stored by position in its own model
-    : `<b>This run's model isn't on this machine.</b> ${esc(what)}: these records are stored by position in the run's own model, so they can't be matched to the model shown here (the Explorer's own). Restore or rebuild <span class="mono">${esc(c.split("/").slice(-2).join("/"))}</span> to see them.`}</div>`;
+    : `<b>Model cache for this run not found on this machine.</b> ${esc(what)}: records are indexed by position in the run's own model and cannot be mapped to the model shown (the Explorer's own). Restore or rebuild <span class="mono">${esc(c.split("/").slice(-2).join("/"))}</span> to view them.`}</div>`;
 }
-function needsReplayHTML(run, what = "Which process changed it, when, the order within a time step, and the allocator") {
+function needsReplayHTML(run, what = "Per-process changes, timing, execution order within a time step, and allocation") {
   if (cacheGone(run.name)) return cacheGoneHTML(run, what);
   const r = run.recorded;
-  return `<div class="needsreplay" data-what="${esc(what)}" data-g="${r.generation}" data-lin="${esc(r.lineage)}"><b>Needs a replay.</b> ${esc(what)}: not in this generation's own output (${esc(r.kept)}). Replaying it with the Explorer's recorder adds them.
+  return `<div class="needsreplay" data-what="${esc(what)}" data-g="${r.generation}" data-lin="${esc(r.lineage)}"><b>Replay required.</b> ${esc(what)}: not in this generation's output (${esc(r.kept)}). A replay with the Explorer's recorder records these.
     <a class="more" style="margin:6px 0 0;display:inline-block" href="#lineage=${encodeURIComponent(r.lineage)}&pick=${r.generation}">Replay generation ${r.generation} (~5 min) →</a></div>`;
 }
 // One page can have several panels a replay would fill (a molecule's count, its expression): the
@@ -2293,10 +2293,10 @@ function tidyReplayPrompts() {
     const first = !seen.has(key); seen.add(key);
     if (first && e.classList.contains("compact")) { e.innerHTML = e._full; e.classList.remove("compact"); }
     if (!first && !e.classList.contains("compact") && e.dataset.gone) {
-      e.innerHTML = `<b>Not here</b> either: ${esc(e.dataset.what.charAt(0).toLowerCase() + e.dataset.what.slice(1))}, for the same reason as above.`;
+      e.innerHTML = `<b>Also unavailable:</b> ${esc(e.dataset.what.charAt(0).toLowerCase() + e.dataset.what.slice(1))} (same cause as above).`;
       e.classList.add("compact");
     } else if (!first && !e.classList.contains("compact")) {
-      e.innerHTML = `<b>Needs a replay</b> too: ${esc(e.dataset.what.charAt(0).toLowerCase() + e.dataset.what.slice(1))}. The same replay of generation ${esc(e.dataset.g)}, above, adds them.`;
+      e.innerHTML = `<b>Also requires replay:</b> ${esc(e.dataset.what.charAt(0).toLowerCase() + e.dataset.what.slice(1))} (same replay of generation ${esc(e.dataset.g)} as above).`;
       e.classList.add("compact");
     }
   }
@@ -2314,7 +2314,7 @@ function noSeriesNote(name, what) {
   if (!run) return "";
   if (isRecorded(run)) return needsReplayHTML(run, what);
   if (cacheGone(name)) return cacheGoneHTML(run, what);
-  if (run.rebuilt_build) return `<div class="needsreplay"><b>Not matched to the current model build.</b> ${esc(what)}: this run was made with a build of ${esc(cacheShown(run))} that has since been rebuilt (simData ${esc(run.sim_data_sha256.slice(0, 8))}… then, ${esc(run.rebuilt_build.slice(0, 8))}… now). These records are stored by position in the old build's lists, so they can't be matched to the current one. ${run.replay ? `Replay generation ${run.replay.generation} again` : "Record the run again"} to see them (the ⚠ warning in “Simulation run” gives the command).</div>`;
+  if (run.rebuilt_build) return `<div class="needsreplay"><b>Not mapped to the current model build.</b> ${esc(what)}: this run was made with a build of ${esc(cacheShown(run))} that has since been rebuilt (simData ${esc(run.sim_data_sha256.slice(0, 8))}… then, ${esc(run.rebuilt_build.slice(0, 8))}… now). Records are indexed by position in the earlier build's lists and cannot be mapped to the current build. ${run.replay ? `Replay generation ${run.replay.generation} again` : "Record the run again"} to view them (command in the ⚠ warning under “Simulation run”).</div>`;
   return "";
 }
 // generations of one lineage together (in generation order), then plain recordings
@@ -2549,7 +2549,7 @@ async function switchRun(name, redraw = true) {
     if (!r || !r.ok || !runState.runs.find((x) => x.name === name)) {     // could not be opened: stay put, and say why
       const rb = document.getElementById("runbanner");
       if (rb) {
-        rb.textContent = `Could not open ${labelOf(name)}${why ? `: ${why}` : ""}. Still showing ${runState.run ? labelOf(runState.run) : "the model"}.`
+        rb.textContent = `Failed to open ${labelOf(name)}${why ? `: ${why}` : ""}. Current view unchanged (${runState.run ? labelOf(runState.run) : "model only"}).`
           + " A replay that is still being written opens once it finishes.";
         rb.hidden = false;
       }
@@ -2654,7 +2654,7 @@ async function openOrCompare(name, redraw = true) {
     const ok = await fetch(`/api/meta?run=${encodeURIComponent(name)}`).then((x) => x.ok).catch(() => false);
     runState.runs = await loadRuns();
     if (!ok || !runState.runs.find((x) => x.name === name)) {
-      if (note) note.textContent = "Could not open it (see the Explorer's log).";
+      if (note) note.textContent = "Failed to open run (see server log).";
       return true;
     }
   }
@@ -2849,7 +2849,7 @@ async function renderLinbar(cur) {
     ? `<span class="lbvs"><button type="button" class="dm-btn${VIEW.vs ? " on" : ""}" id="lb-vs" title="${VIEW.vs ? `Comparing with ${esc(VIEW.vs.label)} (in aqua). Click to change or stop.` : "Comparison run, drawn in aqua beside this one across generations (all its generations; all its seeds in Multiseed)"}"><span class="dm-cur">${VIEW.vs ? esc(VIEW.vs.label) : "comparison run…"}</span><span class="dm-caret">▾</span></button>
         <div class="dm-panel ax-panel ax-right" id="lb-vs-dd" hidden></div></span>`
       + (VIEW.vs ? `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(VIEW.vs.label)}" aria-label="Stop comparing">✕</button>` : "")
-    : `<label class="runpick cmp" title="Comparison run's generation (aqua) beside the open run (ink)"><select id="gcmp" aria-label="Compare with another run"><option value="">${comparing() || vsKey() ? "✕ Stop comparing" : "comparison run or model…"}</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}${modelOptions()}</select></label>${vsRunPicker()}`
+    : `<label class="runpick cmp" title="Comparison run's generation (aqua) beside the open run"><select id="gcmp" aria-label="Compare with another run"><option value="">${comparing() || vsKey() ? "✕ Stop comparing" : "comparison run or model…"}</option>${runOptions(comparing()).replace(/<option value="(lineage:|runs:)[^"]*">[^<]*<\/option>/g, "")}${modelOptions()}</select></label>${vsRunPicker()}`
       + (VIEW.vsMissing ? ` <span class="cat lb-vsmiss" title="Across generations it is compared again (Multigen, Multiseed)">${esc(VIEW.vsMissing)}</span>` : "")
       + (comparing() ? `<button type="button" class="lbswap" id="lb-swap" title="Swap: open ${esc(labelOf(comparing()))} and compare it with ${esc(labelOf(runState.run))}, so every panel shows it" aria-label="Swap the two runs">⇄</button>`
         + `<button type="button" class="lbswap" id="lb-stop" title="Stop comparing with ${esc(labelOf(comparing()))}" aria-label="Stop comparing">✕</button>` : "");
@@ -2954,7 +2954,7 @@ async function carryComparison() {
         if (!runState.runs.find((x) => x.name === name)) name = null;
       }
       runState.compare = name;
-      if (!name) VIEW.vsMissing = gB == null ? `${VIEW.vs.label} has no generation ${pos >= 0 ? pos + 1 : gen}` : `${VIEW.vs.label}: generation ${gB} cannot be opened`;
+      if (!name) VIEW.vsMissing = gB == null ? `${VIEW.vs.label}: generation ${pos >= 0 ? pos + 1 : gen} not present` : `${VIEW.vs.label}: generation ${gB} cannot be opened`;
     }
   } else if (comparing()) {
     // across generations: the compared run's lineage, if it is one (and not this one)
@@ -3246,7 +3246,7 @@ function seedStats(box, label, unit, A, B, bLabel, aLabel) {
 function viewOpts(dir) { return {dir, seeds: VIEW.mode === "multiseed", vs: VIEW.vs, chain: VIEW.chain && VIEW.mode !== "gen"}; }
 // a heading line saying what a lineage chart shows
 function viewNote() {
-  return `${VIEW.mode === "multiseed" ? "All seeds of this variant in shades of ink (current seed bold), over consecutive generations; mean ± SD across seeds tabulated below" : "Current seed, over consecutive generations"}${VIEW.chain ? ", across every chained run of this lineage" : ""}${VIEW.vs ? `; ${esc(VIEW.vs.label)} in aqua${VIEW.mode === "multiseed" ? ", all seeds" : ""}. Select or deselect seeds above the chart` : ""}. Dashed vertical lines: cell divisions. Select a generation in the strip below the chart to open it in This generation view, compared generation by generation.`;
+  return `${VIEW.mode === "multiseed" ? "All seeds of this variant in shades of one colour (current seed bold), over consecutive generations; mean ± SD across seeds tabulated below" : "Current seed, over consecutive generations"}${VIEW.chain ? ", across every chained run of this lineage" : ""}${VIEW.vs ? `; ${esc(VIEW.vs.label)} in aqua${VIEW.mode === "multiseed" ? ", all seeds" : ""}. Select or deselect seeds above the chart` : ""}. Dashed vertical lines: cell divisions. Select a generation in the strip below the chart to open it in This generation view, compared generation by generation.`;
 }
 
 document.addEventListener("click", (e) => { const v = document.getElementById("lb-vs-dd"); if (v && !v.hidden && !e.target.closest(".lbvs")) v.hidden = true; });
@@ -3290,7 +3290,7 @@ async function loadChecks(name) {
 // a warning for a part of a page whose data failed a check; "" when all is well or not testable
 function checkNote(area) {
   const failed = (CHECKS[runState.run] || []).filter((c) => c.ok === false && c.affects.includes(area));
-  return failed.length ? `<div class="note">⚠ Can't be trusted for this run: ${failed.map((c) => esc(c.detail)).join("; ")}.</div>` : "";
+  return failed.length ? `<div class="note">⚠ Data check failed for this run: ${failed.map((c) => esc(c.detail)).join("; ")}.</div>` : "";
 }
 
 // the model's short name, as the model chip shows it: the shipped ParCa, a fresh one by its commit,
@@ -3721,7 +3721,7 @@ async function switchablePanel(sec, draw, opt = {}) {
     if (!pc0 || !pc0.name || !sec.isConnected) return;
     await draw(sec, pc0.name);
     if (sec.hidden) return;
-    mineWhy = `${labelOf(mine)} did not record this`;
+    mineWhy = `Not recorded in ${labelOf(mine)}`;
   }
   if (across && !mineWhy) genOnlyNote(sec, g);
   const pc = await panelCompare();
@@ -3819,7 +3819,7 @@ async function panelCompare() {
   const cur = curRun(), dir = runLineageDir(cur), g = genOf(cur);
   const [A, B] = await Promise.all([lineageInfo(dir), lineageInfo(VIEW.vs.path)]);
   const pos = sortedGens(A).indexOf(g), gB = pos >= 0 ? sortedGens(B)[pos] : null;
-  if (gB == null) return {name: null, why: `${VIEW.vs.label} has no generation ${pos >= 0 ? pos + 1 : g}`};
+  if (gB == null) return {name: null, why: `${VIEW.vs.label}: generation ${pos >= 0 ? pos + 1 : g} not present`};
   const r = (B && B.replays || []).find((x) => x.generation === gB);
   if (!r) return {name: null, why: `Generation ${gB} of ${VIEW.vs.label} not replayed; per-time-step records unavailable`};
   if (!runState.runs.find((x) => x.name === r.name)) runState.runs = await loadRuns();
@@ -4807,9 +4807,9 @@ function refreshJumps() {
   const ex = document.querySelector("#expr .exprwrap");
   if (has("expr")) items.push(["expr", (ex && ex.dataset.title) || ((document.querySelector("#expr h2") || {}).textContent || "").trim() || "From regulation to protein"]);
   if (has("own-params")) items.push(["own-params", "Parameters"]);
-  if (has("net")) items.push(["net", "Network"]);
+  if (has("net")) items.push(["net", "Metabolic flux network"]);
   if (has("rx-panel")) items.push(["rx-panel", "Reactions"]);
-  const html = `<span>Jump to</span>${items.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}`;
+  const html = `<span>Sections</span>${items.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}`;
   if (nav.innerHTML !== html) nav.innerHTML = html;
   nav.hidden = items.length < 2;
 }
@@ -5478,7 +5478,7 @@ function passThroughPanel(s) {
 function metabolismBlock(s, open = false) {
   const m = s.metabolism;
   if (!m) return "";
-  if (m.error) return `<p class="cat">Metabolism could not be split by reaction for this run: ${esc(m.error)}</p>`;
+  if (m.error) return `<p class="cat">Per-reaction flux decomposition unavailable for this run: ${esc(m.error)}</p>`;
   const warn = checkNote("metabolism") + checkNote("uptake");
   if (warn) return warn;
   const ex = m.exchange && (m.exchange.taken_up || m.exchange.released)
@@ -5494,9 +5494,9 @@ function metabolismBlock(s, open = false) {
       <td class="num">${signed(Math.round(r.net))}</td></tr>`;
   const what = ex ? "These reactions and the exchange with the medium" : "These reactions";
   return `<details class="mx" style="margin-top:10px"${open ? " open" : ""}>
-    <summary style="cursor:pointer;font-size:13.5px"><b>Metabolism, by reaction</b> <span class="cat">— ${fmt(m.n_reactions)} reaction${m.n_reactions === 1 ? "" : "s"} moved it${ex ? ", plus exchange with the medium" : ""}</span></summary>
+    <summary style="cursor:pointer;font-size:13.5px"><b>Metabolism, by reaction</b> <span class="cat">— ${fmt(m.n_reactions)} reaction${m.n_reactions === 1 ? "" : "s"} with nonzero flux${ex ? ", plus exchange with the medium" : ""}</span></summary>
     <div class="csub" style="margin-top:6px">Each reaction's share is its recorded flux (fba_results.reaction_fluxes) × stoichiometry ÷ counts_to_molar.${ex ? " Exchange is the recorded uptake or release (fba_results.external_exchange_fluxes) converted to molecules." : ""} ${!m.remainder
-      ? "Without a replay there is no record of metabolism's own change to check these against."
+      ? "No replay: per-reaction totals cannot be checked against the recorded change made by metabolism."
       : exact
       ? `${what} reproduce metabolism's recorded change to within rounding (at most ${m.remainder.max_abs_per_tick.toFixed(2)} molecules per time step).`
       : `${what} do not account for all of metabolism's recorded change: the rest (last row) comes from terms of the FBA that are not listed reactions — the maintenance-ATP reaction, translational GTP, homeostatic pool targets. It is shown as one remainder, not broken down.`}</div>
@@ -6647,15 +6647,15 @@ function renderReactions() {
 
 
 // ---------------------------------------------------------------- browse by category
-const BROWSE_KINDS = [["metabolites", "Metabolites", "Small molecules: what they are, and in a run their FBA production and consumption"],
-                      ["proteins", "Proteins & genes", "Every protein with its gene, transcription unit, regulators and rates; in a run, copies and transcription"],
-                      ["complexes", "Complexes", "Every complex with its subunits and how it forms; in a run, its counts and its scarcest subunit"],
-                      ["tus", "Transcription units", "Every transcription unit with its genes and regulators; in a run, how often it was transcribed"],
-                      ["reactions", "Reactions", "Every reaction with its type, enzymes and kinetics; in a run, its mean rate"],
-                      ["tfs", "Transcription factors", "The model's TFs: what they activate and repress; in a run, how many are bound to promoters"],
-                      ["processes", "Processes", "Every process and step; in a run, how many molecules each made and used"],
-                      ["unique", "Unique molecules", "Individually tracked molecules (oriC, replisomes, RNAPs, ribosomes, promoters, DnaA boxes); in a run, how many and which processes made and removed them"],
-                      ["parameters", "Parameters", "Every table of numbers the model reads, in subcategories, with the value the model uses and where it comes from"]];
+const BROWSE_KINDS = [["metabolites", "Metabolites", "Small molecules; in a run: FBA production and consumption"],
+                      ["proteins", "Proteins & genes", "Proteins with gene, transcription unit, regulators and rates; in a run: counts and transcription"],
+                      ["complexes", "Complexes", "Complexes with subunit composition and assembly; in a run: counts and scarcest subunit"],
+                      ["tus", "Transcription units", "Transcription units with genes and regulators; in a run: transcription initiations"],
+                      ["reactions", "Reactions", "Reactions with type, enzymes and kinetics; in a run: mean rate"],
+                      ["tfs", "Transcription factors", "Transcription factors with activated and repressed targets; in a run: promoter-bound count"],
+                      ["processes", "Processes", "Processes and steps; in a run: molecules produced and consumed by each"],
+                      ["unique", "Unique molecules", "Individually tracked molecules (oriC, replisomes, RNAPs, ribosomes, promoters, DnaA boxes); in a run: counts, and the processes that create and remove them"],
+                      ["parameters", "Parameters", "All parameter tables by subcategory, with the values used and their sources"]];
 // One navigation for every section's left panel, grouped as the front page is. cur says where we
 // are: {browse, subs, sub} (a table and its subcategories), {measure, listener} (a Measurements area,
 // with its listeners), or {page: "media" | "cell"}. The Measurements areas come from the cached
@@ -6663,14 +6663,14 @@ const BROWSE_KINDS = [["metabolites", "Metabolites", "Small molecules: what they
 const NAV_GROUPS = [["Molecules & genes", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique", "@compartments"]],
                     ["Mechanisms & inputs", ["reactions", "processes", "parameters", "@media"]],
                     ["Simulation results", ["@cell", "@map"]]];
-const NAV_PAGES = {compartments: ["#compartments", "Compartments"], media: ["#media", "Media & conditions"], cell: ["#cell", "The whole cell"], map: ["#map", "Process map"], how: ["#how", "How the model works"]};
+const NAV_PAGES = {compartments: ["#compartments", "Compartments"], media: ["#media", "Media & conditions"], cell: ["#cell", "Whole-cell quantities"], map: ["#map", "Process map"], how: ["#how", "Model pipeline"]};
 function navAreas(cur, M) {
   if (!M || !M.areas) return "";
   return M.areas.map((a) => {
     const on = cur.measure === a.area;
     const ls = on && a.listeners.length ? `<div class="bnav bsubs nested">${a.listeners.map((L) =>
       `<a href="#listener=${encodeURIComponent(L.name)}" class="${cur.listener === L.name ? "on" : ""}"><span>${esc(L.label)}</span></a>`).join("")}</div>` : "";
-    return `<a href="#measure=${encodeURIComponent(a.area)}" class="${on && !cur.listener ? "on" : ""}" title="${esc(a.desc || "")}"><span>${esc(a.area)}</span><span class="n" title="measurements${a.n_recorded != null ? ", recorded in this run of those declared" : ""}">${a.n_recorded != null && runState.run ? `${fmt(a.n_recorded)} / ` : ""}${fmt(a.n_fields)}</span></a>${ls}`;
+    return `<a href="#measure=${encodeURIComponent(a.area)}" class="${on && !cur.listener ? "on" : ""}" title="${esc(a.desc || "")}"><span>${esc(a.area)}</span><span class="n" title="measurements${a.n_recorded != null ? ": recorded in this run / declared" : " declared"}">${a.n_recorded != null && runState.run ? `${fmt(a.n_recorded)} / ` : ""}${fmt(a.n_fields)}</span></a>${ls}`;
   }).join("");
 }
 function siteNav(cur = {}) {
@@ -6694,10 +6694,10 @@ function siteNav(cur = {}) {
 const BROWSE = {kind: null, sub: null, q: "", f: new Set(), sort: null, dir: "desc", page: 0, data: null,
                 per: (() => { try { return localStorage.getItem("v2e-per") === "um3" ? "um3" : null; } catch (e) { return null; } })()};   // per µm³ of cell
 const LANDING_DESC = {metabolites: "small molecules; FBA production and consumption",
-  proteins: "genes, regulators and rates", complexes: "subunits, and how each forms",
-  tus: "operons: genes and regulators", tfs: "what each activates and represses",
-  unique: "oriC, forks, RNAPs, ribosomes", reactions: "kinetics, transport and sources",
-  processes: "every process and what it changes", parameters: "every number, and its source"};
+  proteins: "genes, regulators and rates", complexes: "subunit composition and assembly",
+  tus: "operons: genes and regulators", tfs: "activated and repressed targets",
+  unique: "oriC, replication forks, RNAPs, ribosomes", reactions: "kinetics, transport and sources",
+  processes: "processes and the molecules they modify", parameters: "parameter values and sources"};
 const BROWSE_DEFAULT_SORT = {processes: [null, "asc"],     // opens grouped: biological processes first
   metabolites: ["made", "desc"], proteins: ["name", "asc"], reactions: ["rate", "desc"],
                              complexes: ["end", "desc"], tfs: ["represses", "desc"],
@@ -6788,17 +6788,17 @@ async function loadBrowseRow() {
       return !partial ? html : html.replace('class="bcard', `class="bcard ${a.n_recorded ? "hl" : "dim"}`);
     };
     row.innerHTML =
-      group("Molecules &amp; genes", "the model's state", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique"]
+      group("Molecules &amp; genes", "state variables", ["metabolites", "proteins", "complexes", "tus", "tfs", "unique"]
         .filter((k) => supports("parca") || c[k] !== 0).map(kindR)) +
-      group("Mechanisms &amp; inputs", "how the state changes, and what it is fitted from", [...["reactions", "processes", "parameters"].map(kindR),
-        ...(supports("media") ? [card("#media", "Media & conditions", esc(cond), "the medium, and what the cell exchanges")] : [])]) +
+      group("Mechanisms &amp; inputs", "reactions, processes and fitted parameters", [...["reactions", "processes", "parameters"].map(kindR),
+        ...(supports("media") ? [card("#media", "Media & conditions", esc(cond), "medium composition and exchange fluxes")] : [])]) +
       (!supports("runs") ? "" : group("Simulation results", "from a recorded run", isRecorded(cur) ? [
         // plain, not teal: teal marks the parts a partial recording kept, and this card is not a recorded category
-        ...(supports("cell") ? [card("#cell", "The whole cell", runLen, "mass, growth and replication over time")] : []),
-        card("#map", "Process map", "needs a replay", "how processes pass molecules on", "", true)] : [
-        ...(supports("cell") ? [card("#cell", "The whole cell", hasRun ? runLen : "needs a run", "mass, growth and replication over time", "", !hasRun)] : []),
-        card("#map", "Process map", hasRun ? (isRecorded(cur) ? "needs a replay" : c.catalog_unavailable ? "" : `${fmt(c.processes)} processes`) : "needs a run", "how processes pass molecules on", "", !hasRun)])) +
-      (M.areas.length ? `<div class="bgroup" data-n="${M.areas.length}" style="--span:6"><h3>Measurements<span>what the model's listeners record each time step</span></h3><div class="bgrid" style="grid-template-columns:repeat(6, minmax(0, 1fr))">${M.areas.map(mcard).join("")}</div></div>` : "");
+        ...(supports("cell") ? [card("#cell", "Whole-cell quantities", runLen, "mass, growth and replication over time")] : []),
+        card("#map", "Process map", "requires replay", "molecule flux between processes", "", true)] : [
+        ...(supports("cell") ? [card("#cell", "Whole-cell quantities", hasRun ? runLen : "requires a run", "mass, growth and replication over time", "", !hasRun)] : []),
+        card("#map", "Process map", hasRun ? (isRecorded(cur) ? "requires replay" : c.catalog_unavailable ? "" : `${fmt(c.processes)} processes`) : "requires a run", "molecule flux between processes", "", !hasRun)])) +
+      (M.areas.length ? `<div class="bgroup" data-n="${M.areas.length}" style="--span:6"><h3>Measurements<span>quantities recorded by listeners at each time step</span></h3><div class="bgrid" style="grid-template-columns:repeat(6, minmax(0, 1fr))">${M.areas.map(mcard).join("")}</div></div>` : "");
     showCatalogBanner(c.catalog_unavailable);
     if (gen !== BROWSE_ROW_GEN) return;           // a newer drawing has started
     if (lin && VIEW.mode === "multiseed") seedsKeptNote(row, cur, c, gen);
@@ -6824,7 +6824,7 @@ async function markModelCompare(row, mine, M, gen) {
     el.classList.add("vsboth");
     const n = el.querySelector(".n");
     if (n) n.innerHTML = `<span class="na">${a}</span><span class="nsep">|</span><span class="nb">${b}</span>`;
-    el.title = `${el.title ? el.title + "\n" : ""}${A.name} (ink) | ${B.name} (aqua)`;
+    el.title = `${el.title ? el.title + "\n" : ""}${A.name} (left) | ${B.name} (right)`;
   };
   const onlyOne = (el, who) => {
     el.classList.add("vsone");
@@ -7116,7 +7116,7 @@ async function fetchBrowse() {
   if (res && res.ok && brun && !runState.runs.find((x) => x.name === brun)) runState.runs = await loadRuns();
   const d = res ? await res.json().catch(() => ({})) : {};
   if (!res || !res.ok) {
-    content.innerHTML = `<section class="panel"><p><b>This table could not be loaded.</b> ${esc(d.error || (res ? `The Explorer answered ${res.status}.` : "The Explorer did not answer."))} The Explorer's log has the details; other pages still work.</p></section>`;
+    content.innerHTML = `<section class="panel"><p><b>Table failed to load.</b> ${esc(d.error || (res ? `HTTP ${res.status}.` : "No response from the server."))} See the server log for details.</p></section>`;
     return;
   }
   // a sort on a run column the run does not have falls back to the first column
@@ -7136,10 +7136,10 @@ function paperRef(v) {
 function browseCell(c, r) {
   if (!r.nm || !(c.kind === "link" || c.key === "name")) return browseCell0(c, r);
   if (r.nm === "new" && r.nolink)   // a process only the run's code has: no page in this checkout
-    return `<td class="bname">${esc(r[c.key])} <span class="nmtag" title="The run's code has it; the baseline model (local main) does not">new</span></td>`;
+    return `<td class="bname">${esc(r[c.key])} <span class="nmtag" title="The run's code has it; not in the baseline model">new</span></td>`;
   if (r.nm === "missing")       // not in the run's model, so it has no page there
     return `<td class="bname">${esc(r[c.key])} <span class="nmtag miss" title="In the baseline model, not in this run's model">not in this run's model</span></td>`;
-  return browseCell0(c, r).replace(/<\/a>|<\/td>$/, (m) => `${m === "</a>" ? m : ""} <span class="nmtag" title="In this run's model, not in main's">new</span>${m === "</a>" ? "" : m}`);
+  return browseCell0(c, r).replace(/<\/a>|<\/td>$/, (m) => `${m === "</a>" ? m : ""} <span class="nmtag" title="In this run's model, not in the baseline model">new</span>${m === "</a>" ? "" : m}`);
 }
 // a process a parameter goes to: plain when handed the number itself, "through ParCa" when handed a value made from it
 const usedLink = (u) => `<a class="plink" href="#id=${encodeURIComponent("process:" + u.path)}${u.setting ? `&at=${encodeURIComponent("settings:" + u.setting)}` : ""}" title="${esc(`${u.via && u.via.length !== 0 ? "Receives a value derived from it (via ParCa)" : "Receives this value directly"}${(u.when || []).length ? `, only when ${u.when.join(" and ")}` : ""}`)}">${esc(u.label)}</a>`;
@@ -7506,7 +7506,7 @@ function chartTools(host, series, title, unit = "") {
     const legend = placed.map(({sr, x, y}) => `<g transform="translate(${x},${y})"><line x1="0" x2="16" y1="-4" y2="-4" stroke="${sr.color}" stroke-width="2" ${sr.dash ? 'stroke-dasharray="5 3"' : ""}/><text x="20" y="0" style="font:11px system-ui,sans-serif;fill:${muted}">${esc(sr.name.length > 48 ? sr.name.slice(0, 47) + "…" : sr.name)}</text></g>`).join("");
     clone.setAttribute("viewBox", `0 0 ${W} ${H + head}`);
     clone.setAttribute("width", W); clone.setAttribute("height", H + head);
-    clone.innerHTML = `<rect width="${W}" height="${H + head}" fill="${bg}"/><text x="12" y="18" style="font:600 13px system-ui,sans-serif;fill:${ink}">${esc(fit(`${title || ""}${unit ? ` (${unit})` : ""}`, W - 24))}</text><text x="12" y="34" style="font:11px system-ui,sans-serif;fill:${muted}">${esc(fit(run + (comparing() ? ` (ink) vs ${labelOf(comparing())} (aqua)` : ""), W - 24))}</text>${legend}`;
+    clone.innerHTML = `<rect width="${W}" height="${H + head}" fill="${bg}"/><text x="12" y="18" style="font:600 13px system-ui,sans-serif;fill:${ink}">${esc(fit(`${title || ""}${unit ? ` (${unit})` : ""}`, W - 24))}</text><text x="12" y="34" style="font:11px system-ui,sans-serif;fill:${muted}">${esc(fit(comparing() ? `● ${run} vs ● ${labelOf(comparing())}` : run, W - 24)).replace(/●/g, (dot, at) => `<tspan style="fill:${css(at ? "--run-b" : "--run-a")}">${dot}</tspan>`)}</text>${legend}`;
     clone.appendChild(g);
     const img = new Image();
     img.onload = () => {
@@ -8288,7 +8288,7 @@ async function showPlayer() {
   if (!PLAYER.meta) {
     const m = await plMeta(run);
     if (!still()) return;
-    if (m.error) { content.innerHTML = `<section class="panel"><h2>Cell player</h2><p class="gerr">${esc(m.error)}</p></section>`; return; }
+    if (m.error) { content.innerHTML = `<section class="panel"><h2>Cell player</h2><p class="gerr">Cell player data unavailable: ${esc(m.error)}</p></section>`; return; }
     PLAYER.meta = m;
   }
   if (PLAYER.seekT != null) {          // flipped from the other run: the same moment, or its last when it ended sooner
@@ -8451,7 +8451,7 @@ function plRender() {
           <button class="pbtn" data-unf="${i}" title="Stop following ${esc(ok ? F.name : id)}">×</button></span>`; }).join("")}
       <span class="plfind"><input id="pl-follow" type="search" placeholder="${PLAYER.followIds.length ? "+ follow another" : "+ follow a protein, complex or RNA"}" title="${PLAYER.followIds.length >= 3 ? "At most three: following another removes the earliest" : "Follow a protein, complex or RNA (at most three)"}" autocomplete="off" aria-label="Follow a protein, complex or RNA">
         <div id="pl-followres" class="plotres" hidden></div>
-        ${(() => { const msg = [...PLAYER.focuses.filter((F) => F && F.error).map((F) => `<span class="gerr">${esc(F.error)}</span>`),
+        ${(() => { const msg = [...PLAYER.focuses.filter((F) => F && F.error).map((F) => `<span class="gerr">Cannot display this molecule: ${esc(F.error)}</span>`),
             PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.other_build
               ? `<span class="cat">Gene-level data for ${esc(PLAYER.focus.name)} (${esc(PLAYER.focus.not_recorded.join(", "))}) not shown: the run was recorded with an earlier model build, whose gene and transcription-unit indices may differ. Record the run again to show them.</span>`
               : PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.not_recorded.length ? `<span class="cat">Not recorded in this run for ${esc(PLAYER.focus.name)}: ${esc(PLAYER.focus.not_recorded.join(", "))}.</span>` : ""].filter(Boolean);
@@ -10518,7 +10518,7 @@ function drawLines(host, t, series, opt = {}) {
   const tmax = Math.max(t[t.length - 1] || 0, ...series.map((s) => s.t && s.t.length ? s.t[s.t.length - 1] : 0)) || 1;
   const all = (leftS.length ? leftS : series).flatMap((s) => s.v.filter((x) => x != null));
   let lo = opt.zero ? 0 : minOf(all), hi = maxOf(all);
-  if (!isFinite(lo) || !isFinite(hi)) { host.innerHTML = `<p class="cat">No data.</p>`; return; }
+  if (!isFinite(lo) || !isFinite(hi)) { host.innerHTML = `<p class="cat">No finite values to plot.</p>`; return; }
   if (lo === hi) { lo = lo - 1; hi = hi + 1; }
   const pad = (hi - lo) * 0.06; hi += pad; if (!opt.zero) lo -= pad;
   if (opt.int) lo = Math.max(0, lo);
@@ -10623,7 +10623,7 @@ async function showCompartments() {
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   side.innerHTML = `<p class="cat">Loading…</p>`; content.innerHTML = "";
   const res = await fetch("/api/compartments"), d = await res.json();
-  if (!res.ok) { side.innerHTML = `<span class="kind">compartments</span><p>${esc(d.error || "No compartments")}.</p>${siteNav({page: "compartments"})}`; return; }
+  if (!res.ok) { side.innerHTML = `<span class="kind">compartments</span><p>${esc(d.error || "No compartment annotation in this model")}.</p>${siteNav({page: "compartments"})}`; return; }
   const C = d.compartments;
   side.innerHTML = `
     <span class="kind">model compartments</span>
@@ -10653,7 +10653,7 @@ async function showCell() {
   const res = await fetch("/api/cell");
   const d = await res.json();
   if (!res.ok) {
-    side.innerHTML = `<span class="kind">whole cell</span><p>${esc(d.error || "No run")}.</p>
+    side.innerHTML = `<span class="kind">whole cell</span><p>${esc(d.error || "No run selected")}.</p>
       ${/no recorded runs/.test(d.error || "") ? `<p class="cat">Record one (a single cell cycle to division, about 5 min wall-clock); it appears in the Run menu without a restart:</p>
       <pre class="mono" style="white-space:pre-wrap;font-size:12px">python -m viva_wholecell_explorer.ledger --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</pre>` : ""}`;
     return;
@@ -10706,7 +10706,7 @@ async function showCell() {
                 ["oriC", "", "listeners__replication_data__number_of_oric", {}], ["ppGpp", "µM", "listeners__growth_limits__ppgpp_conc", {}],
                 ["Ribosome elongation rate", "aa/s", "listeners__ribosome_data__effective_elongation_rate", {}]];
     content.innerHTML = `
-      <div class="runhead"><h2>The whole cell</h2></div>
+      <div class="runhead"><h2>Whole-cell quantities</h2></div>
       <p class="cat" style="margin:-6px 0 12px">${viewNote()} Each generation's composition, tRNA charging and active ribosomes and RNA polymerases: <em>This generation</em> in the bar.</p>
       <div class="lc-pick lc-pick-page" id="cell-pick" hidden></div>
       ${LC.map(([title, unit], k) => `<section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">${esc(title)}${unit ? ` <span class="cat" style="font-weight:400">(${esc(unit)})</span>` : ""}</h2></div></div><div class="lc-pick" id="cell-pick-${k}"></div><div id="cell-lin-${k}"></div></section>`).join("")}`;
@@ -10717,7 +10717,7 @@ async function showCell() {
     return;
   }
   content.innerHTML = `
-    <div class="runhead"><h2>The whole cell</h2>
+    <div class="runhead"><h2>Whole-cell quantities</h2>
       ${E.length ? `<span class="cat">Dashed lines: ${E.map((e) => `${e.kind === "initiation" ? "initiation" : "termination"} at ${clock(e.t)}`).join(", ")}</span>` : ""}</div>
     ${(() => { const x = runState.runs.find((y) => y.name === d.run);
       return isRecorded(x) ? `<div class="note" style="margin:-6px 0 14px">Opened from the run's own output (${esc(x.recorded.kept)}), without a replay: masses, growth, ppGpp, replication and ribosomes are all recorded. Replisomes, chromosomes and active RNAP/ribosome counts come from the recorder and need a replay — <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay generation ${x.recorded.generation}</a>.</div>` : ""; })()}
@@ -11256,7 +11256,7 @@ async function showRecorded(focus = null, only = null) {
   side.innerHTML = `<span class="kind">recorded data</span><p class="cat">Loading…</p>`; content.innerHTML = "";
   if (!runState.runs.length) runState.runs = await loadRuns();
   const res = await fetch("/api/recorded"), d = await res.json();
-  if (!res.ok) { side.innerHTML = `<span class="kind">recorded data</span><p>${esc(d.error || "No run")}.</p>`; return; }
+  if (!res.ok) { side.innerHTML = `<span class="kind">recorded data</span><p>${esc(d.error || "No run selected")}.</p>`; return; }
   const placed = (await measurementsFor()).placed || {};
   if (only === "*") only = placed[focus] || listenerOfCol(focus);      // a column: its listener's page
   if (only) {                        // one listener's page: its columns, and the run's own placed with it
@@ -11514,7 +11514,7 @@ async function showLineage(dir, pick = null, col = null) {
   side.innerHTML = `<p class="cat">Loading run…</p>`; content.innerHTML = "";
   const res = await fetch(`/api/lineage?dir=${encodeURIComponent(dir)}`);
   const L = await res.json();
-  if (!res.ok) { side.innerHTML = `<p>${esc(L.error || "Unknown run folder")}</p>`; return; }
+  if (!res.ok) { side.innerHTML = `<p>${esc(L.error || "Run folder not found")}</p>`; return; }
   if (L.container) {                // a folder of several lineages (a workflow sweep): pick one
     side.innerHTML = `<span class="kind">simulation runs</span><h1>${esc(L.name)}</h1>
       <p class="cat">${L.lineages.length} lineages in this folder, one per variant and seed.</p>`;
@@ -11604,7 +11604,7 @@ async function showLineage(dir, pick = null, col = null) {
   content.querySelectorAll(".lin-del").forEach((b) => b.addEventListener("click", () => {
     const cell = b.closest("td"), name = b.dataset.del;
     const size = b.dataset.size ? ` (${fmtSize(+b.dataset.size)})` : "";
-    cell.innerHTML = `<span class="cat">Delete this replay${size}? This can't be undone.</span>
+    cell.innerHTML = `<span class="cat">Delete this replay${size}? This is irreversible.</span>
       <button class="more" style="margin:0 0 0 6px" data-yes>Delete</button><button class="more" style="margin:0 0 0 6px" data-no>Cancel</button>
       <div class="cat lin-del-err"></div>`;
     cell.querySelector("[data-no]").addEventListener("click", () => { showLineage(L.path, LIN_PICK); });
@@ -11612,7 +11612,7 @@ async function showLineage(dir, pick = null, col = null) {
       ev.target.disabled = true;
       const r = await fetch("/api/replay-delete", {method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({name})}).then(async (x) => [x.ok, await x.json().catch(() => ({}))]).catch((e) => [false, {error: String(e)}]);
-      if (!r[0]) { ev.target.disabled = false; cell.querySelector(".lin-del-err").textContent = r[1].error || "could not delete it"; return; }
+      if (!r[0]) { ev.target.disabled = false; cell.querySelector(".lin-del-err").textContent = `Deletion failed: ${r[1].error || "no reason given"}`; return; }
       runState.runs = await loadRuns();
       if (runState.run === name) { runState.run = null; runState.data = null; }   // it was open: no run now
       await loadMeta();                                    // the run menu without it
@@ -11713,7 +11713,7 @@ function renderJob(L, job) {
   const noReplay = !!(cc && cc.missing) || noState;
   const openable = L.kept_kind && L.kept_kind !== "saved states only";
   const what = L.kept_kind === "full history"
-    ? "every molecule's count each time step, metabolism by reaction, uptake, reaction rates, expression and the whole cell"
+    ? "every molecule's count each time step, metabolism by reaction, uptake, reaction rates, expression and whole-cell quantities"
     : "the summary columns it was distilled to (Recorded data, the whole-cell page)";
   const qi = running ? (job.queue || []).findIndex((q) => q.lineage === L.path && q.generation === g) : -1;
   const ahead = running ? (qi >= 0 ? qi : (job.queue || []).length) : 0;
@@ -11737,14 +11737,14 @@ function renderJob(L, job) {
     // switch without redrawing the lineage page (a slow redraw would land after the cell page)
     if (await openOrCompare(`recorded:${L.run_name}:${g}`, false)) { ob.disabled = false; ob.textContent = `Compare with generation ${g}`; return; }
     if (runState.run === `recorded:${L.run_name}:${g}`) location.hash = "";             // the landing page, with this generation selected
-    else { ob.disabled = false; ob.textContent = `Open generation ${g}`; document.getElementById("lin-err").textContent = "Could not open it (see the Explorer's log)."; }
+    else { ob.disabled = false; ob.textContent = `Open generation ${g}`; document.getElementById("lin-err").textContent = `Failed to open generation ${g} (see server log).`; }
   });
   // whether this generation can be replayed exactly: each input checked (the run's code, packages,
   // cache, settings, medium, runner options); a blocked one keeps the exact button off, and says why
   const planBox = document.getElementById("lin-plan"), rbx = document.getElementById("lin-replay");
   if (planBox) replayPlan(L.path, g).then((p) => {
     if (!planBox.isConnected || planBox.dataset.g !== String(g)) return;
-    if (!p || p.error) { planBox.innerHTML = `<span class="cat">Could not check: ${esc((p && p.error) || "no reply")}</span>`; return; }
+    if (!p || p.error) { planBox.innerHTML = `<span class="cat">Reproducibility check failed: ${esc((p && p.error) || "no response")}</span>`; return; }
     const icon = {ok: "✓", unverified: "?", blocked: "✗"};
     planBox.innerHTML = `<div class="rp-h">${p.exact ? "Exact reproduction: the run's own code, runner, packages, cache and settings" : "<b>Exact reproduction not possible</b>"}</div>
       <ul>${p.checks.map((c) => `<li class="rp-${c.state}"${c.names ? ` title="${esc(c.names.join("\n"))}"` : ""}><span class="rp-i" aria-hidden="true">${icon[c.state]}</span><span><b>${esc(c.label)}</b> ${esc(c.detail)}${c.names ? ` <span class="cat">(hover for the list)</span>` : ""}</span></li>`).join("")}</ul>
@@ -11760,7 +11760,7 @@ function renderJob(L, job) {
     const res = await fetch("/api/replay", {method: "POST", headers: {"Content-Type": "application/json"},
                                             body: JSON.stringify({dir: L.path, generation: g, queue: running, mode})});
     const d = await res.json();
-    if (!res.ok) { ev.target.disabled = false; document.getElementById("lin-err").textContent = d.error || "Could not start the replay."; return; }
+    if (!res.ok) { ev.target.disabled = false; document.getElementById("lin-err").textContent = `Replay failed to start: ${d.error || `HTTP ${res.status}`}`; return; }
     REPLAY_JOB = d.job; box.dataset.g = ""; renderJob(L, d.job); pollReplay(L);
   };
   [rbx, document.getElementById("lin-replay-today")].forEach((b) => b && b.addEventListener("click", (ev) => go(ev, b.dataset.mode)));
@@ -12070,7 +12070,7 @@ function drawRate(host, s) {
 
 // ---------------------------------------------------------------- process pages
 const procLink = (path, label) => `<a class="plink" href="#id=${encodeURIComponent("process:" + path)}">${esc(label)}</a>`;
-const KIND_TITLE = {process: "process", evolver: "partitioned process", requester: "partitioned process · request half",
+const KIND_TITLE = {process: "process", evolver: "partitioned process", requester: "partitioned process · request step",
                     allocator: "allocator", listener: "listener", "unique update": "unique-molecule update", infrastructure: "infrastructure step"};
 
 function tex(s) {
@@ -12081,23 +12081,23 @@ function tex(s) {
 }
 
 // a process' face in process-bigraph's words: inputs and outputs, each a port wired to a store (process_face.py)
-const UNIT_TYPE = {Step: ["Step", "no time interval of its own: it runs when its inputs change"], Process: ["Process", "advances over a time interval"]};
+const UNIT_TYPE = {Step: ["Step", "event-driven: no time step of its own; executes when its inputs update"], Process: ["Process", "advances over a time interval"]};
 function facePanel(p) {
   const F = p.ports; if (!F) return "";
   const half = p.partitioned_as, U = p.users || {};
   const who = (xs, verb) => !xs.length ? "" : xs.length > 6 ? `<details class="pwho"><summary>${verb} ${xs.length} others</summary>${xs.map((x) => procLink(x.path, x.label)).join(", ")}</details>`
     : `<div class="cat">${verb} ${listAnd(xs.map((x) => procLink(x.path, x.label)))}</div>`;
   const table = (side, title) => { const rows = F[side] || [];
-    return `<div><h3 class="gh">${title}</h3>${rows.length ? `<div class="tablewrap"><table class="wtab ports"><thead><tr><th>Port</th><th>Store</th><th>What for</th></tr></thead><tbody>${rows.map((x) => { const u = U[x.store] || {writes: [], reads: []};
-      return `<tr><td class="mono">${esc(x.port)}</td><td class="mono">${x.store ? esc(x.store) : `<span class="cat" style="font-family:var(--font)" title="${half ? "The other half of this process has this port" : "Described, but not wired in this model"}">not wired here</span>`}</td>
-        <td>${esc(x.for || "")}${x.store ? (side === "inputs" ? who(u.writes, "written by") : who(u.reads, "read by")) : ""}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="cat">None described.</p>`}</div>`; };
+    return `<div><h3 class="gh">${title}</h3>${rows.length ? `<div class="tablewrap"><table class="wtab ports"><thead><tr><th>Port</th><th>Store</th><th>Description</th></tr></thead><tbody>${rows.map((x) => { const u = U[x.store] || {writes: [], reads: []};
+      return `<tr><td class="mono">${esc(x.port)}</td><td class="mono">${x.store ? esc(x.store) : `<span class="cat" style="font-family:var(--font)" title="${half ? "Port of the other step of this partitioned process" : "Declared, but not connected in this model"}">unconnected</span>`}</td>
+        <td>${esc(x.for || "")}${x.store ? (side === "inputs" ? who(u.writes, "written by") : who(u.reads, "read by")) : ""}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="cat">None declared.</p>`}</div>`; };
   const W = F.wired || {inputs: [], outputs: []}, says = F.inputs.length || F.outputs.length;
   const wires = [...new Set([...W.inputs, ...W.outputs].map((x) => x.port))].map((port) => { const i = W.inputs.find((x) => x.port === port), o = W.outputs.find((x) => x.port === port);
     return `<tr><td class="mono">${esc(port)}</td><td class="mono">${esc((i || o).store)}</td><td>${i && o ? "input and output" : i ? "input" : "output"}</td></tr>`; });
-  const wired = wires.length ? `<div class="tablewrap"><table class="wtab ports"><thead><tr><th>Port</th><th>Store</th><th>Wired as</th></tr></thead><tbody>${wires.join("")}</tbody></table></div>` : "";
+  const wired = wires.length ? `<div class="tablewrap"><table class="wtab ports"><thead><tr><th>Port</th><th>Store</th><th>Connection</th></tr></thead><tbody>${wires.join("")}</tbody></table></div>` : "";
   return `<section class="panel span-2" id="p-face"><div class="phead"><div><h2 class="ptitle">Inputs and outputs</h2>
-      <div class="psub">Its ports, and the store each is wired to: shared state that other processes read and write too. ${says ? `Described by the process itself.${half ? " Its request and evolve halves share one description." : ""}` : "This one does not describe its ports, so only the wires are known."}</div></div></div>
-    ${says ? `<div class="pfaces">${table("inputs", "Inputs")}${table("outputs", "Outputs")}</div>${wired ? `<details class="mx" style="margin-top:12px"><summary style="cursor:pointer">Also wired, not described: ${wires.length} port${wires.length === 1 ? "" : "s"}</summary><p class="cat" style="margin:6px 0">The model may wire a port both ways whatever the process does with it, so this says what it can reach, not what it uses.</p>${wired}</details>` : ""}` : wired || `<p class="cat">No wires.</p>`}</section>`;
+      <div class="psub">Ports and the stores they connect to (state shared with other processes). ${says ? `Port descriptions: declared by the process${half ? "; one declaration for its request and evolve steps" : ""}.` : "No port descriptions declared; connections only."}</div></div></div>
+    ${says ? `<div class="pfaces">${table("inputs", "Inputs")}${table("outputs", "Outputs")}</div>${wired ? `<details class="mx" style="margin-top:12px"><summary style="cursor:pointer">Connected ports without a description: ${wires.length}</summary><p class="cat" style="margin:6px 0">Connections show the stores a port can access, not the reads and writes the process performs.</p>${wired}</details>` : ""}` : wired || `<p class="cat">No connections.</p>`}</section>`;
 }
 // its config: what it was built with, and the parameter each setting comes from where the model's code shows it
 function configPanel(p) {
@@ -12105,9 +12105,9 @@ function configPanel(p) {
   const val = (v) => typeof v === "number" ? num(v) : typeof v === "boolean" ? (v ? "on" : "off") : esc(v == null ? "—" : String(v));
   const any = C.some((r) => r.from.length), n = C.filter((r) => r.from.length).length;
   const from = (x) => `<a class="plink" href="${esc(x.hash.startsWith("#param=") ? `#param=${encodeURIComponent(x.hash.slice(7))}` : x.hash)}">${esc(x.name)}</a>${x.via.length ? ` <span class="cat">through ParCa's <span class="mono">${x.via.map(esc).join(" → ")}</span></span>` : ""}${x.when.length ? ` <span class="cat">only when <span class="mono">${x.when.map(esc).join(" and ")}</span></span>` : ""}`;
-  return `<section class="panel span-2 ownparams" id="p-config"><div class="phead"><div><h2 class="ptitle">Config</h2>
-      <div class="psub">What it was built with: fixed before the cell runs, where the inputs change as it does.${any ? ` ${n} of these ${C.length} are traced to the parameters they come from.` : ""} Other tables and arrays it holds are not listed.</div></div></div>
-    <div class="tablewrap"><table class="wtab"${any ? "" : ' style="max-width:640px"'}><thead><tr><th>Setting</th><th class="num">Value</th>${any ? `<th title="Read from the model's code; a dash is a setting not traced to a parameter">Comes from</th>` : ""}</tr></thead><tbody>${C.map((r) => `<tr data-at="settings:${esc(r.setting)}"><td class="mono">${esc(r.setting)}</td>
+  return `<section class="panel span-2 ownparams" id="p-config"><div class="phead"><div><h2 class="ptitle">Configuration</h2>
+      <div class="psub">Values fixed at initialization (inputs vary during the simulation).${any ? ` ${n} of ${C.length} settings traced to source parameters.` : ""} Other tables and arrays are not listed.</div></div></div>
+    <div class="tablewrap"><table class="wtab"${any ? "" : ' style="max-width:640px"'}><thead><tr><th>Setting</th><th class="num">Value</th>${any ? `<th title="Static analysis of the model's code; — = not traced to a parameter">Source parameters</th>` : ""}</tr></thead><tbody>${C.map((r) => `<tr data-at="settings:${esc(r.setting)}"><td class="mono">${esc(r.setting)}</td>
       <td class="num">${r.table ? `<span class="cat">table or function</span>` : val(r.value)}</td>${any ? `<td>${r.from.map(from).join("<br>") || `<span class="cat">—</span>`}</td>` : ""}</tr>`).join("")}</tbody></table></div></section>`;
 }
 
@@ -12120,7 +12120,7 @@ async function showProcess(path) {
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
     if (e.unavailable) showCatalogBanner(e.unavailable);
-    side.innerHTML = e.unavailable ? `<span class="kind">process</span><p>Process pages need a cache that matches the code; see the note above.</p>`
+    side.innerHTML = e.unavailable ? `<span class="kind">process</span><p>Process pages unavailable: the cache does not match the model code (see banner).</p>`
                                    : `<p>Unknown process <code>${esc(path)}</code>.</p>`;
     return;
   }
@@ -12130,21 +12130,21 @@ async function showProcess(path) {
 
   const idrows = [
     ["Path in model", idv(p.path)],
-    p.type ? ["Type", `${UNIT_TYPE[p.type][0]}<span class="idnote">${p.partitioned_as ? `${p.written_as ? `written as a ${esc(p.written_as)}, ` : ""}run as two Steps: one requests molecules, one uses what it was given` : UNIT_TYPE[p.type][1]}</span>`] : null,
+    p.type ? ["Type", `${UNIT_TYPE[p.type][0]}<span class="idnote">${p.partitioned_as ? `${p.written_as ? `written as a ${esc(p.written_as)}, ` : ""}partitioned into two Steps: request (molecule demand) and evolve (update with the allocated molecules)` : UNIT_TYPE[p.type][1]}</span>`] : null,
     ["Class", `<span class="mono" style="font-size:12.5px">${esc(cls)}</span>${p.partitioned_as ? `<span class="idnote">runs as requester + allocator + evolver (this page: the ${esc(p.kind)})</span>` : ""}`],
     ["Source", p.source && p.source.url ? `<a class="ext" href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(p.source.file.split("/").pop())}:${p.source.line}</a><span class="idnote mono">${esc(p.source.file)}</span>` : `<span class="cat">${esc((p.source && p.source.file) || "—")}</span>`],
   ].filter(Boolean);
-  if (a && a.called_in_ticks != null) idrows.push(["Runs", `${fmt(a.called_in_ticks)} of ${fmt(a.n_ticks)} time steps${a.position != null ? ` · step ${a.position + 1} of ${a.order.length}` : ""}`]);
+  if (a && a.called_in_ticks != null) idrows.push(["Executed", `${fmt(a.called_in_ticks)} of ${fmt(a.n_ticks)} time steps${a.position != null ? ` · position ${a.position + 1} of ${a.order.length}` : ""}`]);
   const sym = c.symbols && typeof c.symbols === "object" ? Object.entries(c.symbols) : [];
   side.innerHTML = `
     <span class="kind">${esc(KIND_TITLE[p.kind] || p.kind)}</span>
     <h1>${esc(p.label.charAt(0).toUpperCase() + p.label.slice(1))}</h1>
     <table class="idtab">${idrows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>
-    ${c.summary || p.doc ? `<h3>What it does</h3><div class="prose">${esc(c.summary || p.doc)}</div>` : ""}
+    ${c.summary || p.doc ? `<h3>Description</h3><div class="prose">${esc(c.summary || p.doc)}</div>` : ""}
     ${c.math && c.math.length ? `<h3>Governing equations</h3><div class="eqs">${c.math.map(tex).join("")}</div>` : ""}
     ${sym.length ? `<h3>Symbols</h3><table class="symtab">${sym.map(([k, v]) => `<tr><td class="sym">${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>` : ""}
     ${c.assumptions && c.assumptions.length ? `<h3>Assumptions</h3><ul class="assume">${c.assumptions.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-    ${!p.contract ? `<div class="note" style="background:var(--panel-2);color:var(--muted)">This class has no ProcessContract, so there is no curated summary or equations; the description above is its docstring.</div>` : ""}
+    ${!p.contract ? `<div class="note" style="background:var(--panel-2);color:var(--muted)">No ProcessContract: no curated summary or equations.${p.doc ? " Description: class docstring." : ""}</div>` : ""}
   `;
 
   const runHead = p.run ? `
@@ -12156,9 +12156,9 @@ async function showProcess(path) {
     <div class="grid">
       ${a ? `
       <section class="panel ${a.partition ? "" : "span-2"}" id="p-changes">
-        <div class="phead"><div><h2 class="ptitle">What it changes</h2>
-          <div class="psub">${nothing ? "It changed no molecule counts and no unique records in this run." :
-            `It touched ${fmt(a.touched_species)} molecule species: ${compact(a.made_total)} made, ${compact(a.used_total)} used over the run. Largest flows first; click a molecule to open it.`}</div></div></div>
+        <div class="phead"><div><h2 class="ptitle">Molecule production and consumption</h2>
+          <div class="psub">${nothing ? "No changes to molecule counts or unique molecules in this run." :
+            `${fmt(a.touched_species)} species modified: ${compact(a.made_total)} molecules produced, ${compact(a.used_total)} consumed (run totals). Sorted by produced + consumed.`}</div></div></div>
         ${a.molecules.length ? `<div class="chart" id="p-mol"></div>` : ""}
         ${Object.keys(a.unique || {}).length ? `<div class="chips" style="margin-top:12px">${Object.entries(a.unique).map(([t, [ad, rm]]) =>
           `<a class="filt" style="text-decoration:none" href="#id=${encodeURIComponent("unique:" + t)}">${esc(t.replace(/_/g, " "))}: ${ad ? `+${compact(ad)} created` : ""}${ad && rm ? " · " : ""}${rm ? `−${compact(rm)} removed` : ""}</a>`).join("")}</div>` : ""}
@@ -12166,21 +12166,21 @@ async function showProcess(path) {
       ${a.partition ? partitionPanel(a.partition) : ""}
       <section class="panel span-2" id="p-activity">
         <div class="phead"><div><h2 class="ptitle">Activity over time</h2>
-          <div class="psub">Molecules it made (up) and used (down) in each ${dur((a.bins.t1[0] - a.bins.t0[0]) || 1)} window.</div></div>
+          <div class="psub">Molecules produced (positive) and consumed (negative) per ${dur((a.bins.t1[0] - a.bins.t0[0]) || 1)} bin.</div></div>
           <div class="legend" id="c-legend"></div></div>
         <div class="chart" id="c-bins"></div>
-      </section>` : `<section class="panel span-2"><p class="cat">No recorded run to show activity from.</p></section>`}
+      </section>` : `<section class="panel span-2"><p class="cat">${p.run ? "No per-process record in this run" : "No run selected"}; activity unavailable.</p></section>`}
       ${a && a.order ? `
       <section class="panel">
-        <div class="phead"><div><h2 class="ptitle">Where it sits in a time step</h2>
-          <div class="psub">The measured call order. Each step sees the molecule counts left by the steps above it. Click a step to open it.</div></div></div>
+        <div class="phead"><div><h2 class="ptitle">Execution order within a time step</h2>
+          <div class="psub">Recorded execution order; each step reads the molecule counts updated by the preceding steps.</div></div></div>
         <ol class="seq">${a.order.map((x) => `<li class="${x.path === p.path ? "me" : ""} k-${x.kind.replace(/ /g, "-")}">${x.path === p.path ? `<b>${esc(x.label)}</b>` : procLink(x.path, x.label)}</li>`).join("")}</ol>
       </section>` : ""}
       ${facePanel(p)}
       ${configPanel(p)}
       ${(p.writes_listeners || []).length ? `<section class="panel span-2" id="p-records">
-        <div class="phead"><div><h2 class="ptitle">What it records</h2>
-          <div class="psub">The listener fields it declares it writes each time step (its output schema), and where the Explorer draws each.</div></div></div>
+        <div class="phead"><div><h2 class="ptitle">Listener outputs</h2>
+          <div class="psub">Listener fields declared in the output schema, written each time step, and where each is plotted.</div></div></div>
         <div id="p-records-body"><p class="cat">Loading…</p></div>
       </section>` : ""}
     </div>`;
@@ -12196,15 +12196,15 @@ async function showProcess(path) {
       const x = await actOf(name);
       if (!x || !sec.isConnected) return;
       const none = !x.molecules.length && !Object.keys(x.unique || {}).length;
-      sec.querySelector(".psub").textContent = none ? "It changed no molecule counts and no unique records in this run."
-        : `It touched ${fmt(x.touched_species)} molecule species: ${compact(x.made_total)} made, ${compact(x.used_total)} used over the run. Largest flows first; click a molecule to open it.`;
+      sec.querySelector(".psub").textContent = none ? "No changes to molecule counts or unique molecules in this run."
+        : `${fmt(x.touched_species)} species modified: ${compact(x.made_total)} molecules produced, ${compact(x.used_total)} consumed (run totals). Sorted by produced + consumed.`;
       const el = sec.querySelector("#p-mol");
       if (el) { if (x.molecules.length) drawProcessMolecules(el, x); else el.innerHTML = `<p class="cat">No molecule counts changed.</p>`; }
     });
     switchablePanel(document.getElementById("p-activity"), async (sec, name) => {
       const x = await actOf(name);
       if (!x || !x.bins || !sec.isConnected) return;
-      sec.querySelector(".psub").textContent = `Molecules it made (up) and used (down) in each ${dur((x.bins.t1[0] - x.bins.t0[0]) || 1)} window.`;
+      sec.querySelector(".psub").textContent = `Molecules produced (positive) and consumed (negative) per ${dur((x.bins.t1[0] - x.bins.t0[0]) || 1)} bin.`;
       drawBins(sec.querySelector("#c-bins"), x);
     });
   }
@@ -12221,7 +12221,7 @@ async function processRecords(p) {
     .then((r) => r.ok ? r.json() : null).catch(() => null);
   const host = document.getElementById("p-records-body");
   if (!host) return;
-  if (!M) { host.innerHTML = `<p class="cat">The measurements could not be read.</p>`; return; }
+  if (!M) { host.innerHTML = `<p class="cat">Measurements unavailable (read error).</p>`; return; }
   const byName = {};
   M.areas.forEach((a) => a.listeners.forEach((L) => { byName[L.name] = {L, area: a.area}; }));
   const names = (fs) => {
@@ -12237,17 +12237,17 @@ async function processRecords(p) {
     const add = (key, where, f) => { if (!groups.has(key)) groups.set(key, {where, fields: []}); groups.get(key).fields.push(f); };
     mine.forEach((f) => {
       if (run && !f.recorded) return add("~unrec", `<span class="cat">not recorded in this run</span>`, f);
-      if (!f.array) return add("~charts", `drawn on <a href="#listener=${encodeURIComponent(name)}">its charts →</a>`, f);
+      if (!f.array) return add("~charts", `plotted on <a href="#listener=${encodeURIComponent(name)}">the listener page →</a>`, f);
       const q = f.per;
-      if (!q) return add("~list", `<span class="cat">lists, described in Measurements</span>`, f);
-      if (q.same_as) return add("~same", `<span class="cat">not drawn: a copy of one that is</span>`, f);
-      if (q.drawn_pages && q.drawn_pages.length) return add(q.drawn, `drawn on <details class="dpages" style="display:inline-block"><summary>${esc(q.drawn)} (${q.drawn_pages.length})</summary><div class="dlist">${q.drawn_pages.map((x) => entLink(x.id, x.name)).join(", ")}</div></details>`, f);
-      if (q.drawn_links) return add(q.drawn_links.map(([t]) => t).join("|"), `drawn on ${q.drawn_links.map(([t, h]) => `<a href="${h}">${esc(t)} →</a>`).join(" and ")}`, f);
+      if (!q) return add("~list", `<span class="cat">arrays, described in Measurements</span>`, f);
+      if (q.same_as) return add("~same", `<span class="cat">not plotted (duplicate of a plotted field)</span>`, f);
+      if (q.drawn_pages && q.drawn_pages.length) return add(q.drawn, `plotted on <details class="dpages" style="display:inline-block"><summary>${esc(q.drawn)} (${q.drawn_pages.length})</summary><div class="dlist">${q.drawn_pages.map((x) => entLink(x.id, x.name)).join(", ")}</div></details>`, f);
+      if (q.drawn_links) return add(q.drawn_links.map(([t]) => t).join("|"), `plotted on ${q.drawn_links.map(([t, h]) => `<a href="${h}">${esc(t)} →</a>`).join(" and ")}`, f);
       if (q.drawn) {
         const href = q.drawn_href || (q.href && /page/.test(q.drawn) ? q.href : null);
-        return add(q.drawn, `drawn on ${href ? `<a href="${href}">${esc(q.drawn)} →</a>` : esc(q.drawn)}`, f);
+        return add(q.drawn, `plotted on ${href ? `<a href="${href}">${esc(q.drawn)} →</a>` : esc(q.drawn)}`, f);
       }
-      add("~none", `<span class="cat">not drawn</span>`, f);
+      add("~none", `<span class="cat">not plotted</span>`, f);
     });
     const order = [...groups.keys()].sort((x, y) => (x.startsWith("~") - y.startsWith("~")) || (x === "~charts" ? -1 : y === "~charts" ? 1 : 0));
     return `<h3 class="mini" style="margin-top:12px">${esc(L.label)} <span class="cat" style="font-weight:400">· ${fmt(mine.length)} field${mine.length === 1 ? "" : "s"} ·
@@ -12256,11 +12256,11 @@ async function processRecords(p) {
         return `<tr><td style="white-space:nowrap">${g.where}</td><td class="num">${fmt(g.fields.length)}</td><td class="cat">${names(g.fields)}</td></tr>`; }).join("")}</tbody></table></div>`;
   }).filter(Boolean);
   const rep = p.reports || [];
-  const values = !rep.length ? "" : `<h3 class="mini" style="margin-top:16px">In this run <span class="cat" style="font-weight:400">· each field over the run's ${fmt(rep[0].n_ticks)} time steps, as the process names it (a name does not say whether a value is per time step or a running total)</span></h3>
+  const values = !rep.length ? "" : `<h3 class="mini" style="margin-top:16px">Summary statistics <span class="cat" style="font-weight:400">· over the run's ${fmt(rep[0].n_ticks)} time steps; the process does not specify whether a field is per time step or cumulative</span></h3>
     <div class="tablewrap"><table class="wtab"><thead><tr><th>Field</th><th class="num">sum</th><th class="num">mean per time step</th><th class="num">min</th><th class="num">max</th><th class="num">non-zero time steps</th></tr></thead>
     <tbody>${rep.map((f) => `<tr><td><span title="${esc(f.column)}">${esc(f.label)}</span>${f.unit ? ` <span class="cat">(${esc(f.unit)})</span>` : ""}</td>
       <td class="num">${fmt(f.sum)}</td><td class="num">${f.mean.toPrecision(3)}</td><td class="num">${fmt(f.min)}</td><td class="num">${fmt(f.max)}</td><td class="num">${fmt(f.nonzero_ticks)}</td></tr>`).join("")}</tbody></table></div>`;
-  host.innerHTML = (secs.length ? secs.join("") : `<p class="cat">None of its listeners is in this model's measurements.</p>`) + values;
+  host.innerHTML = (secs.length ? secs.join("") : `<p class="cat">No listener of this process is listed in this model's measurements.</p>`) + values;
 }
 
 const LABEL_TO_PATH = {};
@@ -12270,18 +12270,18 @@ function partitionPanel(pt) {
     <td class="num">${compact(x[a])}</td><td class="num">${compact(x[b])}</td><td class="num">${pct(x[b], x[a])}</td></tr>`;
   const pct = (v, of) => of ? `${Math.round((100 * v) / of)}%` : "—";
   return `<section class="panel">
-    <div class="phead"><div><h2 class="ptitle">Asked, granted, used</h2>
-      <div class="psub">It shares molecules with other processes through the allocator: each time step it asks for what it needs, is granted a share, then uses some of it. Totals over the run, across ${fmt(pt.n_molecules)} molecule species.</div></div></div>
+    <div class="phead"><div><h2 class="ptitle">Requested, allocated, consumed</h2>
+      <div class="psub">Partitioned process: each time step it submits a request to the allocator, receives an allocation and consumes part of it. Run totals (molecules), ${fmt(pt.n_molecules)} species.</div></div></div>
     <div class="facts" style="grid-template-columns:repeat(3,1fr);margin-top:6px">
-      <div class="fact"><div class="v">${compact(pt.requested)}</div><div class="k">asked for</div></div>
-      <div class="fact"><div class="v">${compact(pt.granted)}</div><div class="k">granted (${pct(pt.granted, pt.requested)})</div></div>
-      <div class="fact"><div class="v">${compact(pt.used)}</div><div class="k">used (${pct(pt.used, pt.granted)} of grant)</div></div>
+      <div class="fact"><div class="v">${compact(pt.requested)}</div><div class="k">requested (molecules)</div></div>
+      <div class="fact"><div class="v">${compact(pt.granted)}</div><div class="k">allocated (${pct(pt.granted, pt.requested)} of request)</div></div>
+      <div class="fact"><div class="v">${compact(pt.used)}</div><div class="k">consumed (${pct(pt.used, pt.granted)} of allocation)</div></div>
     </div>
-    ${pt.short.length ? `<h3 class="mini">Granted less than it asked for</h3>
-      <table class="wtab"><thead><tr><th>Molecule</th><th class="num">asked</th><th class="num">granted</th><th class="num">share</th></tr></thead>
-      <tbody>${pt.short.slice(0, 6).map((x) => row(x, "requested", "granted")).join("")}</tbody></table>` : `<p class="cat">It was granted everything it asked for.</p>`}
-    ${pt.unused.length ? `<h3 class="mini">Granted but not used</h3>
-      <table class="wtab"><thead><tr><th>Molecule</th><th class="num">granted</th><th class="num">used</th><th class="num">used share</th></tr></thead>
+    ${pt.short.length ? `<h3 class="mini">Allocation below request</h3>
+      <table class="wtab"><thead><tr><th>Molecule</th><th class="num">requested</th><th class="num">allocated</th><th class="num">allocated / requested</th></tr></thead>
+      <tbody>${pt.short.slice(0, 6).map((x) => row(x, "requested", "granted")).join("")}</tbody></table>` : `<p class="cat">All requests fully allocated.</p>`}
+    ${pt.unused.length ? `<h3 class="mini">Allocated but not consumed</h3>
+      <table class="wtab"><thead><tr><th>Molecule</th><th class="num">allocated</th><th class="num">consumed</th><th class="num">consumed / allocated</th></tr></thead>
       <tbody>${pt.unused.slice(0, 6).map((x) => row(x, "granted", "used")).join("")}</tbody></table>` : ""}
   </section>`;
 }
@@ -12291,7 +12291,7 @@ function drawProcessMolecules(host, a) {
   const max = Math.max(1, ...rows.flatMap((r) => [r.made, r.used]));
   const bar = (v, side) => v ? `<div style="height:13px;width:${Math.max((v / max) * 100, 0.6)}%;background:var(--${side});border-radius:${side === "made" ? "0 4px 4px 0" : "4px 0 0 4px"};${side === "used" ? "margin-left:auto" : ""}"></div>` : "";
   host.innerHTML = `<div class="tablewrap"><table class="wtab">
-    <thead><tr><th>Molecule</th><th class="bar" style="text-align:right">used</th><th class="bar">made</th><th class="num">net</th></tr></thead>
+    <thead><tr><th>Molecule</th><th class="bar" style="text-align:right">consumed</th><th class="bar">produced</th><th class="num">net (molecules)</th></tr></thead>
     <tbody>${rows.map((r) => `<tr title="${r.species ? esc(r.species) : ""}">
       <td>${r.other ? `<span class="cat">${esc(r.name)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(r.id)}">${esc(r.name)}</a> <span class="cat mono" style="font-size:11px">${esc(r.species.slice(r.species.lastIndexOf("[")))}</span>`}</td>
       <td class="bar" style="border-right:1px solid var(--muted)">${bar(r.used, "used")}</td>
@@ -12315,34 +12315,33 @@ function catalogAffected() {
 }
 function catalogNote(u) {
   if (u.kind === "building" && u.own_code)
-    return `Building this model's process list with ${u.own_code.name}'s code, the code its cache is built for (first time only, under a minute): process pages, settings and the list of Measurements follow.`;
+    return `Building this model's process list with ${u.own_code.name}'s code, the code its cache is built for (first time only, < 1 min): process pages, settings and the list of Measurements available when complete.`;
   if (u.kind === "other_code_failed" && u.own_code)
     return `This model's processes could not be built with ${u.own_code.name}'s code: ${u.message}. Process pages, settings and the list of Measurements are unavailable.`;
   if (u.kind === "other_code" && u.own_code)
     return `This model's cache is built for ${u.own_code.name}'s code${u.own_code.branch ? ` (branch ${u.own_code.branch})` : ""}, where it is current: process pages, the process list, process settings and the model's list of Measurements need that checkout's Explorer.`;
   return u.kind === "stale_cache"
     ? `Stale cache: process pages, the process list, process settings and the model's list of Measurements are unavailable until it is rebuilt (${u.fix}), then the Explorer restarted.`
-    : "No process catalog: process pages, the process list, process settings and the model's list of Measurements are unavailable (the server log says why).";
+    : "No process catalog: process pages, the process list, process settings and the model's list of Measurements are unavailable (see server log).";
 }
 function catalogProblemHTML(u) {
   if (!u) return "";
   const head = u.kind === "building" && u.own_code
     ? `<b>Building this model's processes with ${esc(u.own_code.name)}'s code</b>, the code its cache is built for
-       (first time only, usually under a minute). This page fills in when it is done.`
+       (first time only, usually &lt; 1 min); the page updates when complete.`
     : u.kind === "other_code_failed" && u.own_code
-    ? `<b>This model's processes could not be built with ${esc(u.own_code.name)}'s code.</b> Its counts and recorded data
-       still show.${u.log ? `<details class="cb"><summary>Its output</summary><pre class="cb-msg">${esc(u.log)}</pre></details>` : ""}`
+    ? `<b>This model's processes could not be built with ${esc(u.own_code.name)}'s code.</b> Molecule counts and recorded data
+       remain available.${u.log ? `<details class="cb"><summary>Build log</summary><pre class="cb-msg">${esc(u.log)}</pre></details>` : ""}`
     : u.kind === "other_code" && u.own_code
-    ? `<b>This page needs the model's processes, which this Explorer can't build from this cache:</b> it is
-       built for ${esc(u.own_code.name)}'s code${u.own_code.branch ? ` (branch ${esc(u.own_code.branch)})` : ""}, where it is
-       current, and this Explorer runs other code. Open the run from ${esc(u.own_code.name)}'s workbench for its process pages.
-       Not stale: don't rebuild it.`
+    ? `<b>Process catalog unavailable:</b> the cache is built for ${esc(u.own_code.name)}'s code${u.own_code.branch ? ` (branch ${esc(u.own_code.branch)})` : ""}
+       and is current there; this Explorer runs other code. For process pages, open the run from ${esc(u.own_code.name)}'s workbench.
+       Rebuild not required.`
     : u.kind === "stale_cache"
-    ? `<b>This page needs the model's processes, which this cache can't give:</b> it is stale (built before code it depends on
-       changed). Rebuild it (a few seconds) and restart the Explorer: <code>${esc(u.fix)}</code>`
-    : `<b>This page needs the model's processes, which could not be built.</b> The server log has the details.`;
+    ? `<b>Process catalog unavailable:</b> stale cache (built before a change in model code it depends on).
+       Rebuild it (a few seconds) and restart the Explorer: <code>${esc(u.fix)}</code>`
+    : `<b>Process catalog unavailable:</b> build failed (see server log).`;
   return `${head}<details class="cb"><summary>Details</summary>
-      <div>Everything else in the Explorer works${u.kind === "stale_cache" ? "; a run's recorded measurements still show" : ""}.</div>
+      <div>Other Explorer pages are unaffected${u.kind === "stale_cache" ? "; a run's recorded measurements remain available" : ""}.</div>
       <div class="cb-msg">${esc(u.message)}</div></details>`;
 }
 // the model chip (top right): the same problem as one of its notes, with its dot, on every page
@@ -12361,7 +12360,7 @@ function noteCatalogOnChip() {
     chip.appendChild(dot);
   }
   const n = pop.querySelectorAll(".mwarn").length;
-  chip.title = `The model: click for its details (${n} note${n === 1 ? "" : "s"})`;
+  chip.title = `Model details (${n} note${n === 1 ? "" : "s"})`;
 }
 let CAT_POLL = null;
 function showCatalogBanner(u) {
@@ -12390,9 +12389,9 @@ const HOW_GROUP = {
   "new_gene_data": "templates for adding new genes",
   "adjustments": "literature corrections applied before fitting (expression, degradation, translation)",
   "trna_data": "tRNA charging and synthetase kinetics",
-  "mass_fractions": "how the cell's dry mass divides among RNA, protein, lipid and the rest",
-  "rrna_options": "rRNA operon choices",
-  "rna_seq_data": "RNA-seq expression the fit starts from",
+  "mass_fractions": "dry-mass composition (RNA, protein, lipid and other fractions)",
+  "rrna_options": "rRNA operon configuration",
+  "rna_seq_data": "RNA-seq expression (initial values for fitting)",
   "base_codes": "sequence alphabets (nucleotides, amino acids)",
   "cell_wall": "cell wall composition",
 };
@@ -12423,44 +12422,44 @@ function followStrip(F, steps, S) {
   const fileVal = isBind ? `k<sub>fwd</sub> ${num(r.file_kf)} · k<sub>rev</sub> ${num(r.file_kr)}${r.note ? ` <span class="cat">(${esc(r.note)})</span>` : ""}`
     : isKin ? (r.rebuild && r.rebuild.rows.length ? r.rebuild.rows.map((u) => `${u.kcat.map(num).join(", ")} s⁻¹ <span class="cat">at ${u.temp_c} °C</span>`).join("<br>") : `<span class="cat">${esc((r.rebuild || {}).note || "")}</span>`)
     : isPp ? ppGenes.map((x) => `<i>${esc(x.gene)}</i>: log₂FC ${num(x.rebuilt.value)} <span class="cat">(${esc(x.rebuilt.kind)}${x.rebuilt.default ? "; default" : ""})</span>`).join("<br>") || `<span class="cat">no gene listed</span>`
-    : isMf ? (r.id === "dna" ? `<span class="cat">the table's DNA column isn't used</span>` : r.table.map((t) => `${pct(t.value)} <span class="cat">at ${num(t.doubling_min)} min</span>`).join(" · "))
+    : isMf ? (r.id === "dna" ? `<span class="cat">DNA column unused (computed from genome mass and the C and D periods)</span>` : r.table.map((t) => `${pct(t.value)} <span class="cat">at ${num(t.doubling_min)} min</span>`).join(" · "))
     : isSt ? `${stoichTxt(r.rebuilt)}${(r.rows || []).length > 1 ? `<div class="hopx" style="font-weight:400">${r.rows.map((x) => esc(x.status)).join(" + ")} rows</div>` : ""}`
     : isExp ? (r.raw != null ? `${num(r.raw)} TPM <span class="cat">(${esc(r.kind)})</span><div class="hopx" style="font-weight:400">${esc(r.condition)}, ${esc(r.tier)} tier</div>` : `<span class="cat">${esc(r.kind || "")}</span>`)
     : isMet ? `${esc(r.label || "")}${r.default != null ? `: ${concTxt(r.default)}` : ""}`
-      + (r.excluded || []).map((x) => `<div class="hopx" style="font-weight:400">Left out: ${esc(x.study)} ${concTxt(x.value)}${x.reason ? ` <span class="cat">(${esc(x.reason)})</span>` : ""}</div>`).join("")
+      + (r.excluded || []).map((x) => `<div class="hopx" style="font-weight:400">Excluded: ${esc(x.study)} ${concTxt(x.value)}${x.reason ? ` <span class="cat">(${esc(x.reason)})</span>` : ""}</div>`).join("")
     : isTF
     ? (r.measured || []).slice(0, 3).map((m) => `<i>${esc(m.target)}</i>: ×${num(m.fold)}`).join(", ") || "no measured fold change for these genes"
     : r.raw != null ? `${num(r.raw)}${unit}${r.kind ? ` <span class="cat">(${esc(r.kind)})</span>` : ""}` : `<span class="cat">${esc(r.kind || "not in a file")}</span>`;
   const C = r.classes || {};
   const model = isBind ? `k<sub>fwd</sub> ${num(r.kf)} · k<sub>rev</sub> ${num(r.kr)}` : isKin ? `${(r.kcat_range || []).map(num).join(" · ")} s⁻¹ <span class="cat">(min · mean · max)</span>`
     : isPp ? `×${num(r.model)} <span class="cat">(ppGpp-bound ÷ free expression for this unit)</span>` : isMf ? pct(r.model)
-    : isTF ? `${foldNum(r.model)} while bound` : isMet ? concTxt(r.model) : isExp ? ppm(r.model) : isSt ? (() => {
+    : isTF ? `${foldNum(r.model)} <span class="cat">(synthesis probability, TF bound ÷ basal)</span>` : isMet ? concTxt(r.model) : isExp ? ppm(r.model) : isSt ? (() => {
     const e = Object.entries(r.model || {}), subs = e.filter(([, c]) => c < 0), prod = e.filter(([, c]) => c > 0);
     return `${subs.length} subunit${subs.length === 1 ? "" : "s"}, ${-subs.reduce((a, [, c]) => a + c, 0)} copies → ${prod.map(([m, c]) => `${c > 1 ? c + " " : ""}${esc(m)}`).join(", ")}`;
   })() : `${num(r.model)}${unit}`;
-  const expMore = isExp ? `<div class="hopx">= TPM ÷ ${fmt(r.factor_sum == null ? null : Math.round(r.factor_sum))}, the sum over every gene</div>`
-    + (r.adjustment ? `<div class="hopx">Step 2: its units ×${num(r.adjustment.value)}${r.adjustment.note ? ` — ${esc(r.adjustment.note)}` : ""}</div>` : "")
-    + (r.fitted != null ? `<div class="hopx">After step 3's fit: <b>${ppm(r.fitted)}</b> <span class="cat">(mRNAs ${num((C.mRNA || {}).fitted == null ? null : 100 * C.mRNA.fitted)}% of all expression, rRNA ${num((C.rRNA || {}).fitted == null ? null : 100 * C.rRNA.fitted)}%, tRNA ${num((C.tRNA || {}).fitted == null ? null : 100 * C.tRNA.fitted)}%)</span></div>` : "") : "";
-  const ok = isBind ? (r.consistent === true ? `<span class="cat">✓ the file's rates rebuild it</span>` : r.refit ? `<span class="cat">k<sub>rev</sub> refitted in step 7 (file K ${num(r.refit.file_K)} → model K ${num(r.K)})</span>` : `<span class="hopwarn">⚠ not rebuilt</span>`)
-    : isKin ? (r.consistent ? `<span class="cat">✓ the matched rows rebuild it (adjusted to 37 °C)</span>` : `<span class="cat">${esc((r.rebuild || {}).note || "not rebuilt row by row")}</span>`)
-    : isPp ? (r.consistent ? `<span class="cat">✓ the rows rebuild each gene's fold change; the unit's ratio is fitted by ParCa</span>` : `<span class="cat">the unit's ratio is fitted by ParCa</span>`)
-    : isMf ? (r.consistent ? `<span class="cat">✓ rebuilt exactly${r.id === "dna" ? " from the genome's mass and the C and D periods" : ` (${pct(r.at_tau)} on the spline at ${num(r.doubling_min)} min, ÷ ${num(r.sum_before)})`}</span>` : `<span class="hopwarn">⚠ not rebuilt</span>`)
-    : isSt ? (r.consistent ? `<span class="cat">✓ the rows rebuild it exactly</span>` : `<span class="hopwarn">⚠ the rows don't rebuild it</span>`) + (r.unknown ? `<div class="hopx">Some subunit counts aren't given; ParCa uses 1 and flags the reaction.</div>` : "")
-    : isExp ? (r.consistent === true ? `<span class="cat">✓ the RNA-seq row reproduces it</span>` : r.consistent === false ? `<span class="hopwarn">⚠ the RNA-seq row doesn't reproduce it</span>` : `<span class="cat">set from its operon, not from this row</span>`)
-    : isMet ? (r.consistent === false ? `<span class="hopwarn">⚠ the inputs don't reproduce it</span>` : `<span class="cat">✓ the inputs reproduce it</span>`)
+  const expMore = isExp ? `<div class="hopx">= TPM ÷ ${fmt(r.factor_sum == null ? null : Math.round(r.factor_sum))} (ΣTPM over all genes)</div>`
+    + (r.adjustment ? `<div class="hopx">Step 2: adjustment of its transcription units ×${num(r.adjustment.value)}${r.adjustment.note ? ` — ${esc(r.adjustment.note)}` : ""}</div>` : "")
+    + (r.fitted != null ? `<div class="hopx">Fitted value (step 3): <b>${ppm(r.fitted)}</b> <span class="cat">(share of total expression: mRNA ${num((C.mRNA || {}).fitted == null ? null : 100 * C.mRNA.fitted)}%, rRNA ${num((C.rRNA || {}).fitted == null ? null : 100 * C.rRNA.fitted)}%, tRNA ${num((C.tRNA || {}).fitted == null ? null : 100 * C.tRNA.fitted)}%)</span></div>` : "") : "";
+  const ok = isBind ? (r.consistent === true ? `<span class="cat">✓ reproduced from the file's rates</span>` : r.refit ? `<span class="cat">k<sub>rev</sub> refitted in step 7 (file K ${num(r.refit.file_K)} → model K ${num(r.K)})</span>` : `<span class="hopwarn">⚠ not reproduced</span>`)
+    : isKin ? (r.consistent ? `<span class="cat">✓ reproduced from the matched rows (Q₁₀ = 2 temperature correction to 37 °C)</span>` : `<span class="cat">${esc((r.rebuild || {}).note || "not reproduced row by row")}</span>`)
+    : isPp ? (r.consistent ? `<span class="cat">✓ gene fold changes reproduced from the file rows; the transcription unit's ratio is fitted by ParCa</span>` : `<span class="cat">transcription unit's ratio fitted by ParCa</span>`)
+    : isMf ? (r.consistent ? `<span class="cat">✓ reproduced exactly${r.id === "dna" ? " from genome mass and the C and D periods" : ` (${pct(r.at_tau)} on the cubic spline at ${num(r.doubling_min)} min, normalized by ÷ ${num(r.sum_before)})`}</span>` : `<span class="hopwarn">⚠ not reproduced</span>`)
+    : isSt ? (r.consistent ? `<span class="cat">✓ reproduced exactly from the file rows</span>` : `<span class="hopwarn">⚠ not reproduced from the file rows</span>`) + (r.unknown ? `<div class="hopx">Stoichiometry missing for some subunits; ParCa assumes 1 and flags the reaction.</div>` : "")
+    : isExp ? (r.consistent === true ? `<span class="cat">✓ reproduced from the RNA-seq row</span>` : r.consistent === false ? `<span class="hopwarn">⚠ not reproduced from the RNA-seq row</span>` : `<span class="cat">assigned from its operon's expression, not this row</span>`)
+    : isMet ? (r.consistent === false ? `<span class="hopwarn">⚠ not reproduced from the inputs</span>` : `<span class="cat">✓ reproduced from the inputs</span>`)
     + ((r.medium_steps || []).length ? `<div class="hopx">${r.medium_steps.map(esc).join("; ")}</div>` : "")
-    : r.consistent === false ? `<span class="hopwarn">⚠ the file value and corrections don't reproduce it</span>` : isTF ? `<span class="cat">fitted, so it can differ from any one measurement</span>` : `<span class="cat">✓ the file value and corrections reproduce it</span>`;
+    : r.consistent === false ? `<span class="hopwarn">⚠ not reproduced from the file value and corrections</span>` : isTF ? `<span class="cat">fitted value; may differ from individual measurements</span>` : `<span class="cat">✓ reproduced from the file value and corrections</span>`;
   const hop = (k, body) => `<div class="hop"><span class="sk">${k}</span>${body}</div>`;
   const gap = `<div class="arrow" aria-hidden="true">→</div>`;
-  return `<section class="howfollow" aria-label="Following a value">
-    <div class="fh"><span><b>Following</b> the ${esc(r.what)} of <a href="${esc(F.back || "#")}">${esc(F.label || "this molecule")}</a></span>
-      <button type="button" class="more" id="follow-stop" style="margin:0">Stop following</button></div>
+  return `<section class="howfollow" aria-label="Provenance of a value">
+    <div class="fh"><span><b>Provenance:</b> ${esc(r.what)} of <a href="${esc(F.back || "#")}">${esc(F.label || "this molecule")}</a></span>
+      <button type="button" class="more" id="follow-stop" style="margin:0">Close</button></div>
     <div class="howflow hops">
       ${hop("Data file", `${src ? fileLink(src) : "<span class='cat'>no file row</span>"}<div class="hopv">${fileVal}</div>`)}${gap}
       ${hop("ParCa", P.steps.map(([n, t]) => `<div class="hopx"><b>${n} ${name(n)}</b>: ${esc(t)}</div>`).join("") + adj)}${gap}
-      ${hop("In the model", `<div class="hopv">${model}</div><div class="hopx"><span class="mono">sim_data.${esc(P.part)}.${esc(P.field)}</span>, as ${esc(P.as)}</div><div class="hopx">${ok}</div>${expMore}`)}${gap}
-      ${hop("In the cell", `<div class="hopv">${esc(P.process.replace(/_/g, " "))}</div><div class="hopx">reads ${P.config_part ? `what ParCa fitted from it, <span class="mono">${esc(P.config_part)}.${esc(P.config)}</span>` : `it as <span class="mono">${esc(P.config)}</span>`}</div>${isExp ? (r.tus || []).map((u) => `<div class="hopx"><span class="mono">${esc(u.id)}</span>: basal_prob ${sci(u.basal_prob)}</div>`).join("") : ""}`)}${gap}
-      ${hop("In a run", `<div class="hopx">${esc(P.run)}</div>${r.run ? `<div class="hopx"><b>This one:</b> ${esc(r.run)}</div>` : ""}<div class="hopx"><a href="${esc(F.back || "#")}">Back to ${esc(F.label || "the molecule")}</a>: with a replayed generation open, its page shows which process changed it, time step by time step.</div>`)}
+      ${hop("Model build (sim_data)", `<div class="hopv">${model}</div><div class="hopx"><span class="mono">sim_data.${esc(P.part)}.${esc(P.field)}</span>, as ${esc(P.as)}</div><div class="hopx">${ok}</div>${expMore}`)}${gap}
+      ${hop("Process configuration", `<div class="hopv">${esc(P.process.replace(/_/g, " "))}</div><div class="hopx">reads ${P.config_part ? `the value ParCa fitted from it, <span class="mono">${esc(P.config_part)}.${esc(P.config)}</span>` : `it as <span class="mono">${esc(P.config)}</span>`}</div>${isExp ? (r.tus || []).map((u) => `<div class="hopx"><span class="mono">${esc(u.id)}</span>: basal_prob ${sci(u.basal_prob)}</div>`).join("") : ""}`)}${gap}
+      ${hop("Run output", `<div class="hopx">${esc(P.run)}</div>${r.run ? `<div class="hopx"><b>This value:</b> ${esc(r.run)}</div>` : ""}<div class="hopx"><a href="${esc(F.back || "#")}">Back to ${esc(F.label || "the molecule")}</a> (with a replayed generation open, the page shows per-process changes per time step).</div>`)}
     </div></section>`;
 }
 // "Follow this file": where one data file goes, read from the code (data_routes.file_routes). It
@@ -12482,8 +12481,8 @@ function fileStrip(FF, steps, S, D, PARTS) {
   };
   const fileName = r.source ? r.source.file : r.key;
   const back = FF.back && FF.back !== "#how" ? FF.back : "";
-  const head = `<div class="fh"><span><b>Following</b> the data file <span class="mono">${esc(fileName)}</span>${back ? ` from <a href="${esc(back)}">${esc(FF.label || "the page you came from")}</a>` : ""}</span>
-      <button type="button" class="more" id="follow-stop" style="margin:0">Stop following</button></div>`;
+  const head = `<div class="fh"><span><b>Data flow:</b> file <span class="mono">${esc(fileName)}</span>${back ? ` from <a href="${esc(back)}">${esc(FF.label || "the page you came from")}</a>` : ""}</span>
+      <button type="button" class="more" id="follow-stop" style="margin:0">Close</button></div>`;
   // the file: what it says about itself (the package's schema, else its header comments), its shape
   const I = r.info || {};
   const about = I.schema || (I.comments || []).filter((c) => !/^(Generated|Created) (by|with)/.test(c)).slice(0, 2).join(" · ");
@@ -12492,11 +12491,11 @@ function fileStrip(FF, steps, S, D, PARTS) {
   const dataHop = hop("Data file", `${r.source ? fileLink({...r.source, key: null}) : `<span class="mono">${esc(r.key)}</span>`}
     ${about ? `<div class="hopm">${esc(about)}</div>` : ""}
     ${cols.length ? `<div class="hopx">${fmt(I.rows)} rows · <span class="cat">${cols.filter((c) => !c.startsWith("_")).slice(0, 6).map(esc).join(", ")}${cols.length > 6 ? ", …" : ""}</span></div>` : ""}
-    <div class="hopx cat">${g ? `${esc(g.name.replace(/_/g, " "))} group` : ""}${override ? `${g ? " · " : ""}v2ecoli's own version, used in place of the package's` : ""}${r.attr ? ` · loaded as <span class="mono">raw_data.${esc(r.attr)}</span>` : ""}</div>
-    ${(r.merged || []).map((m) => `<div class="hopx">${esc(MERGE_TXT[m.how] || m.how)} <a href="#how" class="mono" data-follow-file="${esc(m.into_key)}">${esc(m.into)}</a> as it loads</div>`).join("")}`);
+    <div class="hopx cat">${g ? `${esc(g.name.replace(/_/g, " "))} group` : ""}${override ? `${g ? " · " : ""}model override (replaces the package version)` : ""}${r.attr ? ` · loaded as <span class="mono">raw_data.${esc(r.attr)}</span>` : ""}</div>
+    ${(r.merged || []).map((m) => `<div class="hopx">${esc(MERGE_TXT[m.how] || m.how)} <a href="#how" class="mono" data-follow-file="${esc(m.into_key)}">${esc(m.into)}</a> at load</div>`).join("")}`);
   if (r.status === "not loaded" || r.status === "option off" || r.status === "unread") {
-    return `<section class="howfollow" aria-label="Following a data file">${head}<div class="howflow hops">${dataHop}${gap}
-      ${hop("ParCa", `<div class="hopv">${r.status === "not loaded" ? "Not loaded by ParCa" : r.status === "unread" ? "Loaded, but not read" : "Switched off"}</div><div class="hopx">${esc(r.why || "")}</div>`)}</div></section>`;
+    return `<section class="howfollow" aria-label="Data flow of a file">${head}<div class="howflow hops">${dataHop}${gap}
+      ${hop("ParCa", `<div class="hopv">${r.status === "not loaded" ? "Not loaded by ParCa" : r.status === "unread" ? "Loaded, but not read" : "Disabled"}</div><div class="hopx">${esc(r.why || "")}</div>`)}</div></section>`;
   }
   const into = r.into || [];
   const P = (x) => ports[x.port || "sim_data_root"] || {read: [], write: []};
@@ -12507,19 +12506,19 @@ function fileStrip(FF, steps, S, D, PARTS) {
     const what = c.desc || c.doc;
     const colsOf = (f) => (c.columns || {})[f] && c.columns[f].length ? `[${c.columns[f].map((x) => `"${x}"`).join(", ")}]` : "";
     const fills = c.fields && c.fields.length ? c.into.map((x) => c.fields.map((f) => `${target(x)}.${f}${colsOf(f)}`).join(", ")).join(", ") : c.into.map(target).join(", ");
-    return `<div class="hopr">${codeA(c, c.where)}${what ? `<div class="hopm"${c.desc ? ` title="The Explorer's summary of this code"` : ` title="From the code's docstring"`}>${esc(what)}</div>` : ""}${fills ? `<div class="hopx">→ <span class="mono">${esc(fills)}</span></div>` : `<div class="hopx cat">keeps nothing built from it</div>`}</div>`;
+    return `<div class="hopr">${codeA(c, c.where)}${what ? `<div class="hopm"${c.desc ? ` title="The Explorer's summary of this code"` : ` title="From the code's docstring"`}>${esc(what)}</div>` : ""}${fills ? `<div class="hopx">→ <span class="mono">${esc(fills)}</span></div>` : `<div class="hopx cat">no derived values stored</div>`}</div>`;
   };
   const readers = rd.length ? `<div class="hopx"><b>1 ${name(1)}</b>: read by</div>` + more(rd.map(readerRow), 4, "functions")
-    : (r.merged || []).length ? `<div class="hopx"><b>1 ${name(1)}</b> reads it as part of <a href="#how" class="mono" data-follow-file="${esc(r.merged[0].into_key)}">${esc(r.merged[0].into)}</a>; follow that table for who reads it.</div>` : "";
+    : (r.merged || []).length ? `<div class="hopx"><b>1 ${name(1)}</b> reads it as part of <a href="#how" class="mono" data-follow-file="${esc(r.merged[0].into_key)}">${esc(r.merged[0].into)}</a>; see that table for its readers.</div>` : "";
   // later steps that read what it fills, with what each step does
   const later = [...new Set(into.filter((x) => x.port).flatMap((x) => P(x).read))].filter((n) => n !== 1).sort((a, b) => a - b);
   const stepRow = (n) => `<div class="hopr"><b>${n} ${name(n)}</b>${step(n).summary ? `<div class="hopm">${esc(step(n).summary)}</div>` : ""}</div>`;
-  const parca = readers + (later.length ? `<div class="hopx" style="margin-top:8px"><b>Then read by</b> <span class="cat">(each gets the whole part)</span></div>${more(later.map(stepRow), 3, "steps")}` : "");
+  const parca = readers + (later.length ? `<div class="hopx" style="margin-top:8px"><b>Downstream ParCa steps</b> <span class="cat">(receive the entire part)</span></div>${more(later.map(stepRow), 3, "steps")}` : "");
   // the model: each part or value with what it holds
   const valRow = (x) => {
     const isPart = P(x).part;
     const desc = isPart ? ((PARTS || {})[x.port] || {}).desc : vdesc[x.attr] || vdesc[x.port];
-    const kind = isPart ? "part" : x.port ? "handed to later steps" : "kept on sim_data";
+    const kind = isPart ? "part" : x.port ? "passed to later steps" : "stored on sim_data";
     return `<div class="hopr"><span class="mono"><b>${esc(isPart ? x.port : x.port || x.attr)}</b></span> <span class="cat">${kind}</span>${desc ? `<div class="hopm">${esc(desc)}</div>` : ""}</div>`;
   };
   const model = more(into.map(valRow), 4, "values");
@@ -12543,19 +12542,19 @@ function fileStrip(FF, steps, S, D, PARTS) {
   const procRow = (p, reads, partLevel) => {
     const rs = [...reads], col = rs.filter((x) => x.includes("[")), whole = rs.filter((x) => !x.includes("["));
     const how = partLevel ? `configured from <span class="mono">${rs.map(esc).join(", ")}</span>`
-      : [col.length ? `reads <span class="mono">${col.map(esc).join(", ")}</span>` : "", whole.length ? `takes the whole <span class="mono">${whole.map(esc).join(", ")}</span>` : ""].filter(Boolean).join("; ");
+      : [col.length ? `reads <span class="mono">${col.map(esc).join(", ")}</span>` : "", whole.length ? `reads the entire <span class="mono">${whole.map(esc).join(", ")}</span>` : ""].filter(Boolean).join("; ");
     return `<div class="hopr"><b>${esc(p.replace(/_/g, " "))}</b>${pdoc[p] ? `<div class="hopm">${esc(pdoc[p])}</div>` : ""}<div class="hopx">${how}</div></div>`;
   };
   const pk = Object.keys(procs).sort((a, b) => (procs[b].col - procs[a].col) || a.localeCompare(b)), po = Object.keys(partOnly).sort();
   const cell = (pk.length ? more(pk.map((p) => procRow(p, procs[p].f, false)), 4, "processes") : "")
-    + (po.length ? `<div class="hopx cat" style="margin-top:6px">Configured from a part this file feeds (which of its values come from the file isn't traced):</div>${more(po.map((p) => procRow(p, partOnly[p], true)), pk.length ? 0 : 3, "processes")}` : "")
-    || `<div class="hopx cat">No process configuration reads what it fills directly; it is used inside ParCa.</div>`;
-  return `<section class="howfollow" aria-label="Following a data file">${head}
+    + (po.length ? `<div class="hopx cat" style="margin-top:6px">Configured from a part populated by this file (column-level provenance not traced):</div>${more(po.map((p) => procRow(p, partOnly[p], true)), pk.length ? 0 : 3, "processes")}` : "")
+    || `<div class="hopx cat">No process configuration reads these values directly; used within ParCa only.</div>`;
+  return `<section class="howfollow" aria-label="Data flow of a file">${head}
     <div class="howflow hops hops4">
       ${dataHop}${gap}
       ${hop("ParCa", parca)}${gap}
-      ${hop("In the model", model || `<div class="hopx cat">Nothing kept.</div>`)}${gap}
-      ${hop("In the cell", cell)}
+      ${hop("Model build (sim_data)", model || `<div class="hopx cat">No values stored.</div>`)}${gap}
+      ${hop("Process configuration", cell)}
     </div></section>`;
 }
 // a model built without ParCa (viva-mgen): its data files, the loaders that read them, and the processes and
@@ -12578,24 +12577,24 @@ function showLoadersPipeline(d) {
   const loaderBoxes = `<ol class="howsteps">${L.map((x) => `<li>${box(`loader:${x.name}`, `<span class="bn">${esc(x.name)}</span>`)}</li>`).join("")}</ol>`;
   const fed = [...new Set(L.flatMap((x) => x.used_by.processes))].sort();
   content.innerHTML = `<div class="howwrap loadersflow">
-    <div class="runhead"><h2>How ${esc(name)} works</h2></div>
-    <p class="psub" style="max-width:none;margin:-8px 0 12px">From its data to the cell a run simulates. ${esc(name)} has no fitting step: loaders read its data files and hand what they hold to the cell's processes. Point at a box to see what it reads and feeds. Everything here is read from the model's own code and its register of its data.</p>
+    <div class="runhead"><h2>${esc(name)}: model pipeline</h2></div>
+    <p class="psub" style="max-width:none;margin:-8px 0 12px">Data files → loaders → processes; no parameter-fitting step. Hover a box to highlight its inputs and outputs; click to pin. Derived from the model's code and its data registry.</p>
     <div class="howflow">
-      ${stage("Data", "Its data files", `${fmt(files.length)} files in <span class="mono">${esc(B.folder || "")}/</span>, described by the model's own register`, fileBoxes)}
+      ${stage("Data", "Data files", `${fmt(files.length)} files in <span class="mono">${esc(B.folder || "")}/</span>, described in the model's data registry`, fileBoxes)}
       ${arrow}
-      ${stage("Loaders", `Read by ${fmt(L.length)} loaders`, `The functions in <span class="mono">viva_mgen.kb</span> that read the files: each named in its code`, loaderBoxes)}
+      ${stage("Loaders", `${fmt(L.length)} loaders`, `Functions of the model code that read the data files (from the source code)`, loaderBoxes)}
       ${arrow}
-      ${stage("The cell", (d.composite || {}).name || "the cell", `${nProc ? `${fmt(nProc)} processes` : "Its processes"}, all run each step on the same state, ${fmt(fed.length)} of them configured from what the loaders read. ${d.n_species ? `${fmt(d.n_species)} species, ${fmt(d.n_reactions)} reactions.` : ""}`,
+      ${stage("The cell", (d.composite || {}).name || "Cell model", `${nProc ? `${fmt(nProc)} processes` : "Processes"}, all executed each time step on shared state; ${fmt(fed.length)} configured from loader output. ${d.n_species ? `${fmt(d.n_species)} species, ${fmt(d.n_reactions)} reactions.` : ""}`,
         `<div class="howgroups">${fed.map((p) => box(`proc:${p}`, `<span class="bn">${esc(p.replace(/_/g, " "))}</span>`)).join("")}</div>`,
         `<a href="#browse=processes">Processes</a> <a href="#map">Process map</a>`)}
       ${arrow}
-      ${stage("Running", "Running and recording", "Each step every process updates the cell. A recording keeps each process's changes to each molecule, per step, and the cell's measurements, checked against the cell's own amounts at every step.", "",
+      ${stage("Running", "Running and recording", "Each time step, all processes update the cell state. Recordings store per-process, per-molecule changes and the cell's measurements, checked against the cell state at each time step.", "",
         `<a href="#runs">All runs</a> <a href="#measure">Measurements</a>`)}
     </div>
-    <div class="howdetail" id="lfdetail" style="margin:14px 0 18px;min-height:3.2em"><p class="cat">Point at a file, a loader or a process.</p></div>
-    <details class="lfmore"><summary>Every file and loader, in full</summary>
+    <div class="howdetail" id="lfdetail" style="margin:14px 0 18px;min-height:3.2em"><p class="cat">Hover a file, loader or process for details.</p></div>
+    <details class="lfmore"><summary>All data files and loaders</summary>
     <section class="panel"><h2>Data files</h2>
-      <div class="tablewrap"><table class="mtab"><thead><tr><th>File</th><th>Kind</th><th class="num">Size</th><th>What it is</th><th>Read by</th></tr></thead><tbody>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th>File</th><th>Kind</th><th class="num">Size</th><th>Description</th><th>Read by</th></tr></thead><tbody>
       ${files.map((f) => `<tr><td>${f.url ? `<a class="ext mono" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>` : `<span class="mono">${esc(f.name)}</span>`}</td>
         <td class="cat">${esc(f.category || "")}</td><td class="num">${kb(f.bytes)}</td>
         <td class="bclip" style="max-width:52ch" title="${esc(f.note || "")}">${esc(f.note || "")}</td>
@@ -12603,7 +12602,7 @@ function showLoadersPipeline(d) {
                (f.read_by_modules || []).length && mono(f.read_by_modules)].filter(Boolean).join("<br>") || `<span class="cat" title="No loader or module of the model names this file in its code; a name built while it runs would not be seen">not named in the model's code</span>`}</td></tr>`).join("")}
       </tbody></table></div></section>
     <section class="panel"><h2>Loaders</h2>
-      <div class="tablewrap"><table class="mtab"><thead><tr><th>Loader</th><th>What it does</th><th>Reads</th><th>Used by</th></tr></thead><tbody>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th>Loader</th><th>Description</th><th>Reads</th><th>Used by</th></tr></thead><tbody>
       ${L.map((x) => `<tr style="vertical-align:top"><td class="mono">${esc(x.name)}</td><td style="max-width:48ch">${esc(x.doc || "")}</td><td>${mono(x.files)}</td>
         <td>${[x.used_by.composite && `the cell's composite (<span class="mono">${esc((d.composite || {}).name || "")}</span>)`,
                x.used_by.processes.length && procLinks(x.used_by.processes), x.used_by.modules.length && mono(x.used_by.modules)].filter(Boolean).join("<br>")
@@ -12627,7 +12626,7 @@ function showLoadersPipeline(d) {
     if (k === "file") { const f = byFile[v]; return `<b class="mono">${esc(f.name)}</b> · ${esc(f.category || "")}, ${kb(f.bytes)}. ${esc(f.note || "")} <br><span class="cat">Read by</span> ${f.readers.length ? mono(f.readers) : "no loader"}${(f.read_by_modules || []).length ? `; named in ${mono(f.read_by_modules)}` : ""}.`; }
     if (k === "loader") { const x = byLoader[v]; return `<b class="mono">${esc(x.name)}</b> · ${esc(x.doc || "")} <br><span class="cat">Reads</span> ${mono(x.files)}; <span class="cat">feeds</span> ${x.used_by.processes.length ? procLinks(x.used_by.processes) : "no process directly"}${x.used_by.modules.length ? `; called in ${mono(x.used_by.modules)}` : ""}.`; }
     const ls = L.filter((x) => x.used_by.processes.includes(v));
-    return `<b>${esc(v.replace(/_/g, " "))}</b> · configured from ${mono(ls.map((x) => x.name))}, reading ${mono([...new Set(ls.flatMap((x) => x.files))])}. <a href="#id=${encodeURIComponent("process:" + v)}">Its page</a>`;
+    return `<b>${esc(v.replace(/_/g, " "))}</b> · configured from ${mono(ls.map((x) => x.name))}, reading ${mono([...new Set(ls.flatMap((x) => x.files))])}. <a href="#id=${encodeURIComponent("process:" + v)}">Process page</a>`;
   };
   let kept = null;
   const show = (key) => {
@@ -12636,7 +12635,7 @@ function showLoadersPipeline(d) {
     flow.querySelectorAll(".howbox").forEach((b) => b.classList.toggle("lit", lit.has(b.dataset.how)));
     det.innerHTML = `<p>${detail(key)}</p>`;
   };
-  const clear = () => { if (kept) return show(kept); flow.classList.remove("focus"); flow.querySelectorAll(".howbox.lit").forEach((b) => b.classList.remove("lit")); det.innerHTML = `<p class="cat">Point at a file, a loader or a process.</p>`; };
+  const clear = () => { if (kept) return show(kept); flow.classList.remove("focus"); flow.querySelectorAll(".howbox.lit").forEach((b) => b.classList.remove("lit")); det.innerHTML = `<p class="cat">Hover a file, loader or process for details.</p>`; };
   flow.querySelectorAll(".howbox").forEach((b) => {
     b.addEventListener("mouseenter", () => show(b.dataset.how));
     b.addEventListener("mouseleave", clear);
@@ -12647,10 +12646,10 @@ async function showHow() {
   $("#app").classList.add("landing");
   $("#landing").hidden = true; side.hidden = true; content.hidden = false;
   if (document.activeElement !== input) input.value = "";
-  content.innerHTML = `<div class="howwrap"><div class="runhead"><h2>How the model works</h2></div><p class="cat">Reading the model…</p></div>`;
+  content.innerHTML = `<div class="howwrap"><div class="runhead"><h2>Model pipeline</h2></div><p class="cat">Loading the model pipeline…</p></div>`;
   const d = await fetch("/api/how").then((r) => r.json()).catch((e) => ({error: String(e)}));
   if (location.hash !== "#how") return;
-  if (d.error) { content.querySelector(".howwrap").innerHTML += `<p class="note">Could not read the model: ${esc(d.error)}</p>`; return; }
+  if (d.error) { content.querySelector(".howwrap").innerHTML += `<p class="note">Failed to load the model pipeline: ${esc(d.error)}</p>`; return; }
   HOW = d;
   if (d.kind === "loaders") return showLoadersPipeline(d);
   const S = d.sources || {}, B = d.build || {}, C = d.cell || {}, steps = d.parca || [];
@@ -12663,7 +12662,7 @@ async function showHow() {
   const stage = (k, title, desc, body, links = "") => `<section class="howstage" aria-label="${esc(title)}"><span class="sk">${k}</span><h3>${esc(title)}</h3><p class="sd">${desc}</p>${body}${links ? `<div class="links">${links}</div>` : ""}</section>`;
   const arrow = `<div class="arrow" aria-hidden="true">→</div>`;
   const groups = S.error ? `<p class="cat">${esc(S.error)}</p>` : `<div class="howgroups">${(S.groups || []).map((g) => box(`group:${g.name}`, `<span class="bn">${esc(g.name.replace(/_/g, " "))}</span> <span class="cat">${g.files.length}</span>`)).join("")}</div>`
-    + `<div class="howgroups">${box("overrides", `<span class="bn">v2ecoli overrides</span> <span class="cat">${(S.overrides || []).length}</span>`)}</div>`;
+    + `<div class="howgroups">${box("overrides", `<span class="bn">Model overrides</span> <span class="cat">${(S.overrides || []).length}</span>`)}</div>`;
   // one line per step: the numbers carry the order, the purpose is in the detail
   const stepBoxes = `<ol class="howsteps">${steps.map((st) => `<li>${box(`step:${st.n}`, `<span class="bn"><span class="num">${st.n}</span>${esc(st.name)}</span>`, ` aria-label="Step ${st.n}: ${esc(st.name)}. ${esc(st.summary || "")}"`)}</li>`).join("")}</ol>`;
   const files = `<div class="howfiles">${(B.files || []).map((f) => `<div title="${esc(f.role)}"><span class="mono">${esc(f.name)}</span> <span class="cat">${fmtSize(f.bytes)}</span></div>`).join("")}</div>`;
@@ -12676,24 +12675,24 @@ async function showHow() {
   const FF = FOLLOW_REC && FOLLOW_REC.file && (D.files || {})[FOLLOW_REC.file] ? {...FOLLOW_REC, route: D.files[FOLLOW_REC.file]} : null;
   const F = !FF && FOLLOW_REC && FOLLOW_REC.rec && (d.follow || {})[FOLLOW_REC.rec.what] ? {...FOLLOW_REC, path: d.follow[FOLLOW_REC.rec.what]} : null;
   content.innerHTML = `<div class="howwrap">
-    <div class="runhead"><h2>How the model works</h2></div>
+    <div class="runhead"><h2>Model pipeline</h2></div>
     ${F ? followStrip(F, steps, S) : FF ? fileStrip(FF, steps, S, D, d.parts) : ""}
-    <p class="psub" style="max-width:none;margin:-8px 0 12px">From the experimental data to the cell a run simulates. ParCa (the parameter calculator) reads the data files and fits the model to them in ten steps; what it writes is the model build the cell is made from. Hover or tap a box for detail; click it to keep its detail open. Everything here is read from the code and the model shown, so it follows them.</p>
+    <p class="psub" style="max-width:none;margin:-8px 0 12px">Experimental data → ParCa (parameter calculator, ${steps.length} steps) → model build (sim_data) → simulated cell → run output. Hover for detail; click to pin. Derived from the model code and build shown.</p>
     <div class="howflow">
-      ${stage("Data", "Experimental data", `${fmt(S.n_files)} files from <span class="mono">${esc((S.package || {}).name || "ecoli-sources")}</span>${(S.package || {}).commit ? ` @ ${esc(S.package.commit.slice(0, 9))}` : ""}, with v2ecoli's own overrides on top`, groups)}
+      ${stage("Data", "Experimental data", `${fmt(S.n_files)} files from <span class="mono">${esc((S.package || {}).name || "the data package")}</span>${(S.package || {}).commit ? ` @ ${esc(S.package.commit.slice(0, 9))}` : ""}${(S.overrides || []).length ? ", with model-specific overrides applied" : ""}`, groups)}
       ${arrow}
-      ${stage("ParCa", "Fitting, in ten steps", "Each step reads parts of the model and writes some back. Point at a step for what it does.", stepBoxes)}
+      ${stage("ParCa", `Parameter fitting (${steps.length} steps)`, "Each step reads and writes parts of sim_data. Hover a step for its description.", stepBoxes)}
       ${arrow}
       ${stage("Model build", built, `<span class="mono">${esc(B.folder || "")}</span>${ms.date ? `, ParCa ${esc(ms.date)}` : ""} · ${esc(B.condition || "")}${B.media_id ? `, ${esc(B.media_id)}` : ""}`,
-        `<p class="sd">The model ParCa writes, in parts. Point at a part for what it holds and who uses it.</p><div class="howkey"><span><span class="howpart r">read</span> / <span class="howpart w">written</span> by the step you point at</span></div><div class="howparts">${parts.map((x) => `<button type="button" class="howpart howbox-part" data-part="${esc(x)}" data-how="part:${esc(x)}">${esc(x)}</button>`).join("")}</div>${files}`,
+        `<p class="sd">ParCa output (sim_data), by part. Hover for contents and consumers.</p><div class="howkey"><span><span class="howpart r">read</span> / <span class="howpart w">written</span> by the highlighted step</span></div><div class="howparts">${parts.map((x) => `<button type="button" class="howpart howbox-part" data-part="${esc(x)}" data-how="part:${esc(x)}">${esc(x)}</button>`).join("")}</div>${files}`,
         `<a href="#browse=parameters">Parameters</a><a href="#media">Media &amp; conditions</a>`)}
       ${arrow}
-      ${stage("The cell", "ecoli_baseline", C.n_processes ? `${fmt(C.n_processes)} processes and steps (${kinds}), each configured from the build, starting from its initial state` : "Its processes are configured from the build, starting from its initial state",
+      ${stage("The cell", esc(C.composite || "Cell model"), C.n_processes ? `${fmt(C.n_processes)} processes and steps (${kinds}), configured from the build and started from its initial state` : "Processes configured from the build and started from its initial state",
         `<p class="sd">${fmt(B.n_species)} species, ${fmt(B.n_reactions)} reactions.</p>${F ? `<p class="howfollowproc">→ <b>${esc(F.path.process.replace(/_/g, " "))}</b> reads it as <span class="mono">${esc(F.path.config)}</span></p>` : ""}`,
         `<a href="#browse=processes">Processes</a><a href="#map">Process map</a>`)}
       ${arrow}
-      ${stage("Running", "Running and recording", `Each time step the processes update the cell; listeners record ${C.n_listener_fields ? `${fmt(C.n_listener_fields)} fields` : "what it does"}, which the emitter writes to a run's output`,
-        `<p class="sd">A replay runs one generation again with a recorder that only reads: which process changed each molecule, and when.</p>`,
+      ${stage("Running", "Running and recording", `Each time step, processes update the cell state; listeners record ${C.n_listener_fields ? `${fmt(C.n_listener_fields)} fields` : "derived quantities"}, written by the emitter to the run output`,
+        `<p class="sd">Replay: re-simulates one generation with a read-only recorder, capturing per-process molecule changes at each time step.</p>`,
         `<a href="#runs">All runs</a><a href="#measure">Measurements</a>`)}
     </div>
   </div>
@@ -12738,9 +12737,9 @@ async function showHow() {
       (st.reads.sim_data || []).forEach((x) => content.querySelector(`.howpart[data-part="${CSS.escape(x)}"]`)?.classList.add("r"));
       (st.writes.sim_data || []).forEach((x) => content.querySelector(`.howpart[data-part="${CSS.escape(x)}"]`)?.classList.add("w"));
       detail.innerHTML = `<h4>Step ${st.n} · ${esc(st.name)}</h4>${st.summary ? `<p>${esc(st.summary)}</p>` : ""}${st.detail ? `<p class="cat">${esc(st.detail)}</p>` : ""}
-        <div class="kv"><b>Reads from the model</b><span>${st.n === 1 ? "the data files (raw knowledge base)" : list(st.reads.sim_data)}</span>
-        <b>Writes to the model</b><span>${list(st.writes.sim_data)}</span>
-        <b title="Working values the steps pass along inside ParCa (fitted per-condition values and the like); they are not part of the model the cell gets">Hands to later steps</b><span>${list(st.writes.working)}</span>
+        <div class="kv"><b>Reads (sim_data)</b><span>${st.n === 1 ? "the data files (raw knowledge base)" : list(st.reads.sim_data)}</span>
+        <b>Writes (sim_data)</b><span>${list(st.writes.sim_data)}</span>
+        <b title="Working values passed between ParCa steps (e.g. fitted per-condition values); not part of the model build">Intermediate outputs</b><span>${list(st.writes.working)}</span>
         <b>Code</b><span class="mono">${esc(st.file)}</span></div>`;
     } else if (kind === "part") {
       const P = (d.parts || {})[id] || {};
@@ -12752,14 +12751,14 @@ async function showHow() {
       detail.innerHTML = `<h4>${esc(id)}</h4>${P.desc ? `<p>${esc(P.desc)}</p>` : ""}
         <div class="kv"><b>Written by step</b><span>${steps_(P.written_by)}</span>
         <b>Read by step</b><span>${steps_(P.read_by)}</span>
-        <b>Used by the cell</b><span>${users.length ? `${users.length} process configuration${users.length === 1 ? "" : "s"}` : `<span class="cat">none directly</span>`}</span></div>
+        <b>Used by processes</b><span>${users.length ? `${users.length} process configuration${users.length === 1 ? "" : "s"}` : `<span class="cat">none directly</span>`}</span></div>
         ${users.length ? `<div class="howusers">${users.map(([proc, fields]) => `<div><b>${esc(proc.replace(/_/g, " "))}</b>${fields.length ? ` <span class="mono cat">${fields.slice(0, 8).map(esc).join(", ")}${fields.length > 8 ? ", …" : ""}</span>` : ""}</div>`).join("")}</div>` : ""}
-        <p class="cat" style="font-size:11.5px;margin-top:8px">From the steps' declared ports and the cell's configuration code (v2ecoli/library/sim_data.py).</p>`;
+        <p class="cat" style="font-size:11.5px;margin-top:8px">Source: the steps' declared ports and the process-configuration code${d.config_file ? ` (<span class="mono">${esc(d.config_file)}</span>)` : ""}.</p>`;
     } else if (kind === "group") {
       const g = (S.groups || []).find((x) => x.name === id);
-      detail.innerHTML = `<h4>${esc(id.replace(/_/g, " "))} · ${g ? g.files.length : 0} files</h4>${HOW_GROUP[id] ? `<p>${esc(HOW_GROUP[id])}</p>` : ""}<p class="howflist">${(g ? g.files : []).map(fileChip).join(" ")}</p><p class="cat" style="font-size:11.5px">Click a file to follow it into the model.${(g ? g.files : []).some(unused) ? " Greyed: not used by this model." : ""}</p>`;
+      detail.innerHTML = `<h4>${esc(id.replace(/_/g, " "))} · ${g ? g.files.length : 0} files</h4>${HOW_GROUP[id] ? `<p>${esc(HOW_GROUP[id])}</p>` : ""}<p class="howflist">${(g ? g.files : []).map(fileChip).join(" ")}</p><p class="cat" style="font-size:11.5px">Select a file to trace its data flow.${(g ? g.files : []).some(unused) ? " Greyed: not used by this model." : ""}</p>`;
     } else if (kind === "overrides") {
-      detail.innerHTML = `<h4>v2ecoli's overrides · ${(S.overrides || []).length} files</h4><p>v2ecoli's own versions of some data, applied on top of the package's (in <span class="mono">v2ecoli/processes/parca/reconstruction/ecoli/flat_overrides</span>).</p><p class="howflist">${(S.overrides || []).map(fileChip).join(" ")}</p><p class="cat" style="font-size:11.5px">Click a file to follow it into the model.</p>`;
+      detail.innerHTML = `<h4>Model overrides · ${(S.overrides || []).length} files</h4><p>Model-specific versions of data files, applied over the package's${S.overrides_dir ? ` (in <span class="mono">${esc(S.overrides_dir)}</span>)` : ""}.</p><p class="howflist">${(S.overrides || []).map(fileChip).join(" ")}</p><p class="cat" style="font-size:11.5px">Select a file to trace its data flow.</p>`;
     }
   };
   // following a value: its file group, steps, part and process stay lit (hovering shows other things,
@@ -12837,7 +12836,7 @@ async function showMap() {
   if (document.activeElement !== input) input.value = "";
   if (!runState.runs.length) runState.runs = await loadRuns();
   if (!runState.run) {
-    content.innerHTML = `<section class="panel"><p class="cat">The process map draws a run: <a href="#runs">pick one</a>, or
+    content.innerHTML = `<section class="panel"><p class="cat">The process map requires a run: <a href="#runs">select one</a>, or
       <button type="button" class="secondary rec-open">record a run of this model</button>.</p></section>`;
     content.querySelector(".rec-open").addEventListener("click", openRecordDialog);
     return;
@@ -12848,20 +12847,20 @@ async function showMap() {
         <h2>Process map</h2>${sideToggle(sideParam() === "b" ? "b" : "a")}
       </div>
       <p class="cat mapvs" id="mapvs" hidden></p>
-      <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Who feeds whom. A link A → B means process A makes molecules that process B uses. Molecules mix in shared pools, so each molecule's production is split among its users in proportion to their use: <span class="mono">made<sub>A</sub> × used<sub>B</sub> ÷ max(total made, total used)</span>. These are estimates through pools, not traced molecules. ${onlyProcesses() ? "In this model every part is a process acting on the same state each step, their changes applied together: a link is a molecule one makes and another uses, step after step, in no order within a step." : "Processes run top to bottom each time step: links on the right run down the time step, links on the left feed the next time step."} Drawn: the processes that changed molecules in this run (steps that read, record or keep the books are left out), the strongest links, and each process's own strongest link in and out.</p>
+      <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Inter-process molecular flux. Edge A → B: molecules produced by process A and consumed by process B, estimated from shared pools by proportional allocation and summed over species: <span class="mono">produced<sub>A</sub> × consumed<sub>B</sub> ÷ max(total produced, total consumed)</span>, from run totals, in molecules per time step (estimated, not traced). ${onlyProcesses() ? "All processes act on the same state at each time step and their changes are applied together, so edges imply no order within a time step." : "Processes execute top to bottom within a time step: edges on the right lead to a later process in the same time step, edges on the left to the next time step."} Shown: processes that changed molecule counts or unique molecules in this run (steps that only read, record or request are excluded), the largest edges (top N), and each process's largest edge in and out.</p>
       <div class="mapctl">
         <div class="seg" role="group" aria-label="Molecules">
           <button id="m-all" aria-pressed="${!MAP.only}">All molecules</button>
-          <button id="m-one" aria-pressed="${!!MAP.only}">${MAP.only ? esc(MAP.onlyName) : "One molecule…"}</button>
+          <button id="m-one" aria-pressed="${!!MAP.only}">${MAP.only ? esc(MAP.onlyName) : "Single molecule…"}</button>
         </div>
-        <input id="m-q" type="search" placeholder="Molecule to follow, e.g. ATP, GTP, L-alanine" ${MAP.only ? "hidden" : ""} hidden>
+        <input id="m-q" type="search" placeholder="Molecule (e.g. ATP, GTP, L-alanine)" ${MAP.only ? "hidden" : ""} hidden>
         <label class="chk"><input type="checkbox" id="m-water" ${MAP.hideWater ? "checked" : ""}> hide water and H⁺</label>
-        <label class="chk"><input type="checkbox" id="m-uniq" ${MAP.unique ? "checked" : ""}> include unique records</label>
-        <label class="chk">links shown <input type="range" id="m-top" min="5" max="80" value="${MAP.top}"> <b id="m-topv">${MAP.top}</b></label>
+        <label class="chk"><input type="checkbox" id="m-uniq" ${MAP.unique ? "checked" : ""}> include unique molecules</label>
+        <label class="chk">edges shown (top N) <input type="range" id="m-top" min="5" max="80" value="${MAP.top}"> <b id="m-topv">${MAP.top}</b></label>
       </div>
       <div class="grid mapgrid">
         <section class="panel"><div class="chart" id="maphost"></div></section>
-        <section class="panel"><div class="phead"><div><h2 class="ptitle">Strongest links</h2><div class="psub">Average per time step. Click a row to highlight it.</div></div></div><div id="maplist"></div></section>
+        <section class="panel"><div class="phead"><div><h2 class="ptitle">Largest edges</h2><div class="psub">Mean molecules per time step over the run. Hover a row to highlight its edge.</div></div></div><div id="maplist"></div></section>
       </div>
     </div>`;
   const reload = () => loadMap();
@@ -12896,7 +12895,7 @@ async function loadMap() {
   const run = MAP.data.run;
   if (MAP.data.needs_replay) {
     const host = document.getElementById("maphost"), list = document.getElementById("maplist");
-    if (host) host.innerHTML = needsReplayHTML(run, "Which process passes which molecules to which");
+    if (host) host.innerHTML = needsReplayHTML(run, "Inter-process molecular flux");
     if (list) { list.innerHTML = ""; const sec = list.closest("section"); if (sec && !sec.contains(host)) sec.hidden = true; }
     document.querySelectorAll(".mapctl").forEach((x) => { x.hidden = true; });   // nothing to filter without a map
     return;
@@ -12939,7 +12938,7 @@ function drawMap() {
   drawn.forEach((n) => [d.links.find((l) => l.from === n.writer), d.links.find((l) => l.to === n.writer)]
     .forEach((l) => { if (l) pick.add(l); }));
   const links = d.links.filter((l) => pick.has(l)), own = (l) => !strongest.has(l);
-  if (!links.length) { host.innerHTML = `<p class="cat">No process makes something another process uses${MAP.only ? " for this molecule" : ""}.</p>`; list.innerHTML = ""; return; }
+  if (!links.length) { host.innerHTML = `<p class="cat">No inter-process molecule transfer found${MAP.only ? " for this molecule" : ""}.</p>`; list.innerHTML = ""; return; }
   const used = new Set(links.flatMap((l) => [l.from, l.to]));
   const nodes = d.nodes.filter((n) => used.has(n.writer) || drawn.includes(n));
   const W = Math.max(640, host.clientWidth), BW = 200, BH = 30, GAP = 16, top = 24;
@@ -12969,14 +12968,14 @@ function drawMap() {
       <rect x="${xl}" y="${yy}" width="${BW}" height="${BH}" rx="8" fill="${C.panel}" stroke="${on ? C.ink : C.muted}" stroke-width="${on ? 1.2 : 1}" ${on ? "" : `stroke-dasharray="3 3"`}/>
       <text x="${cx}" y="${yy + BH / 2 + 4.5}" text-anchor="middle" style="fill:${on ? C.ink : C.muted};font-size:12.5px;font-weight:${on ? 600 : 400}">${esc(n.label)}</text></g>`;
   });
-  g += `<text x="${xr + 14}" y="12" style="fill:${C.muted};font-size:11px">↓ later in the same time step</text>
-        <text x="${xl - 14}" y="12" text-anchor="end" style="fill:${C.muted};font-size:11px">into the next time step ↑</text>`;
-  host.innerHTML = `<div class="legend" style="margin-bottom:8px"><span><i style="background:${C.down}"></i>later in the time step</span><span><i style="background:${C.up}"></i>into the next time step</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>unique records only</span><span class="cat">line width ∝ √(amount per time step), scaled to the largest link</span><span><i style="background:transparent;border:1.5px dashed var(--muted);border-radius:3px"></i>no link shown</span></div>
+  g += `<text x="${xr + 14}" y="12" style="fill:${C.muted};font-size:11px">↓ within the time step</text>
+        <text x="${xl - 14}" y="12" text-anchor="end" style="fill:${C.muted};font-size:11px">to the next time step ↑</text>`;
+  host.innerHTML = `<div class="legend" style="margin-bottom:8px"><span><i style="background:${C.down}"></i>within the time step</span><span><i style="background:${C.up}"></i>to the next time step</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>unique molecules only</span><span class="cat">line width ∝ √(molecules per time step), scaled to the largest edge</span><span><i style="background:transparent;border:1.5px dashed var(--muted);border-radius:3px"></i>no edge shown</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Process map">${g}</svg>`;
   const svg = host.querySelector("svg"), tip = tooltip(host);
-  const desc = (l) => `<b>${esc(label[l.from])} → ${esc(label[l.to])}</b><br>${l.per_tick ? `${amountTxt(l.per_tick)} molecules per time step` : ""}${own(l) ? `<br><span style="color:var(--muted)">below the links shown: drawn as the strongest link of a process at one of its ends</span>` : ""}
+  const desc = (l) => `<b>${esc(label[l.from])} → ${esc(label[l.to])}</b><br>${l.per_tick ? `${amountTxt(l.per_tick)} molecules per time step (mean)` : ""}${own(l) ? `<br><span style="color:var(--muted)">below the top-N threshold; shown as the largest edge of a process at one end</span>` : ""}
     ${l.species.slice(0, 5).map((s) => `<br><span style="color:var(--muted)">${esc(s.name)}</span> <b style="float:right;margin-left:12px">${amountTxt(s.per_tick)}</b>`).join("")}
-    ${l.unique.map((u) => `<br><span style="color:var(--muted)">${esc(u.type.replace(/_/g, " "))} records</span> <b style="float:right;margin-left:12px">${amountTxt(u.per_tick)}</b>`).join("")}`;
+    ${l.unique.map((u) => `<br><span style="color:var(--muted)">${esc(u.type.replace(/_/g, " "))} (unique molecules)</span> <b style="float:right;margin-left:12px">${amountTxt(u.per_tick)}</b>`).join("")}`;
   const focus = (pred) => svg.querySelectorAll(".mlink, .mhead").forEach((el) => {
     const l = links[+el.dataset.l], on = pred(l);
     el.style.opacity = on ? 1 : 0.07;
@@ -12992,15 +12991,15 @@ function drawMap() {
     el.addEventListener("mousemove", (ev) => {
       const b = host.getBoundingClientRect(); focus((l) => l.from === w || l.to === w);
       const outs = links.filter((l) => l.from === w).length, ins = links.filter((l) => l.to === w).length;
-      const why = used.has(w) ? `feeds ${outs} · fed by ${ins} (of the links shown)`
-        : !n.linked ? "changes molecules no other process uses, or uses only what none makes"
-        : "its links are smaller than those shown: raise the number of links, or follow one molecule";
-      tip.show(`<b>${esc(n.label)}</b>${n.position != null ? ` <span style="color:var(--muted)">· step ${n.position + 1}</span>` : ""}<br>${why}<br><span style="color:var(--muted)">click to open the process</span>`, ev.clientX - b.left, ev.clientY - b.top);
+      const why = used.has(w) ? `out-degree ${outs} · in-degree ${ins} (edges shown)`
+        : !n.linked ? "no species produced here and consumed by another process, or the reverse"
+        : "edges below the top-N threshold; increase N or select a single molecule";
+      tip.show(`<b>${esc(n.label)}</b>${n.position != null ? ` <span style="color:var(--muted)">· position ${n.position + 1} in the time step</span>` : ""}<br>${why}<br><span style="color:var(--muted)">click to open the process</span>`, ev.clientX - b.left, ev.clientY - b.top);
     });
     el.addEventListener("mouseleave", () => { reset(); tip.hide(); });
     el.addEventListener("click", () => { location.hash = `id=${encodeURIComponent("process:" + n.path)}`; });
   });
-  list.innerHTML = `<div class="tablewrap"><table class="wtab"><thead><tr><th>From → to</th><th>Mostly</th><th class="num">per time step</th></tr></thead><tbody>
+  list.innerHTML = `<div class="tablewrap"><table class="wtab"><thead><tr><th>Source → target</th><th>Main species</th><th class="num">Molecules per time step (mean)</th></tr></thead><tbody>
     ${links.map((l, i) => `<tr data-l="${i}" style="cursor:pointer"><td>${esc(label[l.from])} → ${esc(label[l.to])}</td>
       <td class="cat">${esc([...l.species.slice(0, 3).map((s) => s.name), ...l.unique.map((u) => u.type.replace(/_/g, " "))].join(", "))}</td>
       <td class="num">${amountTxt(linkTotal(l))}</td></tr>`).join("")}</tbody></table></div>`;
@@ -13133,7 +13132,7 @@ async function showMetabolism() {
     const [d, dB] = await Promise.all([mmData(run, k), sd === "diff" ? mmData(comparing(), k) : null]);
     if (!still()) return;
     const bad = d.error ? d : dB && dB.error ? Object.assign({}, dB, {error: `${labelOf(comparing())}: ${dB.error}`}) : null;
-    if (bad) { MM.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">${esc(bad.error)}</p></section>`; return; }
+    if (bad) { MM.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">Failed to load the metabolic map: ${esc(bad.error)}</p></section>`; return; }
     const sameMap = MM.d && MM.map === k;
     const t = MM.seekT != null ? MM.seekT : MM.d && MM.run === run ? MM.d.time[MM.i] : null;
     Object.assign(MM, {run, map: k, side: sd, d, dB, view: sameMap ? MM.view : null, sel: sameMap ? MM.sel : null, seekT: null,
@@ -13482,7 +13481,7 @@ async function showNetwork() {
   if (!(MN.d && MN.run === run)) {
     const d = await fetch(`/api/metabolic-network${run ? `?run=${encodeURIComponent(run)}` : ""}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
     if (!still()) return;
-    if (d.error) { MN.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">${esc(d.error)}</p></section>`; return; }
+    if (d.error) { MN.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">Failed to load the metabolic network${run ? ` for ${esc(run)}` : ""}: ${esc(d.error)}</p></section>`; return; }
     const t = MN.seekT != null ? MN.seekT : MN.d ? MN.d.time[MN.i] : null;
     Object.assign(MN, {run, d, side: sd, rows: new Map(), asked: new Set(), seekT: null,
       i: t == null ? 0 : Math.max(0, tickAt(d.time, t)), pastEnd: t != null && t > d.time[d.time.length - 1]});
@@ -13495,7 +13494,7 @@ async function showNetwork() {
     if (!(MN.B && MN.B.run === c)) {
       const dB = await fetch(`/api/metabolic-network?run=${encodeURIComponent(c)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
       if (!still()) return;
-      if (dB.error) { content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">${esc(labelOf(c))}: ${esc(dB.error)}</p></section>`; return; }
+      if (dB.error) { content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">Failed to load the metabolic network for ${esc(labelOf(c))}: ${esc(dB.error)}</p></section>`; return; }
       const last = dB.time[dB.time.length - 1];
       MN.B = {run: c, d: dB, rows: new Map(), asked: new Set(), at: new Map(dB.active.map((r, k) => [r, k])),
         j: MN.d.time.map((t) => t > last ? -1 : tickAt(dB.time, t))};
@@ -14276,7 +14275,7 @@ async function renderExamples(list) {
   const have = await Promise.all(list.map(([, id]) => exampleOpens(id)));
   const shown = list.filter((_, i) => have[i]);
   const el = $("#examples");
-  if (el) el.innerHTML = shown.length ? `<b>Try</b>` + shown.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep">·</i>`) : "";
+  if (el) el.innerHTML = shown.length ? `<b>Examples:</b>` + shown.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep">·</i>`) : "";
 }
 $("#examples").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-id]");
@@ -14289,7 +14288,7 @@ $("#examples").addEventListener("click", (e) => {
   if (askedRun && !runState.runs.find((x) => x.name === askedRun)) {
     const am = await fetch(`/api/meta?run=${encodeURIComponent(askedRun)}`).then((x) => x.json()).catch(() => null);
     runState.runs = await loadRuns();
-    if (!runState.runs.find((x) => x.name === askedRun)) runError = (am && am.run_error) || `no run ${askedRun} here`;
+    if (!runState.runs.find((x) => x.name === askedRun)) runError = (am && am.run_error) || `run “${askedRun}” not found on this server`;
   }
   const r = {runs: runState.runs};
   let saved = null;
@@ -14307,7 +14306,7 @@ $("#examples").addEventListener("click", (e) => {
   // and which run is shown instead (until another run is picked)
   const rb = document.getElementById("runbanner");
   if (rb && runError) {
-    rb.innerHTML = `<b>The run in this link was not opened.</b> ${esc(runError.replace(/\.?\s*$/, "."))}${pick ? ` Showing <b>${esc(runLabel(pick))}</b> instead.` : ""}`;
+    rb.innerHTML = `<b>Run in the link not opened:</b> ${esc(runError.replace(/\.?\s*$/, "."))}${pick ? ` Showing <b>${esc(runLabel(pick))}</b>.` : ""}`;
     rb.hidden = false;
   }
   const askedCmp = new URLSearchParams(location.search).get("compare");
@@ -14544,7 +14543,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   const WB = location.pathname.includes("/api/analysis-viewer/") ? location.pathname.split("/api/analysis-viewer/")[0] : null;
   const btn = document.createElement("button");
   btn.className = "navlink"; btn.id = "asklink"; btn.type = "button";
-  btn.title = "Chat about what this page shows"; btn.setAttribute("aria-expanded", "false");
+  btn.title = "Questions about the data on this page"; btn.setAttribute("aria-expanded", "false");
   btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg><span class="nltxt">Chat</span>';   // as the workbench names it
   (document.getElementById("viewsmenu") || how).after(btn);
 
@@ -14565,15 +14564,15 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     const v = view();
     return v.run ? `Asking about <b>${esc(v.lineage || v.run)}</b>${v.generation ? ` · gen <b>${v.generation}</b>` : ""}`
       + (v.field ? ` · <b>${esc(v.field.replace(/^listeners__/, "").replace(/__/g, " › "))}</b>` : "")
-      : "No run open: ask about the model (what controls a gene); pick a run to ask about a run's data.";
+      : "No run selected: questions about the model only (e.g. gene regulation). Select a run for simulation data.";
   };
   // what each highlight on the page means, as the code that draws it says (the landing cards' teal and faded
   // look, the amber "differs from the baseline" and purple "differentially abundant" borders). The chat explains
   // colours only from this: a highlight not listed here is not explained.
   const LEGEND = [
-    [".bcard.hl", "teal border and background", "this run recorded something in this category; the card's own line says how many (\"N recorded in this run\", or \"kept across generations\" on a lineage). \"The whole cell\" is always teal for a recorded run"],
+    [".bcard.hl", "teal border and background", "this run recorded something in this category; the card's own line says how many (\"N recorded in this run\", or \"kept across generations\" on a lineage). \"Whole-cell quantities\" is always teal for a recorded run"],
     [".bcard.dim", "faded", "this run recorded nothing in this category (\"none recorded in this run\")"],
-    [".bcard.off", "grey number", "not available here; the card says why (\"needs a replay\", \"needs a run\", \"unavailable\")"],
+    [".bcard.off", "grey number", "not available here; the card says why (\"requires replay\", \"requires a run\", \"unavailable\")"],
     ["a.bcard.diffc", "amber border", "differs from the compared baseline model (shown while \"Show the differences\" is on); the amber line says what differs, e.g. \"1 missing\""],
     ["a.bcard.behavc", "purple border", "its \"N differ\" line: how many of its molecules or measurements differ from the compared run or seeds. With two or more seeds a side, called by a test at q < 0.05; with one a side, not tested: at least 2-fold apart (molecules also 10 molecules apart). The page's methods line says which"],
     [".arstudy.focus", "outlined study", "the study opened from the workbench card or a link"],
@@ -14637,12 +14636,12 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     return hit ? {provider: hit.id, model: hit.models.length ? (hit.models.includes(p.model) ? p.model : hit.models[0]) : null}
       : (AI_STATUS || {}).selected || null;
   };
-  const EXAMPLES = ["What does this page show?", "How did the cell's dry mass change over this generation?", "Did any data checks fail for this run?"];
+  const EXAMPLES = ["What does this page show?", "How did dry mass change over this generation?", "Which data checks failed for this run?"];
   // with no run open: questions about the model, and finding a run
-  const EXAMPLES_NO_RUN = ["What does this page show?", "What controls the gene of the protein on this page?", "Which runs can I open?"];
+  const EXAMPLES_NO_RUN = ["What does this page show?", "What regulates expression of the gene on this page?", "Which runs are available?"];
   const wrap = (q) => {
     const v = view();
-    const mn = (META && META.model_name) || "v2ecoli";
+    const mn = (META && META.model_name) || "the model";
     return [`[You are the Whole-Cell Explorer's assistant, for ${mn}, in the chat panel beside the Explorer (${SOLO ? "the Explorer's own chat" : "the workbench's chat"},`
       + ` reading the Explorer's data); when greeted or asked who you are, introduce yourself as the Whole-Cell Explorer assistant, for ${mn}.`,
       `The user is looking at the Whole-Cell Explorer, on ${mn}: run ${v.run || "(none)"}`
@@ -14650,7 +14649,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       + (v.run ? "" : " No run is open: answer questions about the model itself (regulated_by, with no run); for"
         + " one about what a run did, say it needs a run and ask the user to pick one (All runs) or record one;"
         + " never choose a run for them."),
-      `Answer from the Whole-Cell Explorer tools only (${SOLO ? "your tools" : 'list_operations with query "v2ecoli"'}; they are read-only),`
+      `Answer from the Whole-Cell Explorer tools only (${SOLO ? "your tools" : 'list_operations with query "explorer"'}; they are read-only),`
       + " following their RULES: quote only numbers they return, each followed by its [ref:…] exactly. Be brief."
       + " For anything about what is on the page (a card, a colour, a highlight), call the focus tool: it returns the"
       + " page's visible text and what each highlight means. Explain the page only from that; never guess."
@@ -14686,13 +14685,13 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   }
   // what a tool call read, in a few words: "summarize run, field". Arguments may be objects or JSON text
   // (list_operations' query is plain text); anything unexpected is shown by the tool's name alone.
-  // a step in plain words: "Summarized dry mass", "Read how to use summarize". The chat reaches the tools through
+  // a step in plain words: "Summarized dry mass", "Read tool schema: summarize". The chat reaches the tools through
   // the workbench's list_operations / describe_operation / call_operation, so the operation is in the arguments.
-  const OP_SAYS = {runs: "Listed the runs", focus: "Looked at this page", signals: "Searched the run's fields",
-    summarize: "Summarized", compare: "Compared", source: "Looked up where it comes from", checks: "Read the data checks",
+  const OP_SAYS = {runs: "Listed the runs", focus: "Read current view", signals: "Searched recorded variables",
+    summarize: "Summarized", compare: "Compared", source: "Looked up provenance", checks: "Read the data checks",
     check_answer: "Checked the numbers in its draft", changed_by: "Looked up which processes changed",
-    regulated_by: "Looked up the model's regulation of", plot: "Checked what can be plotted",
-    causes: "Gathered the facts about why for"};
+    regulated_by: "Looked up the model's regulation of", plot: "Checked plottable variables",
+    causes: "Collected causal evidence for"};
   const shortField = (x) => String(x).replace(/^listeners__/, "").replace(/__/g, " › ").replace(/_/g, " ");
   function toolLabel(f) {
     try {
@@ -14701,8 +14700,8 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       // mcp__<server>__<tool>: a server registered under any name, hyphens included (wholecell-explorer)
       const tool = String(f.tool_name || "").replace(/^mcp__.+?__/, "");
       const op = String(a.operation_id || "").replace(/^mcp__.+?__/, "").split("_api_")[0].replace(/^.*_explorer_/, "");
-      if (/list_operations/.test(tool)) return "Found the Explorer's tools";
-      if (/describe_operation/.test(tool)) return `Read how to use <code>${esc(op || "a tool")}</code>`;
+      if (/list_operations/.test(tool)) return "Listed tools";
+      if (/describe_operation/.test(tool)) return `Read tool schema: <code>${esc(op || "a tool")}</code>`;
       if (/wait_seconds/.test(tool)) return "Waited";
       let q = a.query !== undefined ? a.query : a;   // the workbench wraps a tool's arguments in query; MCP does not
       if (typeof q === "string") { try { q = JSON.parse(q); } catch (e) { /* plain text */ } }
@@ -14807,7 +14806,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     if (at >= 0) {
       const box = document.createElement("div");
       box.className = "askinterp";
-      box.innerHTML = `<div class="lbl" title="The assistant's reading of the facts above: each step should rest on a cited fact; nothing here was recorded">Interpretation · not recorded; built from the cited facts above</div>`;
+      box.innerHTML = `<div class="lbl" title="Written by the assistant; not a recorded value">Interpretation (inferred from the cited data; not recorded)</div>`;
       kids.slice(at).forEach((el) => box.appendChild(el));
       const first = box.children[1], strong = first.querySelector("strong, b");
       if (strong && /^\s*interpretation\s*:?\s*$/i.test(strong.textContent)) strong.remove();
@@ -14825,11 +14824,11 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     if (!c) return "";
     const n = c.matched + c.mismatches + c.uncited;
     if (!n && !(c.unknown_refs || []).length) return "";
-    if (c.ok) return `<div class="askcheck ok" title="Each number was re-read from the data its footnote cites">${IC.ok}${n === 1 ? "1 number" : `${n} numbers`} checked against the data</div>`;
-    const bits = [c.mismatches ? `${c.mismatches} ${c.mismatches === 1 ? "does" : "do"} not match the cited data` : "",
-      c.uncited ? `${c.uncited} ${c.uncited === 1 ? "has" : "have"} no citation` : "",
-      (c.unknown_refs || []).length ? `${c.unknown_refs.length} unknown ref${c.unknown_refs.length === 1 ? "" : "s"}` : ""].filter(Boolean);
-    return `<div class="askcheck bad">${IC.warn}${esc(bits.join("; "))} (underlined): treat as unverified</div>`;
+    if (c.ok) return `<div class="askcheck ok" title="Each value was re-read from the data its footnote cites">${IC.ok}${n === 1 ? "1 value" : `${n} values`} verified against the cited data</div>`;
+    const bits = [c.mismatches ? `${c.mismatches} mismatched` : "",
+      c.uncited ? `${c.uncited} uncited` : "",
+      (c.unknown_refs || []).length ? `${c.unknown_refs.length} unknown reference${c.unknown_refs.length === 1 ? "" : "s"}` : ""].filter(Boolean);
+    return `<div class="askcheck bad">${IC.warn}Unverified (underlined): ${esc(bits.join(", "))}</div>`;
   }
 
   // "Show in Explorer": one button per place an answer cites (a field over a window, a molecule's count), built
@@ -14849,9 +14848,9 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       if (seen.has(key)) continue;
       seen.add(key);
       const [, lin, gen] = /^recorded:(.*):(\d+)$/.exec(r.run || "") || [null, r.run, null];
-      const what = r.kind === "writers" ? `What changed ${r.column.replace(/^bulk:/, "")}`
+      const what = r.kind === "writers" ? `Production and consumption of ${r.column.replace(/^bulk:/, "")} by process`
         : r.kind === "regulation" ? `Regulation of ${r.column.replace(/^regulation:/, "")}`
-        : r.column.startsWith("bulk:") ? `${r.column.slice(5)} count` : shortField(r.column);
+        : r.column.startsWith("bulk:") ? `${r.column.slice(5)} (count per cell)` : shortField(r.column);
       const where = String(r.run || "").startsWith("model:") ? ""            // the model's own data: no run to name
         : (here && here.split(":").slice(0, -1).join(":") !== `recorded:${lin}` ? ` · ${lin}` : "") + (gen ? ` · gen ${gen}` : "");
       out.push({id, label: what + where});
@@ -14859,7 +14858,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     return out.slice(0, 8);
   }
   const placesHTML = (ps) => ps && ps.length ? `<div class="askgo">Open in Explorer: ${ps.map((x) =>
-    `<button type="button" data-ref="${esc(x.id)}"${x.plot ? ' class="addplots" title="Add these panels to your Plots page and open it"' : ' title="Open where this was read, with its window shaded"'}>${esc(x.label)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
+    `<button type="button" data-ref="${esc(x.id)}"${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ' title="Open the source data (cited time window highlighted where plotted)"'}>${esc(x.label)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
   function wirePlaces(el) {
     el.querySelectorAll(".askgo button").forEach((b) => b.onclick = () => { location.hash = "ask-ref=" + b.dataset.ref; });
   }
@@ -14901,8 +14900,8 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
         body: JSON.stringify({messages: transcript, prompt: wrap(q), mode: "ask", include_manifest: false})}));
       if (!r.ok) {
         const e = await r.json().catch(() => ({}));
-        throw new Error(r.status === 409 ? `${e.error || "no chat provider"}. Pick one in the workbench's chat settings, then ask again.`
-          : (e.error || `the workbench answered ${r.status}`));
+        throw new Error(r.status === 409 ? `${e.error || "No chat provider configured"}. Select a provider in the workbench Chat settings, then retry.`
+          : (e.error || `Chat request failed (HTTP ${r.status})`));
       }
       const rd = r.body.getReader(), dec = new TextDecoder();
       let buf = "";
@@ -14923,8 +14922,8 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
             live();
           }
           else if (f.type === "approval-required") {
-            throw new Error("the chat tried to change something; this panel only reads");
-          } else if (f.type === "error") { throw new Error(f.error || "the chat failed"); }
+            throw new Error("Blocked: the assistant requested a write operation (this panel is read-only)");
+          } else if (f.type === "error") { throw new Error(f.error || "Chat request failed"); }
           else if (f.type === "done") { done = f; }
         }
         dock.querySelector(".asklog").scrollTop = 1e9;
@@ -14959,7 +14958,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       if (!p.models.length) opts.push([[p.id, null], name]);
       else for (const m of p.models) opts.push([[p.id, m], `${name} · ${m}`]);
     }
-    return `<p class="askvia">Using <select class="askai" aria-label="The AI that answers" title="An AI on this computer: answers use the Explorer's read-only tools, with your own login or local model">${opts.map(([v, label]) =>
+    return `<p class="askvia">Using <select class="askai" aria-label="The AI that answers" title="Claude Code or a local model on this computer; uses the Explorer's read-only tools">${opts.map(([v, label]) =>
       `<option value="${esc(JSON.stringify(v))}"${v[0] === cur.provider && v[1] === (cur.model ?? null) ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>, on this computer</p>`;
   }
   function open() {
@@ -14974,13 +14973,13 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       // (viva_wholecell_explorer/mcp.py), and the box here checks the numbers in an answer pasted back
       const mcpUrl = `${location.origin}/mcp`;
       dock.innerHTML = `<header><h3>Chat</h3><button type="button" class="x askib" aria-label="Close" title="Close">${IC.x}</button></header>
-        <div class="askctx"></div><div class="asklog" aria-live="polite"><div class="askempty"><div class="askhello">${IC.bot}<div><b>Ask with your own assistant</b><span>This Explorer is running without the workbench, so it has no chat of its own. Connect an assistant you already use to its read-only tools: it gets the same answers, citations and rules as the workbench chat.</span></div></div>
+        <div class="askctx"></div><div class="asklog" aria-live="polite"><div class="askempty"><div class="askhello">${IC.bot}<div><b>Standalone mode: no built-in chat available</b><span>Connect an MCP client to the Explorer's read-only tools (same data, citations and verification as the workbench chat).</span></div></div>
         <div class="asksetup"><b>Claude Code</b><pre>claude mcp add --transport http wholecell-explorer ${esc(mcpUrl)}</pre>
         <b>Other MCP clients (Claude Desktop, …)</b><p>Add a server of type <b>http</b> at:</p><pre>${esc(mcpUrl)}</pre>
-        <p>Then ask it about this run: it can see what this page shows. Paste its answer below to check every number against the data it cites.</p></div>
-        <p class="askvia">Or chat here: install <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a> and sign in, or start <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> or LM Studio with a model that can use tools, then reload this page. Or open the Explorer from the workbench (its entry under Extensions in the sidebar).</p></div></div>
-        <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="An answer to check" placeholder="Paste an answer to check its numbers…"></textarea>
-        <div class="askbar"><span class="askmode" title="Checks only: nothing is sent to a model">${IC.ok}Check</span><span class="hint">Re-reads each cited number from the data</span><button type="button" class="asksend" aria-label="Check" title="Check (Enter)">${IC.up}</button></div></div></div>`;
+        <p>The client can read the current view. Paste a response below to verify its cited values.</p></div>
+        <p class="askvia">Built-in chat requires <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a> (signed in), or <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> or LM Studio running a model with tool use; reload this page after setup. Alternatively, open the Explorer from the workbench (sidebar, Extensions).</p></div></div>
+        <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="Response to verify" placeholder="Paste a response to verify its cited values…"></textarea>
+        <div class="askbar"><span class="askmode" title="Verification only; no model is queried">${IC.ok}Check</span><span class="hint">Each cited value is re-read from the source data</span><button type="button" class="asksend" aria-label="Check" title="Check (Enter)">${IC.up}</button></div></div></div>`;
       const box = dock.querySelector("textarea");
       const checkPasted = async () => {
         const text = box.value.trim();
@@ -14992,7 +14991,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
           body: JSON.stringify({text})}).then((x) => x.json()).catch(() => null);
         const n = c ? c.matched + c.mismatches + c.uncited : 0;
         add("bot", `<div class="txt">${body(text, c)}</div>` + (c && (n || (c.unknown_refs || []).length) ? verdict(c)
-          : '<div class="askcheck none">No numbers to check in this answer.</div>'));
+          : '<div class="askcheck none">No numerical values to verify.</div>'));
       };
       box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 200) + "px"; });
       box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); checkPasted(); } });
@@ -15001,13 +15000,13 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     } else {
       dock.innerHTML = `<header><h3>Chat</h3><button type="button" class="new askib" aria-label="New chat" title="New chat">${IC.plus}</button><button type="button" class="x askib" aria-label="Close" title="Close">${IC.x}</button></header>
         <div class="askctx"></div><div class="asklog" aria-live="polite"></div>
-        <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="Your question" placeholder="Ask about this run or this page…"></textarea>
-        <div class="askbar"><span class="askmode" title="The chat only reads: it cannot change a run or a file">${IC.eye}Read-only</span><button type="button" class="asksend" aria-label="Ask" title="Ask (Enter)">${IC.up}</button></div></div></div>`;
+        <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="Your question" placeholder="Question about this run or view…"></textarea>
+        <div class="askbar"><span class="askmode" title="Read-only: cannot modify runs or files">${IC.eye}Read-only</span><button type="button" class="asksend" aria-label="Ask" title="Ask (Enter)">${IC.up}</button></div></div></div>`;
       for (const s of shown) {                 // a reply is kept as its text and check, and drawn now
         if (s.who !== "bot" || s.text == null) { add(s.who, s.html); continue; }
         const tl = s.tools || "";
         const work = Array.isArray(s.steps) ? stepsHTML(s.steps, false)           // replies kept before steps: their tool list
-          : !tl || tl.startsWith("<details") ? tl : `<details class="asktool"><summary>${IC.read}<span>Read the data</span>${IC.chev.replace("<svg", '<svg class="chev"')}</summary><div class="tb">${tl}</div></details>`;
+          : !tl || tl.startsWith("<details") ? tl : `<details class="asktool"><summary>${IC.read}<span>Data queried</span>${IC.chev.replace("<svg", '<svg class="chev"')}</summary><div class="tb">${tl}</div></details>`;
         const el = add("bot", `<div class="asktools">${work}</div><div class="txt"></div>`);
         const draw = (c) => { el.querySelector(".txt").innerHTML = body(s.text, c);
           el.querySelectorAll(".askcheck, .askgo").forEach((x) => x.remove()); el.insertAdjacentHTML("beforeend", verdict(c) + placesHTML(s.places)); wirePlaces(el); };
@@ -15022,20 +15021,20 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       const empty = () => {
         if (shown.length) return;
         dock.querySelectorAll(".askempty").forEach((x) => x.remove());
-        const st = AI_STATUS, intro = `<div class="askhello">${IC.bot}<div><b>${runState.run ? "Ask about this run" : "Ask about this model"}</b><span>Answers quote only the recorded data, each number linked to where it came from and checked against it.</span></div></div>`;
+        const st = AI_STATUS, intro = `<div class="askhello">${IC.bot}<div><b>${runState.run ? "Questions about this run" : "Questions about this model"}</b><span>Answers cite recorded or model data; each number is linked to its source and verified against it.</span></div></div>`;
         let html;
-        if (st === undefined) html = intro + `<p class="asksetup">Checking the workbench's chat…</p>`;
-        else if (!st || (!st.available && /not installed/.test(st.reason || ""))) html = intro + `<div class="asksetup"><b>Chat is not set up in this workbench</b>
-          <p>The workbench's chat is an optional extra. Install it where the workbench runs, then restart the workbench:</p>
+        if (st === undefined) html = intro + `<p class="asksetup">Checking chat availability…</p>`;
+        else if (!st || (!st.available && /not installed/.test(st.reason || ""))) html = intro + `<div class="asksetup"><b>Chat not installed</b>
+          <p>Install the optional extra on the workbench host, then restart the workbench:</p>
           <pre>uv pip install 'vivarium-workbench[chat]'</pre>
-          <p>Everything else in the Explorer works without it.</p></div>`;
-        else if (!st.available) html = intro + `<div class="asksetup"><b>Chat is turned off in this workbench</b>
-          <p>${esc(st.reason || "The workbench's chat is off.")}</p><p>Everything else in the Explorer works without it.</p></div>`;
-        else if (!aiReady(st)) html = intro + `<div class="asksetup"><b>Connect a model to start</b>
-          <p>The chat needs a model to answer with. In the workbench, open <b>Chat</b> and click the gear to add a key (Anthropic, OpenAI, Google, Bedrock, or a local Ollama), or sign in to Claude Code on this computer.</p>
+          <p>Other Explorer features are unaffected.</p></div>`;
+        else if (!st.available) html = intro + `<div class="asksetup"><b>Chat disabled in this workbench</b>
+          <p>${esc(st.reason || "Disabled in the workbench settings.")}</p><p>Other Explorer features are unaffected.</p></div>`;
+        else if (!aiReady(st)) html = intro + `<div class="asksetup"><b>No model configured</b>
+          <p>In the workbench <b>Chat</b> settings (gear icon), add a provider (Anthropic, OpenAI, Google, Bedrock, or a local Ollama), or sign in to Claude Code on this computer.</p>
           <a href="${esc(WB || "")}/" target="_blank" rel="noopener">Open the workbench</a></div>`;
         else html = intro + `<div class="askex">${(runState.run ? EXAMPLES : EXAMPLES_NO_RUN).map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`
-          + (st.standalone ? soloPicker(st) + (st.instead ? `<p class="askvia">${st.instead === "not installed" ? "This workbench has no chat installed" : "The workbench's chat could not be reached"}, so the Explorer's own chat answers, with an AI on this computer and the same read-only tools.</p>` : "")
+          + (st.standalone ? soloPicker(st) + (st.instead ? `<p class="askvia">${st.instead === "not installed" ? "Workbench chat not installed" : "Workbench chat unreachable"}: using the Explorer's local chat (same read-only tools).</p>` : "")
             : `<p class="askvia">Using ${esc(PROVIDER_NAMES[st.selected.provider] || st.selected.provider)}${st.selected.model ? ` · ${esc(st.selected.model)}` : ""}, set in the workbench's chat</p>`);
         ready = aiReady(st);
         const d = add("bot", html);
@@ -15045,7 +15044,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
         if (pick) pick.onchange = () => { const [provider, model] = JSON.parse(pick.value);
           try { localStorage.setItem(SOLO_PICK, JSON.stringify({provider, model})); } catch (e) { /* private */ } };
         const sendBtn = dock.querySelector(".asksend");
-        if (sendBtn && st !== undefined) { sendBtn.disabled = !ready; box.placeholder = ready ? "Ask about this run or this page…" : "Set up the chat first (see above)"; }
+        if (sendBtn && st !== undefined) { sendBtn.disabled = !ready; box.placeholder = ready ? "Question about this run or view…" : "Chat not configured (see above)"; }
       };
       empty();
       box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 200) + "px"; });
@@ -15133,12 +15132,12 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       if (brief) setTimeout(hide, 4000);
       setTimeout(() => window.addEventListener("hashchange", hide, {once: true}), 400);   // after this navigation settles
     };
-    if (!r.ref) { say(`Unknown citation ${id}: it was not made by this Explorer.`); return; }
+    if (!r.ref) { say(`Unknown citation ${id} (not issued by this Explorer).`); return; }
     if (r.ref.kind === "plot") {       // the chat's panels: add them (never replacing the list) and show the Plots page
       await switchRun(r.ref.run, false);
       const d = r.ref.data || {}, n = PLOTS.addPanels(d.plot_panels, d.labels);
       location.hash = "plots";
-      say(n ? `Added ${n === 1 ? "1 item" : `${n} items`} from the chat to Plots.` : "These were already on your Plots page.", true);
+      say(n ? `Added ${n === 1 ? "1 panel" : `${n} panels`} to Plots.` : "Panels already on Plots.", true);
       return;
     }
     if (r.ref.kind === "screen") {     // read off the page, not from the data: say which page, and when
@@ -15154,21 +15153,21 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     }
     const col = r.ref.column || "", gen = r.ref.run.split(":").pop();
     const win = r.ref.t0 != null && r.ref.t1 != null ? `&win=${r.ref.t0},${r.ref.t1}` : "";
-    if (r.ref.kind === "writers" || r.ref.kind === "regulation") {   // a molecule's page, at "What changed it" or its regulation
+    if (r.ref.kind === "writers" || r.ref.kind === "regulation") {   // a molecule's page, at "Production and consumption by process" or its regulation
       const m = /^(?:bulk:|regulation:)?(.*?)(?:\[([a-z]{1,3})\])?$/.exec(col);
       const sec = r.ref.kind === "writers" ? "writers" : "expr";
       location.hash = `id=${encodeURIComponent(m[1])}${m[2] ? `&c=${m[2]}` : ""}&sec=${sec}`;
       jumpTo(sec);
       say(r.ref.kind === "writers"
-        ? `Cited: what changed ${m[1]}${r.ref.t0 != null ? `, ${r.ref.t0}–${r.ref.t1} s of` : " over"} ${runState.run} (the panel shows the whole run).`
-        : `Cited: the model's regulation of ${m[1]} (how much of it is made: units, transcription factors, ppGpp).`);
+        ? `Cited: production and consumption of ${m[1]} by process${r.ref.t0 != null ? `, ${r.ref.t0}–${r.ref.t1} s of` : ","} ${runState.run} (the panel shows the whole run).`
+        : `Cited: model regulation of ${m[1]} (transcription units, transcription factors, ppGpp).`);
       return;
     }
     if (col.startsWith("bulk:")) {     // a molecule's count: its own page (id, and compartment when the id has one)
       const m = /^bulk:(.*?)(?:\[([a-z]{1,3})\])?$/.exec(col);
       location.hash = `id=${encodeURIComponent(m[1])}${m[2] ? `&c=${m[2]}` : ""}`;
     } else location.hash = col ? `recorded=${encodeURIComponent(col)}${win}` : "";
-    if (r.ref.t0 != null) say(`Cited: ${col.startsWith("bulk:") ? "the count of " + col.slice(5) : shortField(col) || "the run"}, ${r.ref.t0}–${r.ref.t1} s of generation ${gen}${col && !col.startsWith("bulk:") ? " (shaded on its chart; the rest of the generation is shown for context)" : ""}.`);
+    if (r.ref.t0 != null) say(`Cited: ${col.startsWith("bulk:") ? "count of " + col.slice(5) : shortField(col) || "the run"}, ${r.ref.t0}–${r.ref.t1} s of generation ${gen}${col && !col.startsWith("bulk:") ? " (shaded on its chart; the rest of the generation is shown for context)" : ""}.`);
   }
   window.addEventListener("hashchange", openRef);
   openRef();

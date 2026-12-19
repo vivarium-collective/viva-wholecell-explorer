@@ -36,11 +36,11 @@ ROLES = {
     "trna_charging": "tRNA charging",
     "protein_maturation": "Protein maturation & activation",
     "complexation": "Complexation",
-    "protein_decay": "Protein decay",
+    "protein_decay": "Protein degradation",
     "metabolism": "Metabolism",
     "environment": "Environment & medium",
     "growth_division": "Growth & division",
-    "envelope_host": "Envelope & host interaction",
+    "envelope_host": "Cell envelope & host interaction",
     "allocation": "Resource allocation",
     "infrastructure": "Infrastructure",
 }
@@ -56,12 +56,12 @@ BASIS = {
     "id": "same id",
     "gene": "same gene symbol",
     "genes": "same genes",
-    "subunits": "same subunits, in the same numbers",
-    "cofactors": "same subunits and cofactors, in the same numbers",
+    "subunits": "identical subunit stoichiometry",
+    "cofactors": "identical subunit and cofactor stoichiometry",
     "name": "same name",
     "synonym": "same name or synonym",
     "participants": "same participants",
-    "process": "same name (not matched by what it does)",
+    "process": "same name (function not compared)",
 }
 
 
@@ -330,7 +330,7 @@ def summary(matched: dict) -> dict:
 
 
 
-BASIS["action"] = "makes and uses the same molecules, in the runs compared"
+BASIS["action"] = "overlapping sets of species produced and consumed, in the compared runs"
 
 
 def process_profile(run, rename) -> dict:

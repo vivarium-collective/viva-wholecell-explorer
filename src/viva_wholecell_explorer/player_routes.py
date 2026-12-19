@@ -194,7 +194,7 @@ def frames(h, qs):
         i0 = max(0, int(qs.get("i", 0)))
         n = max(1, min(MAX_FRAMES, int(qs.get("n", 1))))
     except ValueError:
-        return h._json({"error": "i and n must be whole numbers"}, 400)
+        return h._json({"error": "frame index (i) and frame count (n) must be integers"}, 400)
     row_of, arrays, missing = _table(run, chrom)
     f = chrom.get("forks") or {}
     out = []
@@ -324,7 +324,7 @@ def molecules(h, qs):
         i0 = max(0, int(qs.get("i", 0)))
         n = max(1, min(MAX_FRAMES, int(qs.get("n", 1))))
     except ValueError:
-        return h._json({"error": "units, i and n must be whole numbers"}, 400)
+        return h._json({"error": "transcription unit indices (units), frame index (i) and frame count (n) must be integers"}, 400)
     cs = _series(h, run, spec)
     key = (run.name, units)
     with _LOCK:

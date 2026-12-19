@@ -518,9 +518,9 @@ def vecoli_plan(info: dict, generation: int) -> dict:
               f"{Path(sd).name if sd else 'sim_data'}{' , on disk' if sd and Path(sd).exists() else ' is not on disk'}.".replace(" ,", ","))
     repo = rec.get("repo")
     check("Code", False,                       # the run did not record its commit: unverified at best
-          (f"The vEcoli checkout the run lies in ({Path(repo).name}), as it is now: the run did not "
+          (f"The model checkout the run lies in ({Path(repo).name}), as it is now: the run did not "
            "record its commit, so the time-step-by-time-step check says whether this is the same code."
-           if repo else "The run is not inside a vEcoli checkout to run it with."),
+           if repo else "The run is not inside a model checkout to run it with."),
           unverified=bool(repo) and rec.get("family") == "vecoli")
     exact = all(c["state"] != "blocked" for c in checks)
     return {"exact": exact, "checks": checks,
@@ -1186,7 +1186,7 @@ class ReplayJobs:
         try:
             model_python()
         except FileNotFoundError as e:
-            return {"error": f"cannot replay: {e}"}, 501
+            return {"error": f"replay unavailable: {e}"}, 501
         if not info.get("is_lineage"):
             return {"error": "not a multigen run folder"}, 400
         if generation not in info.get("replayable", []):
@@ -1197,8 +1197,8 @@ class ReplayJobs:
             return self._start_vecoli(info, generation)
         cc = info.get("cache_check") or cache_check(info.get("cache_dir"))
         if cc.get("missing"):
-            return {"error": f"this run's cache is not on disk ({cc.get('cache')}), so the cell cannot be "
-                             "rebuilt; open the generation from what the run kept instead"}, 409
+            return {"error": f"model build missing ({cc.get('cache')}): the cell state cannot be reconstructed. "
+                             "Open the generation from the run's saved output instead"}, 409
         lineage = Path(info["path"])
         plan = None
         wb = workbench_record(info.get("workbench"))
@@ -1206,17 +1206,16 @@ class ReplayJobs:
             return {"error": "the workbench's record of this run (its runs.db row) is no longer readable"}, 409
         wf = workflow_record(lineage) if info.get("workflow") else None
         if wf is not None and not wf.get("record"):
-            return {"error": "this sweep was made before workflow sweeps recorded how they were launched, so this "
-                             "branch can't be rebuilt"}, 409
+            return {"error": "this sweep recorded no launch configuration, so this branch cannot be reproduced"}, 409
         if mode == "exact":
             plan = exact_plan(info, generation, workbench=wb, workflow=wf)
             if not plan["exact"]:
                 why = "; ".join(c["detail"] for c in plan["checks"] if c["state"] == "blocked")
-                return {"error": f"generation {generation} can't be replayed exactly: {why}", "plan": plan}, 409
+                return {"error": f"generation {generation} cannot be replayed exactly: {why}", "plan": plan}, 409
         out = self.out_dir(lineage, generation, info.get("workbench"), wf)
         if out.exists():
             if (out / "meta.json").exists() or out.resolve().parent != self.runs_dir.resolve():
-                return {"error": f"{out} already exists; remove it to replay again"}, 409
+                return {"error": f"output {out} already exists; delete it before replaying"}, 409
             import shutil                  # an unfinished replay (stopped, or crashed): start over
             shutil.rmtree(out)
         with self._lock:
@@ -1305,7 +1304,7 @@ class ReplayJobs:
         out = self.out_dir(lineage, generation, vecoli_name=info.get("run_name"))
         if out.exists():
             if (out / "meta.json").exists():
-                return {"error": f"{out} already exists; remove it to replay again"}, 409
+                return {"error": f"output {out} already exists; delete it before replaying"}, 409
             import shutil
             shutil.rmtree(out)
         repo = Path(plan["how"]["repo"])
@@ -1328,7 +1327,7 @@ class ReplayJobs:
     def _launch_vecoli(self, job, repo: Path, lineage: Path, generation: int, out: Path):
         from viva_wholecell_explorer import builders
         with open(job["log"], "a", encoding="utf-8") as fh:
-            fh.write(f"[replay] vEcoli: generation {generation} of {lineage}, with its own command\n")
+            fh.write(f"[replay] generation {generation} of {lineage}, with its own command\n")
             fh.flush()
             try:
                 cmd = [model_python(repo), "-m", "viva_wholecell_explorer.ledger_vecoli", "--repo", str(repo),
@@ -1453,8 +1452,8 @@ class ReplayJobs:
                                    cwd=str(code), env=env, capture_output=True, text=True)
                 if r.returncode != 0:
                     first = next((x for x in (r.stderr or "").splitlines() if "Error" in x), "the check failed")
-                    say(f"the run's own code rejects its cache ({first.strip()[:200]}); replaying with the "
-                        "check skipped, as the original must have")
+                    say(f"the run's own code rejects its model build (version check: {first.strip()[:200]}); check skipped, "
+                        "as the original run must have done")
                     env[SKIP_VERIFY] = "1"
             elif cc.get("fresh") is False:
                 env[SKIP_VERIFY] = "1"   # this checkout's code on a stale cache: load it anyway; the difference is recorded
