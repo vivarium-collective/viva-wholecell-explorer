@@ -784,6 +784,8 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .pflow { display: grid; grid-template-columns: minmax(0, .9fr) 30px minmax(0, 1fr) 30px minmax(0, 2.2fr); align-items: start; margin-top: 10px; } .pflow .stage .ext { overflow-wrap: anywhere; white-space: normal; }
 .pto { display: grid; gap: 12px; } .pflow > .arr { margin-top: 28px; } .pflane { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.2fr); align-items: center; } .pdirect { border-top: 1px solid var(--line); margin-left: 4px; }
 .pplaces { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; } @media (max-width: 900px) { .pflow, .pflane { grid-template-columns: minmax(0, 1fr); } .pdirect { display: none; } .pflow .arr { transform: rotate(90deg); height: 24px; margin: 0; } }
+.pfaces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } @media (max-width: 1150px) { .pfaces { grid-template-columns: minmax(0, 1fr); } }
+.ports td { vertical-align: top; } .ports td.mono { font-size: 12px; overflow-wrap: anywhere; min-width: 80px; } .pwho { color: var(--muted); font-size: 12.5px; } .pwho summary { cursor: pointer; }
 .athere { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 3px; }
 .rcchart.flash { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; transition: outline-color .6s; }
 .arinv { margin-bottom: 26px; }
@@ -12043,6 +12045,37 @@ function tex(s) {
   return `<code>${esc(s)}</code>`;
 }
 
+// a process' face in process-bigraph's words: inputs and outputs, each a port wired to a store (process_face.py)
+const UNIT_TYPE = {Step: ["Step", "no time interval of its own: it runs when its inputs change"], Process: ["Process", "advances over a time interval"]};
+function facePanel(p) {
+  const F = p.ports; if (!F) return "";
+  const half = p.partitioned_as, U = p.users || {};
+  const who = (xs, verb) => !xs.length ? "" : xs.length > 6 ? `<details class="pwho"><summary>${verb} ${xs.length} others</summary>${xs.map((x) => procLink(x.path, x.label)).join(", ")}</details>`
+    : `<div class="cat">${verb} ${listAnd(xs.map((x) => procLink(x.path, x.label)))}</div>`;
+  const table = (side, title) => { const rows = F[side] || [];
+    return `<div><h3 class="gh">${title}</h3>${rows.length ? `<div class="tablewrap"><table class="wtab ports"><thead><tr><th>Port</th><th>Store</th><th>What for</th></tr></thead><tbody>${rows.map((x) => { const u = U[x.store] || {writes: [], reads: []};
+      return `<tr><td class="mono">${esc(x.port)}</td><td class="mono">${x.store ? esc(x.store) : `<span class="cat" style="font-family:var(--font)" title="${half ? "The other half of this process has this port" : "Described, but not wired in this model"}">not wired here</span>`}</td>
+        <td>${esc(x.for || "")}${x.store ? (side === "inputs" ? who(u.writes, "written by") : who(u.reads, "read by")) : ""}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="cat">None described.</p>`}</div>`; };
+  const W = F.wired || {inputs: [], outputs: []}, says = F.inputs.length || F.outputs.length;
+  const wires = [...new Set([...W.inputs, ...W.outputs].map((x) => x.port))].map((port) => { const i = W.inputs.find((x) => x.port === port), o = W.outputs.find((x) => x.port === port);
+    return `<tr><td class="mono">${esc(port)}</td><td class="mono">${esc((i || o).store)}</td><td>${i && o ? "input and output" : i ? "input" : "output"}</td></tr>`; });
+  const wired = wires.length ? `<div class="tablewrap"><table class="wtab ports"><thead><tr><th>Port</th><th>Store</th><th>Wired as</th></tr></thead><tbody>${wires.join("")}</tbody></table></div>` : "";
+  return `<section class="panel span-2" id="p-face"><div class="phead"><div><h2 class="ptitle">Inputs and outputs</h2>
+      <div class="psub">Its ports, and the store each is wired to: shared state that other processes read and write too. ${says ? `Described by the process itself.${half ? " Its request and evolve halves share one description." : ""}` : "This one does not describe its ports, so only the wires are known."}</div></div></div>
+    ${says ? `<div class="pfaces">${table("inputs", "Inputs")}${table("outputs", "Outputs")}</div>${wired ? `<details class="mx" style="margin-top:12px"><summary style="cursor:pointer">Also wired, not described: ${wires.length} port${wires.length === 1 ? "" : "s"}</summary><p class="cat" style="margin:6px 0">The model may wire a port both ways whatever the process does with it, so this says what it can reach, not what it uses.</p>${wired}</details>` : ""}` : wired || `<p class="cat">No wires.</p>`}</section>`;
+}
+// its config: what it was built with, and the parameter each setting comes from where the model's code shows it
+function configPanel(p) {
+  const C = p.config || []; if (!C.length) return "";
+  const val = (v) => typeof v === "number" ? num(v) : typeof v === "boolean" ? (v ? "on" : "off") : esc(v == null ? "—" : String(v));
+  const any = C.some((r) => r.from.length), n = C.filter((r) => r.from.length).length;
+  const from = (x) => `<a class="plink" href="${esc(x.hash.startsWith("#param=") ? `#param=${encodeURIComponent(x.hash.slice(7))}` : x.hash)}">${esc(x.name)}</a>${x.via.length ? ` <span class="cat">through ParCa's <span class="mono">${x.via.map(esc).join(" → ")}</span></span>` : ""}${x.when.length ? ` <span class="cat">only when <span class="mono">${x.when.map(esc).join(" and ")}</span></span>` : ""}`;
+  return `<section class="panel span-2 ownparams" id="p-config"><div class="phead"><div><h2 class="ptitle">Config</h2>
+      <div class="psub">What it was built with: fixed before the cell runs, where the inputs change as it does.${any ? ` ${n} of these ${C.length} are traced to the parameters they come from.` : ""} Other tables and arrays it holds are not listed.</div></div></div>
+    <div class="tablewrap"><table class="wtab"${any ? "" : ' style="max-width:640px"'}><thead><tr><th>Setting</th><th class="num">Value</th>${any ? `<th title="Read from the model's code; a dash is a setting not traced to a parameter">Comes from</th>` : ""}</tr></thead><tbody>${C.map((r) => `<tr data-at="settings:${esc(r.setting)}"><td class="mono">${esc(r.setting)}</td>
+      <td class="num">${r.table ? `<span class="cat">table or function</span>` : val(r.value)}</td>${any ? `<td>${r.from.map(from).join("<br>") || `<span class="cat">—</span>`}</td>` : ""}</tr>`).join("")}</tbody></table></div></section>`;
+}
+
 async function showProcess(path) {
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
@@ -12062,9 +12095,10 @@ async function showProcess(path) {
 
   const idrows = [
     ["Path in model", idv(p.path)],
+    p.type ? ["Type", `${UNIT_TYPE[p.type][0]}<span class="idnote">${p.partitioned_as ? `${p.written_as ? `written as a ${esc(p.written_as)}, ` : ""}run as two Steps: one requests molecules, one uses what it was given` : UNIT_TYPE[p.type][1]}</span>`] : null,
     ["Class", `<span class="mono" style="font-size:12.5px">${esc(cls)}</span>${p.partitioned_as ? `<span class="idnote">runs as requester + allocator + evolver (this page: the ${esc(p.kind)})</span>` : ""}`],
     ["Source", p.source && p.source.url ? `<a class="ext" href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(p.source.file.split("/").pop())}:${p.source.line}</a><span class="idnote mono">${esc(p.source.file)}</span>` : `<span class="cat">${esc((p.source && p.source.file) || "—")}</span>`],
-  ];
+  ].filter(Boolean);
   if (a && a.called_in_ticks != null) idrows.push(["Runs", `${fmt(a.called_in_ticks)} of ${fmt(a.n_ticks)} ticks${a.position != null ? ` · step ${a.position + 1} of ${a.order.length}` : ""}`]);
   const sym = c.symbols && typeof c.symbols === "object" ? Object.entries(c.symbols) : [];
   side.innerHTML = `
@@ -12078,7 +12112,6 @@ async function showProcess(path) {
     ${!p.contract ? `<div class="note" style="background:var(--panel-2);color:var(--muted)">This class has no ProcessContract, so there is no curated summary or equations; the description above is its docstring.</div>` : ""}
   `;
 
-  const ports = Object.entries(Object.assign({}, c.inputs || {}, c.outputs || {}));
   const runHead = p.run ? `
     <div class="runhead">
       <h2>In a simulation run</h2>
@@ -12108,23 +12141,8 @@ async function showProcess(path) {
           <div class="psub">The measured call order. Each step sees the molecule counts left by the steps above it. Click a step to open it.</div></div></div>
         <ol class="seq">${a.order.map((x) => `<li class="${x.path === p.path ? "me" : ""} k-${x.kind.replace(/ /g, "-")}">${x.path === p.path ? `<b>${esc(x.label)}</b>` : procLink(x.path, x.label)}</li>`).join("")}</ol>
       </section>` : ""}
-      <section class="panel ${a && a.order ? "" : "span-2"}">
-        <div class="phead"><div><h2 class="ptitle">Communicates through</h2>
-          <div class="psub">Stores it is wired to besides the molecule pool, and the other processes wired to the same store. A store one process writes and another reads is a channel between them. (Wiring says what a process can touch, not what it changed in a given tick. Listeners, which read nearly every store, are left out.)</div></div></div>
-        ${p.shared_stores.channels.length ? `<div class="tablewrap"><table class="wtab">
-          <thead><tr><th>Store</th><th>It is wired to</th><th>Also wired to write</th><th>Also wired to read</th></tr></thead>
-          <tbody>${p.shared_stores.channels.map((r) => `<tr>
-            <td class="mono" style="font-size:12px">${esc(r.store)}</td>
-            <td>${r.reads ? `<span class="badge">reads</span>` : ""} ${r.writes ? `<span class="badge used">writes</span>` : ""}</td>
-            <td class="cat">${listLinks(r.other_writers)}</td><td class="cat">${listLinks(r.other_readers)}</td></tr>`).join("")}</tbody>
-        </table></div>` : `<p class="cat">No store it shares with only a few processes.</p>`}
-        ${p.shared_stores.common.length ? `<div class="cat" style="margin-top:10px">Also wired to stores most processes share:
-          ${p.shared_stores.common.map((r) => `<span class="badge" title="${esc(`${r.other_writers.length} others wired to write, ${r.other_readers.length} to read`)}">${esc(r.store)} · ${r.reads && r.writes ? "read/write" : r.writes ? "write" : "read"}</span>`).join(" ")}</div>` : ""}
-        ${ports.length ? `<details class="mx" style="margin-top:12px"><summary style="cursor:pointer;font-size:13px"><b>Port descriptions</b> <span class="cat">— from its contract</span></summary>
-          <table class="wtab" style="margin-top:6px">${ports.map(([k, v]) => `<tr><td class="mono" style="font-size:12px;white-space:nowrap">${esc(k)}</td><td class="cat">${esc(v)}</td></tr>`).join("")}</table></details>` : ""}
-      </section>
-      ${Object.keys(p.settings || {}).length ? paramPanel("Settings", "The single values this process was built with (its tables and arrays are not listed).",
-        Object.entries(p.settings).map(([k, v]) => ({at: `settings:${k}`, label: k, value: v}))) : ""}
+      ${facePanel(p)}
+      ${configPanel(p)}
       ${(p.writes_listeners || []).length ? `<section class="panel span-2" id="p-records">
         <div class="phead"><div><h2 class="ptitle">What it records</h2>
           <div class="psub">The listener fields it declares it writes each tick (its output schema), and where the Explorer draws each.</div></div></div>
@@ -12211,11 +12229,6 @@ async function processRecords(p) {
 }
 
 const LABEL_TO_PATH = {};
-function listLinks(labels) {
-  if (!labels.length) return "—";
-  const shown = labels.slice(0, 6).map((l) => LABEL_TO_PATH[l] ? procLink(LABEL_TO_PATH[l], l) : esc(l)).join(", ");
-  return labels.length > 6 ? `${shown} <span title="${esc(labels.slice(6).join(", "))}">+${labels.length - 6} more</span>` : shown;
-}
 
 function partitionPanel(pt) {
   const row = (x, a, b, la, lb) => `<tr><td><a class="plink" href="#id=${encodeURIComponent(x.id)}">${esc(x.name)}</a> <span class="cat mono" style="font-size:11px">${esc(x.id)}</span></td>
