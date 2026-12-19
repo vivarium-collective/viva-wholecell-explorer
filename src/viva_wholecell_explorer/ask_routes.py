@@ -233,7 +233,7 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
             mb, fb = _meas(h, b), _failed(h, b)
             return ask.compare(a, b, REFS, ma, mb, qs.get("field", ""),
                                _float(qs, "t0"), _float(qs, "t1"), fa, fb), 200
-        if name == "groups":                                    # a saved comparison of groups: no run needed
+        if name == "groups":                                    # a saved comparison of variants: no run needed
             return groups(h, qs), 200
         if name == "regulated_by" and not qs.get("run"):         # about the model: no run needed
             return _regulated_by_model(h, h.models.default, qs.get("molecule", "")), 200
@@ -415,7 +415,7 @@ def check(h, text: str) -> dict:
 
 
 def groups(h, qs: dict) -> dict:
-    """The ``groups`` tool: a saved comparison of groups of runs (comparisons.py), cited as a whole."""
+    """The ``groups`` tool: a saved comparison of variants (comparisons.py), cited as a whole."""
     from viva_wholecell_explorer import comparison_routes
     from viva_wholecell_explorer import comparisons as cmp_mod
     store = comparison_routes.store()
@@ -424,7 +424,7 @@ def groups(h, qs: dict) -> dict:
         saved = [{"comparison": x.get("slug") or x["name"], "groups": x.get("groups"), "samples": x.get("samples")}
                  for x in store.list() if not x.get("broken")]
         return {"comparisons": saved, "note": "ask which one" if len(saved) > 1 else None} if saved else \
-            {"refused": "no saved comparison: one is made on the Explorer's Compare groups page"}
+            {"refused": "no saved comparison: one is made on the Explorer's Compare variants page"}
     try:
         res = comparison_routes.results(h, store.get(name))
     except FileNotFoundError:

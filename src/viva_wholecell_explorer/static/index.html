@@ -1130,7 +1130,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 .notsaved { padding: 18px 4px; }
 .nopage { color: var(--muted); border-bottom: 1px dotted currentColor; cursor: help; }
 .btab tr.demorow td { background: #f0f7f6; }
-/* ---------- compare groups (#groups) ---------- */
+/* ---------- compare variants (#groups) ---------- */
 :root { --up: #c0392b; --down: #2563eb; }
 @media (prefers-color-scheme: dark) { :root { --up: #ef7564; --down: #6ea3f5; } }
 .gbuild h3, h3.gh, h3.gside { font-size: 13px; margin: 18px 0 8px; font-weight: 600; }
@@ -1155,10 +1155,11 @@ h3.gh { margin-top: 0; }
 .gerr { color: var(--used); font-size: 13px; }
 .gmethods { font-size: 13px; line-height: 1.55; border-left: 3px solid var(--accent); }
 .ggroups { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
-.gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
-.gcon { font-size: 13px; max-width: 520px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
+.gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 680px), 1fr)); gap: 24px; }
+.gcon { font-size: 13px; max-width: 1100px; } .gvolrow { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-start; }
+.gvolrow > .gvolbox { flex: 1 1 420px; max-width: 760px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
 .gup { color: var(--up); } .gdown { color: var(--down); }
-canvas.gvol { width: 100%; height: 240px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
+canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
 .gheat { max-width: 100%; height: auto; } .gsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .gsw.up { background: var(--up); } .gsw.down { background: var(--down); }
 .gtools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 6px; } .gtools h3 { margin: 0 8px 0 0; }
@@ -1167,6 +1168,8 @@ canvas.gvol { width: 100%; height: 240px; display: block; } .gcap { font-size: 1
 .gpager { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
 .gsaved + p .mono, .gside + p .mono { word-break: break-all; }
 .gsaved { list-style: none; padding: 0; margin: 0; font-size: 13px; } .gsaved li { margin-bottom: 8px; } .gsaved a[aria-current] { font-weight: 600; }
+.gplots { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; } .gplots svg { max-width: 100%; height: auto; }
+.glegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 2px 0 4px; } .glegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
 .gprops { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .gchip { display: inline-flex; align-items: baseline; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12.5px; background: var(--panel-2); }
@@ -1176,6 +1179,8 @@ canvas.gvol { width: 100%; height: 240px; display: block; } .gcap { font-size: 1
 .gpower { font-size: 13px; border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; border-left: 3px solid var(--line); background: var(--panel-2); }
 .gpower.warn { border-left-color: var(--warn); background: var(--warn-soft); } .gpower.mid { border-left-color: var(--s4); } .gpower.ok { border-left-color: var(--accent); }
 .ghelp { font-size: 12.5px; color: var(--muted); max-width: 900px; margin-top: 4px; } .ghelp p { margin: 6px 0; } .ghelp b { color: var(--text); }
+.gbuild, .ginforoot { position: relative; } .ginfobtn { padding: 0 6px; margin-left: 2px; font-size: 12px; line-height: 18px; vertical-align: 1px; }
+.plkeypop.ginfopop { max-width: 560px; right: auto; } .gsavedin .mono { overflow-wrap: anywhere; }
 .ghelp details { margin-top: 6px; } .ghelp summary { cursor: pointer; color: var(--accent); } .ghelp ol { margin: 6px 0; padding-left: 20px; }
 tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 /* ---------- cell player (#player) ---------- */
@@ -1386,7 +1391,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 
     </div>
   </div>
-  <a class="navlink" id="groupslink" href="#groups" title="Compare groups: sets of runs or seeds, tested molecule by molecule" aria-label="Compare groups"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg><span class="nltxt">Compare groups</span></a>   <!-- icon: Lucide git-compare (ISC) -->
+  <a class="navlink" id="groupslink" href="#groups" title="Compare variants: each a set of runs or seeds, tested molecule by molecule" aria-label="Compare variants"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg><span class="nltxt">Compare variants</span></a>   <!-- icon: Lucide git-compare (ISC) -->
   <a class="navlink" id="plotslink" href="#plots" title="Plots: the fields and molecules you collected with + Plot, stacked on one time axis" aria-label="Plots"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg><span class="nltxt">Plots</span><span class="pcount" hidden></span></a>   <!-- icon: Lucide chart-line (ISC) -->   <!-- icon: Lucide route (ISC) -->
   <div class="modelpill" id="modelpill"></div>
 </header>
@@ -1511,7 +1516,7 @@ const dbInfo = () => IDENTITY.database || null;      // {name, url, missing} or 
 // what the page can offer for this model (/api/meta supports): runs, the model pipeline, media, ParCa's
 // tables. A model that does not support one does not see it; unknown counts as supported.
 const supports = (k) => !(META && META.supports && META.supports[k] === false);
-const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare groups", player: "Cell player", metabolism: "Metabolism: maps", network: "Metabolism", media: "Media & conditions", cell: "The whole cell"};
+const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare variants", player: "Cell player", metabolism: "Metabolism: maps", network: "Metabolism", media: "Media & conditions", cell: "The whole cell"};
 const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "cell", how: "pipeline", media: "media", metabolism: "metabolism", network: "network"};
 function applySupports() {
   for (const [id, need] of [["maplink", "runs"], ["plotslink", "runs"], ["howlink", "pipeline"], ["playerlink", "cell"], ["metabolismlink", "metabolism"]]) {
@@ -6956,7 +6961,7 @@ async function markLandingMeasures(row, bq) {
   }
 }
 
-// a comparison of groups made from what Compare with / Multiseed compares now, run at once on the Compare groups page
+// a comparison of variants made from what Compare with / Multiseed compares now, run at once on the Compare variants page
 function gOpenAs(groups) {
   GROUPS.draft = Object.assign(gNew(), {groups: groups.map((g) => ({name: g.name, samples: g.samples.map((x) => ({...x}))})),
     design: {preset: "reference", refIndex: 1}, properties: null, molecules: null});
@@ -7083,7 +7088,7 @@ async function fetchBrowse() {
   else if (comparing()) qs.set("cmp", comparing());
   if (comparingModel()) { qs.set("vsmodel", comparingModel()); if (VS_RUN) qs.set("vsrun", VS_RUN); }   // which rows the compared model has too
   if (BROWSE.per) qs.set("per", BROWSE.per);
-  if (BROWSE.cmpg) qs.set("comparison", BROWSE.cmpg);     // a saved comparison of groups: its columns
+  if (BROWSE.cmpg) qs.set("comparison", BROWSE.cmpg);     // a saved comparison of variants: its columns
   // the first comparison of long lineages reads every generation of every seed: say so, with the
   // time so far, rather than a bare "Loading…" for half a minute (later it is kept, and instant)
   let waited = null;
@@ -7323,7 +7328,7 @@ function renderBrowse() {
     else { BROWSE.sort = k; BROWSE.dir = ["name", "gene", "tu", "regulators", "type", "enzymes", "compartments", "hl_kind", "kind", "class", "subunits", "formed_by", "limiting", "genes", "rna", "tfs", "group", "where", "status", "note", "units"].includes(k) ? "asc" : "desc"; }
     BROWSE.page = 0; fetchBrowse();
   }));
-  side.querySelector("#behav-open")?.addEventListener("click", async (e) => {   // the same two sides, on Compare groups
+  side.querySelector("#behav-open")?.addEventListener("click", async (e) => {   // the same two sides, on Compare variants
     e.preventDefault();
     const d = await compareMeasures(cmpBq());
     if (d && d.groups) gOpenAs(d.groups);
@@ -7605,7 +7610,7 @@ function exportPlots(kind) {
   };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
 }
-// ---- Compare groups: sets of runs or seeds, tested molecule by molecule (comparisons.py, stats.py) ----------------
+// ---- Compare variants: sets of runs or seeds, tested molecule by molecule (comparisons.py, stats.py) ----------------
 // #groups builds a comparison (groups of samples, contrasts, how each sample's value is made); #groups=<name> opens a
 // saved one. Every result says how it was made (its methods line): the server's words, not the page's.
 const GROUPS = {draft: null, result: null, info: null, sort: "q", only: true, q: "", page: 0, kind: ""};
@@ -7616,7 +7621,8 @@ const gEntity = (res, m) => (res.names && res.names[m]) || {id: m.split("[")[0]}
 const gLabel = (res, m) => { const n = gEntity(res, m); return n.name || n.gene || n.id; };
 
 async function gInfo(fresh) {
-  if (!GROUPS.info || fresh) GROUPS.info = await fetch("/api/comparisons").then((r) => r.json()).catch(() => ({saved: [], candidates: [], runs: []}));
+  if (!GROUPS.info || fresh) GROUPS.info = await fetch("/api/comparisons").then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    .catch((e) => ({saved: [], candidates: [], runs: [], error: String(e.message || e)}));
   return GROUPS.info;
 }
 
@@ -7624,16 +7630,23 @@ async function showGroups(name) {
   $("#app").classList.remove("landing", "browsing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   if (STATIC) {
-    side.innerHTML = `<span class="kind">compare groups</span><h1>Compare groups</h1>`;
-    content.innerHTML = `<section class="panel"><p>Comparing groups of runs reads the runs themselves: it needs a running Explorer, not this saved page.</p></section>`;
+    side.innerHTML = `<span class="kind">compare variants</span><h1>Compare variants</h1>`;
+    content.innerHTML = `<section class="panel"><p>Comparing variants reads the runs themselves: it needs a running Explorer, not this saved page.</p></section>`;
     return;
   }
   const info = await gInfo(true);
-  side.innerHTML = `<span class="kind">compare groups</span><h1>Compare groups</h1>
-    <p class="cat" style="margin-top:4px">Groups of runs or seeds, compared molecule by molecule: each seed's lineage (or a single run) is one sample, and with two or more samples in a group every molecule gets a test, corrected for testing thousands at once.</p>
+  const folder = info.folder || "", short = folder.split("/").slice(-2).join("/");
+  side.innerHTML = `<span class="kind">compare variants</span><h1>Compare variants</h1>
+    <p class="cat" style="margin-top:4px">Test every molecule between variants, each a set of runs or seeds. Each seed's lineage, or a single run, is one sample.</p>
     <p><a class="pbtn" href="#groups">New comparison</a></p>
     ${info.saved && info.saved.length ? `<h3 class="gside">Saved</h3><ul class="gsaved">${info.saved.map((s) => `<li><a href="#groups=${encodeURIComponent(s.slug || s.name)}"${(s.slug || s.name) === name ? ' aria-current="page"' : ""}>${esc(s.name)}</a>${s.broken ? ` <span class="cat">(cannot be read)</span>` : `<br><span class="cat">${s.groups.map(esc).join(" · ")} · ${s.samples} samples</span>`}</li>`).join("")}</ul>` : ""}
-    <p class="cat" style="font-size:12px;word-break:break-all">Saved in <span class="mono">${esc(info.folder || "")}</span>: the recipe, not the results; opening one reads its samples again.</p>`;
+    ${folder ? `<p class="cat gsavedin" style="font-size:12px" title="${esc(folder)}">Saved in <span class="mono">…/${esc(short)}</span>: the recipe, not the results; opening one reads its samples again.</p>` : ""}`;
+  if (info.error) {
+    content.innerHTML = `<section class="panel"><p class="gerr">Could not read the runs to compare (${esc(info.error)}). The Explorer may still be starting.</p>
+      <p><button class="pbtn" id="g-retry">Try again</button></p></section>`;
+    $("#g-retry").addEventListener("click", () => showGroups(name));
+    return;
+  }
   if (name) {
     content.innerHTML = `<section class="panel"><p class="cat">Reading every sample of ${esc(name)}… a long lineage takes a few seconds.</p></section>`;
     const res = await fetch(`/api/comparison?name=${encodeURIComponent(name)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
@@ -7647,15 +7660,57 @@ async function showGroups(name) {
   gRenderBuilder(info);
 }
 
-// what the groups as built allow: nothing to test, a weak test, or a sound one (a seed's lineage is one sample)
+// what the variants as built allow: nothing to test, a weak test, or a sound one (a seed's lineage is one sample)
 function gPower(d) {
   const n = d.groups.map((g) => g.samples.length), lo = Math.min(...n);
   const list = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : String(xs[0]);
-  if (n.some((x) => x === 0)) return {level: "warn", text: "Add samples to every group to compare them."};
-  if (n.every((x) => x === 1)) return {level: "warn", text: "One sample in every group: there is no seed-to-seed spread to test against, so nothing can be tested. You will get fold changes only, and some may be seed noise. Add seeds (two or more per group, ideally three or more) to test."};
-  if (lo === 1) return {level: "warn", text: `Some groups have one sample: their comparisons borrow the spread of the groups with more (${list(n)} samples). That works, but it assumes every group scatters alike; more seeds in each group make it sound.`};
-  if (lo === 2) return {level: "mid", text: `${list(n)} samples per group: enough to test, but only large changes will be called. Three or more seeds per group find smaller ones.`};
-  return {level: "ok", text: `${list(n)} samples per group: enough for the test. More seeds per group find smaller changes.`};
+  if (n.some((x) => x === 0)) return {level: "warn", text: "Add samples to every variant to compare them."};
+  if (n.every((x) => x === 1)) return {level: "warn", text: "One sample in every variant: there is no seed-to-seed spread to test against, so nothing can be tested. You will get fold changes only, and some may be seed noise. Add seeds (two or more per variant, ideally three or more) to test."};
+  if (lo === 1) return {level: "warn", text: `Some variants have one sample: their comparisons borrow the spread of the variants with more (${list(n)} samples). That works, but it assumes every variant scatters alike; more seeds in each variant make it sound.`};
+  if (lo === 2) return {level: "mid", text: `${list(n)} samples per variant: enough to test, but only large changes will be called. Three or more seeds per variant find smaller ones.`};
+  return {level: "ok", text: `${list(n)} samples per variant: enough for the test. More seeds per variant find smaller changes.`};
+}
+
+// what each control means: behind an ⓘ beside it, so the form shows the choices, not the reading
+const G_HELP = {
+  reference: "<b>Each variant against a reference</b>: one question per variant, \"how does it differ from the reference?\" Use it when one variant is the baseline (wild type, the unperturbed model) and the others are changes to it. Pick the baseline as the reference.",
+  pairs: "<b>Every pair of variants</b>: every variant against every other. Use it when no variant is the baseline. With many variants this is many questions (6 variants: 15), so the correction across them is stricter.",
+  steps: "<b>Each variant against the one before it</b>: for variants in an order (doses, time points, steps of a knockdown): where along the order does a molecule change? Put the variants in order with the arrows, first at the top.",
+  trend: "<b>A linear trend over the variants in order</b>: one question, \"does the molecule rise or fall steadily along the order?\" Its fold change is per step. It finds steady changes that no single step shows, and misses a molecule that rises and then falls. Put the variants in order with the arrows, first at the top.",
+  molecules: "Every molecule each sample recorded is tested, one by one. Untick a kind to leave it out.",
+  at: "A molecule's count grows through each generation and halves at division, so <i>when</i> it is read matters. <b>Mean over each generation</b> uses every recorded moment and is the steadiest choice. <b>At birth</b> or <b>at division</b> compare cells at the same point in their cycle: useful when the variants grow at different rates, since a faster-growing cell is larger at any moment. (For a molecule that keeps pace with growth, the value at division is about twice that at birth.)",
+  per: "<b>Per cell</b> compares amounts. <b>Per µm³</b> divides each moment's count by the cell's volume at that moment, comparing concentrations, so a change in cell size is not read as a change in the molecule. It needs the lineages to record the volume the model declares.",
+  gens: "Leave empty to use every generation. A lineage started from a saved state often takes a few generations to settle: start from, say, generation 4 to leave that out. Each generation used counts the same, and the methods line says which were used.",
+  phist: "Each tested molecule's raw p-value, before the correction for testing thousands at once. For a molecule that did not change, the test's p-value is equally likely to fall anywhere from 0 to 1, so thousands of unchanged molecules spread out <b>flat</b> (the dashed line). Molecules that did change have small p-values and <b>pile up near 0</b>.</p><p><b>Flat with a peak at 0</b>: the test behaves; trust the q-values. <b>Rising towards 0 with no flat part</b>: the test underestimates the spread, so too much looks changed (in simulations: seeds that are nearly identical, or one lineage counted as several samples). <b>A hump in the middle, or a pile near 1</b>: it overestimates the spread or its assumptions do not fit (many zero counts), and it will miss real changes. <b>All flat</b>: nothing changed, or too few seeds to see it.</p><p>The height of the flat part also says roughly how many molecules did not change: at the dashed line, nearly all; well below it, many changed a little.",
+  q: "<b>q</b> is a molecule's p-value corrected for testing thousands of molecules at once (the false discovery rate). Calling every molecule with q &lt; 0.05 means that, of the molecules called, about 5% are expected to be false calls. A smaller value (0.01) calls fewer molecules with more confidence; a larger one (0.1) calls more, and more of them are false. 0.05 is the usual choice.",
+  fold: "Leave it at 1 to call any change the seeds show is real, however small. Set it to, say, 1.5 to call only molecules whose change is shown to be larger than 1.5-fold. This is part of the test, so it is stricter than sorting by fold change afterwards: a molecule 1.6-fold up with a wide spread across seeds is not called.",
+};
+const gInfoBtn = (key, what) => `<button type="button" class="pbtn ginfobtn" data-ginfo="${key}" aria-expanded="false" title="What ${what} means">ⓘ</button>`;
+
+// root: the panel holding the ⓘ buttons and its own popover (.ginfopop)
+function gInfoWire(root) {
+  const pop = root.querySelector(".ginfopop");
+  const close = () => { pop.hidden = true; root.querySelectorAll("[data-ginfo]").forEach((x) => x.setAttribute("aria-expanded", "false")); };
+  root.querySelectorAll(":scope [data-ginfo]").forEach((b) => b.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const was = b.getAttribute("aria-expanded") === "true";
+    close();
+    if (was) return;
+    pop.innerHTML = `<p>${G_HELP[b.dataset.ginfo]}</p>`;
+    const box = root.getBoundingClientRect(), r = b.getBoundingClientRect();
+    pop.style.top = `${r.bottom - box.top + 6}px`;
+    pop.style.left = `${Math.max(12, Math.min(r.left - box.left - 12, box.width - 572))}px`;
+    pop.hidden = false; b.setAttribute("aria-expanded", "true");
+  }));
+  if (!window.G_INFO_CLOSE) {      // one listener for the page's life: outside click or Escape closes it
+    window.G_INFO_CLOSE = (e) => {
+      if (e.type === "keydown" && e.key !== "Escape") return;
+      if (e.type === "click" && e.target.closest && e.target.closest(".ginfopop")) return;
+      document.querySelectorAll(".ginfopop").forEach((p) => { p.hidden = true; });
+      document.querySelectorAll("[data-ginfo]").forEach((x) => x.setAttribute("aria-expanded", "false"));
+    };
+    document.addEventListener("click", window.G_INFO_CLOSE); document.addEventListener("keydown", window.G_INFO_CLOSE);
+  }
 }
 
 function gRenderBuilder(info) {
@@ -7672,59 +7727,49 @@ function gRenderBuilder(info) {
   content.innerHTML = `<div class="runhead"><h2>${d.edit ? `Edit ${esc(d.edit)}` : "New comparison"}</h2></div>
   <section class="panel gbuild">
     <label class="grow">Name <input id="g-name" value="${esc(d.name)}" placeholder="e.g. knockouts vs wild type"></label>
-    <h3>Groups <span class="cat">— ${order ? "in this order (top first)" : "each a set of samples given one treatment"}</span></h3>
+    <h3>Variants <span class="cat">— ${order ? "in this order (top first)" : "each a set of samples set up the same way"}</span></h3>
     <div class="gcards">${d.groups.map((g, i) => `<div class="gcard">
-      <div class="gch"><input data-gname="${i}" value="${esc(g.name)}" placeholder="Group ${i + 1} name" aria-label="Name of group ${i + 1}">
+      <div class="gch"><input data-gname="${i}" value="${esc(g.name)}" placeholder="Variant ${i + 1} name" aria-label="Name of variant ${i + 1}">
         <button class="pbtn" data-mv="${i},-1"${i ? "" : " disabled"} title="Move up">↑</button><button class="pbtn" data-mv="${i},1"${i < d.groups.length - 1 ? "" : " disabled"} title="Move down">↓</button>
-        <button class="pbtn" data-rmg="${i}" title="Remove this group"${d.groups.length > 2 ? "" : " disabled"}>×</button></div>
+        <button class="pbtn" data-rmg="${i}" title="Remove this variant"${d.groups.length > 2 ? "" : " disabled"}>×</button></div>
       <ul class="gsamples">${g.samples.map((s, j) => `<li><span title="${esc(s.lineage || s.run)}">${esc(s.label || s.lineage || s.run)}</span> <span class="cat">${s.lineage ? "lineage" : "run"}</span><button class="gx" data-rms="${i},${j}" title="Remove">×</button></li>`).join("") || `<li class="cat">No samples yet</li>`}</ul>
-      <select data-add="${i}" aria-label="Add samples to group ${i + 1}">${addOpts}</select></div>`).join("")}
-      <button class="pbtn gaddg" id="g-addg">+ group</button></div>
-    <h3>Contrasts</h3>
+      <select data-add="${i}" aria-label="Add samples to variant ${i + 1}">${addOpts}</select></div>`).join("")}
+      <button class="pbtn gaddg" id="g-addg">+ variant</button></div>
+    <h3>Contrasts ${gInfoBtn(d.design.preset, "this contrast")}</h3>
     <div class="gopts">${Object.entries(info.presets || {}).map(([k, v]) => `<label><input type="radio" name="g-preset" value="${k}"${d.design.preset === k ? " checked" : ""}> ${esc(v)}</label>`).join("")}</div>
-    ${d.design.preset === "reference" ? `<label>Reference <select id="g-ref">${names.map((n, i) => `<option value="${i}"${d.design.refIndex === i ? " selected" : ""}>${esc(n || `Group ${i + 1}`)}</option>`).join("")}</select></label>` : ""}
-    <div class="ghelp"><p>${{
-      reference: "<b>Each group against a reference</b>: one question per group, \"how does it differ from the reference?\" Use it when one group is the baseline (wild type, the unperturbed model) and the others are changes to it. Pick the baseline as the reference.",
-      pairs: "<b>Every pair of groups</b>: every group against every other. Use it when no group is the baseline. With many groups this is many questions (6 groups: 15), so the correction across them is stricter.",
-      steps: "<b>Each group against the one before it</b>: for groups in an order (doses, time points, steps of a knockdown): where along the order does a molecule change? Put the groups in order with the arrows, first at the top.",
-      trend: "<b>A linear trend over the groups in order</b>: one question, \"does the molecule rise or fall steadily along the order?\" Its fold change is per step. It finds steady changes that no single step shows, and misses a molecule that rises and then falls. Put the groups in order with the arrows, first at the top."
-    }[d.design.preset]}</p></div>
-    <h3>Molecules <span class="cat">— every molecule each sample recorded is tested, one by one; untick a kind to leave it out</span></h3>
+    ${d.design.preset === "reference" ? `<label>Reference <select id="g-ref">${names.map((n, i) => `<option value="${i}"${d.design.refIndex === i ? " selected" : ""}>${esc(n || `Variant ${i + 1}`)}</option>`).join("")}</select></label>` : ""}
+    ${order ? `<p class="cat" style="margin:4px 0 0">Put the variants in order with the arrows, first at the top.</p>` : ""}
+    <h3>Molecules <span class="cat">— untick a kind to leave it out</span> ${gInfoBtn("molecules", "this")}</h3>
     <div class="gopts">${Object.entries(info.kinds || {}).map(([k, l]) => `<label><input type="checkbox" data-kind="${k}"${!d.molecules || d.molecules.includes(k) ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>
-    <h3>Cell properties <span class="cat">— each tested on its own, beside the molecules</span></h3>
+    <h3>Cell properties <span class="cat">— each tested on its own</span></h3>
     <div class="gprops">${d.properties.map((k) => `<span class="gchip" title="${esc(k)}">${esc((fby[k] || {}).label || k)}${(fby[k] || {}).unit ? ` <span class="cat">${esc(fby[k].unit)}</span>` : ""}<button class="gx" data-rmp="${esc(k)}" title="Remove">×</button></span>`).join("") || `<span class="cat">None: only molecules are compared.</span>`}</div>
     <div class="gpropadd"><input id="g-pq" type="search" placeholder="Add a property: search ${fmt(fields.length)} recorded fields (mass, growth, ppGpp, ribosomes…)" autocomplete="off">
       <button class="pbtn" id="g-pdef">Defaults</button><button class="pbtn" id="g-pnone">None</button>
       <div class="gpres" id="g-pres" hidden></div></div>
     <h3>Value per sample</h3>
     <div class="gopts">
-      <label>Point in the cycle <select id="g-at"><option value="mean">mean over each generation</option><option value="birth">at birth</option><option value="division">at division</option></select></label>
-      <label>Scale <select id="g-per"><option value="cell">per cell</option><option value="um3">per µm³ (lineages that record volume)</option></select></label>
-      <label>Generations <input id="g-g0" type="number" min="0" placeholder="first" value="${d.value.first_gen ?? ""}"> to <input id="g-g1" type="number" min="0" placeholder="last" value="${d.value.last_gen ?? ""}"></label></div>
-    <div class="ghelp">
-      <p><b>Point in the cycle.</b> A molecule's count grows through each generation and halves at division, so <i>when</i> it is read matters. <b>Mean over each generation</b> uses every recorded moment and is the steadiest choice. <b>At birth</b> or <b>at division</b> compare cells at the same point in their cycle: useful when the groups grow at different rates, since a faster-growing cell is larger at any moment. (For a molecule that keeps pace with growth, the value at division is about twice that at birth.)</p>
-      <p><b>Scale.</b> <b>Per cell</b> compares amounts. <b>Per µm³</b> divides each moment's count by the cell's volume at that moment, comparing concentrations, so a change in cell size is not read as a change in the molecule. It needs the lineages to record the volume the model declares.</p>
-      <p><b>Generations.</b> Leave empty to use every generation. A lineage started from a saved state often takes a few generations to settle: start from, say, generation 4 to leave that out. Each generation used counts the same, and the methods line says which were used.</p>
-    </div>
+      <label>Point in the cycle ${gInfoBtn("at", "the point in the cycle")} <select id="g-at"><option value="mean">mean over each generation</option><option value="birth">at birth</option><option value="division">at division</option></select></label>
+      <label>Scale ${gInfoBtn("per", "the scale")} <select id="g-per"><option value="cell">per cell</option><option value="um3">per µm³ (lineages that record volume)</option></select></label>
+      <label>Generations ${gInfoBtn("gens", "the generations")} <input id="g-g0" type="number" min="0" placeholder="first" value="${d.value.first_gen ?? ""}"> to <input id="g-g1" type="number" min="0" placeholder="last" value="${d.value.last_gen ?? ""}"></label></div>
     <h3>Test</h3>
     <div class="gpower ${gPower(d).level}">${gPower(d).text}</div>
-    <div class="gopts"><label>Call a molecule changed when q &lt; <input id="g-alpha" type="number" step="0.01" min="0.001" max="0.5" value="${d.stats.alpha}" title="The false discovery rate to accept: 0.05 means about 1 in 20 molecules called is expected to be a false call"></label>
-      <label>Minimum fold change <input id="g-fold" type="number" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}" title="1: any change the data support. Above 1: only changes the data show to be larger than this"></label></div>
+    <div class="gopts"><label>Call a molecule changed when q &lt; ${gInfoBtn("q", "q")} <input id="g-alpha" type="number" step="0.01" min="0.001" max="0.5" value="${d.stats.alpha}" title="The false discovery rate to accept: 0.05 means about 1 in 20 molecules called is expected to be a false call"></label>
+      <label>Minimum fold change ${gInfoBtn("fold", "the minimum fold change")} <input id="g-fold" type="number" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}" title="1: any change the data support. Above 1: only changes the data show to be larger than this"></label></div>
     <div class="ghelp">
-      <p><b>q</b> is a molecule's p-value corrected for testing thousands of molecules at once (the false discovery rate). Calling every molecule with q &lt; 0.05 means that, of the molecules called, about 5% are expected to be false calls. A smaller value (0.01) calls fewer molecules with more confidence; a larger one (0.1) calls more, and more of them are false. 0.05 is the usual choice.</p>
-      <p><b>Minimum fold change</b>: leave it at 1 to call any change the seeds show is real, however small. Set it to, say, 1.5 to call only molecules whose change is shown to be larger than 1.5-fold. This is part of the test, so it is stricter than sorting by fold change afterwards: a molecule 1.6-fold up with a wide spread across seeds is not called.</p>
       <details><summary>How the test works</summary>
         <ol><li>Each sample gives one value per molecule (set above), and each value is put on a log2 scale (after adding 1, so 0 stays finite).</li>
-          <li>For each molecule, the groups' means are compared as the contrasts ask, and the spread across each group's samples says how sure that comparison is.</li>
-          <li>With few seeds a molecule's own spread is a poor guide, so it is pulled toward the typical spread of molecules of similar abundance (limma's moderated t). This is what makes 3–5 seeds per group enough.</li>
+          <li>For each molecule, the variants' means are compared as the contrasts ask, and the spread across each variant's samples says how sure that comparison is.</li>
+          <li>With few seeds a molecule's own spread is a poor guide, so it is pulled toward the typical spread of molecules of similar abundance (limma's moderated t). This is what makes 3–5 seeds per variant enough.</li>
           <li>The p-values of every molecule and contrast are corrected together (Benjamini–Hochberg), giving q.</li>
           <li>Cell properties are tested the same way, but each on its own (they are in different units), and corrected together.</li></ol>
-        <p>Molecules too rare to measure (mean below 1 in every group) are not tested; a molecule present in one group and absent in another is shown as on/off. The results page begins with a line saying exactly what was done.</p></details>
+        <p>Molecules too rare to measure (mean below 1 in every variant) are not tested; a molecule present in one variant and absent in another is shown as on/off. The results page begins with a line saying exactly what was done.</p></details>
     </div>
+    <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div>
     <div class="gacts"><button class="gbtn" id="g-run">Compare</button><button class="gbtn sec" id="g-save">Save and compare</button><span id="g-err" class="gerr"></span></div>
   </section>
   <div id="gres"></div>`;
   $("#g-at").value = d.value.at; $("#g-per").value = d.value.per;
+  gInfoWire(content.querySelector(".gbuild"));
   const sync = () => {
     d.name = $("#g-name").value.trim();
     content.querySelectorAll("[data-gname]").forEach((el) => { d.groups[+el.dataset.gname].name = el.value.trim(); });
@@ -7771,7 +7816,7 @@ function gRenderBuilder(info) {
   const go = async (save) => {
     sync();
     const err = $("#g-err"); err.textContent = "";
-    const gname = (i) => d.groups[i].name || `Group ${i + 1}`;
+    const gname = (i) => d.groups[i].name || `Variant ${i + 1}`;
     const spec = {name: d.name || "unsaved", groups: d.groups.map((g, i) => ({name: gname(i), samples: g.samples})),
       design: {preset: d.design.preset, ...(d.design.preset === "reference" ? {reference: gname(Math.min(d.design.refIndex, d.groups.length - 1))} : {}),
         ...(d.design.preset === "steps" || d.design.preset === "trend" ? {order: d.groups.map((g, i) => gname(i))} : {})},
@@ -7861,11 +7906,106 @@ function gMA(cv, res, k) {
     hit: big, rank: (i) => -Math.abs(lfc[i])});
 }
 
+// ---- the comparison's standard plots: each molecule's samples and course, called molecules × samples
+const G_COLS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
+const gCol = (j) => G_COLS[j] || "var(--s-other)";
+const gLegend = (names) => `<div class="glegend">${names.map((n, j) => `<span><i style="background:${gCol(j)}"></i>${esc(n)}</span>`).join("")}</div>`;
+const gTicks = (lo, hi, n = 4) => { const st = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(st || 1)), step = [1, 2, 5, 10].map((m) => m * p).find((m) => m >= st) || st;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toPrecision(6)); return out; };
+
+function gPHist(res, k) {
+  const p = res.p[k].filter((v, i) => v != null && res.status[k][i] === "tested");
+  if (p.length < 20) return "";
+  const B = 20, n = new Array(B).fill(0); p.forEach((v) => { n[Math.min(B - 1, Math.floor(v * B))]++; });
+  const W = 220, H = 110, l = 30, b = 22, t = 6, mx = Math.max(...n), bw = (W - l - 6) / B;
+  const bars = n.map((c, i) => `<rect x="${l + i * bw + 0.5}" y="${t + (1 - c / mx) * (H - t - b)}" width="${bw - 1}" height="${c / mx * (H - t - b)}" fill="var(--run-a)" fill-opacity=".7"><title>p ${(i / B).toFixed(2)}–${((i + 1) / B).toFixed(2)}: ${c}</title></rect>`).join("");
+  const flat = p.length / B, fy = t + (1 - flat / mx) * (H - t - b);
+  return `<div class="gphist"><div class="cat" style="font-size:12px;margin-bottom:2px"><b style="color:var(--text)">Is the test sound?</b> ${gInfoBtn("phist", "this check")}</div><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Histogram of raw p-values">${bars}
+      <line x1="${l}" x2="${W - 6}" y1="${fy}" y2="${fy}" stroke="var(--muted)" stroke-dasharray="3 3"><title>if no molecule changed: ${Math.round(flat)} per bar</title></line>
+      <line x1="${l}" x2="${W - 6}" y1="${H - b}" y2="${H - b}" stroke="var(--line)"/>
+      <text x="${l}" y="${H - 6}" font-size="10.5" fill="var(--muted)">0</text><text x="${W - 6}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">1</text>
+      <text x="${(l + W) / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">raw p</text>
+      <text x="${l - 4}" y="${t + 9}" text-anchor="end" font-size="10.5" fill="var(--muted)">${mx}</text></svg>
+    <p class="cat gcap" style="max-width:${W}px">Checks the test: unchanged molecules spread evenly (dashed line), real changes pile up near 0. A rise towards 0 with no flat part, or a pile near 1, means the q-values are off.</p></div>`;
+}
+
+function gSampleHeat(res) {
+  const H_ = res.heat;
+  if (!H_) return `<p class="cat">No molecule ${res.contrasts.some((c) => c.tested) ? `is called at q &lt; ${res.alpha}` : "changes at least 2-fold"}.</p>`;
+  const S = res.samples, gi = res.groups.map((g) => g.name), rows = H_.rows;
+  const fam = getComputedStyle(document.body).fontFamily, ctx = (gSampleHeat.ctx ||= document.createElement("canvas").getContext("2d"));
+  const width = (tx, px) => { ctx.font = `${px}px ${fam}`; return ctx.measureText(tx).width; };
+  const LMAX = 60, short = (tx) => tx.length > LMAX ? tx.slice(0, LMAX - 1) + "…" : tx;
+  const cw = Math.max(18, Math.min(44, 700 / S.length)), rh = 16, lw = Math.ceil(Math.max(120, ...rows.map((i) => width(short(gLabel(res, res.molecules[i])), 11.5))) + 12);
+  const top = 26, W = lw + S.length * cw + 8, H = top + rows.length * rh + 4, lim = 2;
+  const mix = (v) => { const a = Math.min(1, Math.abs(v) / lim); return `color-mix(in srgb, ${v > 0 ? "var(--up)" : "var(--down)"} ${Math.round(8 + 92 * a)}%, var(--panel))`; };
+  const band = S.map((sm, c) => `<rect x="${lw + c * cw}" y="${top - 10}" width="${cw - 1}" height="6" fill="${gCol(gi.indexOf(sm.group))}"><title>${esc(sm.group)}: ${esc(sm.label)}</title></rect>`).join("");
+  const cells = rows.map((i, r) => S.map((sm, c) => { const z = H_.z[r][c];
+    return `<rect x="${lw + c * cw}" y="${top + r * rh}" width="${cw - 1}" height="${rh - 1}" fill="${z == null ? "var(--line-2)" : mix(z)}"><title>${esc(gLabel(res, res.molecules[i]))} · ${esc(sm.label)}: log2 ${H_.log2[r][c]} (z ${z})</title></rect>`; }).join("")).join("");
+  const labels = rows.map((i, r) => `<a href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 6}" y="${top + r * rh + 11.5}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
+  return `${gLegend(gi)}<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Called molecules in every sample">${band}${labels}${cells}</svg>
+    <p class="cat gcap">Each molecule's log2 value in every sample, as a z-score across the samples (<span class='gsw up'></span> above its mean, <span class='gsw down'></span> below, full at ±${lim}); molecules that move together are next to each other. ${rows.length} with the smallest q.</p>`;
+}
+
+// a y scale for values that may span orders of magnitude: log10 when every value is above 0 and they span more
+// than 100-fold (said on the axis), else linear from 0. Returns the mapping (to 0..1, 1 at the top) and its ticks.
+function gYScale(vals) {
+  const v = vals.filter((x) => x != null && isFinite(x)), lo = Math.min(...v), hi = Math.max(...v);
+  if (v.length && lo > 0 && hi / lo > 100) {
+    const a = Math.floor(Math.log10(lo)), b = Math.ceil(Math.log10(hi));
+    const ticks = []; for (let e = a; e <= b; e++) ticks.push(10 ** e);
+    return {log: true, f: (x) => x > 0 ? (Math.log10(x) - a) / (b - a || 1) : NaN, ticks, lo: 10 ** a, hi: 10 ** b};
+  }
+  const top = Math.max(hi, 0) || 1, b0 = Math.min(lo, 0);
+  return {log: false, f: (x) => (x - b0) / (top - b0), ticks: gTicks(b0, top), lo: b0, hi: top};
+}
+
+// an axis label in a few characters: 1.2k, 30M
+const gShort = (v) => { const a = Math.abs(v);
+  for (const [d, u] of [[1e12, "T"], [1e9, "G"], [1e6, "M"], [1e3, "k"]]) if (a >= d) return `${+(v / d).toPrecision(3)}${u}`;
+  return `${+v.toPrecision(3)}`; };
+
+// the t quantile for a 95% interval with df degrees of freedom (exact to 4 df, Cornish-Fisher beyond: within 0.01)
+const gT975 = (df) => [NaN, 12.706, 4.303, 3.182, 2.776][df] ?? (() => { const z = 1.959964;
+  return z + (z ** 3 + z) / (4 * df) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df * df); })();
+
+function gTraj(d) {
+  const T = d.trajectory;
+  if (!T) return "";
+  const gi = d.groups.map((g) => g.name), B = T.bins, have = T.samples.filter((s) => s.values);
+  if (!have.length) return `<div class="cat">${T.samples.map((s) => `${esc(s.label)}: ${esc(s.why || "no values")}`).join("; ")}</div>`;
+  const all = have.flatMap((s) => s.values).filter((v) => v != null);
+  const sc = gYScale(all), W = 440, H = 220, l = 54, r = 10, t = 10, b = 34;
+  const X = (j) => l + (j + 0.5) / B * (W - l - r), Y = (v) => t + (1 - sc.f(v)) * (H - t - b);
+  const path = (vals) => { let out = "", pen = false; vals.forEach((v, j) => { if (v == null || !isFinite(Y(v))) { pen = false; return; } out += `${pen ? "L" : "M"}${X(j).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; }); return out; };
+  const groups = gi.map((gname, gj) => {
+    const mine = have.filter((s) => s.group === gname);
+    if (!mine.length) return "";
+    const per = [...Array(B).keys()].map((j) => mine.map((s) => s.values[j]).filter((v) => v != null));
+    const mean = per.map((v) => v.length ? v.reduce((a, c) => a + c, 0) / v.length : null);
+    let band = "";
+    if (mine.length > 1) {                       // the range across its samples, where every one was recorded
+      const ok = per.map((v) => v.length === mine.length);
+      const up = per.map((v, j) => ok[j] ? Math.max(...v) : null), dn = per.map((v, j) => ok[j] ? Math.min(...v) : null);
+      const idx = [...Array(B).keys()].filter((j) => ok[j]);
+      if (idx.length > 1) band = `<path d="M${idx.map((j) => `${X(j).toFixed(1)},${Y(up[j]).toFixed(1)}`).join("L")}L${idx.slice().reverse().map((j) => `${X(j).toFixed(1)},${Y(dn[j]).toFixed(1)}`).join("L")}Z" fill="${gCol(gj)}" fill-opacity=".14"/>`;
+    }
+    const lines = mine.map((s) => `<path d="${path(s.values)}" fill="none" stroke="${gCol(gj)}" stroke-opacity=".35" stroke-width="1"><title>${esc(s.label)}</title></path>`).join("");
+    return `${band}${lines}<path d="${path(mean)}" fill="none" stroke="${gCol(gj)}" stroke-width="2.2"><title>${esc(gname)}: mean of ${mine.length}</title></path>`;
+  }).join("");
+  const yt = sc.ticks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line-2)"/><text x="${l - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${gShort(v)}</text>`).join("");
+  const xt = [0, 0.5, 1].map((f) => `<text x="${l + f * (W - l - r)}" y="${H - b + 14}" text-anchor="${f ? f === 1 ? "end" : "middle" : "start"}" font-size="10.5" fill="var(--muted)">${["birth", "half-way", "division"][f * 2]}</text>`).join("");
+  const missing = T.samples.filter((s) => !s.values);
+  return `<div>${gLegend(gi)}<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${esc(d.molecule)} through the cell cycle, by variant">${yt}${groups}${xt}
+      <text x="${(l + W - r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">through the cell cycle${sc.log ? " · log scale" : ""}</text></svg>
+    <p class="cat gcap" style="max-width:${W}px">${T.per === "um3" ? "Per µm³" : "Count per cell"} in ${B} slices from birth to division, each sample averaged over its generations; bold: the variant's mean, band: its samples' range.${missing.length ? ` Not drawn: ${missing.map((s) => `${esc(s.label)} (${esc(s.why)})`).join(", ")}.` : ""}</p></div>`;
+}
+
 function gNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-2) ? v.toExponential(2) : +v.toPrecision(4); }
 
 function gProps(res) {
   const gs = res.groups.map((g) => g.name), cs = res.contrasts.map((c) => c.name);
-  return `<p class="cat">${esc(res.properties_methods)} Click a row for each sample's value.</p>
+  return `<p class="cat">Click a row for each sample's value.</p>
     <div class="tablewrap"><table class="gtable"><thead><tr><th>Property</th>${gs.map((g) => `<th class="num">${esc(g)}<br><span class="cat">mean ± sd (n)</span></th>`).join("")}
       ${cs.map((c) => `<th class="num">${esc(c)}<br><span class="cat">estimate [95% CI] · q</span></th>`).join("")}</tr></thead>
     <tbody>${res.properties.map((p, i) => { const by = Object.fromEntries((p.groups || []).map((g) => [g.name, g])), cby = Object.fromEntries((p.contrasts || []).map((c) => [c.name, c]));
@@ -7885,7 +8025,7 @@ function gPropStrip(res, p) {
   const groups = res.groups.map((g) => ({name: g.name, mean: ((p.groups || []).find((x) => x.name === g.name) || {}).mean,
     samples: p.samples.filter((s) => s.group === g.name)}));
   return gStrip({molecule: p.label, groups, contrasts: (p.contrasts || []).map((c) => ({name: c.name, lfc: null, ci: null, q: c.q, status: c.status}))})
-    .replace(/<div class="cat">[\s\S]*<\/div><\/div>$/, `<div class="cat">${esc(p.label)}${p.unit ? ` (${esc(p.unit)})` : ""}: each dot a sample, the bar its group's mean.${p.missing ? `<br>Not recorded: ${p.missing.map(esc).join("; ")}` : ""}</div></div>`);
+    .replace(/<div class="cat">[\s\S]*<\/div><\/div>$/, `<div class="cat">${esc(p.label)}${p.unit ? ` (${esc(p.unit)})` : ""}: each dot a sample, the bar its variant's mean.${p.missing ? `<br>Not recorded: ${p.missing.map(esc).join("; ")}` : ""}</div></div>`);
 }
 
 function gHeatmap(res) {
@@ -7897,13 +8037,24 @@ function gHeatmap(res) {
   rows.sort((a, b) => tested ? minq(a) - minq(b) : Math.max(...res.lfc.map((l) => l[b] == null ? -1 : Math.abs(l[b]))) - Math.max(...res.lfc.map((l) => l[a] == null ? -1 : Math.abs(l[a]))));
   const total = rows.length; rows = rows.slice(0, 60);
   if (!rows.length) return `<p class="cat">No molecule ${tested ? `is called in any contrast at q &lt; ${res.alpha}` : "changes at least 2-fold"}.</p>`;
-  const cw = 64, rh = 18, lw = 220, top = 70, W = lw + K * cw + 140, H = top + rows.length * rh + 6, lim = 4;
+  // room for the whole names, measured in the page's font: molecule names on the left (a very long one is
+  // shortened, its full name on hover), contrast names slanted at 30° above the columns
+  const fam = getComputedStyle(document.body).fontFamily, ctx = (gHeatmap.ctx ||= document.createElement("canvas").getContext("2d"));
+  const width = (t, px) => { ctx.font = `${px}px ${fam}`; return ctx.measureText(t).width; };
+  const LMAX = 60, short = (t) => t.length > LMAX ? t.slice(0, LMAX - 1) + "…" : t;
+  const cos = Math.cos(Math.PI / 6), sin = Math.sin(Math.PI / 6);
+  const cw = 64, rh = 18, lim = 4;
+  const lw = Math.ceil(Math.max(120, ...rows.map((i) => width(short(gLabel(res, res.molecules[i])), 11.5))) + 16);
+  const hw = res.contrasts.map((c) => width(c.name, 11));
+  const top = Math.ceil(Math.max(30, ...hw.map((w) => w * sin + 10)));
+  // a header starts mid-column and runs up and right: the last one sets how far right the drawing reaches
+  const W = Math.ceil(lw + Math.max(K * cw, ...hw.map((w, k) => (k + 0.5) * cw + w * cos + 8))), H = top + rows.length * rh + 6;
   const mix = (v) => { const t = Math.min(1, Math.abs(v) / lim); return `color-mix(in srgb, ${v > 0 ? "var(--up)" : "var(--down)"} ${Math.round(12 + 88 * t)}%, var(--panel))`; };
   const cells = rows.map((i, r) => res.contrasts.map((c, k) => { const v = res.lfc[k][i], st = res.status[k][i];
     const fill = v == null || (tested && st !== "tested" && st !== "not tested") ? "var(--line-2)" : mix(v);
     return `<rect x="${lw + k * cw}" y="${top + r * rh}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${fill}" stroke="${res.call[k][i] ? "var(--text)" : "none"}" stroke-width="${res.call[k][i] ? 1 : 0}"><title>${esc(gLabel(res, res.molecules[i]))} · ${esc(c.name)}: log2FC ${v == null ? "—" : v.toFixed(2)}${res.q[k][i] != null ? `, q ${res.q[k][i]}` : ""} (${esc(st)})</title></rect>`; }).join("")).join("");
-  const labels = rows.map((i, r) => `<a href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 8}" y="${top + r * rh + 12}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(gLabel(res, res.molecules[i]).slice(0, 34))}</text></a>`).join("");
-  const heads = res.contrasts.map((c, k) => `<text transform="translate(${lw + k * cw + cw / 2},${top - 6}) rotate(-30)" font-size="11" fill="var(--muted)">${esc(c.name.length > 26 ? c.name.slice(0, 25) + "…" : c.name)}<title>${esc(c.name)}</title></text>`).join("");
+  const labels = rows.map((i, r) => `<a href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 8}" y="${top + r * rh + 12}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
+  const heads = res.contrasts.map((c, k) => `<text transform="translate(${lw + k * cw + cw / 2},${top - 6}) rotate(-30)" font-size="11" fill="var(--muted)">${esc(c.name)}<title>${esc(c.name)}</title></text>`).join("");
   return `<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Log2 fold change of the molecules called, by contrast">${heads}${labels}${cells}</svg>
     <p class="cat">${total > rows.length ? `The ${rows.length} with the smallest q of ${fmt(total)}; the table lists all. ` : ""}Colour: log2 fold change (${"<span class='gsw up'></span>"} up, ${"<span class='gsw down'></span>"} down, full at ±${lim}); outlined: called; grey: not tested.</p>`;
 }
@@ -7915,27 +8066,31 @@ function gRenderResult(res, el, slug) {
       ${slug ? `<a class="pbtn" href="/api/comparison.csv?name=${encodeURIComponent(slug)}" download>Download CSV</a>
       <button class="pbtn" id="g-edit">Edit</button><button class="pbtn" id="g-del">Delete</button>` : `<span class="cat">not saved</span>`}</div>
     <section class="panel gmethods"><b>How this was made.</b> ${esc(res.methods)}</section>
-    <section class="panel"><h3 class="gh">Groups</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
+    <section class="panel"><h3 class="gh">Variants</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
       <ul>${x.samples.map((s) => `<li${s.ok ? "" : ' class="gerr"'}>${esc(s.label)}${s.ok ? ` <span class="cat">${fmt(s.molecules)} molecules</span>` : `: not used, ${esc(s.problem)}`}</li>`).join("")}</ul></div>`).join("")}</div></section>
-    ${(res.properties || []).length ? `<section class="panel"><h3 class="gh">Cell properties</h3>${gProps(res)}</section>` : ""}
-    <section class="panel"><h3 class="gh">Molecules</h3><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
+    ${(res.properties || []).length ? `<section class="panel ginforoot"><h3 class="gh">Cell properties ${gInfoBtn("props", "this test")}</h3>${gProps(res)}
+      <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div></section>` : ""}
+    <section class="panel ginforoot gmolpanel"><h3 class="gh">Molecules</h3><div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
       <b>${esc(c.name)}</b>
       <div class="gcounts">${c.tested ? `<span><b class="gup">${fmt(c.up)}</b> up</span><span><b class="gdown">${fmt(c.down)}</b> down</span><span>${fmt(c.tested)} tested</span>` : `<span>not tested: fold changes only</span>`}
         ${c.on_off ? `<span>${fmt(c.on_off)} on/off</span>` : ""}${c.too_rare ? `<span>${fmt(c.too_rare)} too rare</span>` : ""}${c.missing ? `<span>${fmt(c.missing)} missing</span>` : ""}</div>
       ${res.kinds && c.tested ? `<div class="gkinds">${Object.entries(res.kind_labels).map(([kk, l]) => { const up = res.call[k].filter((v, i) => v > 0 && res.kinds[i] === kk).length, dn = res.call[k].filter((v, i) => v < 0 && res.kinds[i] === kk).length;
         return up || dn ? `<span>${esc(l)}: <b class="gup">${up}</b> up, <b class="gdown">${dn}</b> down</span>` : ""; }).join("")}</div>` : ""}
-      ${c.tested ? `<canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>
-        <p class="cat gcap">Volcano plot: each tested molecule by its log2 fold change and −log10 q; above the dashed line q &lt; ${res.alpha}; coloured and named: called.</p>`
+      ${c.tested ? `<div class="gvolrow"><div class="gvolbox"><canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas>
+        <p class="cat gcap">Volcano plot: each tested molecule by its log2 fold change and −log10 q; above the dashed line q &lt; ${res.alpha}; coloured and named: called.</p></div>${gPHist(res, k)}</div>`
       : `<canvas class="gvol gma" data-k="${k}" role="img" aria-label="Fold change against abundance for ${esc(c.name)}"></canvas>
         <p class="cat gcap">Not tested, so no volcano plot: one sample a side has no spread to test against. Instead, each molecule's log2 fold change against its abundance; dashed lines: 2-fold; coloured and named: at least 2-fold, which may be seed noise.</p>`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">On the lists, as a column per contrast: ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
-    <section class="panel"><h3 class="gh">${tested ? "Molecules called" : "Largest changes"}</h3>${gHeatmap(res)}</section>
+    <section class="panel"><h3 class="gh">${tested ? "Molecules called, in every sample" : "Largest changes, in every sample"}</h3>${gSampleHeat(res)}</section>
+    ${K > 1 ? `<section class="panel"><h3 class="gh">Fold change by contrast</h3>${gHeatmap(res)}</section>` : ""}
     <section class="panel"><div class="gtools"><h3 class="gh">Every molecule</h3>
       <input id="g-q" type="search" placeholder="Filter by name or id" value="${esc(GROUPS.q)}">
       ${tested ? `<label><input type="checkbox" id="g-only"${GROUPS.only ? " checked" : ""}> called only</label>` : ""}
       ${res.kinds ? `<label>Kind <select id="g-kind"><option value="">all</option>${Object.entries(res.kind_labels).filter(([k]) => res.kinds.includes(k)).map(([k, l]) => `<option value="${k}">${esc(l)} (${fmt(res.kinds.filter((x) => x === k).length)})</option>`).join("")}</select></label>` : ""}
       <label>Sort <select id="g-sort"><option value="q">smallest q</option><option value="lfc">largest change</option><option value="name">name</option></select></label></div>
       <div id="g-table"></div></section>`;
+  G_HELP.props = esc(res.properties_methods || "");
+  el.querySelectorAll(".ginforoot").forEach((panel) => gInfoWire(panel));
   el.querySelectorAll("[data-prop]").forEach((tr) => tr.addEventListener("click", () => {
     const row = tr.nextElementSibling; row.hidden = !row.hidden;
     if (!row.hidden) row.firstElementChild.innerHTML = gPropStrip(res, res.properties[+tr.dataset.prop]);
@@ -7961,12 +8116,12 @@ function gRenderResult(res, el, slug) {
       <div class="tablewrap"><table class="gtable"><thead><tr><th>Molecule</th>${g.map((x) => `<th class="num">Mean ${esc(x.name)}</th>`).join("")}
         ${res.contrasts.map((c) => `<th class="num" colspan="2">${esc(c.name)}<br><span class="cat">log2FC · q</span></th>`).join("")}</tr></thead>
       <tbody>${shown.map((i) => { const m = res.molecules[i], e = gEntity(res, m);
-        return `<tr><td><a href="#id=${encodeURIComponent(e.id)}">${esc(gLabel(res, m))}</a><br><span class="cat mono" style="font-size:11px">${esc(m)}</span>${slug ? ` <button class="gx gdots" data-mol="${esc(m)}" title="Every sample's value">samples</button>` : ""}</td>
+        return `<tr><td><a href="#id=${encodeURIComponent(e.id)}">${esc(gLabel(res, m))}</a><br><span class="cat mono" style="font-size:11px">${esc(m)}</span> <button class="gx gdots" data-mol="${esc(m)}" title="Every sample's value, and its course through the cell cycle">samples</button></td>
           ${g.map((x, j) => `<td class="num">${res.means[j][i] == null ? "—" : fmt(+res.means[j][i].toPrecision(3))}</td>`).join("")}${res.contrasts.map((c, k) => cell(k, i)).join("")}</tr><tr class="gmolrow" hidden><td colspan="${1 + g.length + 2 * K}"></td></tr>`; }).join("")}</tbody></table></div>
       ${pages > 1 ? `<div class="gpager"><button class="pbtn" id="g-prev"${GROUPS.page ? "" : " disabled"}>← previous</button><span class="cat">page ${GROUPS.page + 1} of ${pages}</span><button class="pbtn" id="g-next"${GROUPS.page < pages - 1 ? "" : " disabled"}>next →</button></div>` : ""}`;
     $("#g-prev")?.addEventListener("click", () => { GROUPS.page--; table(); });
     $("#g-next")?.addEventListener("click", () => { GROUPS.page++; table(); });
-    el.querySelectorAll("[data-mol]").forEach((b) => b.addEventListener("click", () => gMolecule(b, slug)));
+    el.querySelectorAll("[data-mol]").forEach((b) => b.addEventListener("click", () => gMolecule(b, slug, res)));
   };
   table();
   $("#g-q").addEventListener("input", (e) => { GROUPS.q = e.target.value; GROUPS.page = 0; table(); });
@@ -7988,28 +8143,39 @@ function gRenderResult(res, el, slug) {
   });
 }
 
-async function gMolecule(btn, slug) {
+async function gMolecule(btn, slug, res) {
   const row = btn.closest("tr").nextElementSibling;
   if (!row.hidden) { row.hidden = true; return; }
-  row.hidden = false; const td = row.firstElementChild; td.innerHTML = `<span class="cat">Reading…</span>`;
-  const d = await fetch(`/api/comparison-molecule?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(btn.dataset.mol)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
-  td.innerHTML = d.error ? `<span class="gerr">${esc(d.error)}</span>` : gStrip(d);
+  row.hidden = false; const td = row.firstElementChild; td.innerHTML = `<span class="cat">Reading every sample… a long lineage takes a few seconds the first time.</span>`;
+  const sp = btn.dataset.mol;
+  const d = await (slug ? fetch(`/api/comparison-molecule?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(sp)}&trajectory=1`)
+    : fetch("/api/comparison-molecule", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec: res.spec, species: sp, trajectory: true})}))
+    .then((r) => r.json()).catch((e) => ({error: String(e)}));
+  td.innerHTML = d.error ? `<span class="gerr">${esc(d.error)}</span>` : `<div class="gplots">${gStrip(d)}${gTraj(d)}</div>`;
 }
 
 function gStrip(d) {
-  // one column per group: every sample's value as a dot, the group mean as a bar; a value-scale axis from 0
+  // one column per variant: every sample's value as a dot, the variant mean as a bar, its 95% interval beside it;
+  // a log axis when the values span more than 100-fold (gYScale), else linear from 0
   const vals = d.groups.flatMap((g) => g.samples.map((s) => s.value)).filter((v) => v != null);
   if (!vals.length) return `<span class="cat">No sample recorded this molecule.</span>`;
-  const top0 = Math.max(...vals, ...d.groups.map((g) => g.mean).filter((v) => v != null)), hi = top0 > 0 ? top0 : 1, cw = 110, H = 150, top = 12, bot = 34, lw = 54;
-  const Y = (v) => top + (1 - v / hi) * (H - top - bot), W = lw + d.groups.length * cw + 10;
-  const ticks = [0, hi / 2, hi];
-  const cols = d.groups.map((g, j) => { const x = lw + j * cw + cw / 2;
-    return `${g.mean != null ? `<line x1="${x - 22}" x2="${x + 22}" y1="${Y(g.mean)}" y2="${Y(g.mean)}" stroke="var(--text)" stroke-width="2"><title>mean ${g.mean}</title></line>` : ""}
-      ${g.samples.map((s, i) => s.value == null ? "" : `<circle cx="${x - 14 + (g.samples.length > 1 ? 28 * i / (g.samples.length - 1) : 14)}" cy="${Y(s.value)}" r="4" fill="var(--run-a)" fill-opacity=".75"><title>${esc(s.label)}: ${s.value}</title></circle>`).join("")}
+  const sc = gYScale([...vals, ...d.groups.map((g) => g.mean).filter((v) => v != null)]), cw = 110, H = 170, top = 14, bot = 34, lw = 58;
+  const Y = (v) => top + (1 - sc.f(v)) * (H - top - bot), W = lw + d.groups.length * cw + 10, hi = sc.hi;
+  const ticks = sc.ticks;
+  // the mean of the samples' values with its 95% interval (t, n − 1 df), clipped to the drawing
+  const ci = (g) => { const v = g.samples.map((s) => s.value).filter((x) => x != null), n = v.length;
+    if (n < 2) return null; const m = v.reduce((a, c) => a + c, 0) / n, sd = Math.sqrt(v.reduce((a, c) => a + (c - m) ** 2, 0) / (n - 1));
+    const h = gT975(n - 1) * sd / Math.sqrt(n); return [m - h, m + h]; };
+  const clip = (v) => Math.max(sc.lo, Math.min(hi, v));
+  const cols = d.groups.map((g, j) => { const x = lw + j * cw + cw / 2, iv = ci(g);
+    return `${iv ? `<line x1="${x + 26}" x2="${x + 26}" y1="${Y(clip(iv[0]))}" y2="${Y(clip(iv[1]))}" stroke="var(--text)" stroke-width="1.5"><title>95% interval of the mean: ${gNum(iv[0])} to ${gNum(iv[1])}</title></line>
+        <line x1="${x + 22}" x2="${x + 30}" y1="${Y(clip(iv[0]))}" y2="${Y(clip(iv[0]))}" stroke="var(--text)"/><line x1="${x + 22}" x2="${x + 30}" y1="${Y(clip(iv[1]))}" y2="${Y(clip(iv[1]))}" stroke="var(--text)"/>` : ""}
+      ${g.mean != null ? `<line x1="${x - 22}" x2="${x + 30}" y1="${Y(g.mean)}" y2="${Y(g.mean)}" stroke="var(--text)" stroke-width="2"><title>mean ${g.mean}</title></line>` : ""}
+      ${g.samples.map((s, i) => s.value == null ? "" : `<circle cx="${x - 14 + (g.samples.length > 1 ? 28 * i / (g.samples.length - 1) : 14)}" cy="${Y(s.value)}" r="4.5" fill="${gCol(j)}" fill-opacity=".85"><title>${esc(s.label)}: ${s.value}</title></circle>`).join("")}
       <text x="${x}" y="${H - bot + 16}" text-anchor="middle" font-size="11.5" fill="var(--text)">${esc(g.name.length > 16 ? g.name.slice(0, 15) + "…" : g.name)}<title>${esc(g.name)}</title></text>
       <text x="${x}" y="${H - bot + 29}" text-anchor="middle" font-size="10.5" fill="var(--muted)">n = ${g.samples.filter((s) => s.value != null).length}</text>`; }).join("");
-  const axis = ticks.map((t) => `<line x1="${lw - 4}" x2="${W - 6}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line-2)"/><text x="${lw - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${fmt(+t.toPrecision(3))}</text>`).join("");
-  return `<div class="gstrip"><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Each sample's value of ${esc(d.molecule)} by group">${axis}${cols}</svg>
+  const axis = ticks.map((t) => `<line x1="${lw - 4}" x2="${W - 6}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line-2)"/><text x="${lw - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${gShort(t)}</text>`).join("");
+  return `<div class="gstrip"><svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Each sample's value of ${esc(d.molecule)} by variant">${axis}${cols}${sc.log ? `<text x="4" y="${H - 6}" font-size="10.5" fill="var(--muted)">log scale</text>` : ""}</svg>
     <div class="cat">${d.contrasts.map((c) => `${esc(c.name)}: ${c.lfc == null ? "—" : `log2FC ${c.lfc > 0 ? "+" : ""}${c.lfc.toFixed(2)}`}${c.ci && c.ci[0] != null ? ` (95% CI ${c.ci[0].toFixed(2)} to ${c.ci[1].toFixed(2)})` : ""}${c.q != null ? `, q ${c.q}` : ` (${esc(c.status)})`}`).join("<br>")}</div></div>`;
 }
 

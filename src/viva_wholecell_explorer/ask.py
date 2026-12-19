@@ -118,7 +118,7 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
              "metabolic reaction's rate) and returns panels for the Plots page; the user adds them with a button "
              "on the answer. Overlays only within one unit; refuses what the run does not have.",
              ["run", "panels"], ["run", "panels"]),
-    "groups": ("a saved comparison of groups of runs, tested molecule by molecule",
+    "groups": ("a saved comparison of variants, tested molecule by molecule",
                "No run needed. With no comparison: the saved ones. With one: its methods line, each contrast's "
                "counts up and down, and the molecules with the smallest q; with a molecule too: its fold change, "
                "95% CI and q per contrast, and each sample's value. 'not tested' has no q: say so.",
@@ -229,7 +229,7 @@ def cite(run, refs: Refs, column: "str | None" = None, window: "tuple | None" = 
     return dict(rec, field_path=column, window_s=[t0, t1] if window else None, ref=f"[ref:{rid}]")
 
 
-#: a citation of a saved comparison of groups of runs: its "run" is this prefix and the comparison's name
+#: a citation of a saved comparison of variants: its "run" is this prefix and the comparison's name
 COMPARISON_REF = "comparison:"
 
 #: a citation of a model, not a run: its "run" is this prefix and the model's key (``model_key``)
@@ -786,7 +786,7 @@ def screen_numbers(screen: dict) -> list:
 def _allowed(summary: dict) -> list:
     if "plot_panels" in summary:                         # a plot result states no number of its own
         return []
-    if "comparison" in summary:                          # a saved comparison of groups: every number it states
+    if "comparison" in summary:                          # a saved comparison of variants: every number it states
         return _numbers(summary)
     if "processes" in summary or "units" in summary:     # changed_by / regulated_by: every number they state
         v = _numbers(summary)
