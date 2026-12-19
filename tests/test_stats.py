@@ -124,6 +124,28 @@ def test_a_molecule_absent_from_one_side_is_on_off_not_a_fold_change():
     assert got.status[gone, list(CONTRASTS).index("a vs wt")] == stats.TESTED
 
 
+def test_a_molecule_absent_from_one_side_is_tested_like_the_others_when_asked_and_marked():
+    x = _values()
+    gone, b, a = OTHERS[22], list(CONTRASTS).index("b vs wt"), list(CONTRASTS).index("a vs wt")
+    x[[g == "b" for g in GROUPS], gone] = 0
+    got, aside = stats.compare(x, GROUPS, CONTRASTS, test_on_off=True), stats.compare(x, GROUPS, CONTRASTS)
+    assert got.status[gone, b] == stats.TESTED and got.called()[gone, b] == -1
+    assert got.on_off[gone, b] and not got.on_off[gone, a] and got.on_off.sum() == 1
+    assert np.array_equal(got.on_off, aside.on_off) and got.d0 == pytest.approx(aside.d0)   # the prior is the same
+
+
+def test_a_molecule_one_sample_alone_has_is_not_tested_but_marked():
+    x = _values()
+    gone = OTHERS[22]
+    keep = [i for i, g in enumerate(GROUPS) if g != "b"] + [GROUPS.index("b")]          # one sample of b
+    x[[g != "b" for g in GROUPS], gone] = 0
+    got = stats.compare(x[keep], [GROUPS[i] for i in keep], CONTRASTS, test_on_off=True)
+    b = list(CONTRASTS).index("b vs wt")
+    assert got.status[gone, b] == stats.NO_VARIANCE and got.on_off[gone, b] and got.lfc[gone, b] > 0
+    assert np.isnan(got.q[gone, b]) and got.called()[gone, b] == 0
+    assert np.sum(got.status[:, b] == stats.TESTED) > MOLECULES / 2                     # the others still are
+
+
 def test_a_group_that_recorded_nothing_leaves_its_contrasts_missing():
     x = _values()
     unseen = OTHERS[23]
