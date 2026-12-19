@@ -460,9 +460,7 @@ h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; col
 @media (max-width: 1560px) { .linbar .lbl-l { display: none; } .linbar .lbl-s { display: inline; } }  /* narrower: short labels (full on hover) */
 .subdiff { color: var(--warn); font-weight: 600; }
 .subonly { color: var(--muted); font-style: italic; }
-a.bcard.behavc { border-color: var(--behav); } a.bcard.behavc.untested { border-style: dashed; }
-/* differs, but without a test (one replicate): a dashed, fainter ring, never to be read as a finding */
-.behavdot.untested { border: 1.5px dashed var(--behav) !important; width: 11px !important; height: 11px !important; opacity: .75; }
+a.bcard.behavc { border-color: var(--behav); }
 .behavn { display: block; color: var(--behav); font-size: 12px; font-weight: 600; }
 .lbchain { font: 12px var(--font); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 7px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
 .lbchain[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
@@ -498,7 +496,11 @@ body:has(.pageseg) #vsbanner { display: none; }
 #vsbanner { background: color-mix(in srgb, var(--run-b) 10%, transparent); color: var(--text); padding: 6px 16px; font-size: 13.5px; border-bottom: 1px solid var(--run-b); }
 .hero h1 .vsorg { display: block; font-size: .5em; font-weight: 500; color: var(--muted); margin-top: .25em; }
 .hero h1 .vsorg b { color: var(--run-b); font-weight: 600; }
-.behavdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--behav); background: transparent; margin-left: 6px; vertical-align: middle; cursor: help; box-sizing: border-box; }
+/* what differs from the compared side, marked as Compare variants marks it: filled, tested; open, not tested; a diamond,
+   present on one side only; red increased, blue decreased (purple where no direction is meant) */
+.behavdot { --mk: var(--behav); display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.6px solid var(--mk); background: var(--mk); margin-left: 6px; vertical-align: middle; cursor: help; box-sizing: border-box; }
+.behavdot.up { --mk: var(--up); } .behavdot.down { --mk: var(--down); } .behavdot.any { --mk: var(--muted); } .behavdot.open { background: transparent; }
+.behavdot.one { width: 8px; height: 8px; border-radius: 1px; transform: rotate(45deg); margin-left: 8px; }
 .setupdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: middle; cursor: help; }
 .diffbox { margin: 0 0 14px; }
 .diffbox ul { margin: 4px 0 6px 18px; padding: 0; }
@@ -6960,12 +6962,15 @@ function cmpMarked(r) {
   if (c.status === "tested") return !!c.called;
   return r.scale === "ratio" && c.estimate != null && (c.estimate >= 2 || c.estimate <= 0.5);
 }
+// the marks' key, in a line of text
+const gMarkKey = (tested) => { const m = (c) => `<span class="behavdot ${c}" style="margin:0 2px"></span>`, o = tested ? "" : " open";
+  return `${m("up" + o)} increased, ${m("down" + o)} decreased${tested ? `, ${m("any open")} open: not tested` : ""}, ${m("any one" + o)} on one side only`; };
 function cmpDot(r, there, alpha) {
   const c = r.change, n = (v) => v == null ? "—" : gNum(v), sd = (x) => x.sd != null ? ` ± ${n(x.sd)}` : "";
   const est = r.scale === "ratio" ? `×${n(c.estimate)}` : `${c.estimate > 0 ? "+" : ""}${n(c.estimate)}`;
   const t = `Differs from ${there}: mean ${n(r.here.mean)}${sd(r.here)} (this run) vs ${n(r.there.mean)}${sd(r.there)} (${est}`
     + (c.status === "tested" ? `, 95% CI [${n(c.ci[0])}, ${n(c.ci[1])}]; q = ${c.q}, significant at q < ${alpha})` : `; not tested: n = 1 per side, may reflect seed-to-seed variation)`);
-  return `<span class="behavdot${c.status === "tested" ? "" : " untested"}" title="${esc(t)}"></span>`;
+  return `<span class="behavdot ${(r.scale === "ratio" ? c.estimate > 1 : c.estimate > 0) ? "up" : "down"}${c.status === "tested" ? "" : " open"}" title="${esc(t)}"></span>`;
 }
 
 // the front page's measurement cards: how many of each area's fields differ from the compared side
@@ -6979,7 +6984,6 @@ async function markLandingMeasures(row, bq) {
     if (!el || !n) continue;
     el.classList.add("behavc");
     const sp = document.createElement("span");
-    el.classList.toggle("untested", !d.tested);
     sp.className = "behavn"; sp.textContent = `${fmt(n)} differ${d.tested ? "" : ", untested"}`;
     sp.title = `${fmt(n)} of this area's measurements differ from ${d.there} (${d.tested ? `q < ${d.alpha}` : "not tested: n = 1 per side; |log2 fold change| ≥ 1"}). ${d.methods}`;
     const dd = el.querySelector(".d"); if (dd) dd.replaceWith(sp); else el.append(sp);
@@ -7023,7 +7027,7 @@ async function markLandingDiffs(row, M, gen) {
   row.querySelectorAll("a.bcard").forEach((el) => {
     const b = behav[el.getAttribute("href")];
     if (b) {
-      el.classList.add("behavc"); el.classList.toggle("untested", !bc.tested);
+      el.classList.add("behavc");
       const sp = document.createElement("span");
       sp.className = "behavn"; sp.textContent = b;
       const d = el.querySelector(".d");
@@ -7251,7 +7255,7 @@ function renderBrowse() {
   // what was compared, and how far it can be trusted: the server's methods line (comparisons.compute, as on Compare variants)
   const howTxt = esc(sm.behav_methods || "");
   if (sm.behav != null) facts.push([fmt(sm.behav), sm.behav
-      ? `differentially abundant vs ${esc(behavRef)} (${sm.behav_tested ? "" : "untested; "}marked <span class="behavdot${sm.behav_tested ? "" : " untested"}" style="margin:0"></span>; hover for means${sm.behav_tested ? ", fold change and q" : ""}), of ${fmt(sm.behav_compared)} recorded in both. ${howTxt} <a href="#" id="behav-open">Open as a comparison</a>`
+      ? `differentially abundant vs ${esc(behavRef)} (${sm.behav_tested ? "" : "untested; "}${gMarkKey(sm.behav_tested)}; hover for details), of ${fmt(sm.behav_compared)} recorded in both. ${howTxt} <a href="#" id="behav-open">Open as a comparison</a>`
       : `of ${fmt(sm.behav_compared)} molecules recorded in both are differentially abundant vs ${esc(behavRef)}. ${howTxt} <a href="#" id="behav-open">Open as a comparison</a>`]);
   // only when there is another run to pick: a single run has nothing to compare with
   else if (comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
@@ -7328,7 +7332,7 @@ function renderBrowse() {
             let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
             // set up differently (highlighting on): a dot by the name, how on hover -- no extra column
             // recorded differently from the compared run: its own dot, how on hover
-            if (i === 0 && r.behav_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="behavdot${r.behav_untested ? " untested" : ""}" title="${r.behav_untested ? "Differs" : "Differentially abundant"} vs the compared ${lineageView() && VIEW.vs ? "variant" : "run"}${r.behav_untested ? " (untested: one replicate, may reflect seed-to-seed variation)" : ""}:\n${esc(r.behav.replace(/; /g, "\n"))}"></span>${m === "</td>" ? m : ""}`);
+            if (i === 0 && r.behav_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="behavdot ${r.behav_up ? "up" : "down"}${r.behav_untested ? " open" : ""}${r.behav_one ? " one" : ""}" title="${r.behav_untested ? "Differs" : "Differentially abundant"} vs the compared ${lineageView() && VIEW.vs ? "variant" : "run"}${r.behav_untested ? " (untested: one replicate, may reflect seed-to-seed variation)" : ""}:\n${esc(r.behav.replace(/; /g, "\n"))}"></span>${m === "</td>" ? m : ""}`);
             else if (i === 0 && r.behav) h = h.replace(/^<td(?![^>]*title=)/, `<td title="${esc(`Not differentially abundant:\n${r.behav.replace(/; /g, "\n")}`)}"`);
             if (i === 0 && r.setup_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="setupdot" title="Parameter difference: ${esc(r.setup)}"></span>${m === "</td>" ? m : ""}`);
             return h; }).join("")}</tr>`).join("") ||
@@ -11155,7 +11159,7 @@ async function renderDiffLine() {
       ${baseLine ? `<div class="cat" style="font-size:12px;margin:2px 0 0">${esc(baseLine)}</div>` : ""}
       <div class="note" style="margin:4px 0 8px">${esc(whyLine)}</div>
       <div class="lbdiff-sum">${diffSummary(D)}</div>
-      <div class="cat" style="font-size:12px;margin:4px 0 10px">Parameters: model inputs, ParCa-fitted values and perturbations, fixed before the simulation (<span class="setupdot" style="margin:0"></span>, in Parameters). Differential abundance (<span class="behavdot" style="margin:0"></span>): the analysis and criteria of Compare variants, tested where a side has replicates (Benjamini–Hochberg q), otherwise at least 2-fold apart and marked untested (<span class="behavdot untested" style="margin:0"></span>); compared with ${comparing() ? `the compared run, ${esc(labelOf(comparing()))}` : "the closest run of the baseline model"}.</div>
+      <div class="cat" style="font-size:12px;margin:4px 0 10px">Parameters: model inputs, ParCa-fitted values and perturbations, fixed before the simulation (<span class="setupdot" style="margin:0"></span>, in Parameters). Differential abundance (<span class="behavdot" style="margin:0"></span>): the analysis and criteria of Compare variants, tested where a side has replicates (Benjamini–Hochberg q), otherwise at least 2-fold apart and marked untested (<span class="behavdot open" style="margin:0"></span>); compared with ${comparing() ? `the compared run, ${esc(labelOf(comparing()))}` : "the closest run of the baseline model"}.</div>
       ${DIFF_ON && DIFF_NOTE ? `<div class="note" style="margin:0 0 10px">${{
         none: "No baseline run available: abundance comparison not shown (parameter differences only). Record a baseline run or select one under Compare with.",
         lineage: "Abundance comparison across generations requires a reference lineage (select one under “VS a variant”); none is selected automatically.",
@@ -11373,7 +11377,7 @@ async function showMeasure(area) {
     <div class="facts">
       <div class="fact"><div class="v" style="font-size:15px">${fmt(tot)}</div><div class="k">listener fields${M.declared ? " (declared or recorded)" : ""}</div></div>
       ${hasRun ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(rec)}</div><div class="k">recorded in this run</div></div>` : ""}
-      ${CM ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(areas.flatMap((a) => a.listeners.flatMap((L) => L.fields || [])).filter((f) => cmpMarked(CM.by_column[f.column])).length)}</div><div class="k" title="${esc(CM.methods)}">differ from ${esc(CM.there)} (<span class="behavdot${CM.tested ? "" : " untested"}" style="margin:0"></span>; method on hover): ${CM.tested ? `Benjamini–Hochberg q &lt; ${CM.alpha}` : "n = 1 per side, not tested; at least 2-fold apart; may include seed-to-seed variation"}. <a href="#" id="meas-open">Open as a comparison</a></div></div>` : ""}
+      ${CM ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(areas.flatMap((a) => a.listeners.flatMap((L) => L.fields || [])).filter((f) => cmpMarked(CM.by_column[f.column])).length)}</div><div class="k" title="${esc(CM.methods)}">differ from ${esc(CM.there)} (<span class="behavdot${CM.tested ? "" : " open"}" style="margin:0"></span>; method on hover): ${CM.tested ? `Benjamini–Hochberg q &lt; ${CM.alpha}` : "n = 1 per side, not tested; at least 2-fold apart; may include seed-to-seed variation"}. <a href="#" id="meas-open">Open as a comparison</a></div></div>` : ""}
     </div>
     ${CM && CM.generation_time ? `<p class="cat" style="margin:6px 0 0">Generation time (min): ${cmpCell(CM.generation_time, CM.alpha)}</p>` : ""}
     ${siteNav({measure: area})}
@@ -14839,7 +14843,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     [".bcard.dim", "faded", "this run recorded nothing in this category (\"none recorded in this run\")"],
     [".bcard.off", "grey number", "not available here; the card says why (\"requires replay\", \"requires a run\", \"unavailable\")"],
     ["a.bcard.diffc", "amber border", "differs from the compared baseline model (shown while \"Show the differences\" is on); the amber line says what differs, e.g. \"1 missing\""],
-    ["a.bcard.behavc", "purple border", "its \"N differ\" line: how many of its molecules or measurements differ from the compared run or seeds. With two or more seeds a side, called by a test at q < 0.05; with one a side, not tested: at least 2-fold apart; the border is then dashed and the line says untested. The same analysis as Compare variants. The page's methods line says which"],
+    ["a.bcard.behavc", "purple border", "its \"N differ\" line: how many of its molecules or measurements differ from the compared run or seeds. With two or more seeds a side, called by a test at q < 0.05; with one a side, not tested: at least 2-fold apart; the line then says untested. In the lists: filled mark, tested; open, not tested; diamond, present on one side only; red increased, blue decreased. The same analysis as Compare variants. The page's methods line says which"],
     [".arstudy.focus", "outlined study", "the study opened from the workbench card or a link"],
   ];
   const visible = (el) => { const r = el.getBoundingClientRect();

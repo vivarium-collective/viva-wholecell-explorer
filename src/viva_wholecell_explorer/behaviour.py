@@ -46,12 +46,13 @@ def how(res: dict) -> str:
     value = describe_brief(res["spec"]["value"], not any(s["key"].startswith("lineage:") for g in sides for s in g["samples"] if s["ok"]))
     n = f"n = {sides[0]['n']} vs {sides[1]['n']}"
     if res["contrasts"][0]["tested"]:
-        return f"{value}; {n}; moderated t-test, q < {res['alpha']:g} (◇: in one side only, not tested)."
+        return f"{value}; {n}; moderated t-test, q < {res['alpha']:g}."
     return f"{value}; {n}, not tested: at least 2-fold apart, which may reflect seed-to-seed variation."
 
 
 def marks(res: dict, index=None) -> dict:
-    """entity id -> {"differs": whether any of its species does, "tested": whether a test says so, "lines": one line per species compared, those
+    """entity id -> {"differs": whether any of its species does, "tested": whether a test says so, "up" and "one": whether
+    the one that changes most increased, and is on one side only, "lines": one line per species compared, those
     that differ only when some do}, and the gene symbol's key (a TF row finds its protein by gene)."""
     gone = set((res.get("on_off") or [[]])[0])
     by: dict = {}
@@ -60,7 +61,9 @@ def marks(res: dict, index=None) -> dict:
     out: dict = {}
     for e, rows in by.items():
         hit = [i for i in rows if res["differs"][0][i]]
-        out[e] = {"differs": bool(hit), "tested": any(res["call"][0][i] for i in hit), "lines": [_line(res, i, gone) for i in (hit or rows)]}
+        top = max(hit, key=lambda i: abs(res["lfc"][0][i]), default=None)
+        out[e] = {"differs": bool(hit), "tested": any(res["call"][0][i] for i in hit),
+                  "up": bool(hit) and res["differs"][0][top] > 0, "one": bool(hit) and top in gone, "lines": [_line(res, i, gone) for i in (hit or rows)]}
     if index is not None:
         for e in list(out):
             sym = ((index.entries.get(e) or {}).get("gene") or {}).get("symbol")

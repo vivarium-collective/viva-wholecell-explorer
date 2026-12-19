@@ -52,6 +52,7 @@ def test_the_words_say_how_a_molecule_differs_and_why_another_does_not():
     assert m["A"]["tested"] and not marks(_compare(HERE[:1], THERE[:1]))["A"]["tested"]      # drawn as untested
     assert a.startswith("A[c]: mean 300 vs 100 molecules per cell (reference); log2 fold change +1.58 (95% CI ") and "q = " in a
     assert "◆ absent here" in m["GONE"]["lines"][0]
+    assert (m["A"]["up"], m["A"]["one"]) == (True, False) and (m["GONE"]["up"], m["GONE"]["one"]) == (False, True)
     assert not m["B"]["differs"] and "q = " in m["B"]["lines"][0]
     assert not m["RARE"]["differs"] and "below the minimum abundance (2)" in m["RARE"]["lines"][0]
 
