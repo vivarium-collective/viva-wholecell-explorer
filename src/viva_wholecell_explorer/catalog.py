@@ -710,6 +710,37 @@ def _ref(r):
     return f"{r['file']}:{r['line']}" if r and r.get("line") else (r or {}).get("file", "")
 
 
+#: parameter lists whose value has a place on the page its name opens, which the link goes to (``at``)
+ON_PAGE = ("protein_half_life", "translation_efficiency", "basal_prob", "ppgpp", "attenuation", "kinetics", "binding",
+           "metabolite_targets")
+
+
+#: lists whose values no other part of a molecule's page shows: its Parameters panel does (``own_parameters``)
+OWN_LISTS = ("amino_acids",)
+
+
+def own_parameters(lists: dict, eid: str) -> list:
+    """The constants the model keeps for molecule ``eid`` in OWN_LISTS (``lists``: list -> its rows), for the
+    Parameters panel of its page: what each is, its value and unit, and where it comes from."""
+    out = []
+    for r in lists.get("amino_acids") or []:
+        if r.get("href_id") == eid:
+            out.append({"at": r["at"], "group": r["group"], "label": r["param"], "value": r["value"], "units": r["units"],
+                        "note": r["note"], "src": r["src"], "href_src": r["href_src"]})
+    return out
+
+
+def _page_of(index, eid: str, cat=None) -> "str | None":
+    """The page a parameter's name opens: its molecule's, or its reaction's (a constraint on the reverse
+    direction is shown on the reaction's one page). None, so no link, when the Explorer has no page for it."""
+    if eid.startswith("reaction:"):
+        rid = eid[len("reaction:"):]
+        return next(("reaction:" + x for x in (rid, rid.removesuffix(" (reverse)")) if x in index.reactions), None)
+    if eid.startswith("process:"):
+        return eid if eid[len("process:"):] in ((cat or {}).get("processes") or {}) else None
+    return eid if eid in index.entries else None
+
+
 def parameters(index, reg, cat, sub="scalars"):
     """One subcategory of the model's parameters: its values, where each comes
     from, and what ParCa did to it."""
@@ -743,10 +774,11 @@ def parameters(index, reg, cat, sub="scalars"):
             rows.append(srcrow({"id": g["name"], "name": g["param"], "doubling": g["doubling_min"], "value": g["value"],
                                 "units": g["units"]}, g))
     elif sub == "settings":
-        cols = [col("name", "Setting", "text"), col("value", "Value", "val"), col("where", "Process", "plink")]
+        cols = [col("name", "Setting", "link"), col("value", "Value", "val"), col("where", "Process", "plink")]
         for path, pr in (cat.get("processes") or {}).items():
             for k, v in (pr.get("settings") or {}).items():
-                rows.append({"id": f"{path}::{k}", "name": k, "value": v, "where": pr["label"], "where_href": "#id=process:" + path})
+                rows.append({"id": f"{path}::{k}", "name": k, "value": v, "where": pr["label"], "where_href": "#id=process:" + path,
+                             "href_id": "process:" + path, "at": f"settings:{k}"})
     elif sub == "protein_half_life":
         cols = [col("name", "Protein", "link"), col("value", "Half-life (min)", "val"), col("kind", "From"),
                 col("adjusted", "Adjusted", "clip"), col("src", "File", "src")]
@@ -759,10 +791,15 @@ def parameters(index, reg, cat, sub="scalars"):
     elif sub == "mrna_half_life":
         cols = [col("name", "Gene", "link"), col("value", "Half-life (min)", "val"), col("kind", "From"), col("src", "File", "src")]
         cis_by_id = {c["id"]: c for c in reg["cistrons"]}
+        # a gene's mRNA is made as part of its transcription unit: its row opens the unit, where its half-life is.
+        # Of several units, the one ParCa transcribes most (the unit's page names the others)
+        tus = reg["tus"]
+        unit_of = {c["id"]: base_of(tus[max(c["tus"], key=lambda u: tus[u].get("basal_prob") or 0.0)]["id"])
+                   for c in reg["cistrons"] if c.get("tus")}
         for cid, v in (src.get("cistrons") or {}).items():
             p_ = v.get("half_life") or {}
             g = cis_by_id.get(cid, {}).get("gene_id", cid)
-            rows.append(srcrow({"id": cid, "name": gene_sym.get(g, g), "href_id": cid, "value": p_.get("model"),
+            rows.append(srcrow({"id": cid, "name": gene_sym.get(g, g), "href_id": unit_of.get(cid, cid), "at": f"mrna_half_life:{cid}", "value": p_.get("model"),
                                 "kind": p_.get("kind", "")}, p_))
         filters = [{"key": "default_kind", "label": "default (not measured)"}]
     elif sub == "translation_efficiency":
@@ -800,7 +837,7 @@ def parameters(index, reg, cat, sub="scalars"):
                 g = tf.get("gene") or tf["id"]
                 p_ = ((tus_src.get(str(u)) or {}).get("tfs") or {}).get(tf["id"]) or {}
                 ms = p_.get("measured") or []
-                r = {"id": f"{b}::{tf['id']}", "name": nm(b), "href_id": b, "tf": g[:1].upper() + g[1:],
+                r = {"id": f"{b}::{tf['id']}", "name": nm(b), "href_id": b, "at": f"tf_effects:{tf['id']}", "tf": g[:1].upper() + g[1:],
                      "value": x["fold_bound"], "delta": x["delta"],
                      "measured": ", ".join(f"{m_['target']} ×{m_['fold']:.3g}" for m_ in ms)}
                 if ms:
@@ -904,6 +941,13 @@ def parameters(index, reg, cat, sub="scalars"):
                          "src": _ref(s_), "href_src": s_.get("url")})
         filters = [{"key": f"k:{k}", "label": k.replace("_", " ")}
                    for k in ("mRNA", "rRNA", "tRNA", "misc_RNA", "mature_rRNA", "mature_tRNA")]
+    if cols and cols[0]["kind"] == "link":
+        for r in rows:
+            r["href_id"] = _page_of(index, r.get("href_id") or r["id"], cat)
+            if sub in ON_PAGE:                        # the page shows the value: where (the page's data-at)
+                r.setdefault("at", sub)
+            elif sub in (*OWN_LISTS, "rna_decay"):
+                r["at"] = f"{sub}:{r['id']}"
     counts = param_counts(reg, cat, index)
     summary = {"total": len(rows), "numbers": counts.get(sub, len(rows)), "all_numbers": sum(counts.values())}
     return cols, rows, filters, summary

@@ -104,6 +104,8 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
     tus = reg["tus"]
 
     src = reg.get("sources") or {}
+    # how each RNA itself is degraded (a unit's whole transcript, or a mature RNA), by its id
+    decay = {x["id"]: x for x in src.get("rna_decay") or []}
 
     def tu_row(u):
         t = tus[u]
@@ -118,6 +120,7 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
                          source=(tsrc.get("tfs") or {}).get(reg["tfs"][x["tf"]]["id"]))
                     for x in sorted(t["tfs"], key=lambda x: -abs(np.log(max(x["fold_bound"], 1e-3))))],
             "ppgpp_source": tsrc.get("ppgpp"),
+            "decay": decay.get(t["id"]),
             "attenuated": t["attenuation_adj"] is not None,
             "autoreg": t.get("autoreg"),           # the model's own description, or None
             "autoreg_active": bool(t.get("autoreg")) and autoreg_wired,
@@ -143,6 +146,8 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
                "units": [tus[u]["id"] for u in cc["tus"]],      # every unit the gene is on
                "half_life_source": ((src.get("cistrons") or {}).get(cc["id"]) or {}).get("half_life"),
                "expression_source": ((src.get("cistrons") or {}).get(cc["id"]) or {}).get("expression")}
+        if cc["id"] == eid:                        # a mature RNA's own page
+            row["decay"] = next((x for k, x in decay.items() if k.rsplit("[", 1)[0] == eid and x.get("mature")), None)
         if series is not None and cc["mrna_pos"] >= 0:
             row["run"] = series.mrna(cc["mrna_pos"], n_bins)
         if series is not None and cc.get("is_rRNA"):

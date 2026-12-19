@@ -55,6 +55,10 @@ class NameIndex:
     reactions: dict[str, dict] = field(default_factory=dict)
 
     def __post_init__(self):
+        for e in self.entries.values():                # a gene's symbol may carry its database's markup (<i>leuZ</i>)
+            g = e.get("gene") or {}
+            if g.get("symbol"):
+                g["symbol"] = clean(g["symbol"])
         # molecule (base id) -> reaction ids it takes part in / catalyses
         self._takes_part = collections.defaultdict(list)
         self._catalyses = collections.defaultdict(list)

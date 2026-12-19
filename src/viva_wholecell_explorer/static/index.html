@@ -709,11 +709,11 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
   margin: -24px -28px 18px; padding: 10px 28px; background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .jump span { color: var(--muted); margin-right: 4px; }
-#run, #expr, #net, #rx-panel, #tu-schematic, #run h3.secthead { scroll-margin-top: calc(var(--head, 64px) + 64px); }
+#run, #expr, #own-params, #net, #rx-panel, #tu-schematic, #run h3.secthead { scroll-margin-top: calc(var(--head, 64px) + 64px); }
 .jump button { font: 500 12.5px var(--font); color: var(--text); background: var(--panel); border: 1px solid var(--line);
   border-radius: 99px; padding: 4px 12px; cursor: pointer; }
 .jump button:hover { border-color: var(--accent); color: var(--accent); }
-#run, #expr, #net, #rx-panel { scroll-margin-top: calc(var(--head) + 60px); }
+#run, #expr, #own-params, #net, #rx-panel { scroll-margin-top: calc(var(--head) + 60px); }
 @media (max-width: 900px) { .jump { margin: -16px -16px 14px; padding: 8px 16px; } }
 #rx-sort { font: 12.5px var(--font); padding: 3px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
 
@@ -780,6 +780,7 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .bnav a .n { margin-left: auto; font-size: 11.5px; color: var(--muted); font-weight: 400; white-space: nowrap; flex-shrink: 0; }
 .bnav a { display: flex; gap: 8px; align-items: baseline; }
 .term { text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; cursor: help; }
+.athere { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 3px; }
 .rcchart.flash { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; transition: outline-color .6s; }
 .arinv { margin-bottom: 26px; }
 .reclist a.hasrec { font-weight: 650; }
@@ -1706,6 +1707,7 @@ async function showEntity(id, comp) {
     <nav class="jump" id="jumpnav" aria-label="Sections on this page"${jumps.length > 1 ? "" : " hidden"}><span>Jump to</span>${jumps.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}</nav>
     ${e.in_model ? `<div id="run"></div>` : ""}
     ${e.in_model ? `<div id="expr"></div>` : ""}
+    ${e.in_model ? `<div id="own-params"></div>` : ""}
     ${e.n_reactions ? `<div id="net"></div>` : ""}
     ${e.in_model || e.n_reactions || e.n_catalyzed ? `<section class="panel" id="rx-panel" style="margin-top:20px">
         <div class="phead"><h2 class="ptitle" id="rx-title">Reactions${e.n_reactions || e.n_catalyzed ? "" : " (0)"}</h2></div>
@@ -1713,7 +1715,7 @@ async function showEntity(id, comp) {
     ${!e.in_model && !(e.n_reactions || e.n_catalyzed) ? `<section class="panel"><p class="cat">Nothing to show for a molecule that is not in the model.</p></section>` : ""}
   `;
   if (e.n_reactions || e.n_catalyzed) loadReactions(e.id);
-  if (e.in_model) { loadRun(e, comp); loadExpression(e); }
+  if (e.in_model) { loadRun(e, comp); loadExpression(e); loadOwnParams(e); }
   diffCallout(e.id);
   showCounterpart(e);
 }
@@ -4227,7 +4229,7 @@ async function drawHomeostatic(sec, runName) {
   if (!h || h.none || !sec.isConnected) return;
   const mm = (v) => v == null ? "—" : `${num(v)} mM`;
   const rows = [
-    h.source ? ["target in the model", `${concTxt(h.source.model)}${srcBtn(h.source)}`, "sim_data.process.metabolism.conc_dict (minimal medium): the target ParCa built"] : null,
+    h.source ? ["target in the model", `${concTxt(h.source.model)}${srcBtn(h.source)}`, "sim_data.process.metabolism.conc_dict (minimal medium): the target ParCa built", "metabolite_targets"] : null,
     ["target concentration (mean)", mm(h.target_mean), "target_concentrations: the concentration the FBA's homeostatic objective holds it at"],
     ["concentration after metabolism (mean)", mm(h.conc_mean), "metabolite_counts_final × counts_to_molar (enzyme_kinetics): its count after metabolism's change, as a concentration"],
     h.of_ticks ? ["ticks off target", `${fmt(h.off_target_ticks)} of ${fmt(h.of_ticks)}`, "ticks its homeostatic objective term was above zero"] : null,
@@ -4238,7 +4240,7 @@ async function drawHomeostatic(sec, runName) {
   sec.innerHTML = `
     <div class="phead"><div><h2 class="ptitle">Held at a target by metabolism</h2>
       <div class="psub">Metabolism's FBA holds this molecule at a target concentration (fba_results; run means). ${h.off_target_ticks === 0 ? "It was at its target on every tick." : ""}</div></div></div>
-    <dl class="kv gone" style="max-width:520px">${rows.map(([k, v, tip]) => `<dt title="${esc(tip)}">${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+    <dl class="kv gone" style="max-width:520px">${rows.map(([k, v, tip, at]) => `<dt title="${esc(tip)}">${k}</dt><dd${at ? ` data-at="${at}"` : ""}>${v}</dd>`).join("")}</dl>`;
 }
 
 // the section is placed at once (hidden), after the run's general sections (how much, what changed
@@ -4420,6 +4422,12 @@ function renderRecorded(box, head, run, s) {
 
 // ---------------------------------------------------------------- sources
 const SRC = [];
+// a table file on GitHub opens as its lines (?plain=1): its preview heads many of them with an error about columns.
+// Set as the link is pressed, so it holds wherever a link is drawn and for every model's
+const plainTable = (href) => href.replace(/^(https:\/\/github\.com\/[^?#]+\/blob\/[^?#]+\.[ct]sv)(?=#|$)/, "$1?plain=1");
+["pointerdown", "click"].forEach((ev) => document.addEventListener(ev, (e) => {
+  const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+  const to = plainTable(a.href); if (to !== a.href) a.href = to; }, true));
 const fileLink = (r) => (r && r.url ? `<a class="ext fl" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.file)}${r.line ? `:${r.line}` : ""}</a> <span class="cat">${esc(r.where || "")}</span>` : `<span class="fl">${esc((r && r.file) || "—")}</span>`)
   // a data file ParCa reads (it has a bundle key): trace it into the model on the How page
   + (r && r.key ? ` <a class="ffl" href="#how" data-follow-file="${esc(r.key)}" title="Where this file goes in the model">follow file →</a>` : "");
@@ -4787,6 +4795,7 @@ function refreshJumps() {
   // (its own title: a panel switched to the compared run keeps it in data-title)
   const ex = document.querySelector("#expr .exprwrap");
   if (has("expr")) items.push(["expr", (ex && ex.dataset.title) || ((document.querySelector("#expr h2") || {}).textContent || "").trim() || "From regulation to protein"]);
+  if (has("own-params")) items.push(["own-params", "Parameters"]);
   if (has("net")) items.push(["net", "Network"]);
   if (has("rx-panel")) items.push(["rx-panel", "Reactions"]);
   const html = `<span>Jump to</span>${items.map(([t, l]) => `<button data-jump="${t}">${esc(l)}</button>`).join("")}`;
@@ -5074,6 +5083,23 @@ function drawSpark(host, bins, unit, color = "--s1", second = null) {
   svg.addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); });
 }
 
+// constants the model keeps that no other part of the page shows: one table, each with its place (data-at)
+function paramPanel(title, sub, rows) {
+  const val = (v) => typeof v === "number" ? num(v) : typeof v === "boolean" ? (v ? "on" : "off") : esc(v == null ? "—" : String(v));
+  const has = (k) => rows.some((r) => r[k]);
+  let g = null;
+  return `<section class="panel span-2 ownparams" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">${title}</h2><div class="psub">${sub}</div></div></div>
+    <div class="tablewrap"><table class="wtab"${has("note") || has("src") ? "" : ' style="max-width:640px"'}><tbody>${rows.map((r) => { const head = r.group && r.group !== g ? `<tr><td colspan="4" class="cat" style="padding-top:10px"><b>${esc(/^[a-z]+\b/.test(r.group) && !/^[a-z]+[A-Z]/.test(r.group) ? r.group.charAt(0).toUpperCase() + r.group.slice(1) : r.group)}</b></td></tr>` : ""; g = r.group;
+      return `${head}<tr data-at="${esc(r.at)}"><td>${esc(r.label)}</td><td class="num" style="white-space:nowrap">${val(r.value)}${r.units ? ` ${esc(r.units)}` : ""}</td>
+        ${has("note") ? `<td class="cat">${esc(r.note || "")}</td>` : ""}${has("src") ? `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(r.src)}</a>` : `<span class="cat">${esc(r.src || "")}</span>`}</td>` : ""}</tr>`; }).join("")}</tbody></table></div></section>`;
+}
+async function loadOwnParams(e) {
+  const d = await fetch(`/api/own-parameters?id=${encodeURIComponent(e.id)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const box = document.getElementById("own-params");
+  if (!box || side.dataset.eid !== e.id || !d || !(d.rows || []).length) return;
+  box.innerHTML = paramPanel("Parameters", `Constants the model keeps for ${esc(e.short || e.name)}. <a href="#browse=parameters">All parameters</a>`, d.rows);
+}
+
 async function loadExpression(e) {
   const box = document.getElementById("expr");
   if (!box) return;
@@ -5141,22 +5167,22 @@ function regLines(t, v) {
   const tb = t.run && t.run.tf_bound;
   for (const x of t.tfs) {
     const f = foldTxt(x.fold_bound);
-    L.push(`<div class="reg ${f.cls === "na" ? "off" : ""}"><span class="g ${f.cls}">${f.g}</span><div>
+    L.push(`<div class="reg ${f.cls === "na" ? "off" : ""}" data-at="tf_effects:${esc(x.id)}"><span class="g ${f.cls}">${f.g}</span><div>
       <div class="what">${entLink(x.id, x.name || x.gene)} <span class="cat">(${esc(x.gene || "")})</span></div>
       <div class="sub">${f.txt}${srcBtn(x.source)}</div>
       ${tb ? `<div class="sub bnd" title="${esc(BOUND_NOTE)}">${boundTxt(tb[x.id])}</div>` : ""}</div></div>`);
   }
   if (t.ppgpp_fold != null) {
     const up = t.ppgpp_fold > 1;
-    L.push(`<div class="reg"><span class="g ${up ? "up" : "down"}">${up ? "▲" : "▼"}</span><div>
+    L.push(`<div class="reg" data-at="ppgpp"><span class="g ${up ? "up" : "down"}">${up ? "▲" : "▼"}</span><div>
       <div class="what">${entLink("GUANOSINE-5DP-3DP", "ppGpp")}</div>
       <div class="sub">×${t.ppgpp_fold.toPrecision(2)} when all RNAP is ppGpp-bound${v.flags.ppgpp_regulation === false ? " · ppGpp regulation is off in this model" : ""}${srcBtn(t.ppgpp_source)}</div></div></div>`);
   }
   if (t.attenuated) {
     const on = v.flags.attenuation_enabled;
-    L.push(`<div class="reg ${on ? "" : "off"}"><span class="g na">≈</span><div>
+    L.push(`<div class="reg ${on ? "" : "off"}" data-at="attenuation"><span class="g na">≈</span><div>
       <div class="what">tRNA attenuation</div>
-      <div class="sub">${on ? "elongation can stop early when charged tRNA is low" : "initiation is raised to offset attenuation, but attenuation in elongation is off in this model"}</div></div></div>`);
+      <div class="sub">${on ? "elongation can stop early when charged tRNA is low" : "initiation is raised to offset attenuation, but attenuation in elongation is off in this model"}${t.attenuation_adj != null ? ` · basal probability ${t.attenuation_adj < 0 ? "" : "+"}${num(t.attenuation_adj)}` : ""}</div></div></div>`);
   }
   if (t.autoreg) {                      // the model's own description of it
     const on = t.autoreg_active;
@@ -5201,7 +5227,7 @@ function chainPanel(v, e) {
         <div class="big">${esc(t.name)}</div><div class="cat mono" style="font-size:11px">${esc(t.id)}</div>
         ${t.genes.length > 1 ? `<div class="gl">${genes}</div>` : ""}
         <dl class="kv">
-          ${t.basal_prob != null ? `<dt>basal probability (ParCa)</dt><dd>${sci(t.basal_prob)}</dd>` : ""}
+          ${t.basal_prob != null ? `<dt>basal probability (ParCa)</dt><dd data-at="basal_prob">${sci(t.basal_prob)}</dd>` : ""}
           ${ru ? `<dt title="This unit's share of each tick's new RNA polymerases, after regulation (target_rna_synth_prob)">target share (mean)</dt><dd>${sci(ru.synth_prob_mean)}</dd>
           ${ru.actual_prob_mean != null ? `<dt title="The target after the overcrowding cap: what initiation samples from (actual_rna_synth_prob)">actual share (mean)</dt><dd>${sci(ru.actual_prob_mean)}</dd>` : ""}
           <dt>initiations</dt><dd>${fmt(ru.initiations_total)}</dd>
@@ -5234,11 +5260,11 @@ function chainPanel(v, e) {
     return other.length ? `also on ${other.map((u) => entLink(u.id, u.name)).join(", ")}` : `only on ${v.tus.length > 1 ? "these units" : "this unit"}`;
   };
   const hlOf = (ms) => {
-    if (ms.length === 1) return `${hl(ms[0].half_life_min)}${srcBtn(ms[0].half_life_source)}`;
+    if (ms.length === 1) return `<span data-at="mrna_half_life:${esc(ms[0].id)}">${hl(ms[0].half_life_min)}${srcBtn(ms[0].half_life_source)}</span>`;
     const h = ms.map((c) => c.half_life_min).filter((x) => x != null);
     const lo = Math.min(...h), hi = Math.max(...h);
     return `<details class="hls"><summary>${lo === hi ? hl(lo) : `${hl(lo).replace(" min", "")}–${hl(hi)}`}</summary>
-      <ul class="parts">${ms.map((c) => `<li><span><i>${esc(c.gene.symbol)}</i></span><span>${hl(c.half_life_min)}${srcBtn(c.half_life_source)}</span></li>`).join("")}</ul></details>`;
+      <ul class="parts">${ms.map((c) => `<li data-at="mrna_half_life:${esc(c.id)}"><span><i>${esc(c.gene.symbol)}</i></span><span>${hl(c.half_life_min)}${srcBtn(c.half_life_source)}</span></li>`).join("")}</ul></details>`;
   };
   const geneKV = (g) => {
     const cp = g.copies ? (g.copies[0] === g.copies[1] ? `${g.copies[0]}` : `${g.copies[0]}–${g.copies[1]}`) : "—";
@@ -5259,18 +5285,26 @@ function chainPanel(v, e) {
   };
   const mrnaKV = (ms) => {
     const ru = ms[0].run;
-    return `<dt>mRNA half-life</dt><dd>${hlOf(ms)}</dd>
+    return `<dt title="The gene's own value, measured or the average. The cell degrades whole mRNAs, with the half-life under Whole mRNA.">mRNA half-life (per gene)</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>
       ${ru ? `<dt>mRNA copies (mean)</dt><dd>${ru.mean.toPrecision(2)}</dd>
         ${ru.full_mean != null ? `<dt title="full_mRNA_cistron_counts and partial_mRNA_cistron_counts (rna_counts): they add up to the copies every tick">full-length · being made</dt><dd>${ru.full_mean.toPrecision(2)} · ${ru.partial_mean.toPrecision(2)}</dd>` : ""}
         <dt>time with no mRNA</dt><dd>${Math.round(100 * ru.zero_frac)}%</dd>` : ""}`;
   };
   const several = groups.length > 1;
+  // the RNA itself, as the cell degrades it: a unit's whole transcript carries all its genes, so it has one half-life,
+  // which ParCa works out from its genes' (and can differ from them); a mature RNA has its own
+  const whole = [...v.cistrons.filter((c) => c.decay).map((c) => ["Mature RNA", c.decay, ""]),
+    ...v.tus.filter((t) => t.decay).map((t) => [t.is_mRNA ? "Whole mRNA" : "Whole RNA", t.decay, v.tus.length > 1 ? t.name || t.id : "", t.genes.length])];
+  const rnas = whole.map(([what, d, of, n]) => `<div class="ggroup"><div class="big">${what}</div>
+      <div class="cat" style="margin:-2px 0 4px">${of ? `${esc(of)}: ` : ""}${what === "Mature RNA" ? "cut out of its unit's transcript" : n > 1 ? `${n} genes on one molecule` : "one gene"}</div>
+      <dl class="kv" data-at="rna_decay:${esc(d.id)}">${d.half_life_min != null ? `<dt title="The half-life the cell degrades this molecule with${d.half_life_from ? ` (${esc(d.half_life_from)})` : ""}. ${what === "Mature RNA" ? "" : "Unless measured, ParCa works it out from its genes' half-lives."}">half-life</dt><dd>${hl(d.half_life_min)}</dd>` : ""}
+        <dt title="Michaelis constant of the endoRNases for this RNA, fitted so it decays with that half-life">endoRNase Km</dt><dd>${num(d.km)} µM${srcBtn({what: "endoRNase Km", kind: "fitted by ParCa", model: d.km, unit: "µM", source: d.source, note: "fitted so the RNA decays with its half-life"})}</dd></dl></div>`).join("");
   const genes = groups.map(({members: ms}) => {
     const c = ms[0], ru = c.run;
     const kind = c.gene_run && c.is_mRNA ? "" : c.is_mRNA ? " mRNA" : " gene";
     return `<div class="ggroup"><div class="big">${ms.map((m) => `<i>${esc(m.gene.symbol)}</i>`).join(" ")}${kind}</div>
       ${several ? `<div class="cat" style="margin:-2px 0 4px">${where(c)}</div>` : ""}
-      <dl class="kv">${exprKV(ms)}${c.gene_run ? geneKV(c.gene_run) : ""}${c.is_mRNA ? mrnaKV(ms) : ""}</dl>
+      <dl class="kv">${exprKV(ms)}${c.gene_run ? geneKV(c.gene_run) : ""}${c.is_mRNA ? mrnaKV(ms) : ms.some((m) => m.half_life_min != null) ? `<dt>RNA half-life</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>` : ""}</dl>
       ${ru && ru.mean > 0 ? sparkSVG(`sp-mrna-${v.cistrons.indexOf(c)}`) : ""}</div>`;
   }).join("");
   const rrnaGroups = [];
@@ -5282,8 +5316,8 @@ function chainPanel(v, e) {
       <dl class="kv"><dt title="partial_rRNA_cistron_counts (rna_counts): transcripts carrying this gene an RNA polymerase is still making.">being made (mean)</dt><dd>${mean.toPrecision(3)}</dd></dl></div>`).join("");
   const m = v.monomer, mr = m && m.run, tl = m && m.translation;
   const prot = m ? `<div class="big">${esc(e.short || e.name)}</div>
-      <dl class="kv"><dt>half-life</dt><dd>${hl(m.half_life_min)}${srcBtn(m.half_life_source)}</dd>
-        ${m.te_percentile != null ? `<dt>translation efficiency</dt><dd title="relative efficiency ${m.translation_efficiency}; higher than ${Math.round(100 * m.te_percentile)}% of proteins">${ordinal(Math.round(100 * m.te_percentile))} percentile${srcBtn(m.te_source)}</dd>` : ""}
+      <dl class="kv"><dt>half-life</dt><dd data-at="protein_half_life">${hl(m.half_life_min)}${srcBtn(m.half_life_source)}</dd>
+        ${m.te_percentile != null ? `<dt>translation efficiency</dt><dd data-at="translation_efficiency" title="relative efficiency ${m.translation_efficiency}; higher than ${Math.round(100 * m.te_percentile)}% of proteins">${num(m.translation_efficiency)} <span class="cat">(${ordinal(Math.round(100 * m.te_percentile))} percentile)</span>${srcBtn(m.te_source)}</dd>` : ""}
         ${tl && tl.target_mean != null ? `<dt title="target_prob_translation_per_transcript (ribosome_data, mean): this protein's share of each tick's new ribosomes, from translation efficiency × its mRNA copies">target share (mean)</dt><dd>${sci(tl.target_mean)}</dd>` : ""}
         ${tl && tl.actual_mean != null ? `<dt title="actual_prob_translation_per_transcript (ribosome_data, mean): the target after the cap on ribosomes per mRNA (footprint and elongation rate), with the other proteins scaled up to make it up; what initiation samples from">actual share (mean)</dt><dd>${sci(tl.actual_mean)}</dd>` : ""}
         ${tl && tl.initiations_total != null ? `<dt title="ribosome_init_event_per_monomer (ribosome_data): ribosomes that started on this protein's mRNA, counted each tick">translation initiations</dt><dd>${fmt(tl.initiations_total)}</dd>
@@ -5316,7 +5350,7 @@ function chainPanel(v, e) {
     ${v.tus.length ? `<div class="chain">
       <div class="lanes">${lanes}</div>
       <div class="arr">${cis.length ? ARROW : ""}</div>
-      <div class="stage"><h4>${v.cistrons.some((c) => c.gene_run) ? (cis.length ? "Gene and mRNA" : "Gene and RNA") : "mRNA"}</h4>${several ? `<div class="cat" style="margin-bottom:6px">Each gene's figures add up every unit it is on; genes with the same figures share a row.</div>` : ""}${genes}${rrna}${!cis.length && !rrna ? `<div class="cat">Not an mRNA.</div>` : ""}</div>
+      <div class="stage"><h4>${v.cistrons.some((c) => c.gene_run) ? (cis.length ? "Gene and mRNA" : "Gene and RNA") : "mRNA"}</h4>${several ? `<div class="cat" style="margin-bottom:6px">Each gene's figures add up every unit it is on; genes with the same figures share a row.</div>` : ""}${genes}${rrna}${rnas}${!cis.length && !rrna && !rnas ? `<div class="cat">Not an mRNA.</div>` : ""}</div>
       <div class="arr">${m || prots.length ? ARROW : ""}</div>
       <div class="stage"><h4>${prots.length > 1 && !m ? "Proteins" : "Protein"}</h4>${prot || protList || `<div class="cat">No protein product.</div>`}</div>
     </div>` : `<div class="stage" style="margin-top:10px"><h4>Protein</h4>${prot}</div>`}
@@ -6281,7 +6315,7 @@ function rxBinding(r) {
   if (b.K != null) L.push(`<div class="ln"><span class="lab">${b.is_kd ? "K<sub>d</sub>" : "K"}</span><span class="val">${b.is_kd ? kdTxt(b.K) : `${num(b.K)} ${supU(b.K_unit)}`}</span><span class="cat">= k<sub>rev</sub> / k<sub>fwd</sub></span></div>`);
   b.what = "binding rates";
   SRC.push(b);
-  L.push(`<div class="ln"><span class="lab">Rates</span><span class="val">k<sub>fwd</sub> ${num(b.kf)} ${supU(b.kf_unit)} · k<sub>rev</sub> ${num(b.kr)} ${supU(b.kr_unit)}</span><button class="srcb" data-src="${SRC.length - 1}" aria-expanded="false">source</button></div>`);
+  L.push(`<div class="ln" data-at="binding"><span class="lab">Rates</span><span class="val">k<sub>fwd</sub> ${num(b.kf)} ${supU(b.kf_unit)} · k<sub>rev</sub> ${num(b.kr)} ${supU(b.kr_unit)}</span><button class="srcb" data-src="${SRC.length - 1}" aria-expanded="false">source</button></div>`);
   L.push(`<div class="ln"><span class="lab">In model</span><span class="cat">${esc(b.how)}${b.integrated ? " — the rates set how fast it moves, not just where it settles" : b.how.startsWith("solved") ? " — only K matters" : ""}</span></div>`);
   if (b.water_in_rate) L.push(`<div class="ln"><span class="lab"></span><span class="cat">Water is a reactant, so the forward rate is multiplied by [H₂O] (about 43 M in seed0_v3): the effective first-order rate is about 43 × k<sub>fwd</sub>.</span></div>`);
   return `<div class="rxk">${L.join("")}</div>`;
@@ -6341,7 +6375,7 @@ function rxKinetics(r, page = false) {
     }
     if (k.used_in_fba) {
       const kr = r.rate && r.rate.kinetic;
-      L.push(`<div class="ln"><span class="lab">In FBA</span><span class="val">soft k<sub>cat</sub> target${k.kcat_range ? ` (${num(k.kcat_range[1])} s⁻¹${k.kcat_range[0] !== k.kcat_range[2] ? `, range ${num(k.kcat_range[0])}–${num(k.kcat_range[2])}` : ""}; mean of matching rows at 37 °C)` : ""}${kr ? ` · target ${perS(kr.target)}/s${kr.lower != null && kr.upper != null && (kr.lower !== kr.target || kr.upper !== kr.target) ? ` <span class="cat" title="target_fluxes_lower / _upper (enzyme_kinetics): the range around the target the FBA does not penalise, means">(${perS(kr.lower)}–${perS(kr.upper)})</span>` : ""}, ran ${perS(kr.actual)}/s${r.rate.forward != null && r.rate.reverse != null ? ` <span class="cat">(${kr.direction} direction)</span>` : ""}${kr.objective_ticks != null && kr.of_ticks ? ` <span class="cat" title="kinetic_objective_values (fba_results): its term in the FBA's kinetic objective, above zero when the flux is off the target range">· off target on ${fmt(kr.objective_ticks)} of ${fmt(kr.of_ticks)} ticks</span>` : ""}` : ""}</span><span class="cat">weight ${rx.kw != null ? num(rx.kw) : "?"} against homeostasis</span></div>`);
+      L.push(`<div class="ln" data-at="kinetics"><span class="lab">In FBA</span><span class="val">soft k<sub>cat</sub> target${k.kcat_range ? ` (${num(k.kcat_range[1])} s⁻¹${k.kcat_range[0] !== k.kcat_range[2] ? `, range ${num(k.kcat_range[0])}–${num(k.kcat_range[2])}` : ""}; mean of matching rows at 37 °C)` : ""}${kr ? ` · target ${perS(kr.target)}/s${kr.lower != null && kr.upper != null && (kr.lower !== kr.target || kr.upper !== kr.target) ? ` <span class="cat" title="target_fluxes_lower / _upper (enzyme_kinetics): the range around the target the FBA does not penalise, means">(${perS(kr.lower)}–${perS(kr.upper)})</span>` : ""}, ran ${perS(kr.actual)}/s${r.rate.forward != null && r.rate.reverse != null ? ` <span class="cat">(${kr.direction} direction)</span>` : ""}${kr.objective_ticks != null && kr.of_ticks ? ` <span class="cat" title="kinetic_objective_values (fba_results): its term in the FBA's kinetic objective, above zero when the flux is off the target range">· off target on ${fmt(kr.objective_ticks)} of ${fmt(kr.of_ticks)} ticks</span>` : ""}` : ""}</span><span class="cat">weight ${rx.kw != null ? num(rx.kw) : "?"} against homeostasis</span></div>`);
     } else if (k.disabled) {
       L.push(`<div class="ln"><span class="lab">In FBA</span><span class="val">kinetic target disabled</span>${fileLink(k.disabled)}</div>`);
     } else if (row) {
@@ -7094,7 +7128,7 @@ function browseCell0(c, r) {
     : `<td class="cat" style="white-space:nowrap"${r.vs_basis ? ` title="${esc(r.vs_basis)}"` : ""}>${r.vs_basis ? "ambiguous" : "—"}</td>`;
   if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}">${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
   if (c.kind === "link" && BROWSE.kind === "parameters") {
-    return `<td class="bname">${r.href_id ? `<a class="plink" href="#id=${encodeURIComponent(r.href_id)}">${esc(v)}</a>` : esc(v)}${r.label ? `<div class="cat bsub">${esc(r.label)}</div>` : ""}</td>`;
+    return `<td class="bname">${r.href_id ? `<a class="plink" href="#id=${encodeURIComponent(r.href_id)}${r.at ? `&at=${encodeURIComponent(r.at)}` : ""}">${esc(v)}</a>` : esc(v)}${r.label ? `<div class="cat bsub">${esc(r.label)}</div>` : ""}</td>`;
   }
   if (c.kind === "link" && r.href) {
     const ext = /^https?:/.test(r.href);
@@ -12008,6 +12042,8 @@ async function showProcess(path) {
         ${ports.length ? `<details class="mx" style="margin-top:12px"><summary style="cursor:pointer;font-size:13px"><b>Port descriptions</b> <span class="cat">— from its contract</span></summary>
           <table class="wtab" style="margin-top:6px">${ports.map(([k, v]) => `<tr><td class="mono" style="font-size:12px;white-space:nowrap">${esc(k)}</td><td class="cat">${esc(v)}</td></tr>`).join("")}</table></details>` : ""}
       </section>
+      ${Object.keys(p.settings || {}).length ? paramPanel("Settings", "The single values this process was built with (its tables and arrays are not listed).",
+        Object.entries(p.settings).map(([k, v]) => ({at: `settings:${k}`, label: k, value: v}))) : ""}
       ${(p.writes_listeners || []).length ? `<section class="panel span-2" id="p-records">
         <div class="phead"><div><h2 class="ptitle">What it records</h2>
           <div class="psub">The listener fields it declares it writes each tick (its output schema), and where the Explorer draws each.</div></div></div>
@@ -12853,6 +12889,46 @@ const amountTxt = (v) => v >= 10 ? compact(v) : v >= 1 ? v.toFixed(1) : v.toPrec
 // keep it a plus.
 const hashParams = () => new URLSearchParams(location.hash.slice(1).replace(/\+/g, "%2B"));
 
+// where the page's sticky bars end once stuck (the Jump to bar's own top + its height; else the header)
+function stuckBottom() {
+  const j = document.getElementById("jumpnav");
+  const at = j && !j.hidden ? parseFloat(getComputedStyle(j).top) : NaN;
+  return j && !j.hidden ? (Number.isFinite(at) ? at : 0) + j.offsetHeight : 64;
+}
+// Scroll to a place on the page once it has drawn (a page builds its panels after loading the run), and stay with it
+// while the panels above it draw, until the reader scrolls. find() gives the element, or null while it is not there.
+// mark: one value, kept marked while the page is open; else a section, outlined for a moment.
+function bringTo(find, mark = false) {
+  const page = location.hash, ours = () => location.hash === page;
+  let tries = 0, last = null, checks = 0, moved = false;
+  const mine = () => { moved = true; }, evs = ["wheel", "keydown", "touchmove", "pointerdown"];
+  const goTo = (el, behavior) => { el.style.scrollMarginTop = `${stuckBottom() + 12}px`; el.scrollIntoView({behavior, block: mark ? "center" : "start"}); };
+  const stay = () => {
+    const el = find();                       // looked for again: a panel that redraws replaces it
+    if (!ours() || moved || ++checks > 12) { evs.forEach((e) => removeEventListener(e, mine)); return; }
+    if (el) {
+      if (mark && !el.classList.contains("athere")) { const d = el.closest("details"); if (d) d.open = true; el.classList.add("athere"); }
+      const r = el.getBoundingClientRect(), off = mark ? r.top < stuckBottom() || r.bottom > innerHeight - 20 : Math.abs(r.top - stuckBottom() - 12) > 4;
+      if (checks > 2 && off && r.top === last) goTo(el, "auto");     // settled (not mid-scroll), and not where it should be
+      last = r.top;
+    }
+    setTimeout(stay, 500);
+  };
+  const go = () => {
+    if (!ours()) return;
+    const el = find();
+    if (!el) { if (++tries < 60) setTimeout(go, 300); return; }
+    if (mark) { const d = el.closest("details"); if (d) d.open = true; el.classList.add("athere"); }
+    else { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200); }
+    goTo(el, "smooth");
+    evs.forEach((e) => addEventListener(e, mine, {passive: true}));
+    setTimeout(stay, 500);
+  };
+  setTimeout(go, 300);
+}
+// the value a link asks for (&at=mrna_half_life:EG10022_RNA): the element that carries that name
+const atPlace = (at) => [...document.querySelectorAll("#content [data-at]")].find((x) => x.dataset.at === at) || null;
+
 function fromHash() {
   $("#app").classList.toggle("browsing", hashParams().has("browse"));
   { const page = (location.hash.match(/^#(map|how|plots|media|cell|metabolism|network)\b/) || [])[1];
@@ -12900,7 +12976,7 @@ function fromHash() {
       if (BROWSE.kind !== k) Object.assign(BROWSE, {kind: k, q: "", f: new Set(), sort: "name", dir: "asc"});
       Object.assign(BROWSE, {sub, page: 0, data: null}); }
     showBrowse(k); }
-  else if (p.get("id")) showEntity(p.get("id"), p.get("c"));
+  else if (p.get("id")) { showEntity(p.get("id"), p.get("c")); if (p.get("at")) bringTo(() => atPlace(p.get("at")), true); }
   else showLanding();
 }
 // ---------- the Metabolism page: a run's reaction fluxes, tick by tick, on maps of the cell's metabolism ----------
@@ -14910,34 +14986,9 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   setInterval(() => { if (dock && dock.dataset.run !== String(runState.run)) { dock.dataset.run = String(runState.run); render(); } }, 700);
 
   // a citation: open the cited run at the cited field, beside the chat; the window is said, since charts show the whole generation
-  // where the page's sticky bars end once stuck (the Jump to bar's own top + its height; else the header)
-  const stuckBottom = () => {
-    const j = document.getElementById("jumpnav");
-    const at = j && !j.hidden ? parseFloat(getComputedStyle(j).top) : NaN;
-    return j && !j.hidden ? (Number.isFinite(at) ? at : 0) + j.offsetHeight : 64;
-  };
-  // scroll to a molecule page's section once it has drawn (the page builds its panels after loading the run)
   function jumpTo(sec) {
-    const find = () => sec === "writers" ? document.getElementById("c-writers")?.closest("section")
-      : (document.getElementById("expr")?.children.length ? document.getElementById("expr") : null);
-    let tries = 0;
-    const go = () => {
-      const el = find();
-      if (el) {
-        el.style.scrollMarginTop = `${stuckBottom() + 12}px`;
-        el.scrollIntoView({behavior: "smooth", block: "start"});
-        el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200);
-        // panels above it may still be drawing and move it: line it up again once they have, unless the reader scrolled
-        let moved = false; const mine = () => { moved = true; };
-        setTimeout(() => { addEventListener("wheel", mine, {once: true}); addEventListener("keydown", mine, {once: true}); addEventListener("touchmove", mine, {once: true}); }, 50);
-        setTimeout(() => {
-          removeEventListener("wheel", mine); removeEventListener("keydown", mine); removeEventListener("touchmove", mine);
-          if (!moved && Math.abs(el.getBoundingClientRect().top - stuckBottom() - 12) > 4) el.scrollIntoView({block: "start"});
-        }, 1500);
-      }
-      else if (++tries < 60) setTimeout(go, 300);
-    };
-    setTimeout(go, 300);
+    bringTo(() => sec === "writers" ? document.getElementById("c-writers")?.closest("section")
+      : (document.getElementById("expr")?.children.length ? document.getElementById("expr") : null));
   }
   async function openRef() {
     if (!location.hash.startsWith("#ask-ref=")) return;
