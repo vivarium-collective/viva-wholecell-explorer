@@ -372,22 +372,22 @@ def main(argv=None) -> int:
             # a complex's formation reaction: how often it ran (complexation_events)
             find("#id=APORNAP-CPLX", ".rxk")
             check("a complexation reaction says how often it ran",
-                  bool(re.search(r"ran [\d,]+ times|never ran", text(pg.locator(".rxk")))))
+                  bool(re.search(r"[\d,]+ events", text(pg.locator(".rxk")))))
             jumps = pg.locator("#jumpnav button").all_inner_texts()
             check("  the Jump to row names the page's own sections (a complex: Made from)",
                   "Made from" in jumps and "From regulation to protein" not in jumps, ", ".join(jumps))
             # equilibrium: a reaction's net change, or that its product is shared (reaction_rates)
             find("#id=CPLX0-7796", ".rxk")
             rxk = text(pg.locator(".rxk"))
-            check("equilibrium reactions: a net change, or not separable",
-                  bool(re.search(r"net [+−][\d,]+|no net change", rxk)) or "not separable" in rxk)
+            check("equilibrium reactions: a net change, or not attributable to one reaction",
+                  bool(re.search(r"net [+−][\d,]+|no net change", rxk)) or "not attributable to this reaction alone" in rxk)
             # metabolism: a homeostatic metabolite held at its target; a kinetic reaction's bounds
             find("#id=GLT", "#run svg")
             check("a homeostatic metabolite: held at a target", "Homeostatic concentration target" in text(pg.locator("body")))
             find("#id=reaction%3ARXN0-5408", ".rxk")
-            check("a kinetic reaction: its target bounds and time steps off target", "off target" in text(pg.locator(".rxk")))
+            check("a kinetic reaction: its target bounds and time steps outside them", "outside the target range" in text(pg.locator(".rxk")))
             find("#media", "table")
-            check("Media & conditions: each exchange's import limit", "import limit" in text(pg.locator("#content")))
+            check("Media & conditions: each exchange's uptake bound", "uptake bound" in text(pg.locator("#content")))
             # a listener page: a note under a chart whose name does not say what it is
             find("#listener=rna_degradation_listener", ".rcchart svg")
             check("a listener's charts: notes", pg.locator(".rcnote").count() > 0)

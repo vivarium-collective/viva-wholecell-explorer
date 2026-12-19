@@ -1763,8 +1763,8 @@ async function showCounterpart(e, pre = "") {
   const B = (MODELS.compare || []).find((m) => m.key === comparingModel());
   const who = `${esc(vs.other)}${B && B.organism && B.organism.short ? ` (<i>${esc(B.organism.short)}</i>)` : ""}`;
   h1.insertAdjacentHTML("afterend", vs.pair
-    ? `<div class="vsline"><span class="dot"></span>In ${who}: <a class="plink vsopen" href="#" data-vsid="${esc(pre + vs.pair.id)}"><b>${esc(vs.pair.name)}</b></a> <span class="mono cat">${esc(vs.pair.id)}</span><br><span class="cat">matched by ${esc(vs.pair.basis)}</span></div>`
-    : `<div class="vsline none">${vs.ambiguous ? `More than one candidate in ${who}: not paired` : `No counterpart in ${who}`}</div>`);
+    ? `<div class="vsline"><span class="dot"></span>In ${who}: <a class="plink vsopen" href="#" data-vsid="${esc(pre + vs.pair.id)}"><b>${esc(vs.pair.name)}</b></a> <span class="mono cat">${esc(vs.pair.id)}</span><br><span class="cat">match basis: ${esc(vs.pair.basis)}</span></div>`
+    : `<div class="vsline none">${vs.ambiguous ? `Ambiguous match in ${who} (multiple candidates): not paired` : `No match in ${who}`}</div>`);
   if (!vs.pair || !vs.e) return;
   vsIdentifiers(vs);
   // its numbers beside this model's: ink | aqua
@@ -1822,11 +1822,12 @@ function cycleChart(el, lines) {
   const grid = ticks(4).map((f) => `<line x1="${L}" x2="${L + pw}" y1="${T + ph * (1 - f)}" y2="${T + ph * (1 - f)}" stroke="currentColor" opacity=".1"/>`).join("");
   const [a, b] = [A, B];
   const xLabels = VS_CYCLE.real
-    ? `<text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">time since birth (both)</text>`
+    ? `<text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">time since birth, both models</text>`
     : `${a ? `<text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="${a.color}">${esc(a.axis || a.name)}: time since birth (division at ${esc(ownTime(a.T, a.long))})</text>` : ""}
        ${b ? `<text x="${L + pw}" y="16" text-anchor="end" font-size="11" fill="${b.color}">${esc(b.axis || b.name)}: time since birth (division at ${esc(ownTime(b.T, b.long))})</text>` : ""}`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;color:var(--muted)" role="img"
-      aria-label="Counts over the cell cycle in both models">
+      aria-label="Count per cell over the cell cycle, both models">
+    <text transform="rotate(-90)" x="${-(T + ph / 2)}" y="12" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">count per cell</text>
     ${grid}
     ${(VS_CYCLE.own ? [a && axisY(a, false), b && axisY(b, true)] : [axisY(a || b, false)]).filter(Boolean).join("")}
     ${VS_CYCLE.real ? axisX({...(a || b), color: "currentColor"}, false) : [a && axisX(a, false), b && axisX(b, true)].filter(Boolean).join("")}
@@ -1844,9 +1845,9 @@ function cycleChart(el, lines) {
       const t = S.t0 + (VS_CYCLE.real ? f * realMax : f * S.T);
       if (VS_CYCLE.real && t > S.t0 + S.T) return `<div style="color:${S.color}">${esc(S.name)}: divided at ${esc(ownTime(S.T, S.long))}</div>`;
       const i = near(S, t);
-      return `<div style="color:${S.color}"><b>${esc(S.name)}</b>: ${esc(ownTime(S.t[i] - S.t0, S.long))} · ${fmt(S.v[i])}${VS_CYCLE.real ? ` · ${(((S.t[i] - S.t0) / S.T)).toFixed(2)} of its cycle` : ""}</div>`;
+      return `<div style="color:${S.color}"><b>${esc(S.name)}</b>: ${esc(ownTime(S.t[i] - S.t0, S.long))} · ${fmt(S.v[i])}${VS_CYCLE.real ? ` · ${(((S.t[i] - S.t0) / S.T)).toFixed(2)} of its cell cycle` : ""}</div>`;
     });
-    tip.innerHTML = rows.join("") + (VS_CYCLE.real ? "" : `<div class="cat">${f.toFixed(2)} of the cell cycle</div>`);
+    tip.innerHTML = rows.join("") + (VS_CYCLE.real ? "" : `<div class="cat">cell-cycle phase ${f.toFixed(2)} (fraction of birth-to-division time)</div>`);
     tip.hidden = false;
     const px = (x / W) * r.width;
     tip.style.left = `${Math.min(px + 12, r.width - 260)}px`; tip.style.top = "8px";
@@ -1870,7 +1871,7 @@ async function vsIdentifiers(vs) {
     const k = tr.dataset.k.replace(/ids$/, "id"), v = theirs[k] ?? (k === (dbInfo() || {}).name && VS_DB[key] ? theirs[VS_DB[key].name] : null);
     tr.querySelector("td").insertAdjacentHTML("beforeend", `<div class="vsid" title="${esc(nameB)}">${v ?? '<span class="cat">—</span>'}</div>`);
   });
-  tab.insertAdjacentHTML("beforebegin", `<div class="vsidkey"><span class="na">${esc(modelNames()[0])}</span> · <span class="nb">${esc(nameB)}</span> (below, in each row)</div>`);
+  tab.insertAdjacentHTML("beforebegin", `<div class="vsidkey"><span class="na">${esc(modelNames()[0])}</span> · <span class="nb">${esc(nameB)}</span> (top · bottom of each row)</div>`);
 }
 // ---------------------------------------------------------------- identifiers
 const idv = (v) => `<span class="idv">${esc(v)}<button class="copy" data-copy="${esc(v)}" title="Copy">⧉</button></span>`;
@@ -2050,7 +2051,7 @@ async function setShowOther(on, goto) {
       const d = await fetch(`/api/vs-entity?id=${encodeURIComponent(id)}&with=${encodeURIComponent(key)}${VS_RUN ? `&vsrun=${encodeURIComponent(VS_RUN)}` : ""}`).then((r) => r.json()).catch(() => null);
       BACK_ID = d && d.pair ? {from: id, to: d.pair.id} : {from: id, to: null};
       target = d && d.pair ? `#id=${encodeURIComponent(d.pair.id)}` : "#";
-      if (!(d && d.pair)) note = d && d.ambiguous ? "more than one candidate there, so not paired" : "no counterpart there";
+      if (!(d && d.pair)) note = d && d.ambiguous ? "ambiguous match (multiple candidates), not paired" : "no matching item";
     }
     THIS_RUN = runState.run; runState.run = VS_RUN || null;
   } else if (BACK_HASH && (BACK_HASH.to === id || BACK_HASH.to === location.hash)) {
@@ -2081,7 +2082,7 @@ async function setShowOther(on, goto) {
 // own pages from the comparison overview); this banner says whose they are and leads back
 function vsBanner(note) {
   const [a, b] = modelNames();
-  return `Showing <b>${esc(b)}</b>, the model compared with${note}. <a href="#" class="vsback">Back to ${esc(a)}</a>`;
+  return `Viewing comparison model: <b>${esc(b)}</b>${note}. <a href="#" class="vsback">Return to ${esc(a)}</a>`;
 }
 document.addEventListener("click", (ev) => {
   const o = ev.target.closest && ev.target.closest(".vsother-sec a[href^='#']");
@@ -2118,9 +2119,9 @@ function vsOtherTable(t) {
   return `<div class="tablewrap vsothertab"><table class="btab"><thead><tr>${t.columns.map((c) =>
     `<th class="${numk(c) ? "num" : ""}" title="${esc(c.help || "")}">${esc(c.label)}</th>`).join("")}</tr></thead>
     <tbody>${t.rows.map((r) => `<tr class="vsotherrow">${t.columns.map((c) => browseCell(c, r)).join("")}</tr>`).join("")
-      || `<tr><td class="cat" colspan="${t.columns.length}">Nothing matches.</td></tr>`}</tbody></table></div>
-    ${t.total > t.rows.length ? `<p class="cat">The first ${fmt(t.rows.length)} of ${fmt(t.total)}.</p>` : ""}
-    ${t.run ? `<p class="cat">Run columns from <b>${esc(t.run)}</b>, its run.</p>` : ""}`;
+      || `<tr><td class="cat" colspan="${t.columns.length}">No matching rows.</td></tr>`}</tbody></table></div>
+    ${t.total > t.rows.length ? `<p class="cat">Showing ${fmt(t.rows.length)} of ${fmt(t.total)} rows.</p>` : ""}
+    ${t.run ? `<p class="cat">Run-derived columns: <b>${esc(t.run)}</b>.</p>` : ""}`;
 }
 // a row's counterparts in the compared model, each opening its page there (Showing switches to that model)
 function vsLinks(r) {
@@ -2151,9 +2152,9 @@ function vsRunPicker() {
   const vs = vsKey();
   if (!vs || SHOW_OTHER) return "";
   const runs = runState.runs.filter((x) => x.model_key === vs);
-  if (!runs.length) return `<span class="cat" style="margin-left:8px" title="Its runs are listed here when the Explorer can read them (its recordings, in a runs folder this Explorer was given)">no run of it here</span>`;
-  return `<label class="runpick cmp" title="A run of the model compared with, drawn in aqua beside this one's"><select id="gvsrun" aria-label="A run of the model compared with">
-    <option value="">its run…</option>${runs.map((x) => `<option value="${esc(x.name)}"${x.name === VS_RUN ? " selected" : ""}>${esc(x.name)}${x.verified_until_s ? ` · ${mins(x.verified_until_s)} min` : ""}</option>`).join("")}</select></label>`;
+  if (!runs.length) return `<span class="cat" style="margin-left:8px" title="Runs of the comparison model found in the runs folders given to this Explorer are listed here">no run of the comparison model available</span>`;
+  return `<label class="runpick cmp" title="Comparison model run (aqua)"><select id="gvsrun" aria-label="Comparison model run">
+    <option value="">Comparison run…</option>${runs.map((x) => `<option value="${esc(x.name)}"${x.name === VS_RUN ? " selected" : ""}>${esc(x.name)}${x.verified_until_s ? ` · ${mins(x.verified_until_s)} min` : ""}</option>`).join("")}</select></label>`;
 }
 async function setVsRun(name) {
   VS_RUN = name || null;
@@ -4440,7 +4441,7 @@ const plainTable = (href) => href.replace(/^(https:\/\/github\.com\/[^?#]+\/blob
   const to = plainTable(a.href); if (to !== a.href) a.href = to; }, true));
 const fileLink = (r) => (r && r.url ? `<a class="ext fl" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.file)}${r.line ? `:${r.line}` : ""}</a> <span class="cat">${esc(r.where || "")}</span>` : `<span class="fl">${esc((r && r.file) || "—")}</span>`)
   // a data file ParCa reads (it has a bundle key): trace it into the model on the How page
-  + (r && r.key ? ` <a class="ffl" href="#how" data-follow-file="${esc(r.key)}" title="Where this file goes in the model">follow file →</a>` : "");
+  + (r && r.key ? ` <a class="ffl" href="#how" data-follow-file="${esc(r.key)}" title="Trace this file through the model">trace file →</a>` : "");
 const num = (v) => v == null ? "—" : (Math.abs(v) < 0.01 && v !== 0) ? sci(Math.abs(v)).replace(/^/, v < 0 ? "−" : "")
   : Math.abs(v) >= 1e6 ? Number(v).toPrecision(3)
   : Math.abs(v) >= 1000 ? fmt(Math.round(v)) : String(+Number(v).toPrecision(4));
@@ -4448,7 +4449,7 @@ function srcBtn(p) {
   if (!p) return "";
   SRC.push(p);
   const bad = p.consistent === false;
-  return `<button class="srcb ${bad ? "warn" : ""}" data-src="${SRC.length - 1}" aria-expanded="false" title="Where this number comes from">${bad ? "source ⚠" : "source"}</button>`;
+  return `<button class="srcb ${bad ? "warn" : ""}" data-src="${SRC.length - 1}" aria-expanded="false" title="Data source and derivation">${bad ? "source ⚠" : "source"}</button>`;
 }
 // "Follow this value": the kinds the How page can trace end to end (model_flow.FOLLOW)
 const FOLLOW_KINDS = ["protein half-life", "mRNA half-life", "translation efficiency", "TF effect", "metabolite target", "RNA expression", "complex stoichiometry", "binding rates", "kinetics", "ppGpp response", "mass fraction"];
@@ -4460,9 +4461,9 @@ const stoichTxt = (st) => {
   return `${side(e.filter(([, c]) => c < 0))} → ${side(e.filter(([, c]) => c > 0))}`;
 };
 // a share of basal expression, per million (the RNA-seq data's TPM scale)
-const ppm = (x) => x == null ? "—" : `${num(x * 1e6)} per million`;
+const ppm = (x) => x == null ? "—" : `${num(x * 1e6)} ppm`;
 // the transcription units carrying a gene: expression, synthesis probability, promoter probability
-const tuRows = (p) => (p.tus || []).map((u) => `<dt>${entLink(u.id, u.id)}</dt><dd>${ppm(u.expression)} of unit expression · synthesis probability ${sci(u.synth_prob)}${u.basal_prob != null ? ` · basal_prob ${sci(u.basal_prob)}` : ""}</dd>`).join("");
+const tuRows = (p) => (p.tus || []).map((u) => `<dt>${entLink(u.id, u.id)}</dt><dd>${ppm(u.expression)} of total transcription-unit expression · synthesis probability ${sci(u.synth_prob)}${u.basal_prob != null ? ` · basal_prob ${sci(u.basal_prob)}` : ""}</dd>`).join("");
 // a concentration in mol/L, in the unit that reads best
 const concTxt = (M) => M == null ? "—" : M >= 0.1 ? `${num(M)} M` : M >= 1e-4 ? `${num(M * 1e3)} mM` : M >= 1e-7 ? `${num(M * 1e6)} µM` : `${num(M * 1e9)} nM`;
 // how a metabolite's target was built, one line per stage (provenance.metabolite_targets)
@@ -4470,18 +4471,18 @@ function targetRoute(p) {
   const rows = [];
   if (p.route === "measured") {
     rows.push(`<dt>Measured</dt><dd>${(p.averaged || []).map((u) => `${esc(u.study)} ${concTxt(u.value)}`).join(", ")}${(p.averaged || []).length > 1 ? ` → mean ${concTxt(p.default)}` : ""}</dd>`);
-    (p.excluded || []).forEach((x) => rows.push(`<dt>Left out</dt><dd>${esc(x.study)} ${concTxt(x.value)}${x.reason ? `: <span class="cat">${esc(x.reason)}</span>` : ""}</dd>`));
+    (p.excluded || []).forEach((x) => rows.push(`<dt>Excluded</dt><dd>${esc(x.study)} ${concTxt(x.value)}${x.reason ? `: <span class="cat">${esc(x.reason)}</span>` : ""}</dd>`));
     const unused = Object.entries(p.measured || {}).filter(([k]) => ![...(p.averaged || []), ...(p.excluded || [])].some((u) => u.study === k));
-    if (unused.length) rows.push(`<dt>Not used</dt><dd>${unused.map(([k, v]) => `${esc(k)} ${concTxt(v)}`).join(", ")} <span class="cat">(ParCa does not average this study)</span></dd>`);
+    if (unused.length) rows.push(`<dt>Unused</dt><dd>${unused.map(([k, v]) => `${esc(k)} ${concTxt(v)}`).join(", ")} <span class="cat">(not included in the ParCa average)</span></dd>`);
   } else if (p.how) {
     rows.push(`<dt>${p.route === "biomass" ? "Biomass" : p.route === "rule" ? "Rule" : "Set"}</dt><dd>${esc(p.how)}${p.default != null && p.route !== "medium" ? ` = ${concTxt(p.default)}` : ""}</dd>`);
   }
-  (p.medium_steps || []).forEach((t) => rows.push(`<dt>Then</dt><dd>${esc(t)}</dd>`));
-  if (p.linked && p.linked.note) rows.push(`<dt>Why linked</dt><dd class="cat">${esc(p.linked.note)}${p.linked.source ? `<br>${fileLink(p.linked.source)}` : ""}</dd>`);
+  (p.medium_steps || []).forEach((t) => rows.push(`<dt>Medium adjustment</dt><dd>${esc(t)}</dd>`));
+  if (p.linked && p.linked.note) rows.push(`<dt>Linkage rationale</dt><dd class="cat">${esc(p.linked.note)}${p.linked.source ? `<br>${fileLink(p.linked.source)}` : ""}</dd>`);
   return rows;
 }
 const followLink = (p) => FOLLOW_KINDS.includes(p.what) && SRC.indexOf(p) >= 0
-  ? `<div class="followl"><a href="#how" data-follow="${SRC.indexOf(p)}">Follow this value →</a> <span class="cat">from the data file to the running cell</span></div>` : "";
+  ? `<div class="followl"><a href="#how" data-follow="${SRC.indexOf(p)}">Trace this value →</a> <span class="cat">from source data to simulation</span></div>` : "";
 let FOLLOW_REC = null;
 try { FOLLOW_REC = JSON.parse(sessionStorage.getItem("howFollow") || "null"); } catch (e) { FOLLOW_REC = null; }
 document.addEventListener("click", (e) => {
@@ -4506,13 +4507,13 @@ document.addEventListener("click", (e) => {
 });
 function srcHTML(p) {
   if (p.what === "mass fraction") {
-    return `<h5>${esc(p.label)} <span class="kindl">share of dry mass</span></h5>
-      <dl><dt>In the model</dt><dd>${pct(p.model)} <span class="cat">at ${num(p.doubling_min)} min doubling</span></dd>
-        ${p.id === "dna" ? `<dt>From</dt><dd>chromosome ${num(p.dna.chromosome_fg)} fg × ${num(p.dna.copies)} copies (C ${num(p.dna.c_min)} min, D ${num(p.dna.d_min)} min) ÷ dry mass ${num(p.dna.dry_mass_fg)} fg</dd>`
+    return `<h5>${esc(p.label)} <span class="kindl">mass fraction (dry mass)</span></h5>
+      <dl><dt>In the model</dt><dd>${pct(p.model)} <span class="cat">of dry mass, at ${num(p.doubling_min)} min doubling time</span></dd>
+        ${p.id === "dna" ? `<dt>From</dt><dd>chromosome ${num(p.dna.chromosome_fg)} fg × ${num(p.dna.copies)} copies (C period ${num(p.dna.c_min)} min, D period ${num(p.dna.d_min)} min) ÷ dry mass ${num(p.dna.dry_mass_fg)} fg</dd>`
           : `<dt>Table</dt><dd>${p.table.map((t) => `${pct(t.value)} at ${num(t.doubling_min)} min`).join(" · ")}<br>${fileLink(p.source)}</dd>
-             <dt>At ${num(p.doubling_min)} min</dt><dd>${pct(p.at_tau)} <span class="cat">on the spline through the table</span>, ÷ ${num(p.sum_before)} <span class="cat">(the sum of every component, so they add to 1)</span></dd>`}
+             <dt>At ${num(p.doubling_min)} min</dt><dd>${pct(p.at_tau)} <span class="cat">(spline interpolation of the table)</span> ÷ ${num(p.sum_before)} <span class="cat">(sum over all components, normalised to 1)</span></dd>`}
         ${p.note ? `<dt>Note</dt><dd class="cat">${esc(p.note)}</dd>` : ""}</dl>
-      ${p.consistent ? `<div class="cat" style="margin-top:6px">✓ rebuilt exactly</div>` : `<div class="callout">⚠ not rebuilt</div>`}${followLink(p)}`;
+      ${p.consistent ? `<div class="cat" style="margin-top:6px">✓ reproduced from the inputs</div>` : `<div class="callout">⚠ not reproduced from the inputs</div>`}${followLink(p)}`;
   }
   if (p.what === "complex stoichiometry") {
     const subs = Object.entries(p.model || {}).filter(([, c]) => c < 0), prod = Object.entries(p.model || {}).filter(([, c]) => c > 0);
@@ -4523,44 +4524,44 @@ function srcHTML(p) {
         <dt>From</dt><dd>${subs.map(([m, c]) => `${-c} × ${entLink(m.replace(/\[[^\]]*\]$/, ""), m)}${(p.null || []).includes(m) && (p.null || []).length < subs.length ? "<sup>?</sup>" : ""}`).join(", ")}
           ${(p.null || []).length ? `<div class="cat">${p.null.length === subs.length ? "No count is given for any subunit" : `<sup>?</sup> no count given (${p.null.length})`}; ParCa uses 1.</div>` : ""}</dd>
         ${(p.rows || []).map((r) => `<dt>${r.status === "original" ? "Row" : r.status === "added" ? "Added in" : "Changed in"}</dt><dd>${fileLink(r.source)}${r.note ? `<br><span class="cat">${esc(r.note)}</span>` : ""}</dd>`).join("")}
-        ${(p.replaced || []).length ? `<dt>Renamed</dt><dd>${p.replaced.map(([a, b]) => `${esc(a)} → ${esc(b)} <span class="cat">(a miscRNA counted as its own transcription unit)</span>`).join("<br>")}</dd>` : ""}
-        ${p.mass_balance != null ? `<dt>Mass balance</dt><dd>${Math.abs(p.mass_balance) < 1e-6 ? "balanced" : `${num(p.mass_balance)} g/mol off`} <span class="cat">(ParCa requires it to balance)</span></dd>` : ""}
+        ${(p.replaced || []).length ? `<dt>Renamed</dt><dd>${p.replaced.map(([a, b]) => `${esc(a)} → ${esc(b)} <span class="cat">(miscRNA modelled as a separate transcription unit)</span>`).join("<br>")}</dd>` : ""}
+        ${p.mass_balance != null ? `<dt>Mass balance</dt><dd>${Math.abs(p.mass_balance) < 1e-6 ? "balanced" : `imbalance: ${num(p.mass_balance)} g/mol`} <span class="cat">(ParCa requires it to balance)</span></dd>` : ""}
       </dl>
       ${p.unknown ? `<div class="callout">The data gives no count for some subunits; ParCa assumes one copy each and flags the reaction (reaction_stoichiometry_unknown).</div>` : ""}
-      ${p.consistent ? `<div class="cat" style="margin-top:6px">✓ the rows rebuild the model's column exactly</div>` : `<div class="callout">⚠ the rows don't rebuild the model's column</div>`}${followLink(p)}`;
+      ${p.consistent ? `<div class="cat" style="margin-top:6px">✓ source rows reproduce the model stoichiometry</div>` : `<div class="callout">⚠ source rows do not reproduce the model stoichiometry</div>`}${followLink(p)}`;
   }
   if (p.what === "RNA expression") {
     const C = p.classes || {};
-    const ok = p.consistent === true ? `<div class="cat" style="margin-top:6px">✓ the RNA-seq row reproduces the model's value exactly</div>`
-      : p.consistent === false ? `<div class="callout">⚠ the RNA-seq row doesn't reproduce the model's value</div>` : "";
+    const ok = p.consistent === true ? `<div class="cat" style="margin-top:6px">✓ the RNA-seq row reproduces the model's value</div>`
+      : p.consistent === false ? `<div class="callout">⚠ the RNA-seq row does not reproduce the model's value</div>` : "";
     return `<h5>Basal expression <span class="kindl">${esc(p.kind || "")}</span></h5>
       <dl>
         <dt>RNA-seq</dt><dd>${p.raw != null ? `${num(p.raw)} TPM` : "—"} <span class="cat">in ${esc(p.condition)} (${esc(p.tier)} tier)</span></dd>
         <dt>From</dt><dd>${fileLink(p.source)}</dd>
         ${p.note ? `<dt>Note</dt><dd class="cat">${esc(p.note)}</dd>` : ""}
-        <dt>In the model</dt><dd>${ppm(p.model)} <span class="cat">= TPM ÷ ${fmt(p.factor_sum == null ? null : Math.round(p.factor_sum))}, the sum over every gene</span></dd>
-        ${p.adjustment ? `<dt>Correction</dt><dd>its units' expression ×${num(p.adjustment.value)} in step 2${p.adjustment.note ? ` — ${esc(p.adjustment.note)}` : ""}<br>${fileLink(p.adjustment.source)}</dd>` : ""}
-        ${p.fitted != null ? `<dt>After step 3</dt><dd>${ppm(p.fitted)} <span class="cat">(fitted by ParCa; mRNAs ${num((C.mRNA || {}).fitted == null ? null : 100 * C.mRNA.fitted)}% of all expression, rRNA ${num((C.rRNA || {}).fitted == null ? null : 100 * C.rRNA.fitted)}%, tRNA ${num((C.tRNA || {}).fitted == null ? null : 100 * C.tRNA.fitted)}%; in the RNA-seq data mRNAs are ${num((C.mRNA || {}).data == null ? null : 100 * C.mRNA.data)}%)</span></dd>` : ""}
+        <dt>In the model</dt><dd>${ppm(p.model)} <span class="cat">of total expression = TPM ÷ ${fmt(p.factor_sum == null ? null : Math.round(p.factor_sum))} (sum over all genes)</span></dd>
+        ${p.adjustment ? `<dt>Correction</dt><dd>expression of its transcription units ×${num(p.adjustment.value)} in step 2 (input adjustments)${p.adjustment.note ? ` — ${esc(p.adjustment.note)}` : ""}<br>${fileLink(p.adjustment.source)}</dd>` : ""}
+        ${p.fitted != null ? `<dt>After step 3 (basal specs)</dt><dd>${ppm(p.fitted)} <span class="cat">of total expression (fitted by ParCa; mRNAs ${num((C.mRNA || {}).fitted == null ? null : 100 * C.mRNA.fitted)}% of all expression, rRNA ${num((C.rRNA || {}).fitted == null ? null : 100 * C.rRNA.fitted)}%, tRNA ${num((C.tRNA || {}).fitted == null ? null : 100 * C.tRNA.fitted)}%; in the RNA-seq data mRNAs are ${num((C.mRNA || {}).data == null ? null : 100 * C.mRNA.data)}%)</span></dd>` : ""}
         ${tuRows(p)}
       </dl>${ok}${followLink(p)}`;
   }
   if (p.what === "complexation rate") {
     return `<h5>Complexation rate <span class="kindl">one constant</span></h5>
       <dl><dt>In the model</dt><dd>${num(p.rate)} ${esc(p.unit)}</dd><dt>From</dt><dd>${fileLink(p.source)}</dd>${p.note ? `<dt>Note</dt><dd>${esc(p.note)}</dd>` : ""}</dl>
-      <div class="cat" style="margin-top:8px">ParCa gives every complexation reaction this rate (sim_data.constants.complexation_rate); the complexation process fires reactions stochastically with it.</div>`;
+      <div class="cat" style="margin-top:8px">One rate constant for all complexation reactions (sim_data.constants.complexation_rate); the complexation process samples reactions stochastically at this rate.</div>`;
   }
   if (p.what === "binding rates") {
-    return `<h5>Rate constants <span class="kindl">${p.refit ? "refitted in step 7" : p.note ? "default" : "from file"}</span></h5>
+    return `<h5>Rate constants <span class="kindl">${p.refit ? "refitted in step 7 (adjust promoters)" : p.note ? "default" : "from file"}</span></h5>
       <dl><dt>Forward</dt><dd>${num(p.kf)} ${supU(p.kf_unit)}</dd><dt>Reverse</dt><dd>${num(p.kr)} ${supU(p.kr_unit)}</dd>
       ${p.template ? `<dt>Template</dt><dd class="fl">${esc(p.template)}</dd>` : ""}
       <dt>From</dt><dd>${fileLink(p.source)}</dd>${p.note ? `<dt>Note</dt><dd>${esc(p.note)}</dd>` : ""}</dl>
       <div class="cat" style="margin-top:8px">Mass action on concentrations in mol/L. ${p.template ? "Two-component rates come from a template shared by every system of the same orientation." : p.refit ? "" : "The model uses these values unchanged."}</div>
-      ${p.refit ? `<div class="callout">Step 7 refitted k<sub>rev</sub>: the file gives ${num(p.file_kr)} ${supU(p.kr_unit)}${p.refit.file_K != null ? ` (K ${num(p.refit.file_K)})` : ""}; ${esc(p.refit.why)}.</div>` : ""}
-      ${p.consistent === true ? `<div class="cat" style="margin-top:6px">✓ the file's rates rebuild the model's exactly</div>` : p.consistent === false ? `<div class="callout">⚠ the file's rates don't rebuild the model's</div>` : ""}${followLink(p)}`;
+      ${p.refit ? `<div class="callout">k<sub>rev</sub> refitted in step 7 (adjust promoters); file value: ${num(p.file_kr)} ${supU(p.kr_unit)}${p.refit.file_K != null ? ` (K ${num(p.refit.file_K)})` : ""}; ${esc(p.refit.why)}.</div>` : ""}
+      ${p.consistent === true ? `<div class="cat" style="margin-top:6px">✓ the file's rates reproduce the model's</div>` : p.consistent === false ? `<div class="callout">⚠ the file's rates do not reproduce the model's</div>` : ""}${followLink(p)}`;
   }
   if (p.what === "kinetics") {
     return `<h5>Kinetic parameters <span class="kindl">from the literature</span></h5>
-      <div class="cat">Rows for <span class="fl">${esc(p.file_id || "")}</span> in metabolism_kinetics.tsv${p.n > p.rows.length ? ` (first ${p.rows.length} of ${p.n})` : ""}. ParCa takes the rows matching the model's enzyme and substrates, adjusts each k<sub>cat</sub> to 37 °C, and keeps their min, mean and max for the FBA target.</div>
+      <div class="cat">Rows for <span class="fl">${esc(p.file_id || "")}</span> in metabolism_kinetics.tsv${p.n > p.rows.length ? ` (first ${p.rows.length} of ${p.n})` : ""}. ParCa takes the rows matching the model's enzyme and substrates, adjusts each k<sub>cat</sub> to 37 °C, and keeps their min, mean and max for the FBA kinetic target.</div>
       ${p.rows.map((r) => `<div class="sep"></div><dl>
         <dt>Enzyme</dt><dd><span class="fl">${esc(r.enzyme || "—")}</span>${r.same_enzyme ? " <span class='cat'>(this reaction's enzyme)</span>" : ""}</dd>
         ${(r.kcat || []).length ? `<dt>k<sub>cat</sub></dt><dd>${r.kcat.map(num).join(", ")} s⁻¹</dd>` : ""}
@@ -4569,26 +4570,26 @@ function srcHTML(p) {
         ${r.temp_c != null ? `<dt>Measured at</dt><dd>${r.temp_c} °C</dd>` : ""}
         ${r.pubmed ? `<dt>Paper</dt><dd>${paperRef(r.pubmed)}</dd>` : ""}
         <dt>Row</dt><dd>${fileLink(r.source)}</dd></dl>`).join("")}
-      ${p.rebuild ? `<div class="sep"></div><dl><dt>FBA's target</dt><dd>${(p.kcat_range || []).map(num).join(" · ")} s⁻¹ <span class="cat">(min · mean · max)</span></dd>
+      ${p.rebuild ? `<div class="sep"></div><dl><dt>FBA kinetic target (k<sub>cat</sub>)</dt><dd>${(p.kcat_range || []).map(num).join(" · ")} s⁻¹ <span class="cat">(min · mean · max)</span></dd>
         ${p.rebuild.rows.length ? `<dt>From</dt><dd>${p.rebuild.rows.map((u) => `${u.kcat.map(num).join(", ")} s⁻¹ at ${u.temp_c} °C → ${u.kcat_37.map(num).join(", ")} at 37 °C`).join("<br>")}</dd>` : ""}</dl>
-        ${p.rebuild.consistent ? `<div class="cat">✓ the matched rows rebuild FBA's target exactly</div>` : `<div class="cat">${esc(p.rebuild.note || "")}</div>`}` : ""}${followLink(p)}`;
+        ${p.rebuild.consistent ? `<div class="cat">✓ matched rows reproduce the FBA kinetic target</div>` : `<div class="cat">${esc(p.rebuild.note || "")}</div>`}` : ""}${followLink(p)}`;
   }
   const unit = p.unit ? ` ${p.unit}` : "";
   const rows = [];
   if (p.what === "TF effect") {
-    rows.push(`<dt>In the model</dt><dd>${foldNum(p.model)} while bound <span class="cat">(fitted per transcription unit)</span></dd>`);
+    rows.push(`<dt>In the model</dt><dd>${foldNum(p.model)} when bound <span class="cat">(fold change in synthesis probability, bound ÷ unbound; fitted per transcription unit)</span></dd>`);
     const ms = p.measured || [];
-    rows.push(`<dt>Measured</dt><dd>${ms.length ? ms.map((m) => `<i>${esc(m.target)}</i>: log₂FC ${m.log2fc} (×${num(m.fold)})${m.used_by_parca === false ? " <span class='cat'>(not the value ParCa kept)</span>" : ""}<br>${fileLink(m.source)}`).join("<br>") : "no fold change for these genes in the files"}</dd>`);
+    rows.push(`<dt>Measured</dt><dd>${ms.length ? ms.map((m) => `<i>${esc(m.target)}</i>: log₂FC ${m.log2fc} (×${num(m.fold)})${m.used_by_parca === false ? " <span class='cat'>(not used by ParCa)</span>" : ""}<br>${fileLink(m.source)}`).join("<br>") : "no measured fold change for these genes"}</dd>`);
     if ((p.removed || []).length) rows.push(`<dt>Removed</dt><dd>${p.removed.map((x) => `<i>${esc(x.target)}</i>: ${esc(x.note || "")}<br>${fileLink(x.source)}`).join("<br>")}</dd>`);
     return `<h5>TF effect <span class="kindl">fitted by ParCa</span></h5>
-      <div class="cat">ParCa reads measured fold changes (fold_changes.tsv, then fold_changes_nca.tsv), then fits one effect per transcription unit (Δ) so expression with the TF active vs inactive matches them. One unit carries several genes, so the fit can differ from any single measurement.</div>
+      <div class="cat">ParCa reads measured fold changes (fold_changes.tsv, then fold_changes_nca.tsv), then fits one Δ per transcription unit so that expression with the TF active vs inactive matches them. For polycistronic units the fit can differ from individual gene measurements.</div>
       <dl>${rows.join("")}</dl>${followLink(p)}`;
   }
   if (p.what === "metabolite target") {
     const rows = [`<dt>In the model</dt><dd>${concTxt(p.model)} <span class="cat">(minimal medium)</span></dd>`, ...targetRoute(p)];
     if (p.source) rows.push(`<dt>From</dt><dd>${fileLink(p.source)}</dd>`);
     return `<h5>Target concentration <span class="kindl">${esc(p.label || "")}</span></h5>
-      <div class="cat">ParCa builds each target in step 1: from the measurements, a rule or the biomass composition, then the medium. The cell's metabolism holds the molecule there.</div>
+      <div class="cat">ParCa sets each target in step 1 (initialize) from measurements, a rule or the biomass composition, then adjusts it for the medium. Maintained in the simulation by the homeostatic objective of FBA.</div>
       <dl>${rows.join("")}</dl>
       ${p.consistent === false ? `<div class="callout">These inputs do not reproduce the model's value.</div>` : p.consistent ? `<div class="cat">✓ these inputs reproduce the model's value</div>` : ""}${followLink(p)}`;
   }
@@ -4597,10 +4598,10 @@ function srcHTML(p) {
         ${x.regulation.length ? `(${x.regulation.map(fileLink).join(", ")})` : ""}<br>
         ${x.data ? `data log₂FC ${x.data.log2fc} (category ${esc(x.data.category)}) ${fileLink(x.data.source)}<br>` : ""}
         ${x.used_log2fc != null ? `ParCa used log₂FC ${num(x.used_log2fc)} — ${x.used_data ? "the measured value" : x.rebuilt && x.rebuilt.default ? `${esc(x.rebuilt.kind)}, so the ${esc(x.rebuilt.default)}` : "a default (no usable measurement, or it disagreed with the annotated direction)"}` : ""}
-        ${x.rebuilt ? `<br><span class="cat">${x.rebuilt.consistent ? "✓ rebuilt exactly from the rows" : "⚠ not rebuilt from the rows"}</span>` : ""}`).join("<div class='sep'></div>");
+        ${x.rebuilt ? `<br><span class="cat">${x.rebuilt.consistent ? "✓ reproduced from the source rows" : "⚠ not reproduced from the source rows"}</span>` : ""}`).join("<div class='sep'></div>");
     return `<h5>ppGpp response <span class="kindl">fitted by ParCa</span></h5>
-      <div class="cat">Direction from ppgpp_regulation.tsv; size from ppgpp_fc.tsv (“1+2+ 5 min”, categories A–D). ParCa fits expression with ppGpp-free and ppGpp-bound RNA polymerase; their ratio for this unit is ×${num(p.model)}.</div>
-      <div class="sep"></div>${g || "<span class='cat'>no gene on this unit is listed</span>"}${followLink(p)}`;
+      <div class="cat">Direction from ppgpp_regulation.tsv; size from ppgpp_fc.tsv (“1+2+ 5 min”, categories A–D). ParCa fits expression with ppGpp-free and ppGpp-bound RNA polymerase; expression ratio for this unit (ppGpp-bound ÷ ppGpp-free): ×${num(p.model)}.</div>
+      <div class="sep"></div>${g || "<span class='cat'>no gene of this unit is annotated as ppGpp-regulated</span>"}${followLink(p)}`;
   }
   rows.push(`<dt>In the model</dt><dd>${num(p.model)}${unit}</dd>`);
   rows.push(`<dt>From</dt><dd>${fileLink(p.source)}</dd>`);
@@ -4609,8 +4610,8 @@ function srcHTML(p) {
   if (p.adjustment) {
     const a = p.adjustment;
     rows.push(`<dt>Adjusted</dt><dd>${a.applied
-      ? `${p.what === "translation efficiency" ? "×" : "rate ×"}${num(a.value)} — ${esc(a.note || "")}`
-      : `listed as <span class="fl">${esc(a.listed_as)}</span> (×${num(a.value)}), but the model's id differs, so ParCa does not apply it`}<br>${fileLink(a.source)}</dd>`);
+      ? `${p.what === "translation efficiency" ? "×" : "degradation rate constant ×"}${num(a.value)} — ${esc(a.note || "")}`
+      : `listed as <span class="fl">${esc(a.listed_as)}</span> (×${num(a.value)}); id mismatch with the model, not applied`}<br>${fileLink(a.source)}</dd>`);
   }
   if (p.balanced) rows.push(`<dt>Balanced</dt><dd>averaged over ${p.balanced.n} proteins — ${esc(p.balanced.note || "")}<br>${fileLink(p.balanced.source)}</dd>`);
   return `<h5>${esc(p.what.charAt(0).toUpperCase() + p.what.slice(1))} <span class="kindl">${esc(p.kind || "")}</span></h5>
@@ -6310,7 +6311,7 @@ async function loadReactions(id, model = null) {
 
 // a molecule a reaction names but the model does not list (a generic "Acceptor", a carrier-bound or modified
 // form): shown as written, without a link, since the Explorer has no page for it
-const NO_PAGE = "named in the model's reaction; the Explorer has no page for it";
+const NO_PAGE = "reaction participant without an Explorer page";
 const noPage = (x) => x && x.has_page === false;
 function participant(p, withComp) {
   const comp = withComp ? `<sub>${esc(p.compartment)}</sub>` : "";
@@ -6351,28 +6352,28 @@ function rxBinding(r) {
   b.what = "binding rates";
   SRC.push(b);
   L.push(`<div class="ln" data-at="binding"><span class="lab">Rates</span><span class="val">k<sub>fwd</sub> ${num(b.kf)} ${supU(b.kf_unit)} · k<sub>rev</sub> ${num(b.kr)} ${supU(b.kr_unit)}</span><button class="srcb" data-src="${SRC.length - 1}" aria-expanded="false">source</button></div>`);
-  L.push(`<div class="ln"><span class="lab">In model</span><span class="cat">${esc(b.how)}${b.integrated ? " — the rates set how fast it moves, not just where it settles" : b.how.startsWith("solved") ? " — only K matters" : ""}</span></div>`);
-  if (b.water_in_rate) L.push(`<div class="ln"><span class="lab"></span><span class="cat">Water is a reactant, so the forward rate is multiplied by [H₂O] (about 43 M in seed0_v3): the effective first-order rate is about 43 × k<sub>fwd</sub>.</span></div>`);
+  L.push(`<div class="ln"><span class="lab">In model</span><span class="cat">${esc(b.how)}${b.integrated ? " — kinetic: k_fwd and k_rev set the rate of approach as well as the equilibrium" : b.how.startsWith("solved") ? " — equilibrium: only K affects the result" : ""}</span></div>`);
+  if (b.water_in_rate) L.push(`<div class="ln"><span class="lab"></span><span class="cat">H₂O is a reactant: the forward rate includes [H₂O], so the pseudo-first-order rate constant is k<sub>fwd</sub> × [H₂O].</span></div>`);
   return `<div class="rxk">${L.join("")}</div>`;
 }
 function rxExtra(r, page = false) {
   const d = r.definition;
   const st = r.stoichiometry_source;
-  const def = d ? `<div class="rxk"><div class="ln"><span class="lab">Defined in</span>${fileLink(d.source)}${d.status !== "original" ? ` <span class="badge">${esc(d.status)} ${d.status === "added" ? "by vEcoli/v2ecoli" : "from the original"}</span>` : ""}${d.file_id && d.file_id !== r.id ? ` <span class="cat">as ${esc(d.file_id)}</span>` : ""}</div>${st ? (() => {
+  const def = d ? `<div class="rxk"><div class="ln"><span class="lab">Defined in</span>${fileLink(d.source)}${d.status !== "original" ? ` <span class="badge">${esc(d.status)} ${d.status === "added" ? "(not in the original source)" : "from the original"}</span>` : ""}${d.file_id && d.file_id !== r.id ? ` <span class="cat">as ${esc(d.file_id)}</span>` : ""}</div>${st ? (() => {
     const subs = Object.values(st.model || {}).filter((c) => c < 0);
-    return `<div class="ln"><span class="lab">Stoichiometry</span><span class="val">${subs.length} subunit${subs.length === 1 ? "" : "s"}, ${-subs.reduce((a, b) => a + b, 0)} copies</span>${srcBtn(st)}<span class="cat">${st.consistent ? "✓ rebuilt from the rows" : "⚠ not rebuilt from the rows"}${(st.null || []).length ? `; ${st.null.length} count${st.null.length === 1 ? "" : "s"} not given, so ParCa uses 1` : ""}</span></div>`;
+    return `<div class="ln"><span class="lab">Stoichiometry</span><span class="val">${subs.length} distinct subunit${subs.length === 1 ? "" : "s"}, total stoichiometry ${-subs.reduce((a, b) => a + b, 0)}</span>${srcBtn(st)}<span class="cat">${st.consistent ? "✓ reproduced from the source rows" : "⚠ not reproduced from the source rows"}${(st.null || []).length ? `; ${st.null.length} stoichiometric coefficient${st.null.length === 1 ? "" : "s"} unspecified (ParCa uses 1)` : ""}</span></div>`;
   })() : ""}</div>` : "";
   let body = "";
   // equilibrium_listener's reaction_rates: one value per product molecule, so a reaction's own net
   // change only when no other reaction makes or uses its product
   const eqRun = (e) => !e ? "" : `<div class="rxk"><div class="ln"><span class="lab">In ${esc(rxRun() || "this run")}</span>${e.shared_with
-    ? `<span class="cat" title="reaction_rates (equilibrium_listener) has one value per product molecule">not separable: its product ${esc(e.name || e.product)} is also in ${e.shared_with.map((x) => esc(x)).join(", ")}</span>`
-    : `<span class="val" title="reaction_rates (equilibrium_listener): ${esc(e.product)}'s change by equilibrium, summed over the run's time steps; negative means more came apart than formed">${e.net === 0 ? "no net change" : `net ${e.net > 0 ? "+" : "−"}${fmt(Math.abs(e.net))} ${esc(e.name || e.product.replace(/\[[^\]]*\]$/, ""))}`}</span>${e.net && e.minutes ? `<span class="cat">${(e.net / e.minutes).toPrecision(2)} per minute</span>` : ""}`}</div></div>`;
+    ? `<span class="cat" title="reaction_rates (equilibrium_listener) has one value per product molecule">not attributable to this reaction alone: its product ${esc(e.name || e.product)} is also in ${e.shared_with.map((x) => esc(x)).join(", ")}</span>`
+    : `<span class="val" title="reaction_rates (equilibrium_listener): ${esc(e.product)}'s change by equilibrium, summed over all time steps; negative = net dissociation">${e.net === 0 ? "no net change" : `net ${e.net > 0 ? "+" : "−"}${fmt(Math.abs(e.net))} ${esc(e.name || e.product.replace(/\[[^\]]*\]$/, ""))}`}</span>${e.net && e.minutes ? `<span class="cat">${(e.net / e.minutes).toPrecision(2)} min⁻¹</span>` : ""}`}</div></div>`;
   if (r.binding) body = rxBinding(r) + eqRun(r.equilibrium_run);
   else if (r.complexation) {
     const c = r.complexation;
     c.what = "complexation rate"; SRC.push(c);
-    body = `<div class="rxk"><div class="ln"><span class="lab">Rate</span><span class="val">${num(c.rate)} ${esc(c.unit)}</span><button class="srcb" data-src="${SRC.length - 1}" aria-expanded="false">source</button><span class="cat">simulated stochastically; the same constant for every complexation reaction${c.note ? ` (“${esc(c.note)}”)` : ""}</span></div>${c.events != null ? `<div class="ln"><span class="lab">In ${esc(rxRun() || "this run")}</span><span class="val" title="complexation_events (complexation_listener): times this reaction ran, summed over the run's time steps">${c.events ? `ran ${fmt(c.events)} times` : "never ran"}</span>${c.events && c.minutes ? `<span class="cat">${(c.events / c.minutes).toPrecision(2)} per minute</span>` : ""}</div>` : ""}</div>`;
+    body = `<div class="rxk"><div class="ln"><span class="lab">Rate</span><span class="val">${num(c.rate)} ${esc(c.unit)}</span><button class="srcb" data-src="${SRC.length - 1}" aria-expanded="false">source</button><span class="cat">stochastic simulation; one rate constant for all complexation reactions${c.note ? ` (“${esc(c.note)}”)` : ""}</span></div>${c.events != null ? `<div class="ln"><span class="lab">In ${esc(rxRun() || "this run")}</span><span class="val" title="complexation_events (complexation_listener): complexation events, summed over all time steps">${c.events ? `${fmt(c.events)} events` : "0 events"}</span>${c.events && c.minutes ? `<span class="cat">${(c.events / c.minutes).toPrecision(2)} min⁻¹</span>` : ""}</div>` : ""}</div>`;
   } else body = rxKinetics(r, page);
   return def + body;
 }
@@ -6382,23 +6383,23 @@ function rxKinetics(r, page = false) {
   if (r.rate) {
     const a = r.rate, both = a.forward != null && a.reverse != null;
     L.push(`<div class="ln"><span class="lab">In ${esc(rxRun())}</span><span class="val">${both
-      ? `net ${perS(a.net)}/s <span class="cat">(forward ${perS(a.forward)}, reverse ${perS(a.reverse)})</span>`
-      : `${perS(a.forward ?? a.reverse)}/s`}</span><span class="cat">mean over the run</span></div>`);
+      ? `net ${perS(a.net)} reactions/s <span class="cat">(forward ${perS(a.forward)}, reverse ${perS(a.reverse)})</span>`
+      : `${perS(a.forward ?? a.reverse)} reactions/s`}</span><span class="cat">mean over the run</span></div>`);
     const rc = a.reduced_cost;
     if (page && rc && (rc.forward != null || rc.reverse != null)) {
       const v = (x) => x == null ? "—" : num(x);
-      L.push(`<div class="ln"><span class="lab" title="reduced_costs (fba_results): how much the FBA objective would change per unit more flux through this reaction">Reduced cost</span><span class="val">${rc.forward != null && rc.reverse != null ? `forward ${v(rc.forward)}, reverse ${v(rc.reverse)}` : v(rc.forward ?? rc.reverse)}</span><span class="cat">mean over the run</span></div>`);
+      L.push(`<div class="ln"><span class="lab" title="reduced_costs (fba_results): change in the FBA objective per unit increase in flux through this reaction (objective units per unit flux)">Reduced cost</span><span class="val">${rc.forward != null && rc.reverse != null ? `forward ${v(rc.forward)}, reverse ${v(rc.reverse)}` : v(rc.forward ?? rc.reverse)}</span><span class="cat">mean over the run</span></div>`);
     }
   }
   const k = r.kinetics;
   if (!k && page && r.type === "metabolic") {   // the reaction's own page only, not every card in a list
     // say so: a missing kinetics line reads like a gap in the Explorer, not in the model
-    L.push(`<div class="ln"><span class="lab">Kinetics</span><span class="val">none</span><span class="cat">not in <span class="mono">metabolism_kinetics.tsv</span>, so FBA sets this flux freely, limited only by mass balance and the enzyme being present${rx && rx.nk ? `; ${fmt(rx.nk)} reactions have a kinetic target` : ""}</span></div>`);
+    L.push(`<div class="ln"><span class="lab">Kinetics</span><span class="val">none</span><span class="cat">not in <span class="mono">metabolism_kinetics.tsv</span>: no kinetic constraint; flux limited only by steady-state mass balance and enzyme presence${rx && rx.nk ? `; ${fmt(rx.nk)} reactions have a kinetic target` : ""}</span></div>`);
   }
   if (k) {
     const row = k.rows[0];
     if (row && !row.same_enzyme && (k.enzymes || []).length) {
-      L.push(`<div class="ln"><span class="lab">Kinetics</span><span class="cat">no row for this enzyme; ${k.n_rows} for other enzymes of ${esc(k.file_id)}</span></div>`);
+      L.push(`<div class="ln"><span class="lab">Kinetics</span><span class="cat">no kinetic parameters for this enzyme; ${k.n_rows} rows for other enzymes of ${esc(k.file_id)}</span></div>`);
     }
     if (row && (row.same_enzyme || !(k.enzymes || []).length)) {
       const kc = (row.kcat || []).length ? `k<sub>cat</sub> ${row.kcat.map(num).join(", ")} s⁻¹` : "";
@@ -6410,7 +6411,7 @@ function rxKinetics(r, page = false) {
     }
     if (k.used_in_fba) {
       const kr = r.rate && r.rate.kinetic;
-      L.push(`<div class="ln" data-at="kinetics"><span class="lab">In FBA</span><span class="val">soft k<sub>cat</sub> target${k.kcat_range ? ` (${num(k.kcat_range[1])} s⁻¹${k.kcat_range[0] !== k.kcat_range[2] ? `, range ${num(k.kcat_range[0])}–${num(k.kcat_range[2])}` : ""}; mean of matching rows at 37 °C)` : ""}${kr ? ` · target ${perS(kr.target)}/s${kr.lower != null && kr.upper != null && (kr.lower !== kr.target || kr.upper !== kr.target) ? ` <span class="cat" title="target_fluxes_lower / _upper (enzyme_kinetics): the range around the target the FBA does not penalise, means">(${perS(kr.lower)}–${perS(kr.upper)})</span>` : ""}, ran ${perS(kr.actual)}/s${r.rate.forward != null && r.rate.reverse != null ? ` <span class="cat">(${kr.direction} direction)</span>` : ""}${kr.objective_ticks != null && kr.of_ticks ? ` <span class="cat" title="kinetic_objective_values (fba_results): its term in the FBA's kinetic objective, above zero when the flux is off the target range">· off target on ${fmt(kr.objective_ticks)} of ${fmt(kr.of_ticks)} time steps</span>` : ""}` : ""}</span><span class="cat">weight ${rx.kw != null ? num(rx.kw) : "?"} against homeostasis</span></div>`);
+      L.push(`<div class="ln" data-at="kinetics"><span class="lab">In FBA</span><span class="val">soft k<sub>cat</sub> target${k.kcat_range ? ` (${num(k.kcat_range[1])} s⁻¹${k.kcat_range[0] !== k.kcat_range[2] ? `, range ${num(k.kcat_range[0])}–${num(k.kcat_range[2])}` : ""}; mean of matching rows at 37 °C)` : ""}${kr ? ` · target ${perS(kr.target)} reactions/s${kr.lower != null && kr.upper != null && (kr.lower !== kr.target || kr.upper !== kr.target) ? ` <span class="cat" title="target_fluxes_lower / _upper (enzyme_kinetics): unpenalised flux range around the target (mean over the run)">(${perS(kr.lower)}–${perS(kr.upper)})</span>` : ""}, actual ${perS(kr.actual)} reactions/s${r.rate.forward != null && r.rate.reverse != null ? ` <span class="cat">(${kr.direction} direction)</span>` : ""}${kr.objective_ticks != null && kr.of_ticks ? ` <span class="cat" title="kinetic_objective_values (fba_results): its term in the FBA kinetic objective, above zero when the flux is outside the target range">· outside the target range in ${fmt(kr.objective_ticks)} of ${fmt(kr.of_ticks)} time steps</span>` : ""}` : ""}</span><span class="cat">kinetic objective weight ${rx.kw != null ? num(rx.kw) : "?"} (relative to the homeostatic objective)</span></div>`);
     } else if (k.disabled) {
       L.push(`<div class="ln"><span class="lab">In FBA</span><span class="val">kinetic target disabled</span>${fileLink(k.disabled)}</div>`);
     } else if (row) {
@@ -6462,11 +6463,11 @@ function renderNetwork() {
   const use = flows.filter((f) => f.flow < 0).sort((a, b) => a.flow - b.flow);
   const totMake = make.reduce((a, f) => a + f.flow, 0), totUse = -use.reduce((a, f) => a + f.flow, 0);
   box.innerHTML = `<section class="panel${other ? " cmpview" : ""}" style="margin-top:20px">
-    <div class="phead"><div><h2 class="ptitle">Network${other ? `: in ${esc(cmpShort())}` : ""}</h2>
-      <div class="psub">Where it comes from and where it goes in ${esc(netSrc().run)}: the FBA reactions that made it (left) and used it (right), with the molecules they take in and give out. Width = mean molecules per second; ${make.length} reactions made ${perS(totMake)}/s, ${use.length} used ${perS(totUse)}/s${transport ? `; ${transport} transport reactions not shown` : ""}. Only metabolism's FBA reactions are drawn — other processes that make or use it (translation, transcription, complexation…) are under “Production and consumption by process”, so the two sides need not balance. Hover to trace, click to open.</div>${cmp ? cmpSegHTML(other, rx.netWhy || rx.otherWhy) : ""}</div>
+    <div class="phead"><div><h2 class="ptitle">Metabolic flux network${other ? `: in ${esc(cmpShort())}` : ""}</h2>
+      <div class="psub">FBA reactions producing (left) and consuming (right) this molecule in ${esc(netSrc().run)}, with their substrates and products. Line width ∝ √(mean flux, molecules/s), scaled to the largest flux shown (minimum 1 px); ${make.length} producing reactions: ${perS(totMake)} molecules/s; ${use.length} consuming: ${perS(totUse)} molecules/s${transport ? `; ${transport} transport reactions not shown` : ""}. Only FBA reactions are drawn; production or consumption by other processes (translation, transcription, complexation…) is under “Production and consumption by process”, so the two sides need not balance. Hover: trace; click: open.</div>${cmp ? cmpSegHTML(other, rx.netWhy || rx.otherWhy) : ""}</div>
       <div class="mapctl" style="margin:0">
-        <label class="chk"><input type="checkbox" id="net-hide" ${NET.hide ? "checked" : ""}> hide carrier molecules (ATP, NADH, H₂O, H⁺ …)</label>
-        <label class="chk">reactions per side <input type="range" id="net-top" min="3" max="12" value="${NET.top}" style="width:90px"> <b id="net-top-v">${NET.top}</b></label>
+        <label class="chk"><input type="checkbox" id="net-hide" ${NET.hide ? "checked" : ""}> hide currency metabolites (ATP, NADH, H₂O, H⁺ …)</label>
+        <label class="chk">reactions per side (largest flux) <input type="range" id="net-top" min="3" max="12" value="${NET.top}" style="width:90px"> <b id="net-top-v">${NET.top}</b></label>
       </div></div>
     <div class="chart" id="net-host"></div>
   </section>`;
@@ -6520,29 +6521,29 @@ function drawNetwork(host, make, use) {
   // made: upstream -> reaction -> self
   L.forEach((f, i) => {
     const y = yOf(i, L.length);
-    edge(`r${i}L`, cx[1] + nodeW / 2, y, cx[2] - nodeW / 2, selfY, f.flow, "--made", `${label(f)} makes ${perS(f.flow)}/s`);
-    box(`r${i}L`, cx[1], y, label(f), f.r ? `#id=${encodeURIComponent("reaction:" + f.r.id)}` : "", f.r ? `${f.r.id}\n${perS(f.flow)}/s made` : `${perS(f.flow)}/s made by the rest`);
+    edge(`r${i}L`, cx[1] + nodeW / 2, y, cx[2] - nodeW / 2, selfY, f.flow, "--made", `${label(f)}: produces ${perS(f.flow)} molecules/s`);
+    box(`r${i}L`, cx[1], y, label(f), f.r ? `#id=${encodeURIComponent("reaction:" + f.r.id)}` : "", f.r ? `${f.r.id}\nproduces ${perS(f.flow)} molecules/s` : `remaining reactions: produce ${perS(f.flow)} molecules/s`);
   });
   UP.forEach((n, j) => {
     const y = yOf(j, UP.length);
-    n.links.forEach((l) => { if (l.i < L.length) edge(`u${j} r${l.i}L`, cx[0] + nodeW / 2, y, cx[1] - nodeW / 2, yOf(l.i, L.length), l.w, "--s-other", `${n.short} → ${label(L[l.i])}: ${perS(l.w)}/s`); });
-    box(`u${j}`, cx[0], y, n.short, noPage(n) ? null : `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s into the reactions that make it`);
+    n.links.forEach((l) => { if (l.i < L.length) edge(`u${j} r${l.i}L`, cx[0] + nodeW / 2, y, cx[1] - nodeW / 2, yOf(l.i, L.length), l.w, "--s-other", `${n.short} → ${label(L[l.i])}: ${perS(l.w)} molecules/s`); });
+    box(`u${j}`, cx[0], y, n.short, noPage(n) ? null : `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)} molecules/s into producing reactions`);
   });
   R.forEach((f, i) => {
     const y = yOf(i, R.length);
-    edge(`r${i}R`, cx[2] + nodeW / 2, selfY, cx[3] - nodeW / 2, y, f.flow, "--used", `${label(f)} uses ${perS(-f.flow)}/s`);
-    box(`r${i}R`, cx[3], y, label(f), f.r ? `#id=${encodeURIComponent("reaction:" + f.r.id)}` : "", f.r ? `${f.r.id}\n${perS(-f.flow)}/s used` : `${perS(-f.flow)}/s used by the rest`);
+    edge(`r${i}R`, cx[2] + nodeW / 2, selfY, cx[3] - nodeW / 2, y, f.flow, "--used", `${label(f)}: consumes ${perS(-f.flow)} molecules/s`);
+    box(`r${i}R`, cx[3], y, label(f), f.r ? `#id=${encodeURIComponent("reaction:" + f.r.id)}` : "", f.r ? `${f.r.id}\nconsumes ${perS(-f.flow)} molecules/s` : `remaining reactions: consume ${perS(-f.flow)} molecules/s`);
   });
   DN.forEach((n, j) => {
     const y = yOf(j, DN.length);
-    n.links.forEach((l) => { if (l.i < R.length) edge(`d${j} r${l.i}R`, cx[3] + nodeW / 2, yOf(l.i, R.length), cx[4] - nodeW / 2, y, l.w, "--s-other", `${label(R[l.i])} → ${n.short}: ${perS(l.w)}/s`); });
-    box(`d${j}`, cx[4], y, n.short, noPage(n) ? null : `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)}/s out of the reactions that use it`);
+    n.links.forEach((l) => { if (l.i < R.length) edge(`d${j} r${l.i}R`, cx[3] + nodeW / 2, yOf(l.i, R.length), cx[4] - nodeW / 2, y, l.w, "--s-other", `${label(R[l.i])} → ${n.short}: ${perS(l.w)} molecules/s`); });
+    box(`d${j}`, cx[4], y, n.short, noPage(n) ? null : `#id=${encodeURIComponent(n.id)}&c=${encodeURIComponent(n.comp)}`, `${n.name} [${n.comp}] — ${perS(n.w)} molecules/s from consuming reactions`);
   });
   const selfName = (NET.entity && NET.entity.id === rx.self && (NET.entity.short || NET.entity.name)) || rx.self;
-  box("self", cx[2], selfY, selfName, "", `${selfName}: ${perS(make.reduce((a, f) => a + f.flow, 0))}/s made, ${perS(-use.reduce((a, f) => a + f.flow, 0))}/s used`, true);
+  box("self", cx[2], selfY, selfName, "", `${selfName}: produced ${perS(make.reduce((a, f) => a + f.flow, 0))} molecules/s, consumed ${perS(-use.reduce((a, f) => a + f.flow, 0))} molecules/s`, true);
   const head = (x, t, a = "middle") => `<text x="${x}" y="14" text-anchor="${a}" style="font-size:11px;fill:${css("--muted")}">${t}</text>`;
-  host.innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="min-width:640px" role="img" aria-label="Reaction network">
-    ${head(cx[0] - nodeW / 2, "inputs", "start")}${head(cx[1], "made by")}${head(cx[3], "used by")}${head(cx[4] + nodeW / 2, "outputs", "end")}
+  host.innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="min-width:640px" role="img" aria-label="Metabolic flux network">
+    ${head(cx[0] - nodeW / 2, "substrates", "start")}${head(cx[1], "producing reactions")}${head(cx[3], "consuming reactions")}${head(cx[4] + nodeW / 2, "products", "end")}
     <g>${edges.join("")}</g><g>${nodes.join("")}</g></svg></div>`;
   const svg = host.querySelector("svg"), tip = tooltip(host);
   const all = svg.querySelectorAll(".nedge, .nnode");
@@ -6595,9 +6596,9 @@ function renderReactions() {
     <div class="rx-tools">
       ${roles.length > 1 ? roles.map((k) => filt("role", k, ROLE_LABEL[k], count("role", k))).join("") : ""}
       ${types.length > 1 ? types.map((t) => filt("type", t, typeLabel[t], count("type", t))).join("") : ""}
-      ${all.some(hasK) ? `<button class="filt" data-k="kin" data-v="lit" aria-pressed="${rx.kin === "lit"}" title="Reactions with kcat/Km rows in metabolism_kinetics.tsv">with kinetics<span class="n">${all.filter(hasK).length}</span></button>
-        <button class="filt" data-k="kin" data-v="fba" aria-pressed="${rx.kin === "fba"}" title="Reactions FBA steers towards a kcat target">kinetic target in FBA<span class="n">${all.filter(inFba).length}</span></button>` : ""}
-      ${hasRate ? `<label class="chk" style="margin-left:auto">Order <select id="rx-sort"><option value="rate" ${rx.sort === "rate" ? "selected" : ""}>most active in ${esc(run)}</option><option value="model" ${rx.sort === "model" ? "selected" : ""}>by role</option></select></label>` : ""}
+      ${all.some(hasK) ? `<button class="filt" data-k="kin" data-v="lit" aria-pressed="${rx.kin === "lit"}" title="Reactions with kcat/Km rows in metabolism_kinetics.tsv">with kinetic parameters<span class="n">${all.filter(hasK).length}</span></button>
+        <button class="filt" data-k="kin" data-v="fba" aria-pressed="${rx.kin === "fba"}" title="Reactions with a kcat-derived flux target in the FBA objective">kinetic target in FBA<span class="n">${all.filter(inFba).length}</span></button>` : ""}
+      ${hasRate ? `<label class="chk" style="margin-left:auto">Sort <select id="rx-sort"><option value="rate" ${rx.sort === "rate" ? "selected" : ""}>largest mean flux in ${esc(run)}</option><option value="model" ${rx.sort === "model" ? "selected" : ""}>role</option></select></label>` : ""}
     </div>
     <div class="rxlist">${list.slice(0, rx.shown).map((r) => `
       <div class="rx">
@@ -6605,8 +6606,8 @@ function renderReactions() {
           <span class="badge">${esc(r.type_label)}</span>
           <span class="badge role-${r.role}" title="${esc(ROLE_HELP[r.role])}">${esc(ROLE_LABEL[r.role])}</span>
           ${(r.moves || []).filter((m) => m.id === rx.self).map((m) => `<span class="cat" title="across the ${esc(MEMBRANE[m.membrane] || m.membrane)}">${esc(m.from_label)} ${r.reversible ? "⇄" : "→"} ${esc(m.to_label)}</span>`).join("")}
-          ${r.crosses && r.crosses.taken.some((m) => m.id === rx.self) ? `<span class="cat" title="converted as it crosses the ${esc(MEMBRANE[r.crosses.membrane] || r.crosses.membrane)} (the Explorer's classification)">taken from the ${esc(r.crosses.from_label)}, released in the ${esc(r.crosses.to_label)} as ${esc(r.crosses.given.map((m) => m.name).join(", "))}</span>` : ""}
-          ${r.crosses && r.crosses.given.some((m) => m.id === rx.self) ? `<span class="cat" title="converted as it crosses (the Explorer's classification)">made in the ${esc(r.crosses.to_label)} from ${esc(r.crosses.taken.map((m) => m.name).join(", "))} (${esc(r.crosses.from_label)})</span>` : ""}
+          ${r.crosses && r.crosses.taken.some((m) => m.id === rx.self) ? `<span class="cat" title="group translocation (converted while crossing the ${esc(MEMBRANE[r.crosses.membrane] || r.crosses.membrane)}; the Explorer's classification)">group translocation: ${esc(r.crosses.from_label)} → ${esc(r.crosses.to_label)} as ${esc(r.crosses.given.map((m) => m.name).join(", "))}</span>` : ""}
+          ${r.crosses && r.crosses.given.some((m) => m.id === rx.self) ? `<span class="cat" title="group translocation (converted while crossing; the Explorer's classification)">group translocation: from ${esc(r.crosses.taken.map((m) => m.name).join(", "))} (${esc(r.crosses.from_label)}) → ${esc(r.crosses.to_label)}</span>` : ""}
           <a class="rx-id plink" href="#id=${encodeURIComponent("reaction:" + r.id)}" title="Open this reaction">${esc(r.id)}</a>${r.base ? `<span class="rx-id"> · instance of ${esc(r.base)}</span>` : ""}
           ${r.ecocyc && r.ecocyc.url ? `<a class="ext" style="font-size:12px;margin-left:auto" href="${esc(r.ecocyc.url)}" target="_blank" rel="noopener" title="Open ${esc(r.ecocyc.id)} in ${esc((dbInfo() || {}).name || "its database")}">${esc((dbInfo() || {}).name || "link")}</a>` : ""}
         </div>
@@ -6614,7 +6615,7 @@ function renderReactions() {
         ${checksHTML(r)}
         ${r.type === "metabolic" ? `<div class="cat">${r.catalysts.length
           ? "catalysed by " + r.catalysts.map((c) => `<a href="#id=${encodeURIComponent(c.id)}" title="${esc(c.name)} — ${esc(c.species)}">${esc(c.short)}</a>`).join(", ")
-          : "no enzyme assigned in the model"}</div>` : ""}
+          : "catalyst: none assigned in the model"}</div>` : ""}
         ${rxExtra(r)}
       </div>`).join("")}
     </div>
@@ -6622,7 +6623,7 @@ function renderReactions() {
     ${!list.length ? `<p class="cat">No reactions match.</p>` : ""}
     ${rx.removed.length ? `<details class="how"><summary>${rx.removed.length} reaction${rx.removed.length === 1 ? "" : "s"} with this molecule removed from the model</summary>
       ${rx.removed.map((x) => `<div class="rx"><div class="rx-head"><span class="badge">${esc(x.type)}</span><span class="rx-id">${esc(x.id)}</span></div>
-        <div class="cat" style="margin-top:4px">${esc(x.note || "no reason given")}</div>
+        <div class="cat" style="margin-top:4px">${esc(x.note || "no reason recorded")}</div>
         <div class="rxk"><div class="ln"><span class="lab">Removed in</span>${fileLink(x.source)}</div>${x.defined ? `<div class="ln"><span class="lab">Defined in</span>${fileLink(x.defined)}</div>` : ""}</div></div>`).join("")}
     </details>` : ""}
   `;
@@ -6646,7 +6647,7 @@ function renderReactions() {
 
 
 // ---------------------------------------------------------------- browse by category
-const BROWSE_KINDS = [["metabolites", "Metabolites", "Small molecules: what they are, and in a run how much FBA made and used"],
+const BROWSE_KINDS = [["metabolites", "Metabolites", "Small molecules: what they are, and in a run their FBA production and consumption"],
                       ["proteins", "Proteins & genes", "Every protein with its gene, transcription unit, regulators and rates; in a run, copies and transcription"],
                       ["complexes", "Complexes", "Every complex with its subunits and how it forms; in a run, its counts and its scarcest subunit"],
                       ["tus", "Transcription units", "Every transcription unit with its genes and regulators; in a run, how often it was transcribed"],
@@ -6692,7 +6693,7 @@ function siteNav(cur = {}) {
 
 const BROWSE = {kind: null, sub: null, q: "", f: new Set(), sort: null, dir: "desc", page: 0, data: null,
                 per: (() => { try { return localStorage.getItem("v2e-per") === "um3" ? "um3" : null; } catch (e) { return null; } })()};   // per µm³ of cell
-const LANDING_DESC = {metabolites: "small molecules; what FBA made and used",
+const LANDING_DESC = {metabolites: "small molecules; FBA production and consumption",
   proteins: "genes, regulators and rates", complexes: "subunits, and how each forms",
   tus: "operons: genes and regulators", tfs: "what each activates and represses",
   unique: "oriC, forks, RNAPs, ribosomes", reactions: "kinetics, transport and sources",
@@ -7016,7 +7017,7 @@ async function markLandingDiffs(row, M, gen) {
     const span = document.createElement("span");
     span.className = "diffn";
     span.textContent = t;
-    span.title = `Compared with ${D.ref_label}: see Setup differences (the ≠ chip in the run bar)`;
+    span.title = `Compared with ${D.ref_label}: see Parameter and model-build differences (the ≠ chip in the run bar)`;
     const d = el.querySelector(".d");
     if (d) d.replaceWith(span); else el.appendChild(span);
   });
@@ -7375,7 +7376,7 @@ async function showMedia(medium) {
   const byId = new Map((d.exchange || []).map((x) => [x.id, x]));
   const flux = (v) => v == null ? "—" : (Math.abs(v) < 0.001 ? "0" : (v > 0 ? "+" : "−") + Math.abs(v).toPrecision(3));
   const brk = (x) => esc(x).replace(/_/g, "_<wbr>");        // a long medium name wraps after an underscore, not mid-word
-  const facts = [[brk(d.medium || "—"), "medium shown"], [brk(d.condition || "—"), "condition the cache was built for"]];
+  const facts = [[brk(d.medium || "—"), "medium"], [brk(d.condition || "—"), "simulated condition (cache)"]];
   if (cur.doubling_min) facts.push([`${cur.doubling_min} min`, "expected doubling time"]);
   if (d.run_media) facts.push([brk(d.run_media.join(", ") || "—"), `medium in ${brk(d.run)}`]);
   side.innerHTML = `
@@ -7383,11 +7384,11 @@ async function showMedia(medium) {
     <h1>${esc(d.medium || "Medium")}</h1>
     <div class="facts">${facts.map(([v, k]) => `<div class="fact"><div class="v" style="font-size:15px">${v}</div><div class="k">${k}</div></div>`).join("")}</div>
     ${(() => { const r = curRun(), c = conditionOf(META, r);
-      return c.gone ? `<div class="note">The open run's model isn't on this machine, so these are the Explorer's own model's conditions, not the run's. The run's: ${esc(c.text)}.</div>` : ""; })()}
-    <h3>Show another medium</h3>
+      return c.gone ? `<div class="note">The run's model is not available on this machine; showing the Explorer's default model's conditions. Run condition: ${esc(c.text)}.</div>` : ""; })()}
+    <h3>Medium</h3>
     <select id="m-sel" class="bsearch" style="width:100%">${d.media_ids.map((m) => `<option ${m === d.medium ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
     ${siteNav({page: "media"})}
-    <div class="provenance">Recipes and conditions come from the ParCa cache (sim_data.external_state, conditions). Exchange is the run's <span class="mono">fba_results.external_exchange_fluxes</span>, decoded in sorted molecule order; negative = taken up.</div>`;
+    <div class="provenance">Recipes and conditions come from the ParCa cache (sim_data.external_state, conditions). Exchange is the run's <span class="mono">fba_results.external_exchange_fluxes</span>, decoded in sorted molecule order; negative = uptake.</div>`;
   document.getElementById("m-sel").addEventListener("change", (e) => { location.hash = `medium=${encodeURIComponent(e.target.value)}`; });
 
   const comp = d.composition.filter((r) => r.unlimited || r.mM);
@@ -7404,28 +7405,28 @@ async function showMedia(medium) {
     ${d.run ? `<div class="runhead"><h2>Media &amp; conditions</h2></div>` : ""}
     <div class="grid">
       <section class="panel">
-        <div class="phead"><div><h2 class="ptitle">In the medium</h2>
-          <div class="psub">${comp.length} components of <span class="mono">${esc(d.medium)}</span> (mM; “unlimited” = always available)${absent ? `; ${absent} listed at 0 are left out` : ""}.${sameMedium ? " With the run's mean exchange (mmol/gDW/h)." : d.exchange ? ` Not the run's medium (${esc((d.run_media || []).join(", "))}), so no exchange is shown.` : ""}</div></div></div>
+        <div class="phead"><div><h2 class="ptitle">Medium composition</h2>
+          <div class="psub">${comp.length} components of <span class="mono">${esc(d.medium)}</span> (mM; “unlimited” = unconstrained uptake)${absent ? `; ${absent} components at 0 mM omitted` : ""}.${sameMedium ? " With the run's mean exchange (mmol/gDW/h)." : d.exchange ? ` Not the run's medium (${esc((d.run_media || []).join(", "))}), so no exchange is shown.` : ""}</div></div></div>
         <div class="tablewrap"><table class="btab"><thead><tr><th>Molecule</th><th class="num">mM</th>${sameMedium ? `<th class="num runcol">Exchange</th>` : ""}</tr></thead>
           <tbody>${comp.map((r) => `<tr><td><a class="plink" href="#id=${encodeURIComponent(r.id)}">${esc(r.name)}</a></td>
             <td class="num">${r.unlimited ? "unlimited" : (+r.mM).toPrecision(3)}</td>
             ${sameMedium ? `<td class="num" data-run="1">${byId.has(r.id) ? flux(byId.get(r.id).mean) : "—"}</td>` : ""}</tr>`).join("")}</tbody></table></div>
       </section>
       <section class="panel">
-        <div class="phead"><div><h2 class="ptitle">Exchange with the environment</h2>
-          <div class="psub">${showEx ? `Mean over ${esc(d.run)} in mmol per gram dry weight per hour: taken up (left) and secreted (right).`
-            : d.exchange ? `Measured in a run, so shown only for the medium the run grew in. ${esc(d.run)} grew in ${(d.run_media || []).map((m) => `<a class="plink" href="#medium=${encodeURIComponent(m)}">${esc(m)}</a>`).join(", ")}; exchange in ${esc(d.medium)} needs a run made in it.`
-            : (d.exchange_error ? esc(d.exchange_error) : "Needs a recorded run.")}</div></div>
-          ${showEx ? `<label class="chk"><input type="checkbox" id="m-water" ${MEDIA.hideWater ? "checked" : ""}> hide water &amp; H⁺</label>` : ""}</div>
-        ${showEx ? `<div class="tablewrap"><table class="btab"><thead><tr><th>Molecule</th><th style="text-align:center">taken up · secreted</th><th class="num">mmol/gDW/h</th>${d.exchange.some((x) => x.import != null) ? `<th class="num" title="fba_results: unconstrained_molecules, constrained_molecules and uptake_constraints, at the run's last time step${d.import_changed ? " (they changed during the run)" : ""}: how much the FBA may take up">import limit</th>` : ""}</tr></thead>
-          <tbody>${exRows.map((x) => `<tr title="range over the run: ${flux(x.lo)} to ${flux(x.hi)}"><td><a class="plink" href="#id=${encodeURIComponent(x.id)}">${esc(x.name)}</a> <span class="cat mono" style="font-size:11px">${esc(x.species.slice(x.species.lastIndexOf("[")))}</span></td>
-            <td style="width:45%">${bar(x.mean)}</td><td class="num">${flux(x.mean)}</td>${d.exchange.some((y) => y.import != null) ? `<td class="num cat">${x.import == null ? "—" : x.import === "unlimited" ? "unlimited" : x.import === "none" ? "none" : `≤ ${num(x.import)}`}</td>` : ""}</tr>`).join("") || `<tr><td class="cat" colspan="4">No exchange.</td></tr>`}</tbody></table></div>` : ""}
+        <div class="phead"><div><h2 class="ptitle">Exchange fluxes</h2>
+          <div class="psub">${showEx ? `Mean over ${esc(d.run)} in mmol per gram dry weight per hour: uptake (left), secretion (right).`
+            : d.exchange ? `Exchange fluxes are recorded by a run, so shown only for the run's medium. ${esc(d.run)} grew in ${(d.run_media || []).map((m) => `<a class="plink" href="#medium=${encodeURIComponent(m)}">${esc(m)}</a>`).join(", ")}; no run in ${esc(d.medium)}.`
+            : (d.exchange_error ? esc(d.exchange_error) : "Requires a recorded run.")}</div></div>
+          ${showEx ? `<label class="chk"><input type="checkbox" id="m-water" ${MEDIA.hideWater ? "checked" : ""}> hide H₂O and H⁺</label>` : ""}</div>
+        ${showEx ? `<div class="tablewrap"><table class="btab"><thead><tr><th>Molecule</th><th style="text-align:center">uptake · secretion</th><th class="num">mmol/gDW/h</th>${d.exchange.some((x) => x.import != null) ? `<th class="num" title="fba_results: unconstrained_molecules, constrained_molecules and uptake_constraints, at the run's last time step${d.import_changed ? " (they changed during the run)" : ""}: the FBA uptake upper bound">uptake bound</th>` : ""}</tr></thead>
+          <tbody>${exRows.map((x) => `<tr title="min–max over the run: ${flux(x.lo)} to ${flux(x.hi)} mmol/gDW/h"><td><a class="plink" href="#id=${encodeURIComponent(x.id)}">${esc(x.name)}</a> <span class="cat mono" style="font-size:11px">${esc(x.species.slice(x.species.lastIndexOf("[")))}</span></td>
+            <td style="width:45%">${bar(x.mean)}</td><td class="num">${flux(x.mean)}</td>${d.exchange.some((y) => y.import != null) ? `<td class="num cat">${x.import == null ? "—" : x.import === "unlimited" ? "unlimited" : x.import === "none" ? "none" : `≤ ${num(x.import)}`}</td>` : ""}</tr>`).join("") || `<tr><td class="cat" colspan="4">No non-zero exchange fluxes.</td></tr>`}</tbody></table></div>` : ""}
       </section>
       <section class="panel span-2">
-        <div class="phead"><div><h2 class="ptitle">The model's conditions</h2>
+        <div class="phead"><div><h2 class="ptitle">Growth conditions</h2>
           <div class="psub">Nutrient conditions ParCa fitted the model for, each with its medium and expected doubling time. A run shows only the condition its cache was built for; others need a run made from a cache for that condition.</div></div></div>
-        <div class="tablewrap"><table class="btab"><thead><tr><th>Condition</th><th>Medium</th><th class="num">Doubling (min)</th><th>Perturbations</th></tr></thead>
-          <tbody>${d.conditions.map((c) => `<tr${c.current ? ' class="focus"' : ""}><td>${esc(c.name)}${c.current ? ` <span class="badge used">this cache</span>` : ""}</td>
+        <div class="tablewrap"><table class="btab"><thead><tr><th>Condition</th><th>Medium</th><th class="num">Doubling time (min)</th><th>Perturbations</th></tr></thead>
+          <tbody>${d.conditions.map((c) => `<tr${c.current ? ' class="focus"' : ""}><td>${esc(c.name)}${c.current ? ` <span class="badge used">current</span>` : ""}</td>
             <td><a class="plink" href="#medium=${encodeURIComponent(c.nutrients)}">${esc(c.nutrients)}</a></td>
             <td class="num">${c.doubling_min ?? "—"}</td><td class="cat">${Object.keys(c.perturbations || {}).length ? esc(JSON.stringify(c.perturbations)) : "—"}</td></tr>`).join("")}</tbody></table></div>
         ${d.tf_conditions.length ? `<details class="how"><summary>Media in which each transcription factor is active or inactive (${d.tf_conditions.length})</summary>
@@ -10816,8 +10817,8 @@ function diffSummary(D) {
   if (np) parts.push(`${np} perturbation${np === 1 ? "" : "s"}${np === 1 ? ` (${esc(D.perturbations[0].name)} ${dv(D.perturbations[0].value)}${D.perturbations[0].ref != null ? ` vs ${dv(D.perturbations[0].ref)}` : ""})` : ""}`);
   if (m.species_new.length || m.species_removed.length) parts.push(`${m.species_new.length} new, ${m.species_removed.length} removed species`);
   if (m.reactions_new.length || m.reactions_removed.length) parts.push(`${m.reactions_new.length} new, ${m.reactions_removed.length} removed reactions`);
-  if (m.inputs.length) parts.push(`${fmt(m.inputs.length)} changed input${m.inputs.length === 1 ? "" : "s"}`);
-  if (m.refit.length) parts.push(`${fmt(m.refit.length)} refit &gt;${Math.round(100 * D.refit_threshold)}%`);
+  if (m.inputs.length) parts.push(`${fmt(m.inputs.length)} modified input${m.inputs.length === 1 ? "" : "s"}`);
+  if (m.refit.length) parts.push(`${fmt(m.refit.length)} refitted (relative change &gt; ${Math.round(100 * D.refit_threshold)}%)`);
   if (!parts.length) return D.same_model ? "the same model build, and no perturbations" : "no differences found";
   return parts.join(" · ") + (D.same_model ? " · same model build" : "");
 }
@@ -10860,12 +10861,12 @@ async function renderDiffLine() {
   const short = [D.perturbations.length && `${D.perturbations.length} perturbation${D.perturbations.length === 1 ? "" : "s"}`,
                  m.inputs.length && `${fmt(m.inputs.length)} input${m.inputs.length === 1 ? "" : "s"}`,
                  nNew && `${fmt(nNew)} new`, nMissing && `${fmt(nMissing)} missing`]
-    .filter(Boolean).join(" · ") || (m.refit.length ? `${fmt(m.refit.length)} refit` : "");
+    .filter(Boolean).join(" · ") || (m.refit.length ? `${fmt(m.refit.length)} refitted` : "");
   // only which ParCa built the model differs (both are main's ParCa: the shipped fixture, a fresh
   // run): said so, rather than looking like a variant
   const pDetail = (x) => String(x.detail || "").split(". For main")[0];
-  const why = {variant: "perturbed", older: "stale cache", model: "different model build",
-               parca: (D.parca && D.parca.run.label) || "another ParCa"}[D.reason];
+  const why = {variant: "perturbation", older: "stale cache", model: "different model build",
+               parca: (D.parca && D.parca.run.label) || "different ParCa build"}[D.reason];
   // a stale cache is the header's to say (its model chip, with the changed files on hover): here the
   // chip says only what differs; a reason word stays where the reason is the difference itself
   const refShort = `${D.ref === "main" ? "baseline" : "compared run"}${D.reason === "older" ? "" : `: ${why}`}`;
@@ -10875,12 +10876,12 @@ async function renderDiffLine() {
   const rr = curRun(), rebuiltNote = rr && rr.rebuilt_build
     ? ` Its cache (${cacheShown(rr)}) was rebuilt after the run was recorded, so these are the rebuilt build's values, not necessarily the ones it ran with.` : "";
   const whyLine = (D.reason === "parca"
-    ? `The same model, built by another ParCa: this run's is the ${D.parca.run.label} (${pDetail(D.parca.run)}); ${D.ref === "main" ? "the baseline's" : "the compared run's"} is the ${D.parca.ref.label} (${pDetail(D.parca.ref)}). The differences are what that changed.`
+    ? `Same model, different ParCa build: this run's is the ${D.parca.run.label} (${pDetail(D.parca.run)}); ${D.ref === "main" ? "the baseline's" : "the compared run's"} is the ${D.parca.ref.label} (${pDetail(D.parca.ref)}). The differences listed follow from the ParCa build.`
     : D.reason === "older"
-    ? `This run's model differs from ${D.ref === "main" ? "the baseline's" : "the compared run's"} as listed below. (Its cache being stale for this checkout's code is said in the header's model chip.)`
+    ? `This run's model differs from ${D.ref === "main" ? "the baseline's" : "the compared run's"} as listed below. Cache status: see the model indicator in the header.`
     : D.reason === "model"
     ? `The two runs were made from different model builds (${esc(D.model_a)} and ${esc(D.model_b)}): the differences are between those models.`
-    : D.perturbations.length ? `Perturbed: this run sets ${D.perturbations.length === 1 ? "one parameter" : `${D.perturbations.length} parameters`} differently from the start (listed below).`
+    : D.perturbations.length ? `Perturbation: ${D.perturbations.length} parameter${D.perturbations.length === 1 ? "" : "s"} set differently from the reference at initialization (listed below).`
     : "A different model build: its own ParCa fit.") + rebuiltNote;
   box.innerHTML = `<button type="button" class="dm-btn lbdiff-btn${DIFF_ON ? " on" : ""}" title="≠ ${esc(refShort)}${short ? ` (${esc(short)})` : ""}${baseLine ? `\n${esc(baseLine)}` : ""}\n${esc(whyLine)}\n${esc(diffSummary(D).replace(/<[^>]+>/g, ""))}">
       <span class="lbdiff-k">≠ ${D.ref === "main" ? "baseline" : "compared run"}</span><span class="dm-caret">▾</span></button>
@@ -10889,12 +10890,12 @@ async function renderDiffLine() {
       ${baseLine ? `<div class="cat" style="font-size:12px;margin:2px 0 0">${esc(baseLine)}</div>` : ""}
       <div class="note" style="margin:4px 0 8px">${esc(whyLine)}</div>
       <div class="lbdiff-sum">${diffSummary(D)}</div>
-      <div class="cat" style="font-size:12px;margin:4px 0 10px">Parameters: model inputs, ParCa-fitted values and perturbations, fixed before the simulation (<span class="setupdot" style="margin:0"></span>, in Parameters). Abundance: mean molecule counts over the run (<span class="behavdot" style="margin:0"></span>), against ${comparing() ? `the compared run, ${esc(labelOf(comparing()))}` : "the closest run of the baseline model"}.</div>
+      <div class="cat" style="font-size:12px;margin:4px 0 10px">Parameters: model inputs, ParCa-fitted values and perturbations, fixed before the simulation (<span class="setupdot" style="margin:0"></span>, in Parameters). Differential abundance (<span class="behavdot" style="margin:0"></span>): time-averaged molecule counts per cell, tested by Benjamini–Hochberg q where a side has replicates, otherwise at least 2-fold and 10 molecules apart (not tested); compared with ${comparing() ? `the compared run, ${esc(labelOf(comparing()))}` : "the closest run of the baseline model"}.</div>
       ${DIFF_ON && DIFF_NOTE ? `<div class="note" style="margin:0 0 10px">${{
-        none: "No run of the baseline model to compare abundances with: record one, or pick a run in Compare with. Only parameter differences are shown.",
-        lineage: "Across generations, abundances are compared with another lineage: pick one in “VS a variant”. No lineage of the baseline model is chosen for you.",
-        otherseed: "No run of the baseline model with this seed: compared with another seed, so some differences may be seed noise."}[DIFF_NOTE]}${runState.run && /:\d+$/.test(runState.run) && DIFF_NOTE !== "lineage" ? " A generation from within a lineage starts from its parent's state, unlike a newborn baseline cell: some differences come from where each started." : ""}</div>` : ""}
-      <div class="lbdiff-acts"><button type="button" class="hlbtn${DIFF_ON ? " on" : ""}" title="${DIFF_ON ? "Stop marking them" : "Mark parameter differences (Parameters) and differentially abundant molecules (every category)"}">${DIFF_ON ? "✓ Showing parameter and abundance differences" : "Show parameter and abundance differences"}</button>
+        none: "No baseline run available: abundance comparison not shown (parameter differences only). Record a baseline run or select one under Compare with.",
+        lineage: "Abundance comparison across generations requires a reference lineage (select one under “VS a variant”); none is selected automatically.",
+        otherseed: "No run of the baseline model with this seed: compared with another seed, so differences may include stochastic (seed-to-seed) variation."}[DIFF_NOTE]}${runState.run && /:\d+$/.test(runState.run) && DIFF_NOTE !== "lineage" ? " Initial conditions differ (inherited parental state vs the baseline's initial state) and account for some differences." : ""}</div>` : ""}
+      <div class="lbdiff-acts"><button type="button" class="hlbtn${DIFF_ON ? " on" : ""}" title="${DIFF_ON ? "Hide highlighting" : "Mark parameter differences (Parameters) and differentially abundant molecules (every category)"}">${DIFF_ON ? "✓ Showing parameter and abundance differences" : "Show parameter and abundance differences"}</button>
         <a href="#differs">All parameter differences →</a></div>
     </div>`;
   box.hidden = false;
@@ -10908,7 +10909,7 @@ async function renderDiffLine() {
 document.addEventListener("click", () => document.querySelectorAll(".lbdiff-panel").forEach((x) => { x.hidden = true; }));
 // ---- two models side by side: any model with any model, or another branch of this one (compare.py)
 function orgLabel(o) {
-  if (!o || !o.short) return "organism not given";
+  if (!o || !o.short) return "organism not specified";
   return `<i>${esc(o.short)}</i>${o.strain ? ` ${esc(o.strain)}` : ""}`;
 }
 async function showCompare(key) {
@@ -10921,18 +10922,18 @@ async function showCompare(key) {
       <span class="cat">${orgLabel(x.organism)} · ${esc(x.branch || x.build)}</span></li>`;
   side.innerHTML = `<span class="kind">compare models</span><h2>${esc(L.model.name)}</h2>
     <p class="cat">${orgLabel(L.model.organism)} · ${esc(L.model.branch || L.model.build)}</p>
-    <p>Compared with:</p><ul class="plain">${others.map(pick).join("") || "<li class='cat'>no other model</li>"}</ul>
-    <p class="cat">Another model is added when the Explorer starts: <code>--compare-with &lt;checkout&gt; [&lt;build&gt;]</code>, any model or another branch of this one.</p>`;
+    <p>Compared with:</p><ul class="plain">${others.map(pick).join("") || "<li class='cat'>No comparison model configured</li>"}</ul>
+    <p class="cat">To add a model for comparison, start the Explorer with <code>--compare-with &lt;checkout&gt; [&lt;build&gt;]</code> (any model, or another branch of this one).</p>`;
   if (!others.length) {
-    content.innerHTML = `<section class="panel"><h2>Compare models</h2><p>No other model was given to compare with.</p>
+    content.innerHTML = `<section class="panel"><h2>Compare models</h2><p>No comparison model configured.</p>
       <p class="cat">Start the Explorer with <code>--compare-with &lt;checkout&gt; [&lt;build&gt;]</code>.</p></section>`;
     return;
   }
   if (!key) { location.replace(`#compare=${encodeURIComponent(others[0].key)}`); return; }
-  content.innerHTML = `<section class="panel"><p class="cat">Reading both models (each model's views are built by its own code; the first time can take a minute)…</p></section>`;
+  content.innerHTML = `<section class="panel"><p class="cat">Loading both models (first load may take about 1 min)…</p></section>`;
   const r = await fetch(`/api/compare?with=${encodeURIComponent(key)}`);
   const D = await r.json();
-  if (!r.ok) { content.innerHTML = `<section class="panel"><h2>Compare models</h2><p>${esc(D.error || "Could not compare.")}</p></section>`; return; }
+  if (!r.ok) { content.innerHTML = `<section class="panel"><h2>Compare models</h2><p>${esc(D.error || "Comparison failed.")}</p></section>`; return; }
   const [A, B] = D.models;
   const head = (m) => `<th><div>${esc(m.name)}</div><div class="cat" style="font-weight:normal">${orgLabel(m.organism)}</div></th>`;
   const num = (v) => v == null ? `<span class="cat">—</span>` : fmt(v);
@@ -10942,35 +10943,35 @@ async function showCompare(key) {
   const P = D.processes, sameModel = P.same_name.length > 0, oneFamily = A.family && A.family === B.family;
   content.innerHTML = `
     <section class="panel"><div class="phead"><div><h2 class="ptitle">${esc(A.name)} and ${esc(B.name)}</h2>
-      <div class="psub">Each model as its own views describe it, built by its own code.</div></div></div>
+      <div class="psub">As reported by each model's own views.</div></div></div>
       <div class="tablewrap"><table class="mtab"><thead><tr><th></th>${head(A)}${head(B)}</tr></thead><tbody>
         <tr><td>Model code</td><td>${code(A)}</td><td>${code(B)}</td></tr>
         <tr><td>Model build</td><td title="${esc(A.build_path)}">${esc(A.build)}</td><td title="${esc(B.build_path)}">${esc(B.build)}</td></tr>
       </tbody></table></div></section>
-    ${`<section class="panel"><h2>${esc(B.name)}'s own pages</h2>
-      <p class="cat">Open in ${esc(B.name)}, as its own Explorer shows them (the banner leads back): <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#">front page</a> · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#map">process map</a> · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#how">model pipeline</a>${D.sizes.filter((x) => x.b).map((x) => ` · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#browse=${esc(x.key)}">${esc(x.label.toLowerCase())}</a>`).join("")}</p></section>`}
-    <section class="panel"><h2>What each model holds</h2><p class="cat">Counted as each model's front page counts them.</p>
+    ${`<section class="panel"><h2>${esc(B.name)}: model pages</h2>
+      <p class="cat">Open in ${esc(B.name)} (the banner returns here): <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#">front page</a> · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#map">process map</a> · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#how">model pipeline</a>${D.sizes.filter((x) => x.b).map((x) => ` · <a href="#" class="vsgo" data-key="${esc(key)}" data-hash="#browse=${esc(x.key)}">${esc(x.label.toLowerCase())}</a>`).join("")}</p></section>`}
+    <section class="panel"><h2>Model contents</h2><p class="cat">Counts, as on each model's front page.</p>
       <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th class="num">${esc(A.name)}</th><th class="num">${esc(B.name)}</th></tr></thead><tbody>
       ${D.sizes.map((x) => `<tr><td>${esc(x.label)}</td><td class="num">${num(x.a)}</td><td class="num">${num(x.b)}</td></tr>`).join("")}
       </tbody></table></div></section>
-    ${D.matched ? `<section class="panel"><h2>Matched one to one</h2>
-      <p class="cat">Each pair rests on what both models' views say: the same id (one naming scheme), the same gene symbol, the same subunits, the same name or synonym, or the same participants. A key that names more than one item on either side pairs nothing. Open a list while comparing to see each pair and what it rests on.</p>
-      <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th class="num">In both</th><th class="num">${esc(A.name)} only</th><th class="num">${esc(B.name)} only</th><th class="num">More than one candidate</th></tr></thead><tbody>
+    ${D.matched ? `<section class="panel"><h2>One-to-one matches</h2>
+      <p class="cat">Match basis: identical id (one naming scheme), gene symbol, subunits, name or synonym, or reaction participants. Keys with more than one candidate in either model are ambiguous and not paired. Open a list while comparing to see each pair and its basis.</p>
+      <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th class="num">In both</th><th class="num">${esc(A.name)} only</th><th class="num">${esc(B.name)} only</th><th class="num">Ambiguous (multiple candidates)</th></tr></thead><tbody>
       ${Object.entries(D.matched).map(([k, v]) => `<tr><td><a href="#browse=${encodeURIComponent(k)}">${esc((D.sizes.find((x) => x.key === k) || {}).label || k)}</a></td><td class="num">${fmt(v.both)}</td><td class="num">${fmt(v.only_a)}</td><td class="num">${fmt(v.only_b)}</td><td class="num">${v.ambiguous ? fmt(v.ambiguous) : `<span class="cat">—</span>`}</td></tr>`).join("")}
       </tbody></table></div></section>` : ""}
-    <section class="panel"><h2>What the Explorer can show for each</h2>
+    <section class="panel"><h2>Available views per model</h2>
       <div class="tablewrap"><table class="mtab"><thead><tr><th></th><th>${esc(A.name)}</th><th>${esc(B.name)}</th></tr></thead><tbody>
       ${D.features.map((x) => `<tr><td>${esc(x.label)}</td><td>${yes(x.a)}</td><td>${yes(x.b)}</td></tr>`).join("")}
       </tbody></table></div></section>
-    ${(D.roles || []).length ? `<section class="panel"><h2>Processes, by what they are for</h2>
-      <p class="cat">Each model says what each of its processes is for (its role, with the reason from the process's own description). A role only one model has is that model's alone.</p>
+    ${(D.roles || []).length ? `<section class="panel"><h2>Processes by functional role</h2>
+      <p class="cat">Functional role as declared by each model. — = role absent from that model.</p>
       <div class="tablewrap"><table class="mtab"><thead><tr><th>Role</th><th>${esc(A.name)}</th><th>${esc(B.name)}</th></tr></thead><tbody>
       ${D.roles.map((r) => `<tr style="vertical-align:top"><td>${esc(r.label)}</td><td>${r.a.length ? r.a.map(esc).join(", ") : '<span class="cat">—</span>'}</td><td>${r.b.length ? r.b.map(esc).join(", ") : '<span class="cat">—</span>'}</td></tr>`).join("")}
       </tbody></table></div></section>` : ""}
     <section class="panel"><h2>Processes</h2>
       <p class="cat">${sameModel ? `${fmt(P.same_name.length)} process${P.same_name.length === 1 ? " has" : "es have"} the same name in both; the rest are in one model only.${oneFamily ? ""
-          : " Two different models can give one name to processes that work differently: a shared name is only that, until processes are matched by what they do."}`
-        : "No process has the same name in both: each model's own processes, side by side."}</p>
+          : " A shared name does not imply an equivalent implementation."}`
+        : "No process names in common."}</p>
       <div class="tablewrap"><table class="mtab"><thead><tr>${sameModel ? `<th>${oneFamily ? "In both" : "Same name in both"}</th>` : ""}<th>${esc(A.name)} only</th><th>${esc(B.name)} only</th></tr></thead>
         <tbody><tr style="vertical-align:top">${sameModel ? `<td>${plist(P.same_name.map((x) => x.a))}</td>` : ""}<td>${plist(P.a_only)}</td><td>${plist(P.b_only)}</td></tr></tbody></table></div>
       ${A.catalog_unavailable || B.catalog_unavailable ? `<p class="cat">${esc(A.catalog_unavailable || B.catalog_unavailable)}</p>` : ""}</section>`;
@@ -10979,18 +10980,18 @@ async function showCompare(key) {
 async function showDiffs() {
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
-  side.innerHTML = `<span class="kind">what differs</span><p class="cat">Comparing…</p>`; content.innerHTML = "";
+  side.innerHTML = `<span class="kind">parameter and model-build differences</span><p class="cat">Loading comparison…</p>`; content.innerHTML = "";
   if (!runState.runs.length) runState.runs = await loadRuns();
   const D = await differencesFor();
   if (!D || D.error) {
-    side.innerHTML = `<span class="kind">what differs</span><p>${esc((D && D.error) || "Could not compare.")}</p>`;
+    side.innerHTML = `<span class="kind">parameter and model-build differences</span><p>${esc((D && D.error) || "Comparison failed.")}</p>`;
     // the model build is not here, but what the run's code wrote can still be compared
     const code = D && D.code, parts = code && code.status === "ready" ? [["Measurements (listener fields)", code.listeners], ["Processes", code.processes]].filter(([, v]) => v && (v.new.length || v.missing.length)) : [];
     if (parts.length) {
       const nm = (xs) => xs.slice(0, 12).map((c) => esc(c.replace(/^listeners__/, "").replace(/__/g, " · "))).join(", ") + (xs.length > 12 ? ` … ${fmt(xs.length - 12)} more` : "");
-      content.innerHTML = `<section class="panel"><div class="phead"><div><h2 class="ptitle">New and missing in this run's code</h2>
+      content.innerHTML = `<section class="panel"><div class="phead"><div><h2 class="ptitle">Processes and listener fields added or removed in this run's code</h2>
         <div class="psub">Compared with ${esc(code.compared_with)}. Its model build is not on this machine, so molecules, reactions and parameters cannot be compared.</div></div></div>
-        <div class="tablewrap"><table class="mtab"><thead><tr><th>Category</th><th>New in this run</th><th>Missing from it</th></tr></thead><tbody>${parts.map(([l, v]) =>
+        <div class="tablewrap"><table class="mtab"><thead><tr><th>Category</th><th>Only in this run</th><th>Absent from this run</th></tr></thead><tbody>${parts.map(([l, v]) =>
         `<tr><td>${esc(l)}</td><td>${v.new.length ? `<b>${fmt(v.new.length)}</b> <span class="cat">${nm(v.new)}</span>` : `<span class="cat">—</span>`}</td><td>${v.missing.length ? `<b>${fmt(v.missing.length)}</b> <span class="cat">${nm(v.missing)}</span>` : `<span class="cat">—</span>`}</td></tr>`).join("")}</tbody></table></div></section>`;
     }
     return;
@@ -10998,35 +10999,35 @@ async function showDiffs() {
   const x = curRun(), m = D.model, th = Math.round(100 * D.refit_threshold);
   const link = (id, name) => `<a href="#id=${encodeURIComponent(id)}">${esc(name || id)}</a>`;
   const smallN = Object.values(m.refit_small).reduce((s, v) => s + v.n, 0);
-  side.innerHTML = `<span class="kind">setup differences</span>
+  side.innerHTML = `<span class="kind">parameter and model-build differences</span>
     <h1>${esc(x ? runLabel(x).split(" · ")[0] : D.run)}</h1>
     <p class="cat" style="margin-top:4px">against ${refPicker(D)}</p>
     <div class="facts">
       <div class="fact"><div class="v" style="font-size:15px">${D.perturbations.length}</div><div class="k">perturbation${D.perturbations.length === 1 ? "" : "s"}</div></div>
-      <div class="fact"><div class="v" style="font-size:15px">${fmt(m.inputs.length)}</div><div class="k">changed inputs</div></div>
-      <div class="fact"><div class="v" style="font-size:15px">${fmt(m.refit.length)}</div><div class="k">refit &gt;${th}%</div></div>
+      <div class="fact"><div class="v" style="font-size:15px">${fmt(m.inputs.length)}</div><div class="k">modified inputs</div></div>
+      <div class="fact"><div class="v" style="font-size:15px">${fmt(m.refit.length)}</div><div class="k">refitted (relative change &gt; ${th}%)</div></div>
       <div class="fact"><div class="v" style="font-size:15px">${m.species_new.length + m.species_removed.length}</div><div class="k">species added or removed</div></div>
     </div>
-    <div class="provenance" style="margin-top:14px">Model builds: <span class="mono">${esc(D.model_a)}</span> (this run) and <span class="mono">${esc(D.model_b)}</span>${D.same_model ? " — the same build" : ""}. Perturbations are what each run changed when it started; they are not in the build. Inputs come from the model's data files, so every change is listed; fitted values are what ParCa computes from them, so only those that moved by more than ${th}% are listed.</div>`;
+    <div class="provenance" style="margin-top:14px">Model builds: <span class="mono">${esc(D.model_a)}</span> (this run) and <span class="mono">${esc(D.model_b)}</span>${D.same_model ? " — the same build" : ""}. Perturbations: parameter overrides applied at initialization, not part of the build. Inputs: values from the model's data files; all changes listed. Fitted values: computed by ParCa; listed if relative change (|difference| ÷ larger value) &gt; ${th}%.</div>`;
   const pRows = D.perturbations.map((p) => `<tr><td>${link(p.entity, p.name)} <span class="cat mono">${esc(p.key)}</span>${p.also.length ? `<div class="cat">its proteins: ${p.also.map((a) => link(a.id, a.name)).join(", ")}</div>` : ""}</td>
     <td class="num"><b>${p.value == null ? `<span class="cat">not set</span>` : dv(p.value)}</b></td>
     <td class="num">${p.ref == null ? `<span class="cat">not set${p.model_value != null ? `; fitted basal probability ${dv(p.model_value)}` : ""}</span>` : dv(p.ref)}</td></tr>`).join("");
   const iRows = (list) => list.map((i) => `<tr><td class="cat">${esc(i.sub_label)}</td><td>${link(i.entity, i.name)}${i.what ? ` <span class="cat">${esc(i.what)}</span>` : ""}</td>
     <td class="num"><b>${dv2(i.value, i.ref)}</b></td><td class="num">${dv2(i.ref, i.value)}</td><td class="num cat">${changeTxt(i)}</td></tr>`).join("");
   const byGroup = (list) => { const g = new Map(); list.forEach((i) => { if (!g.has(i.sub_label)) g.set(i.sub_label, []); g.get(i.sub_label).push(i); }); return [...g]; };
-  const tbl = (list) => `<div class="tablewrap"><table class="mtab"><thead><tr><th>Kind</th><th>Of</th><th class="num">This run</th><th class="num">${esc(D.ref_label)}</th><th class="num">Change</th></tr></thead><tbody>${iRows(list)}</tbody></table></div>`;
+  const tbl = (list) => `<div class="tablewrap"><table class="mtab"><thead><tr><th>Parameter type</th><th>Entity</th><th class="num">This run</th><th class="num">${esc(D.ref_label)}</th><th class="num">Ratio (this run ÷ reference)</th></tr></thead><tbody>${iRows(list)}</tbody></table></div>`;
   const spList = (xs) => xs.slice(0, 200).map((e) => link(e.id, e.name)).join(", ") + (xs.length > 200 ? ` … ${fmt(xs.length - 200)} more` : "");
   content.innerHTML = `
-    <div class="runhead"><h2>Setup differences</h2><span class="cat">against</span> ${refPicker(D)}</div>
+    <div class="runhead"><h2>Parameter and model-build differences</h2><span class="cat">against</span> ${refPicker(D)}</div>
     <p class="cat" style="margin:-6px 0 14px">Parameter differences: model inputs, ParCa-fitted values and the run's perturbations, all fixed before the simulation, so they apply whether or not the run recorded the molecule. Whether a molecule is <em>differentially abundant</em> needs both runs to have recorded it.</p>
     <section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">Perturbations</h2>
-      <div class="psub">What ${D.ref === "main" ? "this run" : "each run"} changed when it started.</div></div></div>
-      ${D.perturbations.length ? `<div class="tablewrap"><table class="mtab"><thead><tr><th>Set on</th><th class="num">This run</th><th class="num">${esc(D.ref_label)}</th></tr></thead><tbody>${pRows}</tbody></table></div>`
-        : `<p class="cat">None${D.ref === "main" ? ": this run changed nothing when it started" : ": both runs set the same"}.</p>`}</section>
-    <section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">The model build</h2>
+      <div class="psub">Parameter overrides applied at initialization of ${D.ref === "main" ? "this run" : "each run"}.</div></div></div>
+      ${D.perturbations.length ? `<div class="tablewrap"><table class="mtab"><thead><tr><th>Parameter</th><th class="num">This run</th><th class="num">${esc(D.ref_label)}</th></tr></thead><tbody>${pRows}</tbody></table></div>`
+        : `<p class="cat">None${D.ref === "main" ? ": no parameter overrides" : ": identical overrides in both runs"}.</p>`}</section>
+    <section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">Model build</h2>
       <div class="psub"><span class="mono">${esc(D.model_a)}</span> vs <span class="mono">${esc(D.model_b)}</span></div></div></div>
       ${D.same_model ? `<p class="cat">The same build: no differences in species, reactions or parameters.</p>` : `
-      <h3 class="mini">New and missing</h3>
+      <h3 class="mini">Added and removed</h3>
       ${(() => {
         const cats = m.categories || {}, po = m.params_only || {};
         const label = Object.fromEntries(BROWSE_KINDS.map(([k, l]) => [k, l]));
@@ -11043,19 +11044,19 @@ async function showDiffs() {
         // output (its own code), or with what a short recording of the baseline model writes (made once)
         const codeNote = code.status === "ready"
           ? `Processes and measurements are compared with ${esc(code.compared_with)}${code.listeners && code.listeners.kept === "part" ? "; a run that kept only some of its output cannot say what the other lacks, so that side is not counted" : ""}.`
-          : code.status ? `Processes and measurements: the baseline reference is ${esc(code.status)} (about 15 s, once); reopen this page shortly.` : "";
-        if (!rows.length) return `<p class="cat">Nothing new or missing: the same molecules, reactions, parameters${code.status === "ready" ? ", processes and measurements" : ""}.${codeNote && code.status !== "ready" ? " " + codeNote : ""}</p>`;
-        return `<p class="cat" style="margin:-4px 0 8px">What this run's model and code have that ${esc(D.ref_label)} does not, and the reverse. ${codeNote}</p>
-          <div class="tablewrap"><table class="mtab"><thead><tr><th>Category</th><th>New in this run's model</th><th>Missing from it</th><th></th></tr></thead><tbody>${rows.map(([l, href, v]) =>
+          : code.status ? `Processes and measurements: baseline reference ${esc(code.status)} (about 15 s, first time only); reload to update.` : "";
+        if (!rows.length) return `<p class="cat">No additions or removals: identical molecules, reactions, parameters${code.status === "ready" ? ", processes and measurements" : ""}.${codeNote && code.status !== "ready" ? " " + codeNote : ""}</p>`;
+        return `<p class="cat" style="margin:-4px 0 8px">Items present only in this run's model and code, and items present only in ${esc(D.ref_label)}. ${codeNote}</p>
+          <div class="tablewrap"><table class="mtab"><thead><tr><th>Category</th><th>Only in this run's model</th><th>Absent from this run's model</th><th></th></tr></thead><tbody>${rows.map(([l, href, v]) =>
           `<tr><td>${esc(l)}</td><td>${v.new.length ? `<b>${fmt(v.new.length)}</b> <span class="cat">${names(v.new)}</span>` : `<span class="cat">—</span>`}</td>
            <td>${v.missing.length ? `<b>${fmt(v.missing.length)}</b> <span class="cat">${names(v.missing)}</span>` : `<span class="cat">—</span>`}</td>
-           <td><a href="${href}">show in the table</a></td></tr>`).join("")}</tbody></table></div>`;
+           <td><a href="${href}">View in table</a></td></tr>`).join("")}</tbody></table></div>`;
       })()}
-      <h3 class="mini" style="margin-top:16px">Changed inputs <span class="cat">${fmt(m.inputs.length)}</span></h3>
+      <h3 class="mini" style="margin-top:16px">Modified input parameters <span class="cat">${fmt(m.inputs.length)}</span></h3>
       ${m.inputs.length ? tbl(m.inputs) : `<p class="cat">None.</p>`}
-      <h3 class="mini" style="margin-top:16px">Fitted values that moved by more than ${th}% <span class="cat">${fmt(m.refit.length)}</span></h3>
+      <h3 class="mini" style="margin-top:16px">Fitted values with relative change &gt; ${th}% <span class="cat">${fmt(m.refit.length)}</span></h3>
       ${m.refit.length ? byGroup(m.refit).map(([g, xs]) => `<details><summary>${esc(g)} <span class="cat">${fmt(xs.length)}</span></summary>${tbl(xs)}</details>`).join("") : `<p class="cat">None.</p>`}
-      ${smallN ? `<p class="cat" style="margin-top:10px">Not listed: ${fmt(smallN)} fitted values that moved by less than ${th}% when ParCa refit the model (${Object.values(m.refit_small).map((v) => `${esc(v.label)} ${fmt(v.n)}, median ${(100 * v.median).toFixed(1)}%`).join(" · ")}).</p>` : ""}`}
+      ${smallN ? `<p class="cat" style="margin-top:10px">Omitted: ${fmt(smallN)} fitted values with relative change ≤ ${th}% (${Object.values(m.refit_small).map((v) => `${esc(v.label)} ${fmt(v.n)}, median relative change ${(100 * v.median).toFixed(1)}%`).join(" · ")}).</p>` : ""}`}
     </section>`;
   bindRefPicker(document, () => { showDiffs(); renderDiffLine(); });
 }
@@ -11068,13 +11069,13 @@ async function diffCallout(eid) {
   if (!host || !items.length) return;
   const ref = D.ref_label;
   host.innerHTML = `<div class="callout diffbox"><b>Parameter differences from ${esc(ref)}:</b><ul>${items.slice(0, 8).map((i) =>
-    i.kind === "perturbation" ? `<li>Perturbed in this run: ${i.via ? `its transcription unit <a href="#id=${encodeURIComponent(i.via)}">${esc(i.name)}</a>` : esc(i.name)} (<span class="mono">${esc(i.key)}</span>) is set to <b>${dv(i.value)}</b>${i.ref != null ? ` (${esc(ref)}: ${dv(i.ref)})` : `; ${esc(ref)} does not set it${i.model_value != null ? ` (its fitted basal probability is ${dv(i.model_value)})` : ""}`}.</li>`
-    : i.kind === "new" ? `<li>New in this run's model: not in ${esc(ref)}.</li>`
-    : i.kind === "tf_refit" ? `<li>Its effect was refit on ${i.n} transcription unit${i.n === 1 ? "" : "s"} (${(i.units || []).map(esc).join(", ")}${i.n > 5 ? ", …" : ""}); each unit's page says by how much.</li>`
+    i.kind === "perturbation" ? `<li>Perturbed in this run: ${i.via ? `its transcription unit <a href="#id=${encodeURIComponent(i.via)}">${esc(i.name)}</a>` : esc(i.name)} (<span class="mono">${esc(i.key)}</span>) is set to <b>${dv(i.value)}</b>${i.ref != null ? ` (${esc(ref)}: ${dv(i.ref)})` : `; not set in ${esc(ref)}${i.model_value != null ? ` (its fitted basal probability is ${dv(i.model_value)})` : ""}`}.</li>`
+    : i.kind === "new" ? `<li>Only in this run's model (absent from ${esc(ref)}).</li>`
+    : i.kind === "tf_refit" ? `<li>Regulatory effect refitted for ${i.n} transcription unit${i.n === 1 ? "" : "s"} (${(i.units || []).map(esc).join(", ")}${i.n > 5 ? ", …" : ""}); magnitudes on each unit's page.</li>`
     : i.kind === "param_new" ? `<li>This run's model gives it a ${esc(i.label)}; ${esc(ref)} has none.</li>`
     : i.kind === "param_missing" ? `<li>This run's model has no ${esc(i.label)} for it; ${esc(ref)} has one.</li>`
-    : `<li>${i.kind === "input" ? "Changed input" : "Refit"}: ${esc(i.sub_label)}${i.what ? ` (${esc(i.what)})` : ""} <b>${dv2(i.value, i.ref)}</b>, ${esc(ref)}: ${dv2(i.ref, i.value)} <span class="cat">${changeTxt(i)}</span>.</li>`).join("")}${items.length > 8 ? `<li class="cat">… ${items.length - 8} more</li>` : ""}</ul>
-    <a href="#differs">Setup differences →</a></div>`;
+    : `<li>${i.kind === "input" ? "Modified input" : "Refitted value"}: ${esc(i.sub_label)}${i.what ? ` (${esc(i.what)})` : ""} <b>${dv2(i.value, i.ref)}</b>, ${esc(ref)}: ${dv2(i.ref, i.value)} <span class="cat">${changeTxt(i)}</span>.</li>`).join("")}${items.length > 8 ? `<li class="cat">… ${items.length - 8} more</li>` : ""}</ul>
+    <a href="#differs">Parameter and model-build differences →</a></div>`;
 }
 
 // ---------------------------------------------------------------- measurements: the model's listeners
@@ -11103,15 +11104,15 @@ async function showMeasure(area) {
   side.innerHTML = `
     <span class="kind">measurements</span>
     <h1>${esc(area || "Measurements")}</h1>
-    <p class="cat" style="margin-top:4px">${area ? esc((areas[0] || {}).desc || "") : "What the model's listeners record about the cell each time step."}</p>
+    <p class="cat" style="margin-top:4px">${area ? esc((areas[0] || {}).desc || "") : "Listener output: state variables recorded at each time step."}</p>
     <div class="facts">
-      <div class="fact"><div class="v" style="font-size:15px">${fmt(tot)}</div><div class="k">measurements${M.declared ? " the model declares" : ""}</div></div>
+      <div class="fact"><div class="v" style="font-size:15px">${fmt(tot)}</div><div class="k">listener fields${M.declared ? " (declared or recorded)" : ""}</div></div>
       ${hasRun ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(rec)}</div><div class="k">recorded in this run</div></div>` : ""}
-      ${CM ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(areas.flatMap((a) => a.listeners.flatMap((L) => L.fields || [])).filter((f) => cmpMarked(CM.by_column[f.column])).length)}</div><div class="k" title="${esc(CM.methods)}">differ from ${esc(CM.there)} (<span class="behavdot" style="margin:0"></span> by the name; hover for how): ${CM.tested ? `called at q &lt; ${CM.alpha}` : "one sample a side, so not tested: at least 2-fold apart, and some may be seed noise"}. <a href="#" id="meas-open">Open as a comparison</a></div></div>` : ""}
+      ${CM ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(areas.flatMap((a) => a.listeners.flatMap((L) => L.fields || [])).filter((f) => cmpMarked(CM.by_column[f.column])).length)}</div><div class="k" title="${esc(CM.methods)}">differ from ${esc(CM.there)} (<span class="behavdot" style="margin:0"></span> ; method on hover): ${CM.tested ? `Benjamini–Hochberg q &lt; ${CM.alpha}` : "n = 1 per side, not tested; at least 2-fold apart; may include seed-to-seed variation"}. <a href="#" id="meas-open">Open as a comparison</a></div></div>` : ""}
     </div>
     ${CM && CM.generation_time ? `<p class="cat" style="margin:6px 0 0">Generation time (min): ${cmpCell(CM.generation_time, CM.alpha)}</p>` : ""}
     ${siteNav({measure: area})}
-    <div class="provenance" style="margin-top:14px">A listener is a step that writes a summary of the cell every time step (<span class="mono">listeners__&lt;listener&gt;__&lt;field&gt;</span> in a run's output). ${M.declared ? "The full set is what this run's model declares" : "The model's catalog could not be read, so only what this run recorded is listed"}; a run keeps all of it (full history) or a few (distilled).</div>`;
+    <div class="provenance" style="margin-top:14px">Listener: a step that records summary state variables at each time step (<span class="mono">listeners__&lt;listener&gt;__&lt;field&gt;</span> in a run's output). ${M.declared ? "Fields listed: those declared by this run's model" : "Model catalog not readable: only fields recorded by this run are listed"}. Runs store all fields (full history) or a subset (distilled).</div>`;
   side.querySelector("#meas-open")?.addEventListener("click", (e) => { e.preventDefault(); gOpenAs(CM.groups); });
   // a list field: what one value of it is (server: measurements.describe_list), and where it is drawn
   // a field that reads 0 / empty all run, and why, where that is known (server: the model's zero_reasons, built by its code)
@@ -11124,15 +11125,15 @@ async function showMeasure(area) {
       const n = p.kind === "molecule" ? `${fmt(p.lo)}–${fmt(p.hi)}` : fmt(p.n);
       return whyOf[col] ? whyTxt(whyOf[col], `all 0 (${n} values)`) : `<span class="cat" title="Every value, every time step sampled, is 0">all 0 (${n} values)</span>`;
     }
-    const where = (q) => q.drawn_pages && q.drawn_pages.length ? ` · drawn on <details class="dpages"><summary>${esc(q.drawn)} (${q.drawn_pages.length})</summary><div class="dlist">${q.drawn_pages.map((x) => entLink(x.id, x.name)).join(", ")}</div></details>` : q.not_drawn_why ? ` · <span title="${esc(q.not_drawn_why)}" style="cursor:help;border-bottom:1px dotted var(--line)">not drawn: ${esc(q.not_drawn_short || "see why")}</span>` : q.same_as ? ` · not drawn: ${esc(q.same_as)}` : q.drawn_links ? ` · drawn on ${q.drawn_links.map(([t, h]) => `<a href="${h}">${esc(t)} →</a>`).join(" and ")}` : q.drawn ? ` · drawn on ${q.drawn_href ? `<a href="${q.drawn_href}">${esc(q.drawn)} →</a>` : q.href && /page/.test(q.drawn) ? `<a href="${q.href}">${esc(q.drawn)} →</a>` : esc(q.drawn)}` : " · not drawn";
-    if (!p) return `<span class="cat">a list each time step…</span>`;
-    if (p.kind === "unknown") return `<span class="cat">a list each time step · not drawn</span>`;
-    if (p.kind === "histogram") return `<span class="cat" title="A histogram written each time step">a histogram of ${fmt(p.n)} bins each time step${where(p)}</span>`;
-    if (p.kind === "empty") return `<span class="cat" title="The listener writes a list here, but it was empty at every time step sampled">empty in this run</span>`;
-    if (p.kind === "molecule" && p.event) return `<span class="cat" title="One value per ${esc(p.what)} in that time step, so the list changes length from time step to time step">per ${esc(p.what)} this time step (${fmt(p.lo)}–${fmt(p.hi)})${where(p)}</span>`;
-    if (p.kind === "molecule") return `<span class="cat" title="One value per ${esc(p.what)} present, so the list changes length from time step to time step">per ${esc(p.what)} present (${fmt(p.lo)}–${fmt(p.hi)})${where(p)}</span>`;
+    const where = (q) => q.drawn_pages && q.drawn_pages.length ? ` · plotted on <details class="dpages"><summary>${esc(q.drawn)} (${q.drawn_pages.length})</summary><div class="dlist">${q.drawn_pages.map((x) => entLink(x.id, x.name)).join(", ")}</div></details>` : q.not_drawn_why ? ` · <span title="${esc(q.not_drawn_why)}" style="cursor:help;border-bottom:1px dotted var(--line)">not plotted: ${esc(q.not_drawn_short || "reason on hover")}</span>` : q.same_as ? ` · not plotted: ${esc(q.same_as)}` : q.drawn_links ? ` · plotted on ${q.drawn_links.map(([t, h]) => `<a href="${h}">${esc(t)} →</a>`).join(" and ")}` : q.drawn ? ` · plotted on ${q.drawn_href ? `<a href="${q.drawn_href}">${esc(q.drawn)} →</a>` : q.href && /page/.test(q.drawn) ? `<a href="${q.href}">${esc(q.drawn)} →</a>` : esc(q.drawn)}` : " · not plotted";
+    if (!p) return `<span class="cat">array per time step…</span>`;
+    if (p.kind === "unknown") return `<span class="cat">array per time step · not plotted</span>`;
+    if (p.kind === "histogram") return `<span class="cat" title="Histogram recorded at each time step">histogram (${fmt(p.n)} bins) per time step${where(p)}</span>`;
+    if (p.kind === "empty") return `<span class="cat" title="Array field, empty at every time step sampled">empty in this run</span>`;
+    if (p.kind === "molecule" && p.event) return `<span class="cat" title="One value per ${esc(p.what)} in that time step, so the array length varies between time steps">per ${esc(p.what)} this time step (${fmt(p.lo)}–${fmt(p.hi)})${where(p)}</span>`;
+    if (p.kind === "molecule") return `<span class="cat" title="One value per ${esc(p.what)} present, so the array length varies between time steps">per ${esc(p.what)} present (${fmt(p.lo)}–${fmt(p.hi)})${where(p)}</span>`;
     if (p.kind === "entity") return `<span class="cat" title="One value per ${esc(p.what)} in the model, the same every time step">per ${p.href ? `<a href="${p.href}">${esc(p.what)}</a>` : esc(p.what)} (${fmt(p.n)})${where(p)}</span>`;
-    return `<span class="cat" title="The same length every time step; what each value is for is not known here">a list of ${fmt(p.n)} values each time step${where(p)}</span>`;
+    return `<span class="cat" title="Fixed-length array; element identities unknown">array (${fmt(p.n)} elements) per time step${where(p)}</span>`;
   };
   const fieldRow = (L, f, vs = false) => {
     const drawn = f.recorded && !f.array;
@@ -11140,11 +11141,11 @@ async function showMeasure(area) {
       : f.constant && f.first === 0 && f.why_zero ? whyTxt(f.why_zero, "0")
       : f.constant ? `<span class="cat">constant</span> ${valTxt(f.first)}` : `${valTxt(f.first)} → ${valTxt(f.last)}`;
     const about = (f.links || []).length ? ` <span class="cat">· about ${f.links.map((l) => `<a href="#id=${encodeURIComponent(l.id)}">${esc(String(l.name || l.id).replace(/^unique:/, "").replace(/_/g, " "))}</a>`).join(", ")}</span>` : "";
-    const der = f.derived ? ` <span class="mtag" title="The run computed this column itself when it was distilled; it is placed with this listener because ${esc(f.derived)}.">computed by the run · ${esc(f.derived.startsWith("the same name") ? "same name" : "matched by name")}</span>` : "";
+    const der = f.derived ? ` <span class="mtag" title="Derived column (computed at distillation); assigned to this listener because ${esc(f.derived)}.">derived · ${esc(f.derived.startsWith("the same name") ? "same name" : "matched by name")}</span>` : "";
     const nmt = f.nm === "new" ? ` <span class="nmtag" title="This run's code writes it; the baseline model (local main) does not">new</span>`
       : f.nm === "missing" ? ` <span class="nmtag miss" title="The baseline model (local main) writes it; this run's code did not">not in this run</span>`
       : f.nm === "checkout" ? ` <span class="nmtag" title="Runs of this checkout's code record it; runs of the baseline model's (local main's) do not, and neither did this run, made with older code">new in this checkout</span>`
-      : f.nm === "unwritten" ? ` <span class="nmtag none" title="The model declares this field, but no run records it: not the baseline model's (local main's), not this checkout's">not written by the baseline either</span>` : "";
+      : f.nm === "unwritten" ? ` <span class="nmtag none" title="The model declares this field, but no run records it: not the baseline model's (local main's), not this checkout's">not recorded by the baseline either</span>` : "";
     const dot = !vs && CM && cmpMarked(CM.by_column[f.column]) ? cmpDot(CM.by_column[f.column], CM.there, CM.alpha) : "";
     return `<tr class="${f.recorded ? "rec" : "unrec"}"><td>${drawn ? `<a href="#listener=${encodeURIComponent(L.name)}&col=${encodeURIComponent(f.source || f.column)}" title="${esc(f.source || f.column)}">${esc(f.label)}</a>` : `<span title="${esc(f.column)}">${esc(f.label)}</span>`}${dot}${nmt}${der}${about}</td>
       <td class="cat">${esc(f.unit || "")}</td><td class="num">${val}</td></tr>`;
@@ -11152,8 +11153,8 @@ async function showMeasure(area) {
   const lsec = (L, vs = false) => `<section class="panel span-2${vs ? " cmpview" : ""}" style="margin-bottom:16px" id="lst-${vs ? "vs-" : ""}${esc(L.name)}">
       <div class="phead mhead"><div><h2 class="ptitle">${esc(L.label)}</h2>
         <div class="psub">${(vs ? VS_RUN : hasRun) ? `${L.n_recorded} of ${L.n_fields} recorded in ${vs ? "its" : "this"} run` : `${L.n_fields} fields`}${L.writers.length ? ` · written by ${L.writers.map((w) => `<a href="#id=${encodeURIComponent("process:" + w.path)}">${esc(w.label)}</a>`).join(", ")}` : ""}</div></div>
-        ${L.fields.some((f) => f.recorded && !f.array) ? `<a class="more" style="margin:0" href="#listener=${encodeURIComponent(L.name)}">Charts →</a>` : ""}</div>
-      <div class="tablewrap"><table class="mtab mfields"><colgroup><col class="mname"><col class="munit"><col></colgroup><thead><tr><th>Measurement</th><th>Unit</th><th class="num">This generation</th></tr></thead>
+        ${L.fields.some((f) => f.recorded && !f.array) ? `<a class="more" style="margin:0" href="#listener=${encodeURIComponent(L.name)}">Plots →</a>` : ""}</div>
+      <div class="tablewrap"><table class="mtab mfields"><colgroup><col class="mname"><col class="munit"><col></colgroup><thead><tr><th>Measurement</th><th>Unit</th><th class="num">Value (start → end of generation)</th></tr></thead>
         <tbody>${L.fields.map((f) => fieldRow(L, f, vs)).join("")}</tbody></table></div></section>`;
   // comparing with another model: what it records in each area, from its run, under this model's (its links
   // open its own pages)
@@ -11164,8 +11165,8 @@ async function showMeasure(area) {
   const vsArea = (name) => {
     if (!VM) return "";
     const b = VM.areas.find((x) => x.area === name);
-    return `<div class="vsother-sec"><h3 class="mhead vsmhead"><span class="dot"></span>In ${esc(vsName)}${VS_RUN ? ` <span class="cat">· its run ${esc(VS_RUN)}</span>` : ""}</h3>
-      ${b && b.listeners.length ? b.listeners.map((L) => lsec(L, true)).join("") : `<p class="cat">${esc(vsName)} records nothing it places in ${esc(name)}.</p>`}</div>`;
+    return `<div class="vsother-sec"><h3 class="mhead vsmhead"><span class="dot"></span>In ${esc(vsName)}${VS_RUN ? ` <span class="cat">· run ${esc(VS_RUN)}</span>` : ""}</h3>
+      ${b && b.listeners.length ? b.listeners.map((L) => lsec(L, true)).join("") : `<p class="cat">No ${esc(vsName)} fields in ${esc(name)}.</p>`}</div>`;
   };
   const vsOnly = VM && !area ? VM.areas.filter((b) => !M.areas.some((a) => a.area === b.area)) : [];
   content.innerHTML = `
@@ -11175,9 +11176,9 @@ async function showMeasure(area) {
       const fs = areas.flatMap((a) => a.listeners.flatMap((L) => L.fields || []));
       const n = fs.filter((f) => f.nm === "new").length, mi = fs.filter((f) => f.nm === "missing").length;
       if (!n && !mi) return "";
-      return `<div class="nmline" style="margin:-4px 0 12px">${[n && `<b>${fmt(n)}</b> measurement${n === 1 ? "" : "s"} new in this run`, mi && `<b>${fmt(mi)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(M.new_missing.ref_label)} (tagged below)</div>`;
+      return `<div class="nmline" style="margin:-4px 0 12px">${[n && `<b>${fmt(n)}</b> field${n === 1 ? "" : "s"} only in this run`, mi && `<b>${fmt(mi)}</b> absent from it`].filter(Boolean).join(", ")}, compared with ${esc(M.new_missing.ref_label)} (tagged below)</div>`;
     })()}
-    <p class="cat" style="margin:-6px 0 14px">${hasRun ? "What this run recorded comes first, in bold, with its value at the start and end of the generation; the rest exist in the model but this run did not keep them. " : ""}Click a measurement for its chart${hasRun && lineageView() ? `, ${esc(viewWords())}` : ""}.</p>
+    <p class="cat" style="margin:-6px 0 14px">${hasRun ? "Recorded fields first (bold), with values at start → end of the generation; the others are declared by the model but not stored by this run. " : ""}Select a field to plot it${hasRun && lineageView() ? `, ${esc(viewWords())}` : ""}.</p>
     ${!areas.length ? `<section class="panel"><p class="cat">No measurements${area ? ` in ${esc(area)}` : ""}.</p></section>` : ""}
     ${areas.map((a) => `${area ? "" : `<h3 class="mhead"><a href="#measure=${encodeURIComponent(a.area)}">${esc(a.area)}</a> <span class="cat">${esc(a.desc)}</span></h3>`}${a.listeners.map((L) => lsec(L)).join("")}${vsArea(a.area)}`).join("")}
     ${vsOnly.map((b) => `<h3 class="mhead">${esc(b.area)} <span class="cat">only in ${esc(vsName)}</span></h3>${vsArea(b.area)}`).join("")}`;
@@ -11811,13 +11812,13 @@ function movesHTML(r, st, run) {
     const lk = (m) => noPage(m) ? `<span class="nopage" title="${esc(m.id)}: ${NO_PAGE}">${esc(m.name)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
     return `<div class="rxk" style="margin:6px 0 8px"><div class="ln"><span class="lab">Crosses</span><span>${x.taken.map(lk).join(", ")} (${esc(x.from_label)})
         ${r.reversible ? "⇄" : "→"} ${x.given.map(lk).join(", ")} (${esc(x.to_label)}) <span class="cat">· across the ${esc(MEMBRANE[x.membrane] || x.membrane)}</span></span></div>
-      <div class="ln"><span class="lab"></span><span class="cat">Converted as it crosses, so it is not on the model's transport list (ParCa counts only a molecule that keeps its id). This is the Explorer's classification.</span></div></div>`;
+      <div class="ln"><span class="lab"></span><span class="cat">Group translocation (substrate converted during transport); not on the model's transport list, which ParCa builds from molecules that keep their id. Classification by the Explorer.</span></div></div>`;
   }
   if (!mv.length) return "";
   const back = st && r.reversible && st.net < 0;          // net reverse over the run
-  const row = (m) => `<div class="ln"><span class="lab">Moves</span><span>${noPage(m) ? `<span class="nopage" title="${esc(m.id)}: ${NO_PAGE}">${esc(m.name)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(m.id)}&c=${m.from}">${esc(m.name)}</a>`}
+  const row = (m) => `<div class="ln"><span class="lab">Transports</span><span>${noPage(m) ? `<span class="nopage" title="${esc(m.id)}: ${NO_PAGE}">${esc(m.name)}</span>` : `<a class="plink" href="#id=${encodeURIComponent(m.id)}&c=${m.from}">${esc(m.name)}</a>`}
       ${esc(m.from_label)} ${r.reversible ? "⇄" : "→"} ${esc(m.to_label)} <span class="cat">· across the ${esc(MEMBRANE[m.membrane] || m.membrane)}</span>
-      ${back ? `<span class="cat">· in ${esc(run)} net ${esc(m.to_label)} → ${esc(m.from_label)}</span>` : ""}</span></div>`;
+      ${back ? `<span class="cat">· net flux in ${esc(run)}: ${esc(m.to_label)} → ${esc(m.from_label)}</span>` : ""}</span></div>`;
   return `<div class="rxk" style="margin:6px 0 8px">${mv.map(row).join("")}</div>`;
 }
 
@@ -11841,7 +11842,7 @@ async function showParameter(id) {
     <p><a class="plink" href="#browse=parameters&sub=${esc(p.sub)}">All of ${esc(p.list)}</a></p>`;
   const box = (h, body) => `<div class="stage"><h4>${h}</h4>${body}</div>`;
   const places = (ws) => `<ul class="pplaces">${ws.map((w) => `<li><a class="ext mono" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.fn)}</a>${w.step ? ` <span class="cat">step ${w.step}</span>` : ""}</li>`).join("")}</ul>`;
-  const makes = (m) => `<span class="mono">${esc(m.value)}</span>${m.table ? ` <span class="cat">(a table: which of its readers take this column is not followed)</span>` : ""}`;
+  const makes = (m) => `<span class="mono">${esc(m.value)}</span>${m.table ? ` <span class="cat">(table; per-column readers not traced)</span>` : ""}`;
   // where in ParCa each value is made: the function (and the one of ParCa's functions it calls that makes it), its step
   const hop = (h) => !h || !h.fn ? "" : `<span class="cat" style="font-size:11.5px"> · in ${h.url ? `<a class="ext mono" href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.fn)}</a>` : `<span class="mono">${esc(h.fn)}</span>`}${h.through ? `, by <span class="mono">${esc(h.through)}</span>` : ""}${h.step ? ` · ParCa step ${h.step}` : ""}</span>`;
   // the processes as a tree of what ParCa makes on the way: a value several processes are reached through is shown
@@ -11850,7 +11851,7 @@ async function showParameter(id) {
   // every setting a parameter reaches has a row on the process' Config (a table or array too, without a value)
   const settingAt = (x) => x.settings.length ? `&at=${encodeURIComponent("settings:" + x.settings[0])}` : "";
   const procCard = (x) => box("Process", `<div class="big"><a class="plink" href="#id=${encodeURIComponent("process:" + x.path)}${settingAt(x)}">${esc(x.label)}</a></div>
-        ${x.settings.map((k) => `<div class="cat">as <a class="plink mono" href="#id=${encodeURIComponent("process:" + x.path)}&at=${encodeURIComponent("settings:" + k)}">${esc(k)}</a>${x.setting_when[k] ? `, only when <span class="mono">${esc(x.setting_when[k])}</span>` : ""}${k in x.shown ? `. In this model it is <b style="color:var(--text)">${typeof x.shown[k] === "number" ? num(x.shown[k]) : esc(x.shown[k])}</b>` : ""}</div>`).join("")}
+        ${x.settings.map((k) => `<div class="cat">setting <a class="plink mono" href="#id=${encodeURIComponent("process:" + x.path)}&at=${encodeURIComponent("settings:" + k)}">${esc(k)}</a>${x.setting_when[k] ? `, only when <span class="mono">${esc(x.setting_when[k])}</span>` : ""}${k in x.shown ? `; value in this model: <b style="color:var(--text)">${typeof x.shown[k] === "number" ? num(x.shown[k]) : esc(x.shown[k])}</b>` : ""}</div>`).join("")}
         ${x.when.length ? `<div class="callout" style="margin-top:6px">Only when <span class="mono">${x.when.map(esc).join("</span> and <span class=\"mono\">")}</span></div>` : ""}`);
   const tree = (procs) => {
     const root = {kids: new Map(), procs: []};
@@ -11864,18 +11865,18 @@ async function showParameter(id) {
     }
     const node = (n) => `${n.procs.length ? `<div class="pcards">${n.procs.map(procCard).join("")}</div>` : ""}${[...n.kids.values()].map((k) =>
       `<div class="pstep"><span class="mono">${esc(k.v)}</span>${hop(k.hop)}</div><div class="pnode">${node(k)}</div>`).join("")}`;
-    return `<div class="ptree">${root.kids.size ? `<div class="cat" style="margin-bottom:6px">${root.procs.length ? "Handed to a process as it is, and through what ParCa makes from it:" : "Through what ParCa makes from it:"}</div>` : ""}${node(root)}</div>`;
+    return `<div class="ptree">${root.kids.size ? `<div class="cat" style="margin-bottom:6px">${root.procs.length ? "Passed to processes directly and via ParCa-derived values:" : "Via ParCa-derived values:"}</div>` : ""}${node(root)}</div>`;
   };
   const end = !f ? "" : f.processes.length ? tree(f.processes)
-    : f.unused ? box("Nothing", `<div class="callout">No code of the model names this number: it is loaded with its file, and nothing was found to read it. Changing it should change nothing.</div>`)
-    : f.read_by.length || f.makes.length ? box("ParCa only", `<p style="margin:4px 0">${f.read_by.length ? "Read while the model is built, in:" : ""}</p>${places(f.read_by)}${f.makes.length ? `<p style="margin:8px 0 4px">It goes into ${listAnd(f.makes.map(makes))}.</p>` : ""}<p class="cat" style="margin:8px 0 0">No process of the cell was found to be handed it, or anything ParCa makes from it.</p>`)
-    : f.elsewhere.length ? box("Not in this cell", `<p style="margin:4px 0">Only ${listAnd(f.elsewhere.map((x) => `<b>${esc(x.replace(/_/g, " "))}</b>`))} ${f.elsewhere.length > 1 ? "are" : "is"} handed it, which this cell does not run.</p>`)
-    : box("Not traced", `<p style="margin:4px 0">The model's code names it, but where it goes could not be followed:</p><ul class="pplaces">${f.named_in.map((x) => `<li class="mono">${esc(x)}</li>`).join("")}</ul>`);
-  content.innerHTML = `${f ? `<section class="panel"><div class="phead"><div><h2 class="ptitle">Where it goes</h2><div class="psub">From the data file to the processes that are handed it, read from the model's code.</div></div></div>
+    : f.unused ? box("Unused", `<div class="callout">Not referenced in the model's code: loaded with its file, but no read was found. Changing it is expected to have no effect.</div>`)
+    : f.read_by.length || f.makes.length ? box("ParCa only", `<p style="margin:4px 0">${f.read_by.length ? "Read during ParCa in:" : ""}</p>${places(f.read_by)}${f.makes.length ? `<p style="margin:8px 0 4px">Used to compute ${listAnd(f.makes.map(makes))}.</p>` : ""}<p class="cat" style="margin:8px 0 0">Not passed to any simulation process, directly or via ParCa-derived values.</p>`)
+    : f.elsewhere.length ? box("Not used in this simulation", `<p style="margin:4px 0">Used only by ${listAnd(f.elsewhere.map((x) => `<b>${esc(x.replace(/_/g, " "))}</b>`))} (not run in this simulation).</p>`)
+    : box("Not traced", `<p style="margin:4px 0">Named in the model's code; data flow could not be traced:</p><ul class="pplaces">${f.named_in.map((x) => `<li class="mono">${esc(x)}</li>`).join("")}</ul>`);
+  content.innerHTML = `${f ? `<section class="panel"><div class="phead"><div><h2 class="ptitle">Parameter data flow</h2><div class="psub">Data file → ParCa → processes, by static analysis of the model's code.</div></div></div>
       <div class="pflow">${box("Data file", file)}<div class="arr">${ARROW}</div>${box("Parameter", `<div class="big" style="overflow-wrap:anywhere">${esc(p.name)}</div><div>${val}</div>`)}</div><div class="pto">${end}</div>
-      ${f.processes.length && f.read_by.length ? `<details class="mx" style="margin-top:14px"><summary style="cursor:pointer">Also read while ParCa builds the model: ${f.read_by.length} place${f.read_by.length === 1 ? "" : "s"}</summary>${places(f.read_by)}${f.makes.some((m) => m.table) ? `<p class="cat">It also goes into ${listAnd(f.makes.filter((m) => m.table).map(makes))}.</p>` : ""}</details>` : ""}
-      ${f.processes.length && f.elsewhere.length ? `<p class="cat" style="margin:10px 0 0">The model's code also hands it to ${listAnd(f.elsewhere.map((x) => esc(x.replace(/_/g, " "))))}, which this cell does not run.</p>` : ""}</section>` : ""}
-    ${p.course && p.course.length > 1 ? `<section class="panel" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">By doubling time</h2><div class="psub">The table's values${f && f.unused ? "" : ". ParCa fits a curve through them, to read the quantity at the cell's own doubling time"}.</div></div></div>${paramCourse(p)}</section>` : ""}`;
+      ${f.processes.length && f.read_by.length ? `<details class="mx" style="margin-top:14px"><summary style="cursor:pointer">Also read during ParCa: ${f.read_by.length} function${f.read_by.length === 1 ? "" : "s"}</summary>${places(f.read_by)}${f.makes.some((m) => m.table) ? `<p class="cat">Also used to compute ${listAnd(f.makes.filter((m) => m.table).map(makes))}.</p>` : ""}</details>` : ""}
+      ${f.processes.length && f.elsewhere.length ? `<p class="cat" style="margin:10px 0 0">Also passed to ${listAnd(f.elsewhere.map((x) => esc(x.replace(/_/g, " "))))} (not run in this simulation).</p>` : ""}</section>` : ""}
+    ${p.course && p.course.length > 1 ? `<section class="panel" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">Dependence on doubling time</h2><div class="psub">Tabulated values${f && f.unused ? "" : ". ParCa interpolates them to the simulated doubling time"}.</div></div></div>${paramCourse(p)}</section>` : ""}`;
 }
 // a growth-rate quantity at the table's doubling times: the measured points, this one filled
 function paramCourse(p) {
@@ -11886,7 +11887,8 @@ function paramCourse(p) {
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${esc(p.name)} by doubling time">
     ${ticks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${num(v)}</text>`).join("")}
     ${p.course.map((c) => `<a href="#param=${encodeURIComponent(`${p.sub}:${c.id}`)}"><circle cx="${X(c.doubling)}" cy="${Y(c.value)}" r="${c.id === p.id ? 6 : 5}" fill="${c.id === p.id ? "var(--accent)" : "var(--panel)"}" stroke="var(--accent)" stroke-width="2"><title>${num(c.value)} ${esc(p.units || "")} at ${fmt(c.doubling)} min</title></circle><text x="${X(c.doubling)}" y="${H - b + 16}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(c.doubling)}</text></a>`).join("")}
-    <text x="${(l + W - r) / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" fill="var(--muted)">doubling time (min)</text></svg>`;
+    <text x="${(l + W - r) / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" fill="var(--muted)">doubling time (min)</text>
+    <text transform="rotate(-90)" x="${-(t + (H - t - b) / 2)}" y="12" text-anchor="middle" font-size="11.5" fill="var(--muted)">${esc(p.name)}${p.units ? ` (${esc(p.units)})` : ""}</text></svg>`;
 }
 
 async function showReaction(rid) {
@@ -11908,7 +11910,7 @@ async function showReaction(rid) {
     ["Model id", idv(rid)],
     d.parent ? ["Instance of", `<a class="plink" href="#id=${encodeURIComponent("reaction:" + d.parent)}">${esc(d.parent)}</a>`] : null,
     ["Type", esc(r.type_label)],
-    ["Direction", r.reversible ? "reversible" : "one way"],
+    ["Direction", r.reversible ? "reversible" : "irreversible"],
     r.catalysts.length ? ["Catalysed by", cats] : null,
     dbInfo() ? [dbInfo().name, ec.url ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>` : `<span class="cat">—</span><span class="idnote">${esc(ec.note || "")}</span>`] : null,
   ].filter(Boolean);
@@ -11956,17 +11958,17 @@ function reactionCards(d, rid, sfx) {
   const r = d.reaction, s = d.series, st = d.stats, ps = d.participants || [], ez = d.enzymes || [];
   const ran = st && st.turnovers > 0;
   const tiles = ran ? [
-    [`${perS(Math.abs(st.mean))}/s`, `mean rate${s.reversible ? (st.mean < 0 ? " (net reverse)" : " (net forward)") : ""}`],
-    [compact(st.turnovers), "times it ran over the run"],
-    [`${Math.round(100 * st.active_frac)}%`, "of time steps with any flux"],
-    [`${perS(Math.abs(st.peak))}/s`, "peak rate"],
+    [`${perS(Math.abs(st.mean))} reactions/s`, `mean rate${s.reversible ? (st.mean < 0 ? " (net reverse)" : " (net forward)") : ""}`],
+    [compact(st.turnovers), "Σ |rate| over time steps"],
+    [`${Math.round(100 * st.active_frac)}%`, "of time steps with |rate| > 0.5 reactions/s"],
+    [`${perS(Math.abs(st.peak))} reactions/s`, "peak |rate|"],
   ] : [];
   const share = (row) => {
     const parts = [];
     const pc = (a, b) => { const v = 100 * a / b; return v >= 99.5 ? "100%" : v >= 1 ? `${Math.round(v)}%` : "<1%"; };
-    if (row.fba_made > 0 && row.made_here > 0) parts.push(`makes ${pc(row.made_here, row.fba_made)} of it`);
-    if (row.fba_used > 0 && row.used_here > 0) parts.push(`uses ${pc(row.used_here, row.fba_used)} of it`);
-    if (parts.length) parts.push(`<span title="FBA reactions that make or use this molecule">of ${row.n_fba_reactions} reactions</span>`);
+    if (row.fba_made > 0 && row.made_here > 0) parts.push(`${pc(row.made_here, row.fba_made)} of FBA production`);
+    if (row.fba_used > 0 && row.used_here > 0) parts.push(`${pc(row.used_here, row.fba_used)} of FBA consumption`);
+    if (parts.length) parts.push(`<span title="FBA reactions that produce or consume this molecule">(${row.n_fba_reactions} FBA reactions)</span>`);
     return parts.join(" · ");
   };
   const molRows = ps.map((x, i) => `<tr>
@@ -11979,7 +11981,7 @@ function reactionCards(d, rid, sfx) {
       <td><a class="plink" href="#id=${encodeURIComponent(x.id)}">${esc(x.short)}</a></td>
       <td class="num">${compact(x.first)} → ${compact(x.last)}</td>
       <td style="width:120px"><div class="mini" id="me${sfx}-${i}"></div></td>
-      <td class="cat">${x.kcat ? `k<sub>cat</sub> ${num(x.kcat)} s⁻¹ × ${compact(x.mean)} copies ≈ ${perS(x.capacity_mean)}/s at most${x.used_frac != null ? ` · used ${x.used_frac < 0.01 ? "<1" : Math.round(100 * x.used_frac)}% of that` : ""}` : ""}</td></tr>`).join("");
+      <td class="cat">${x.kcat ? `V<sub>max</sub> = k<sub>cat</sub> ${num(x.kcat)} s⁻¹ × ${compact(x.mean)} copies (mean) ≈ ${perS(x.capacity_mean)} reactions/s · mean utilisation ${x.used_frac != null ? `${x.used_frac < 0.01 ? "<1" : Math.round(100 * x.used_frac)}%` : "—"}` : ""}</td></tr>`).join("");
   const html = `
     <div class="grid">
       <section class="panel span-2" data-card="equation">
@@ -11987,21 +11989,21 @@ function reactionCards(d, rid, sfx) {
         <div class="eq" style="font-size:17px;margin:6px 0 4px">${equation(r)}</div>
         ${movesHTML(r, st, d.run)}
         ${checksHTML(r)}
-        ${st && st.turnovers === 0 ? `<div class="callout info">FBA never ran this reaction in ${esc(d.run)}: its flux was zero in every time step.</div>` : ""}
+        ${st && st.turnovers === 0 ? `<div class="callout info">Zero FBA flux at every time step in ${esc(d.run)}.</div>` : ""}
         ${tiles.length ? `<div class="tiles">${tiles.map(([v, k]) => `<div class="fact"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>` : ""}
       </section>
       ${s && ran ? `<section class="panel span-2" data-card="rate">
-        <div class="phead"><div><h2 class="ptitle">Rate over the run</h2>
-          <div class="psub">Reactions per second in each time step (FBA flux ÷ counts-to-molar)${s.reversible ? "; forward minus reverse, so below zero it ran in reverse" : ""}.</div></div></div>
+        <div class="phead"><div><h2 class="ptitle">Reaction rate</h2>
+          <div class="psub">Rate (reactions/s) at each time step = FBA flux ÷ counts_to_molar${s.reversible ? "; net = forward − reverse; negative = net reverse flux" : ""}.</div></div></div>
         <div class="chart" id="c-rate${sfx}" data-col="reaction:${esc(rid)}"></div></section>` : ""}
       <section class="panel span-2" data-card="molecules">
         <div class="phead"><div><h2 class="ptitle">Molecules</h2>
-          <div class="psub">Counts over the run${s ? ". Share: this reaction's flux of each molecule against all FBA reactions making or using it, summed over the run" : ""}.</div></div></div>
-        <div class="tablewrap"><table class="rtab"><tbody>${molRows || `<tr><td class="cat">No run to show counts from.</td></tr>`}</tbody></table></div>
+          <div class="psub">Count per cell (start → end of run)${s ? ". Share: fraction of all FBA production or consumption of each molecule carried by this reaction, summed over the run" : ""}.</div></div></div>
+        <div class="tablewrap"><table class="rtab"><tbody>${molRows || `<tr><td class="cat">No run selected; counts not available.</td></tr>`}</tbody></table></div>
       </section>
       ${ez.length ? `<section class="panel span-2" data-card="enzymes">
         <div class="phead"><div><h2 class="ptitle">Enzyme${ez.length > 1 ? "s" : ""}</h2>
-          <div class="psub">Copies over the run${ez.some((x) => x.kcat) ? "; the maximum ignores substrate saturation, so it is an upper bound" : ""}.</div></div></div>
+          <div class="psub">Count per cell (start → end of run)${ez.some((x) => x.kcat) ? ". V<sub>max</sub> = k<sub>cat</sub> × enzyme count assumes substrate saturation, so it is an upper bound" : ""}.</div></div></div>
         <div class="tablewrap"><table class="rtab"><tbody>${enzRows}</tbody></table></div>
       </section>` : ""}
       <section class="panel span-2" data-card="params">
@@ -12043,6 +12045,7 @@ function drawRate(host, s) {
     ${lo < 0 ? `<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>` : ""}
     ${xt.filter((v) => X(v * 60) < W - m.r - 34).map((v) => `<text x="${X(v * 60)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join("")}
     <text x="${W - m.r}" y="${H - 8}" text-anchor="end">min</text>
+    <text transform="rotate(-90)" x="${-(m.t + (H - m.t - m.b) / 2)}" y="12" text-anchor="middle">rate (reactions/s)</text>
     <path d="${line}" fill="none" stroke="${css("--run-a")}" stroke-width="1.5" stroke-linejoin="round"/>
     <line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="${css("--muted")}" stroke-width="1" visibility="hidden"/>
     <circle id="xd" r="4" fill="${css("--run-a")}" stroke="${css("--panel")}" stroke-width="2" visibility="hidden"/>
@@ -12058,7 +12061,7 @@ function drawRate(host, s) {
     xh.setAttribute("x1", X(t[i])); xh.setAttribute("x2", X(t[i])); xh.setAttribute("visibility", "visible");
     if (c[i] == null) { xd.setAttribute("visibility", "hidden"); tip.show(`not recorded<br><span style="color:var(--muted)">t = ${clock(t[i])}</span>`, X(t[i]) * box.width / W, m.t); return; }
     xd.setAttribute("cx", X(t[i])); xd.setAttribute("cy", Y(c[i])); xd.setAttribute("visibility", "visible");
-    tip.show(`<b>${perS(c[i])}</b> /s<br><span style="color:var(--muted)">t = ${clock(t[i])}</span>`, X(t[i]) * box.width / W, Y(c[i]) * box.height / H);
+    tip.show(`<b>${perS(c[i])}</b> reactions/s<br><span style="color:var(--muted)">t = ${clock(t[i])}</span>`, X(t[i]) * box.width / W, Y(c[i]) * box.height / H);
   });
   svg.querySelector("#hit").addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); xd.setAttribute("visibility", "hidden"); });
   // + Plot, CSV, PNG like every other chart (named by its reaction id, as the Plots search names it)
@@ -12968,7 +12971,7 @@ function drawMap() {
   });
   g += `<text x="${xr + 14}" y="12" style="fill:${C.muted};font-size:11px">↓ later in the same time step</text>
         <text x="${xl - 14}" y="12" text-anchor="end" style="fill:${C.muted};font-size:11px">into the next time step ↑</text>`;
-  host.innerHTML = `<div class="legend" style="margin-bottom:8px"><span><i style="background:${C.down}"></i>later in the time step</span><span><i style="background:${C.up}"></i>into the next time step</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>unique records only</span><span class="cat">thickness ∝ amount per time step</span><span><i style="background:transparent;border:1.5px dashed var(--muted);border-radius:3px"></i>no link shown</span></div>
+  host.innerHTML = `<div class="legend" style="margin-bottom:8px"><span><i style="background:${C.down}"></i>later in the time step</span><span><i style="background:${C.up}"></i>into the next time step</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>unique records only</span><span class="cat">line width ∝ √(amount per time step), scaled to the largest link</span><span><i style="background:transparent;border:1.5px dashed var(--muted);border-radius:3px"></i>no link shown</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Process map">${g}</svg>`;
   const svg = host.querySelector("svg"), tip = tooltip(host);
   const desc = (l) => `<b>${esc(label[l.from])} → ${esc(label[l.to])}</b><br>${l.per_tick ? `${amountTxt(l.per_tick)} molecules per time step` : ""}${own(l) ? `<br><span style="color:var(--muted)">below the links shown: drawn as the strongest link of a process at one of its ends</span>` : ""}
@@ -13124,8 +13127,8 @@ async function showMetabolism() {
   const still = () => /^#metabolism\b/.test(location.hash) && sideParam() === sd && runState.run && (sd === "diff" ? runState.run : sideRun(sd)) === run;
   if (!run) { content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p>Open a run first (All runs, above): the page plays a recorded run's reaction fluxes.</p></section>`; return; }
   const ready = MM.d && MM.run === run && MM.map === k && MM.side === sd;
-  if (MM.carry && $("#mm-time")) $("#mm-time").textContent = "division: reading the next generation…";
-  else if (!ready) content.innerHTML = `<section class="panel"><p class="cat">Reading ${esc(run)}'s reaction fluxes… the first time a run's are read this takes up to a minute.</p></section>`;
+  if (MM.carry && $("#mm-time")) $("#mm-time").textContent = "division: loading the next generation…";
+  else if (!ready) content.innerHTML = `<section class="panel"><p class="cat">Loading reaction fluxes of ${esc(run)}… first load of a run takes up to 1 min.</p></section>`;
   if (!ready) {
     const [d, dB] = await Promise.all([mmData(run, k), sd === "diff" ? mmData(comparing(), k) : null]);
     if (!still()) return;
@@ -13149,7 +13152,7 @@ async function showMetabolism() {
     if (ri >= 0) { const r = MM.R[ri].r; MM.sel = {r: ri}; MM.R[ri].g.classList.add("sel");
       MM.view = {x: r.lx - 900, y: r.ly - 550, w: 1800, h: 1100}; mmView(); mmSide(true); }
   }
-  if (MM.pastEnd && $("#mm-time")) { $("#mm-time").textContent += " · its last time step: the other run went on longer"; MM.pastEnd = false; }
+  if (MM.pastEnd && $("#mm-time")) { $("#mm-time").textContent += " · final time step (the compared run is longer)"; MM.pastEnd = false; }
   if (MM.carry) { MM.carry = false; mmSeek(0); mmPlay(); }
 }
 // a run's fluxes on a map, kept for the runs compared and the next generation (flipping need not read them again)
@@ -13171,8 +13174,8 @@ function mmRender() {
   content.innerHTML = `<section class="panel plbar mmbar">
       <b class="mmh">Metabolism</b>${metabSwitch("maps")}
       <select id="mm-map" aria-label="Map">${d.maps.map((t, k) => `<option value="${k}"${k === d.map ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
-      <button class="pbtn" data-mm="first" title="First time step">⏮</button><button class="pbtn" data-mm="prev" title="One time step back">◀</button>
-      <button class="pbtn plplay" data-mm="play" title="Play / pause">${MM.playing ? "⏸" : "▶"}</button><button class="pbtn" data-mm="next" title="One time step on">▶|</button>
+      <button class="pbtn" data-mm="first" title="First time step">⏮</button><button class="pbtn" data-mm="prev" title="Previous time step">◀</button>
+      <button class="pbtn plplay" data-mm="play" title="Play / pause">${MM.playing ? "⏸" : "▶"}</button><button class="pbtn" data-mm="next" title="Next time step">▶|</button>
       <input type="range" id="mm-range" min="0" max="${n - 1}" value="${MM.i}" aria-label="Time step">
       <span id="mm-time" class="pltime"></span>
       <select id="mm-speed" aria-label="Speed">${MM_SPEEDS.map(([v, t]) => `<option value="${v}"${v === MM.speed ? " selected" : ""}>${t}</option>`).join("")}</select>
@@ -13180,8 +13183,8 @@ function mmRender() {
       ${sideToggle(MM.side, true)}
     </section>
     <div class="mmwrap">
-      <section class="panel mmmap"><svg id="mm-svg" role="img" aria-label="${esc(d.title)}: the run's reaction fluxes at this time point"></svg>
-        <div class="mmzoom"><button class="pbtn" data-z="in" title="Zoom in">+</button><button class="pbtn" data-z="out" title="Zoom out">−</button><button class="pbtn" data-z="fit" title="The whole map">fit</button></div></section>
+      <section class="panel mmmap"><svg id="mm-svg" role="img" aria-label="${esc(d.title)}: reaction fluxes at this time point"></svg>
+        <div class="mmzoom"><button class="pbtn" data-z="in" title="Zoom in">+</button><button class="pbtn" data-z="out" title="Zoom out">−</button><button class="pbtn" data-z="fit" title="Fit to view">fit</button></div></section>
       <aside class="panel mmside" id="mm-side"></aside>
     </div>`;
   const bar = content.querySelector(".mmbar");
@@ -13276,13 +13279,13 @@ function mmDraw() {
 function mmSay(el) {
   const d = MM.d, rg = el.closest && el.closest(".mmr"), mg = el.closest && el.closest(".mmm");
   if (rg) { const o = MM.R[+rg.dataset.ri], r = o.r;
-    if (!o.inModel) return `${r.id} · ${r.name}: drawn on the map; the model has no reaction matched to it`;
+    if (!o.inModel) return `${r.id} · ${r.name}: no matching model reaction`;
     if (MM.jB) { const x = mmDiffAt(r.id), f = (v) => v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(v)} ${d.unit}`;
-      return `${r.id} · ${r.name}: ${labelOf(runState.run)} ${f(x && x.va)}, ${labelOf(comparing())} ${f(x && x.vb)} at this moment (negative: run backwards)`; }
+      return `${r.id} · ${r.name}: ${labelOf(runState.run)} ${f(x && x.va)}, ${labelOf(comparing())} ${f(x && x.vb)} at matched simulated time (negative: net reverse flux)`; }
     const v = d.flux[r.id][MM.i];
     if (v == null) return `${r.id} · ${r.name}: not recorded at this time point`;
-    return `${r.id} · ${r.name}: ${v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}${v < 0 ? ", run backwards" : ""}`} at this time point · click for the model's reactions`; }
-  if (mg) { const n = d.drawing.nodes[mg.dataset.node]; return `${n.id} · ${n.name || ""}${d.metabolites[n.id.replace(/_[a-z]$/, "")] ? " · click for its page" : ""}`; }
+    return `${r.id} · ${r.name}: ${v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}${v < 0 ? ", net reverse" : ""}`} at this time point · click: matched model reactions`; }
+  if (mg) { const n = d.drawing.nodes[mg.dataset.node]; return `${n.id} · ${n.name || ""}${d.metabolites[n.id.replace(/_[a-z]$/, "")] ? " · click: open page" : ""}`; }
   return null;
 }
 function mmView() { const v = MM.view, svg = $("#mm-svg"); if (svg) svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`); }
@@ -13374,39 +13377,39 @@ function mmSide(now = false) {
   const t = performance.now(); if (!now && MM.playing && t - MM.lastSide < 200) return; MM.lastSide = t;
   // a reaction's page is its own id: the flux solver's "<id> (reverse)" is the same reaction run backwards
   const fwd = (id) => id.replace(/ \(reverse\)$/, ""), back = (id) => / \(reverse\)$/.test(id);
-  const d = MM.d, i = MM.i, u = esc(d.unit), rlink = (id, note = back(id) ? "its reverse direction" : "") =>
+  const d = MM.d, i = MM.i, u = esc(d.unit), rlink = (id, note = back(id) ? "reverse direction" : "") =>
     `<a class="plink mono" href="#id=${encodeURIComponent("reaction:" + fwd(id))}">${esc(fwd(id))}</a>${note ? ` <span class="cat">(${note})</span>` : ""}`;
-  let sel = `<p class="cat">Click a reaction or metabolite on the map for what it is. Scroll to zoom, drag to move.</p>`;
+  let sel = `<p class="cat">Select a reaction or metabolite for details. Scroll: zoom; drag: pan.</p>`;
   if (MM.sel && MM.sel.r != null) {
     const o = MM.R[MM.sel.r], r = o.r;
-    sel = `<h3>${esc(r.name)} <span class="cat mono">${esc(r.id)}</span></h3>${r.genes.length ? `<p class="cat">genes (the map's): ${esc(r.genes.join(", "))}</p>` : ""}`
-      + (o.inModel ? `<p>at this time point: <b>${d.flux[r.id][i] == null ? "not recorded" : d.flux[r.id][i] === 0 ? "no flux" : `${gNum(Math.abs(d.flux[r.id][i]))} ${u}`}</b>${d.flux[r.id][i] < 0 ? " (run backwards)" : ""}</p>
-        <p class="cat">The model's reactions drawn as this one (their fluxes added, each in the direction drawn):</p>
+    sel = `<h3>${esc(r.name)} <span class="cat mono">${esc(r.id)}</span></h3>${r.genes.length ? `<p class="cat">Genes (map annotation): ${esc(r.genes.join(", "))}</p>` : ""}`
+      + (o.inModel ? `<p>at this time point: <b>${d.flux[r.id][i] == null ? "not recorded" : d.flux[r.id][i] === 0 ? "no flux" : `${gNum(Math.abs(d.flux[r.id][i]))} ${u}`}</b>${d.flux[r.id][i] < 0 ? " (net reverse flux)" : ""}</p>
+        <p class="cat">Matched model reactions (fluxes summed, oriented as drawn):</p>
         ${supports("network") ? `<p><button type="button" class="linklike" data-tonet="r">show in the whole network →</button></p>` : ""}
         <ul class="mmlist">${(() => {
           // one line a reaction: its two directions together, each turned to the direction drawn
           const by = new Map(); d.members[r.id].forEach((m) => { const k = fwd(m.id); (by.get(k) || by.set(k, []).get(k)).push(m); });
           return [...by.entries()].map(([k, ms]) => { const both = ms.length > 1 && ms.some((m) => back(m.id)) && ms.some((m) => !back(m.id));
             const turned = (m) => (m.dir < 0) !== back(m.id);            // drawn the other way round from the reaction as the model writes it
-            return `<li>${rlink(k, both ? "both directions, added" : back(ms[0].id) ? "its reverse direction" : "")}${!both && turned(ms[0]) ? " <span class=\"cat\">drawn the other way round</span>" : ""}</li>`; }).join(""); })()}</ul>`
-        : `<p class="cat">The model has no reaction matched to this one (by its metabolites), so it is drawn dashed and given no flux.</p>`);
+            return `<li>${rlink(k, both ? "forward + reverse, summed" : back(ms[0].id) ? "reverse direction" : "")}${!both && turned(ms[0]) ? " <span class=\"cat\">reversed relative to model stoichiometry</span>" : ""}</li>`; }).join(""); })()}</ul>`
+        : `<p class="cat">No matching model reaction (matched by metabolites); drawn dashed, no flux.</p>`);
   } else if (MM.sel && MM.sel.node) {
     const n = d.drawing.nodes[MM.sel.node], cs = d.metabolites[n.id.replace(/_[a-z]$/, "")] || [];
     sel = `<h3>${esc(n.name || n.id)} <span class="cat mono">${esc(n.id)}</span></h3>`
-      + (cs.length ? `<p class="cat">The model's: ${cs.map((c) => `<a class="plink mono" href="#id=${encodeURIComponent(c)}">${esc(c)}</a>`).join(", ")}</p>${supports("network") ? `<p><button type="button" class="linklike" data-tonet="m">show in the whole network →</button></p>` : ""}` : `<p class="cat">None of the model's compounds is linked to it.</p>`);
+      + (cs.length ? `<p class="cat">Matched model species: ${cs.map((c) => `<a class="plink mono" href="#id=${encodeURIComponent(c)}">${esc(c)}</a>`).join(", ")}</p>${supports("network") ? `<p><button type="button" class="linklike" data-tonet="m">show in the whole network →</button></p>` : ""}` : `<p class="cat">No matched model species.</p>`);
   }
   if (MM.jB) {
     const rows = MM.R.filter((o) => o.inModel).map((o) => ({o, x: mmDiffAt(o.r.id)})).filter((r) => r.x && r.x.gap)
       .sort((p, q) => Math.abs(q.x.gap) - Math.abs(p.x.gap)).slice(0, 12);
     const A = labelOf(runState.run), B = labelOf(comparing()), f = (v) => v == null ? "—" : gNum(v);
     el.innerHTML = `<div class="mmsel">${sel}</div>
-      <h3>Largest differences at this moment</h3>
-      ${rows.length ? `<table class="gtable mmdiff"><thead><tr><th></th><th class="num" style="color:var(--run-a)" title="${esc(A)}">${esc(A)}</th><th class="num" style="color:var(--run-b)" title="${esc(B)}">${esc(B)}</th></tr></thead><tbody>
-        ${rows.map(({o, x}) => `<tr title="${esc(o.r.name)}"><td><span class="mono">${esc(o.r.id)}</span></td><td class="num">${f(x.va)}</td><td class="num">${f(x.vb)}</td></tr>`).join("")}</tbody></table>`
-        : `<p class="cat">No drawn reaction differs at this moment.</p>`}
-      <p class="cat">In ${u}, at the same simulated time in both runs (negative: run backwards).</p>
-      <details class="mmabout" open><summary>How the difference is drawn</summary>
-        <p class="cat">Each of the model's reactions on the map is coloured by the run carrying more flux at this moment, whichever way each runs it (<b style="color:var(--run-a)">${esc(A)}</b> or <b style="color:var(--run-b)">${esc(B)}</b>), and is as wide as the difference between the two, on a square-root scale that stays the same all run (a reaction one run runs backwards is wide even when the amount is alike); grey: the same in both; dotted: not recorded in one of them then, or past the end of ${esc(B)}. Dashed: drawn on the map, but the model has no reaction matched to it. The map, its time and its time points are ${esc(A)}'s.</p></details>`;
+      <h3>Largest flux differences (B − A) at matched simulated time</h3>
+      ${rows.length ? `<table class="gtable mmdiff"><thead><tr><th>Reaction</th><th class="num" style="color:var(--run-a)" title="${esc(A)}">${esc(A)}</th><th class="num" style="color:var(--run-b)" title="${esc(B)}">${esc(B)}</th><th class="num">Δ (B − A)</th></tr></thead><tbody>
+        ${rows.map(({o, x}) => `<tr title="${esc(o.r.name)}"><td><span class="mono">${esc(o.r.id)}</span></td><td class="num">${f(x.va)}</td><td class="num">${f(x.vb)}</td><td class="num">${f(x.gap)}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="cat">No drawn reaction differs at this time point.</p>`}
+      <p class="cat">Flux in ${u}, at the same simulated time in both runs; negative = net reverse flux. A = ${esc(A)}, B = ${esc(B)}.</p>
+      <details class="mmabout" open><summary>Methods: difference map</summary>
+        <p class="cat">Colour: run with the larger |flux| at this time point (<b style="color:var(--run-a)">${esc(A)}</b> or <b style="color:var(--run-b)">${esc(B)}</b>). Line width ∝ √|flux<sub>B</sub> − flux<sub>A</sub>| (signed fluxes, so a reaction running in opposite directions in the two runs is wide even at similar magnitude), on a fixed scale for the run that saturates at the 90th percentile of the reactions' largest differences. Grey: equal in both; dotted: not recorded in one run at this time point, or beyond the end of ${esc(B)}; dashed: no matching model reaction. Map, time axis and time points: ${esc(A)}.</p></details>`;
     return;
   }
   const C = d.coverage;
@@ -13414,17 +13417,17 @@ function mmSide(now = false) {
   const ex = d.exchange.map((x) => ({id: x.id, v: x.series[i]})).filter((x) => x.v).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 8);
   el.innerHTML = `<div class="mmsel">${sel}</div>
     <h3>${esc(d.title)}</h3>
-    <p class="cat">${fmt(C.drawn)} reactions drawn; ${fmt(C.drawn_in_model)} of them the model's (the rest dashed). Of the ${fmt(C.active)} of the model's reactions that carry flux in this run, ${fmt(C.on)} are drawn here: ${Math.round(100 * C.flux_on)}% of the run's flux.</p>
-    <h3>Not on this map, at this time point</h3>
-    ${off.length ? `<ul class="mmlist">${off.map((o) => `<li><span>${rlink(o.id)}${supports("network") ? ` <button type="button" class="linklike" data-tonet-e="${esc(o.id)}" title="Show it in the whole network">→</button>` : ""}</span><span class="num">${gNum(Math.abs(o.v))}</span></li>`).join("")}</ul>` : `<p class="cat">none carrying flux now</p>`}
-    <p class="cat">The largest, in ${u}, of the ${fmt(d.off.length)} that carry the most over the run${d.off_more ? `; ${fmt(d.off_more)} more carry some` : ""}.</p>
-    <h3>With the medium, at this time point</h3>
-    ${ex.length ? `<ul class="mmlist">${ex.map((x) => `<li><span class="mono">${esc(x.id)}</span> <span class="num">${x.v > 0 ? "in" : "out"} ${fmt(Math.round(Math.abs(x.v)))}</span></li>`).join("")}</ul>` : `<p class="cat">nothing exchanged now</p>`}
-    <p class="cat">Molecules into the cell (in) or out of it this time step.</p>
+    <table class="idtab"><tr><th>Reactions drawn</th><td>${fmt(C.drawn)}</td></tr><tr><th>Matched to the model</th><td>${fmt(C.drawn_in_model)} <span class="cat">(others dashed)</span></td></tr><tr><th>Model reactions with flux in this run</th><td>${fmt(C.active)}</td></tr><tr><th>Of these, drawn</th><td>${fmt(C.on)} <span class="cat">(${Math.round(100 * C.flux_on)}% of total |flux|, summed over the run)</span></td></tr></table>
+    <h3>Not on this map: largest fluxes at this time point${u ? ` (${u})` : ""}</h3>
+    ${off.length ? `<ul class="mmlist">${off.map((o) => `<li><span>${rlink(o.id)}${supports("network") ? ` <button type="button" class="linklike" data-tonet-e="${esc(o.id)}" title="Show it in the whole network">→</button>` : ""}</span><span class="num">${gNum(o.v)}</span></li>`).join("")}</ul>` : `<p class="cat">No off-map reaction with non-zero flux at this time point.</p>`}
+    <p class="cat">Top 10 at this time point among the ${fmt(d.off.length)} off-map reactions with the largest |flux| summed over the run${d.off_more ? `; ${fmt(d.off_more)} further reactions have non-zero flux` : ""}. Forward and reverse directions are listed separately.</p>
+    <h3>Exchange (uptake / secretion) at this time point</h3>
+    ${ex.length ? `<ul class="mmlist">${ex.map((x) => `<li><span class="mono">${esc(x.id)}</span> <span class="num">${x.v > 0 ? "uptake" : "secretion"} ${fmt(Math.round(Math.abs(x.v)))}</span></li>`).join("")}</ul>` : `<p class="cat">No non-zero exchange at this time point.</p>`}
+    <p class="cat">Molecules per time step; uptake = into the cell, secretion = out of the cell.</p>
     ${supports("network") ? `<p class="cat">Every reaction, these and all others, is in the <button type="button" class="linklike" data-mv-go="network">whole network</button>.</p>` : ""}
-    <details class="mmabout"><summary>How the map is drawn</summary>
+    <details class="mmabout"><summary>Methods: map rendering</summary>
       <p class="cat">${esc(d.source || "")}${d.cite ? ` (${d.cite.url ? `<a href="${esc(d.cite.url)}" target="_blank" rel="noopener">${esc(d.cite.text)}</a>` : esc(d.cite.text)})` : ""}. ${esc(d.matched || "")}.</p>
-      <p class="cat">A line's width is the reaction's net flux at this time point, on a square-root scale that stays the same all run (most reach full width at their largest); grey: the model's, with no flux now; dotted: not recorded at this time point; dashed: drawn on the map, but the model has no reaction matched to it. Arrowheads point the way it runs now. Where several of the model's reactions are one drawn reaction (isozymes, the two directions), their fluxes are added.</p></details>`;
+      <p class="cat">Line width ∝ √|net flux| at this time point, on a fixed scale for the run that saturates at the 90th percentile of the reactions' peak |flux|. Grey: matched model reaction with zero flux; dotted: not recorded at this time point; dashed: no matching model reaction. Arrowheads: direction of net flux. Where several model reactions map to one drawn reaction (isozymes, forward and reverse), their fluxes are summed.</p></details>`;
 }
 
 // ---------- Metabolism: the maps and the whole network, one page with a switch ----------
@@ -13438,7 +13441,7 @@ function metabSwitch(cur) {
   const b = (k, label, title) => `<button type="button" class="pbtn${k === cur ? " on" : ""}" data-mv="${k}" title="${esc(title)}">${esc(label)}</button>`;
   // the maps' name and what they are: the model's declaration (its METABOLISM_MAP), as either view read it
   const m = (MM.d && MM.d.label ? MM.d : null) || (MN.d && MN.d.on_maps && MN.d.on_maps.label ? MN.d.on_maps : null) || {};
-  return `<span class="cmpside metabsw" role="group" aria-label="All reactions or the maps">${b("network", "All reactions", "The model's whole metabolism on one map: every reaction, in sections by pathway")}${b("maps", m.label || "Maps", m.about || "Maps of parts of metabolism, the model's reactions matched onto them")}</span>`;
+  return `<span class="cmpside metabsw" role="group" aria-label="All reactions or the maps">${b("network", "All reactions", "Genome-scale metabolic network: all reactions, in sections by pathway")}${b("maps", m.label || "Maps", m.about || "Pathway maps with the model's reactions matched by metabolites")}</span>`;
 }
 // to the other view, at the same moment, there showing what was asked for (pending: {entries} a reaction's model
 // entries, {species} a metabolite's compounds; {map} which map)
@@ -13474,8 +13477,8 @@ async function showNetwork() {
   // the run drawn: comparing, the side shown; "difference": the open run, the compared one beside it
   const sd = sideParam(), run = sd === "diff" ? runState.run : sideRun(sd);
   const still = () => /^#network\b/.test(location.hash) && sideParam() === sd && (sd === "diff" ? runState.run : sideRun(sd)) === run;
-  if (MN.carry && $("#net-time")) $("#net-time").textContent = "division: reading the next generation…";
-  else if (!(MN.d && MN.run === run)) content.innerHTML = `<section class="panel"><p class="cat">Reading the model's network${run ? ` and ${esc(run)}'s fluxes` : ""}… the first time this takes up to a minute (the network is laid out once for the model build).</p></section>`;
+  if (MN.carry && $("#net-time")) $("#net-time").textContent = "division: loading the next generation…";
+  else if (!(MN.d && MN.run === run)) content.innerHTML = `<section class="panel"><p class="cat">Loading the metabolic network${run ? ` and the fluxes of ${esc(run)}` : ""}… first load computes the layout (up to 1 min; cached per model build).</p></section>`;
   if (!(MN.d && MN.run === run)) {
     const d = await fetch(`/api/metabolic-network${run ? `?run=${encodeURIComponent(run)}` : ""}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
     if (!still()) return;
@@ -13505,7 +13508,7 @@ async function showNetwork() {
   if (!still()) return;
   mnRender();
   if (MN.pending) mnResolve();
-  if (MN.pastEnd && $("#net-time")) { $("#net-time").textContent += " · its last time step: the other run went on longer"; MN.pastEnd = false; }
+  if (MN.pastEnd && $("#net-time")) { $("#net-time").textContent += " · final time step (the compared run is longer)"; MN.pastEnd = false; }
   if (MN.carry) { MN.carry = false; mnSeek(0); mnPlay(); }
 }
 // what both levels need at hand: each section's reactions as places among those carrying flux, where each reaction
@@ -13539,17 +13542,17 @@ function mnRender() {
   content.innerHTML = `<section class="panel plbar mmbar netbar">
       <b class="mmh">Metabolism</b>${metabSwitch("network")}
       ${S ? `<button type="button" class="pbtn" data-back title="Back to the whole map (Esc)">← Whole map</button><b class="mnsecname" title="${esc(S.name)}">${esc(S.name)}</b>` : ""}
-      <span class="netclock"${n ? "" : " hidden"}><button class="pbtn" data-nt="first" title="First time step">⏮</button><button class="pbtn" data-nt="prev" title="One time step back">◀</button>
-      <button class="pbtn plplay" data-nt="play" title="Play / pause">▶</button><button class="pbtn" data-nt="next" title="One time step on">▶|</button>
+      <span class="netclock"${n ? "" : " hidden"}><button class="pbtn" data-nt="first" title="First time step">⏮</button><button class="pbtn" data-nt="prev" title="Previous time step">◀</button>
+      <button class="pbtn plplay" data-nt="play" title="Play / pause">▶</button><button class="pbtn" data-nt="next" title="Next time step">▶|</button>
       <input type="range" id="net-range" min="0" max="${n - 1}" value="${MN.i}" aria-label="Time step">
-      <span id="net-time" class="pltime"></span></span>${n ? (d.steady ? `<span class="cat" title="Every reaction carries the same flux at every time step of this run">fluxes unchanging over the run</span>` : "") : `<span class="cat">${esc(d.no_flux || "")}</span>`}
+      <span id="net-time" class="pltime"></span></span>${n ? (d.steady ? `<span class="cat" title="Every reaction carries the same flux at every time step of this run">constant fluxes over the run</span>` : "") : `<span class="cat">${esc(d.no_flux || "")}</span>`}
       <select id="net-speed" aria-label="Speed"${n ? "" : " hidden"}>${MM_SPEEDS.map(([v, t]) => `<option value="${v}"${v === MN.speed ? " selected" : ""}>${t}</option>`).join("")}</select>
       ${plGenCtl(MN.lin)}${sideToggle(MN.side, true)}
-      <span class="plfind"><input id="net-q" type="search" placeholder="find a reaction, metabolite or pathway" autocomplete="off" aria-label="Find in the network"><div id="net-res" class="plotres" hidden></div></span>
+      <span class="plfind"><input id="net-q" type="search" placeholder="Search reactions, metabolites, pathways" autocomplete="off" aria-label="Search the network"><div id="net-res" class="plotres" hidden></div></span>
     </section>
     <div class="mmwrap">
-      <section class="panel mmmap"><canvas id="net-cv" role="img" aria-label="${S ? `${esc(S.name)}: its reactions and metabolites` : "The model's whole metabolism, by category"}, with the run's fluxes at this time point"></canvas>
-        <div class="mmzoom"><button class="pbtn" data-z="in" title="Zoom in">+</button><button class="pbtn" data-z="out" title="Zoom out">−</button><button class="pbtn" data-z="fit" title="${S ? "The whole section" : "The whole map"}">fit</button></div></section>
+      <section class="panel mmmap"><canvas id="net-cv" role="img" aria-label="${S ? `${esc(S.name)}: reactions and metabolites` : "Metabolic network, by category"}, with reaction fluxes at this time point"></canvas>
+        <div class="mmzoom"><button class="pbtn" data-z="in" title="Zoom in">+</button><button class="pbtn" data-z="out" title="Zoom out">−</button><button class="pbtn" data-z="fit" title="Fit to view">fit</button></div></section>
       <aside class="panel mmside" id="net-side"></aside>
     </div>`;
   const bar = content.querySelector(".netbar");
@@ -13874,19 +13877,19 @@ function mnHit([x, y]) {
 function mnVal(j) { const a = MN.d.layout.sections[MN.sec].ai[j]; if (a < 0) return 0; const row = MN.rows.get(MN.i); return row ? row[a] : undefined; }
 function mnSay(h) {
   if (h.area != null) { const S = MN.d.layout.sections[h.area], row = MN.rows.get(MN.i), on = row ? S.live.filter((a) => row[a]).length : null;
-    return `${S.name} · ${S.pathways.length ? `${S.pathways.length} pathways, ` : ""}${fmt(S.n_reactions)} reactions${on == null ? "" : `, ${fmt(on)} carrying flux now`} · click to open`; }
+    return `${S.name} · ${S.pathways.length ? `${S.pathways.length} pathways, ` : ""}${fmt(S.n_reactions)} reactions${on == null ? "" : `, ${fmt(on)} with non-zero flux at this time point`} · click: open`; }
   if (h.g != null) { const g = MN.d.layout.regions[h.g], d = MN.d;
     if (h.r != null) { const r = g.rnodes[h.r][0], ks = MN.rsec.get(r) || [], a = MN.at.has(r) ? MN.at.get(r) : -1, row = MN.rows.get(MN.i), v = a >= 0 && row ? row[a] : 0;
-      return `${d.names[r] || r} (${r}): ${v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}`} at this time point${ks.length ? ` · in ${mnSecName(ks[0])}` : ""} · dashed: its metabolites in other regions · click: its section; double-click: its page`; }
+      return `${d.names[r] || r} (${r}): ${v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}`} at this time point${ks.length ? ` · in ${mnSecName(ks[0])}` : ""} · dashed: same metabolites in other regions · click: open section · double-click: reaction page`; }
     const sp = g.mnodes[h.m][0], b = sp.replace(/\[[^\]]+\]$/, ""), n = (MN.mcopies.get(b) || []).length - 1;
-    return `${d.names[b] || b} (${sp})${n > 0 ? ` · drawn ${n === 1 ? "once" : `${n} times`} more elsewhere (dashed)` : ""} · click: its section; double-click: its page`; }
-  const d = MN.d, S = d.layout.sections[MN.sec], f = (v) => v === undefined ? "reading…" : v == null ? "not recorded at this time point" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}${v < 0 ? ", run backwards" : ""}`;
+    return `${d.names[b] || b} (${sp})${n > 0 ? ` · ${n} other cop${n === 1 ? "y" : "ies"} (dashed links)` : ""} · click: open section · double-click: metabolite page`; }
+  const d = MN.d, S = d.layout.sections[MN.sec], f = (v) => v === undefined ? "reading…" : v == null ? "not recorded at this time point" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${d.unit}${v < 0 ? ", net reverse" : ""}`;
   if (h.r != null && MN.B) { const n = S.rnodes[h.r], p = mnPair(n[0]);
-    return `${d.names[n[0]] || n[0]} (${n[0]}): ${labelOf(MN.run)} ${f(p.gap === undefined ? undefined : p.va)}, ${labelOf(MN.B.run)} ${f(p.gap === undefined ? undefined : p.vb)} at this moment`; }
+    return `${d.names[n[0]] || n[0]} (${n[0]}): ${labelOf(MN.run)} ${f(p.gap === undefined ? undefined : p.va)}, ${labelOf(MN.B.run)} ${f(p.gap === undefined ? undefined : p.vb)} at matched simulated time`; }
   if (h.r != null) { const n = S.rnodes[h.r], cof = d.cofactors[n[0]] || [];
-    return `${d.names[n[0]] || n[0]} (${n[0]}): ${f(mnVal(h.r))} at this time point${cof.length ? ` · with ${cof.map((c) => d.names[c] || c).join(", ")}` : ""} · click: more; double-click: its page`; }
+    return `${d.names[n[0]] || n[0]} (${n[0]}): ${f(mnVal(h.r))} at this time point${cof.length ? ` · with ${cof.map((c) => d.names[c] || c).join(", ")}` : ""} · click: details · double-click: open page`; }
   const m = S.mnodes[h.m], b = m[0].replace(/\[[^\]]+\]$/, ""), more = (MN.msec.get(b) || []).length - 1;
-  return `${d.names[b] || b} (${m[0]})${more > 0 ? ` · also in ${more} other section${more === 1 ? "" : "s"}` : ""} · click: more; double-click: its page`;
+  return `${d.names[b] || b} (${m[0]})${more > 0 ? ` · also in ${more} other section${more === 1 ? "" : "s"}` : ""} · click: details · double-click: open page`;
 }
 // the open section at this tick: every line (as wide as its reaction's flux; an arrowhead into what it makes, near
 // enough to see), then the reactions (squares) and metabolites (circles), names when near enough to read; a pathway
@@ -14049,7 +14052,7 @@ function mnFind(q, box) {
     L.sections.forEach((s, k) => s.pathways.forEach((p, j) => { if (hit(p.name)) out.push({sec: k, hl: j, label: p.name, kind: `pathway · ${s.name}`}); }));
     for (const [b, ks] of MN.msec) if (hit(b) || hit(d.names[b])) out.push({sec: ks[0], species: b, label: d.names[b] || b, kind: `metabolite${ks.length > 1 ? ` · in ${ks.length} sections` : ""}`});
     for (const [r, ks] of MN.rsec) if (hit(r) || hit(d.names[r])) out.push({sec: ks[0], reaction: r, label: d.names[r] && d.names[r] !== r ? `${d.names[r]} (${r})` : r, kind: "reaction"});
-    box.innerHTML = out.slice(0, 30).map((o, k) => `<button type="button" data-k="${k}"><span>${esc(o.label)}</span><span class="cat">${esc(o.kind)}</span></button>`).join("") || `<p class="cat">nothing by that name</p>`;
+    box.innerHTML = out.slice(0, 30).map((o, k) => `<button type="button" data-k="${k}"><span>${esc(o.label)}</span><span class="cat">${esc(o.kind)}</span></button>`).join("") || `<p class="cat">No matches</p>`;
     box.hidden = false;
     box.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => { box.hidden = true; q.value = ""; mnShow(out[+b.dataset.k]); }));
   });
@@ -14062,7 +14065,7 @@ function mnChip() {
   host.querySelector(".mnchip")?.remove();
   if (MN.hl == null || MN.sec == null) return;
   const p = MN.d.layout.sections[MN.sec].pathways[MN.hl];
-  host.insertAdjacentHTML("beforeend", `<div class="mnchip"><span>${esc(p.name)}</span><button type="button" class="pbtn" title="Show all of the section again (Esc)" aria-label="Undo: show all of the section">✕</button></div>`);
+  host.insertAdjacentHTML("beforeend", `<div class="mnchip"><span>${esc(p.name)}</span><button type="button" class="pbtn" title="Clear pathway highlight (Esc)" aria-label="Clear pathway highlight">✕</button></div>`);
   host.querySelector(".mnchip button").addEventListener("click", mnUnpick);
 }
 document.addEventListener("keydown", (e) => {
@@ -14105,28 +14108,28 @@ function mnSide(now = false) {
   const top = row ? among.map((r) => ({r, v: MN.at.has(r) ? row[MN.at.get(r)] : 0})).filter((x) => x.v).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 10) : [];
   const gv = (v) => v == null ? "—" : gNum(v);
   const diffs = MN.B ? (S ? among : [...MN.rsec.keys()]).map((r) => ({r, p: mnPair(r)})).filter((x) => x.p.gap).sort((a, b) => Math.abs(b.p.gap) - Math.abs(a.p.gap)).slice(0, 12) : [];
-  const topHtml = MN.B ? `<h3>Largest differences at this moment${S ? " here" : ""}</h3>
-    ${diffs.length ? `<table class="gtable mmdiff"><thead><tr><th></th><th class="num" style="color:var(--run-a)" title="${esc(labelOf(MN.run))}">${esc(labelOf(MN.run))}</th><th class="num" style="color:var(--run-b)" title="${esc(labelOf(MN.B.run))}">${esc(labelOf(MN.B.run))}</th></tr></thead><tbody>
-      ${diffs.map((x) => `<tr title="${esc(d.names[x.r] || x.r)}"><td><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button></td><td class="num">${gv(x.p.va)}</td><td class="num">${gv(x.p.vb)}</td></tr>`).join("")}</tbody></table>`
-      : `<p class="cat">${row ? "No reaction differs at this moment." : "reading…"}</p>`}
-    <p class="cat">In ${u}, at the same simulated time in both runs (negative: run backwards). Each reaction is coloured by the run carrying more flux, as wide as the difference; dotted: not recorded in one of them then, or past the end of ${esc(labelOf(MN.B.run))}.</p>`
-    : `<h3>Carrying the most flux at this time point${S ? " here" : ""}</h3>${d.steady ? `<p class="cat">Every reaction carries the same flux at every time step of this run: playing it changes nothing.</p>` : ""}`;
+  const topHtml = MN.B ? `<h3>Largest flux differences (B − A) at matched simulated time${S ? " in this section" : ""}</h3>
+    ${diffs.length ? `<table class="gtable mmdiff"><thead><tr><th>Reaction</th><th class="num" style="color:var(--run-a)" title="${esc(labelOf(MN.run))}">${esc(labelOf(MN.run))}</th><th class="num" style="color:var(--run-b)" title="${esc(labelOf(MN.B.run))}">${esc(labelOf(MN.B.run))}</th><th class="num">Δ (B − A)</th></tr></thead><tbody>
+      ${diffs.map((x) => `<tr title="${esc(d.names[x.r] || x.r)}"><td><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button></td><td class="num">${gv(x.p.va)}</td><td class="num">${gv(x.p.vb)}</td><td class="num">${gv(x.p.gap)}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="cat">${row ? "No reaction differs at this time point." : "loading…"}</p>`}
+    <p class="cat">Flux in ${u}, at the same simulated time in both runs; negative = net reverse flux. A = ${esc(labelOf(MN.run))}, B = ${esc(labelOf(MN.B.run))}. Colour: run with the larger |flux|; line width ∝ √|flux<sub>B</sub> − flux<sub>A</sub>|, on the same fixed scale as the single-run view (saturating at the 90th percentile of the reactions' peak |flux| in A); dotted: not recorded in one run at this time point, or beyond the end of B.</p>`
+    : `<h3>Largest |net flux| at this time point${S ? " in this section" : ""}${u ? ` (${u})` : ""}</h3>${d.steady ? `<p class="cat">All fluxes are constant over this run.</p>` : ""}`;
   const topList = MN.B ? "" : `
-    ${row ? (top.length ? `<ul class="mmlist">${top.map((x) => `<li><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button><span class="num">${gNum(Math.abs(x.v))}</span></li>`).join("")}</ul>` : `<p class="cat">none</p>`) : `<p class="cat">reading…</p>`}
-    <p class="cat">In ${u}.</p>`;
+    ${row ? (top.length ? `<ul class="mmlist">${top.map((x) => `<li><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button><span class="num">${gNum(x.v)}</span></li>`).join("")}</ul>` : `<p class="cat">No reaction with non-zero flux.</p>`) : `<p class="cat">loading…</p>`}
+    <p class="cat">Top 10 by |net flux|; negative = net reverse flux.</p>`;
   const tops = d.time.length ? topHtml + topList : `<h3>Fluxes</h3><p class="cat">${esc(d.no_flux || "")}</p>`;   // none: why
-  const grouped = d.pathways ? `Pathways and their classes from ${esc(d.pathways.source)} (made on this machine${d.pathways.made ? ` on ${esc(d.pathways.made)}` : ""}; not shipped with the Explorer); a class with fewer than three pathways is with the other such under "Other pathways". Reactions the list puts in no pathway: transport between compartments, then the rest, drawn with those they share a metabolite with.`
-    : `Without a pathway list, the reactions are in sections by how they connect.${d.pathways_how ? ` To have them by ${esc(d.pathways_source || "")} pathway, make the list on this machine from a release (its licence keeps it out of the Explorer): <code>${esc(d.pathways_how)}</code>, then reopen the page.` : ""}`;
-  const about = `<details class="mmabout"><summary>How the network is drawn</summary>
-      <p class="cat">The model's own metabolic network, drawn as global metabolic maps draw metabolism (after KEGG's): each category a region in its own colour, in the place KEGG's map gives it; in each section, each reaction a line from its main substrate to its main product (those its pathway names, else its least shared), a loop of reactions (such as the TCA cycle) a circle, the rest in layers with lines only across and down, a long chain folded back and forth, pieces of a few metabolites in rows below (the layout of Karp and Paley, and Becker and Rojas). A metabolite many of a section's reactions use is drawn once for each of them. Compounds most reactions share (ATP, water, protons, NAD(P)H and the like) are named on the reaction rather than drawn: as circles they would tie the whole network into one knot.</p>
-      <p class="cat">${grouped} A section is drawn the same way each time; opened, it is the same drawing, nearer.</p>
-      <p class="cat">As in Escher, a reaction's line is grey, and teal while it carries flux, as wide as its net flux at this time point (a square-root scale that stays the same all run; most reach full width at their largest); dotted: not recorded then. Central metabolism as Escher's authors drew it is under Escher maps.</p></details>`;
+  const grouped = d.pathways ? `Pathway assignments and classes: ${esc(d.pathways.source)} (built locally${d.pathways.made ? ` on ${esc(d.pathways.made)}` : ""}; not distributed with the Explorer). Classes with fewer than three pathways are merged into "Other pathways". Reactions without a pathway: intercompartment transport, then the rest, grouped by shared metabolites.`
+    : `No pathway annotation available: sections are groups of reactions connected by shared metabolites.${d.pathways_how ? ` To group by ${esc(d.pathways_source || "")} pathway, build the list locally from a release (its licence excludes it from the Explorer): <code>${esc(d.pathways_how)}</code>, then reload the page.` : ""}`;
+  const about = `<details class="mmabout"><summary>Methods: network layout</summary>
+      <p class="cat">Layout after the global metabolic map (KEGG): each category a coloured region, placed as on KEGG's map. Within a section: each reaction an edge from its main substrate to its main product (as named by its pathway, else the least shared participant); reaction cycles (such as the TCA cycle) drawn as circles; other reactions in layers with orthogonal routing; long chains folded; small fragments in rows below (layout of Karp and Paley, and Becker and Rojas). A metabolite used by many reactions of a section is drawn once per reaction. Currency metabolites (ATP, H₂O, H⁺, NAD(P)H and similar) are shown as reaction annotations, not as nodes, to keep the graph readable.</p>
+      <p class="cat">${grouped} The layout is deterministic; an opened section shows the same layout at higher zoom.</p>
+      <p class="cat">Edge style (Escher convention): grey, zero flux; teal, non-zero flux. Line width ∝ √|net flux| at this time point, on a fixed scale for the run that saturates at the 90th percentile of the reactions' peak |flux|. Dotted: not recorded at this time point. Central metabolism as drawn by Escher's authors is under Escher maps.</p></details>`;
   if (!S) {
     // the sections by category, each category's colour beside it: a click opens the section
     const byCat = new Map(); L.sections.forEach((sec, k) => { const c = mnCat(sec); (byCat.get(c.name) || byCat.set(c.name, {c, ks: []}).get(c.name)).ks.push(k); });
-    const toc = [...byCat.values()].map(({c, ks}) => `<details class="mntoc"><summary><i class="mncat" style="background:${esc(c.colour)}"></i><b>${esc(c.name)}</b> <span class="cat">${ks.length}</span></summary>
-      <ul class="mmlist">${ks.map((k) => `<li><button type="button" class="linklike" data-open="${k}">${esc(L.sections[k].name)}</button><span class="num">${fmt(L.sections[k].n_reactions)}</span></li>`).join("")}</ul></details>`).join("");
-    el.innerHTML = `<p class="cat">The model's metabolism, ${d.pathways ? "each pathway section" : "each section (the reactions that share metabolites, with no pathway list here)"} drawn as a global metabolic map draws a pathway: its metabolites as circles, each reaction a line from its main substrate to its main product, a cycle of reactions (such as the TCA cycle) a circle; ${(d.categories || []).length ? "each category's sections in its region, placed as KEGG's map of metabolism places them" : "packed to fill the screen"}. As in Escher, a reaction's line is grey, and teal (as wide as its flux) while it carries flux.${supports("metabolism") ? ` Hand-drawn maps of parts of it are under <a href="#metabolism">${esc((d.on_maps && d.on_maps.label) || "the maps")}</a>.` : ""} Hover a metabolite or reaction for its links to other regions (dashed); click one to open its section. Transport and the reactions in no pathway are in the list below. Find a reaction, metabolite or pathway above. ${row ? `${fmt(row.filter((x) => x).length)} of the model's ${fmt(MN.rsec.size)} reactions carry flux now; ${fmt(d.active.length)} at some time point of this run.` : ""}</p>
+    const toc = [...byCat.values()].map(({c, ks}) => `<details class="mntoc"><summary><i class="mncat" style="background:${esc(c.colour)}"></i><b>${esc(c.name)}</b> <span class="cat">${ks.length} section${ks.length === 1 ? "" : "s"}</span></summary>
+      <ul class="mmlist">${ks.map((k) => `<li><button type="button" class="linklike" data-open="${k}">${esc(L.sections[k].name)}</button><span class="num" title="reactions">${fmt(L.sections[k].n_reactions)}</span></li>`).join("")}</ul></details>`).join("");
+    el.innerHTML = `${row ? `<table class="idtab"><tr><th>Reactions with non-zero flux at this time point</th><td>${fmt(row.filter((x) => x).length)} of ${fmt(MN.rsec.size)}</td></tr><tr><th>At any time point of this run</th><td>${fmt(d.active.length)}</td></tr></table>` : ""}<p class="cat">Sections: ${d.pathways ? "pathways" : "reactions connected by shared metabolites (no pathway annotation)"}${(d.categories || []).length ? "; regions: categories, placed as on KEGG's global map" : ""}. Transport and reactions without a pathway are listed below.${supports("metabolism") ? ` Curated pathway maps: <a href="#metabolism">${esc((d.on_maps && d.on_maps.label) || "the maps")}</a>.` : ""} Hover: links to other regions (dashed); click: open section. Layout and edge style: Methods, below.</p>
       <h3>Sections</h3><div class="mntocs">${toc}</div>${tops}${about}`;
   } else {
     const s = MN.sel;
@@ -14134,21 +14137,21 @@ function mnSide(now = false) {
     if (s && s.r != null) {
       const n = S.rnodes[s.r], v = mnVal(s.r), cof = d.cofactors[n[0]] || [], other = (MN.rsec.get(n[0]) || []).filter((k) => k !== MN.sec);
       const inPw = S.pathways.map((p, j) => [p, j]).filter(([p]) => p.reactions.includes(n[0]));
-      sel = `<div class="mmsel"><h3>${esc(d.names[n[0]] || n[0])}</h3><p><a class="plink" href="#id=${encodeURIComponent("reaction:" + n[0])}">Open its page →</a></p><p>${rlink(n[0])} · at this time point: <b>${v === undefined ? "reading…" : v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${u}`}</b>${v < 0 ? " (run backwards)" : ""}</p>
+      sel = `<div class="mmsel"><h3>${esc(d.names[n[0]] || n[0])}</h3><p><a class="plink" href="#id=${encodeURIComponent("reaction:" + n[0])}">Open its page →</a></p><p>${rlink(n[0])} · at this time point: <b>${v === undefined ? "reading…" : v == null ? "not recorded" : v === 0 ? "no flux" : `${gNum(Math.abs(v))} ${u}`}</b>${v < 0 ? " (net reverse flux)" : ""}</p>
         ${cof.length ? `<p class="cat">with ${esc(cof.map((c) => d.names[c] || c).join(", "))}</p>` : ""}
         ${inPw.length ? `<p class="cat">In ${inPw.map(([p, j]) => `<button type="button" class="linklike" data-hl="${j}">${esc(p.name)}</button>`).join(", ")}</p>` : ""}
         ${other.length ? `<p class="cat">Also in ${other.map((k) => `<button type="button" class="linklike" data-show-r="${k}">${esc(mnSecName(k))}</button>`).join(", ")}</p>` : ""}
         ${d.on_maps && (d.on_maps.by || {})[n[0]] ? `<p class="cat">On the maps: ${d.on_maps.by[n[0]].map((k) => `<button type="button" class="linklike" data-tomap="${k}">${esc(d.on_maps.titles[k])} →</button>`).join(", ")}</p>` : ""}
-        <p class="cat">The model's entries for it, their fluxes added: ${(d.entries[n[0]] || []).map((e) => `<span class="mono">${esc(e)}</span>`).join(", ")}</p></div>`;
+        <p class="cat">Model reaction entries (fluxes summed): ${(d.entries[n[0]] || []).map((e) => `<span class="mono">${esc(e)}</span>`).join(", ")}</p></div>`;
     } else if (s && s.m != null) {
       const m = S.mnodes[s.m], b = m[0].replace(/\[[^\]]+\]$/, ""), other = (MN.msec.get(b) || []).filter((k) => k !== MN.sec);
       sel = `<div class="mmsel"><h3>${esc(d.names[b] || b)}</h3><p><a class="plink" href="#id=${encodeURIComponent(b)}">Open its page →</a></p><p><a class="plink mono" href="#id=${encodeURIComponent(b)}">${esc(b)}</a> <span class="cat">${esc(m[0])}</span></p>
         ${other.length ? `<p class="cat">Also in ${other.map((k) => `<button type="button" class="linklike" data-show-m="${k}">${esc(mnSecName(k))}</button>`).join(", ")}</p>` : ""}</div>`;
     }
-    const pws = S.pathways.length ? `<h3>Its pathways</h3><ul class="mmlist mntocopen">${S.pathways.map((p, j) => `<li><button type="button" class="linklike${MN.hl === j ? " on" : ""}" data-hl="${j}">${esc(p.name)}</button><span class="num">${p.reactions.filter((r) => S.rindex.has(r)).length}</span></li>`).join("")}</ul>
-      ${MN.hl != null ? `<p class="cat"><button type="button" class="linklike" data-hl-off>show all of ${esc(S.name)}</button> (or Esc)</p>` : `<p class="cat">Click one to pick out its reactions; again, or Esc, to undo (Esc again: the whole map).</p>`}` : "";
+    const pws = S.pathways.length ? `<h3>Pathways in this section</h3><ul class="mmlist mntocopen">${S.pathways.map((p, j) => `<li><button type="button" class="linklike${MN.hl === j ? " on" : ""}" data-hl="${j}">${esc(p.name)}</button><span class="num" title="reactions in this section">${p.reactions.filter((r) => S.rindex.has(r)).length}</span></li>`).join("")}</ul>
+      ${MN.hl != null ? `<p class="cat"><button type="button" class="linklike" data-hl-off>Clear highlight</button> (Esc)</p>` : `<p class="cat">Select a pathway to highlight its reactions (Esc: clear; Esc again: overview).</p>`}` : "";
     el.innerHTML = `<h3>${esc(S.name)}</h3><p class="cat">${S.pathways.length ? `${S.pathways.length} pathway${S.pathways.length === 1 ? "" : "s"} · ` : ""}${fmt(S.n_reactions)} reactions · <button type="button" class="linklike" data-back>← the whole map</button></p>
-      ${sel || `<p class="cat">Click a reaction (its line) or a metabolite (a circle) for what it is; scroll to zoom, drag to move.</p>`}${pws}${tops}${about}`;
+      ${sel || `<p class="cat">Select a reaction (edge) or metabolite (circle) for details. Scroll: zoom; drag: pan.</p>`}${pws}${tops}${about}`;
   }
   const s = MN.sel;
   el.querySelector("[data-back]")?.addEventListener("click", () => mnOpen(null));

@@ -15,10 +15,10 @@ model or a run adds is dropped.
 from __future__ import annotations
 
 AREAS = [
-    ("Mass & growth", "the cell's mass, its parts, volume and growth", ("mass", "growth")),
+    ("Mass & growth", "cell mass, mass components, volume and growth rate", ("mass", "growth")),
     ("Replication", "forks, oriC and initiation", ("replication_data",)),
-    ("Transcription", "RNA polymerases, synthesis probabilities and RNAs made", ("rnap_data", "rna_synth_prob", "transcript_elongation_listener", "rna_counts")),
-    ("Translation", "ribosomes, elongation, tRNA charging and ppGpp", ("ribosome_data", "growth_limits", "monomer_counts")),
+    ("Transcription", "RNA polymerase activity, synthesis probabilities and transcript counts", ("rnap_data", "rna_synth_prob", "transcript_elongation_listener", "rna_counts")),
+    ("Translation", "ribosome activity, elongation, tRNA charging and ppGpp", ("ribosome_data", "growth_limits", "monomer_counts")),
     ("Metabolism", "FBA, enzyme kinetics, ATP and exchange", ("fba_results", "enzyme_kinetics", "fba_bridge", "atp", "exchange_fluxes", "exchange")),
 ]
 # a listener whose fields belong to different areas: each field goes to the area of what it counts
@@ -175,28 +175,25 @@ DRAWN_AT = {"fork_coordinates": "#listener=replication_data", "fork_domains": "#
 
 # recorded, but not drawn: (short, why)
 NOT_DRAWN_WHY = {
-    "expected_rna_init_per_cistron": ("rounded when recorded",
-                                      "recorded rounded down to whole numbers (the emitter stores it as uint16, "
-                                      "a vEcoli setting to save space), so most genes read 0; each gene's page "
-                                      "shows its recorded initiations instead"),
-    "max_p_per_protein": ("the cap each protein is checked against",
+    "expected_rna_init_per_cistron": ("truncated to integers when recorded",
+                                      "truncated to integers when recorded (stored as uint16), so most genes read 0; "
+                                      "each gene's page shows its recorded initiations instead"),
+    "max_p_per_protein": ("per-protein initiation cap",
                           "polypeptide initiation's limit on each protein's share (max_p × its mRNA copies); "
                           "only a capped time step uses it, and each protein's page says how many time steps crowding "
                           "capped it (mRNA_is_overcrowded)"),
-    "protein_mass_on_polysomes": ("the protein made so far on each mRNA",
-                                  "per full-length mRNA, the mass (fg) its ribosomes' growing proteins have "
-                                  "added so far (the translation deriver); the Explorer draws the ribosomes on "
-                                  "each mRNA instead"),
+    "protein_mass_on_polysomes": ("nascent polypeptide mass per mRNA",
+                                  "nascent polypeptide mass (fg) on the ribosomes of each full-length mRNA "
+                                  "(translation deriver); the Explorer draws the ribosomes on each mRNA instead"),
     # where each DnaA box is: what it says, not whether boxes bind (that depends on the model and
     # the run's settings: the DnaA box page says it, from the run's own data)
-    **{k: ("where each DnaA box is",
-           "each DnaA box's place on the chromosome (and on which copy): where the motif sits; the DnaA box "
-           "page charts how many there are, and by pool") for k in ("dnaa_box_coordinates",
+    **{k: ("DnaA box positions",
+           "chromosomal position of each DnaA box (and its chromosome copy); the DnaA box page plots their "
+           "number, and by pool") for k in ("dnaa_box_coordinates",
                                                                      "dnaa_box_domain_index")},
     # a full column name, where the field's own name is too general
-    "bulk__id": ("the ids the counts are listed by",
-                 "every bulk molecule's id, in the order bulk count lists them: names, not a measurement. Each "
-                 "molecule's page draws its count"),
+    "bulk__id": ("bulk molecule ids, not a measurement",
+                 "index of the bulk count array: the id of every bulk molecule. Each molecule's page plots its count"),
 }
 
 # drawn on several pages, each linked: [text, href]
@@ -209,30 +206,29 @@ DRAWN_LINKS = {
 
 # recorded, but a copy of a field that is drawn: which, and why (polypeptide_elongation.py)
 SAME_AS = {
-    "original_aa_supply": "the same as aa supply: both are written from one value, after the supply is "
-                          "adjusted for the amino acid concentrations (as in vEcoli)",
+    "original_aa_supply": "identical to aa supply: both are written from one value, after the supply is "
+                          "adjusted for the amino acid concentrations",
     "aa_supply_aa_conc": "aa conc in mM: the listener writes aa_conc × 10⁻³",
     # transcript_initiation.py: rna_init_event[idx_rRNA], and that ÷ the polymerases started
     "rRNA_initiated_TU": "rnap data's rna init event for the 7 rRNA units, which each unit's page "
                          "draws as transcription started",
     "rRNA_init_prob_TU": "each rRNA unit's initiations ÷ total rna init (every RNA polymerase started "
-                         "that time step): the share it took, not a probability",
+                         "that time step): the realised fraction, not a synthesis probability",
     # allocator.py: the ATP row of each partitioned process's request and grant
-    "atp_requested": "the ATP RNA degradation, transcript elongation and polypeptide elongation asked the "
-                     "allocator for; each process page's Asked, granted, used has it",
-    "atp_allocated_initial": "the ATP the allocator granted each of those processes; each process page's "
-                             "Asked, granted, used has it",
+    "atp_requested": "ATP requested from the allocator by RNA degradation, transcript elongation and polypeptide "
+                     "elongation; shown on each process page under “Asked, granted, used”",
+    "atp_allocated_initial": "ATP allocated to each of those processes; shown on each process page under “Asked, granted, used”",
     # metabolism.py: counts read and written at metabolism's turn in the tick
-    "delta_metabolites": "metabolism's change to each of its molecules this time step, which each metabolite's "
-                         "Production and consumption by process draws",
+    "delta_metabolites": "net change of each metabolite by metabolism per time step; shown on each metabolite's page under "
+                         "“Production and consumption by process”",
     "metabolite_counts_init": "each of metabolism's molecules' count when metabolism runs, before its change; "
                               "each metabolite's page draws its count",
     "metabolite_counts_final": "metabolite counts init + delta metabolites: the count after metabolism's change",
     "catalyst_counts": "each catalyst's count when metabolism runs; each one's page draws its count",
     "enzyme_counts_init": "each kinetic enzyme's count when metabolism runs; each one's page draws its count",
-    "conc_updates": "the targets metabolism recomputes each time step for 52 of its molecules: their entries of "
-                    "target concentrations",
-    "base_reaction_fluxes": "reaction fluxes added up into base reactions (metabolism's reaction mapping "
+    "conc_updates": "target concentrations that metabolism recomputes each time step, for a subset of its molecules "
+                    "(their entries of target concentrations)",
+    "base_reaction_fluxes": "reaction fluxes summed to base reactions (metabolism's reaction mapping "
                             "matrix); each reaction's page draws its flux",
 }
 
@@ -309,9 +305,10 @@ def zero_why(column: str, reasons=()) -> "dict | None":
 # each tick's random initiation draws, for parameter inference -- zero unless initiation runs in
 # Poisson mode. It is not a measure of how well the model fits data. (In Other measurements.)
 LABELS = {"likelihood": "log-likelihood (for inference)"}
-OWN = "Computed by the run"          # a distilled run's own columns (not a listener's): a listener entry
+OWN = "Computed by the run"          # a distilled run's own columns (not a listener's): a listener entry (a key)
+OWN_LABEL = "Derived columns (computed by the run)"          # how the page names it
 OTHER = "Other measurements"         # the area for them, and for listeners the areas do not name
-OTHER_DESC = "the log-likelihood used for inference, listeners a model adds, and columns a run computed itself"
+OTHER_DESC = "log-likelihood (inference), model-specific listeners, derived columns"
 
 
 _STOP = {"n", "idx", "count", "total", "cumulative", "per", "of", "number", "num", "data", "listener", "the"}
@@ -392,7 +389,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
     def lst(name):
         key = name or OWN
         if key not in listeners:
-            listeners[key] = {"name": key, "label": _label(name) if name else OWN,
+            listeners[key] = {"name": key, "label": _label(name) if name else OWN_LABEL,
                               "area": declared.get(name) or area_of(name), "writers": [], "fields": {}}
         return listeners[key]
 
@@ -453,7 +450,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
         for L0 in sorted(own_named, key=lambda x: x["label"]):
             name = L0["label"][:1].upper() + L0["label"][1:]
             L0["area"] = name
-            desc[name] = f"what the model records about its {L0['label']}"
+            desc[name] = f"listener fields for {L0['label']}"
             order[name] = len(order)
     areas: dict = {}
     for L0 in listeners.values():

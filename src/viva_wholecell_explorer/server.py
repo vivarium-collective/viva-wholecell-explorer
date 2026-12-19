@@ -3345,9 +3345,9 @@ class Handler(BaseHTTPRequestHandler):
                         r["used_text"] = ", ".join(p["label"] for p in f["processes"]) or f["says"]
                         r["unused"] = f["unused"]
                 if graph is not None:
-                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="the processes handed this "
-                            "number, directly or through a value ParCa makes from it: read from the model's code"), cols[-1]]
-                    filters = [*filters, {"key": "unused", "label": "nothing in the model's code reads it"}]
+                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="processes that read this "
+                            "parameter, directly or via a ParCa-derived value (static analysis of the model's code)"), cols[-1]]
+                    filters = [*filters, {"key": "unused", "label": "unused (no read found in the model's code)"}]
                 built = cols, rows, filters, summary
             elif sub == "settings":                       # each setting, from the parameters traced to it (its Config row)
                 cols, rows, filters, summary = built
@@ -3359,9 +3359,9 @@ class Handler(BaseHTTPRequestHandler):
                             by_path[path] = {c["setting"]: c["from"] for c in process_face.config({}, self._feeds(path))}
                         r["from"] = by_path[path].get(r["name"]) or []
                         r["from_text"] = ", ".join(x["name"] for x in r["from"])
-                    cols = [*cols, catalog_mod.col("from_text", "Comes from", "from", help="the parameters traced to this "
-                            "setting, directly or through what ParCa makes from them: read from the model's code")]
-                    filters = [*filters, {"key": "traced", "label": "traced to a parameter"}]
+                    cols = [*cols, catalog_mod.col("from_text", "Source parameters", "from", help="parameters traced to this "
+                            "setting, directly or via ParCa-derived values (static analysis of the model's code)")]
+                    filters = [*filters, {"key": "traced", "label": "derived from a parameter"}]
                 built = cols, rows, filters, summary
             elif sub == "mass_fractions":                 # each fraction, from the column of the file its builder names
                 cols, rows, filters, summary = built
@@ -3373,9 +3373,9 @@ class Handler(BaseHTTPRequestHandler):
                         got = param_flow.in_cell(graph, param_flow.flow(graph, starts), procs)["processes"] if starts else []
                         r["used"] = [{"label": p["label"], "path": p["path"], "setting": (p["settings"] or [None])[0],
                                       "via": bool(p["via"]), "when": p["when"]} for p in got]
-                        r["used_text"] = ", ".join(p["label"] for p in got) or ("" if starts else "its column is not read (see its source)")
-                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="the processes handed a "
-                            "value ParCa makes from it: read from the model's code"), cols[-1]]
+                        r["used_text"] = ", ".join(p["label"] for p in got) or ("" if starts else "column not read by the model (see its source)")
+                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="processes that read a "
+                            "ParCa value derived from it (static analysis of the model's code)"), cols[-1]]
                 built = cols, rows, filters, summary
             self._catalog_cache[key] = built
             return built, None
@@ -3760,12 +3760,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # Metabolites, by the groups the model itself defines (sim_data): one table, one tab per group
     MET_SUBS = [("all", "All", "Every small molecule in the model"),
-                ("amino_acids", "Amino acids", "molecule_groups.amino_acids: the 21 translation uses"),
+                ("amino_acids", "Amino acids", "molecule_groups.amino_acids: the 21 amino acids used in translation"),
                 ("nucleotides", "Nucleotides", "molecule_groups: NTPs, dNTPs and NMPs"),
                 ("polyamines", "Polyamines", "molecule_groups.polyamines"),
                 ("lipids", "Lipids", "molecule_groups.lipids"),
-                ("homeostatic", "Held at a target", "Metabolism keeps these at a target concentration (conc_dict)"),
-                ("exchanged", "Exchanged", "Can be taken up from or released to the medium (external_state)")]
+                ("homeostatic", "Homeostatic targets", "Metabolites with a homeostatic target concentration in metabolism (conc_dict)"),
+                ("exchanged", "Exchange metabolites", "Can be taken up from or secreted to the medium (external_state)")]
     _met_groups_cache: dict = {}
     _rna_roles_cache: dict = {}
 
@@ -3846,13 +3846,13 @@ class Handler(BaseHTTPRequestHandler):
                                  if k in F and F[k].ndim == 2 and j < F[k].shape[1] else None)
             order = [str(x).rsplit("[", 1)[0] for x in ids.get("amino acid" if sub == "amino_acids" else "NTP", [])]
             if sub == "amino_acids":
-                extra = [("aa_synthesis", "Synthesis estimate per time step", "num", "growth_limits.aa_synthesis: translation's estimate from its synthesis enzymes' counts and saturation, used for tRNA charging and metabolism's target; the molecules are made by metabolism's reactions (the FBA columns). Mean per time step"),
-                         ("trna_charged", "Loaded onto tRNA per time step", "num", "growth_limits.trna_charged, mean per time step"),
-                         ("aas_used", "Used by ribosomes per time step", "num", "growth_limits.aas_used, mean per time step"),
-                         ("fraction_trna_charged_aa", "tRNA charged", "pct", "share of its tRNA charged (growth_limits.fraction_trna_charged), mean")]
+                extra = [("aa_synthesis", "Estimated synthesis (molecules/time step)", "num", "growth_limits.aa_synthesis: translation's estimate from its synthesis enzymes' counts and saturation, used for tRNA charging and metabolism's target; the molecules are made by metabolism's reactions (the FBA columns). Mean per time step"),
+                         ("trna_charged", "tRNA aminoacylation (molecules/time step)", "num", "growth_limits.trna_charged, mean over time steps"),
+                         ("aas_used", "Consumed in translation (molecules/time step)", "num", "growth_limits.aas_used, mean over time steps"),
+                         ("fraction_trna_charged_aa", "Fraction of tRNA charged", "pct", "aminoacylated fraction of its tRNA (growth_limits.fraction_trna_charged), mean over time steps")]
             else:
-                extra = [("ntp_request_size", "Requested per time step", "num", "growth_limits.ntp_request_size: asked for by transcript elongation, mean per time step"),
-                         ("ntp_used", "Used per time step", "num", "growth_limits.ntp_used: used by transcript elongation, mean per time step")]
+                extra = [("ntp_request_size", "Requested, transcript elongation (molecules/time step)", "num", "growth_limits.ntp_request_size, mean over time steps"),
+                         ("ntp_used", "Consumed, transcript elongation (molecules/time step)", "num", "growth_limits.ntp_used, mean over time steps")]
             new_rows = []
             for r in rows:
                 r = dict(r)
@@ -3901,7 +3901,7 @@ class Handler(BaseHTTPRequestHandler):
             secs = ref.get("seconds")
             hit = self._code_cmp[key] = dict(baseline_mod.compare(run, ref), status="ready",
                                              reference_seconds=secs, source=src, ref_label=label,
-                                             compared_with=(f"what a {secs:g}-second recording of {label} writes"
+                                             compared_with=(f"a {secs:g} s recording of {label}"
                                                             if secs else f"what {label} writes"))
         return hit
 

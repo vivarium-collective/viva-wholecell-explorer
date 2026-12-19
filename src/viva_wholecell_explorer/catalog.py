@@ -150,7 +150,7 @@ def fba_turnover(mf, rates) -> dict:
 
 def metabolites(index, run=None, mf=None, rates=None):
     cols = [col("name", "Metabolite", "link"), col("compartments", "Compartments"),
-            col("count0", "At start (cache)", "num"), col("in_medium", "In medium", "bool"),
+            col("count0", "Initial count (model build)", "num"), col("in_medium", "In medium", "bool"),
             col("n_reactions", "Reactions", "num")]
     change = turnover = None
     if run is not None:
@@ -160,8 +160,8 @@ def metabolites(index, run=None, mf=None, rates=None):
                  col("net", "Net change", "signed", True)]
     if mf is not None and rates is not None:
         turnover = fba_turnover(mf, rates)
-        cols += [col("made", "FBA made /s", "num", True, "mean molecules per second made by FBA reactions"),
-                 col("used", "FBA used /s", "num", True, "mean molecules per second used by FBA reactions")]
+        cols += [col("made", "FBA production (molecules/s)", "num", True, "production by FBA reactions, mean over the run"),
+                 col("used", "FBA consumption (molecules/s)", "num", True, "consumption by FBA reactions, mean over the run")]
     rows = []
     for eid, e in index.entries.items():
         if e.get("kind") not in METABOLITE_KINDS or not e.get("in_model"):
@@ -183,9 +183,9 @@ def metabolites(index, run=None, mf=None, rates=None):
         rows.append(r)
     filters = [{"key": "in_medium", "label": "in the medium"}] + compartment_filters(index, rows)
     if turnover is not None:
-        filters += [{"key": "fba_active", "label": "made or used by FBA"},
-                    {"key": "made_not_used", "label": "made, never used (FBA)"},
-                    {"key": "used_not_made", "label": "used, never made (FBA)"}]
+        filters += [{"key": "fba_active", "label": "produced or consumed by FBA"},
+                    {"key": "made_not_used", "label": "produced only (FBA)"},
+                    {"key": "used_not_made", "label": "consumed only (FBA)"}]
     if change is not None:
         filters += [{"key": "changed", "label": "count changed in the run"}]
     summary = {"total": len(rows)}
@@ -263,11 +263,11 @@ def proteins(index, reg, run=None, series=None):
 def reactions(index, reg, rates=None):
     from viva_wholecell_explorer.name_index import REACTION_TYPES
     cols = [col("name", "Reaction", "link"), col("type", "Type"), col("enzymes", "Enzymes"),
-            col("moves", "Moves across a membrane", "text", help="the same molecule used up in one compartment and made in another, as written"),
+            col("moves", "Transport", "text", help="same species consumed in one compartment and produced in another, as written"),
             col("kinetics", "Kinetics", "bool", help="kcat/Km rows in metabolism_kinetics.tsv"),
             col("fba_target", "FBA kinetic target", "bool")]
     if rates is not None:
-        cols += [col("rate", "Mean rate /s", "signed", True, "net reactions per second, mean over the run")]
+        cols += [col("rate", "Mean net flux (reactions/s)", "signed", True, "forward − reverse, mean over the run")]
     kin = (reg.get("sources") or {}).get("kinetics") or {}
     rows = []
     for rid, r in index.reactions.items():
@@ -302,21 +302,21 @@ def reactions(index, reg, rates=None):
         rows.append(row)
     filters = [{"key": "t:" + t, "label": lab} for t, lab in REACTION_TYPES.items()
                if any(r["type_key"] == t for r in rows)]
-    filters += [{"key": "kinetics", "label": "has literature kinetics"},
-                {"key": "fba_target", "label": "kinetic target in FBA"},
+    filters += [{"key": "kinetics", "label": "kinetic parameters (kcat/Km) available"},
+                {"key": "fba_target", "label": "kinetically constrained (FBA)"},
                 {"key": "transport", "label": "transport (the model's list)"},
-                {"key": "crosses", "label": "converted as it crosses (Explorer's classification)"},
-                {"key": "compartment_check", "label": "compartment check: placement looks wrong"}]
+                {"key": "crosses", "label": "group translocation (Explorer's classification)"},
+                {"key": "compartment_check", "label": "compartment assignment inconsistent"}]
     MEMBRANES = {"e-p": "outer membrane (outside ↔ periplasm)", "c-p": "inner membrane (periplasm ↔ cytosol)",
                  "c-e": "both membranes (outside ↔ cytosol)"}
     if "p" not in ((getattr(index, "meta", None) or {}).get("compartments") or {}):
         MEMBRANES["c-e"] = "membrane (outside ↔ cytoplasm)"       # one membrane, no periplasm
     have = {m for r in rows for m in r.get("membranes", ())}
     filters += [{"key": "mv:" + k, "label": "  across the " + lab} for k, lab in MEMBRANES.items() if k in have]
-    filters += compartment_filters(index, rows, "moves a molecule into or out of:")
+    filters += compartment_filters(index, rows, "transports into / out of:")
     if rates is not None:
-        filters += [{"key": "ran", "label": "ran in the run"},
-                    {"key": "never_ran", "label": "metabolic, never ran"}]
+        filters += [{"key": "ran", "label": "non-zero flux in the run"},
+                    {"key": "never_ran", "label": "metabolic, zero flux throughout the run"}]
     summary = {"total": len(rows), "transport": sum(1 for r in rows if r.get("moves") and not r.get("crosses")),
                "crosses": sum(1 for r in rows if r.get("crosses"))}
     if rates is not None:
@@ -548,7 +548,7 @@ def tus(index, reg, series=None):
                           "mean of its target synthesis probability (all units sum to 1 each time step)"), scales=False)]
     cols += [col("tfs", "Transcription factors", "clip"), col("ppgpp", "ppGpp fold change", "num",
                                                                   help="expression with all RNAP ppGpp-bound vs none"),
-             col("attenuated", "Attenuated", "bool"), col("basal", "Basal probability", "num")]
+             col("attenuated", "Attenuated", "bool"), col("basal", "Basal synthesis probability", "num")]
     sym = {}
     for e in index.entries.values():
         g = e.get("gene") or {}
@@ -600,21 +600,21 @@ def tus(index, reg, series=None):
 
 
 PARAM_SUBS = [
-    ("scalars", "Scalar parameters", "named single numbers from the parameter files"),
+    ("scalars", "Scalar parameters", "scalar constants from the parameter files"),
     ("growth_rate", "Growth-rate table", "values at five doubling times, interpolated by ParCa"),
-    ("settings", "Process settings", "the scalar options each process was built with"),
+    ("settings", "Process settings", "scalar configuration values per process"),
     ("protein_half_life", "Protein half-lives", "one per protein"),
     ("mrna_half_life", "mRNA half-lives", "one per mRNA gene (cistron)"),
     ("translation_efficiency", "Translation efficiencies", "one per protein"),
     ("basal_prob", "Basal synthesis probabilities", "one per transcription unit, fitted by ParCa"),
-    ("tf_effects", "TF effects", "one per TF-unit pair, fitted by ParCa (Δ)"),
-    ("ppgpp", "ppGpp responses", "two per unit: expression with ppGpp-free and ppGpp-bound RNAP"),
+    ("tf_effects", "TF effects", "Δ synthesis probability per TF–transcription unit pair, fitted by ParCa"),
+    ("ppgpp", "ppGpp responses", "two per transcription unit: expression with ppGpp-free and ppGpp-bound RNAP"),
     ("attenuation", "Attenuation adjustments", "one per attenuated unit"),
     ("kinetics", "Kinetic constraints (kcat, Km)", "kcat min/mean/max per FBA-constrained reaction"),
     ("binding", "Binding & two-component rates", "k_fwd and k_rev per reaction"),
     ("complexation", "Complexation rate", "one rate shared by every complexation reaction"),
     ("metabolite_targets", "Metabolite target concentrations", "FBA's homeostatic targets"),
-    ("mass_fractions", "Dry-mass fractions", "protein, RNA, DNA, lipid and the rest, at the model's doubling time"),
+    ("mass_fractions", "Dry-mass fractions", "dry-mass composition (protein, RNA, DNA, lipid, other) at the model's doubling time"),
     ("amino_acids", "Amino-acid supply & tRNA charging",
      "per amino acid: synthesis, import, export, charging and ppGpp constants, mostly fitted by ParCa"),
     ("rna_decay", "RNA decay Km (endoRNase)", "one per RNA, fitted by ParCa to reproduce its half-life"),
@@ -622,7 +622,7 @@ PARAM_SUBS = [
 
 # amino-acid constants, one row each: (key, group, label, units, note)
 AA_PARAMS = [
-    ("kcat_fwd", "synthesis", "synthesis kcat (forward)", "1/s", "fitted so supply meets demand in minimal and rich media"),
+    ("kcat_fwd", "synthesis", "synthesis kcat (forward)", "1/s", "fitted to balance amino-acid supply and demand (minimal and rich media)"),
     ("kcat_rev", "synthesis", "kcat (reverse / degradation)", "1/s", "fitted"),
     ("ki", "synthesis", "feedback-inhibition KI", "µM", ""),
     ("km_reverse", "synthesis", "Km, reverse", "µM", ""),
@@ -768,9 +768,9 @@ def parameters(index, reg, cat, sub="scalars"):
                                 "note": p_["kind"] + (": " + p_["note"] if p_["note"] else ""), "label": p_["kind"],
                                 "table": (p_.get("source") or {}).get("key")}, p_))
         filters = [{"key": "placeholder", "label": "placeholder / estimate"}, {"key": "no_source", "label": "no source given"},
-                   {"key": "not_stored", "label": "not in sim_data under its name"}]
+                   {"key": "not_stored", "label": "not found in sim_data by name"}]
     elif sub == "growth_rate":
-        cols = [col("name", "Parameter", "link"), col("doubling", "Doubling (min)", "num"), col("value", "Value", "val"),
+        cols = [col("name", "Parameter", "link"), col("doubling", "Doubling time (min)", "num"), col("value", "Value", "val"),
                 col("units", "Units"), col("src", "File", "src")]
         for g in src.get("growth_rate") or []:
             rows.append(srcrow({"id": g["name"], "name": g["param"], "doubling": g["doubling_min"], "value": g["value"],
@@ -789,7 +789,7 @@ def parameters(index, reg, cat, sub="scalars"):
             a = p_.get("adjustment") or {}
             rows.append(srcrow({"id": mon, "name": nm(mon), "value": m.get("half_life_min"), "kind": p_.get("kind", ""),
                                 "adjusted": (f"×{a['value']:g}" + ("" if a.get("applied", True) else " (not applied)")) if a else ""}, p_))
-        filters = [{"key": "default_kind", "label": "default (not measured)"}, {"key": "has_adjustment", "label": "adjusted"}]
+        filters = [{"key": "default_kind", "label": "default (no measurement)"}, {"key": "has_adjustment", "label": "adjusted"}]
     elif sub == "mrna_half_life":
         cols = [col("name", "Gene", "link"), col("value", "Half-life (min)", "val"), col("kind", "From"), col("src", "File", "src")]
         cis_by_id = {c["id"]: c for c in reg["cistrons"]}
@@ -803,10 +803,10 @@ def parameters(index, reg, cat, sub="scalars"):
             g = cis_by_id.get(cid, {}).get("gene_id", cid)
             rows.append(srcrow({"id": cid, "name": gene_sym.get(g, g), "href_id": unit_of.get(cid, cid), "at": f"mrna_half_life:{cid}", "value": p_.get("model"),
                                 "kind": p_.get("kind", "")}, p_))
-        filters = [{"key": "default_kind", "label": "default (not measured)"}]
+        filters = [{"key": "default_kind", "label": "default (no measurement)"}]
     elif sub == "translation_efficiency":
-        cols = [col("name", "Protein", "link"), col("value", "Efficiency", "val"), col("kind", "From"),
-                col("adjusted", "Adjusted / balanced", "clip"), col("src", "File", "src")]
+        cols = [col("name", "Protein", "link"), col("value", "Translation efficiency (relative)", "val"), col("kind", "From"),
+                col("adjusted", "Adjustment / balancing", "clip"), col("src", "File", "src")]
         for mon, m in reg["monomers"].items():
             if m.get("translation_efficiency") is None:      # the model gives none for it
                 continue
@@ -817,10 +817,10 @@ def parameters(index, reg, cat, sub="scalars"):
                 adj = (adj + "; " if adj else "") + f"averaged over {bal['n']}"
             rows.append(srcrow({"id": mon, "name": nm(mon), "value": m.get("translation_efficiency"),
                                 "kind": p_.get("kind", ""), "adjusted": adj}, p_))
-        filters = [{"key": "default_kind", "label": "default (not measured)"}, {"key": "has_adjustment", "label": "adjusted / balanced"}]
+        filters = [{"key": "default_kind", "label": "default (no measurement)"}, {"key": "has_adjustment", "label": "adjusted / balanced"}]
     elif sub == "basal_prob":
         fit = (src.get("fits") or {}).get("basal_prob")
-        cols = [col("name", "Transcription unit", "link"), col("value", "Basal probability", "val"), col("rna", "RNA"),
+        cols = [col("name", "Transcription unit", "link"), col("value", "Basal synthesis probability", "val"), col("rna", "RNA"),
                 col("kind", "From"), *([col("src", "Fitted in", "src")] if fit else [])]
         for t in reg["tus"]:
             if t.get("basal_prob") is None:                   # the model gives none for it
@@ -831,8 +831,8 @@ def parameters(index, reg, cat, sub="scalars"):
                          "kind": "fitted by ParCa to RNA-seq expression",
                          **({"src": _ref(fit), "href_src": fit.get("url")} if fit else {})})
     elif sub == "tf_effects":
-        cols = [col("name", "Transcription unit", "link"), col("tf", "TF"), col("value", "Fold while bound (fitted)", "val"),
-                col("delta", "Δ", "val"), col("measured", "Measured fold", "clip"), col("src", "File", "src")]
+        cols = [col("name", "Transcription unit", "link"), col("tf", "TF"), col("value", "Fold change when bound (fitted)", "val", help="1 + Δ ÷ basal synthesis probability"),
+                col("delta", "Δ synthesis probability", "val"), col("measured", "Measured fold change", "clip"), col("src", "File", "src")]
         tus_src = src.get("tus") or {}
         for u, t in enumerate(reg["tus"]):
             b = base_of(t["id"])
@@ -847,11 +847,11 @@ def parameters(index, reg, cat, sub="scalars"):
                 if ms:
                     r.update(src=_ref(ms[0]["source"]), href_src=ms[0]["source"].get("url"))
                 rows.append(r)
-        filters = [{"key": "no_effect", "label": "no fitted effect"}, {"key": "off_when_bound", "label": "off while bound (×0)"}]
+        filters = [{"key": "no_effect", "label": "no fitted effect"}, {"key": "off_when_bound", "label": "complete repression (fold change 0)"}]
     elif sub == "ppgpp":
-        cols = [col("name", "Transcription unit", "link"), col("value", "ppGpp ×", "val",
-                help="expression with all RNAP ppGpp-bound / with none"),
-                col("measured", "Measured log₂FC (genes)", "clip"), col("src", "File", "src")]
+        cols = [col("name", "Transcription unit", "link"), col("value", "ppGpp fold change", "val",
+                help="expression with all RNAP ppGpp-bound ÷ with none"),
+                col("measured", "log₂ fold change used, per gene", "clip"), col("src", "File", "src")]
         tus_src = src.get("tus") or {}
         for u, t in enumerate(reg["tus"]):
             if t.get("ppgpp_fold") is None:                   # the model gives none for it
@@ -871,17 +871,17 @@ def parameters(index, reg, cat, sub="scalars"):
         filters = [{"key": "has_measured", "label": "listed in ppgpp_regulation.tsv"}]
     elif sub == "attenuation":
         fit = (src.get("fits") or {}).get("attenuation")
-        cols = [col("name", "Transcription unit", "link"), col("value", "Basal adjustment", "val"),
+        cols = [col("name", "Transcription unit", "link"), col("value", "Δ basal synthesis probability", "val"),
                 col("kind", "Applied"), *([col("src", "Fitted in", "src")] if fit else [])]
         for t in reg["tus"]:
             if t.get("attenuation_adj") is not None:
                 b = base_of(t["id"])
                 rows.append({"id": b, "name": nm(b), "value": t["attenuation_adj"],
-                             "kind": "added at initiation (elongation attenuation is off in this model)",
+                             "kind": "applied at initiation (elongation-stage attenuation disabled)",
                              **({"src": _ref(fit), "href_src": fit.get("url")} if fit else {})})
     elif sub == "kinetics":
         cols = [col("name", "Reaction", "link"), col("value", "kcat mean (1/s, 37 °C)", "val"),
-                col("range", "min – max"), col("km", "Km (µM, a matching row)", "clip"), col("pubmed", "PubMed", "pubmed"),
+                col("range", "kcat range (1/s)"), col("km", "Km (µM)", "clip", help="from the first row for this reaction's enzyme, else the first row"), col("pubmed", "PubMed", "pubmed"),
                 col("src", "File", "src")]
         for rid, k in (src.get("kinetics") or {}).items():
             if not k.get("used_in_fba"):
@@ -895,7 +895,8 @@ def parameters(index, reg, cat, sub="scalars"):
                 r.update(src=_ref(row0["source"]), href_src=row0["source"].get("url"))
             rows.append(r)
     elif sub == "binding":
-        cols = [col("name", "Reaction", "link"), col("value", "k_fwd", "val"), col("kr", "k_rev", "val"),
+        cols = [col("name", "Reaction", "link"), col("value", "k_fwd", "val", help="units (M, s) depend on the reaction order: see the reaction's page"),
+                col("kr", "k_rev", "val", help="units (M, s) depend on the reaction order: see the reaction's page"),
                 col("K", "K = k_rev/k_fwd", "val"), col("how", "In the model"), col("src", "File", "src")]
         for rid, b_ in (src.get("binding") or {}).items():
             rows.append(srcrow({"id": rid, "name": rid, "href_id": "reaction:" + rid, "value": b_["kf"], "kr": b_["kr"],
@@ -923,11 +924,11 @@ def parameters(index, reg, cat, sub="scalars"):
                 r.update(src=_ref(t["source"]), href_src=t["source"].get("url"))
             rows.append(r)
         filters = [{"key": f"route:{k}", "label": v} for k, v in (
-            ("measured", "measured (a study or a mean of studies)"), ("rule", "set by a rule"),
+            ("measured", "measured (single study or mean)"), ("rule", "rule-derived"),
             ("biomass", "biomass component"), ("medium", "set by the medium"))]
-        filters.append({"key": "not_reproduced", "label": "the data does not reproduce it"})
+        filters.append({"key": "not_reproduced", "label": "inconsistent with the source data"})
     elif sub == "mass_fractions":
-        cols = [col("name", "Component", "link"), col("value", "Share of dry mass (%)", "val"), col("route", "From"),
+        cols = [col("name", "Component", "link"), col("value", "Dry-mass fraction (%)", "val"), col("route", "From"),
                 col("src", "File", "src")]
         for f in src.get("mass_fractions") or []:
             # on no molecule's page: the How page follows it from its file to the running cell (follow: the record)
@@ -941,7 +942,7 @@ def parameters(index, reg, cat, sub="scalars"):
         filters = [{"key": f"k:{k}", "label": v} for k, v in AA_GROUPS.items()]
     elif sub == "rna_decay":
         cols = [col("name", "RNA", "link"), col("kind", "Type"), col("value", "Km, endoRNase (µM)", "val"),
-                col("half_life", "Half-life it reproduces (min)", "val"), col("hl_from", "Half-life from", "clip"),
+                col("half_life", "Target half-life (min)", "val"), col("hl_from", "Half-life from", "clip"),
                 col("src", "Fitted in", "src")]
         for r in src.get("rna_decay") or []:
             b = r["id"].rsplit("[", 1)[0]
@@ -1021,23 +1022,23 @@ def setup_text(item: dict, ref_label: str) -> str:
     (differences.by_entity item): a perturbation, a changed input, a refit value."""
     k = item.get("kind")
     if k == "perturbation":
-        head = f"its transcription unit {item.get('name')} perturbed" if item.get("via") else "perturbed"
+        head = f"perturbed via transcription unit {item.get('name')}" if item.get("via") else "perturbed"
         if item.get("ref") is not None:
             ref = f"{ref_label}: {_short(item['ref'], item.get('value'))}"
         elif item.get("model_value") is not None:
             # the reference does not perturb it: its own value is the model's (a unit's basal
             # synthesis probability), and how far the perturbation moves it
             mv, v = item["model_value"], item.get("value")
-            fold = f", ×{v / mv:.3g}" if isinstance(v, (int, float)) and mv else ""
-            ref = f"{ref_label} has the model's {_short(mv, v)}{fold}"
+            fold = f"; ratio {v / mv:.3g}" if isinstance(v, (int, float)) and mv else ""
+            ref = f"{ref_label}: model default {_short(mv, v)}{fold}"
         else:
             ref = f"not set in {ref_label}"
         return f"{head}: {_short(item.get('value'), item.get('ref'))} ({ref})"
     if k == "new":
-        return f"new in this model (not in {ref_label})"
+        return f"only in this model (absent from {ref_label})"
     if k == "tf_refit":
         n = item.get("n", 0)
-        return f"its effect refit on {n} transcription unit{'s' if n != 1 else ''} ({', '.join(item.get('units') or [])}{', …' if n > 5 else ''})"
+        return f"fitted TF effect changed on {n} transcription unit{'s' if n != 1 else ''} ({', '.join(item.get('units') or [])}{', …' if n > 5 else ''})"
     if k == "param_new":
         return f"has a {item.get('label')} in this model ({ref_label} has none)"
     if k == "param_missing":
@@ -1046,7 +1047,7 @@ def setup_text(item: dict, ref_label: str) -> str:
     if k == "input":
         return f"{what} {_short(item.get('value'), item.get('ref'))} ({ref_label}: {_short(item.get('ref'), item.get('value'))})"
     ratio = (item["value"] / item["ref"]) if item.get("ref") else None
-    return f"refit: {what} ×{ratio:.3g}" if ratio else f"refit: {what}"
+    return f"fitted value changed: {what}, ratio {ratio:.3g} (this ÷ reference)" if ratio else f"fitted value changed: {what}"
 
 
 def overlay_setup(built, diff: dict, kind: str, sub: "str | None" = None):
@@ -1080,7 +1081,7 @@ def overlay_setup(built, diff: dict, kind: str, sub: "str | None" = None):
         return built
     # no column: the page marks the row (a dot by its name; the text on hover), so the table keeps
     # its own columns
-    filters = list(filters) + [{"key": "setup", "label": f"parameters that differ from {ref}"}]
+    filters = list(filters) + [{"key": "setup", "label": f"parameter differs from {ref}"}]
     return cols, out, filters, dict(summary, setup=n)
 
 
@@ -1145,7 +1146,7 @@ def overlay_comparison(built, res: dict, index=None):
                      short="log2FC"),
                 dict(col(f"cmpg{k}_q", f"q {c['name']}", "val",
                          help=f"Benjamini-Hochberg q, {c['name']}; empty when not tested"), short="q")]
-    filters = list(filters) + [{"key": "cmpg", "label": f"called in {res['name']}"}]
+    filters = list(filters) + [{"key": "cmpg", "label": f"significant in {res['name']} (BH q < α)"}]
     return cols + new, out, filters, dict(summary, cmpg=res["name"], cmpg_called=n, cmpg_methods=res["methods"])
 
 
@@ -1164,10 +1165,10 @@ def overlay_model(built, matched: dict, this_name: str, other_name: str):
                      **({"vs_value": p["value"]} if "value" in p else {}))
         else:
             r = dict(r, vs=None, vs_match=False,
-                     vs_basis="more than one candidate: not paired" if r.get("id") in amb else None)
+                     vs_basis="ambiguous match (multiple candidates): unpaired" if r.get("id") in amb else None)
         out.append(r)
     cols = cols[:1] + [col("vs", f"In {other_name}", "text",
-                           help=f"its counterpart in {other_name}, and (on hover) what the match rests on")] + cols[1:]
+                           help=f"matched item in {other_name}; match basis on hover")] + cols[1:]
     n = sum(1 for r in out if r["vs_match"])
     filters = list(filters) + [{"key": "vs_both", "label": f"also in {other_name}"},
                                {"key": "vs_only", "label": f"only in {this_name}"}]
@@ -1182,7 +1183,7 @@ def overlay_model_value(built, other_name: str):
     at = next((i for i, c in enumerate(cols) if c["key"] == "value"), len(cols) - 1) + 1
     kind = next((c["kind"] for c in cols if c["key"] == "value"), "num")
     cols = cols[:at] + [col("vs_value", f"Value in {other_name}", kind,
-                            help=f"the same parameter's value in {other_name}")] + cols[at:]
+                            help=f"value of the matched parameter in {other_name}")] + cols[at:]
     return cols, rows, filters, summary
 
 
@@ -1220,7 +1221,7 @@ def overlay_model_run(built, theirs, other_name: str, other_run: str):
                 if len(got) > 1 and c.get("sums") is False:
                     extra[f"vs_{c['key']}"] = None
                     extra[f"vs_nosum_{c['key']}"] = (f"Not summed: {c['label'].lower()} of its {len(got)} counterparts "
-                                                     f"in {other_name}'s run would count what they share more than once")
+                                                     f"in {other_name}'s run overlap (shared items would be double-counted)")
                     continue
                 extra[f"vs_{c['key']}"] = sum(vals) if vals else None
             if len(got) > 1:
