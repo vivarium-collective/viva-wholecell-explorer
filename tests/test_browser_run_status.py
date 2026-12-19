@@ -10,6 +10,7 @@ An emitter KIND (``parquet``, ``sqlite``) must not be read as a location.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -195,3 +196,85 @@ def test_the_variant_with_the_latest_run_comes_first(monkeypatch):
            _study_row("c1", None, variant="gamma", lineages=["/l"]), _study_row("a2", 3_000.0, variant="alpha")]
     (st,) = _studies(monkeypatch, reg)
     assert [v["variant"] for v in st["variants"]] == ["beta", "alpha", "gamma"]
+
+
+# --- studies inside investigations, and the fields a run records its output in -----------------------
+
+def _study(ws, rel, runs):
+    sd = ws / rel
+    sd.mkdir(parents=True)
+    (sd / "study.yaml").write_text(yaml.safe_dump({"title": sd.name, "runs": runs}))
+    return sd
+
+
+@pytest.fixture
+def recorded(tmp_path, monkeypatch):
+    """A study inside an investigation whose runs record where their output went in each field the
+    studies use. Lineage counts differ per run (3, 1, 2, 0) so no answer follows from another."""
+    monkeypatch.setattr(workbench_runs, "_sim_rows", lambda ws: [])
+    out = tmp_path / "out"
+    for s in (0, 1, 2):
+        _distilled(out / f"pat_s{s}", generations=[1, 2])
+    _distilled(out / "via_store", generations=[3])
+    _distilled(out / "dist_x" , generations=[2, 4])
+    _distilled(out / "dist_y", generations=[1])
+    _distilled(out / "own_folder", generations=[1, 2, 3])
+    _distilled(out / "in_a_note", generations=[1])
+    _study(tmp_path, "workspace/investigations/inv/studies/st", [
+        {"name": "pattern", "params": json.dumps({"paths": "out/pat_s{0,1,2}/distilled.pq"})},
+        {"name": "store", "emitter": {"kind": "parquet", "store": "out/via_store"}},
+        {"name": "distilled", "emitter": {"kind": "parquet", "distilled": "out/dist_*/distilled.pq"}},
+        {"name": "gone", "params": {"out_dir": "out/not_here"}},
+        {"name": "own_folder", "emitter": {"kind": "parquet"}},
+        {"name": "noted", "emitter": "parquet", "note": "distilled to out/in_a_note/"},
+    ])
+    workbench_runs._REG.clear()
+    return {r["run_id"]: r for r in workbench_runs.workspace_runs(tmp_path)}
+
+
+def test_a_study_inside_an_investigation_is_read(recorded):
+    assert {r["study"] for r in recorded.values()} == {"st"}
+    assert recorded["pattern"]["investigation"] == "inv"
+
+
+@pytest.mark.parametrize("run_id, n", [("pattern", 3), ("store", 1), ("distilled", 2), ("own_folder", 1)])
+def test_each_recorded_field_finds_the_runs_output(recorded, run_id, n):
+    """``params.paths`` with {a,b} choices names one lineage per match; a wildcard too; a run that
+    records no path opens from its own folder under out/, as a run the workbench lists does."""
+    assert recorded[run_id]["data"] == "opens" and len(recorded[run_id]["lineages"]) == n
+
+
+def test_a_recorded_location_that_is_gone_is_not_on_this_machine(recorded):
+    assert recorded["gone"]["data"] == "not on this machine"
+
+
+def test_a_path_written_in_a_note_is_not_read_as_a_location(recorded):
+    assert recorded["noted"]["data"] == "no location recorded"
+
+
+def test_choices_in_a_pattern_expand_like_the_shell():
+    got = workbench_runs._braces("out/r_s{0,1}_{a,{b,c}}/x.pq")
+    assert got == ["out/r_s0_a/x.pq", "out/r_s0_b/x.pq", "out/r_s0_c/x.pq",
+                   "out/r_s1_a/x.pq", "out/r_s1_b/x.pq", "out/r_s1_c/x.pq"]
+
+
+def test_a_run_in_two_studies_is_listed_in_each(tmp_path, monkeypatch):
+    """The workbench ids a study.yaml-only run "<study>:<name>"; a later study can name the same run
+    by its bare id. Each listing keeps its own study."""
+    _distilled(tmp_path / "out" / "shared_s0", generations=[1, 2])
+    for st in ("first", "later"):
+        _study(tmp_path, f"workspace/investigations/inv/studies/{st}",
+               [{"name": "shared_s0", "out_dir": "out/shared_s0"}])
+    monkeypatch.setattr(workbench_runs, "_sim_rows", lambda ws: [
+        {"run_id": "first:shared_s0", "study_slug": "first"}, {"run_id": "shared_s0", "study_slug": "later"}])
+    workbench_runs._REG.clear()
+    got = {r["run_id"]: (r["study"], r["data"]) for r in workbench_runs.workspace_runs(tmp_path)}
+    assert got == {"first:shared_s0": ("first", "opens"), "shared_s0": ("later", "opens")}
+
+
+def test_a_listed_run_whose_out_dir_is_gone_is_not_on_this_machine(tmp_path, monkeypatch):
+    monkeypatch.setattr(workbench_runs, "_sim_rows", lambda ws: [
+        {"run_id": "r_s0", "emitter": "sqlite", "config": {"out_dir": "out/r_s0"}}])
+    workbench_runs._REG.clear()
+    (row,) = workbench_runs.workspace_runs(tmp_path)
+    assert row["data"] == "not on this machine"
