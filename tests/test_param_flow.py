@@ -66,6 +66,31 @@ CODE = {
             specs["one"] = sim_data.constants.only_parca
             sim_data.constants.direct = specs["other"]
     ''',
+    "fitting.py": '''
+        def scale(total, share):
+            return total * share
+
+        def fit(sim_data, expression, extra):
+            made = scale(sim_data.constants.fit_in, expression)
+            extra["x"] = sim_data.constants.filled
+            return made, sim_data.constants.second_place
+
+        def other_use(sim_data):
+            sim_data.constants.unrelated = scale(sim_data.constants.other_in, 2)
+    ''',
+    "step_05_store.py": '''
+        from parca.fitting import fit
+
+        class Store:
+            def update(self, state):
+                sd = facade(state)
+                box = {}
+                (made, second) = fit(sd, sd.constants.expr_in, box)
+                sd.process.charging.fitted = made
+                sd.process.charging.second = second
+                sd.process.charging.filled_out = box
+                sd.process.charging.table["col_a"] = sd.constants.col_value
+    ''',
 }
 CONFIG = '''
     class LoadSimData:
@@ -78,10 +103,11 @@ CONFIG = '''
             return {"kS": convert(constants.direct), "KM": charging.kms, "w": charging.weight,
                     "left": constants.left_over, "nested": {"a": self.sim_data.growth.get_active},
                     "most": convert(constants.fast if self.variable else constants.slow), "base": constants.slow,
-                    "rates": charging.table["other"], "names": charging.table["id"]}
+                    "rates": charging.table["other"], "names": charging.table["id"],
+                    "fitted": charging.fitted, "second": charging.second, "filled": charging.filled_out}
 
         def get_other_config(self):
-            return {"x": self.sim_data.constants.elsewhere}
+            return {"x": self.sim_data.constants.elsewhere, "a": self.sim_data.process.charging.table["col_a"]}
 '''
 
 
@@ -112,6 +138,31 @@ def _goes(graph, name, table="parameters"):
 ])
 def test_a_constant_is_traced_to_the_setting_it_ends_in(graph, name, settings, via):
     assert _goes(graph, name)[0] == {"charging": (settings, via)}
+
+
+@pytest.mark.parametrize("name, settings", [
+    ("fit_in", ["fitted"]),            # read inside a function, out with what it gives back, stored by the step
+    ("expr_in", ["fitted"]),           # handed to the function as an argument, through a helper, out again
+    ("second_place", ["second"]),      # one place of the tuple it gives back: only that place
+    ("filled", ["filled"]),            # put into an argument the function fills in
+])
+def test_a_value_is_followed_through_parcas_functions(graph, name, settings):
+    to, got = _goes(graph, name)
+    assert {k: v[0] for k, v in to.items()} == {"charging": settings}
+    hop = got["processes"][0]["hops"][0]
+    assert (hop["fn"], hop["step"]) == ("Store.update", 5)
+
+
+def test_a_helper_two_functions_call_does_not_link_them(graph):
+    """``scale`` is called by ``fit`` and by ``other_use``: what one hands it does not come out of the other's call."""
+    assert "constants.unrelated" not in graph["edges"].get("constants.fit_in", {})
+    assert "charging.fitted" not in graph["edges"].get("constants.other_in", {})
+    assert _goes(graph, "other_in")[0] == {}
+
+
+def test_a_column_written_reaches_only_the_processes_that_read_that_column(graph):
+    """The step writes one column of a table: the process reading that column is handed it, the one reading others is not."""
+    assert _goes(graph, "col_value")[0] == {"other": (["a"], ["charging.table[col_a]"])}
 
 
 def test_a_table_column_is_traced_through_a_method(graph):

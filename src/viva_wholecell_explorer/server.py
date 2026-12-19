@@ -3382,9 +3382,9 @@ class Handler(BaseHTTPRequestHandler):
             param_flow.named_in(name.lstrip("_"), checkout_mod.default() / checkout_mod.package_of(checkout_mod.default()))
         read = got["read_by"] or got["makes"]
         from viva_wholecell_explorer.provenance import V2ECOLI_BLOB
-        for w in got["read_by"]:
-            path, _, line = w["code"].partition(":")
-            w["url"] = V2ECOLI_BLOB.format(path=path, line=line)
+        for w in [*got["read_by"], *(h for x in got["processes"] for h in x.get("hops") or [])]:
+            path, _, line = (w.get("code") or "").partition(":")
+            w["url"] = V2ECOLI_BLOB.format(path=path, line=line) if path else None
         return dict(got, named_in=named, unused=not (got["processes"] or read or got["elsewhere"] or named),
                     says="ParCa only" if read else "a process this cell does not run" if got["elsewhere"]
                     else "not traced" if named else "nothing")

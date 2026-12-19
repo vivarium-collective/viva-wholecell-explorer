@@ -781,8 +781,11 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .bnav a .n { margin-left: auto; font-size: 11.5px; color: var(--muted); font-weight: 400; white-space: nowrap; flex-shrink: 0; }
 .bnav a { display: flex; gap: 8px; align-items: baseline; }
 .term { text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; cursor: help; }
-.pflow { display: grid; grid-template-columns: minmax(0, .9fr) 30px minmax(0, 1fr) 30px minmax(0, 2.2fr); align-items: start; margin-top: 10px; } .pflow .stage .ext { overflow-wrap: anywhere; white-space: normal; }
-.pto { display: grid; gap: 12px; } .pflow > .arr { margin-top: 28px; } .pflane { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.2fr); align-items: center; } .pdirect { border-top: 1px solid var(--line); margin-left: 4px; }
+.pflow { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); max-width: 620px; align-items: start; margin-top: 10px; } .pflow .stage .ext { overflow-wrap: anywhere; white-space: normal; }
+.pto { display: grid; gap: 12px; margin-top: 14px; } .pflow > .arr { margin-top: 28px; } .pflane { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.2fr); align-items: center; } .pdirect { border-top: 1px solid var(--line); margin-left: 4px; }
+.ptree { min-width: 0; } .pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 10px; }
+.pstep { font-size: 13px; padding: 5px 0 3px; overflow-wrap: anywhere; } .pstep::before { content: "↓ "; color: var(--muted); }
+.pnode { border-left: 2px solid var(--line); padding-left: 14px; margin-left: 5px; }
 .pplaces { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; } @media (max-width: 900px) { .pflow, .pflane { grid-template-columns: minmax(0, 1fr); } .pdirect { display: none; } .pflow .arr { transform: rotate(90deg); height: 24px; margin: 0; } }
 .pfaces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } @media (max-width: 1150px) { .pfaces { grid-template-columns: minmax(0, 1fr); } }
 .ports td { vertical-align: top; } .ports td.mono { font-size: 12px; overflow-wrap: anywhere; min-width: 80px; } .pwho { color: var(--muted); font-size: 12.5px; } .pwho summary { cursor: pointer; }
@@ -11830,17 +11833,34 @@ async function showParameter(id) {
   const box = (h, body) => `<div class="stage"><h4>${h}</h4>${body}</div>`;
   const places = (ws) => `<ul class="pplaces">${ws.map((w) => `<li><a class="ext mono" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.fn)}</a>${w.step ? ` <span class="cat">step ${w.step}</span>` : ""}</li>`).join("")}</ul>`;
   const makes = (m) => `<span class="mono">${esc(m.value)}</span>${m.table ? ` <span class="cat">(a table: which of its readers take this column is not followed)</span>` : ""}`;
-  const lane = (x) => `<div class="pflane">${x.via.length ? box("ParCa makes", x.via.map((v) => `<div class="mono">${esc(v)}</div>`).join(`<div class="cat">↓</div>`)) : `<div class="pdirect" title="Handed the number itself"></div>`}
-      <div class="arr">${ARROW}</div>${box("Process", `<div class="big"><a class="plink" href="#id=${encodeURIComponent("process:" + x.path)}">${esc(x.label)}</a></div>
+  // where in ParCa each value is made: the function (and the one of ParCa's functions it calls that makes it), its step
+  const hop = (h) => !h || !h.fn ? "" : `<span class="cat" style="font-size:11.5px"> · in ${h.url ? `<a class="ext mono" href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.fn)}</a>` : `<span class="mono">${esc(h.fn)}</span>`}${h.through ? `, by <span class="mono">${esc(h.through)}</span>` : ""}${h.step ? ` · ParCa step ${h.step}` : ""}</span>`;
+  // the processes as a tree of what ParCa makes on the way: a value several processes are reached through is shown
+  // once, and the tree branches where their ways part
+  const procCard = (x) => box("Process", `<div class="big"><a class="plink" href="#id=${encodeURIComponent("process:" + x.path)}">${esc(x.label)}</a></div>
         ${x.settings.map((k) => `<div class="cat">as ${k in x.shown ? `<a class="plink mono" href="#id=${encodeURIComponent("process:" + x.path)}&at=${encodeURIComponent("settings:" + k)}">${esc(k)}</a>` : `<span class="mono">${esc(k)}</span>`}${x.setting_when[k] ? `, only when <span class="mono">${esc(x.setting_when[k])}</span>` : ""}${k in x.shown ? `. In this model it is <b style="color:var(--text)">${typeof x.shown[k] === "number" ? num(x.shown[k]) : esc(x.shown[k])}</b>` : ""}</div>`).join("")}
-        ${x.when.length ? `<div class="callout" style="margin-top:6px">Only when <span class="mono">${x.when.map(esc).join("</span> and <span class=\"mono\">")}</span></div>` : ""}`)}</div>`;
-  const end = !f ? "" : f.processes.length ? f.processes.map(lane).join("")
+        ${x.when.length ? `<div class="callout" style="margin-top:6px">Only when <span class="mono">${x.when.map(esc).join("</span> and <span class=\"mono\">")}</span></div>` : ""}`);
+  const tree = (procs) => {
+    const root = {kids: new Map(), procs: []};
+    for (const x of procs) {
+      let n = root;
+      x.via.forEach((v, i) => {
+        if (!n.kids.has(v)) n.kids.set(v, {v, hop: (x.hops || [])[i], kids: new Map(), procs: []});
+        n = n.kids.get(v);
+      });
+      n.procs.push(x);
+    }
+    const node = (n) => `${n.procs.length ? `<div class="pcards">${n.procs.map(procCard).join("")}</div>` : ""}${[...n.kids.values()].map((k) =>
+      `<div class="pstep"><span class="mono">${esc(k.v)}</span>${hop(k.hop)}</div><div class="pnode">${node(k)}</div>`).join("")}`;
+    return `<div class="ptree">${root.kids.size ? `<div class="cat" style="margin-bottom:6px">${root.procs.length ? "Handed to a process as it is, and through what ParCa makes from it:" : "Through what ParCa makes from it:"}</div>` : ""}${node(root)}</div>`;
+  };
+  const end = !f ? "" : f.processes.length ? tree(f.processes)
     : f.unused ? box("Nothing", `<div class="callout">No code of the model names this number: it is loaded with its file, and nothing was found to read it. Changing it should change nothing.</div>`)
-    : f.read_by.length || f.makes.length ? box("ParCa only", `<p style="margin:4px 0">${f.read_by.length ? "Read while the model is built, in:" : ""}</p>${places(f.read_by)}${f.makes.length ? `<p style="margin:8px 0 4px">It goes into ${listAnd(f.makes.map(makes))}.</p>` : ""}<p class="cat" style="margin:8px 0 0">No process of the cell was found to be handed it, or a value made from it within two steps.</p>`)
+    : f.read_by.length || f.makes.length ? box("ParCa only", `<p style="margin:4px 0">${f.read_by.length ? "Read while the model is built, in:" : ""}</p>${places(f.read_by)}${f.makes.length ? `<p style="margin:8px 0 4px">It goes into ${listAnd(f.makes.map(makes))}.</p>` : ""}<p class="cat" style="margin:8px 0 0">No process of the cell was found to be handed it, or anything ParCa makes from it.</p>`)
     : f.elsewhere.length ? box("Not in this cell", `<p style="margin:4px 0">Only ${listAnd(f.elsewhere.map((x) => `<b>${esc(x.replace(/_/g, " "))}</b>`))} ${f.elsewhere.length > 1 ? "are" : "is"} handed it, which this cell does not run.</p>`)
     : box("Not traced", `<p style="margin:4px 0">The model's code names it, but where it goes could not be followed:</p><ul class="pplaces">${f.named_in.map((x) => `<li class="mono">${esc(x)}</li>`).join("")}</ul>`);
   content.innerHTML = `${f ? `<section class="panel"><div class="phead"><div><h2 class="ptitle">Where it goes</h2><div class="psub">From the data file to the processes that are handed it, read from the model's code.</div></div></div>
-      <div class="pflow">${box("Data file", file)}<div class="arr">${ARROW}</div>${box("Parameter", `<div class="big" style="overflow-wrap:anywhere">${esc(p.name)}</div><div>${val}</div>`)}<div class="arr">${ARROW}</div><div class="pto">${end}</div></div>
+      <div class="pflow">${box("Data file", file)}<div class="arr">${ARROW}</div>${box("Parameter", `<div class="big" style="overflow-wrap:anywhere">${esc(p.name)}</div><div>${val}</div>`)}</div><div class="pto">${end}</div>
       ${f.processes.length && f.read_by.length ? `<details class="mx" style="margin-top:14px"><summary style="cursor:pointer">Also read while ParCa builds the model: ${f.read_by.length} place${f.read_by.length === 1 ? "" : "s"}</summary>${places(f.read_by)}${f.makes.some((m) => m.table) ? `<p class="cat">It also goes into ${listAnd(f.makes.filter((m) => m.table).map(makes))}.</p>` : ""}</details>` : ""}
       ${f.processes.length && f.elsewhere.length ? `<p class="cat" style="margin:10px 0 0">The model's code also hands it to ${listAnd(f.elsewhere.map((x) => esc(x.replace(/_/g, " "))))}, which this cell does not run.</p>` : ""}</section>` : ""}
     ${p.course && p.course.length > 1 ? `<section class="panel" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">By doubling time</h2><div class="psub">The table's values${f && f.unused ? "" : ". ParCa fits a curve through them, to read the quantity at the cell's own doubling time"}.</div></div></div>${paramCourse(p)}</section>` : ""}`;
