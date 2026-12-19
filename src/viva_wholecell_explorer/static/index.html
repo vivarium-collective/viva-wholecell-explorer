@@ -4499,7 +4499,7 @@ document.addEventListener("click", (e) => {
   const rec = SRC[Number(a.dataset.follow)];
   if (!rec) return;
   // which molecule it belongs to: the page's own title, and the way back to it
-  const label = (document.querySelector("#side h1") || {}).textContent || hashParams().get("id") || "";
+  const label = a.dataset.followLabel || (document.querySelector("#side h1") || {}).textContent || hashParams().get("id") || "";
   FOLLOW_REC = {rec, label: label.trim(), back: location.hash};
   try { sessionStorage.setItem("howFollow", JSON.stringify(FOLLOW_REC)); } catch (e2) { /* the page keeps it in memory */ }
 });
@@ -7166,6 +7166,8 @@ function browseCell0(c, r) {
     : `<td class="cat" style="white-space:nowrap"${r.vs_basis ? ` title="${esc(r.vs_basis)}"` : ""}>${r.vs_basis ? "ambiguous" : "—"}</td>`;
   if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}">${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
   if (c.kind === "link" && BROWSE.kind === "parameters") {
+    // a value on no page of its own (a dry-mass fraction): the How page's trace of it, from its file to the running cell
+    if (r.follow && r.src_rec) { SRC.push(r.src_rec); return `<td class="bname"><a class="plink" href="#how" data-follow="${SRC.length - 1}" data-follow-label="${esc(v)}">${esc(v)}</a><div class="cat bsub">follow it from its file to the running cell</div></td>`; }
     return `<td class="bname">${r.href_hash ? `<a class="plink" href="${esc(r.href_hash.replace(/=(.*)$/, (m, x) => `=${encodeURIComponent(x)}`))}">${esc(v)}</a>` : r.href_id ? `<a class="plink" href="#id=${encodeURIComponent(r.href_id)}${r.at ? `&at=${encodeURIComponent(r.at)}` : ""}">${esc(v)}</a>` : esc(v)}${r.label ? `<div class="cat bsub">${esc(r.label)}</div>` : ""}</td>`;
   }
   if (c.kind === "link" && r.href) {

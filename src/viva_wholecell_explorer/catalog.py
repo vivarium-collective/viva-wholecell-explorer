@@ -894,10 +894,12 @@ def parameters(index, reg, cat, sub="scalars"):
                                 "K": b_.get("K"), "how": b_.get("how", "")}, b_))
     elif sub == "complexation":
         c = ((src.get("reactions") or {}).get("complexation")) or {}
-        cols = [col("name", "Parameter", "text"), col("value", "Value", "val"), col("units", "Units"),
+        cols = [col("name", "Parameter", "link"), col("value", "Value", "val"), col("units", "Units"),
                 col("note", "Note", "clip"), col("src", "File", "src")]
         n = sum(1 for r_ in index.reactions.values() if r_["type"] == "complexation")
+        # one of the scalar parameters: its own page, with where it goes
         rows.append(srcrow({"id": "complexation_rate", "name": f"complexation_rate (shared by {n:,} reactions)",
+                            "href_hash": "#param=scalars:complexation_rate",
                             "value": c.get("rate"), "units": c.get("unit", ""), "note": c.get("note") or ""}, c))
     elif sub == "metabolite_targets":
         cols = [col("name", "Metabolite", "link"), col("value", "Target (µM)", "val"), col("route", "From"),
@@ -917,11 +919,12 @@ def parameters(index, reg, cat, sub="scalars"):
             ("biomass", "biomass component"), ("medium", "set by the medium"))]
         filters.append({"key": "not_reproduced", "label": "the data does not reproduce it"})
     elif sub == "mass_fractions":
-        cols = [col("name", "Component", "text"), col("value", "Share of dry mass (%)", "val"), col("route", "From"),
+        cols = [col("name", "Component", "link"), col("value", "Share of dry mass (%)", "val"), col("route", "From"),
                 col("src", "File", "src")]
         for f in src.get("mass_fractions") or []:
+            # on no molecule's page: the How page follows it from its file to the running cell (follow: the record)
             r = {"id": f["id"], "name": f["label"], "value": 100 * f["model"] if f.get("model") is not None else None,
-                 "route": f.get("kind", ""), "consistent": f.get("consistent"), "src_rec": f}
+                 "route": f.get("kind", ""), "consistent": f.get("consistent"), "src_rec": f, "follow": True}
             rows.append(srcrow(r, f))
     elif sub == "amino_acids":
         cols = [col("name", "Amino acid", "link"), col("param", "Constant"), col("value", "Value", "val"),
