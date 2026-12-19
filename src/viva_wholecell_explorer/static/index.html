@@ -11839,7 +11839,9 @@ async function showParameter(id) {
   const hop = (h) => !h || !h.fn ? "" : `<span class="cat" style="font-size:11.5px"> · in ${h.url ? `<a class="ext mono" href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.fn)}</a>` : `<span class="mono">${esc(h.fn)}</span>`}${h.through ? `, by <span class="mono">${esc(h.through)}</span>` : ""}${h.step ? ` · ParCa step ${h.step}` : ""}</span>`;
   // the processes as a tree of what ParCa makes on the way: a value several processes are reached through is shown
   // once, and the tree branches where their ways part
-  const procCard = (x) => box("Process", `<div class="big"><a class="plink" href="#id=${encodeURIComponent("process:" + x.path)}">${esc(x.label)}</a></div>
+  // the process' name opens its page at the setting it is handed this as (the first one its page shows), highlighted
+  const settingAt = (x) => { const k = x.settings.find((s) => s in x.shown); return k ? `&at=${encodeURIComponent("settings:" + k)}` : ""; };
+  const procCard = (x) => box("Process", `<div class="big"><a class="plink" href="#id=${encodeURIComponent("process:" + x.path)}${settingAt(x)}">${esc(x.label)}</a></div>
         ${x.settings.map((k) => `<div class="cat">as ${k in x.shown ? `<a class="plink mono" href="#id=${encodeURIComponent("process:" + x.path)}&at=${encodeURIComponent("settings:" + k)}">${esc(k)}</a>` : `<span class="mono">${esc(k)}</span>`}${x.setting_when[k] ? `, only when <span class="mono">${esc(x.setting_when[k])}</span>` : ""}${k in x.shown ? `. In this model it is <b style="color:var(--text)">${typeof x.shown[k] === "number" ? num(x.shown[k]) : esc(x.shown[k])}</b>` : ""}</div>`).join("")}
         ${x.when.length ? `<div class="callout" style="margin-top:6px">Only when <span class="mono">${x.when.map(esc).join("</span> and <span class=\"mono\">")}</span></div>` : ""}`);
   const tree = (procs) => {
