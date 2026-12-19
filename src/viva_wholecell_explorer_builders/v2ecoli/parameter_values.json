@@ -1,0 +1,15 @@
+{
+"protein_half_life": ["translation.monomer_data[deg_rate]"],
+"mrna_half_life": ["transcription.rna_data[deg_rate]"],
+"translation_efficiency": ["translation.translation_efficiencies_by_monomer"],
+"basal_prob": ["transcription_regulation.basal_prob"],
+"tf_effects": ["transcription_regulation.delta_prob"],
+"ppgpp": ["transcription.exp_free", "transcription.exp_ppgpp"],
+"attenuation": ["transcription.attenuation_basal_prob_adjustments"],
+"kinetics": ["metabolism._kcats"],
+"binding": ["equilibrium.rates_fwd", "equilibrium.rates_rev", "two_component_system.rates_fwd", "two_component_system.rates_rev"],
+"complexation": ["complexation.rates"],
+"metabolite_targets": ["metabolism.concentration_updates"],
+"rna_decay": ["transcription.rna_data[Km_endoRNase]", "transcription.mature_rna_data[Km_endoRNase]"],
+"amino_acids": ["metabolism.aa_kcats_fwd", "metabolism.aa_kcats_rev", "metabolism.aa_kis", "metabolism.import_kcats_per_aa", "metabolism.export_kcats_per_aa", "metabolism.aa_export_kms", "transcription.aa_kms", "transcription.trna_kms", "transcription.KD_RelA", "transcription.KI_SpoT"]
+}
