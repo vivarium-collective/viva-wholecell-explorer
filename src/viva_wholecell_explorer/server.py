@@ -1005,7 +1005,7 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     return self._json({"error": "body is not JSON"}, 400)
                 return chat.stream(self, body if isinstance(body, dict) else {})
-            if url.path in ("/api/comparison", "/api/comparison-delete"):   # groups of runs compared; kept or removed
+            if url.path in ("/api/comparison", "/api/comparison-delete", "/api/comparison-molecule"):   # variants compared; kept or removed; one molecule
                 try:
                     body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 except ValueError:
@@ -1504,7 +1504,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/compare-measurements":         # Compare with / Multiseed: every recorded field
             comparison_routes.side_measurements(self, qs)
         elif url.path in ("/api/comparisons", "/api/comparison", "/api/comparison.csv", "/api/comparison-molecule"):
-            comparison_routes.get(self, url.path, qs)          # groups of runs compared (comparisons.py)
+            comparison_routes.get(self, url.path, qs)          # variants compared (comparisons.py)
         else:
             self._json({"error": "not found"}, 404)
 
@@ -1593,7 +1593,7 @@ class Handler(BaseHTTPRequestHandler):
         return hit
 
     def _compare_sides(self, qs) -> "dict | None":
-        """The two sides of what Compare with or Multiseed compares now, as samples a comparison of groups takes:
+        """The two sides of what Compare with or Multiseed compares now, as samples a comparison of variants takes:
         {"mode", "groups": [{name, samples}, {name, samples}]}, this side first; None without a comparison."""
         run = self._run(qs)
         if run is None:
@@ -3544,7 +3544,7 @@ class Handler(BaseHTTPRequestHandler):
                 built = built[:3] + (dict(built[3], behav_mode=how["mode"], behav_n_mine=how["n_mine"],
                                           behav_n_ref=how["n_ref"], behav_methods=how["methods"],
                                           behav_tested=how["tested"]),)
-        # a saved comparison of groups of runs (?comparison=<name>): a fold change and q column per contrast
+        # a saved comparison of variants (?comparison=<name>): a fold change and q column per contrast
         if qs.get("comparison") and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
             try:
                 res = comparison_routes.results(self, comparison_routes.store().get(qs["comparison"]))
@@ -4675,7 +4675,7 @@ def main(argv=None):
     integrity.ROOT = Path(a.index_dir) / "fingerprints"   # what each run's output was when first read
     ask_routes.REFS = ask.Refs(Path(a.index_dir) / "ask" / "refs.json")   # cited answers, checkable later
     WORKSPACES[:] = [Path(w) for w in a.workspace]
-    # saved comparisons of groups of runs: in the workspace served, else beside the Explorer's own index
+    # saved comparisons of variants: in the workspace served, else beside the Explorer's own index
     comparison_routes.FOLDER = (WORKSPACES[0] / ".explorer" / "comparisons" if WORKSPACES
                                 else Path(a.index_dir) / "comparisons")
     wb_runs.warm(known_workspaces())      # the workbench's run list takes a while for a big workspace
