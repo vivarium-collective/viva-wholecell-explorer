@@ -758,7 +758,7 @@ def _unregistered_view(reg: list, runs: dict) -> list:
                      "config": {}, "chain": 0, "started_at": None})
     if not rows:
         return []
-    return [{"workspace": str(Path.cwd()), "study": "lineages on this machine", "title": "not in any study",
+    return [{"workspace": str(Path.cwd()), "study": "lineages on this machine", "title": "No study",
              "investigation": "(not in a study)", "n_runs": len(rows), "n_readable": len(rows),
              "variants": [{"variant": "lineages under out/ and opened by path", "n_readable": len(rows),
                            "runs": sorted(rows, key=lambda r: r["run_id"])}]}]

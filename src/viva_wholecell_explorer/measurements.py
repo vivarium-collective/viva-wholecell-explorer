@@ -224,7 +224,7 @@ SAME_AS = {
                              "Asked, granted, used has it",
     # metabolism.py: counts read and written at metabolism's turn in the tick
     "delta_metabolites": "metabolism's change to each of its molecules this time step, which each metabolite's "
-                         "What changed it draws",
+                         "Production and consumption by process draws",
     "metabolite_counts_init": "each of metabolism's molecules' count when metabolism runs, before its change; "
                               "each metabolite's page draws its count",
     "metabolite_counts_final": "metabolite counts init + delta metabolites: the count after metabolism's change",

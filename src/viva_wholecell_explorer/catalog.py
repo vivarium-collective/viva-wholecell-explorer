@@ -200,10 +200,10 @@ def proteins(index, reg, run=None, series=None):
     if len(comps) > 1:
         cols.append(col("compartments", "Compartment"))
     if series is not None:
-        cols += [col("start", "Copies at start", "num", True), col("end", "at end", "num", True),
-                 col("net", "Net", "signed", True),
+        cols += [col("start", "Count at start", "num", True), col("end", "at end", "num", True),
+                 col("net", "Net change", "signed", True),
                  col("initiations", "Initiations", "num", True,
-                     "transcription initiations of every unit carrying its gene, over the run")]
+                     "total transcription initiations of all transcription units containing the gene (whole run)")]
     # without the E. coli models' expression listeners (series), a recorder's ledger still has each
     # protein's amount at the start and end of the run
     change = bulk_change(run) if series is None and run is not None and hasattr(run, "offsets") else None
@@ -213,7 +213,7 @@ def proteins(index, reg, run=None, series=None):
     cols += [col("tu", "Transcription unit", "clip"), col("regulators", "Regulators", "clip"),
              col("half_life", "Half-life (min)", "num"), col("hl_kind", "from", "text",
                                                             help="where the half-life comes from"),
-             col("te_pct", "Transl. eff. pct", "num")]
+             col("te_pct", "Translation efficiency (percentile)", "num")]
     tus, cis = reg["tus"], reg["cistrons"]
     tfs = reg["tfs"]
     src = (reg.get("sources") or {}).get("monomers") or {}
@@ -252,8 +252,8 @@ def proteins(index, reg, run=None, series=None):
     filters = [{"key": "regulated", "label": "regulated by a TF"},
                {"key": "default_hl", "label": "default (unmeasured) half-life"}] + compartment_filters(index, rows)
     if series is not None:
-        filters = [{"key": "never_transcribed", "label": "never transcribed in the run"},
-                   {"key": "low_copies", "label": "fewer than 10 copies at the end"}] + filters
+        filters = [{"key": "never_transcribed", "label": "no transcription initiations in the run"},
+                   {"key": "low_copies", "label": "< 10 copies at end of run"}] + filters
     summary = {"total": len(rows)}
     if series is not None:
         summary["never_transcribed"] = sum(1 for r in rows if r["initiations"] == 0)
@@ -334,7 +334,7 @@ def complexes(index, reg, run=None, free_subunits=True):
     comps = _compartments(index)
     cols = [col("name", "Complex", "link"), col("subunits", "Protein subunits", "clip"),
             col("n_subunits", "Subunit types", "num"), col("formed_by", "Formed by"),
-            col("count0", "At start (cache)", "num")]
+            col("count0", "Initial count (model build)", "num")]
     if len(comps) > 1:
         cols.insert(1, col("compartments", "Compartment"))
     change = bulk_change(run) if run is not None else None
@@ -344,7 +344,7 @@ def complexes(index, reg, run=None, free_subunits=True):
         # a subunit's free copies: the E. coli models keep a protein's free copies apart from those in
         # complexes; a model that keeps one amount per protein (viva-mgen) has no "free" to show
         if free_subunits:
-            cols.append(col("limiting", "Fewest free subunits", "text", True,
+            cols.append(col("limiting", "Limiting subunit (free copies at end)", "text", True,
                             "the subunit with the fewest free copies per complex at the end of the run"))
     formed: dict = {}
     for rid, r in index.reactions.items():
@@ -382,8 +382,8 @@ def complexes(index, reg, run=None, free_subunits=True):
         rows.append(r)
     filters = compartment_filters(index, rows)
     if change is not None:
-        filters = [{"key": "never_present", "label": "never present in the run"},
-                   {"key": "formed", "label": "more at the end than at the start"}] + filters
+        filters = [{"key": "never_present", "label": "count 0 throughout the run"},
+                   {"key": "formed", "label": "net increase over the run"}] + filters
     summary = {"total": len(rows)}
     if change is not None:
         summary["never_present"] = sum(1 for r in rows if r.get("start") == 0 and r.get("end") == 0)
@@ -396,8 +396,8 @@ def tfs(index, reg, series=None):
             col("type", "Type"), col("activates", "Activates", "num"), col("represses", "Represses", "num"),
             col("no_effect", "No fitted effect", "num")]
     if series is not None:
-        cols += [col("bound_mean", "Bound to promoters (mean)", "num", True),
-                 col("bound_max", "most at once", "num", True)]
+        cols += [col("bound_mean", "Promoter-bound copies (mean)", "num", True),
+                 col("bound_max", "Promoter-bound copies (max)", "num", True)]
     rows = []
     for tf in reg["tfs"]:
         e = index.entries.get(tf["id"], {})
@@ -412,8 +412,8 @@ def tfs(index, reg, series=None):
             b = series.bound_per_tick(tf["index"])
             r.update(bound_mean=float(b.mean()) if len(b) else 0.0, bound_max=float(b.max()) if len(b) else 0.0)
         rows.append(r)
-    filters = [{"key": "activator", "label": "activates something"},
-               {"key": "repressor", "label": "represses something"}]
+    filters = [{"key": "activator", "label": "activator (≥ 1 target)"},
+               {"key": "repressor", "label": "repressor (≥ 1 target)"}]
     if series is not None:
         filters.append({"key": "bound", "label": "bound to promoters in the run"})
     return cols, rows, filters, {"total": len(rows)}
@@ -479,16 +479,16 @@ def processes(cat, run=None):
 
 
 UNIQUE_ABOUT = {
-    "full_chromosome": "a complete chromosome; a second one appears when replication finishes",
+    "full_chromosome": "complete chromosome; copy number increases at replication termination",
     "oriC": "replication origins; doubles at each initiation",
-    "chromosome_domain": "replicated stretches of chromosome, tracked as a tree",
-    "active_replisome": "replication forks moving along the chromosome",
+    "chromosome_domain": "chromosome domains (replicated regions), tracked as a tree",
+    "active_replisome": "active replisomes (replication forks)",
     "promoter": "promoter copies on every chromosome, with the TFs bound to them",
     "gene": "gene copies on every chromosome",
     "DnaA_box": "DnaA-binding sites, with whether DnaA is bound",
     "active_RNAP": "RNA polymerases transcribing",
-    "RNA": "RNAs being made or partially made, each with its position",
-    "chromosomal_segment": "stretches between bound RNAPs, for supercoiling",
+    "RNA": "transcripts, nascent and full-length, each with its position",
+    "chromosomal_segment": "chromosomal segments between bound RNAPs (supercoiling)",
     "active_ribosome": "ribosomes translating",
 }
 
@@ -497,8 +497,8 @@ def unique(index, cat, run=None):
     """The individually tracked molecules (replisomes, RNAPs, ribosomes, oriC,
     promoters, ...): how many the cache starts with and, with a run, how many
     there were over it and which processes created and removed them."""
-    cols = [col("name", "Unique molecule", "link"), col("about", "What it is", "clip"),
-            col("t0", "In the initial state", "num")]
+    cols = [col("name", "Unique molecule", "link"), col("about", "Description", "clip"),
+            col("t0", "Initial count", "num")]
     by_type = {}
     if run is not None and getattr(run, "has_unique", False):
         cols += [col("start", "Start", "num", True), col("end", "End", "num", True), col("lo", "Min", "num", True),
@@ -544,9 +544,9 @@ def tus(index, reg, series=None):
     if series is not None:
         cols += [col("initiations", "Initiations", "num", True, "transcription initiations over the run"),
                  # a share (all units sum to 1), not an amount: never divided by the cell's volume
-                 dict(col("share", "Mean share of initiation", "num", True,
+                 dict(col("share", "Mean synthesis probability", "num", True,
                           "mean of its target synthesis probability (all units sum to 1 each time step)"), scales=False)]
-    cols += [col("tfs", "Transcription factors", "clip"), col("ppgpp", "ppGpp ×", "num",
+    cols += [col("tfs", "Transcription factors", "clip"), col("ppgpp", "ppGpp fold change", "num",
                                                                   help="expression with all RNAP ppGpp-bound vs none"),
              col("attenuated", "Attenuated", "bool"), col("basal", "Basal probability", "num")]
     sym = {}
@@ -592,7 +592,7 @@ def tus(index, reg, series=None):
                 {"key": "regulated", "label": "regulated by a TF"},
                 {"key": "attenuated", "label": "attenuated"}]
     if series is not None:
-        filters.insert(0, {"key": "silent", "label": "silent in the run (no initiations)"})
+        filters.insert(0, {"key": "silent", "label": "not transcribed (0 initiations)"})
     summary = {"total": len(rows)}
     if series is not None:
         summary["silent"] = sum(1 for r in rows if r["initiations"] == 0)
@@ -979,7 +979,7 @@ def overlay_recorded(built, rec: dict, kind: str):
     keys = {c["key"] for c in cols}
     cols = list(cols)
     if "rec" not in keys:
-        cols.insert(1, col("rec", "In this run", "text", True, "what this run recorded for it"))
+        cols.insert(1, col("rec", "Recorded", "text", True, "quantities recorded for it in this run"))
     if "start" not in keys and kind not in ("reactions", "processes", "parameters"):
         cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True)]
     out = []

@@ -18,7 +18,7 @@ SIZES = [("metabolites", "Metabolites"), ("proteins", "Proteins & genes"), ("com
 
 #: what the Explorer can show for a model, beyond its molecules (``server._supports``): (key, label)
 FEATURES = [("runs", "Recorded runs"), ("pipeline", "Model pipeline"), ("media", "Media & conditions"),
-            ("parca", "ParCa's parameter tables"), ("cell", "The whole-cell page"), ("replays", "Replays")]
+            ("parca", "ParCa's parameter tables"), ("cell", "Whole-cell page"), ("replays", "Replays")]
 
 
 def sizes(model) -> dict:

@@ -115,8 +115,8 @@ minutes; later starts reuse them until the model build or its code changes.
 Every molecule, gene, reaction and process has a page. For a molecule with a recorded run open, the page
 follows it from its regulation to its reactions:
 
-- **What changed it.** Every process that made or used the molecule over the run, with the totals, and the
-  order in which those processes act within each time step (*Flow within a tick*): which one runs first, and
+- **Production and consumption by process.** Every process that produced or consumed the molecule over the run, with the totals, and the
+  order in which those processes act within each time step (*Process order within a time step*): which one runs first, and
   how many copies each adds or removes on average.
 
 <img src="docs/img/molecule-page-changes.png" width="920" alt="What changed dihydrofolate reductase in a recorded v2ecoli run: polypeptide elongation made 355 copies and protein degradation removed 33. Beside it, the flow within a tick: of the processes that run each time step, protein degradation acts first and polypeptide elongation later, removing 0.013 and adding 0.14 copies per tick on average.">
@@ -139,7 +139,7 @@ be of one organism or of different ones, or two branches of the same model.
   the same gene symbol). Pages only one model has are marked as such.
 - **Molecule pages.** A molecule's page shows its counterpart in the other model, with both models' values row
   by row. With a recorded run of each model open, its count over time is drawn for both on one chart, aligned
-  from birth to division (each model's own time on its own axis), and *What changed it* lists both models'
+  from birth to division (each model's own time on its own axis), and *Production and consumption by process* lists both models'
   processes.
 - **Switching models.** Whole-model pages (the process map, the pipeline, the whole cell, media, measurements)
   have a switch to the other model's page. When both models have a recorded run, the other cards on a molecule

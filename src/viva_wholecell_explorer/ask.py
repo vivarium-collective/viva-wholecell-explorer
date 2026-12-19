@@ -545,7 +545,7 @@ def changed_by(run, refs: Refs, molecule: str, t0: "float | None" = None, t1: "f
            "how_to_read": "made and used are what each process added and removed in this window (gross); net = "
                           "made - used. The nets add up to the change. This is what the simulation did, time step by "
                           "time step; say it as that, not as a claim about the cell outside the model.",
-           "where_in_explorer": "the molecule's page, panel 'What changed it' (opened by this cite's link)",
+           "where_in_explorer": "the molecule's page, panel 'Production and consumption by process' (opened by this cite's link)",
            "cite": cite(run, refs, f"bulk:{sp}", (t0, t1), kind="writers")}
     if rest:
         out["other_processes"] = {"n": len(rest), "made": sum(r["made"] for r in rest),
