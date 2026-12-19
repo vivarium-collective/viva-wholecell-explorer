@@ -1,14 +1,14 @@
-"""Which molecules differ between groups of samples, and how sure that is.
+"""Which molecules differ between variants, and how sure that is.
 
-A *sample* is one independent replicate (a seed's lineage, or one run); a *group* is the samples given one
-treatment; a *contrast* is one question asked of the groups ("knockout vs wild type"). Each sample brings one
+A *sample* is one independent replicate (a seed's lineage, or one run); a *variant* (``groups`` here) is the samples
+set up the same way; a *contrast* is one question asked of the variants ("knockout vs wild type"). Each sample brings one
 value per molecule (made elsewhere: a cycle mean, a value at birth, per cell or per µm³).
 
 The test is limma's, written here from its papers rather than taken from a package (the Python port, InMoose,
 is GPL; the Explorer is Apache-2.0; tests/test_stats.py checks the two agree):
 
 1. y = log2(value + pseudo), so a 0 stays finite;
-2. per molecule, a linear model with one mean per group; a contrast is a weighted sum of group means;
+2. per molecule, a linear model with one mean per variant; a contrast is a weighted sum of variant means;
 3. each molecule's residual variance is shrunk toward a prior fitted to all molecules -- a scaled inverse
    chi-square whose scale may follow the molecule's mean abundance (``trend``) -- so 3-5 seeds give a usable
    test (Smyth 2004, doi:10.2202/1544-6115.1027);
@@ -17,7 +17,7 @@ is GPL; the Explorer is Apache-2.0; tests/test_stats.py checks the two agree):
 5. Benjamini-Hochberg q over every molecule and contrast tested together (doi:10.1111/j.2517-6161.1995.tb02031.x).
 
 Molecules too rare to test, molecules on in one side of a contrast and absent (all 0) in the other, and
-contrasts naming a group with no samples for a molecule are not tested and say so. With one sample in every
+contrasts naming a variant with no samples for a molecule are not tested and say so. With one sample in every
 group there is no variance to estimate: fold changes only.
 
 numpy, and ``scipy.special`` / ``scipy.stats`` for the digamma and t functions.
@@ -34,24 +34,24 @@ TESTED, TOO_RARE, ON_OFF, MISSING, NO_VARIANCE = "tested", "too rare", "on/off",
 # -- contrasts ---------------------------------------------------------------------------------------------------
 
 def against_reference(groups, reference) -> dict:
-    """Each group against ``reference``: {"A vs ref": {"A": 1, "ref": -1}, ...}."""
+    """Each variant against ``reference``: {"A vs ref": {"A": 1, "ref": -1}, ...}."""
     return {f"{g} vs {reference}": {g: 1.0, reference: -1.0} for g in groups if g != reference}
 
 
 def all_pairs(groups) -> dict:
-    """Every group against every later one."""
+    """Every variant against every later one."""
     gs = list(groups)
     return {f"{b} vs {a}": {b: 1.0, a: -1.0} for i, a in enumerate(gs) for b in gs[i + 1:]}
 
 
 def steps(order) -> dict:
-    """Each group against the one before it, for ordered groups (doses, time points)."""
+    """Each variant against the one before it, for ordered variants (doses, time points)."""
     o = list(order)
     return {f"{b} vs {a}": {b: 1.0, a: -1.0} for a, b in zip(o, o[1:])}
 
 
 def trend(order) -> dict:
-    """A linear trend over ordered groups: the least-squares slope of the group means against their position,
+    """A linear trend over ordered variants: the least-squares slope of the variant means against their position,
     so its fold change is per step (weights (i - mean i) / sum (i - mean i)^2)."""
     o = list(order)
     pos = np.arange(len(o), dtype=float) - (len(o) - 1) / 2
@@ -158,7 +158,7 @@ class Result:
         """What test was done, in words."""
         s = self.settings
         if not np.any(self.status == TESTED):
-            return "not tested (no group has two samples): log2 fold changes only"
+            return "not tested (no variant has two samples): log2 fold changes only"
         if not s.get("moderate", True):
             return "t test, each quantity its own variance (no moderation)"
         prior = "d0=inf" if not np.isfinite(self.d0) else f"d0={self.d0:.3g}"
@@ -171,7 +171,7 @@ class Result:
         s = self.settings
         n = {g: int(np.max(self.n[:, j])) if len(self.n) else 0 for j, g in enumerate(self.groups)}
         groups = ", ".join(f"{g} (n={k})" for g, k in n.items())
-        return (f"Groups: {groups}. Value: log2(x + {s['pseudo']:g}). Not tested if every group's mean < "
+        return (f"Variants: {groups}. Value: log2(x + {s['pseudo']:g}). Not tested if every variant's mean < "
                 f"{s['min_mean']:g}. Test: {self.test()}. Called at q < {s['alpha']:g}.")
 
     def called(self) -> np.ndarray:
@@ -182,7 +182,7 @@ class Result:
 
 def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1.0, trend=True, min_lfc=0.0,
             alpha=0.05, conf=0.95, log=True, moderate=True) -> Result:
-    """``values``: samples × molecules (NaN where a sample did not record a molecule); ``groups``: one group
+    """``values``: samples × molecules (NaN where a sample did not record a molecule); ``groups``: one variant
     name per sample; ``contrasts``: name -> {group: weight} (see against_reference, all_pairs, steps).
     ``log=False`` compares the values as they are (differences, not fold changes: for a quantity that can be
     0 or negative), with no rarity filter and no on/off; ``moderate=False`` gives each column its own variance
@@ -190,13 +190,13 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
     from scipy.stats import t as tdist
     x = np.asarray(values, dtype=float)
     if x.ndim != 2 or x.shape[0] != len(groups):
-        raise ValueError("values must be samples × molecules, one group per sample")
+        raise ValueError("values must be samples × molecules, one variant per sample")
     names = list(dict.fromkeys(groups))
     cnames = list(contrasts)
     for c, w in contrasts.items():
         unknown = set(w) - set(names)
         if unknown:
-            raise ValueError(f"contrast {c!r} names groups with no samples: {sorted(unknown)}")
+            raise ValueError(f"contrast {c!r} names variants with no samples: {sorted(unknown)}")
     S, M, G, K = x.shape[0], x.shape[1], len(names), len(cnames)
     gi = np.array([names.index(g) for g in groups])
     W = np.array([[contrasts[c].get(g, 0.0) for c in cnames] for g in names])           # groups × contrasts
@@ -222,7 +222,7 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
         amean = np.where(seen, y, 0).sum(axis=0) / seen.sum(axis=0)
 
     involved = W != 0
-    # only the groups a contrast names: a group no sample of which saw the molecule leaves it NaN (missing)
+    # only the variants a contrast names: a variant no sample of which saw the molecule leaves it NaN (missing)
     lfc = np.column_stack([ymean[:, involved[:, k]] @ W[involved[:, k], k] for k in range(K)]) if K else np.zeros((M, 0))
     absent = (n == 0).astype(int) @ involved.astype(int) > 0                          # a named group, no samples
     with np.errstate(divide="ignore"):
