@@ -155,25 +155,25 @@ each model's recorded run, drawn together from birth to division.*
 *Compare variants* (top bar) compares any number of variants, molecule by molecule: a panel of knockouts
 against wild type, a dose series, several variants with several seeds each.
 
-- **Samples and variants.** A sample is one independent replicate: a seed's lineage, or a single run. A variant is a
-  set of samples set up the same way. The seeds of each variant on this machine are offered ready-made; any lineage or run can be added by hand.
+- **Replicates and variants.** A replicate is one independent simulation: a seed's lineage, or a single run. A variant is a
+  set of replicates set up the same way. The seeds of each variant on this machine are offered ready-made; any lineage or run can be added by hand.
 - **Contrasts.** Each variant against a reference, every pair, each variant against the one before it, or a linear
   trend over the variants in order.
-- **Molecules and cell properties.** Every molecule each sample recorded is tested (proteins, complexes,
+- **Molecules and cell properties.** Every molecule each replicate recorded is tested (proteins, complexes,
   metabolites, RNAs and other; a kind can be left out). Cell properties are tested beside them: the generation
   time, what the model's whole-cell declaration names (masses, volume, ppGpp …) and any single-number field
   its listeners record, each with its own t test (they are in different units), as a ratio or a difference.
-- **The value compared.** One number per sample per molecule: the mean over each generation, or the value at
-  birth or at division; per cell or per µm³; over all generations or a window. Every variant is measured the same way.
+- **The value compared.** One number per replicate per molecule: the mean over each generation, or the value at
+  birth or at division; per cell or per µm³; over every complete generation (its division recorded) or a window of them. Every variant is measured the same way.
 - **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
   3-5 seeds per variant give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
-  sample in every variant there is nothing to test against: fold changes only, said so. A molecule absent from one
+  replicate in every variant there is nothing to test against: fold changes only, said so. A molecule absent from one
   side is on/off; one too rare everywhere is not tested.
 - **The result.** A methods line saying exactly what was done; for each contrast the numbers up and down and a
   volcano plot (an MA plot when nothing could be tested); a heatmap of the molecules called; every molecule with each variant's mean, fold changes and q, and
-  each sample's value on request. It downloads as CSV with the methods line first.
+  each replicate's value on request. It downloads as CSV with the methods line first.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
-  a small YAML file: the recipe, not the results. Opening it reads its samples again and says if one has gone.
+  a small YAML file: the recipe, not the results. Opening it reads its runs again and says if one has gone.
 
 - **On the lists and in the chat.** A saved comparison adds a log2 fold change and q column per contrast to the
   lists of proteins, complexes, metabolites, transcription factors and units (and a filter for the molecules

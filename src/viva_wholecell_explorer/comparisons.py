@@ -53,11 +53,11 @@ def normalize(spec: dict) -> dict:
                 kind = "lineage" if x.get("lineage") else "run"
                 smp.append({kind: str(x[kind]), **({"label": str(x["label"])} if x.get("label") else {})})
             else:
-                raise ValueError(f"a sample of {gname or 'a variant'} names neither a lineage nor a run")
+                raise ValueError(f"a replicate of {gname or 'a variant'} names neither a lineage nor a run")
         if not gname:
             raise ValueError("every variant needs a name")
         if not smp:
-            raise ValueError(f"variant {gname!r} has no samples")
+            raise ValueError(f"variant {gname!r} has no replicates")
         groups.append({"name": gname, "samples": smp})
     names = [g["name"] for g in groups]
     if len(groups) < 2:
@@ -66,7 +66,7 @@ def normalize(spec: dict) -> dict:
         raise ValueError("two variants have the same name")
     keys = [tuple(sorted(s.items())) for g in groups for s in g["samples"]]
     if len(set(k for k in keys)) != len(keys):
-        raise ValueError("a sample is in more than one variant")
+        raise ValueError("a replicate is in more than one variant")
     design = dict(spec.get("design") or {})
     preset = design.get("preset") or "reference"
     if preset not in PRESETS:
@@ -311,14 +311,14 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         report.append({"name": g["name"], "samples": rows, "n": sum(r["ok"] for r in rows)})
     empty = [g["name"] for g in report if not g["n"]]
     if empty:
-        raise ValueError(f"no sample of {', '.join(empty)} could be read")
+        raise ValueError(f"no replicate of {', '.join(empty)} could be read")
     ids = sorted(set().union(*vals))
     kinds = [kind_of(m) for m in ids] if kind_of is not None else None
     if kinds is not None and spec["molecules"] is not None:         # only the kinds of molecule asked for
         keep = [i for i, k in enumerate(kinds) if k in spec["molecules"]]
         ids, kinds = [ids[i] for i in keep], [kinds[i] for i in keep]
     if not ids:
-        raise ValueError("no molecule of the kinds asked for was recorded by these samples")
+        raise ValueError("no molecule of the kinds asked for was recorded by these replicates")
     x = np.array([[v.get(s, np.nan) for s in ids] for v in vals], dtype=float)
     cons = contrasts(spec)
     r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"])
@@ -333,7 +333,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     value = samples_mod.describe(spec["value"])
     which = ("every molecule recorded" if spec["molecules"] is None
              else "only " + ", ".join(KINDS[k] for k in spec["molecules"]))
-    methods = (f"Molecules: {which} ({len(ids):,}). Value per sample: {value}. Variants: "
+    methods = (f"Molecules: {which} ({len(ids):,}). Value per replicate: {value}. Variants: "
                + ", ".join(f"{g['name']} (n={g['n']})" for g in report)
                + f". Contrasts: {PRESETS[spec['design']['preset']]}. Test on log2(value + {r.settings['pseudo']:g}): "
                + f"{r.test()}. Abundance threshold: not tested if the mean is below {r.settings['min_mean']:g} in every "
@@ -346,10 +346,10 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     tested = any(c["tested"] for c in out_contrasts)
     left = sum(len(s.get("incomplete") or []) for g in report for s in g["samples"])
     methods_rows = [
-        ["Samples", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
+        ["Replicates", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
         ["Molecules", ("All recorded molecules" if spec["molecules"] is None
                        else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],
-        ["Value per sample", samples_mod.describe_brief(spec["value"])],
+        ["Value per replicate", samples_mod.describe_brief(spec["value"])],
         *([["Generations", "All recorded, including incomplete" if spec["value"]["incomplete"] else
             "Complete only (division recorded)" + (f"; {left} incomplete excluded" if left else "")]]
           if any(x.get("lineage") for x in used) else []),
@@ -413,7 +413,7 @@ def to_csv(result: dict) -> str:
     buf = io.StringIO()
     buf.write(f"# {result['name']}: {result['methods']}\n")
     unit = "molecules/um3" if (result.get("spec") or {}).get("value", {}).get("per") == "um3" else "molecules per cell"
-    buf.write(f"# columns: mean, {unit}; n, samples; log2FC, log2 fold change of (value + 1); CI low/high, 95% "
+    buf.write(f"# columns: mean, {unit}; n, replicates; log2FC, log2 fold change of (value + 1); CI low/high, 95% "
               f"confidence interval of log2FC (t distribution); q, Benjamini-Hochberg adjusted p-value; status: "
               f"tested, too rare (below abundance threshold), on/off (present in one variant only), missing (not "
               f"recorded), not tested (no replicate variance)\n")

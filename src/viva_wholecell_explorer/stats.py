@@ -158,7 +158,7 @@ class Result:
         """What test was done, in words."""
         s = self.settings
         if not np.any(self.status == TESTED):
-            return "not tested (no variant has two samples): log2 fold changes only"
+            return "not tested (no variant has two replicates): log2 fold changes only"
         if not s.get("moderate", True):
             return "t test, each quantity its own variance (no moderation)"
         prior = "d0=inf" if not np.isfinite(self.d0) else f"d0={self.d0:.3g}"

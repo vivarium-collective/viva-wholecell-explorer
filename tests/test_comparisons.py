@@ -236,7 +236,7 @@ def test_a_group_with_no_readable_sample_is_refused():
         if x["lineage"] == "/b":
             raise samples_mod.NotRecorded("nothing")
         return {"M[c]": 1.0}
-    with pytest.raises(ValueError, match="no sample of b"):
+    with pytest.raises(ValueError, match="no replicate of b"):
         cmp_mod.compute(spec, read)
 
 
