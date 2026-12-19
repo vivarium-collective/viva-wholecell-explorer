@@ -130,3 +130,22 @@ def test_an_rnas_own_decay_is_on_its_units_card(model):
     for r in rows:
         v = regulation.expression_view(reg, r["href_id"])
         assert r["at"] in {f"rna_decay:{x['decay']['id']}" for x in v["tus"] + v["cistrons"] if x.get("decay")}
+
+
+def test_a_units_mrna_is_counted_apart_from_its_genes():
+    """A gene on two units: each unit's mRNA has its own count, and the gene's is every mRNA carrying it."""
+    import numpy as np
+
+    from viva_wholecell_explorer.regulation import ExpressionSeries
+    units, have = np.array([[3, 0, 2, 5], [1, 4, 0, 0]]), np.array([True, True, False, True])
+    s = ExpressionSeries.__new__(ExpressionSeries)
+    s.a = {"mrna": units.sum(axis=0)[None], "mrna_tu": units}
+    s._series = lambda key, pos: (s.a[key][pos].astype(float), have)
+    s._bins = lambda x, h, n, how="mean": x[h].tolist()
+    one, two, gene = s.unit_mrna(0, 4), s.unit_mrna(1, 4), s.mrna(0, 4)
+    assert one["count"] == [3, 0, 5] and two["count"] == [1, 4, 0]             # the tick not recorded counts for nothing
+    assert np.add(one["count"], two["count"]).tolist() == gene["count"]
+    assert one["zero_frac"] == two["zero_frac"] == 1 / 3 and gene["zero_frac"] == 0
+    assert s.unit_mrna(-1, 4) is None                                          # not an mRNA
+    del s.a["mrna_tu"]
+    assert s.unit_mrna(0, 4) is None                                           # a run that did not record it

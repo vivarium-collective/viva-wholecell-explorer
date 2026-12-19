@@ -129,6 +129,7 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
         if tr is not None:
             row["run"] = tr
             if t["is_mRNA"]:
+                row["mrna_run"] = series.unit_mrna(t["mrna_pos"], n_bins)
                 rb = series.tu_ribosomes(u, n_bins)
                 if rb is not None:
                     row["run"]["translation"] = rb
@@ -645,15 +646,25 @@ class ExpressionSeries:
         return out
 
     def mrna(self, pos, n_bins):
+        """One gene's mRNA over the run: every mRNA carrying it, whichever units they are of."""
         if "mrna" not in self.a or pos not in getattr(self, "counted_mrna", (pos,)):
             return None
-        s, have = self._series("mrna", pos)
+        return self._rna_copies(pos, n_bins, "mrna", "c_full", "c_partial")
+
+    def unit_mrna(self, pos, n_bins):
+        """One unit's own mRNA over the run, as ``mrna`` gives a gene's; None when the run did not record it."""
+        if "mrna_tu" not in self.a or pos < 0:
+            return None
+        return self._rna_copies(pos, n_bins, "mrna_tu", "mrna_tu_full", "mrna_tu_partial")
+
+    def _rna_copies(self, pos, n_bins, every, full, partial):
+        s, have = self._series(every, pos)
         return {"count": self._bins(s, have, n_bins), "first": float(s[have][0]) if have.any() else None,
                 "last": float(s[have][-1]) if have.any() else None,
                 "mean": float(s[have].mean()) if have.any() else None,
                 "zero_frac": float((s[have] == 0).mean()) if have.any() else None,
                 **{f"{k}_mean": float(self._series(c, pos)[0][have].mean())
-                   for k, c in (("full", "c_full"), ("partial", "c_partial")) if c in self.a and have.any()}}
+                   for k, c in (("full", full), ("partial", partial)) if c in self.a and have.any()}}
 
     def rrna(self, key, pos) -> "dict | None":
         """rRNA still being made after each tick, for one rRNA unit (key "rrna_tu") or gene

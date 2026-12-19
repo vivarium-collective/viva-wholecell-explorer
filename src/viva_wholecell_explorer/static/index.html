@@ -5147,6 +5147,7 @@ async function drawExpression(el, k, e, run, model = null) {
   v.tus.forEach((t, k) => t.run && t.run.actual_prob && drawSpark(document.getElementById(`sp-prob-${k}`), t.run.synth_prob, "target share", "--s1",
                                                                   {bins: t.run.actual_prob, unit: "actual share", color: "--s2"}));
   v.cistrons.forEach((c, k) => c.run && drawSpark(document.getElementById(`sp-mrna-${k}`), c.run.count, "mRNA copies", "--s2"));
+  v.tus.forEach((t, k) => t.mrna_run && drawSpark(document.getElementById(`sp-umrna-${k}`), t.mrna_run.count, "mRNA copies", "--s2"));
   if (v.monomer && v.monomer.run) drawSpark(document.getElementById("sp-prot"), v.monomer.run.count, "protein copies", "--s3");
 }
 
@@ -5280,15 +5281,11 @@ function chainPanel(v, e) {
     if (g) g.members.push(c); else groups.push({key, members: [c]});
   }
   const here = new Set(v.tus.map((t) => t.id.replace(/\[[^\]]*\]$/, "")));
-  const where = (c) => {
-    const other = (c.units || []).filter((u) => !here.has(u.id));
-    return other.length ? `also on ${other.map((u) => entLink(u.id, u.name)).join(", ")}` : `only on ${v.tus.length > 1 ? "these units" : "this unit"}`;
-  };
   const hlOf = (ms) => {
     if (ms.length === 1) return `<span data-at="mrna_half_life:${esc(ms[0].id)}">${hl(ms[0].half_life_min)}${srcBtn(ms[0].half_life_source)}</span>`;
     const h = ms.map((c) => c.half_life_min).filter((x) => x != null);
     const lo = Math.min(...h), hi = Math.max(...h);
-    return `<details class="hls"><summary>${lo === hi ? hl(lo) : `${hl(lo).replace(" min", "")}–${hl(hi)}`}</summary>
+    return `<details class="hls"${ms.length <= 4 ? " open" : ""}><summary>${lo === hi ? hl(lo) : `${hl(lo).replace(" min", "")}–${hl(hi)}`}</summary>
       <ul class="parts">${ms.map((c) => `<li data-at="mrna_half_life:${esc(c.id)}"><span><i>${esc(c.gene.symbol)}</i></span><span>${hl(c.half_life_min)}${srcBtn(c.half_life_source)}</span></li>`).join("")}</ul></details>`;
   };
   // what becomes of the gene's RNA (gene_run): counted per gene, over every unit it is on
@@ -5303,29 +5300,33 @@ function chainPanel(v, e) {
     return `<dt title="The gene's RNA-seq expression (TPM) that ParCa starts basal expression from">basal expression</dt>${xs.length === 1 ? `<dd>${one(xs[0])}</dd>`
       : `<dd class="wide"><ul class="parts">${xs.map((c) => `<li><span><i>${esc(c.gene.symbol)}</i></span><span>${one(c)}</span></li>`).join("")}</ul></dd>`}`;
   };
-  const hlKV = (ms) => ms.some((m) => m.half_life_min != null) ? `<dt title="The gene's own value, measured or the average: an input. The cell degrades whole RNAs, with the half-life each has of its own.">half-life (per gene)</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>` : "";
-  const mrnaKV = (ms) => {
-    const ru = ms[0].run;
-    return `${ru ? `<dt>mRNA copies (mean)</dt><dd>${ru.mean.toPrecision(2)}</dd>
-        ${ru.full_mean != null ? `<dt title="full_mRNA_cistron_counts and partial_mRNA_cistron_counts (rna_counts): they add up to the copies every tick">full-length · being made</dt><dd>${ru.full_mean.toPrecision(2)} · ${ru.partial_mean.toPrecision(2)}</dd>` : ""}
-        <dt>time with no mRNA</dt><dd>${Math.round(100 * ru.zero_frac)}%</dd>` : ""}`;
-  };
-  const several = groups.length > 1;
+  const hlKV = (ms) => ms.some((m) => m.half_life_min != null) ? `<dt title="The gene's value, measured or the average. The cell degrades whole RNAs, each with the half-life ParCa works out for it.">${ms.every((m) => m.is_mRNA) ? "mRNA" : "RNA"} half-life</dt><dd${ms.length > 1 ? ' class="wide"' : ""}>${hlOf(ms)}</dd>` : "";
+  // copies of an mRNA (a unit's own, or every mRNA carrying a gene), as the run recorded them
+  const copiesOf = (ru) => `<dt>copies (mean)</dt><dd>${ru.mean == null ? "—" : ru.mean.toPrecision(2)}</dd>
+        ${ru.full_mean != null ? `<dt title="rna_counts: finished transcripts, and those an RNA polymerase is still making; they add up to the copies every tick">full-length · being made</dt><dd>${ru.full_mean.toPrecision(2)} · ${ru.partial_mean.toPrecision(2)}</dd>` : ""}
+        ${ru.zero_frac != null ? `<dt>time with none</dt><dd>${Math.round(100 * ru.zero_frac)}%</dd>` : ""}`;
   // the RNA itself, as the cell degrades it: a unit's whole transcript carries all its genes, so it has one half-life,
   // which ParCa works out from its genes' (and can differ from them); a mature RNA has its own
-  const whole = [...v.cistrons.filter((c) => c.decay).map((c) => ["Mature RNA", c.decay, c.gene.symbol]),
-    ...v.tus.filter((t) => t.decay).map((t) => [t.is_mRNA ? "mRNA" : "RNA", t.decay, t.name || unitOf(t), t.genes.length])];
-  const rnas = whole.map(([what, d, of, n]) => `<div class="ggroup"><div class="big">${esc(of)} ${what === "Mature RNA" ? "mature RNA" : what}</div>
-      <div class="cat" style="margin:-2px 0 4px">${what === "Mature RNA" ? "cut out of its unit's transcript" : n > 1 ? `the whole molecule, ${n} genes` : "the whole molecule, one gene"}</div>
-      <dl class="kv" data-at="rna_decay:${esc(d.id)}">${d.half_life_min != null ? `<dt title="The half-life the cell degrades this molecule with${d.half_life_from ? ` (${esc(d.half_life_from)})` : ""}. ${what === "Mature RNA" ? "" : "Unless measured, ParCa works it out from its genes' half-lives."}">half-life</dt><dd>${hl(d.half_life_min)}</dd>` : ""}
-        <dt title="Michaelis constant of the endoRNases for this RNA, fitted so it decays with that half-life">endoRNase Km</dt><dd>${num(d.km)} µM${srcBtn({what: "endoRNase Km", kind: "fitted by ParCa", model: d.km, unit: "µM", source: d.source, note: "fitted so the RNA decays with its half-life"})}</dd></dl></div>`).join("");
-  const genes = groups.map(({members: ms}) => {
-    const c = ms[0], ru = c.run;
-    return `<div class="ggroup"><div class="big">${ms.map((m) => `<i>${esc(m.gene.symbol)}</i>`).join(" ")}</div>
-      ${several ? `<div class="cat" style="margin:-2px 0 4px">${where(c)}</div>` : ""}
-      <dl class="kv">${c.is_mRNA ? mrnaKV(ms) : ""}${c.gene_run ? rnaKV(c.gene_run) : ""}${hlKV(ms)}${exprKV(ms)}</dl>
-      ${ru && ru.mean > 0 ? sparkSVG(`sp-mrna-${v.cistrons.indexOf(c)}`) : ""}</div>`;
+  const decayKV = (d, mature) => d ? `${d.half_life_min != null ? `<dt title="The half-life the cell degrades this molecule with${d.half_life_from ? ` (${esc(d.half_life_from)})` : ""}. ${mature ? "" : "Unless measured, ParCa works it out from its genes' half-lives."}">half-life</dt><dd>${hl(d.half_life_min)}</dd>` : ""}
+        <dt title="Michaelis constant of the endoRNases for this RNA, fitted so it decays with that half-life">endoRNase Km</dt><dd data-at="rna_decay:${esc(d.id)}">${num(d.km)} µM${srcBtn({what: "endoRNase Km", kind: "fitted by ParCa", model: d.km, unit: "µM", source: d.source, note: "fitted so the RNA decays with its half-life"})}</dd>` : "";
+  const block = (name, sub, kv, spark = "") => `<div class="ggroup"><div class="big">${name}</div>${sub ? `<div class="cat" style="margin:-2px 0 4px">${sub}</div>` : ""}<dl class="kv">${kv}</dl>${spark}</div>`;
+  // a gene on one unit only, whose recorded figures are that unit's mRNA's: they are shown once, with the mRNA
+  const asUnit = (c, t) => onOne(c) && on(c, t) && t.mrna_run && c.run && t.mrna_run.mean === c.run.mean && t.mrna_run.zero_frac === c.run.zero_frac;
+  const rnas = [...v.cistrons.filter((c) => c.decay).map((c) => block(`${esc(c.gene.symbol)} mature RNA`, "cut out of its unit's transcript", decayKV(c.decay, true))),
+    ...v.tus.filter((t) => t.decay || t.mrna_run).map((t) => { const ru = t.mrna_run, own = v.cistrons.find((c) => asUnit(c, t) && c.gene_run), k = v.tus.indexOf(t);
+      return block(`${esc(t.name || unitOf(t))} ${t.is_mRNA ? "mRNA" : "RNA"}`, `the whole molecule, ${t.genes.length > 1 ? `${t.genes.length} genes` : "one gene"}`,
+        `${ru ? copiesOf(ru) : ""}${own ? rnaKV(own.gene_run) : ""}${decayKV(t.decay)}`, ru && ru.mean > 0 ? sparkSVG(`sp-umrna-${k}`) : ""); })].join("");
+  // the rest is counted per gene: of a gene on several units, every mRNA carrying it, whichever unit it is of
+  const genes = groups.map(({members: ms}) => ms.filter((c) => !v.tus.some((t) => asUnit(c, t)))).filter((ms) => ms.length).map((ms) => {
+    const c = ms[0], ru = c.is_mRNA ? c.run : null, kv = `${ru ? copiesOf(ru) : ""}${c.gene_run ? rnaKV(c.gene_run) : ""}`;
+    if (!kv.trim()) return "";
+    const carry = c.is_mRNA && !onOne(c);
+    return block(carry ? `mRNAs carrying ${names(ms)}` : names(ms), carry ? `${listAnd(c.units.map((u) => here.has(u.id) ? esc(u.name) : entLink(u.id, u.name)))}, counted together` : "",
+      kv, ru && ru.mean > 0 ? sparkSVG(`sp-mrna-${v.cistrons.indexOf(c)}`) : "");
   }).join("");
+  // what ParCa starts from, gene by gene: not counted in the run, and no one molecule's
+  const inKV = v.cistrons.length ? `${hlKV(v.cistrons)}${exprKV(v.cistrons)}` : "";
+  const inputs = inKV ? block(v.cistrons.length > 1 ? "Inputs, per gene" : `Inputs for ${names(v.cistrons)}`, "what ParCa starts from, not counted in the run", inKV) : "";
   const rrnaGroups = [];
   for (const c of v.cistrons.filter((c) => c.is_rRNA && c.rrna_run)) {
     const g = rrnaGroups.find((x) => x.mean === c.rrna_run.mean);
@@ -5369,7 +5370,7 @@ function chainPanel(v, e) {
     ${v.tus.length ? `<div class="chain">
       <div class="lanes">${lanes}${sharedCard}</div>
       <div class="arr">${cis.length || rnas ? ARROW : ""}</div>
-      <div class="stage"><h4>${cis.length ? "mRNA" : "RNA"}</h4>${rnas}${genes && rnas ? `<div class="ggroup"><div class="cat">${several ? "Each gene's part, over every mRNA it is on. Genes with the same figures share a row." : v.tus.length > 1 ? "The gene's part, over every mRNA it is on." : "The gene's part of it."}</div></div>` : ""}${genes}${rrna}${!genes && !rrna && !rnas ? `<div class="cat">No RNA figures.</div>` : ""}</div>
+      <div class="stage"><h4>${cis.length ? "mRNA" : "RNA"}</h4>${rnas}${genes}${rrna}${inputs}${!genes && !rrna && !rnas && !inputs ? `<div class="cat">No RNA figures.</div>` : ""}</div>
       <div class="arr">${m || prots.length ? ARROW : ""}</div>
       <div class="stage"><h4>${prots.length > 1 && !m ? "Proteins" : "Protein"}</h4>${prot || protList || `<div class="cat">No protein product.</div>`}</div>
     </div>` : `<div class="stage" style="margin-top:10px"><h4>Protein</h4>${prot}</div>`}
