@@ -45,17 +45,31 @@ def test_the_raw_p_values_are_given_for_every_tested_molecule(res):
     assert p[i] < 1e-3
 
 
-def test_the_heatmap_holds_the_called_molecules_as_z_scores(res):
+def test_the_heatmap_holds_the_called_molecules_as_log2_fold_changes_against_the_reference(res):
     rows = [res["molecules"][i] for i in res["heat"]["rows"]]
     called = {res["molecules"][i] for i in range(len(res["molecules"])) if res["call"][0][i]}
     assert set(rows) == called and set(CHANGED) <= called
-    z = np.array(res["heat"]["z"])
-    assert z.shape == (len(rows), 8)
-    assert np.allclose(z.mean(axis=1), 0, atol=1e-3) and np.allclose(z.std(axis=1), 1, atol=1e-2)
-    # raised molecules are high in ko (the last four samples), lowered ones low
+    q = [res["q"][0][i] for i in res["heat"]["rows"]]
+    assert q == sorted(q)                                        # in order of q: the page filters and clusters
+    assert res["heat"]["against"] == "wt"                        # the reference: the first variant by default
+    lfc, log2 = np.array(res["heat"]["lfc"]), np.array(res["heat"]["log2"])
+    assert lfc.shape == (len(rows), 8)
+    assert np.allclose(lfc[:, :4].mean(axis=1), 0, atol=1e-2)    # the reference's samples average to no change
+    assert np.allclose(lfc, log2 - log2[:, :4].mean(axis=1, keepdims=True), atol=0.03)   # log2 kept to 3 figures
+    # each called molecule's ko samples average to its contrast's log2 fold change, in the same units
     for r, m in enumerate(rows):
+        i = res["molecules"].index(m)
+        assert abs(lfc[r, 4:].mean() - res["lfc"][0][i]) < 0.02
         if m in CHANGED:
-            assert np.sign(z[r, 4:].mean() - z[r, :4].mean()) == np.sign(CHANGED[m])
+            assert np.sign(lfc[r, 4:].mean()) == np.sign(CHANGED[m])
+
+
+def test_with_no_reference_the_heatmap_is_against_the_mean_of_every_sample():
+    m = np.log2(np.array([[1.0, 2, 4, 8], [10, 10, 20, 20]]).T + 1)       # samples × molecules
+    r = types.SimpleNamespace(q=np.array([[0.01], [0.01]]), lfc=np.array([[3.0], [1.0]]))
+    got = cmp_mod.heat(m, r, np.array([[1], [1]]), ["a", "a", "b", "b"], None)
+    assert got["against"] is None
+    assert np.allclose(np.array(got["lfc"]).mean(axis=1), 0, atol=2e-3)
 
 
 # -- each molecule through the cell cycle -------------------------------------------------------------------------

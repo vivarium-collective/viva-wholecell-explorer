@@ -21,8 +21,9 @@ import numpy as np
 from viva_wholecell_explorer import samples as samples_mod
 from viva_wholecell_explorer import stats
 
-PRESETS = {"reference": "each variant against a reference", "pairs": "every pair of variants",
-           "steps": "each variant against the one before it", "trend": "a linear trend over the variants in order"}
+PRESETS = {"reference": "each variant vs a reference", "pairs": "all pairwise contrasts",
+           "steps": "successive contrasts (each variant vs the preceding one)",
+           "trend": "linear trend across the ordered variants"}
 FILE_VERSION = 1
 #: the categories a molecule falls in (``kind_of``), in the order the page lists them; a comparison tests the
 #: ones it names (all when it names none)
@@ -271,10 +272,18 @@ def properties(spec: dict, used: list, groups_of: list, read_props, labels: "dic
             c["q"] = _r(q[i], 3) if np.isfinite(q[i]) else None
             c["called"] = bool(c["q"] is not None and c["q"] < spec["stats"]["alpha"])
             i += 1
-    meth = ("Cell properties: each its own t test (no variance shared across quantities in different units); "
-            "a ratio when every value is above 0, else a difference; Benjamini-Hochberg q over every property "
-            "and contrast; per µm³ does not apply.")
-    return {"items": items, "methods": meth}
+    meth = ("Cell properties: Student's t-test per property (no variance shared across properties); log2 ratio "
+            "(ratio of geometric means) when every value is above 0, otherwise difference of means; "
+            "Benjamini-Hochberg across properties and contrasts; no volume normalisation.")
+    n_tests = int(np.sum(np.isfinite(np.array(ps, dtype=float)))) if ps else 0
+    rows = [["Test", "Student's t-test (pooled residual variance per property; no moderation)"],
+            ["Scale", "log2 ratio, shown as a ratio of geometric means, when every value is above 0; "
+                      "otherwise difference of means, in the property's unit"],
+            ["Confidence intervals", "95%, t distribution"],
+            ["Multiple testing", f"Benjamini–Hochberg over {n_tests:,} property-contrasts; "
+                                 f"significant at q < {spec['stats']['alpha']:g}"],
+            ["Normalisation", "None (values as recorded)"]]
+    return {"items": items, "methods": meth, "rows": rows}
 
 
 def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kind_of=None) -> dict:
@@ -326,13 +335,34 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     methods = (f"Molecules: {which} ({len(ids):,}). Value per sample: {value}. Variants: "
                + ", ".join(f"{g['name']} (n={g['n']})" for g in report)
                + f". Contrasts: {PRESETS[spec['design']['preset']]}. Test on log2(value + {r.settings['pseudo']:g}): "
-               + f"{r.test()}. Not tested if every variant's mean < {r.settings['min_mean']:g}. "
-               + f"Called at q < {r.settings['alpha']:g}.")
+               + f"{r.test()}. Abundance threshold: not tested if the mean is below {r.settings['min_mean']:g} in every "
+               + f"variant. Significant at Benjamini-Hochberg q < {r.settings['alpha']:g}.")
+    design = spec["design"]
+    con = {"reference": f"Each variant vs {design.get('reference')}", "pairs": "Every pair of variants",
+           "steps": "Each variant vs the one before it", "trend": "Linear trend over the variants in order"}
+    test = r.test_rows()
+    unit = "molecules/µm³" if spec["value"]["per"] == "um3" else "molecules per cell"
+    tested = any(c["tested"] for c in out_contrasts)
+    methods_rows = [
+        ["Samples", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
+        ["Molecules", ("All recorded molecules" if spec["molecules"] is None
+                       else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],
+        ["Value per sample", samples_mod.describe_brief(spec["value"])],
+        ["Contrasts", con[design["preset"]]],
+        *([["Scale", f"log2(value + {r.settings['pseudo']:g}), pseudocount {r.settings['pseudo']:g}"],
+           ["Abundance threshold", f"Not tested if the mean is below {r.settings['min_mean']:g} "
+                                   f"({unit}) in every variant"],
+           ["Confidence intervals", f"{100 * r.settings.get('conf', 0.95):g}%, t distribution"]]
+          if tested else []),
+        *test,
+    ]
     props = properties(spec, used, groups_of, read_props, labels) if read_props is not None else {"items": [], "methods": ""}
     y = np.log2(x + r.settings["pseudo"])
     smp = [{"label": lb, "group": g} for lb, g in zip(labels_of, groups_of)]
-    return {"name": spec["name"], "spec": spec, "methods": methods, "groups": report, "contrasts": out_contrasts,
+    return {"name": spec["name"], "spec": spec, "methods": methods, "methods_rows": methods_rows,
+            "groups": report, "contrasts": out_contrasts,
             "properties": props["items"], "properties_methods": props["methods"],
+            "properties_methods_rows": props.get("rows"),
             "molecules": ids, "kinds": kinds, "kind_labels": KINDS,
             "lfc": [[_r(v) for v in r.lfc[:, k]] for k in range(len(r.contrasts))],
             "q": [[_r(v, 3) for v in r.q[:, k]] for k in range(len(r.contrasts))],
@@ -345,16 +375,17 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             # the raw p-values (their histogram says whether the test behaves), and the called molecules'
             # values in every sample
             "p": [[_r(v, 4) for v in r.p[:, k]] for k in range(len(r.contrasts))],
-            "samples": smp, "heat": heat(y, r, calls)}
+            "samples": smp, "heat": heat(y, r, calls, groups_of, spec["design"].get("reference"))}
 
 
-HEAT_ROWS = 50
+HEAT_ROWS = 1000                                        # the page filters these and shows the first N, clustered
 
 
-def heat(y: np.ndarray, r, calls: np.ndarray) -> "dict | None":
+def heat(y: np.ndarray, r, calls: np.ndarray, groups_of: list, reference: "str | None" = None) -> "dict | None":
     """The molecules called (the HEAT_ROWS with the smallest q; with nothing tested, the largest changes, at
-    least 2-fold) in every sample, each row as its own z-score (centred and scaled across the samples), the
-    rows ordered so that molecules that move together sit together (average-linkage clustering)."""
+    least 2-fold) in every sample, each as its log2 fold change against the reference variant's mean (with no
+    reference, against its mean over every sample), in order of q (of change). The page filters the rows, keeps
+    the first N and orders those by hierarchical clustering. ``y`` is samples × molecules, log2."""
     called = np.any(calls != 0, axis=1)
     if called.any():
         q = np.where(np.isfinite(r.q), r.q, 2.0).min(axis=1)
@@ -366,14 +397,11 @@ def heat(y: np.ndarray, r, calls: np.ndarray) -> "dict | None":
     if not rows:
         return None
     m = y[:, rows].T                                    # molecules × samples
-    sd = m.std(axis=1, keepdims=True)
-    z = np.where(sd > 0, (m - m.mean(axis=1, keepdims=True)) / np.where(sd > 0, sd, 1), 0.0)
-    order = list(range(len(rows)))
-    if len(rows) >= 3:
-        from scipy.cluster.hierarchy import leaves_list, linkage
-        order = [int(i) for i in leaves_list(linkage(z, method="average", metric="euclidean"))]
-    return {"rows": [int(rows[i]) for i in order], "z": [[_r(v, 3) for v in z[i]] for i in order],
-            "log2": [[_r(v, 3) for v in m[i]] for i in order]}
+    ref = np.array([g == reference for g in groups_of]) if reference is not None else np.zeros(len(groups_of), bool)
+    base = m[:, ref].mean(axis=1, keepdims=True) if ref.any() else m.mean(axis=1, keepdims=True)
+    lfc = m - base
+    return {"rows": [int(i) for i in rows], "lfc": [[_r(v, 3) for v in row] for row in lfc],
+            "log2": [[_r(v, 3) for v in row] for row in m], "against": reference if ref.any() else None}
 
 
 def to_csv(result: dict) -> str:
@@ -381,6 +409,11 @@ def to_csv(result: dict) -> str:
     The methods line heads the file as a comment."""
     buf = io.StringIO()
     buf.write(f"# {result['name']}: {result['methods']}\n")
+    unit = "molecules/um3" if (result.get("spec") or {}).get("value", {}).get("per") == "um3" else "molecules per cell"
+    buf.write(f"# columns: mean, {unit}; n, samples; log2FC, log2 fold change of (value + 1); CI low/high, 95% "
+              f"confidence interval of log2FC (t distribution); q, Benjamini-Hochberg adjusted p-value; status: "
+              f"tested, too rare (below abundance threshold), on/off (present in one variant only), missing (not "
+              f"recorded), not tested (no replicate variance)\n")
     w = csv.writer(buf)
     gs = [g["name"] for g in result["groups"]]
     cs = [c["name"] for c in result["contrasts"]]

@@ -192,7 +192,7 @@ def test_results_name_groups_contrasts_and_how_they_were_made(tmp_path):
     assert res["contrasts"][ko]["up"] >= 1
     assert "wt (n=3)" in res["methods"] and "moderated t" in res["methods"] and "mean count over each generation" in res["methods"]
     text = cmp_mod.to_csv(res)
-    assert text.startswith("# t: Molecules: every molecule recorded") and len(text.strip().splitlines()) == 2 + len(BASE)
+    assert text.startswith("# t: Molecules: every molecule recorded") and len(text.strip().splitlines()) == 3 + len(BASE)   # methods, column units, header
     one = cmp_mod.molecule(res, {cmp_mod.sample_key(x): read(x) for g in spec["groups"] for x in g["samples"]
                                  if x.get("lineage") != "/gone"}, "M0[c]")
     assert [len(g["samples"]) for g in one["groups"]] == [3, 3, 1]

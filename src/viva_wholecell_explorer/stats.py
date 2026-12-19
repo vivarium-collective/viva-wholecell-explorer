@@ -166,6 +166,22 @@ class Result:
                 + (f", TREAT |log2FC| > {s['lfc']:g}" if s["lfc"] else "")
                 + f"; Benjamini-Hochberg q over {int(np.sum(self.status == TESTED))} molecule-contrasts")
 
+    def test_rows(self) -> list:
+        """The test as [label, value] rows, for a methods table."""
+        s = self.settings
+        n = int(np.sum(self.status == TESTED))
+        if not n:
+            return [["Test", "Not performed (n = 1 per variant; no replicate variance): log2 fold changes only"]]
+        if not s.get("moderate", True):
+            rows = [["Test", "Student's t-test (pooled residual variance per feature; no moderation)"]]
+        else:
+            prior = "∞" if not np.isfinite(self.d0) else f"{self.d0:.3g}"
+            rows = [["Test", f"Empirical Bayes moderated t-test (limma{'-trend' if s['trend'] else ''}; prior df d₀ = {prior})"]]
+        if s.get("lfc"):
+            rows.append(["Threshold", f"TREAT, |log2FC| > {s['lfc']:g}"])
+        rows.append(["Multiple testing", f"Benjamini–Hochberg over {n:,} tests; significant at q < {s['alpha']:g}"])
+        return rows
+
     def methods(self) -> str:
         """One line saying what was done, for the top of a result and a CSV header."""
         s = self.settings
