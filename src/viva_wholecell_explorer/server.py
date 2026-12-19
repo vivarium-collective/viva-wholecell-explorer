@@ -3328,11 +3328,11 @@ class Handler(BaseHTTPRequestHandler):
             built = catalog_mod.parameters(self.index, self.regulation(), self.catalog(), sub)
             if sub in ("scalars", "growth_rate"):         # the model's own numbers: where each goes, and a page of its own
                 cols, rows, filters, summary = built
-                graph = self._param_graph()
+                graph, goes = self._param_graph(), {}
                 for r in rows:
                     r["href_hash"] = f"#param={sub}:{r['id']}"
                     if graph is not None:
-                        f = self._param_goes(sub, r)
+                        f = goes.get(r["name"]) or goes.setdefault(r["name"], self._param_goes(sub, r))   # once a quantity
                         r["used"] = [{"label": p["label"], "path": p["path"], "via": bool(p["via"]), "when": p["when"] or (
                             list(p["setting_when"].values()) if len(p["setting_when"]) == len(p["settings"]) else [])} for p in f["processes"]]
                         r["used_text"] = ", ".join(p["label"] for p in f["processes"]) or f["says"]
