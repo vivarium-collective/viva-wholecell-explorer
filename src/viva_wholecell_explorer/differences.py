@@ -29,10 +29,10 @@ MIXED_SUBS: tuple = ()
 SUB_LABEL = {"scalars": "scalar parameters", "growth_rate": "growth-rate-dependent parameters",
              "protein_half_life": "protein half-lives", "mrna_half_life": "mRNA half-lives",
              "translation_efficiency": "translation efficiencies", "kinetics": "enzyme kinetics",
-             "binding": "binding constants", "metabolite_targets": "metabolite targets",
+             "binding": "binding constants", "metabolite_targets": "metabolite target concentrations",
              "basal_prob": "basal transcription probabilities", "tf_effects": "TF effects",
-             "ppgpp": "ppGpp effects", "attenuation": "attenuation", "rna_decay": "RNA decay rates",
-             "amino_acids": "amino-acid pathways"}
+             "ppgpp": "ppGpp effects", "attenuation": "transcriptional attenuation", "rna_decay": "RNA decay rates",
+             "amino_acids": "amino-acid supply and charging constants"}
 
 
 def _num(v):

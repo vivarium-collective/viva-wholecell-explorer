@@ -49,10 +49,10 @@ def settings(d: "dict | None") -> dict:
 
 def describe(s: dict) -> str:
     """The settings in words, for a methods line."""
-    what = {"mean": "mean count over each generation", "birth": "count at birth (first recorded tick)",
-            "division": "count at division (last recorded tick)"}[s["at"]]
+    what = {"mean": "mean count over each generation", "birth": "count at birth (first recorded time point)",
+            "division": "count at division (last recorded time point)"}[s["at"]]
     if s["per"] == "um3":
-        what = what.replace("count", "concentration (molecules/µm³: each tick's count by its volume)", 1)
+        what = what.replace("count", "concentration (molecules/µm³: each time step's count by its volume)", 1)
     whole = "" if s.get("incomplete") else "complete "
     gens = (f"all {whole}generations" if s["first_gen"] is None and s["last_gen"] is None else
             f"{whole}generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
@@ -376,7 +376,7 @@ def g_ok(v) -> bool:
 
 
 REDUCE = {"mean": np.mean}
-ARRAY = "not one number per tick (an array field)"
+ARRAY = "not one number per time step (an array field)"
 
 
 def _ticks(col, reduce: "str | None"):

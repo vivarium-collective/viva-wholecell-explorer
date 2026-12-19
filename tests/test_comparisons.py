@@ -327,7 +327,7 @@ def test_a_list_gets_a_fold_change_and_q_column_per_contrast():
     assert by["C"]["cmpg0_q"] is None and not by["C"]["cmpg_called"]
     assert "cmpg0_lfc" not in by["NOT_IN_IT"]                # not in the comparison: empty, never 0
     assert [c["key"] for c in cols][-2:] == ["cmpg0_lfc", "cmpg0_q"]
-    assert summary["cmpg_called"] == 1 and {"key": "cmpg", "label": "called in t"} in filters
+    assert summary["cmpg_called"] == 1 and {"key": "cmpg", "label": "significant in t (BH q < α)"} in filters
     _, shown = catalog.query(rows, "", ["cmpg"], None, True, 0, 100)
     assert [r["id"] for r in shown] == ["A"]
 

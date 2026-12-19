@@ -41,9 +41,9 @@ class ChangedOutput(ValueError):
     """Data the Explorer already read for this run is now different: the run is shown nowhere."""
 
 
-WHY_TAIL = ("It is no longer the run's own output, so it is not shown. Record or replay the run to see its "
-            "data. If the folder was meant to hold a new run (re-run into the same place), clear the "
-            "Explorer's fingerprint of it: python -m viva_wholecell_explorer.integrity --forget <path>.")
+WHY_TAIL = ("Not displayed: this is no longer the run's original output. Record or replay the run to view its "
+            "data. To accept the new output (a deliberate re-run into the same folder), clear the "
+            "Explorer's fingerprint: python -m viva_wholecell_explorer.integrity --forget <path>.")
 
 
 def _root() -> Path:
@@ -117,8 +117,8 @@ def _diff(what: str, rec_files: dict, now: dict) -> list:
 
 def _refuse(name: str, what: str, rec: dict, changed: list) -> None:
     shown = "; ".join(changed[:3]) + (f"; and {len(changed) - 3} more" if len(changed) > 3 else "")
-    raise ChangedOutput(f"{name}: data the Explorer first read on {rec.get('first_seen', '?').replace('T', ' ')} "
-                        f"has changed since ({what}): {shown}. " + WHY_TAIL)
+    raise ChangedOutput(f"{name}: output modified since first read ({rec.get('first_seen', '?').replace('T', ' ')}; "
+                        f"{what}): {shown}. " + WHY_TAIL)
 
 
 # ---------------------------------------------------------------------------------------- parquet
@@ -287,9 +287,9 @@ def check_sqlite(db, sim_id: str, rows: list) -> None:
         if rec is not None:
             n = rec["n"]
             if len(rows) < n or digest(rows[:n]) != rec["sha256"]:
-                what = (f"{n:,} ticks, now {len(rows):,}" if len(rows) < n else "the values of ticks already read")
-                raise ChangedOutput(f"{sim_id} in {db.name}: the simulation the Explorer first read on "
-                                    f"{rec.get('first_seen', '?').replace('T', ' ')} has changed since ({what}). " + WHY_TAIL)
+                what = (f"{n:,} time points, now {len(rows):,}" if len(rows) < n else "values at time points already read")
+                raise ChangedOutput(f"{sim_id} in {db.name}: output modified since first read "
+                                    f"({rec.get('first_seen', '?').replace('T', ' ')}): {what}. " + WHY_TAIL)
         if rec is None or len(rows) > rec["n"]:
             _save("sqlite", key, {"db": str(db), "sim": sim_id, "n": len(rows), "sha256": digest(rows),
                                   "first_seen": (rec or {}).get("first_seen") or _now()})

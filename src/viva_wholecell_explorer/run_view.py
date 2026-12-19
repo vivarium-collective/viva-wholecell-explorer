@@ -562,11 +562,11 @@ class MetabolismFluxes:
                          for x in raw])
         met = model_facts(self.run).get("metabolism")
         if not met:
-            raise ValueError("the model's metabolism (its model-facts view) is not available")
+            raise ValueError("metabolic network data unavailable for this model build")
         rs = met["reaction_stoich"]
         rxn_ids = sorted(rs)            # the listener's order (verified against the ledger)
         if len(rxn_ids) != n:
-            raise ValueError(f"{n} fluxes per row but {len(rxn_ids)} reactions in reaction_stoich")
+            raise ValueError(f"flux vector length ({n}) differs from the number of reactions in the model build ({len(rxn_ids)})")
         c2m = t["listeners__enzyme_kinetics__counts_to_molar"].to_numpy().astype(np.float64)
         # exchange: mmol/gDCW/h x coefficient (g*s/L) / 3600 = mmol/L per tick;
         # / counts_to_molar = molecules. FBA's sign is negative for uptake, so
@@ -832,7 +832,7 @@ class ExchangeFluxes:
         X = X[:, ok]
         self.ids = list(exchange_ids)
         if X.shape[0] != len(self.ids):
-            raise ValueError(f"{X.shape[0]} exchange fluxes per row but {len(self.ids)} exchange molecules")
+            raise ValueError(f"exchange flux vector length ({X.shape[0]}) differs from the number of exchange molecules ({len(self.ids)})")
         self.mean = X.mean(axis=1) if X.shape[1] else np.zeros(len(self.ids))
         self.lo = X.min(axis=1) if X.shape[1] else self.mean
         self.hi = X.max(axis=1) if X.shape[1] else self.mean
