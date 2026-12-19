@@ -142,7 +142,7 @@ def test_a_sqlite_simulation_may_continue_but_not_change(tmp_path):
     check_sqlite(db, "sim-a", rows + [(5.0, json.dumps({"mass": 105}))])           # continued
     edited = list(rows)
     edited[2] = (2.0, json.dumps({"mass": 999}))
-    with pytest.raises(ChangedOutput, match="values of ticks already read"):
+    with pytest.raises(ChangedOutput, match="values of time steps already read"):
         check_sqlite(db, "sim-a", edited + [(5.0, json.dumps({"mass": 105}))])
     check_sqlite(db, "sim-b", rows)                                                  # another simulation
 

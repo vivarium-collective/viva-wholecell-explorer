@@ -26,7 +26,7 @@ def test_a_sqlite_run_is_summarized_and_cited_as_sqlite(tmp_path):
     assert s["ticks_in_window"] == e["ticks"] and s["ticks_without_value"] == e["empty"] > 0
     assert s["values"]["mean"] == pytest.approx(e["mean"]) and s["values"]["first"] == e["first"]   # not filled with 0
     assert s["cite"]["emitter"].startswith("sqlite")
-    assert "list per tick" in ask.summarize(run, refs, _meas(run), "listeners__x__v")["refused"]
+    assert "list per time step" in ask.summarize(run, refs, _meas(run), "listeners__x__v")["refused"]
 
 
 def test_a_zarr_run_s_molecule_count_is_summarized_and_cited_as_xarray(tmp_path):

@@ -173,7 +173,7 @@ def frames(h, qs):
     try:
         i, n = int(qs.get("i", 0)), min(MAX_FRAMES, max(1, int(qs.get("n", 60))))
     except ValueError:
-        return h._json({"error": "i and n are tick numbers"}, 400)
+        return h._json({"error": "i and n are time step numbers"}, 400)
     names, v, times, _ = _flux(h, run, _network(h, run, spec)["net"])
     i = max(0, min(i, len(times) - 1))
     rows = v[:, i:i + n].T

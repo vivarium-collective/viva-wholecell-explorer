@@ -519,7 +519,7 @@ def vecoli_plan(info: dict, generation: int) -> dict:
     repo = rec.get("repo")
     check("Code", False,                       # the run did not record its commit: unverified at best
           (f"The vEcoli checkout the run lies in ({Path(repo).name}), as it is now: the run did not "
-           "record its commit, so the tick-by-tick check says whether this is the same code."
+           "record its commit, so the time-step-by-time-step check says whether this is the same code."
            if repo else "The run is not inside a vEcoli checkout to run it with."),
           unverified=bool(repo) and rec.get("family") == "vecoli")
     exact = all(c["state"] != "blocked" for c in checks)

@@ -233,7 +233,7 @@ FOLLOW = {
         "part": "translation", "field": "monomer_data[\"deg_rate\"]",
         "as": "a degradation rate: ln 2 ÷ half-life",
         "process": "protein_degradation", "config": "raw_degradation_rate",
-        "run": "Each tick, protein degradation removes copies of the protein at that rate.",
+        "run": "Each time step, protein degradation removes copies of the protein at that rate.",
     },
     "mRNA half-life": {
         "steps": [[1, "Takes the measured half-life, else the average over mRNAs."],
@@ -242,7 +242,7 @@ FOLLOW = {
         "part": "transcription", "field": "cistron_data[\"deg_rate\"]",
         "as": "a degradation rate, carried into each transcription unit that holds the gene (rna_data[\"deg_rate\"])",
         "process": "rna_degradation", "config": "rna_deg_rates",
-        "run": "Each tick, RNA degradation breaks down copies of the RNA at that rate.",
+        "run": "Each time step, RNA degradation breaks down copies of the RNA at that rate.",
     },
     "translation efficiency": {
         "steps": [[1, "Takes the measured efficiency, else the mean of the measured ones."],
@@ -261,7 +261,7 @@ FOLLOW = {
         "part": "transcription_regulation", "field": "delta_prob",
         "as": "a change in synthesis probability (Δ) while the factor is bound; shown here as the fold change it makes, 1 + Δ ÷ the unit's basal probability (off = clipped at zero)",
         "process": "transcript_initiation", "config": "delta_prob",
-        "run": "While the factor is bound (set each tick by the TF binding step), transcript initiation raises or lowers the unit's synthesis probability by Δ.",
+        "run": "While the factor is bound (set each time step by the TF binding step), transcript initiation raises or lowers the unit's synthesis probability by Δ.",
     },
     "RNA expression": {
         "steps": [[1, "Takes the gene's TPM from the RNA-seq table, in the tier and condition the build records, and divides by the sum over all genes (after short operon mRNAs the data shows at zero get a value from their operon); then spreads each gene's share onto the transcription units that carry it."],
@@ -272,7 +272,7 @@ FOLLOW = {
         "part": "transcription", "field": "cistron_expression[\"basal\"]",
         "as": "a share of all basal expression (the RNA-seq data's, before step 3's fit)",
         "process": "transcript_initiation", "config": "basal_prob", "config_part": "transcription_regulation",
-        "run": "Each tick, transcript initiation starts RNA polymerases on each transcription unit in proportion to its promoter probability: basal_prob, changed by any bound transcription factor (delta_prob).",
+        "run": "Each time step, transcript initiation starts RNA polymerases on each transcription unit in proportion to its promoter probability: basal_prob, changed by any bound transcription factor (delta_prob).",
     },
     "complex stoichiometry": {
         "steps": [[1, "Merges the reaction's rows (removed rows dropped, added rows appended, modified rows overwrite), turns a miscRNA subunit with its own transcription unit into that unit, tags each molecule's compartment, and writes the complexation matrix; a subunit given no count becomes one copy, flagged unknown."],
@@ -282,7 +282,7 @@ FOLLOW = {
         "part": "complexation", "field": "stoich_matrix()",
         "as": "a column of the complexation matrix: subunits negative, the complex positive",
         "process": "complexation", "config": "stoichiometry",
-        "run": "Each tick, complexation forms complexes stochastically (Gillespie), every reaction at the same rate (complexation_rate), using up its subunits in these numbers.",
+        "run": "Each time step, complexation forms complexes stochastically (Gillespie), every reaction at the same rate (complexation_rate), using up its subunits in these numbers.",
     },
     "binding rates": {
         "steps": [[1, "Takes each binding reaction's forward and reverse rates from equilibrium_reaction_rates.tsv (else the file's medians); a two-component reaction takes its template's rates."],
@@ -291,14 +291,14 @@ FOLLOW = {
         "part": "equilibrium", "field": "rates_rev",
         "as": "mass-action rate constants on concentrations in mol/L (k_fwd, k_rev; K = k_rev / k_fwd)",
         "process": "equilibrium", "config": "rates_rev",
-        "run": "Each tick, the equilibrium process solves the binding reactions to steady state with these rates (or integrates the slow ones over the tick); two-component systems are integrated by their own process with theirs.",
+        "run": "Each time step, the equilibrium process solves the binding reactions to steady state with these rates (or integrates the slow ones over the time step); two-component systems are integrated by their own process with theirs.",
     },
     "kinetics": {
         "steps": [[1, "Matches metabolism_kinetics.tsv rows to the reaction by enzyme and reactants, adjusts each kcat to 37 °C (×2^((37 − T)/10); 25 °C when not given), and keeps their min, mean and max."]],
         "part": "metabolism", "field": "_kcats",
         "as": "the reaction's kcat target: min, mean and max over the matched rows, in 1/s",
         "process": "metabolism", "config": "kcats",
-        "run": "Each tick, FBA aims each constrained reaction's flux at kcat × enzyme count × saturation; the objective penalises fluxes outside the min–max range.",
+        "run": "Each time step, FBA aims each constrained reaction's flux at kcat × enzyme count × saturation; the objective penalises fluxes outside the min–max range.",
     },
     "ppGpp response": {
         "steps": [[1, "Gives each ppGpp-regulated gene a log2 fold change: the direction from ppgpp_regulation.tsv (with its added and removed rows), the size from ppgpp_fc.tsv when its category is A–D and agrees, else a default."],
@@ -307,7 +307,7 @@ FOLLOW = {
         "part": "transcription", "field": "ppgpp_fold_changes",
         "as": "a log2 fold change per gene; per unit, expression with ppGpp-bound and free RNA polymerase (exp_ppgpp, exp_free)",
         "process": "transcript_initiation", "config": "exp_ppgpp", "config_part": "transcription",
-        "run": "Each tick, transcript initiation mixes each unit's two expressions by the fraction of RNA polymerase bound to ppGpp at the cell's ppGpp level (synth_prob_from_ppgpp).",
+        "run": "Each time step, transcript initiation mixes each unit's two expressions by the fraction of RNA polymerase bound to ppGpp at the cell's ppGpp level (synth_prob_from_ppgpp).",
     },
     "mass fraction": {
         "steps": [[1, "Fits a spline through dry_mass_composition.tsv against doubling time for each component, evaluates it at the doubling time and normalizes; DNA comes from the genome's mass and the C and D periods."],
@@ -317,7 +317,7 @@ FOLLOW = {
         "part": "mass", "field": "mass_fractions",
         "as": "a fraction of dry mass at the model's doubling time",
         "process": "metabolism", "config": "get_biomass_as_concentrations", "config_part": "mass",
-        "run": "Each tick, metabolism recomputes its biomass targets (lipid, LPS, murein, glycogen, ions, soluble pool) from these fractions at the cell's RNA-to-protein ratio, and FBA makes them.",
+        "run": "Each time step, metabolism recomputes its biomass targets (lipid, LPS, murein, glycogen, ions, soluble pool) from these fractions at the cell's RNA-to-protein ratio, and FBA makes them.",
     },
     # the route into conc_dict differs per metabolite (measured, rule, biomass, medium, linked); the
     # source record carries it (provenance.metabolite_targets), these are the hops every target takes
@@ -329,7 +329,7 @@ FOLLOW = {
         "part": "metabolism", "field": "concentration_updates.default_concentrations_dict",
         "as": "a concentration (the targets before the medium; the cell applies its medium the same way, which for minimal medium gives conc_dict)",
         "process": "metabolism", "config": "concentration_updates",
-        "run": "Each tick, metabolism's FBA holds the molecule at its target: the homeostatic term in its objective is zero when the concentration is on target (fba_results.target_concentrations).",
+        "run": "Each time step, metabolism's FBA holds the molecule at its target: the homeostatic term in its objective is zero when the concentration is on target (fba_results.target_concentrations).",
     },
 }
 

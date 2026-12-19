@@ -545,7 +545,7 @@ def tus(index, reg, series=None):
         cols += [col("initiations", "Initiations", "num", True, "transcription initiations over the run"),
                  # a share (all units sum to 1), not an amount: never divided by the cell's volume
                  dict(col("share", "Mean share of initiation", "num", True,
-                          "mean of its target synthesis probability (all units sum to 1 each tick)"), scales=False)]
+                          "mean of its target synthesis probability (all units sum to 1 each time step)"), scales=False)]
     cols += [col("tfs", "Transcription factors", "clip"), col("ppgpp", "ppGpp ×", "num",
                                                                   help="expression with all RNAP ppGpp-bound vs none"),
              col("attenuated", "Attenuated", "bool"), col("basal", "Basal probability", "num")]

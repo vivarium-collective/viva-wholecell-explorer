@@ -124,7 +124,7 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
             and isinstance(oe, (int, float)) and isinstance(re_, (int, float)) and oe != re_:
         # every tick both kept agrees; only how far each record goes differs
         flags.append(_flag("warn", "replay_length",
-                           f"This replay matches the original at every tick both kept, but the original's record of "
+                           f"This replay matches the original at every time step both kept, but the original's record of "
                            f"this generation {'stops' if oe < re_ else 'goes on'} at t = {oe:g} s and the replay's at "
                            f"t = {re_:g} s." + (" The original's output is missing its end: rows it never wrote."
                                                 if oe < re_ else "")))

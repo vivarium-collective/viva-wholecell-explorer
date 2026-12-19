@@ -1836,7 +1836,7 @@ class Handler(BaseHTTPRequestHandler):
         if run is None:
             return self._no_run(qs)
         if not (run.meta.get("parquet_dir") or hasattr(run, "read_history")):
-            return {"error": "this run kept no per-tick output", "run": run.name}, 404
+            return {"error": "this run kept no per-time-step output", "run": run.name}, 404
         v = self._recorded_cache.get(run.name)
         if v is None:
             v = self._recorded_cache[run.name] = run_view.recorded_columns(run, index=self.index)
@@ -2830,7 +2830,7 @@ class Handler(BaseHTTPRequestHandler):
         flat = lambda c: pc.list_flatten(t[P + c]).to_numpy()          # noqa: E731
         co, dm, uq = flat("coordinates").astype(np.int64), flat("domain_indexes").astype(int), flat("unique_indexes")
         if not (len(co) == len(dm) == len(uq) == n.sum()):
-            return {"none": True, "note": "the per-RNAP lists are not the same length in every tick"}
+            return {"none": True, "note": "the per-RNAP lists are not the same length in every time step"}
         has_rib = P + "n_bound_ribosomes" in t.column_names
         rib = flat("n_bound_ribosomes").astype(int) if has_rib else None
         if rib is not None and len(rib) != len(co):
@@ -3846,13 +3846,13 @@ class Handler(BaseHTTPRequestHandler):
                                  if k in F and F[k].ndim == 2 and j < F[k].shape[1] else None)
             order = [str(x).rsplit("[", 1)[0] for x in ids.get("amino acid" if sub == "amino_acids" else "NTP", [])]
             if sub == "amino_acids":
-                extra = [("aa_synthesis", "Synthesis estimate /tick", "num", "growth_limits.aa_synthesis: translation's estimate from its synthesis enzymes' counts and saturation, used for tRNA charging and metabolism's target; the molecules are made by metabolism's reactions (the FBA columns). Mean per tick"),
-                         ("trna_charged", "Loaded onto tRNA /tick", "num", "growth_limits.trna_charged, mean per tick"),
-                         ("aas_used", "Used by ribosomes /tick", "num", "growth_limits.aas_used, mean per tick"),
+                extra = [("aa_synthesis", "Synthesis estimate per time step", "num", "growth_limits.aa_synthesis: translation's estimate from its synthesis enzymes' counts and saturation, used for tRNA charging and metabolism's target; the molecules are made by metabolism's reactions (the FBA columns). Mean per time step"),
+                         ("trna_charged", "Loaded onto tRNA per time step", "num", "growth_limits.trna_charged, mean per time step"),
+                         ("aas_used", "Used by ribosomes per time step", "num", "growth_limits.aas_used, mean per time step"),
                          ("fraction_trna_charged_aa", "tRNA charged", "pct", "share of its tRNA charged (growth_limits.fraction_trna_charged), mean")]
             else:
-                extra = [("ntp_request_size", "Requested /tick", "num", "growth_limits.ntp_request_size: asked for by transcript elongation, mean per tick"),
-                         ("ntp_used", "Used /tick", "num", "growth_limits.ntp_used: used by transcript elongation, mean per tick")]
+                extra = [("ntp_request_size", "Requested per time step", "num", "growth_limits.ntp_request_size: asked for by transcript elongation, mean per time step"),
+                         ("ntp_used", "Used per time step", "num", "growth_limits.ntp_used: used by transcript elongation, mean per time step")]
             new_rows = []
             for r in rows:
                 r = dict(r)

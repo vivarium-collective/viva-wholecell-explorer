@@ -385,7 +385,7 @@ def main(argv=None) -> int:
             find("#id=GLT", "#run svg")
             check("a homeostatic metabolite: held at a target", "Held at a target" in text(pg.locator("body")))
             find("#id=reaction%3ARXN0-5408", ".rxk")
-            check("a kinetic reaction: its target bounds and ticks off target", "off target" in text(pg.locator(".rxk")))
+            check("a kinetic reaction: its target bounds and time steps off target", "off target" in text(pg.locator(".rxk")))
             find("#media", "table")
             check("Media & conditions: each exchange's import limit", "import limit" in text(pg.locator("#content")))
             # a listener page: a note under a chart whose name does not say what it is

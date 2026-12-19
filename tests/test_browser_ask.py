@@ -113,7 +113,7 @@ def test_a_window_with_no_tick_says_what_was_recorded(tmp_path, refs):
     r = _lineage(tmp_path)
     after = TIME[-1] + 10
     s = ask.summarize(r, refs, _meas(r), OUT, after, after + 10)
-    assert "no recorded tick" in s["refused"] and f"[{TIME[0]}, {TIME[-1]}]" in s["refused"]
+    assert "no recorded time point" in s["refused"] and f"[{TIME[0]}, {TIME[-1]}]" in s["refused"]
     assert "values" not in s
     assert "starts after it ends" in ask.summarize(r, refs, _meas(r), OUT, 4, 1)["refused"]
 
@@ -139,7 +139,7 @@ def test_a_window_of_only_empty_ticks_has_nothing_to_summarize(tmp_path, refs):
 def test_a_list_per_tick_is_refused_not_reduced(tmp_path, refs):
     r = _lineage(tmp_path)
     s = ask.summarize(r, refs, _meas(r), LIST)
-    assert "list per tick" in s["refused"]
+    assert "list per time step" in s["refused"]
 
 
 def test_a_field_with_no_unit_says_so(tmp_path, refs):

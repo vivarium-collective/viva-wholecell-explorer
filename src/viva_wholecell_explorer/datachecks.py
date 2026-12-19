@@ -79,7 +79,7 @@ def check_flux_order(run, ctx) -> tuple:
     if len(missing) > FLUX_MAX_MISSING * tested:
         err, sp = max(missing)
         return False, (f"the fluxes leave metabolism's change unexplained for {len(missing)} of {tested} "
-                       f"metabolites (up to {err:,.0f} molecules a tick, {sp}): the reaction order or "
+                       f"metabolites (up to {err:,.0f} molecules a time step, {sp}): the reaction order or "
                        "units may have changed")
     return True, (f"fluxes rebuild metabolism's change to {tested - len(missing)} of {tested} sampled "
                   "metabolites within rounding")
@@ -103,7 +103,7 @@ def check_exchange_order(run, ctx) -> tuple:
         return None, f"no recorded change for {sp}, the run's largest uptake"
     rem = s["remainder"]
     if rem["max_abs_per_tick"] > rem["rounding_tol"]:
-        return False, (f"uptake of {sp} leaves {rem['max_abs_per_tick']:,.0f} molecules a tick "
+        return False, (f"uptake of {sp} leaves {rem['max_abs_per_tick']:,.0f} molecules a time step "
                        "unexplained: the exchange order, sign or units may have changed")
     return True, f"uptake of {sp}, the run's largest, balances its transport"
 
@@ -138,9 +138,9 @@ def check_tf_binding(run, ctx) -> tuple:
         return None, "no transcription factor bound long enough in this run to test"
     low, who = min(agree)
     if low < TF_MIN_AGREE:
-        return False, (f"tf-unbinding releases what tf-binding bound the tick before on only {low:.0%} of "
-                       f"ticks for {who}: bound counts may no longer be what it releases")
-    return True, (f"release matches the previous tick's binding on {low:.0%} or more of ticks "
+        return False, (f"tf-unbinding releases what tf-binding bound the time step before on only {low:.0%} of "
+                       f"time steps for {who}: bound counts may no longer be what it releases")
+    return True, (f"release matches the previous time step's binding on {low:.0%} or more of time steps "
                   f"for {len(agree)} transcription factors")
 
 

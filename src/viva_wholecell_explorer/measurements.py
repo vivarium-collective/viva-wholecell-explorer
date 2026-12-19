@@ -181,7 +181,7 @@ NOT_DRAWN_WHY = {
                                       "shows its recorded initiations instead"),
     "max_p_per_protein": ("the cap each protein is checked against",
                           "polypeptide initiation's limit on each protein's share (max_p × its mRNA copies); "
-                          "only a capped tick uses it, and each protein's page says how many ticks crowding "
+                          "only a capped time step uses it, and each protein's page says how many time steps crowding "
                           "capped it (mRNA_is_overcrowded)"),
     "protein_mass_on_polysomes": ("the protein made so far on each mRNA",
                                   "per full-length mRNA, the mass (fg) its ribosomes' growing proteins have "
@@ -216,21 +216,21 @@ SAME_AS = {
     "rRNA_initiated_TU": "rnap data's rna init event for the 7 rRNA units, which each unit's page "
                          "draws as transcription started",
     "rRNA_init_prob_TU": "each rRNA unit's initiations ÷ total rna init (every RNA polymerase started "
-                         "that tick): the share it took, not a probability",
+                         "that time step): the share it took, not a probability",
     # allocator.py: the ATP row of each partitioned process's request and grant
     "atp_requested": "the ATP RNA degradation, transcript elongation and polypeptide elongation asked the "
                      "allocator for; each process page's Asked, granted, used has it",
     "atp_allocated_initial": "the ATP the allocator granted each of those processes; each process page's "
                              "Asked, granted, used has it",
     # metabolism.py: counts read and written at metabolism's turn in the tick
-    "delta_metabolites": "metabolism's change to each of its molecules this tick, which each metabolite's "
+    "delta_metabolites": "metabolism's change to each of its molecules this time step, which each metabolite's "
                          "What changed it draws",
     "metabolite_counts_init": "each of metabolism's molecules' count when metabolism runs, before its change; "
                               "each metabolite's page draws its count",
     "metabolite_counts_final": "metabolite counts init + delta metabolites: the count after metabolism's change",
     "catalyst_counts": "each catalyst's count when metabolism runs; each one's page draws its count",
     "enzyme_counts_init": "each kinetic enzyme's count when metabolism runs; each one's page draws its count",
-    "conc_updates": "the targets metabolism recomputes each tick for 52 of its molecules: their entries of "
+    "conc_updates": "the targets metabolism recomputes each time step for 52 of its molecules: their entries of "
                     "target concentrations",
     "base_reaction_fluxes": "reaction fluxes added up into base reactions (metabolism's reaction mapping "
                             "matrix); each reaction's page draws its flux",

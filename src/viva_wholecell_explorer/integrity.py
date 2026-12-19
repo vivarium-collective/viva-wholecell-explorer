@@ -287,7 +287,7 @@ def check_sqlite(db, sim_id: str, rows: list) -> None:
         if rec is not None:
             n = rec["n"]
             if len(rows) < n or digest(rows[:n]) != rec["sha256"]:
-                what = (f"{n:,} ticks, now {len(rows):,}" if len(rows) < n else "the values of ticks already read")
+                what = (f"{n:,} time steps, now {len(rows):,}" if len(rows) < n else "the values of time steps already read")
                 raise ChangedOutput(f"{sim_id} in {db.name}: the simulation the Explorer first read on "
                                     f"{rec.get('first_seen', '?').replace('T', ' ')} has changed since ({what}). " + WHY_TAIL)
         if rec is None or len(rows) > rec["n"]:
