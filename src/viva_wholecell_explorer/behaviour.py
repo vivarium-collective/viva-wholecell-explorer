@@ -51,7 +51,7 @@ def how(res: dict) -> str:
 
 
 def marks(res: dict, index=None) -> dict:
-    """entity id -> {"differs": whether any of its species does, "lines": one line per species compared, those
+    """entity id -> {"differs": whether any of its species does, "tested": whether a test says so, "lines": one line per species compared, those
     that differ only when some do}, and the gene symbol's key (a TF row finds its protein by gene)."""
     gone = set((res.get("on_off") or [[]])[0])
     by: dict = {}
@@ -60,7 +60,7 @@ def marks(res: dict, index=None) -> dict:
     out: dict = {}
     for e, rows in by.items():
         hit = [i for i in rows if res["differs"][0][i]]
-        out[e] = {"differs": bool(hit), "lines": [_line(res, i, gone) for i in (hit or rows)]}
+        out[e] = {"differs": bool(hit), "tested": any(res["call"][0][i] for i in hit), "lines": [_line(res, i, gone) for i in (hit or rows)]}
     if index is not None:
         for e in list(out):
             sym = ((index.entries.get(e) or {}).get("gene") or {}).get("symbol")

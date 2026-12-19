@@ -49,6 +49,7 @@ def test_the_molecules_marked_are_the_ones_compare_variants_shows(n_here, n_ther
 def test_the_words_say_how_a_molecule_differs_and_why_another_does_not():
     m = marks(_compare(HERE, THERE))
     a = m["A"]["lines"][0]
+    assert m["A"]["tested"] and not marks(_compare(HERE[:1], THERE[:1]))["A"]["tested"]      # drawn as untested
     assert a.startswith("A[c]: mean 300 vs 100 molecules per cell (reference); log2 fold change +1.58 (95% CI ") and "q = " in a
     assert "◆ absent here" in m["GONE"]["lines"][0]
     assert not m["B"]["differs"] and "q = " in m["B"]["lines"][0]
@@ -68,7 +69,7 @@ def test_one_replicate_a_side_is_said_to_be_untested():
 def test_a_molecule_only_a_single_replicate_has_is_marked_untested():
     here = [dict(HERE[0], NEW=30.0)]
     line = marks(_compare(here, [dict(d, NEW=0.0) for d in THERE]))["NEW"]
-    assert line["differs"] and "◇ absent in the reference" in line["lines"][0] and "not tested (one replicate)" in line["lines"][0]
+    assert line["differs"] and not line["tested"] and "◇ absent in the reference" in line["lines"][0] and "not tested (one replicate)" in line["lines"][0]
 
 
 def test_a_gene_symbol_finds_its_protein():

@@ -2395,7 +2395,7 @@ class Handler(BaseHTTPRequestHandler):
         tus = {differences_mod.entity_of(t["id"]) for t in reg.get("tus") or []}
         mons, tfs = set(reg.get("monomers") or {}), {str(t.get("id")) for t in reg.get("tfs") or []}
         kind_of = lambda e: (self.index.entries.get(e) or {}).get("kind")        # noqa: E731
-        return {"ref": got[1], "methods": got[3]["methods"], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
+        return {"ref": got[1], "methods": got[3]["methods"], "tested": got[3]["tested"], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
                 "tfs": sum(e in tfs for e in ents),
                 "complexes": sum("complex" in str(kind_of(e) or "") for e in ents),
                 "metabolites": sum(kind_of(e) in catalog_mod.METABOLITE_KINDS for e in ents)}, 200

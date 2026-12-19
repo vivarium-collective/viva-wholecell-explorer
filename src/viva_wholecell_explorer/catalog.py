@@ -1100,7 +1100,7 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
             hit = ents.get(f"gene:{str(r['gene']).lower()}")
         if hit:
             n += hit["differs"]
-            r = dict(r, behav="; ".join(hit["lines"]), **({"behav_diff": True} if hit["differs"] else {}))
+            r = dict(r, behav="; ".join(hit["lines"]), **({"behav_diff": True, "behav_untested": not hit["tested"]} if hit["differs"] else {}))
         out.append(r)
     filters = list(filters) + ([{"key": "behav", "label": f"differentially abundant vs {ref_label}"}] if n else [])
     return cols, out, filters, dict(summary, behav=n, behav_compared=n_compared, behav_ref=ref_label)
