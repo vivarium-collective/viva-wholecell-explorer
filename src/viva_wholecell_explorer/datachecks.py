@@ -46,12 +46,12 @@ def check_process_names(run, ctx) -> tuple:
     names = {w["path"].rsplit("/", 1)[-1] for w in run.writers}
     if not any(n in names for n in NAMED_PROCESSES):
         # another model's processes (viva-mgen's): none of these features applies to it
-        return None, "these features are the E. coli models'; this run's model has none of their processes"
+        return None, "not applicable: this run's model has none of the processes these checks name"
     gone = sorted(n for n in NAMED_PROCESSES if n not in names)
     if gone:
         return False, "not among this run's processes: " + ", ".join(
             f"{n} ({NAMED_PROCESSES[n]})" for n in gone)
-    return True, f"{len(NAMED_PROCESSES)} processes found by name"
+    return True, f"{len(NAMED_PROCESSES)} process names resolved"
 
 
 def check_flux_order(run, ctx) -> tuple:
@@ -78,11 +78,11 @@ def check_flux_order(run, ctx) -> tuple:
         return None, "no metabolite with a recorded change to test in this run"
     if len(missing) > FLUX_MAX_MISSING * tested:
         err, sp = max(missing)
-        return False, (f"the fluxes leave metabolism's change unexplained for {len(missing)} of {tested} "
-                       f"metabolites (up to {err:,.0f} molecules a time step, {sp}): the reaction order or "
+        return False, (f"flux-balance residual (change left unexplained by the fluxes) above rounding tolerance for {len(missing)} of {tested} "
+                       f"metabolites (max {err:,.0f} molecules per time step, {sp}): the reaction order or "
                        "units may have changed")
-    return True, (f"fluxes rebuild metabolism's change to {tested - len(missing)} of {tested} sampled "
-                  "metabolites within rounding")
+    return True, (f"fluxes reproduce metabolism's change for {tested - len(missing)} of {tested} sampled "
+                  "metabolites within rounding tolerance")
 
 
 def check_exchange_order(run, ctx) -> tuple:
@@ -96,16 +96,16 @@ def check_exchange_order(run, ctx) -> tuple:
     into = {sp: float(np.clip(mf.ex_t[k], 0, None).sum()) for sp, k in mf.ex_ids.items()
             if sp in mf.run.species_index}
     if not into or max(into.values()) <= 0:
-        return None, "nothing taken up through the exchange fluxes in this run"
+        return None, "no uptake through the exchange fluxes in this run"
     sp = max(into, key=into.get)
     s = mf.split(sp)
     if s is None or s["remainder"] is None:
         return None, f"no recorded change for {sp}, the run's largest uptake"
     rem = s["remainder"]
     if rem["max_abs_per_tick"] > rem["rounding_tol"]:
-        return False, (f"uptake of {sp} leaves {rem['max_abs_per_tick']:,.0f} molecules a time step "
-                       "unexplained: the exchange order, sign or units may have changed")
-    return True, f"uptake of {sp}, the run's largest, balances its transport"
+        return False, (f"largest uptake ({sp}): residual {rem['max_abs_per_tick']:,.0f} molecules per time step; "
+                       "the exchange order, sign or units may have changed")
+    return True, f"largest uptake ({sp}): balanced by its transport"
 
 
 TF_MIN_TICKS = 50         # a TF bound on fewer ticks than this says too little to test
@@ -135,21 +135,21 @@ def check_tf_binding(run, ctx) -> tuple:
             continue
         agree.append((float((released[1:][active] == prev[active]).mean()), tf.get("gene") or sid))
     if not agree:
-        return None, "no transcription factor bound long enough in this run to test"
+        return None, f"no transcription factor bound on at least {TF_MIN_TICKS} time steps in this run to test"
     low, who = min(agree)
     if low < TF_MIN_AGREE:
-        return False, (f"tf-unbinding releases what tf-binding bound the time step before on only {low:.0%} of "
-                       f"time steps for {who}: bound counts may no longer be what it releases")
+        return False, (f"tf-unbinding release equals the previous time step's tf-binding on only {low:.0%} of "
+                       f"time steps for {who} (threshold {TF_MIN_AGREE:.0%}): bound counts may no longer be what it releases")
     return True, (f"release matches the previous time step's binding on {low:.0%} or more of time steps "
                   f"for {len(agree)} transcription factors")
 
 
 CHECKS = [
     # id, what it checks, the pages that depend on it, function
-    ("process_names", "processes found by name", ["metabolism", "tf"], check_process_names),
-    ("flux_order", "reaction fluxes in the model's order", ["metabolism", "reaction"], check_flux_order),
-    ("exchange_order", "exchange fluxes: order and sign", ["uptake"], check_exchange_order),
-    ("tf_binding", "bound transcription factors", ["tf"], check_tf_binding),
+    ("process_names", "process names resolved", ["metabolism", "tf"], check_process_names),
+    ("flux_order", "reaction flux order", ["metabolism", "reaction"], check_flux_order),
+    ("exchange_order", "exchange flux order and sign", ["uptake"], check_exchange_order),
+    ("tf_binding", "transcription-factor binding consistency", ["tf"], check_tf_binding),
 ]
 
 
@@ -161,6 +161,6 @@ def run_checks(run, ctx: dict) -> list:
         try:
             ok, detail = fn(run, ctx)
         except Exception as e:                      # noqa: BLE001 -- say why, keep going
-            ok, detail = None, f"could not run: {type(e).__name__}: {e}"
+            ok, detail = None, f"check failed to execute: {type(e).__name__}: {e}"
         out.append({"id": cid, "what": what, "affects": affects, "ok": ok, "detail": detail})
     return out

@@ -138,5 +138,5 @@ def test_a_replay_with_the_runs_own_code_names_the_likely_reason():
     own = {"replay": {"check": check, "source_commit": "425a3bad867d", "code": {"commit": "425a3bad867d"}}}
     other = {"replay": {"check": check, "source_commit": "425a3bad867d", "code": {"commit": "57a5cffc9aaa", "branch": "main"}}}
     text = lambda meta: next(f["text"] if "text" in f else f.get("detail", "") for f in run_flags(meta) if f["code"] == "replay_differs")  # noqa: E731
-    assert "run's own code" in text(own) and "seed doesn't fix" in text(own)
+    assert "Same code" in text(own) and "seed does not control" in text(own)
     assert "not what the original run did" in text(other) and "main @ 57a5cffc9" in text(other)

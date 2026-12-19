@@ -68,9 +68,9 @@ def rebuilt_flag(meta: dict, now_sha: str, name: str, same_layout: bool = False)
         fix = ("Record it again to see everything from one build: python -m viva_wholecell_explorer.ledger "
                f"--cache {shown} --seed {meta.get('seed', 0)} --out out/browser/runs/{name}_rerecorded")
     return _flag("warn", "rebuilt",
-                 f"{shown} was rebuilt after this run was recorded (simData {str(meta.get('sim_data_sha256'))[:8]}… "
-                 f"then, {now_sha[:8]}… now). Its counts are its own, but model values shown beside them "
-                 "(half-lives, parameters, regulation) are the current build's. "
+                 f"{shown} was rebuilt after this run was recorded (simData {str(meta.get('sim_data_sha256'))[:8]}… → "
+                 f"{now_sha[:8]}…). Counts are the run's own; model values shown beside them "
+                 "(half-lives, parameters, regulation) are from the current build. "
                  + ("Its per-gene records are read: the new build lists genes, units and proteins in the same "
                     "places as the run's. " if same_layout else
                     "Its per-gene records are hidden: they are stored by position in the old build's lists, and the "
@@ -112,11 +112,11 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
                            + (f", to the {limit:.0f}-min limit" if limit and mins >= limit - 1 else "")
                            + f".{why}"))
     elif div_err:
-        flags.append(_flag("warn", "division_error", f"An error was printed at division: {div_err}"))
+        flags.append(_flag("warn", "division_error", f"Exception logged at division: {div_err}"))
     for e in errors:
         if e["division"] and e["exception"] == div_err:
             continue
-        flags.append(_flag("warn", "log_error", "An error was printed during the run"
+        flags.append(_flag("warn", "log_error", "Exception logged during the run"
                            + (f" ({e['count']}×)" if e["count"] > 1 else "") + f": {e['exception']}"))
     c = rp.get("check") or {}
     oe, re_ = c.get("original_end"), c.get("replay_end")
@@ -124,22 +124,22 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
             and isinstance(oe, (int, float)) and isinstance(re_, (int, float)) and oe != re_:
         # every tick both kept agrees; only how far each record goes differs
         flags.append(_flag("warn", "replay_length",
-                           f"This replay matches the original at every time step both kept, but the original's record of "
-                           f"this generation {'stops' if oe < re_ else 'goes on'} at t = {oe:g} s and the replay's at "
-                           f"t = {re_:g} s." + (" The original's output is missing its end: rows it never wrote."
+                           f"Replay identical to the original at all shared time points; the original's output for "
+                           f"this generation ends at t = {oe:g} s, the replay's at "
+                           f"t = {re_:g} s." + (" The original's output is truncated: rows it never wrote."
                                                 if oe < re_ else "")))
     elif c.get("compared") and not c.get("identical"):
         t = c.get("first_difference_time")
         # plain words, and why it matters; the file it was compared with is in the run bar's hover
-        when = ("" if not isinstance(t, (int, float)) else " from the first second on" if t == 0
-                else f" from t = {t:g} s on")
+        when = "" if not isinstance(t, (int, float)) else f" from t = {t:g} s"
         # one example: the column that differs first (the largest, if several start together),
         # with its largest relative difference over the generation
         diffs = [d for d in (c.get("differences") or []) if isinstance(d.get("max_rel"), (int, float))]
         eg = ""
         if diffs:
             d = min(diffs, key=lambda x: (x.get("first_time", float("inf")), -x["max_rel"]))
-            eg = f" (e.g. {d['column'].split('__')[-1].replace('_', ' ')}, by up to {d['max_rel']:.0%})"
+            eg = (f" (first divergent column: {d['column'].split('__')[-1].replace('_', ' ')}; "
+                  f"max. relative difference {d['max_rel']:.0%})")
         # name the code it ran with: a replay always uses the code the Explorer runs from
         code = rp.get("code") or {}
         sha = (code.get("commit") or meta.get("git_commit") or "")[:9]
@@ -149,37 +149,37 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
         # draws the run's seed doesn't fix (a stream seeded per process), which no replay can repeat
         own = bool(sha) and bool(meta.get("git_commit") or (rp.get("source_commit") or "")) and \
             str(rp.get("source_commit") or meta.get("git_commit") or "").startswith(sha)
-        why = (f"It ran with the run's own code ({used}), settings and starting state, so the difference comes from "
-               "something those don't fix: most often random numbers the run's seed doesn't fix (a stream seeded per "
-               "process), which no replay can repeat, or an option the run didn't record."
+        why = (f"Same code ({used}), settings and initial state as the run; likely cause: random streams the run's "
+               "seed does not control (seeded per process), which no replay can repeat, or an option the run did "
+               "not record."
                if own else
                f"Its detail shows the code it was replayed with ({used}), not what the original run did."
                if used else "Its detail shows the code it was replayed with, not what the original run did.")
         flags.append(_flag("warn", "replay_differs",
-                           f"This replay doesn't reproduce the original run: its numbers differ{when}{eg}. " + why))
+                           f"This replay diverges from the original run{when}{eg}. " + why))
     cf = rp.get("config") or {}
     if cf.get("media_matches_saved_state") is False:
         flags.append(_flag("warn", "replay_medium",
                            f"The runner started this replay on {cf.get('media')}, but the saved state it continues "
-                           f"had {cf.get('saved_state_media')}: the run set its medium some way it didn't record."))
+                           f"had {cf.get('saved_state_media')}: the run set its medium by a mechanism it did not record."))
     if meta.get("recorded"):               # opened from the lineage's own output
         k = meta["recorded"].get("kept")
         flags.append(_flag("info", "recorded", f"Opened from the run's own output ({k}) without a replay."))
     closure = meta.get("closure") or {}
     if closure and closure.get("verified") is False:
-        flags.append(_flag("warn", "closure", "The recorded changes did not reproduce the counts at every checkpoint, "
-                                              "so the per-process breakdown may not add up."
+        flags.append(_flag("warn", "closure", "State closure failed: the recorded changes did not reproduce the counts "
+                                              "at every checkpoint, so the per-process breakdown may not add up."
                            + _first_mismatch(closure, "mismatched_species", "molecule")))
     uc = meta.get("unique_closure") or {}
     if uc and uc.get("verified") is False:
-        flags.append(_flag("warn", "unique_closure", "Unique-molecule records did not reproduce the checkpoints."
+        flags.append(_flag("warn", "unique_closure", "Unique-molecule closure failed: the records did not reproduce the checkpoints."
                            + _first_mismatch(uc, "mismatched_types", "kind")))
     b = meta.get("batches") or {}
     if b.get("n") and b.get("verified") is not None and b["verified"] < b["n"]:
         flags.append(_flag("warn", "batches", f"{b['n'] - b['verified']:,} of {b['n']:,} update batches did not match "
                                               "the changes recorded for them."))
-    for key, what in (("non_integral_deltas", "changes that were not whole molecules"),
-                      ("unparsed_update_items", "updates the recorder could not read")):
+    for key, what in (("non_integral_deltas", "non-integer count changes"),
+                      ("unparsed_update_items", "unparsed process updates")):
         if meta.get(key):
             flags.append(_flag("warn", key, f"The recorder saw {meta[key]:,} {what}."))
     if cache_check and cache_check.get("missing"):
@@ -188,7 +188,7 @@ def run_flags(meta: dict, log_text: "str | None" = None, cache_check: "dict | No
                            "model details come from the Explorer's own cache and may not match this run, and it "
                            "cannot be replayed."))
     elif cache_check and cache_check.get("fresh") is False:
-        flags.append(_flag("info", "older_model", "Stale cache: code it depends on changed in this checkout since it was built."))
+        flags.append(_flag("info", "older_model", "Stale cache: code it depends on changed in this checkout after the build."))
     return flags
 
 
@@ -233,12 +233,12 @@ def generation_flags(gens: list[dict], max_min: "float | None") -> dict:
             continue
         if med_t and d and not LOW <= d / med_t <= HIGH:
             f.append(_flag("warn", "long" if d > med_t else "short",
-                           f"{'Long' if d > med_t else 'Short'} generation: {d:g} min, against a lineage median "
-                           f"of {med_t:g} min."))
+                           f"{'Long' if d > med_t else 'Short'} generation: {d:g} min (lineage median "
+                           f"{med_t:g} min; flagged outside {LOW:g}–{HIGH:g}× the median)."))
         m = g.get("final_dry_mass_fg")
         if med_m and m and not LOW <= m / med_m <= HIGH:
-            f.append(_flag("warn", "mass", f"Unusual dry mass at division: {m:.0f} fg, against a lineage median "
-                                           f"of {med_m:.0f} fg."))
+            f.append(_flag("warn", "mass", f"Atypical dry mass at division: {m:.0f} fg (lineage median "
+                                           f"{med_m:.0f} fg; flagged outside {LOW:g}–{HIGH:g}× the median)."))
     return out
 
 

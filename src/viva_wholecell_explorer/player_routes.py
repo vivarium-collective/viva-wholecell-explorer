@@ -55,9 +55,9 @@ def meta(h, qs):
         return h._json(*h._no_run(qs))
     spec = _spec(h)
     if spec is None:
-        return h._json({"error": f"{h._model_name()} declares no whole-cell quantities to play"}, 404)
+        return h._json({"error": f"{h._model_name()}: no whole-cell quantities declared"}, 404)
     if not run_view.CellSeries.available(run):
-        return h._json({"error": "this run kept no listener history to play (record it with parquet output)"}, 404)
+        return h._json({"error": "no listener time series recorded for this run (requires Parquet output)"}, 404)
     cs = _series(h, run, spec)
     chrom = spec.get("chromosome") or {}
     labels = {x["key"]: x["label"] for x in run_view.CellSeries.quantities(spec)}
@@ -187,7 +187,7 @@ def frames(h, qs):
         return h._json(*h._no_run(qs))
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
-        return h._json({"error": "nothing to play for this run"}, 404)
+        return h._json({"error": "no whole-cell time series recorded for this run"}, 404)
     chrom = spec.get("chromosome") or {}
     cs = _series(h, run, spec)
     try:
@@ -302,7 +302,7 @@ def _molecule_frames(run, pm: dict, units: set, row_of: dict) -> dict:
             bb = rows["ribosome"][np.isin(B["mrna"][rows["ribosome"]], ids)]
             fr["ribo"] = [[str(int(B["mrna"][j])), int(B["protein"][j]), int(B["position"][j])] for j in bb]
             out[i] = fr
-    return out if seen else {"why": "this run kept no molecule on its own (record it with per-molecule output)"}
+    return out if seen else {"why": "per-molecule output not recorded (record the run with per-molecule output)"}
 
 
 def molecules(h, qs):
@@ -318,7 +318,7 @@ def molecules(h, qs):
     spec = _spec(h)
     pm = (spec or {}).get("per_molecule")
     if not pm:
-        return h._json({"run": run.name, "recorded": False, "why": "this model declares no per-molecule output"})
+        return h._json({"run": run.name, "recorded": False, "why": "per-molecule output not declared by this model"})
     try:
         units = frozenset(int(x) for x in (qs.get("units") or "").split(",") if x != "")
         i0 = max(0, int(qs.get("i", 0)))
@@ -440,18 +440,18 @@ def _protein(h, reg, series, run, idx, eid):
                 free += k * np.asarray(x[:len(total)], float)
                 have_free = True
     steps = [
-        {"key": "copies", "label": "gene copies", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
+        {"key": "copies", "label": "gene copy number", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
         {"key": "promoters", "label": "promoters of its units", "kind": "count", "v": tu_sum("copies")},
-        {"key": "starts", "label": "transcription starts", "kind": "event", "v": _ticks_of(series, idx, "c_init", c)},
+        {"key": "starts", "label": "transcription initiations", "kind": "event", "v": _ticks_of(series, idx, "c_init", c)},
         {"key": "mrna", "label": "mRNA", "kind": "count", "v": _ticks_of(series, idx, "mrna", cc["mrna_pos"])},
-        {"key": "mrna_full", "label": "finished mRNA", "kind": "count", "v": _ticks_of(series, idx, "c_full", cc["mrna_pos"])},
-        {"key": "mrna_partial", "label": "mRNA being made", "kind": "count",
+        {"key": "mrna_full", "label": "full-length mRNA", "kind": "count", "v": _ticks_of(series, idx, "c_full", cc["mrna_pos"])},
+        {"key": "mrna_partial", "label": "nascent mRNA", "kind": "count",
          "v": _ticks_of(series, idx, "c_partial", cc["mrna_pos"])},
         {"key": "mrna_degraded", "label": "mRNA degraded", "kind": "event", "v": _ticks_of(series, idx, "c_degraded", c)},
-        {"key": "cut_short", "label": "transcripts of its units cut short", "kind": "event", "v": tu_sum("cut_short")},
-        {"key": "tl_starts", "label": "translation starts", "kind": "event", "v": _ticks_of(series, idx, "p_init", m["index"])},
-        {"key": "ribosomes", "label": "ribosomes making it", "kind": "count", "v": _ticks_of(series, idx, "p_ribo", m["index"])},
-        {"key": "ribosomes_partial", "label": "of them on mRNA still being made", "kind": "count",
+        {"key": "cut_short", "label": "transcripts of its units terminated prematurely", "kind": "event", "v": tu_sum("cut_short")},
+        {"key": "tl_starts", "label": "translation initiations", "kind": "event", "v": _ticks_of(series, idx, "p_init", m["index"])},
+        {"key": "ribosomes", "label": "translating ribosomes", "kind": "count", "v": _ticks_of(series, idx, "p_ribo", m["index"])},
+        {"key": "ribosomes_partial", "label": "of which on nascent mRNA", "kind": "count",
          "v": _ticks_of(series, idx, "p_ribo_partial", m["index"])},
         {"key": "protein", "label": "protein", "kind": "count", "v": _at_rows(total, idx) if len(total) else None},
         {"key": "protein_free", "label": "free", "kind": "count", "v": _at_rows(free, idx) if have_free else None},
@@ -508,22 +508,22 @@ def _rna(h, reg, series, run, idx, eid, c):
         free = _at_rows(own, idx) if have_own else None
         charged = _at_rows(chg, idx) if have_chg else None
     steps = [
-        {"key": "copies", "label": "gene copies", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
+        {"key": "copies", "label": "gene copy number", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
         {"key": "promoters", "label": "promoters of its units", "kind": "count", "v": tu_sum("copies")},
-        {"key": "starts", "label": "transcription starts", "kind": "event", "v": _ticks_of(series, idx, "c_init", c)},
-        {"key": "being_made", "label": "being made", "kind": "count",
+        {"key": "starts", "label": "transcription initiations", "kind": "event", "v": _ticks_of(series, idx, "c_init", c)},
+        {"key": "being_made", "label": "nascent", "kind": "count",
          "v": _ticks_of(series, idx, "rrna_cis", cc.get("rrna_pos", -1)) if cc.get("is_rRNA") else None},
-        {"key": "made_mature", "label": "made mature", "kind": "event", "v": _ticks_of(series, idx, "matured", cc.get("mature_pos", -1))},
+        {"key": "made_mature", "label": "matured", "kind": "event", "v": _ticks_of(series, idx, "matured", cc.get("mature_pos", -1))},
         {"key": "degraded", "label": "degraded", "kind": "event", "v": _ticks_of(series, idx, "c_degraded", c)},
-        {"key": "cut_short", "label": "transcripts of its units cut short", "kind": "event", "v": tu_sum("cut_short")},
+        {"key": "cut_short", "label": "transcripts of its units terminated prematurely", "kind": "event", "v": tu_sum("cut_short")},
         {"key": "rna", "label": "RNA", "kind": "count", "v": total},
         {"key": "rna_free", "label": "free", "kind": "count", "v": free},
-        {"key": "rna_charged", "label": "charged", "kind": "count", "v": charged},
+        {"key": "rna_charged", "label": "aminoacylated", "kind": "count", "v": charged},
     ]
     entry = h.index.entries.get(eid) or {}
     gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
     rna_kind = "rRNA" if cc.get("is_rRNA") else "tRNA" if (reg.get("rna_charged") or {}).get(cc["id"]) else "RNA"
-    labels = {"being_made": "being made", "made_mature": "made mature", "degraded": "degraded"}
+    labels = {"being_made": "nascent", "made_mature": "matured", "degraded": "degraded"}
     return {
         "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene, "rna_kind": rna_kind,
         "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
@@ -539,7 +539,7 @@ def _rna(h, reg, series, run, idx, eid, c):
         "not_recorded": [x["label"] for x in steps if x["v"] is None and x["key"] not in ("rna_charged",)
                          and not (x["key"] == "being_made" and not cc.get("is_rRNA"))
                          and not (x["key"] == "made_mature" and cc.get("mature_pos", -1) < 0)],
-        "not_counted": [] if cc.get("is_rRNA") else ["copies still being made (the run counts those of mRNAs and rRNAs only)"],
+        "not_counted": [] if cc.get("is_rRNA") else ["nascent transcripts (recorded for mRNAs and rRNAs only)"],
         "labels": labels,
     }
 
@@ -581,7 +581,7 @@ def focus(h, qs):
     if run is None:
         return h._json(*h._no_run(qs))
     if h.regulation is None:
-        return h._json({"error": f"{h._model_name()} gives no table of genes, their units and proteins to follow"}, 404)
+        return h._json({"error": f"{h._model_name()}: no gene, transcription-unit and protein table available"}, 404)
     eid = qs.get("id", "")
     key = (run.name, eid)
     if key in _FOCUS:
@@ -597,12 +597,12 @@ def focus(h, qs):
         c = reg["cistron_index"][eid]
         rna_gene = c if not reg["cistrons"][c]["is_mRNA"] else None
     if not (r["monomer"] or r["subunits"] or rna_gene is not None):
-        return h._json({"error": f"{entry.get('short') or eid} is not a protein the model makes from a gene, a complex "
-                                 "of such proteins, or an RNA a gene makes (an rRNA, tRNA or other RNA): pick one of "
-                                 "those to follow"}, 404)
+        return h._json({"error": f"{entry.get('short') or eid} is not a gene product: only a protein encoded by a gene, a "
+                                 "complex of such proteins, or an RNA encoded by a gene (rRNA, tRNA or other RNA) can "
+                                 "be followed"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
-        return h._json({"error": "nothing to play for this run"}, 404)
+        return h._json({"error": "no whole-cell time series recorded for this run"}, 404)
     cs = _series(h, run, spec)
     pos = {float(t): k for k, t in enumerate(run.times)}
     idx = np.array([pos[float(t)] for t in cs.time], dtype=int)
@@ -610,7 +610,7 @@ def focus(h, qs):
         full = h._series_of(run)
         series = full or regm.ExpressionSeries(run, reg, counts_only=True)
     except Exception as exc:                                    # noqa: BLE001 -- said on the page
-        return h._json({"error": f"could not read the run's expression: {type(exc).__name__}: {exc}"}, 500)
+        return h._json({"error": f"gene-expression records unreadable: {type(exc).__name__}: {exc}"}, 500)
     # the run's gene-level listeners are there but were written against another build of the model (one that may
     # number its genes and units differently): they are not read, and the page says so -- not that they are missing
     other_build = full is None and _other_build(h, run)
@@ -652,7 +652,7 @@ def focus(h, qs):
     if subs and all(p["free"] is not None for p in subs):
         n = min(len(p["free"]) for p in subs)
         can = np.min(np.stack([np.floor(p["free"][:n] / max(p["n"], 1e-9)) for p in subs]), axis=0)
-        steps.append({"key": "could_make", "label": "could still make", "kind": "count", "v": _at_rows(can, idx)})
+        steps.append({"key": "could_make", "label": "complexes formable from free subunits", "kind": "count", "v": _at_rows(can, idx)})
     for p in subs:
         p.pop("free")
     out = {

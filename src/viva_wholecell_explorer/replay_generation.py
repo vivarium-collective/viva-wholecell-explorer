@@ -189,7 +189,7 @@ def compare_with(orig, kind: str, files: list) -> dict:
     """Every scalar column the original and the replay both kept, tick by tick."""
     import pyarrow.parquet as pq
     if orig is None or orig.num_rows == 0:
-        return {"compared": False, "reason": "the original run kept no history for this generation"}
+        return {"compared": False, "reason": "the original run has no time-series output for this generation"}
     if not files:
         return {"compared": False, "reason": "replay wrote no history"}
     cols = sorted(_scalar_columns(orig.schema) & _scalar_columns(pq.read_schema(files[0])))
@@ -218,7 +218,7 @@ def compare_with(orig, kind: str, files: list) -> dict:
                 first_diff = t0
     worst.sort(key=lambda x: x["first_time"])
     if not cols:
-        return {"compared": False, "reason": "the original and the replay kept no listener column in common"}
+        return {"compared": False, "reason": "no listener columns shared by the original and the replay: comparison not possible"}
     return {
         "compared": True, "against": kind, "columns": len(cols), "ticks": int(len(common)),
         "original_end": float(ot.max()), "replay_end": float(rt.max()),
@@ -358,8 +358,8 @@ def replay_workbench_run(a) -> None:
         duration=float(steps), parquet_dir=conv,
         extra_meta={"replay": {"source_run": str(Path(a.lineage).resolve()) if a.lineage else str(original),
                                "experiment_id": a.workbench_run, "generation": N,
-                               "started_from": "the start of the lineage" + ("" if N == 1 else " (generation 1 re-run, not recorded)" if N == 2
-                                                              else f" (generations 1–{N - 1} re-run, not recorded)"),
+                               "started_from": "the start of the lineage" + ("" if N == 1 else " (generation 1 re-simulated, not recorded)" if N == 2
+                                                              else f" (generations 1–{N - 1} re-simulated, not recorded)"),
                                "lineage_seed": 0, "perturbations": {},
                                "code": code_of(a.code) if a.code else explorer_code(),
                                "source_commit": (man.get("code_version") or {}).get("git_sha"),
@@ -469,8 +469,8 @@ def replay_workflow_branch(a) -> None:
         duration=float(config.get("max_duration_per_gen", 3600.0)), parquet_dir=out / "parquet",
         extra_meta={"replay": {"source_run": str(Path(a.run).resolve()), "experiment_id": config.get("experiment_id"),
                                "generation": N,
-                               "started_from": "the start of the branch" + ("" if N == 0 else " (generation 0 re-run, not recorded)"
-                                                                          if N == 1 else f" (generations 0–{N - 1} re-run, not recorded)"),
+                               "started_from": "the start of the branch" + ("" if N == 0 else " (generation 0 re-simulated, not recorded)"
+                                                                          if N == 1 else f" (generations 0–{N - 1} re-simulated, not recorded)"),
                                "lineage_seed": seed, "perturbations": dict(spec.overrides),
                                "code": code_of(a.code) if a.code else explorer_code(),
                                "source_commit": (rid.get("code") or {}).get("commit"),

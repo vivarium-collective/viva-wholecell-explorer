@@ -143,7 +143,7 @@ def test_a_recording_is_one_generation_until_division(jobs):
     cap = float(cmd[cmd.index("--duration") + 1])
     assert cap == replays.RECORD_CAP_S and cap >= 2 * 3600
     log = (jobs["runs"] / replays.LOG_DIR / "one_gen.log").read_text()
-    assert "one generation" in log and "until division" in log
+    assert "one generation" in log and "ends at division" in log
 
 
 def test_a_conditions_cell_is_recorded_from_its_cache_built_first(jobs, monkeypatch, tmp_path):

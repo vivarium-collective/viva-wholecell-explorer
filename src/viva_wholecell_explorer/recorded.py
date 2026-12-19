@@ -108,7 +108,7 @@ class RecordedRun:
         self.gen_flags = generation_flags(list(gens.values()), lm["max_min"]).get(generation, [])
         self.kept = lm["kept"]
         if self.kept == "saved states only":
-            raise ValueError(f"{lm['label']} kept no per-time-step output; replay a generation to see it")
+            raise ValueError(f"{lm['label']} has no per-time-step output (saved states only); replay a generation to view it")
         exp = lm["experiment_id"]
         self.name = run_name(lm["name"], generation)
         self.agent = g.get("agent_id") or "0" * generation

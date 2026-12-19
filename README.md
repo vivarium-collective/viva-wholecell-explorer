@@ -143,7 +143,7 @@ be of one organism or of different ones, or two branches of the same model.
   processes.
 - **Switching models.** Whole-model pages (the process map, the pipeline, the whole cell, media, measurements)
   have a switch to the other model's page. When both models have a recorded run, the other cards on a molecule
-  page (the flow within a tick, when each process acted, regulation, reactions) switch between the two runs.
+  page (the process order within a time step, when each process acted, regulation, reactions) switch between the two runs.
 
 <img src="docs/img/compare-molecule.png" width="920" alt="The page for phosphocarrier protein HPr (PTSH-MONOMER) of v2ecoli, with viva-mgen compared and a recorded run of each open. A box under the name gives its counterpart in viva-mgen: PtsH, MG_041_MONOMER, matched by the same gene symbol. Each row of the left column gives both models' values, v2ecoli's first: common name, model id, bulk id, gene (ptsH EG10788 and ptsH MG_041), 13.4k and 232 molecules in the initial state, and 3 and 2 reactions. The count over time draws both, aligned from birth to division, each on its own axis: in v2ecoli it rises from 13,383 to 22,288 over 42 minutes; in viva-mgen it rises to about 1,250 and falls back over 9 hours 41 minutes. What changed it lists both models' processes: in v2ecoli polypeptide elongation (+15,454) and protein degradation (-6,549), in viva-mgen translation (+1,791) and protein decay (-1,068). The flow within a tick has a switch between the two models.">
 

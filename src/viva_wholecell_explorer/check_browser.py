@@ -160,7 +160,7 @@ def main(argv=None) -> int:
             go(pg, f"/?run={RUN}", ".bcard")
             pg.wait_for_timeout(2500)
             check("the run bar names the run", RUN in text(pg.locator("#linbar")))
-            check("Pick a run", pg.locator(".lb-all").count() == 1)
+            check("All runs link", pg.locator(".lb-all").count() == 1)
             n = pg.locator(".bcard").count()
             check("the category cards", n >= 15, f"{n} cards")
             h = pg.evaluate("document.documentElement.scrollHeight")

@@ -258,7 +258,7 @@ def compare_with_original(lineage, generation: int, agent_id, replay_parquet: Pa
     parquet_guard.install()                  # vEcoli's time column, read as global_time
     orig_files = history_files(Path(lineage), generation, agent_id)
     if not orig_files:
-        return {"compared": False, "reason": "the original run kept no history for this generation"}
+        return {"compared": False, "reason": "the original run has no time-series output for this generation"}
     # only what the comparison uses: the time and every single-valued numeric column (vEcoli's list
     # columns are not all readable whole -- some rows' lists differ in length)
     def numeric(f):
