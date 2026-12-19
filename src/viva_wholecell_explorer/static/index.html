@@ -11279,8 +11279,8 @@ async function showRecorded(focus = null, only = null) {
       <div class="fact"><div class="v" style="font-size:15px">${fmt(d.n_columns)}</div><div class="k">columns kept per tick</div></div>
       <div class="fact"><div class="v" style="font-size:15px">${mins(t[t.length - 1])} min</div><div class="k">${fmt(d.n_ticks)} ticks</div></div>
     </div>
-    <h3 class="mini" style="margin-top:14px">Groups</h3>
-    <div class="reclist">${d.groups.map((g, i) => `<a href="#recorded" data-g="${i}">${esc(g.name)} <span class="cat">${moving(g).length}${still(g).length ? ` + ${still(g).length} constant` : ""}</span></a>`).join("")}</div>
+    ${!only || d.groups.length > 1 ? `<h3 class="mini" style="margin-top:14px">${only ? "Charts" : "Listeners"}</h3>
+    <div class="reclist">${d.groups.map((g, i) => `<a href="#recorded" data-g="${i}">${esc(g.name)} <span class="cat">${moving(g).length}${still(g).length ? ` + ${still(g).length} constant` : ""}</span></a>`).join("")}</div>` : ""}
     ${only ? siteNav({measure: ((await measurementsFor()).areas.find((a) => a.listeners.some((L) => L.name === only)) || {}).area, listener: only}) : ""}
     <div class="provenance" style="margin-top:14px">From ${esc(kept)}: every scalar column, as recorded, one value per tick (downsampled for drawing). ${(() => {
       // the list columns: on a listener's page, its own, less those a chart above draws whole
