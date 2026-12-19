@@ -386,9 +386,10 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
 
 
 def heat(y: np.ndarray, r, calls: np.ndarray, groups_of: list, reference: "str | None" = None) -> "dict | None":
-    """Every molecule called (with nothing tested, every one that changes at least 2-fold) in every sample, each as its log2 fold change against the reference variant's mean (with no
-    reference, against its mean over every sample), in order of q (of change). The page filters the rows, keeps
-    the first N and orders those by hierarchical clustering. ``y`` is samples × molecules, log2."""
+    """Every molecule called (with nothing tested, every one that changes at least 2-fold) in every sample: its
+    log2 fold change against the reference variant's mean (with no reference, against its mean over every
+    sample); None where a sample did not record it. In order of q (of change): the page filters, ranks and
+    clusters the rows. ``y`` is samples × molecules, log2."""
     called = np.any(calls != 0, axis=1)
     if called.any():
         q = np.where(np.isfinite(r.q), r.q, 2.0).min(axis=1)
@@ -396,12 +397,14 @@ def heat(y: np.ndarray, r, calls: np.ndarray, groups_of: list, reference: "str |
     else:
         big = np.nanmax(np.abs(np.where(np.isfinite(r.lfc), r.lfc, 0.0)), axis=1)
         rows = [i for i in np.argsort(-big, kind="stable") if big[i] >= 1]
-    rows = [i for i in rows if np.all(np.isfinite(y[:, i]))]
     if not rows:
         return None
     m = y[:, rows].T                                    # molecules × samples
     ref = np.array([g == reference for g in groups_of]) if reference is not None else np.zeros(len(groups_of), bool)
-    base = m[:, ref].mean(axis=1, keepdims=True) if ref.any() else m.mean(axis=1, keepdims=True)
+    of = m[:, ref] if ref.any() else m
+    seen = np.isfinite(of)
+    n = seen.sum(axis=1, keepdims=True)
+    base = np.where(n > 0, np.where(seen, of, 0.0).sum(axis=1, keepdims=True) / np.maximum(n, 1), np.nan)
     lfc = m - base
     return {"rows": [int(i) for i in rows], "lfc": [[_r(v, 3) for v in row] for row in lfc],
             "log2": [[_r(v, 3) for v in row] for row in m], "against": reference if ref.any() else None}

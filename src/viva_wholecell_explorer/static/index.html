@@ -1162,7 +1162,7 @@ h3.gh { margin-top: 0; }
 .gmethods { font-size: 13px; line-height: 1.5; }
 .gfilter { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; padding: 10px 20px; margin: 18px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
   position: sticky; top: calc(var(--head, 110px) + 6px); z-index: 4; box-shadow: 0 2px 8px rgb(0 0 0 / .06); }
-.gfilter input[type=search] { width: 190px; }
+.gfilter input[type=search] { width: 140px; }
 canvas.gvol { cursor: crosshair; touch-action: pan-y; } canvas.gvol.on { cursor: pointer; }
 .gplot { position: relative; } .gbrush { position: absolute; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
 .gplot > .gunzoom { position: absolute; top: 4px; right: 6px; }
@@ -7641,7 +7641,7 @@ function exportPlots(kind) {
 // saved one. Every result says how it was made (its methods line): the server's words, not the page's.
 const GROUPS = {draft: null, result: null, info: null, sort: "q", only: true, page: 0, f: null, fFor: null, sel: null, zoom: {}};   // sel: the molecule selected (its index); zoom: contrast -> [x0, x1, y0, y1]
 // the result's filter, above its plots and table: direction, type of molecule, name or id, rows in the heatmaps
-const gFilter0 = () => ({dir: "", kind: "", q: "", n: 50});
+const gFilter0 = () => ({dir: "", kind: "", q: "", n: 50, rank: "effect"});
 // a result's status, as shown (the codes stay as the server and the CSV give them)
 const G_STATUS = {"tested": "tested", "too rare": "below abundance threshold", "on/off": "present in one variant only",
   "missing": "not recorded", "not tested": "untested (no replicate variance)"};
@@ -8008,7 +8008,9 @@ const gFiltered = () => { const f = GROUPS.f || {}; return !!(f.dir || f.kind ||
 
 // average-linkage hierarchical clustering (UPGMA) on Euclidean distance; returns the leaves in tree order
 function gCluster(X) {
-  const dist = (a, b) => Math.sqrt(a.reduce((t, v, j) => t + (v - b[j]) ** 2, 0));
+  // over the replicates that recorded both, scaled to all of them; none in common: as far apart as can be
+  const dist = (a, b) => { let t = 0, n = 0; a.forEach((v, j) => { if (v != null && b[j] != null) { t += (v - b[j]) ** 2; n++; } });
+    return n ? Math.sqrt(t * a.length / n) : 1e3; };
   const cl = X.map((_, i) => ({leaves: [i], size: 1})), D = X.map((a) => X.map((b) => dist(a, b)));
   while (cl.length > 1) {
     let bi = 0, bj = 1, best = Infinity;
@@ -8021,14 +8023,31 @@ function gCluster(X) {
   return cl[0].leaves;
 }
 
+// the molecules both heatmaps show, in the order both draw them: those significant (with no test, at least 2-fold)
+// that pass the filter; the first N by effect size (the largest |log2 fold change| of a contrast it is called in)
+// or by q; then ordered by clustering on their log2 fold change in every replicate
+function gTop(res) {
+  const f = GROUPS.f || gFilter0(), key = JSON.stringify(f);
+  if (gTop.res === res && gTop.key === key) return gTop.got;
+  const tested = res.contrasts.some((c) => c.tested), H_ = res.heat, ks = res.contrasts.map((_, k) => k);
+  const effect = (i) => Math.max(0, ...ks.filter((k) => gDir(res, k, i) && (!f.dir || gDir(res, k, i) === +f.dir)).map((k) => Math.abs(res.lfc[k][i])));
+  const q = (i) => Math.min(2, ...ks.filter((k) => res.q[k][i] != null).map((k) => res.q[k][i]));
+  const all = (H_ ? H_.rows : []).map((i, p) => [i, p]).filter(([i]) => !tested || ks.some((k) => res.call[k][i]));
+  const pass = all.filter(([i]) => gMatch(res, i)).map(([i, p]) => [i, p, effect(i), q(i)]), byQ = tested && f.rank === "q";
+  pass.sort((a, b) => byQ ? a[3] - b[3] || b[2] - a[2] : b[2] - a[2] || a[3] - b[3]);
+  const keep = pass.slice(0, f.n), order = keep.length >= 3 ? gCluster(keep.map(([, p]) => H_.lfc[p])) : keep.map((_, j) => j);
+  Object.assign(gTop, {res, key, got: {rows: order.map((j) => keep[j][0]), at: order.map((j) => keep[j][1]), total: pass.length, any: all.length, tested,
+    which: `${pass.length > keep.length ? `Top ${keep.length} of ${fmt(pass.length)}` : keep.length > 1 ? `All ${keep.length}` : "The only"} ${tested ? `significant molecule${pass.length === 1 ? "" : "s"}` : `molecule${pass.length === 1 ? "" : "s"} with |log2 fold change| ≥ 1`}${gFiltered() ? " matching the filter" : ""}, ranked by ${byQ ? "q" : "|log2 fold change|"}`,
+    clustered: keep.length >= 3 ? "; rows ordered by hierarchical clustering (average linkage, Euclidean distance on the log2 fold changes per replicate)" : ""}});
+  return gTop.got;
+}
+const gNoTop = (res, t) => `<p class="cat">${t.any ? "No molecules match the filter." : `No molecules ${t.tested ? `significant at q &lt; ${res.alpha}` : "with |log2 fold change| ≥ 1 (untested)"}.`}</p>`;
+
 function gSampleHeat(res) {
   const H_ = res.heat;
-  if (!H_) return `<p class="cat">No molecules ${res.contrasts.some((c) => c.tested) ? `significant at q &lt; ${res.alpha}` : "with |log2 fold change| ≥ 1 (untested)"}.</p>`;
-  const S = res.samples, gi = res.groups.map((g) => g.name), N = (GROUPS.f || gFilter0()).n;
-  const pass = H_.rows.map((i, p) => [i, p]).filter(([i]) => gMatch(res, i)), total = pass.length, keep = pass.slice(0, N);
-  if (!keep.length) return `<p class="cat">No molecules match the filter.</p>`;
-  const order = keep.length >= 3 ? gCluster(keep.map(([, p]) => H_.lfc[p])) : keep.map((_, j) => j);
-  const rows = order.map((j) => keep[j][0]), V = order.map((j) => H_.lfc[keep[j][1]]), L2 = order.map((j) => H_.log2[keep[j][1]]);
+  const top_ = gTop(res), rows = top_.rows;
+  if (!rows.length) return gNoTop(res, top_);
+  const S = res.samples, gi = res.groups.map((g) => g.name), V = top_.at.map((p) => H_.lfc[p]), L2 = top_.at.map((p) => H_.log2[p]);
   const fam = getComputedStyle(document.body).fontFamily, ctx = (gSampleHeat.ctx ||= document.createElement("canvas").getContext("2d"));
   const width = (tx, px) => { ctx.font = `${px}px ${fam}`; return ctx.measureText(tx).width; };
   const LMAX = 60, short = (tx) => tx.length > LMAX ? tx.slice(0, LMAX - 1) + "…" : tx;
@@ -8057,10 +8076,10 @@ function gSampleHeat(res) {
   const vnames = spans.map(([g, a, b]) => `<text x="${lw + a * cw}" y="${top - 16}" font-size="11.5" font-weight="600" fill="var(--text)">${esc(fit(g, 11.5, (b - a + 1) * cw - 4))}<title>${esc(g)}</title></text>`).join("");
   const band = S.map((sm, c) => `<rect x="${lw + c * cw}" y="${top - 10}" width="${cw - 1}" height="6" fill="${gCol(gi.indexOf(sm.group))}"><title>${esc(sm.group)}: ${esc(sm.label)}</title></rect>`).join("");
   const cells = rows.map((i, r) => `<g class="grow" data-i="${i}">` + S.map((sm, c) => { const v = V[r][c];
-    return `<rect data-tip="${esc(`${sm.group} · ${sm.label}: log2FC ${v == null ? "—" : (+v).toFixed(2)} (log2 value ${L2[r][c]})`)}" x="${lw + c * cw}" y="${top + r * rh}" width="${cw - 1}" height="${rh - 1}" fill="${v == null ? "var(--line-2)" : mix(v)}"/>`; }).join("") + "</g>").join("");
+    return `<rect data-tip="${esc(`${sm.group} · ${sm.label}: ${v == null ? "not recorded" : `log2FC ${(+v).toFixed(2)} (log2 value ${L2[r][c]})`}`)}" x="${lw + c * cw}" y="${top + r * rh}" width="${cw - 1}" height="${rh - 1}" fill="${v == null ? "var(--line-2)" : mix(v)}"/>`; }).join("") + "</g>").join("");
   const labels = rows.map((i, r) => `<a data-i="${i}" href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 6}" y="${top + r * rh + 11.5}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
   return `<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Significant molecules in every replicate">${vnames}${band}${labels}${cells}${cols}${key}</svg>
-    <p class="cat gcap">Each replicate's log2 fold change against ${H_.against ? `the mean of ${esc(H_.against)}, the reference` : "the molecule's mean over every replicate"}. ${rows.length >= 3 ? "Rows ordered by hierarchical clustering (average linkage, Euclidean distance on the log2 fold changes)" : "Rows ordered by q"}; top ${rows.length} by ${res.contrasts.some((c) => c.tested) ? "q" : "|log2 fold change|"}${total > rows.length || gFiltered() ? ` (of ${fmt(total)}${gFiltered() ? " matching the filter" : ""})` : ""}. log2 fold change of (value + 1); colour saturates at ±${lim}.</p>`;
+    <p class="cat gcap">Each replicate's log2 fold change against ${H_.against ? `the mean of ${esc(H_.against)}, the reference` : "the molecule's mean over every replicate"}. ${top_.which}${top_.clustered}. log2 fold change of (value + 1); colour saturates at ±${lim}.</p>`;
 }
 
 // a y scale for values that may span orders of magnitude: log10 when every value is above 0 and they span more
@@ -8152,15 +8171,9 @@ function gNs(res, k) {
 }
 
 function gHeatmap(res) {
-  const K = res.contrasts.length, M = res.molecules.length;
-  const minq = (i) => Math.min(...res.q.map((qq) => qq[i] == null ? 2 : qq[i]));
-  let rows = [...Array(M).keys()].filter((i) => res.call.some((c) => c[i] !== 0));
-  const tested = res.contrasts.some((c) => c.tested);
-  if (!tested) rows = [...Array(M).keys()].filter((i) => res.lfc.some((l) => l[i] != null && Math.abs(l[i]) >= 1));
-  rows.sort((a, b) => tested ? minq(a) - minq(b) : Math.max(...res.lfc.map((l) => l[b] == null ? -1 : Math.abs(l[b]))) - Math.max(...res.lfc.map((l) => l[a] == null ? -1 : Math.abs(l[a]))));
-  const any = rows.length; rows = rows.filter((i) => gMatch(res, i));
-  const total = rows.length; rows = rows.slice(0, (GROUPS.f || gFilter0()).n);
-  if (!rows.length) return `<p class="cat">${any ? "No molecules match the filter." : `No molecules ${tested ? `significant in any contrast at q &lt; ${res.alpha}` : "with |log2 fold change| ≥ 1 (untested)"}.`}</p>`;
+  const K = res.contrasts.length;
+  const top_ = gTop(res), rows = top_.rows, tested = top_.tested;          // the same rows, in the same order, as per replicate
+  if (!rows.length) return gNoTop(res, top_);
   // room for the whole names, measured in the page's font: molecule names on the left (a very long one is
   // shortened, its full name on hover), contrast names slanted at 30° above the columns
   const fam = getComputedStyle(document.body).fontFamily, ctx = (gHeatmap.ctx ||= document.createElement("canvas").getContext("2d"));
@@ -8183,7 +8196,7 @@ function gHeatmap(res) {
   const labels = rows.map((i, r) => `<a data-i="${i}" href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 8}" y="${top + r * rh + 12}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
   const heads = res.contrasts.map((c, k) => `<text transform="translate(${lw + k * cw + cw / 2},${top - 6}) rotate(-30)" font-size="11" fill="var(--text)">${esc(c.name)} <tspan fill="var(--muted)">(${esc(gNs(res, k))})</tspan></text>`).join("");
   return `<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Log2 fold change of the molecules called, by contrast">${heads}${labels}${cells}${key}</svg>
-    <p class="cat">${total > rows.length || gFiltered() ? `Top ${rows.length} by ${tested ? "q" : "|log2 fold change|"} (of ${fmt(total)}${gFiltered() ? " matching the filter" : ""}); full list in the table below. ` : ""}Each cell combines all replicates (n above its column): ${(res.spec.design || {}).preset === "trend" ? "the least-squares slope of the variants' mean log2(value + 1) over their order" : "the difference between the two variants' mean log2(value + 1)"}; colour saturates at ±${lim}. Outlined: significant (q &lt; ${res.alpha}); grey: not tested (below abundance threshold, present in one variant only, or not recorded).</p>`;
+    <p class="cat">${top_.which}; same rows and order as the heatmap below. Each cell combines all replicates (n above its column): ${(res.spec.design || {}).preset === "trend" ? "the least-squares slope of the variants' mean log2(value + 1) over their order" : "the difference between the two variants' mean log2(value + 1)"}; colour saturates at ±${lim}. Outlined: significant (q &lt; ${res.alpha}); grey: not tested (below abundance threshold, present in one variant only, or not recorded).</p>`;
 }
 
 // Methods: what was done, as a table, shown in full at the top of the result
@@ -8197,9 +8210,10 @@ function gFilterBar(res) {
   const f = GROUPS.f, kinds = res.kinds ? Object.entries(res.kind_labels).filter(([k]) => res.kinds.includes(k)) : [];
   return `<div class="gfilter" role="group" aria-label="Filter molecules"><b>Filter plots and table</b>
     <label title="Significant in at least one contrast (q &lt; ${res.alpha}; untested: |log2 fold change| ≥ 1). Increased: log2 fold change &gt; 0; decreased: &lt; 0">Direction <select id="gf-dir"><option value="">all</option><option value="1">increased</option><option value="-1">decreased</option></select></label>
-    ${kinds.length > 1 ? `<label>Molecule type <select id="gf-kind"><option value="">all</option>${kinds.map(([k, l]) => `<option value="${k}">${esc(l)} (${fmt(res.kinds.filter((x) => x === k).length)})</option>`).join("")}</select></label>` : ""}
-    <input id="gf-q" type="search" placeholder="Molecule name, gene or id" value="${esc(f.q)}" aria-label="Molecule name, gene or id">
-    <label title="Heatmaps: top N molecules by q (by |log2 fold change| when untested), after filtering">Heatmap rows <select id="gf-n">${[25, 50, 100, 200].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label>
+    ${kinds.length > 1 ? `<label>Type <select id="gf-kind"><option value="">all</option>${kinds.map(([k, l]) => `<option value="${k}">${esc(l)} (${fmt(res.kinds.filter((x) => x === k).length)})</option>`).join("")}</select></label>` : ""}
+    <input id="gf-q" type="search" placeholder="Name, gene or id" value="${esc(f.q)}" aria-label="Molecule name, gene or id">
+    ${res.contrasts.some((c) => c.tested) ? `<label title="Which significant molecules the heatmaps show first: those with the largest |log2 fold change| in any contrast they are significant in, or those with the smallest q">Rank by <select id="gf-rank"><option value="effect">effect size</option><option value="q">q</option></select></label>` : ""}
+    <label title="How many molecules the heatmaps show, after filtering and ranking">Heatmap rows <select id="gf-n">${[25, 50, 100, 200].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label>
     <span class="cat" id="gf-count"></span></div>`;
 }
 
@@ -8279,6 +8293,7 @@ function gRenderResult(res, el, slug) {
   const F = GROUPS.f;
   $("#gf-dir").value = F.dir; $("#gf-n").value = String(F.n); if ($("#gf-kind")) $("#gf-kind").value = F.kind;
   $("#gf-dir").addEventListener("change", (e) => { F.dir = e.target.value; apply(); });
+  if ($("#gf-rank")) { $("#gf-rank").value = F.rank; $("#gf-rank").addEventListener("change", (e) => { F.rank = e.target.value; apply(); }); }
   $("#gf-n").addEventListener("change", (e) => { F.n = +e.target.value; apply(); });
   $("#gf-kind")?.addEventListener("change", (e) => { F.kind = e.target.value; apply(); });
   $("#gf-q").addEventListener("input", (e) => { F.q = e.target.value.trim(); apply(); });

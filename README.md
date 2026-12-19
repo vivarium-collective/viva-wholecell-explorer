@@ -170,7 +170,8 @@ against wild type, a dose series, several variants with several seeds each.
   replicate in every variant there is nothing to test against: fold changes only, said so. A molecule absent from one
   side is on/off; one too rare everywhere is not tested.
 - **The result.** A methods line saying exactly what was done; for each contrast the numbers up and down and a
-  volcano plot (an MA plot when nothing could be tested); a heatmap of the molecules called; every molecule with each variant's mean, fold changes and q, and
+  volcano plot (an MA plot when nothing could be tested); heatmaps of the significant molecules, by contrast and per
+  replicate, ranked by effect size or q and clustered; every molecule with each variant's mean, fold changes and q, and
   each replicate's value on request. It downloads as CSV with the methods line first.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
   a small YAML file: the recipe, not the results. Opening it reads its runs again and says if one has gone.

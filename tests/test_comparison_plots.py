@@ -103,3 +103,10 @@ def test_the_heatmap_gets_every_called_molecule_so_the_page_can_filter_them_all(
     y = np.vstack([np.zeros((2, n)), np.full((2, n), 3.0)])
     r = types.SimpleNamespace(q=np.full((n, 1), 0.01), lfc=np.full((n, 1), 3.0))
     assert len(cmp_mod.heat(y, r, np.ones((n, 1), int), ["a", "a", "b", "b"], "a")["rows"]) == n
+
+
+def test_a_molecule_one_sample_did_not_record_keeps_its_row_with_that_cell_empty():
+    y = np.array([[1.0, 2.0], [np.nan, 2.0], [4.0, 5.0], [4.0, 5.0]])
+    r = types.SimpleNamespace(q=np.full((2, 1), 0.01), lfc=np.full((2, 1), 3.0))
+    got = cmp_mod.heat(y, r, np.ones((2, 1), int), ["a", "a", "b", "b"], "a")
+    assert got["rows"] == [0, 1] and got["lfc"][0] == [0.0, None, 3.0, 3.0] and got["log2"][0][1] is None
