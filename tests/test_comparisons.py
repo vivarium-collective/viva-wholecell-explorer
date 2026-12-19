@@ -70,6 +70,36 @@ def test_a_lineage_value_is_made_as_the_settings_say(tmp_path, value):
     assert got == pytest.approx(want)
 
 
+def _undivided(lin, gens):
+    """The lineage's summary, with no division recorded for ``gens``."""
+    f = lin / "lin_summary.json"
+    d = json.loads(f.read_text())
+    for g in d["gens"]:
+        if g["gen"] in gens:
+            g["divided"] = False
+    f.write_text(json.dumps(d))
+    return lin
+
+
+def test_a_generation_that_did_not_divide_is_left_out_unless_asked_for(tmp_path):
+    last = max(TICKS)
+    lin = _undivided(_lineage(tmp_path / "lin"), {last})
+    s = samples_mod.settings(None)
+    assert samples_mod.lineage_values(lin, s) == pytest.approx(_expect(last=last - 1))
+    assert samples_mod.incomplete_gens(lin, s) == [last] and "complete" in samples_mod.describe(s)
+    s = samples_mod.settings({"incomplete": True})
+    assert samples_mod.lineage_values(lin, s) == pytest.approx(_expect())
+    assert samples_mod.incomplete_gens(lin, s) == []
+    # outside the window it is not listed
+    assert samples_mod.incomplete_gens(lin, samples_mod.settings({"last_gen": last - 1})) == []
+
+
+def test_a_lineage_with_no_complete_generation_says_so(tmp_path):
+    lin = _undivided(_lineage(tmp_path / "lin"), set(TICKS))
+    with pytest.raises(samples_mod.NotRecorded, match="no complete generation"):
+        samples_mod.lineage_values(lin, samples_mod.settings(None))
+
+
 def test_the_default_value_is_the_lineage_mean_the_explorer_already_used(tmp_path):
     from viva_wholecell_explorer.behaviour import lineage_species_means
     lin = _lineage(tmp_path / "lin")
@@ -192,7 +222,7 @@ def test_results_name_groups_contrasts_and_how_they_were_made(tmp_path):
     assert res["contrasts"][ko]["up"] >= 1
     assert "wt (n=3)" in res["methods"] and "moderated t" in res["methods"] and "mean count over each generation" in res["methods"]
     text = cmp_mod.to_csv(res)
-    assert text.startswith("# t: Molecules: every molecule recorded") and len(text.strip().splitlines()) == 2 + len(BASE)
+    assert text.startswith("# t: Molecules: every molecule recorded") and len(text.strip().splitlines()) == 3 + len(BASE)   # methods, column units, header
     one = cmp_mod.molecule(res, {cmp_mod.sample_key(x): read(x) for g in spec["groups"] for x in g["samples"]
                                  if x.get("lineage") != "/gone"}, "M0[c]")
     assert [len(g["samples"]) for g in one["groups"]] == [3, 3, 1]
@@ -206,7 +236,7 @@ def test_a_group_with_no_readable_sample_is_refused():
         if x["lineage"] == "/b":
             raise samples_mod.NotRecorded("nothing")
         return {"M[c]": 1.0}
-    with pytest.raises(ValueError, match="no sample of b"):
+    with pytest.raises(ValueError, match="no replicate of b"):
         cmp_mod.compute(spec, read)
 
 
@@ -416,3 +446,11 @@ def test_a_comparison_can_test_only_some_kinds_of_molecule():
     assert cmp_mod.normalize({"name": "t", "groups": groups, "molecules": list(cmp_mod.KINDS)})["molecules"] is None
     with pytest.raises(ValueError):
         cmp_mod.normalize({"name": "t", "groups": groups, "molecules": ["lipids"]})
+
+
+def test_the_minimum_abundance_is_2_unless_the_comparison_says_otherwise():
+    spec = {"name": "t", "groups": [{"name": g, "samples": [{"run": g}]} for g in "ab"]}
+    assert cmp_mod.normalize(spec)["stats"]["min_mean"] == 2
+    assert cmp_mod.normalize({**spec, "stats": {"min_mean": 10}})["stats"]["min_mean"] == 10
+    with pytest.raises(ValueError, match="min_mean"):
+        cmp_mod.normalize({**spec, "stats": {"min_mean": 0}})

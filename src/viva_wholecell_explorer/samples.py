@@ -6,7 +6,9 @@ A comparison fixes how every sample's value is made, so all variants are measure
   ``division`` (its last);
 * ``per``: ``cell`` (molecules per cell) or ``um3`` (per µm³: each tick's count by that tick's volume, from the
   quantity the model's whole-cell spec names ``volume``, only when it is recorded in fL = µm³);
-* ``first_gen`` / ``last_gen``: the generations used (a window that leaves out a start-up transient).
+* ``first_gen`` / ``last_gen``: the generations used (a window that leaves out a start-up transient);
+* ``incomplete``: whether a generation whose division is not recorded counts too (by default not: the last one,
+  cut off when the run stopped, would weigh as much as a whole one).
 
 Only the followed cell of each generation is read (not the daughter stubs written after a division), and
 each generation weighs the same. What a sample did not record is absent from its values, never 0.
@@ -19,7 +21,7 @@ import numpy as np
 
 AT = ("mean", "birth", "division")
 PER = ("cell", "um3")
-DEFAULT = {"at": "mean", "per": "cell", "first_gen": None, "last_gen": None}
+DEFAULT = {"at": "mean", "per": "cell", "first_gen": None, "last_gen": None, "incomplete": False}
 
 
 class NotRecorded(ValueError):
@@ -33,6 +35,7 @@ def settings(d: "dict | None") -> dict:
         raise ValueError(f"'at' must be one of {', '.join(AT)}")
     if s["per"] not in PER:
         raise ValueError(f"'per' must be one of {', '.join(PER)}")
+    s["incomplete"] = s["incomplete"] in (True, 1, "1", "true")
     for k in ("first_gen", "last_gen"):
         if s[k] is not None:
             try:
@@ -49,11 +52,25 @@ def describe(s: dict) -> str:
     what = {"mean": "mean count over each generation", "birth": "count at birth (first recorded time point)",
             "division": "count at division (last recorded time point)"}[s["at"]]
     if s["per"] == "um3":
-        what = what.replace("count", "count per µm³ (each time step's count by its volume)", 1)
-    gens = ("all generations" if s["first_gen"] is None and s["last_gen"] is None else
-            f"generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
+        what = what.replace("count", "concentration (molecules/µm³: each time step's count by its volume)", 1)
+    whole = "" if s.get("incomplete") else "complete "
+    gens = (f"all {whole}generations" if s["first_gen"] is None and s["last_gen"] is None else
+            f"{whole}generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
             f"–{s['last_gen'] if s['last_gen'] is not None else 'last'}")
     return f"{what}, then averaged over {gens}, each weighing the same"
+
+
+def describe_brief(s: dict) -> str:
+    """The settings in a few words, for a methods table."""
+    what = {"mean": "Mean count per generation", "birth": "Count at birth", "division": "Count at division"}[s["at"]]
+    if s["per"] == "um3":
+        what = {"mean": "Mean concentration per generation", "birth": "Concentration at birth",
+                "division": "Concentration at division"}[s["at"]] + " (molecules/µm³)"
+    whole = "" if s.get("incomplete") else "complete "
+    gens = (f"all {whole}generations" if s["first_gen"] is None and s["last_gen"] is None else
+            f"{whole}generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
+            f"–{s['last_gen'] if s['last_gen'] is not None else 'last'}")
+    return f"{what}, averaged over {gens} (equal weight)"
 
 
 def volume_column(spec: "dict | None") -> "tuple | None":
@@ -73,12 +90,31 @@ def _pick(arr: np.ndarray, at: str) -> np.ndarray:
     return arr.mean(axis=0) if at == "mean" else arr[0] if at == "birth" else arr[-1]
 
 
+def _window(meta: dict, s: dict) -> list:
+    return [x for x in meta["gens"] if (s["first_gen"] is None or x["gen"] >= s["first_gen"])
+            and (s["last_gen"] is None or x["gen"] <= s["last_gen"])]
+
+
 def _gens(meta: dict, s: dict) -> list:
-    g = [x for x in meta["gens"] if (s["first_gen"] is None or x["gen"] >= s["first_gen"])
-         and (s["last_gen"] is None or x["gen"] <= s["last_gen"])]
+    """The generations used: those in the window whose division is recorded. One cut off when the run stopped
+    would weigh as much as a whole one, so it is left out unless ``incomplete`` asks for it."""
+    g = _window(meta, s)
     if not g:
         raise NotRecorded("no recorded generation in the window asked for")
-    return g
+    if s.get("incomplete"):
+        return g
+    whole = [x for x in g if x.get("divided") is True]
+    if not whole:
+        raise NotRecorded("no complete generation in the window (division not recorded); "
+                          "select 'include incomplete generations' to use it")
+    return whole
+
+
+def incomplete_gens(lineage, s: dict) -> list:
+    """The numbers of the generations in the window left out because their division is not recorded."""
+    from viva_wholecell_explorer.lineages import lineage_meta
+    meta = None if s.get("incomplete") else lineage_meta(lineage)
+    return [x["gen"] for x in _window(meta, s) if x.get("divided") is not True] if meta else []
 
 
 def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
@@ -276,7 +312,7 @@ def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: 
 def run_trajectories(run, s: dict, bins: int = TRAJ_BINS) -> tuple:
     """As lineage_trajectories, for one run (one generation, ticks evenly spread through it)."""
     if s["per"] == "um3":
-        raise NotRecorded("per µm³ is computed for lineages; this sample is a single run")
+        raise NotRecorded("concentration is computed for lineages only; compare a single run by count per cell")
     bulk = getattr(run, "_bulk", None)
     if bulk is not None and getattr(run, "bulk_ids", None):
         arr = np.asarray(bulk, dtype=float).T
@@ -297,7 +333,7 @@ def run_values(run, s: dict) -> dict:
     """species id -> value for one run (one generation of one cell). Per µm³ is not offered for a single run
     here (its volume is read per tick only for lineages): raises NotRecorded."""
     if s["per"] == "um3":
-        raise NotRecorded("per µm³ is computed for lineages; this sample is a single run")
+        raise NotRecorded("concentration is computed for lineages only; compare a single run by count per cell")
     bulk = getattr(run, "_bulk", None)
     if bulk is not None and getattr(run, "bulk_ids", None):          # a full history: species × ticks
         arr = np.asarray(bulk, dtype=float).T

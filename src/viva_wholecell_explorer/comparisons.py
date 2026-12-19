@@ -21,9 +21,13 @@ import numpy as np
 from viva_wholecell_explorer import samples as samples_mod
 from viva_wholecell_explorer import stats
 
-PRESETS = {"reference": "each variant against a reference", "pairs": "every pair of variants",
-           "steps": "each variant against the one before it", "trend": "a linear trend over the variants in order"}
+PRESETS = {"reference": "each variant vs a reference", "pairs": "all pairwise contrasts",
+           "steps": "successive contrasts (each variant vs the preceding one)",
+           "trend": "linear trend across the ordered variants"}
 FILE_VERSION = 1
+#: a molecule is tested when its mean reaches this in some variant (a comparison can set its own). Between seeds of one
+#: model, molecules at 1-2 copies differed by chance 3 times as often as more abundant ones
+MIN_MEAN = 2.0
 #: the categories a molecule falls in (``kind_of``), in the order the page lists them; a comparison tests the
 #: ones it names (all when it names none)
 KINDS = {"proteins": "proteins", "complexes": "complexes", "metabolites": "metabolites", "rnas": "RNAs",
@@ -52,11 +56,11 @@ def normalize(spec: dict) -> dict:
                 kind = "lineage" if x.get("lineage") else "run"
                 smp.append({kind: str(x[kind]), **({"label": str(x["label"])} if x.get("label") else {})})
             else:
-                raise ValueError(f"a sample of {gname or 'a variant'} names neither a lineage nor a run")
+                raise ValueError(f"a replicate of {gname or 'a variant'} names neither a lineage nor a run")
         if not gname:
             raise ValueError("every variant needs a name")
         if not smp:
-            raise ValueError(f"variant {gname!r} has no samples")
+            raise ValueError(f"variant {gname!r} has no replicates")
         groups.append({"name": gname, "samples": smp})
     names = [g["name"] for g in groups]
     if len(groups) < 2:
@@ -65,7 +69,7 @@ def normalize(spec: dict) -> dict:
         raise ValueError("two variants have the same name")
     keys = [tuple(sorted(s.items())) for g in groups for s in g["samples"]]
     if len(set(k for k in keys)) != len(keys):
-        raise ValueError("a sample is in more than one variant")
+        raise ValueError("a replicate is in more than one variant")
     design = dict(spec.get("design") or {})
     preset = design.get("preset") or "reference"
     if preset not in PRESETS:
@@ -85,10 +89,11 @@ def normalize(spec: dict) -> dict:
     try:
         alpha = float(st.get("alpha", 0.05))
         min_lfc = float(st.get("min_lfc", 0.0))
+        min_mean = float(st.get("min_mean", MIN_MEAN))
     except (TypeError, ValueError):
-        raise ValueError("alpha and min_lfc must be numbers") from None
-    if not 0 < alpha < 1 or min_lfc < 0:
-        raise ValueError("alpha must be between 0 and 1, min_lfc at least 0")
+        raise ValueError("alpha, min_lfc and min_mean must be numbers") from None
+    if not 0 < alpha < 1 or min_lfc < 0 or not 0 < min_mean < float("inf"):
+        raise ValueError("alpha must be between 0 and 1, min_lfc at least 0, min_mean above 0")
     props = []
     for k in spec.get("properties") or []:
         k = str(k)
@@ -106,7 +111,7 @@ def normalize(spec: dict) -> dict:
         if len(mols) == len(KINDS):
             mols = None                        # every kind: the same as naming none
     return {"name": name, "groups": groups, "design": out_design, "value": samples_mod.settings(spec.get("value")),
-            "stats": {"alpha": alpha, "min_lfc": min_lfc}, "properties": props, "molecules": mols}
+            "stats": {"alpha": alpha, "min_lfc": min_lfc, "min_mean": min_mean}, "properties": props, "molecules": mols}
 
 
 def contrasts(spec: dict) -> dict:
@@ -271,10 +276,18 @@ def properties(spec: dict, used: list, groups_of: list, read_props, labels: "dic
             c["q"] = _r(q[i], 3) if np.isfinite(q[i]) else None
             c["called"] = bool(c["q"] is not None and c["q"] < spec["stats"]["alpha"])
             i += 1
-    meth = ("Cell properties: each its own t test (no variance shared across quantities in different units); "
-            "a ratio when every value is above 0, else a difference; Benjamini-Hochberg q over every property "
-            "and contrast; per µm³ does not apply.")
-    return {"items": items, "methods": meth}
+    meth = ("Cell properties: Student's t-test per property (no variance shared across properties); log2 ratio "
+            "(ratio of geometric means) when every value is above 0, otherwise difference of means; "
+            "Benjamini-Hochberg across properties and contrasts; no volume normalisation.")
+    n_tests = int(np.sum(np.isfinite(np.array(ps, dtype=float)))) if ps else 0
+    rows = [["Test", "Student's t-test (pooled residual variance per property; no moderation)"],
+            ["Scale", "log2 ratio, shown as a ratio of geometric means, when every value is above 0; "
+                      "otherwise difference of means, in the property's unit"],
+            ["Confidence intervals", "95%, t distribution"],
+            ["Multiple testing", f"Benjamini–Hochberg over {n_tests:,} property-contrasts; "
+                                 f"significant at q < {spec['stats']['alpha']:g}"],
+            ["Normalisation", "None (values as recorded)"]]
+    return {"items": items, "methods": meth, "rows": rows}
 
 
 def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kind_of=None) -> dict:
@@ -293,7 +306,8 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                 groups_of.append(g["name"])
                 labels_of.append(x.get("label") or sample_key(x).split(":", 1)[1])
                 rows.append({"key": sample_key(x), "label": x.get("label") or sample_key(x).split(":", 1)[1],
-                             "ok": True, "molecules": len(v)})
+                             "ok": True, "molecules": len(v),
+                             "incomplete": samples_mod.incomplete_gens(x["lineage"], spec["value"]) if x.get("lineage") else []})
                 used.append(x)
             except (samples_mod.NotRecorded, ValueError, FileNotFoundError) as e:
                 rows.append({"key": sample_key(x), "label": x.get("label") or sample_key(x).split(":", 1)[1],
@@ -301,79 +315,109 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         report.append({"name": g["name"], "samples": rows, "n": sum(r["ok"] for r in rows)})
     empty = [g["name"] for g in report if not g["n"]]
     if empty:
-        raise ValueError(f"no sample of {', '.join(empty)} could be read")
+        raise ValueError(f"no replicate of {', '.join(empty)} could be read")
     ids = sorted(set().union(*vals))
     kinds = [kind_of(m) for m in ids] if kind_of is not None else None
     if kinds is not None and spec["molecules"] is not None:         # only the kinds of molecule asked for
         keep = [i for i, k in enumerate(kinds) if k in spec["molecules"]]
         ids, kinds = [ids[i] for i in keep], [kinds[i] for i in keep]
     if not ids:
-        raise ValueError("no molecule of the kinds asked for was recorded by these samples")
+        raise ValueError("no molecule of the kinds asked for was recorded by these replicates")
     x = np.array([[v.get(s, np.nan) for s in ids] for v in vals], dtype=float)
     cons = contrasts(spec)
-    r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"])
+    r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"],
+                      min_mean=spec["stats"]["min_mean"], test_on_off=True)          # appearing or disappearing altogether is a difference like any other
     calls = r.called()
     out_contrasts = []
     for k, c in enumerate(r.contrasts):
         st = r.status[:, k]
         out_contrasts.append({"name": c, "weights": cons[c], "tested": int(np.sum(st == stats.TESTED)),
                               "up": int(np.sum(calls[:, k] > 0)), "down": int(np.sum(calls[:, k] < 0)),
-                              "on_off": int(np.sum(st == stats.ON_OFF)), "too_rare": int(np.sum(st == stats.TOO_RARE)),
+                              "on_off": int(np.sum(r.on_off[:, k])),
+                              "on_off_untested": int(np.sum(r.on_off[:, k] & (st == stats.NO_VARIANCE))), "too_rare": int(np.sum(st == stats.TOO_RARE)),
                               "not_tested": int(np.sum(st == stats.NO_VARIANCE)), "missing": int(np.sum(st == stats.MISSING))})
     value = samples_mod.describe(spec["value"])
     which = ("every molecule recorded" if spec["molecules"] is None
              else "only " + ", ".join(KINDS[k] for k in spec["molecules"]))
-    methods = (f"Molecules: {which} ({len(ids):,}). Value per sample: {value}. Variants: "
+    methods = (f"Molecules: {which} ({len(ids):,}). Value per replicate: {value}. Variants: "
                + ", ".join(f"{g['name']} (n={g['n']})" for g in report)
                + f". Contrasts: {PRESETS[spec['design']['preset']]}. Test on log2(value + {r.settings['pseudo']:g}): "
-               + f"{r.test()}. Not tested if every variant's mean < {r.settings['min_mean']:g}. "
-               + f"Called at q < {r.settings['alpha']:g}.")
+               + f"{r.test()}. Abundance threshold: not tested if the mean is below {r.settings['min_mean']:g} in every "
+               + f"variant. Significant at Benjamini-Hochberg q < {r.settings['alpha']:g}.")
+    design = spec["design"]
+    con = {"reference": f"Each variant vs {design.get('reference')}", "pairs": "Every pair of variants",
+           "steps": "Each variant vs the one before it", "trend": "Linear trend over the variants in order"}
+    test = r.test_rows()
+    unit = "molecules/µm³" if spec["value"]["per"] == "um3" else "molecules per cell"
+    tested = any(c["tested"] for c in out_contrasts)
+    left = sum(len(s.get("incomplete") or []) for g in report for s in g["samples"])
+    methods_rows = [
+        ["Replicates", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
+        ["Molecules", ("All recorded molecules" if spec["molecules"] is None
+                       else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],
+        ["Value per replicate", samples_mod.describe_brief(spec["value"])],
+        *([["Generations", "All recorded, including incomplete" if spec["value"]["incomplete"] else
+            "Complete only (division recorded)" + (f"; {left} incomplete excluded" if left else "")]]
+          if any(x.get("lineage") for x in used) else []),
+        ["Contrasts", con[design["preset"]]],
+        *([["Scale", f"log2(value + {r.settings['pseudo']:g}), pseudocount {r.settings['pseudo']:g}"],
+           ["Abundance threshold", f"Not tested if the mean is below {r.settings['min_mean']:g} "
+                                   f"({unit}) in every variant"],
+           ["Present in one variant only", "◆ tested like the others; ◇ not tested, where the variant that has it has one replicate"],
+           ["Confidence intervals", f"{100 * r.settings.get('conf', 0.95):g}%, t distribution"]]
+          if tested else []),
+        *test,
+    ]
     props = properties(spec, used, groups_of, read_props, labels) if read_props is not None else {"items": [], "methods": ""}
     y = np.log2(x + r.settings["pseudo"])
     smp = [{"label": lb, "group": g} for lb, g in zip(labels_of, groups_of)]
-    return {"name": spec["name"], "spec": spec, "methods": methods, "groups": report, "contrasts": out_contrasts,
+    return {"name": spec["name"], "spec": spec, "methods": methods, "methods_rows": methods_rows,
+            "groups": report, "contrasts": out_contrasts,
             "properties": props["items"], "properties_methods": props["methods"],
+            "properties_methods_rows": props.get("rows"),
             "molecules": ids, "kinds": kinds, "kind_labels": KINDS,
             "lfc": [[_r(v) for v in r.lfc[:, k]] for k in range(len(r.contrasts))],
             "q": [[_r(v, 3) for v in r.q[:, k]] for k in range(len(r.contrasts))],
             "ci": [[[_r(a), _r(b)] for a, b in zip(r.ci[0][:, k], r.ci[1][:, k])] for k in range(len(r.contrasts))],
             "status": [[str(s) for s in r.status[:, k]] for k in range(len(r.contrasts))],
+            "on_off": [[int(i) for i in np.flatnonzero(r.on_off[:, k])] for k in range(len(r.contrasts))],
             "call": [[int(c) for c in calls[:, k]] for k in range(len(r.contrasts))],
             "means": [[_r(v) for v in r.means[:, j]] for j in range(len(r.groups))],
             "n": [[int(v) for v in r.n[:, j]] for j in range(len(r.groups))],
-            "d0": _r(r.d0), "alpha": r.settings["alpha"],
+            "d0": _r(r.d0), "alpha": r.settings["alpha"], "min_mean": r.settings["min_mean"],
             # the raw p-values (their histogram says whether the test behaves), and the called molecules'
             # values in every sample
             "p": [[_r(v, 4) for v in r.p[:, k]] for k in range(len(r.contrasts))],
-            "samples": smp, "heat": heat(y, r, calls)}
+            "samples": smp, "heat": heat(y, r, calls, groups_of, spec["design"].get("reference"))}
 
 
-HEAT_ROWS = 50
 
 
-def heat(y: np.ndarray, r, calls: np.ndarray) -> "dict | None":
-    """The molecules called (the HEAT_ROWS with the smallest q; with nothing tested, the largest changes, at
-    least 2-fold) in every sample, each row as its own z-score (centred and scaled across the samples), the
-    rows ordered so that molecules that move together sit together (average-linkage clustering)."""
+def heat(y: np.ndarray, r, calls: np.ndarray, groups_of: list, reference: "str | None" = None) -> "dict | None":
+    """Every molecule called (with nothing tested, every one that changes at least 2-fold) in every sample: its
+    log2 fold change against the reference variant's mean (with no reference, against its mean over every
+    sample); None where a sample did not record it. In order of q (of change): the page filters, ranks and
+    clusters the rows. ``y`` is samples × molecules, log2."""
     called = np.any(calls != 0, axis=1)
+    if getattr(r, "on_off", None) is not None:             # in one variant only and not tested: shown with the others
+        called |= np.any(r.on_off & (r.status == stats.NO_VARIANCE), axis=1)
     if called.any():
         q = np.where(np.isfinite(r.q), r.q, 2.0).min(axis=1)
         rows = [i for i in np.argsort(q, kind="stable") if called[i]]
     else:
         big = np.nanmax(np.abs(np.where(np.isfinite(r.lfc), r.lfc, 0.0)), axis=1)
         rows = [i for i in np.argsort(-big, kind="stable") if big[i] >= 1]
-    rows = [i for i in rows if np.all(np.isfinite(y[:, i]))][:HEAT_ROWS]
     if not rows:
         return None
     m = y[:, rows].T                                    # molecules × samples
-    sd = m.std(axis=1, keepdims=True)
-    z = np.where(sd > 0, (m - m.mean(axis=1, keepdims=True)) / np.where(sd > 0, sd, 1), 0.0)
-    order = list(range(len(rows)))
-    if len(rows) >= 3:
-        from scipy.cluster.hierarchy import leaves_list, linkage
-        order = [int(i) for i in leaves_list(linkage(z, method="average", metric="euclidean"))]
-    return {"rows": [int(rows[i]) for i in order], "z": [[_r(v, 3) for v in z[i]] for i in order],
-            "log2": [[_r(v, 3) for v in m[i]] for i in order]}
+    ref = np.array([g == reference for g in groups_of]) if reference is not None else np.zeros(len(groups_of), bool)
+    of = m[:, ref] if ref.any() else m
+    seen = np.isfinite(of)
+    n = seen.sum(axis=1, keepdims=True)
+    base = np.where(n > 0, np.where(seen, of, 0.0).sum(axis=1, keepdims=True) / np.maximum(n, 1), np.nan)
+    lfc = m - base
+    return {"rows": [int(i) for i in rows], "lfc": [[_r(v, 3) for v in row] for row in lfc],
+            "log2": [[_r(v, 3) for v in row] for row in m], "against": reference if ref.any() else None}
 
 
 def to_csv(result: dict) -> str:
@@ -381,18 +425,24 @@ def to_csv(result: dict) -> str:
     The methods line heads the file as a comment."""
     buf = io.StringIO()
     buf.write(f"# {result['name']}: {result['methods']}\n")
+    unit = "molecules/um3" if (result.get("spec") or {}).get("value", {}).get("per") == "um3" else "molecules per cell"
+    buf.write(f"# columns: mean, {unit}; n, replicates; log2FC, log2 fold change of (value + 1); CI low/high, 95% "
+              f"confidence interval of log2FC (t distribution); q, Benjamini-Hochberg adjusted p-value; status: "
+              f"tested, too rare (below abundance threshold), missing (not "
+              f"recorded), not tested (no replicate variance); one variant only, yes where a side has 0 in every replicate\n")
     w = csv.writer(buf)
     gs = [g["name"] for g in result["groups"]]
     cs = [c["name"] for c in result["contrasts"]]
     w.writerow(["molecule"] + [f"mean {g}" for g in gs] + [f"n {g}" for g in gs]
-               + [f"{h} {c}" for c in cs for h in ("log2FC", "CI low", "CI high", "q", "status")])
+               + [f"{h} {c}" for c in cs for h in ("log2FC", "CI low", "CI high", "q", "status", "one variant only")])
+    only = [set(x) for x in result.get("on_off") or [[]] * len(cs)]
     for i, m in enumerate(result["molecules"]):
         row = [m] + ["" if result["means"][j][i] is None else result["means"][j][i] for j in range(len(gs))]
         row += [result["n"][j][i] for j in range(len(gs))]
         for k in range(len(cs)):
             lo, hi = result["ci"][k][i]
             row += ["" if v is None else v for v in (result["lfc"][k][i], lo, hi, result["q"][k][i])]
-            row.append(result["status"][k][i])
+            row += [result["status"][k][i], "yes" if i in only[k] else ""]
         w.writerow(row)
     if result.get("properties"):
         buf.write(f"# cell properties: {result.get('properties_methods', '')}\n")
