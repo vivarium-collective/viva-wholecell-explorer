@@ -991,6 +991,23 @@ def parameters(src: Sources, sim_data) -> list:
     (sim_data.constants / sim_data.mass, converted to the file's units) and
     whether it matches the file."""
     homes = [("constants", getattr(sim_data, "constants", None)), ("mass", getattr(sim_data, "mass", None))]
+    proc = getattr(sim_data, "process", None)          # then each process' part: a number one process keeps for itself
+    homes += [(f"process.{k}", v) for k, v in sorted(vars(proc).items())] if proc is not None and hasattr(proc, "__dict__") else []
+
+    def find(name):
+        """Where ``name`` is on sim_data: an attribute of one of its parts, as written or without the leading underscore
+        ParCa's tables give some names, or a key of a dict of named numbers a part keeps (``new_gene_expression_baselines``)."""
+        for label, home in homes:
+            if home is None:
+                continue
+            for n in dict.fromkeys((name, name.lstrip("_"))):
+                if hasattr(home, n):
+                    return getattr(home, n), f"sim_data.{label}.{n}"
+        for label, home in homes:
+            for k, d in sorted((vars(home) if hasattr(home, "__dict__") else {}).items()):
+                if isinstance(d, dict) and name in d:
+                    return d[name], f"sim_data.{label}.{k}[{name!r}]"
+        return None, None
     out = []
     for key in PARAMETER_FILES:
         try:
@@ -1003,16 +1020,14 @@ def parameters(src: Sources, sim_data) -> list:
             unit_expr = str(r.get("units") or "")
             u = _file_unit(unit_expr)
             model, where = None, None
-            for label, home in homes:
-                if home is not None and hasattr(home, name.lstrip("_")):
-                    v = getattr(home, name.lstrip("_"))
-                    try:
-                        model = float(v.asNumber(u)) if (u is not None and hasattr(v, "asNumber")) else \
-                            float(v.asNumber()) if hasattr(v, "asNumber") else float(v)
-                        where = f"sim_data.{label}.{name.lstrip('_')}"
-                    except Exception:
-                        model = None
-                    break
+            v, at = find(name)
+            if at is not None:
+                try:
+                    model = float(v.asNumber(u)) if (u is not None and hasattr(v, "asNumber")) else \
+                        float(v.asNumber()) if hasattr(v, "asNumber") else float(v)
+                    where = at
+                except Exception:
+                    model = None
             try:
                 fv = float(raw)
             except (TypeError, ValueError):
