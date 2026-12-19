@@ -70,6 +70,13 @@ class _Reads(ast.NodeVisitor):
         """``got``, a function's summary of a value, with each argument (``@name``) put as this call hands it."""
         actual = dict([*zip(f["names"], call.args), *((k.arg, k.value) for k in call.keywords if k.arg)])
         out = {x for x in got if not x.startswith("@")}
+        # f(**params) / f(*values): which argument each fills is not written, so they go to every one that matters
+        spread = [k.value for k in call.keywords if k.arg is None] + [a.value for a in call.args if isinstance(a, ast.Starred)]
+        if spread and any(x.startswith("@") for x in got):
+            for e in spread:
+                r = _Reads(self.home, self.alias, self.taint, self.funcs)
+                r.visit(e)
+                out |= r.out
         for x in got - out:
             if x[1:] in actual:
                 r = _Reads(self.home, self.alias, self.taint, self.funcs)
@@ -251,7 +258,12 @@ def _function(fn, home, where, edges, reads, bound, funcs=None, me=None, tables=
                 for b in (st.body, *[h.body for h in st.handlers], st.orelse, st.finalbody):
                     run(b)
             elif isinstance(st, ast.Expr) and isinstance(st.value, ast.Call) and isinstance(st.value.func, ast.Attribute):
-                put(st.value.func.value, set().union(set(), *(get(a) for a in st.value.args), *(get(k.value) for k in st.value.keywords)))
+                r = set().union(set(), *(get(a) for a in st.value.args), *(get(k.value) for k in st.value.keywords))
+                held = st.value.func.value
+                if isinstance(held, ast.Name):       # xs.append(v), d.update(...): what it holds grows, it is not replaced
+                    taint.setdefault(held.id, set()).update(r)
+                else:
+                    put(held, r)
             elif isinstance(st, ast.Return) and st.value is not None and me is not None:
                 parts = st.value.elts if me["places"] and isinstance(st.value, ast.Tuple) else [st.value]
                 for got, part in zip(me["returns"], parts):

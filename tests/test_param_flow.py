@@ -77,6 +77,18 @@ CODE = {
 
         def other_use(sim_data):
             sim_data.constants.unrelated = scale(sim_data.constants.other_in, 2)
+
+        def at_rate(t, a, b):
+            return a * t + b
+
+        def collect(sim_data):
+            xs = []
+            xs.append(sim_data.constants.first_in)
+            xs.append(sim_data.constants.later_in)
+            sim_data.process.charging.collected = make(xs)
+
+        def spread(sim_data):
+            sim_data.process.charging.curve = at_rate(1.5, **sim_data.constants.curve_params)
     ''',
     "step_05_store.py": '''
         from parca.fitting import fit
@@ -104,7 +116,8 @@ CONFIG = '''
                     "left": constants.left_over, "nested": {"a": self.sim_data.growth.get_active},
                     "most": convert(constants.fast if self.variable else constants.slow), "base": constants.slow,
                     "rates": charging.table["other"], "names": charging.table["id"],
-                    "fitted": charging.fitted, "second": charging.second, "filled": charging.filled_out}
+                    "fitted": charging.fitted, "second": charging.second, "filled": charging.filled_out,
+                    "curve": charging.curve, "collected": charging.collected}
 
         def get_other_config(self):
             return {"x": self.sim_data.constants.elsewhere, "a": self.sim_data.process.charging.table["col_a"]}
@@ -151,6 +164,16 @@ def test_a_value_is_followed_through_parcas_functions(graph, name, settings):
     assert {k: v[0] for k, v in to.items()} == {"charging": settings}
     hop = got["processes"][0]["hops"][0]
     assert (hop["fn"], hop["step"]) == ("Store.update", 5)
+
+
+def test_arguments_spread_with_stars_are_followed(graph):
+    """``at_rate(t, **params)``: what goes into the spread argument comes out with what the function gives back."""
+    assert _goes(graph, "curve_params")[0] == {"charging": (["curve"], ["charging.curve"])}
+
+
+@pytest.mark.parametrize("name", ["first_in", "later_in"])
+def test_values_appended_one_after_another_are_all_kept(graph, name):
+    assert _goes(graph, name)[0] == {"charging": (["collected"], ["charging.collected"])}
 
 
 def test_a_helper_two_functions_call_does_not_link_them(graph):

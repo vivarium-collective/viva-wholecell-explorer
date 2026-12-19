@@ -7151,7 +7151,8 @@ function browseCell0(c, r) {
   const v = r[c.key];
   if (c.kind === "src") return `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" style="font-size:11.5px" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(v)}</a>` : `<span class="cat">${esc(v || "—")}</span>`}${r.src_rec ? srcBtn(r.src_rec) : ""}</td>`;
   if (c.kind === "used") { const u = r.used || [];
-    return `<td>${u.length ? `${u.slice(0, 3).map(usedLink).join(", ")}${u.length > 3 ? ` <a class="plink" href="${esc(r.href_hash || "")}">+${u.length - 3}</a>` : ""}`
+    const shown = r.href_hash ? 3 : u.length;            // the rest on the parameter's page, when it has one
+    return `<td>${u.length ? `${u.slice(0, shown).map(usedLink).join(", ")}${u.length > shown ? ` <a class="plink" href="${esc(r.href_hash)}">+${u.length - shown}</a>` : ""}`
       : r.unused ? `<span class="badge" style="color:var(--warn);border-color:var(--warn)" title="No code of the model names it">nothing</span>` : `<span class="cat">${esc(v || "—")}</span>`}</td>`; }
   if (c.kind === "plink") return `<td>${r.where_href ? `<a class="plink" href="${esc(r.where_href)}">${esc(v)}</a>` : esc(v)}</td>`;
   if (c.kind === "pubmed") {

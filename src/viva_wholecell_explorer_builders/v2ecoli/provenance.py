@@ -712,7 +712,8 @@ def mass_fractions(src: Sources, sim_data) -> list:
             rec["consistent"] = rec["model"] is not None and _close(rec["rebuilt"], rec["model"], rel=1e-6)
         else:
             rec.update(kind="spline through the table at the doubling time", at_tau=raw[k], sum_before=total,
-                       rebuilt=raw[k] / total)
+                       rebuilt=raw[k] / total,
+                       starts=[f"raw:dry_mass_composition[{dict(MASS_PARTS)[k]}]"])   # its column, as the code reads it
             rec["consistent"] = rec["model"] is not None and _close(rec["rebuilt"], rec["model"], rel=1e-9)
         out.append(rec)
     return out
@@ -750,6 +751,15 @@ def build(sim_data, reg: dict) -> dict:
     # measured TF fold changes ParCa kept (per cistron RNA id), by gene symbol
     tf_used = getattr(sim_data, "tf_to_fold_change", {}) or {}
     cis_sym = {c["id"]: sym_of.get(c["gene_id"]) for c in reg["cistrons"]}
+    # the names a fold-change row's Target can have, as simulation_data.py reads them: a gene's symbol, then the names
+    # translation_efficiency.tsv gives its genes (older symbols: yhjJ for bipP), a later one replacing an earlier
+    gene_of_name = {str(g.get("symbol")): str(g["id"]) for g in src.table("genes") if g.get("symbol")}
+    gene_of_name.update({str(r["name"]): str(r["geneId"]) for r in src.table("translation_efficiency")
+                         if r.get("geneId") not in (None, "#N/A") and r.get("name")})
+    names_of_gene: dict = {}
+    for n, g in gene_of_name.items():
+        names_of_gene.setdefault(g, []).append(n)
+    cis_names = {c["id"]: names_of_gene.get(str(c["gene_id"]), []) for c in reg["cistrons"]}
     ppgpp_used = {}
     for rna, fc in zip(getattr(tr, "ppgpp_regulated_genes", []), getattr(tr, "ppgpp_fold_changes", [])):
         s = cis_sym.get(str(rna))
@@ -765,14 +775,22 @@ def build(sim_data, reg: dict) -> dict:
             entry["tfs"] = {}
             for x in t["tfs"]:
                 tf = reg["tfs"][x["tf"]]
-                used = {cis_sym.get(k): v for k, v in (tf_used.get(tf["id"]) or {}).items() if cis_sym.get(k)}
-                entry["tfs"][tf["id"]] = tf_fold(src, tf["gene"], syms, x["fold_bound"], used)
+                names = [n for c in t["cistrons"] for n in cis_names.get(reg["cistrons"][c]["id"], [])]
+                used = {n: v for k, v in (tf_used.get(tf["id"]) or {}).items() for n in cis_names.get(k, [])}
+                entry["tfs"][tf["id"]] = tf_fold(src, tf["gene"], names, x["fold_bound"], used)
         if t["ppgpp_fold"] is not None and any(s in ppgpp_used for s in syms):
             entry["ppgpp"] = ppgpp(src, syms, t["ppgpp_fold"], ppgpp_used, ppgpp_rebuilt)
         if entry:
             tus[str(u)] = entry
     return {"monomers": monomers, "cistrons": cistrons, "tus": tus,
             "kinetics": kinetics(src, sim_data), "binding": binding_rates(src, sim_data),
+            # where ParCa fits a value no data file gives (a link to the line of its code)
+            "fits": {"basal_prob": code_ref("v2ecoli/processes/parca/steps/step_07_adjust_promoters.py",
+                                            "transcription_regulation.basal_prob = basal_prob"),
+                     "attenuation": code_ref("v2ecoli/processes/parca/reconstruction/ecoli/dataclasses/process/transcription.py",
+                                             "self.attenuation_basal_prob_adjustments ="),
+                     "ppgpp": code_ref("v2ecoli/processes/parca/reconstruction/ecoli/dataclasses/process/transcription.py",
+                                       "def set_ppgpp_expression")},
             "reactions": reaction_sources(src, sim_data),
             "parameters": parameters(src, sim_data), "growth_rate": growth_rate_table(src),
             "metabolite_targets": metabolite_targets(src, sim_data),
@@ -1343,6 +1361,13 @@ def amino_acid_supply(src: Sources, sim_data) -> list:
         if hasattr(sim_data.constants, "Km_synthetase_amino_acid") else None
     fit = code_ref("v2ecoli/processes/parca/reconstruction/ecoli/dataclasses/process/metabolism.py",
                    "def set_mechanistic_supply_constants")
+    # the charging constants (transcription.py): a synthetase's Km is the mean of metabolism_kinetics.tsv's rows for it,
+    # or the scalar default when there are none; RelA's KD and SpoT's KI are a scalar times the amino acid's tRNA share
+    scalar_line = {str(r.get("name")): r["_line"] for r in _safe_table(src, "parameters")}
+    scalar = lambda n: src.ref("parameters", scalar_line[n]) if n in scalar_line else None  # noqa: E731
+    default_trna = _num(sim_data.constants.Km_synthetase_uncharged_trna.asNumber(umol)) \
+        if hasattr(sim_data.constants, "Km_synthetase_uncharged_trna") else None
+    kinetics_file = src.ref("metabolism_kinetics") if _safe_table(src, "metabolism_kinetics") else None
     out = []
     for i, aa in enumerate(aas):
         b = aa.rsplit("[", 1)[0]
@@ -1367,6 +1392,12 @@ def amino_acid_supply(src: Sources, sim_data) -> list:
             "synthetase_km_default": bool(syn_km is not None and default_syn is not None
                                           and _close(float(syn_km[i]), default_syn, rel=1e-9)),
             "trna_km": _num(trna_km[i]) if trna_km is not None else None,
+            "trna_km_default": bool(trna_km is not None and default_trna is not None
+                                    and _close(float(trna_km[i]), default_trna, rel=1e-9)),
+            "kms_file": kinetics_file,
+            "default_sources": {"synthetase_km": scalar("Km_synthetase_amino_acid"),
+                                "trna_km": scalar("Km_synthetase_uncharged_trna"),
+                                "kd_rela": scalar("KD_RelA_ribosome"), "ki_spot": scalar("KI_SpoT_ppGpp_degradation")},
             "kd_rela": _num(kd_rela[i]) if kd_rela is not None else None,
             "ki_spot": _num(ki_spot[i]) if ki_spot is not None else None,
             "source": src.ref("amino_acid_pathways", pr["_line"]) if pr else fit,

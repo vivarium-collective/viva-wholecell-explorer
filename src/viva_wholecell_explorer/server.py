@@ -3349,6 +3349,20 @@ class Handler(BaseHTTPRequestHandler):
                             "number, directly or through a value ParCa makes from it: read from the model's code"), cols[-1]]
                     filters = [*filters, {"key": "unused", "label": "nothing in the model's code reads it"}]
                 built = cols, rows, filters, summary
+            elif sub == "mass_fractions":                 # each fraction, from the column of the file its builder names
+                cols, rows, filters, summary = built
+                graph = self._param_graph()
+                if graph is not None and any((r.get("src_rec") or {}).get("starts") for r in rows):
+                    procs = (self.catalog() or {}).get("processes") or {}
+                    for r in rows:
+                        starts = (r.get("src_rec") or {}).get("starts") or []
+                        got = param_flow.in_cell(graph, param_flow.flow(graph, starts), procs)["processes"] if starts else []
+                        r["used"] = [{"label": p["label"], "path": p["path"], "setting": (p["settings"] or [None])[0],
+                                      "via": bool(p["via"]), "when": p["when"]} for p in got]
+                        r["used_text"] = ", ".join(p["label"] for p in got) or ("" if starts else "its column is not read (see its source)")
+                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="the processes handed a "
+                            "value ParCa makes from it: read from the model's code"), cols[-1]]
+                built = cols, rows, filters, summary
             self._catalog_cache[key] = built
             return built, None
         else:

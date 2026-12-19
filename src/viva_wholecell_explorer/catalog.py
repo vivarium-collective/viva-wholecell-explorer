@@ -635,8 +635,8 @@ AA_PARAMS = [
     ("export_km", "export", "export Km", "µM", ""),
     ("synthetase_km", "charging", "synthetase Km for the amino acid", "µM", ""),
     ("trna_km", "charging", "synthetase Km for the tRNA", "µM", ""),
-    ("kd_rela", "ppgpp", "RelA–ribosome KD (uncharged tRNA)", "µM", "KD_RelA_ribosome × this amino acid's adjustment"),
-    ("ki_spot", "ppgpp", "SpoT ppGpp-degradation KI", "µM", "KI_SpoT_ppGpp_degradation × this amino acid's adjustment"),
+    ("kd_rela", "ppgpp", "RelA–ribosome KD (uncharged tRNA)", "µM", "KD_RelA_ribosome × this amino acid's tRNA share over the mean (set_ppgpp_kinetics_parameters)"),
+    ("ki_spot", "ppgpp", "SpoT ppGpp-degradation KI", "µM", "KI_SpoT_ppGpp_degradation × this amino acid's tRNA share over the mean (set_ppgpp_kinetics_parameters)"),
 ]
 AA_GROUPS = {"synthesis": "synthesis", "import": "import", "export": "export", "charging": "tRNA charging",
              "ppgpp": "ppGpp (RelA / SpoT)"}
@@ -672,11 +672,12 @@ def _aa_rows(aa_list, nm):
                 src_ = a.get("uptake_source") or src_
             elif key in ("import_kcat", "import_ki", "export_kcat", "kcat_rev"):
                 src_ = a.get("fit")
-            elif key == "synthetase_km":
-                extra = "default (no measurement)" if a.get("synthetase_km_default") else "mean of metabolism_kinetics.tsv rows"
-                src_ = None
-            elif key in ("trna_km", "kd_rela", "ki_spot"):
-                src_ = None
+            elif key in ("synthetase_km", "trna_km"):
+                default = a.get(f"{key}_default")
+                extra = "default (no measurement)" if default else "mean of metabolism_kinetics.tsv rows"
+                src_ = (a.get("default_sources") or {}).get(key) if default else a.get("kms_file")
+            elif key in ("kd_rela", "ki_spot"):
+                src_ = (a.get("default_sources") or {}).get(key)
             rows.append({"id": f"{a['id']}::{key}", "name": nm(a["id"]), "href_id": a["id"], "param": label,
                          "value": v, "units": units, "kind_key": grp, "group": AA_GROUPS[grp], "note": extra,
                          "label": "", "src": _ref(src_) if src_ else "", "href_src": (src_ or {}).get("url")})
@@ -818,15 +819,17 @@ def parameters(index, reg, cat, sub="scalars"):
                                 "kind": p_.get("kind", ""), "adjusted": adj}, p_))
         filters = [{"key": "default_kind", "label": "default (not measured)"}, {"key": "has_adjustment", "label": "adjusted / balanced"}]
     elif sub == "basal_prob":
+        fit = (src.get("fits") or {}).get("basal_prob")
         cols = [col("name", "Transcription unit", "link"), col("value", "Basal probability", "val"), col("rna", "RNA"),
-                col("kind", "From")]
+                col("kind", "From"), *([col("src", "Fitted in", "src")] if fit else [])]
         for t in reg["tus"]:
             if t.get("basal_prob") is None:                   # the model gives none for it
                 continue
             b = base_of(t["id"])
             rna = "rRNA" if t["is_rRNA"] else "tRNA" if t["is_tRNA"] else "mRNA" if t["is_mRNA"] else "other"
             rows.append({"id": b, "name": nm(b), "value": t["basal_prob"], "rna": rna,
-                         "kind": "fitted by ParCa to RNA-seq expression"})
+                         "kind": "fitted by ParCa to RNA-seq expression",
+                         **({"src": _ref(fit), "href_src": fit.get("url")} if fit else {})})
     elif sub == "tf_effects":
         cols = [col("name", "Transcription unit", "link"), col("tf", "TF"), col("value", "Fold while bound (fitted)", "val"),
                 col("delta", "Δ", "val"), col("measured", "Measured fold", "clip"), col("src", "File", "src")]
@@ -861,16 +864,21 @@ def parameters(index, reg, cat, sub="scalars"):
                                        for g_ in genes if g_.get("used_log2fc") is not None)}
             if genes and genes[0].get("data"):
                 r.update(src=_ref(genes[0]["data"]["source"]), href_src=genes[0]["data"]["source"].get("url"))
+            elif (src.get("fits") or {}).get("ppgpp"):           # no gene of it measured: the ratio ParCa's fit gives
+                f_ = src["fits"]["ppgpp"]
+                r.update(src=_ref(f_), href_src=f_.get("url"))
             rows.append(r)
         filters = [{"key": "has_measured", "label": "listed in ppgpp_regulation.tsv"}]
     elif sub == "attenuation":
+        fit = (src.get("fits") or {}).get("attenuation")
         cols = [col("name", "Transcription unit", "link"), col("value", "Basal adjustment", "val"),
-                col("kind", "Applied")]
+                col("kind", "Applied"), *([col("src", "Fitted in", "src")] if fit else [])]
         for t in reg["tus"]:
             if t.get("attenuation_adj") is not None:
                 b = base_of(t["id"])
                 rows.append({"id": b, "name": nm(b), "value": t["attenuation_adj"],
-                             "kind": "added at initiation (elongation attenuation is off in this model)"})
+                             "kind": "added at initiation (elongation attenuation is off in this model)",
+                             **({"src": _ref(fit), "href_src": fit.get("url")} if fit else {})})
     elif sub == "kinetics":
         cols = [col("name", "Reaction", "link"), col("value", "kcat mean (1/s, 37 °C)", "val"),
                 col("range", "min – max"), col("km", "Km (µM, a matching row)", "clip"), col("pubmed", "PubMed", "pubmed"),
