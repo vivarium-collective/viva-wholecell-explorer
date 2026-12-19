@@ -321,14 +321,15 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         raise ValueError("no molecule of the kinds asked for was recorded by these replicates")
     x = np.array([[v.get(s, np.nan) for s in ids] for v in vals], dtype=float)
     cons = contrasts(spec)
-    r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"])
+    r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"],
+                      test_on_off=True)          # appearing or disappearing altogether is a difference like any other
     calls = r.called()
     out_contrasts = []
     for k, c in enumerate(r.contrasts):
         st = r.status[:, k]
         out_contrasts.append({"name": c, "weights": cons[c], "tested": int(np.sum(st == stats.TESTED)),
                               "up": int(np.sum(calls[:, k] > 0)), "down": int(np.sum(calls[:, k] < 0)),
-                              "on_off": int(np.sum(st == stats.ON_OFF)), "too_rare": int(np.sum(st == stats.TOO_RARE)),
+                              "on_off": int(np.sum(r.on_off[:, k])), "too_rare": int(np.sum(st == stats.TOO_RARE)),
                               "not_tested": int(np.sum(st == stats.NO_VARIANCE)), "missing": int(np.sum(st == stats.MISSING))})
     value = samples_mod.describe(spec["value"])
     which = ("every molecule recorded" if spec["molecules"] is None
@@ -357,6 +358,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         *([["Scale", f"log2(value + {r.settings['pseudo']:g}), pseudocount {r.settings['pseudo']:g}"],
            ["Abundance threshold", f"Not tested if the mean is below {r.settings['min_mean']:g} "
                                    f"({unit}) in every variant"],
+           ["Present in one variant only", "Tested like the others (0 becomes log2(pseudocount)); marked ◆"],
            ["Confidence intervals", f"{100 * r.settings.get('conf', 0.95):g}%, t distribution"]]
           if tested else []),
         *test,
@@ -373,6 +375,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             "q": [[_r(v, 3) for v in r.q[:, k]] for k in range(len(r.contrasts))],
             "ci": [[[_r(a), _r(b)] for a, b in zip(r.ci[0][:, k], r.ci[1][:, k])] for k in range(len(r.contrasts))],
             "status": [[str(s) for s in r.status[:, k]] for k in range(len(r.contrasts))],
+            "on_off": [[int(i) for i in np.flatnonzero(r.on_off[:, k])] for k in range(len(r.contrasts))],
             "call": [[int(c) for c in calls[:, k]] for k in range(len(r.contrasts))],
             "means": [[_r(v) for v in r.means[:, j]] for j in range(len(r.groups))],
             "n": [[int(v) for v in r.n[:, j]] for j in range(len(r.groups))],
@@ -418,20 +421,21 @@ def to_csv(result: dict) -> str:
     unit = "molecules/um3" if (result.get("spec") or {}).get("value", {}).get("per") == "um3" else "molecules per cell"
     buf.write(f"# columns: mean, {unit}; n, replicates; log2FC, log2 fold change of (value + 1); CI low/high, 95% "
               f"confidence interval of log2FC (t distribution); q, Benjamini-Hochberg adjusted p-value; status: "
-              f"tested, too rare (below abundance threshold), on/off (present in one variant only), missing (not "
-              f"recorded), not tested (no replicate variance)\n")
+              f"tested, too rare (below abundance threshold), missing (not "
+              f"recorded), not tested (no replicate variance); one variant only, yes where a side has 0 in every replicate\n")
     w = csv.writer(buf)
     gs = [g["name"] for g in result["groups"]]
     cs = [c["name"] for c in result["contrasts"]]
     w.writerow(["molecule"] + [f"mean {g}" for g in gs] + [f"n {g}" for g in gs]
-               + [f"{h} {c}" for c in cs for h in ("log2FC", "CI low", "CI high", "q", "status")])
+               + [f"{h} {c}" for c in cs for h in ("log2FC", "CI low", "CI high", "q", "status", "one variant only")])
+    only = [set(x) for x in result.get("on_off") or [[]] * len(cs)]
     for i, m in enumerate(result["molecules"]):
         row = [m] + ["" if result["means"][j][i] is None else result["means"][j][i] for j in range(len(gs))]
         row += [result["n"][j][i] for j in range(len(gs))]
         for k in range(len(cs)):
             lo, hi = result["ci"][k][i]
             row += ["" if v is None else v for v in (result["lfc"][k][i], lo, hi, result["q"][k][i])]
-            row.append(result["status"][k][i])
+            row += [result["status"][k][i], "yes" if i in only[k] else ""]
         w.writerow(row)
     if result.get("properties"):
         buf.write(f"# cell properties: {result.get('properties_methods', '')}\n")

@@ -16,8 +16,9 @@ is GPL; the Explorer is Apache-2.0; tests/test_stats.py checks the two agree):
    (McCarthy & Smyth 2009, TREAT) instead of a cut-off applied after the test;
 5. Benjamini-Hochberg q over every molecule and contrast tested together (doi:10.1111/j.2517-6161.1995.tb02031.x).
 
-Molecules too rare to test, molecules on in one side of a contrast and absent (all 0) in the other, and
-contrasts naming a variant with no samples for a molecule are not tested and say so. With one sample in every
+Molecules too rare to test, and contrasts naming a variant with no samples for a molecule, are not tested and say
+so. Molecules on in one side of a contrast and absent (all 0) in the other are marked (``Result.on_off``): tested
+like the others with ``test_on_off``, else set aside. With one sample in every
 group there is no variance to estimate: fold changes only.
 
 numpy, and ``scipy.special`` / ``scipy.stats`` for the digamma and t functions.
@@ -153,6 +154,7 @@ class Result:
     d0: float
     s02: object
     settings: dict = field(default_factory=dict)
+    on_off: "np.ndarray | None" = None    # molecules × contrasts: absent (all 0) in one side, present in the other
 
     def test(self) -> str:
         """What test was done, in words."""
@@ -197,7 +199,7 @@ class Result:
 
 
 def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1.0, trend=True, min_lfc=0.0,
-            alpha=0.05, conf=0.95, log=True, moderate=True) -> Result:
+            alpha=0.05, conf=0.95, log=True, moderate=True, test_on_off=False) -> Result:
     """``values``: samples × molecules (NaN where a sample did not record a molecule); ``groups``: one variant
     name per sample; ``contrasts``: name -> {group: weight} (see against_reference, all_pairs, steps).
     ``log=False`` compares the values as they are (differences, not fold changes: for a quantity that can be
@@ -247,12 +249,16 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
             else np.zeros(M, bool))
     status = np.full((M, K), TESTED, dtype=object)
     status[resid_df == 0] = NO_VARIANCE
+    on_off = np.zeros((M, K), bool)
     for k in range(K if log and min_mean is not None else 0):
         pos, neg = W[:, k] > 0, W[:, k] < 0
         for side, other in ((pos, neg), (neg, pos)):
             zero = np.all(np.where(n[:, side] > 0, means[:, side] == 0, True), axis=1)
             present = np.nanmax(np.where(n[:, other] > 0, means[:, other], -np.inf), axis=1) >= min_mean
-            status[zero & present, k] = ON_OFF
+            on_off[zero & present, k] = True
+    on_off &= ~rare[:, None] & ~absent
+    if not test_on_off:
+        status[on_off] = ON_OFF
     status[rare] = TOO_RARE
     status[absent] = MISSING
 
@@ -301,4 +307,4 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
                   groups=names, lfc=lfc, se=np.where(tested, se, np.nan), t=np.where(tested, t, np.nan), p=p, q=q,
                   ci=ci, df=df_total, status=status, means=means, n=n, d0=d0, s02=s02,
                   settings=dict(pseudo=pseudo, min_mean=min_mean, trend=trend, lfc=min_lfc, alpha=alpha, conf=conf,
-                                log=log, moderate=moderate))
+                                log=log, moderate=moderate), on_off=on_off)
