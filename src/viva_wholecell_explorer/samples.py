@@ -47,12 +47,14 @@ def settings(d: "dict | None") -> dict:
     return s
 
 
-def describe(s: dict) -> str:
-    """The settings in words, for a methods line."""
+def describe(s: dict, runs: bool = False) -> str:
+    """The settings in words, for a methods line; ``runs``: every sample is a single run, so one generation each."""
     what = {"mean": "mean count over each generation", "birth": "count at birth (first recorded time point)",
             "division": "count at division (last recorded time point)"}[s["at"]]
     if s["per"] == "um3":
         what = what.replace("count", "concentration (molecules/µm³: each time step's count by its volume)", 1)
+    if runs:
+        return what.replace("each generation", "the run")
     whole = "" if s.get("incomplete") else "complete "
     gens = (f"all {whole}generations" if s["first_gen"] is None and s["last_gen"] is None else
             f"{whole}generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
@@ -60,12 +62,14 @@ def describe(s: dict) -> str:
     return f"{what}, then averaged over {gens}, each weighing the same"
 
 
-def describe_brief(s: dict) -> str:
+def describe_brief(s: dict, runs: bool = False) -> str:
     """The settings in a few words, for a methods table."""
     what = {"mean": "Mean count per generation", "birth": "Count at birth", "division": "Count at division"}[s["at"]]
     if s["per"] == "um3":
         what = {"mean": "Mean concentration per generation", "birth": "Concentration at birth",
                 "division": "Concentration at division"}[s["at"]] + " (molecules/µm³)"
+    if runs:
+        return what.replace("per generation", "over the run")
     whole = "" if s.get("incomplete") else "complete "
     gens = (f"all {whole}generations" if s["first_gen"] is None and s["last_gen"] is None else
             f"{whole}generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
@@ -108,6 +112,21 @@ def _gens(meta: dict, s: dict) -> list:
         raise NotRecorded("no complete generation in the window (division not recorded); "
                           "select 'include incomplete generations' to use it")
     return whole
+
+
+def records_volume(lineage, volume: "tuple | None") -> bool:
+    """Whether a lineage kept the volume its model declares, in fL, so its concentrations can be made."""
+    import pyarrow.parquet as pq
+    from viva_wholecell_explorer.integrity import check_parquet
+    from viva_wholecell_explorer.lineages import history_files, lineage_meta
+    if volume is None or volume[1] not in ("fL", "µm³"):
+        return False
+    path = Path(lineage) / "distilled.pq"
+    if (lineage_meta(lineage) or {}).get("kept") == "distilled":
+        files = check_parquet(lineage, [path]) if path.exists() else []
+    else:
+        files = check_parquet(lineage, history_files(lineage)[:1])
+    return bool(files) and volume[0] in pq.read_schema(files[0]).names
 
 
 def incomplete_gens(lineage, s: dict) -> list:

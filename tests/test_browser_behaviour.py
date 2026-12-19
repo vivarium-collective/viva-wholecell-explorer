@@ -1,114 +1,126 @@
-"""Which molecules came out differently in two runs (behaviour.py)."""
+"""Which molecules Compare with and Multiseed mark (behaviour.py): the ones Compare variants shows as different."""
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
-from viva_wholecell_explorer.behaviour import by_entity, compare_samples, species_means
+from viva_wholecell_explorer import comparison_routes as routes
+from viva_wholecell_explorer import comparisons as cmp_mod
+from viva_wholecell_explorer.behaviour import how, marks
 
-
-def test_one_run_a_side_is_not_tested_and_shows_only_what_is_far_apart():
-    mine = {"A[c]": 300.0, "B[c]": 1.0, "C[c]": 100.0, "D[c]": 50.0, "ONLY_MINE[c]": 5.0}
-    ref = {"A[c]": 100.0, "B[c]": 2.0, "C[c]": 120.0, "D[c]": 0.0}
-    res = compare_samples([mine], [ref])
-    assert res["compared"] == len(set(mine) & set(ref))       # recorded by both
-    assert not res["tested"] and "not tested" in res["methods"]
-    assert set(res["species"]) == {"A[c]", "D[c]"}            # far apart; and present vs none
-    assert "B[c]" not in res["species"]                       # 1 -> 2 is not a difference
-    assert res["species"]["D[c]"]["how"] == "on/off"
-    ents = by_entity(res)
-    assert ents["A"][0].startswith(f"A[c]: mean {mine['A[c]']:.0f} vs {ref['A[c]']:.0f} (reference); fold change {mine['A[c]'] / ref['A[c]']:.2g}")
-    assert "not tested" in ents["A"][0] and "absent in the reference" in ents["D"][0]
-
-
-def test_species_means_from_a_full_history_and_from_a_distilled_run():
-    full = SimpleNamespace(_bulk=np.array([[1, 3], [10, 30]]), bulk_ids=["A[c]", "B[c]"])
-    assert species_means(full) == {"A[c]": 2.0, "B[c]": 20.0}
-    distilled = SimpleNamespace(_bulk=None, bulk_ids=[], column_of={"A[c]": "a_count"},
-                                bulk_counts=lambda s: np.array([4, 6]) if s == "A[c]" else None)
-    assert species_means(distilled) == {"A[c]": 5.0}
-
-
-#: per-seed averages, three seeds a side, in no order: A is steadily ~3x higher; B differs 3-fold on average but
-#: its seeds scatter more than that; C is the same on both sides; the rest give the test its variance prior
-MINE = [{"A[c]": 300.0, "B[c]": 300.0, "C[c]": 52.0}, {"A[c]": 310.0, "B[c]": 40.0, "C[c]": 47.0},
-        {"A[c]": 290.0, "B[c]": 900.0, "C[c]": 55.0}]
-REF = [{"A[c]": 100.0, "B[c]": 100.0, "C[c]": 50.0}, {"A[c]": 105.0, "B[c]": 20.0, "C[c]": 53.0},
-       {"A[c]": 95.0, "B[c]": 210.0, "C[c]": 46.0}]
+#: per-seed values, three seeds a side: A is steadily ~3x higher here; B differs 3-fold on average but its seeds
+#: scatter more than that; GONE is absent here; the rest do not differ
+HERE = [{"A[c]": 300.0, "B[c]": 300.0, "GONE[c]": 0.0, "RARE[c]": 0.5}, {"A[c]": 310.0, "B[c]": 40.0, "GONE[c]": 0.0, "RARE[c]": 0.1},
+        {"A[c]": 290.0, "B[c]": 900.0, "GONE[c]": 0.0, "RARE[c]": 0.4}]
+THERE = [{"A[c]": 100.0, "B[c]": 100.0, "GONE[c]": 50.0, "RARE[c]": 1.1}, {"A[c]": 105.0, "B[c]": 20.0, "GONE[c]": 55.0, "RARE[c]": 1.3},
+         {"A[c]": 95.0, "B[c]": 210.0, "GONE[c]": 46.0, "RARE[c]": 1.2}]
 _rng = np.random.default_rng(1213)
 for _i in range(40):
-    _base = float(_rng.lognormal(4, 1.5))
-    for _d in MINE + REF:
+    _base = float(_rng.lognormal(4, 1.5)) + 5
+    for _d in HERE + THERE:
         _d[f"X{_i}[c]"] = _base * float(np.exp(_rng.normal(0, 0.1)))
 
 
-def test_seed_sets_are_tested_and_mark_only_what_stands_out_from_the_seeds_own_spread():
-    res = compare_samples(MINE, REF)
-    assert res["tested"] and "moderated t" in res["methods"] and "Benjamini-Hochberg" in res["methods"]
-    assert "A[c]" in res["species"] and "B[c]" not in res["species"] and "C[c]" not in res["species"]
-    a = res["species"]["A[c]"]
-    assert a["how"] == "tested" and a["q"] < 0.05 and a["ci"][0] < a["fold"] < a["ci"][1]
-    line = by_entity(res)["A"][0]
-    assert f"({len(MINE)} seeds)" in line and "q = " in line and "95% CI" in line
+def _compare(here, there):
+    vals = {f"here{i}": d for i, d in enumerate(here)} | {f"there{i}": d for i, d in enumerate(there)}
+    spec = {"name": "t", "groups": [{"name": "here", "samples": [{"run": f"here{i}"} for i in range(len(here))]},
+                                    {"name": "there", "samples": [{"run": f"there{i}"} for i in range(len(there))]}],
+            "design": {"preset": "reference", "reference": "there"}}
+    return cmp_mod.compute(spec, lambda x: vals[x["run"]])
 
 
-def test_one_seed_against_several_borrows_the_variance_of_the_side_with_seeds():
-    res = compare_samples(MINE[:1], REF)
-    assert res["tested"] and f"n = 1 (this run) vs {len(REF)} (reference)" in res["methods"]
+def _marked(res):
+    return {e for e, m in marks(res).items() if m["differs"]}
 
 
-def test_a_whole_distilled_lineage_is_averaged_per_generation(tmp_path):
-    import json
+@pytest.mark.parametrize("n_here, n_there", [(3, 3), (1, 3), (3, 1), (1, 1)])
+def test_the_molecules_marked_are_the_ones_compare_variants_shows(n_here, n_there):
+    res = _compare(HERE[:n_here], THERE[:n_there])
+    shown = {res["molecules"][i].split("[")[0] for i in res["heat"]["rows"]}         # the heatmap's rows
+    listed = {m.split("[")[0] for m, d in zip(res["molecules"], res["differs"][0]) if d}
+    assert _marked(res) == shown == listed and {"A", "GONE"} <= shown and "RARE" not in shown
+    called = {m.split("[")[0] for m, c in zip(res["molecules"], res["call"][0]) if c}
+    assert called <= shown and (called == shown or n_here == 1 or n_there == 1)
+
+
+def test_the_words_say_how_a_molecule_differs_and_why_another_does_not():
+    m = marks(_compare(HERE, THERE))
+    a = m["A"]["lines"][0]
+    assert a.startswith("A[c]: mean 300 vs 100 molecules per cell (reference); log2 fold change +1.58 (95% CI ") and "q = " in a
+    assert "◆ absent here" in m["GONE"]["lines"][0]
+    assert not m["B"]["differs"] and "q = " in m["B"]["lines"][0]
+    assert not m["RARE"]["differs"] and "below the minimum abundance (2)" in m["RARE"]["lines"][0]
+
+
+def test_one_replicate_a_side_is_said_to_be_untested():
+    res = _compare(HERE[:1], THERE[:1])
+    assert "mean count over the run." in res["methods"]                        # single runs: no generations to average
+    assert how(res).startswith("Mean count over the run; n = 1 vs 1, not tested: at least 2-fold apart")
+    assert "n = 3 vs 3; moderated t-test, q < 0.05" in how(_compare(HERE, THERE))
+    assert not res["contrasts"][0]["tested"] and "not tested" in marks(res)["A"]["lines"][0]
+    far = {m for m, l in zip(res["molecules"], res["lfc"][0]) if abs(l) >= 1 and m != "RARE[c]"}
+    assert _marked(res) == {m.split("[")[0] for m in far}
+
+
+def test_a_molecule_only_a_single_replicate_has_is_marked_untested():
+    here = [dict(HERE[0], NEW=30.0)]
+    line = marks(_compare(here, [dict(d, NEW=0.0) for d in THERE]))["NEW"]
+    assert line["differs"] and "◇ absent in the reference" in line["lines"][0] and "not tested (one replicate)" in line["lines"][0]
+
+
+def test_a_gene_symbol_finds_its_protein():
+    index = SimpleNamespace(entries={"A": {"gene": {"symbol": "aaaA"}}})
+    m = marks(_compare(HERE, THERE), index)
+    assert m["gene:aaaa"] == m["A"] and m["A"]["differs"]
+
+
+VOL = "listeners__mass__volume"
+
+
+def _lineage(d, divided=(True, True), volume=True, means=(20.0, 100.0)):
+    """A distilled lineage of two generations, ``divided`` saying what is known of each."""
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from viva_wholecell_explorer.behaviour import lineage_species_means
-    d = tmp_path / "lin"
-    d.mkdir()
-    pq.write_table(pa.table({"global_time": [0.0, 60.0, 0.0, 60.0, 0.0], "generation": [1, 1, 2, 2, 2],
-                             "agent_id": ["0", "0", "00", "00", "01"], "x_count": [10.0, 30.0, 100.0, 100.0, 999.0]}),
-                   d / "distilled.pq")
-    (d / "distilled_manifest.json").write_text(json.dumps({"bulk_species_extracted": {"x_count": "X[c]"}}))
-    (d / "lin_summary.json").write_text(json.dumps({"run_config": {"experiment_id": "lin", "seed": 0},
-        "gens": [{"gen": 1, "agent_id": "0", "divided": True}, {"gen": 2, "agent_id": "00", "divided": True}]}))
-    assert lineage_species_means(d) == {"X[c]": 60.0}  # (20 + 100) / 2; the sibling cell is not counted
-
-
-def _two_generations(d, divided):
-    """A distilled lineage of two generations (means 20 and 100), ``divided`` saying what is known of each."""
-    import json
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-    d.mkdir(exist_ok=True)
+    d.mkdir(parents=True, exist_ok=True)
     if not (d / "distilled.pq").exists():
-        pq.write_table(pa.table({"global_time": [0.0, 60.0, 0.0], "generation": [1, 1, 2], "agent_id": ["0", "0", "00"],
-                                 "x_count": [10.0, 30.0, 100.0]}), d / "distilled.pq")
+        cols = {"global_time": [0.0, 60.0, 0.0], "generation": [1, 1, 2], "agent_id": ["0", "0", "00"],
+                "x_count": [means[0] - 10, means[0] + 10, means[1]]}
+        pq.write_table(pa.table(dict(cols, **({VOL: [2.0, 2.0, 2.0]} if volume else {}))), d / "distilled.pq")
         (d / "distilled_manifest.json").write_text(json.dumps({"bulk_species_extracted": {"x_count": "X[c]"}}))
-    (d / "lin_summary.json").write_text(json.dumps({"run_config": {"experiment_id": "lin", "seed": 0},
+    (d / "lin_summary.json").write_text(json.dumps({"run_config": {"experiment_id": d.name, "seed": 0},
         "gens": [{"gen": g, "agent_id": "0" * g, "divided": v} for g, v in zip((1, 2), divided)]}))
     return d
 
 
-def test_a_generation_cut_off_before_division_is_not_averaged(tmp_path):
-    from viva_wholecell_explorer.behaviour import lineage_species_means, lineage_value
-    d = _two_generations(tmp_path / "lin", (True, False))
-    assert lineage_species_means(d) == {"X[c]": 20.0}
-    assert "1 incomplete generation excluded" in lineage_value([d])
-    d = _two_generations(d, (True, True))
-    assert lineage_species_means(d) == {"X[c]": 60.0} and "excluded" not in lineage_value([d])
+def _sides(*lineages):
+    return {"groups": [{"name": n, "samples": [{"lineage": str(p)} if not isinstance(p, str) else {"run": p}]}
+                       for n, p in zip(("here", "there"), lineages)]}
 
 
-def test_a_lineage_with_no_complete_generation_is_still_compared_and_the_methods_say_so(tmp_path):
-    from viva_wholecell_explorer.behaviour import lineage_species_means, lineage_value
-    d = _two_generations(tmp_path / "lin", (False, False))
-    assert lineage_species_means(d) == {"X[c]": 60.0}
-    assert "1 lineage with no complete generation" in lineage_value([d]) and "excluded" not in lineage_value([d])
+def test_the_sides_are_compared_with_compare_variants_defaults(tmp_path, monkeypatch):
+    monkeypatch.setattr(routes, "_volume", lambda h, lin: (VOL, "fL"))
+    a, b = _lineage(tmp_path / "a"), _lineage(tmp_path / "b")
+    spec = routes.side_spec(None, _sides(a, b))
+    plain = cmp_mod.normalize({**spec, "stats": None, "value": None})
+    assert spec["stats"] == plain["stats"] and spec["design"]["reference"] == "there"
+    assert spec["value"] == dict(plain["value"], per="um3")                      # concentrations, complete generations
+    assert routes.side_spec(None, _sides(a, "run1"))["value"]["per"] == "cell"    # a single run has none
+    assert routes.side_spec(None, _sides(a, _lineage(tmp_path / "c", volume=False)))["value"]["per"] == "cell"
+    cut = _lineage(tmp_path / "d", divided=(None, None))
+    assert routes.side_spec(None, _sides(a, cut))["value"]["incomplete"] is True    # a side with no complete one
 
 
-def test_a_saved_average_is_read_again_once_the_last_generation_is_known_to_have_divided(tmp_path):
-    from viva_wholecell_explorer.behaviour import lineage_species_means_saved
-    store = tmp_path / "means"
-    d = _two_generations(tmp_path / "lin", (True, False))
-    assert lineage_species_means_saved(d, 1.0, store) == {"X[c]": 20.0}
-    _two_generations(d, (True, True))                        # the summary is written; the data did not change
-    assert lineage_species_means_saved(d, 1.0, store) == {"X[c]": 60.0}
+def test_values_are_kept_on_disk_until_the_lineage_or_its_complete_generations_change(tmp_path, monkeypatch):
+    from viva_wholecell_explorer import samples
+    monkeypatch.setattr(routes, "_volume", lambda h, lin: None)
+    h = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(index_dir=str(tmp_path / "index"))))
+    calls, real = [], samples.lineage_values
+    monkeypatch.setattr(samples, "lineage_values", lambda *a: calls.append(a) or real(*a))
+    x, s = {"lineage": str(_lineage(tmp_path / "lin", divided=(True, None)))}, samples.settings(None)
+    assert routes._lineage_values(h, x, s) == routes._lineage_values(h, x, s) == {"X[c]": 20.0} and len(calls) == 1
+    _lineage(tmp_path / "lin", divided=(True, True))         # the summary is written; the data files did not change
+    assert routes._lineage_values(h, x, s) == {"X[c]": 60.0} and len(calls) == 2
+    assert routes._lineage_values(h, x, samples.settings({"at": "division"})) == {"X[c]": 65.0}     # its own file

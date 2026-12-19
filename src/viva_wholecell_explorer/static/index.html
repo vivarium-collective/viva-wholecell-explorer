@@ -6984,9 +6984,9 @@ async function markLandingMeasures(row, bq) {
 }
 
 // a comparison of variants made from what Compare with / Multiseed compares now, run at once on the Compare variants page
-function gOpenAs(groups) {
+function gOpenAs(groups, value) {       // value: how Compare with made each side's value, so the two agree
   GROUPS.draft = Object.assign(gNew(), {groups: groups.map((g) => ({name: g.name, samples: g.samples.map((x) => ({...x}))})),
-    design: {preset: "reference", refIndex: 1}, properties: null, molecules: null});
+    design: {preset: "reference", refIndex: 1}, properties: null, molecules: null, ...(value ? {value: {...value}, perChosen: true} : {})});
   GROUPS.autorun = true;
   location.hash = "#groups";
 }
@@ -7245,7 +7245,7 @@ function renderBrowse() {
       facts.push(["—", `molecule counts not recorded in this run (listeners only; see <a href="#measure">Measurements</a>)<div class="recmore" id="recmore"></div>`]);
   }
   const behavRef = sm.behav_ref ? ((runState.runs.find((x) => x.name === sm.behav_ref) && runLabel(runState.runs.find((x) => x.name === sm.behav_ref))) || sm.behav_ref) : "";
-  // what was compared, and how far it can be trusted: the server's methods line (behaviour.compare_samples)
+  // what was compared, and how far it can be trusted: the server's methods line (comparisons.compute, as on Compare variants)
   const howTxt = esc(sm.behav_methods || "");
   if (sm.behav != null) facts.push([fmt(sm.behav), sm.behav
       ? `differentially abundant vs ${esc(behavRef)} (marked <span class="behavdot" style="margin:0"></span>; hover for means${sm.behav_tested ? ", fold change and q" : ""}), of ${fmt(sm.behav_compared)} recorded in both. ${howTxt} <a href="#" id="behav-open">Open as a comparison</a>`
@@ -7325,7 +7325,8 @@ function renderBrowse() {
             let h = browseCell(c, r).replace("<td", isRunCol(c) ? '<td data-run="1"' : "<td");
             // set up differently (highlighting on): a dot by the name, how on hover -- no extra column
             // recorded differently from the compared run: its own dot, how on hover
-            if (i === 0 && r.behav_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="behavdot" title="Differentially abundant vs the compared ${lineageView() && VIEW.vs ? "variant" : "run"}${sm.behav_tested ? "" : " (not tested: one sample a side, so it may be seed noise)"}:\n${esc(r.behav.replace(/; /g, "\n"))}"></span>${m === "</td>" ? m : ""}`);
+            if (i === 0 && r.behav_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="behavdot" title="Differentially abundant vs the compared ${lineageView() && VIEW.vs ? "variant" : "run"}${sm.behav_tested ? "" : " (not tested: n = 1 per side, may reflect seed-to-seed variation)"}:\n${esc(r.behav.replace(/; /g, "\n"))}"></span>${m === "</td>" ? m : ""}`);
+            else if (i === 0 && r.behav) h = h.replace(/^<td(?![^>]*title=)/, `<td title="${esc(`Not differentially abundant:\n${r.behav.replace(/; /g, "\n")}`)}"`);
             if (i === 0 && r.setup_diff) h = h.replace(/(<\/a>|<\/td>)/, (m) => `${m === "</a>" ? m : ""}<span class="setupdot" title="Parameter difference: ${esc(r.setup)}"></span>${m === "</td>" ? m : ""}`);
             return h; }).join("")}</tr>`).join("") ||
           `<tr><td class="cat" colspan="${d.columns.length}">No matching rows.</td></tr>`}</tbody></table></div></div>
@@ -7360,7 +7361,7 @@ function renderBrowse() {
   side.querySelector("#behav-open")?.addEventListener("click", async (e) => {   // the same two sides, on Compare variants
     e.preventDefault();
     const d = await compareMeasures(cmpBq());
-    if (d && d.groups) gOpenAs(d.groups);
+    if (d && d.groups) gOpenAs(d.groups, d.value);
   });
   side.querySelector("#cmpg-off")?.addEventListener("click", (e) => {   // the comparison's columns taken off
     e.preventDefault(); BROWSE.cmpg = null;
@@ -7947,7 +7948,7 @@ function gVolcano(cv, res, k) {
     xr: (xs) => { const m = Math.max(1, ...xs.map(Math.abs)) * 1.1; return [-m, m]; },
     yr: () => [0, lone ? top * 1.14 : top], band: lone ? {y: top, text: "◇ not tested (one replicate)"} : null,
     xlab: "log2 fold change", ylab: "−log10 q", guides: [{y: -Math.log10(res.alpha)}, {x: 0}, ...(lone ? [{y: top}] : [])],
-    hit: (i) => res.call[k][i] || (q[i] == null ? Math.sign(lfc[i]) : 0), rank: (i) => q[i] ?? 1 - Math.abs(lfc[i]) / 1e3, keep: (i) => gMatch(res, i, k)});
+    hit: (i) => gDir(res, k, i), rank: (i) => q[i] ?? 1 - Math.abs(lfc[i]) / 1e3, keep: (i) => gMatch(res, i, k)});
 }
 
 function gMA(cv, res, k) {
@@ -8003,7 +8004,7 @@ function gScaleBar(x, top, h, lim, mix, title, width) {
 
 // the direction a molecule is called in contrast k: +1 increased, -1 decreased, 0 neither (with no test: at least
 // 2-fold, either way)
-const gDir = (res, k, i) => res.call[k][i] || (res.status[k][i] === "not tested" && res.lfc[k][i] != null && Math.abs(res.lfc[k][i]) >= 1 ? Math.sign(res.lfc[k][i]) : 0);
+const gDir = (res, k, i) => res.differs[k][i];         // the server's one rule (comparisons.differing), Compare with's too
 
 // the variants molecule i is absent from in contrast k (0 in every replicate) while the other side has it; "" if none
 function gAbsent(res, k, i) {
@@ -8055,7 +8056,7 @@ function gTop(res) {
   const tested = res.contrasts.some((c) => c.tested), H_ = res.heat, ks = res.contrasts.map((_, k) => k);
   const effect = (i) => Math.max(0, ...ks.filter((k) => gDir(res, k, i) && (!f.dir || (f.dir === "one" ? gAbsent(res, k, i) : gDir(res, k, i) === +f.dir))).map((k) => Math.abs(res.lfc[k][i])));
   const q = (i) => Math.min(2, ...ks.filter((k) => res.q[k][i] != null).map((k) => res.q[k][i]));
-  const all = (H_ ? H_.rows : []).map((i, p) => [i, p]).filter(([i]) => !tested || ks.some((k) => res.call[k][i] || gLone(res, k, i)));
+  const all = (H_ ? H_.rows : []).map((i, p) => [i, p]);
   const pass = all.filter(([i]) => gMatch(res, i)).map(([i, p]) => [i, p, effect(i), q(i)]), byQ = tested && f.rank === "q";
   pass.sort((a, b) => byQ ? a[3] - b[3] || b[2] - a[2] : b[2] - a[2] || a[3] - b[3]);
   const keep = pass.slice(0, f.n), order = keep.length >= 3 ? gCluster(keep.map(([, p]) => H_.lfc[p])) : keep.map((_, j) => j);
@@ -8282,7 +8283,7 @@ function gRenderResult(res, el, slug) {
   $("#g-sort").value = GROUPS.sort;
   const table = (toSel) => {
     let idx = [...res.molecules.keys()].filter((i) => gMatch(res, i));
-    if (tested && GROUPS.only) idx = idx.filter((i) => res.call.some((c, k) => c[i] !== 0 || gLone(res, k, i)));
+    if (tested && GROUPS.only) idx = idx.filter((i) => res.contrasts.some((_, k) => gDir(res, k, i)));
     const minq = (i) => Math.min(...res.q.map((qq) => qq[i] == null ? 2 : qq[i]));
     const maxl = (i) => Math.max(...res.lfc.map((l) => l[i] == null ? -1 : Math.abs(l[i])));
     idx.sort(GROUPS.sort === "q" ? (a, b) => minq(a) - minq(b) || maxl(b) - maxl(a) : GROUPS.sort === "lfc" ? (a, b) => maxl(b) - maxl(a) : (a, b) => gLabel(res, res.molecules[a]).localeCompare(gLabel(res, res.molecules[b])));
@@ -11374,7 +11375,7 @@ async function showMeasure(area) {
     ${CM && CM.generation_time ? `<p class="cat" style="margin:6px 0 0">Generation time (min): ${cmpCell(CM.generation_time, CM.alpha)}</p>` : ""}
     ${siteNav({measure: area})}
     <div class="provenance" style="margin-top:14px">Listener: a step that records summary state variables at each time step (<span class="mono">listeners__&lt;listener&gt;__&lt;field&gt;</span> in a run's output). ${M.declared ? "Fields listed: those declared by this run's model" : "Model catalog not readable: only fields recorded by this run are listed"}. Runs store all fields (full history) or a subset (distilled).</div>`;
-  side.querySelector("#meas-open")?.addEventListener("click", (e) => { e.preventDefault(); gOpenAs(CM.groups); });
+  side.querySelector("#meas-open")?.addEventListener("click", (e) => { e.preventDefault(); gOpenAs(CM.groups, CM.value); });
   // a list field: what one value of it is (server: measurements.describe_list), and where it is drawn
   // a field that reads 0 / empty all run, and why, where that is known (server: the model's zero_reasons, built by its code)
   const whyOf = {};
@@ -14835,7 +14836,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     [".bcard.dim", "faded", "this run recorded nothing in this category (\"none recorded in this run\")"],
     [".bcard.off", "grey number", "not available here; the card says why (\"requires replay\", \"requires a run\", \"unavailable\")"],
     ["a.bcard.diffc", "amber border", "differs from the compared baseline model (shown while \"Show the differences\" is on); the amber line says what differs, e.g. \"1 missing\""],
-    ["a.bcard.behavc", "purple border", "its \"N differ\" line: how many of its molecules or measurements differ from the compared run or seeds. With two or more seeds a side, called by a test at q < 0.05; with one a side, not tested: at least 2-fold apart (molecules also 10 molecules apart). The page's methods line says which"],
+    ["a.bcard.behavc", "purple border", "its \"N differ\" line: how many of its molecules or measurements differ from the compared run or seeds. With two or more seeds a side, called by a test at q < 0.05; with one a side, not tested: at least 2-fold apart. The same analysis as Compare variants. The page's methods line says which"],
     [".arstudy.focus", "outlined study", "the study opened from the workbench card or a link"],
   ];
   const visible = (el) => { const r = el.getBoundingClientRect();

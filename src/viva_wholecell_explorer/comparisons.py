@@ -327,7 +327,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     cons = contrasts(spec)
     r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"],
                       min_mean=spec["stats"]["min_mean"], test_on_off=True)          # appearing or disappearing altogether is a difference like any other
-    calls = r.called()
+    calls, differs = r.called(), differing(r)
     out_contrasts = []
     for k, c in enumerate(r.contrasts):
         st = r.status[:, k]
@@ -336,7 +336,8 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                               "on_off": int(np.sum(r.on_off[:, k])),
                               "on_off_untested": int(np.sum(r.on_off[:, k] & (st == stats.NO_VARIANCE))), "too_rare": int(np.sum(st == stats.TOO_RARE)),
                               "not_tested": int(np.sum(st == stats.NO_VARIANCE)), "missing": int(np.sum(st == stats.MISSING))})
-    value = samples_mod.describe(spec["value"])
+    runs = not any(x.get("lineage") for x in used)
+    value = samples_mod.describe(spec["value"], runs)
     which = ("every molecule recorded" if spec["molecules"] is None
              else "only " + ", ".join(KINDS[k] for k in spec["molecules"]))
     methods = (f"Molecules: {which} ({len(ids):,}). Value per replicate: {value}. Variants: "
@@ -355,7 +356,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         ["Replicates", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
         ["Molecules", ("All recorded molecules" if spec["molecules"] is None
                        else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],
-        ["Value per replicate", samples_mod.describe_brief(spec["value"])],
+        ["Value per replicate", samples_mod.describe_brief(spec["value"], runs)],
         *([["Generations", "All recorded, including incomplete" if spec["value"]["incomplete"] else
             "Complete only (division recorded)" + (f"; {left} incomplete excluded" if left else "")]]
           if any(x.get("lineage") for x in used) else []),
@@ -382,31 +383,36 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             "status": [[str(s) for s in r.status[:, k]] for k in range(len(r.contrasts))],
             "on_off": [[int(i) for i in np.flatnonzero(r.on_off[:, k])] for k in range(len(r.contrasts))],
             "call": [[int(c) for c in calls[:, k]] for k in range(len(r.contrasts))],
+            "differs": [[int(c) for c in differs[:, k]] for k in range(len(r.contrasts))],
             "means": [[_r(v) for v in r.means[:, j]] for j in range(len(r.groups))],
             "n": [[int(v) for v in r.n[:, j]] for j in range(len(r.groups))],
             "d0": _r(r.d0), "alpha": r.settings["alpha"], "min_mean": r.settings["min_mean"],
             # the raw p-values (their histogram says whether the test behaves), and the called molecules'
             # values in every sample
             "p": [[_r(v, 4) for v in r.p[:, k]] for k in range(len(r.contrasts))],
-            "samples": smp, "heat": heat(y, r, calls, groups_of, spec["design"].get("reference"))}
+            "samples": smp, "heat": heat(y, r, differs, groups_of, spec["design"].get("reference"))}
 
 
 
 
-def heat(y: np.ndarray, r, calls: np.ndarray, groups_of: list, reference: "str | None" = None) -> "dict | None":
-    """Every molecule called (with nothing tested, every one that changes at least 2-fold) in every sample: its
-    log2 fold change against the reference variant's mean (with no reference, against its mean over every
-    sample); None where a sample did not record it. In order of q (of change): the page filters, ranks and
-    clusters the rows. ``y`` is samples × molecules, log2."""
-    called = np.any(calls != 0, axis=1)
-    if getattr(r, "on_off", None) is not None:             # in one variant only and not tested: shown with the others
-        called |= np.any(r.on_off & (r.status == stats.NO_VARIANCE), axis=1)
-    if called.any():
-        q = np.where(np.isfinite(r.q), r.q, 2.0).min(axis=1)
-        rows = [i for i in np.argsort(q, kind="stable") if called[i]]
-    else:
-        big = np.nanmax(np.abs(np.where(np.isfinite(r.lfc), r.lfc, 0.0)), axis=1)
-        rows = [i for i in np.argsort(-big, kind="stable") if big[i] >= 1]
+def differing(r) -> np.ndarray:
+    """Molecules × contrasts: +1 increased, -1 decreased, 0 not shown as different. The one rule the plots, the
+    table and Compare with's marks all follow: called by the test; or, where it could not be tested, at least
+    2-fold apart -- when nothing could be tested, any molecule; else only one present in one variant alone (◇)."""
+    calls = r.called()
+    apart = (r.status == stats.NO_VARIANCE) & (np.abs(np.where(np.isfinite(r.lfc), r.lfc, 0.0)) >= 1)
+    if np.any(r.status == stats.TESTED):
+        apart &= r.on_off
+    return np.where(calls != 0, calls, np.where(apart, np.sign(np.where(apart, r.lfc, 0.0)), 0)).astype(int)
+
+
+def heat(y: np.ndarray, r, differs: np.ndarray, groups_of: list, reference: "str | None" = None) -> "dict | None":
+    """Every molecule that differs (``differing``) in every sample: its log2 fold change against the reference
+    variant's mean (with no reference, against its mean over every sample); None where a sample did not record
+    it. In order of q: the page filters, ranks and clusters the rows. ``y`` is samples × molecules, log2."""
+    shown = np.any(differs != 0, axis=1)
+    q = np.where(np.isfinite(r.q), r.q, 2.0).min(axis=1)
+    rows = [i for i in np.argsort(q, kind="stable") if shown[i]]
     if not rows:
         return None
     m = y[:, rows].T                                    # molecules × samples

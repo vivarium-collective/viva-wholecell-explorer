@@ -181,9 +181,9 @@ against wild type, a dose series, several variants with several seeds each.
   lists of proteins, complexes, metabolites, transcription factors and units (and a filter for the molecules
   called). The chat's `groups` tool reads a saved comparison, cited, so its numbers are checked like any other.
 
-Compare with and Multiseed use the same test for two variants, for molecules and for every measurement: a field
-that differs from the compared run or seeds is marked on its Measurements page, as a molecule is on its list,
-and *Open as a comparison* opens the two on Compare variants. The builder explains each setting as it is chosen.
+Compare with and Multiseed run the same analysis on their two sides, with the same criteria, for molecules and for
+every measurement: what differs from the compared run or seeds is marked on its list or Measurements page, and
+*Open as a comparison* opens the two on Compare variants, where the same molecules are shown as different. The builder explains each setting as it is chosen.
 
 ## Using the Explorer in a workspace
 
