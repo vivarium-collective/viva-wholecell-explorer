@@ -7650,7 +7650,7 @@ const gStatus = (st) => G_STATUS[st] || st;
 const gUnit = (res) => (res && res.spec && res.spec.value && res.spec.value.per === "um3") ? "molecules/µm³" : "molecules per cell";
 const G_PAGE = 100;
 const gNew = () => ({name: "", groups: [{name: "", samples: []}, {name: "", samples: []}], design: {preset: "reference", refIndex: 0},
-  value: {at: "mean", per: "um3"}, stats: {alpha: 0.05, min_lfc: 0}});   // concentration unless a single run is in it (gRenderBuilder)
+  value: {at: "mean", per: "um3"}, stats: {alpha: 0.05, min_lfc: 0, min_mean: 2}});   // concentration unless a single run is in it (gRenderBuilder)
 const gEntity = (res, m) => (res.names && res.names[m]) || {id: m.split("[")[0]};
 const gLabel = (res, m) => { const n = gEntity(res, m); return n.name || n.gene || n.id; };
 
@@ -7717,6 +7717,7 @@ const G_HELP = {
   gens: "Generation range (inclusive); empty = all generations. Excluding the first generations removes the transient after initialisation from a saved state. Each generation is weighted equally. <b>Incomplete generations</b>: those whose division is not recorded, usually the last one, cut off when the run stopped; excluded by default, because a short fragment would weigh as much as a whole generation.",
   phist: "<b>Distribution of unadjusted p-values</b> (20 bins). Under the null hypothesis p ~ Uniform(0, 1); the dashed line is the expected count per bin if no molecule changed.</p><p><b>Uniform with enrichment near 0</b>: calibrated test; q-values are reliable. <b>Increasing towards 0 with no uniform region</b>: anti-conservative (variance underestimated, e.g. near-identical seeds, or one lineage counted as several replicates); false discoveries exceed the nominal FDR. <b>Central hump, or enrichment near 1</b>: conservative or misspecified (e.g. many zero counts); power is lost. <b>Uniform throughout</b>: no detectable change with this number of replicates.</p><p>The height of the uniform region relative to the dashed line estimates the fraction of unchanged molecules (π₀).",
   q: "<b>q</b>: Benjamini–Hochberg adjusted p-value. Declaring every molecule with q &lt; α significant controls the false discovery rate at α: of the molecules declared significant, a fraction α is expected to be false positives. α = 0.05 is conventional; 0.01 is more stringent, 0.1 more permissive.",
+  abund: "<b>Minimum abundance.</b> A molecule is tested if its mean reaches this value in at least one variant. Default 2: in seeds of one unchanged model, molecules at 1–2 copies per cell differed by chance about three times as often as more abundant ones; above 2 the rate no longer depended on abundance. A higher value tests fewer molecules, which raises the power for the rest, but leaves out low-copy regulators.",
   fold: "<b>Minimum fold change (TREAT).</b> 1: ordinary test, H₀: log2 fold change = 0. Above 1: H₀: |log2 fold change| ≤ log2(threshold), so a molecule is significant only if its change is shown to exceed the threshold. Stricter than filtering by fold change after the test: a 1.6-fold change with high between-seed variance is not significant at a 1.5-fold threshold.",
 };
 const gInfoBtn = (key, what) => `<button type="button" class="pbtn ginfobtn" data-ginfo="${key}" aria-expanded="false" title="Definition: ${what}">ⓘ</button>`;
@@ -7794,7 +7795,8 @@ function gRenderBuilder(info) {
     <h3>Test</h3>
     <div class="gpower ${gPower(d).level}">${gPower(d).text}</div>
     <div class="gopts"><label>Significance threshold, Benjamini–Hochberg q &lt; ${gInfoBtn("q", "q")} <input id="g-alpha" type="number" step="0.01" min="0.001" max="0.5" value="${d.stats.alpha}" title="False discovery rate: at 0.05, 5% of the molecules declared significant are expected to be false positives"></label>
-      <label>Minimum fold change (TREAT) ${gInfoBtn("fold", "minimum fold change")} <input id="g-fold" type="number" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}" title="1: H₀ log2 fold change = 0. Above 1: H₀ |log2 fold change| ≤ log2(threshold)"></label></div>
+      <label>Minimum fold change (TREAT) ${gInfoBtn("fold", "minimum fold change")} <input id="g-fold" type="number" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}" title="1: H₀ log2 fold change = 0. Above 1: H₀ |log2 fold change| ≤ log2(threshold)"></label>
+      <label>Minimum abundance ${gInfoBtn("abund", "minimum abundance")} <input id="g-min" type="number" step="1" min="0.1" value="${d.stats.min_mean ?? 2}"> <span class="cat">mean, in the measure chosen above</span></label></div>
     <div class="ghelp">
       <details><summary>Statistical method</summary>
         <ol><li>Each replicate gives one value per molecule (set above), transformed as log2(value + 1) (pseudocount 1).</li>
@@ -7802,7 +7804,7 @@ function gRenderBuilder(info) {
           <li>Residual variances are shrunk towards an abundance-dependent prior by empirical Bayes (limma-trend moderated t-statistic), which gives adequate power with 3–5 seeds per variant.</li>
           <li>p-values of every molecule and contrast are adjusted together (Benjamini–Hochberg), giving q.</li>
           <li>Cell properties: each tested separately with Student's t-test (pooled residual variance, no moderation): on log2 values without a pseudocount when every value is above 0 (a ratio), otherwise on the values (a difference); Benjamini–Hochberg across properties and contrasts.</li></ol>
-        <p>Molecules present in one variant only (0 in every replicate of one side, a mean of at least 1 on the other) are tested like the others and marked ◆; their fold change depends on the pseudocount, so read it with the counts. Not tested: molecules below the abundance threshold (mean &lt; 1 in every variant); molecules not recorded by a contrasted variant. The Methods table at the top of each result lists the settings used.</p></details>
+        <p>Molecules present in one variant only (0 in every replicate of one side, at least the minimum abundance on the other) are marked: ◆ tested like the others; ◇ not tested, because the variant that has the molecule has one replicate, which leaves no variance to test against. Their fold change depends on the pseudocount, so read it with the counts. Not tested: molecules below the minimum abundance in every variant; molecules not recorded by a contrasted variant. The Methods table at the top of each result lists the settings used.</p></details>
     </div>
     <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div>
     <div class="gacts"><button class="gbtn" id="g-run">Run comparison</button><button class="gbtn sec" id="g-save">Save and run</button><span id="g-err" class="gerr"></span></div>
@@ -7820,7 +7822,7 @@ function gRenderBuilder(info) {
     const kb = [...content.querySelectorAll("[data-kind]")];
     d.molecules = kb.every((b) => b.checked) ? null : kb.filter((b) => b.checked).map((b) => b.dataset.kind);
     const fold = +$("#g-fold").value || 1;
-    d.stats = {alpha: +$("#g-alpha").value || 0.05, min_lfc: fold > 1 ? Math.log2(fold) : 0};
+    d.stats = {alpha: +$("#g-alpha").value || 0.05, min_lfc: fold > 1 ? Math.log2(fold) : 0, min_mean: +$("#g-min").value > 0 ? +$("#g-min").value : 2};
   };
   const redraw = () => { sync(); gRenderBuilder(info); };
   content.querySelectorAll("input,select").forEach((el) => el.addEventListener("change", () => { if (el.id === "g-per") d.perChosen = true; if (el.name === "g-preset") redraw(); else sync(); }));
@@ -7909,7 +7911,7 @@ function gScatter(cv, res, k, pts, X0, Y0, o) {
     const x = X(xs[n]), y = Y(ys[n]); c.beginPath();
     if (gAbsent(res, k, i)) { const d = hit(i) ? 5.5 : 3.6; c.moveTo(x, y - d); c.lineTo(x + d, y); c.lineTo(x, y + d); c.lineTo(x - d, y); }
     else c.arc(x, y, hit(i) ? 3.4 : 2, 0, 6.3);
-    c.fill(); });
+    if (gLone(res, k, i)) { c.closePath(); c.lineWidth = 1.5; c.strokeStyle = c.fillStyle; c.globalAlpha = off(i) ? .15 : .9; c.stroke(); } else c.fill(); });
   c.globalAlpha = 1; c.fillStyle = css("--text"); c.font = `11px ${font}`;
   // the strongest few named, each only where its label overlaps no label already placed
   // (zoomed in, more of them); the selected molecule, ringed, always
@@ -7926,6 +7928,7 @@ function gScatter(cv, res, k, pts, X0, Y0, o) {
     if (b[0] < pad.l || b[2] > W || b[1] < 0 || boxes.some((q) => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3])) continue;
     boxes.push(b); c.textAlign = "left"; c.fillText(t, lx, ly);
   }
+  if (o.band && o.band.y < y1) { c.textAlign = "right"; c.fillStyle = css("--muted"); c.fillText(o.band.text, W - pad.r - 2, Y(o.band.y) - 4 < 10 ? 10 : Y(o.band.y) - 4); }
   // what the pointer needs: where each point is drawn, and the way back from pixels to values
   cv.geo = {pts: pts.map((i, n) => [i, n]).filter(([i, n]) => inside(n) && !off(i)).map(([i, n]) => [i, X(xs[n]), Y(ys[n])]),
     box: [pad.l, pad.t, W - pad.r, H - pad.b], x: (px) => x0 + (px - pad.l) / (W - pad.l - pad.r) * (x1 - x0), y: (py) => y0 + (H - pad.b - py) / (H - pad.t - pad.b) * (y1 - y0)};
@@ -7933,13 +7936,15 @@ function gScatter(cv, res, k, pts, X0, Y0, o) {
 
 function gVolcano(cv, res, k) {
   const lfc = res.lfc[k], q = res.q[k];
-  const pts = []; for (let i = 0; i < lfc.length; i++) if (q[i] != null && lfc[i] != null) pts.push(i);
-  const lq = (i) => -Math.log10(Math.max(q[i], 1e-300));
+  const pts = []; for (let i = 0; i < lfc.length; i++) if (lfc[i] != null && (q[i] != null || gLone(res, k, i))) pts.push(i);
+  // no q for a molecule in one variant only with one replicate: a strip of its own above the tested ones
+  const lone = pts.some((i) => q[i] == null), top = Math.max(2, ...pts.filter((i) => q[i] != null).map((i) => -Math.log10(Math.max(q[i], 1e-300)))) * 1.08;
+  const lq = (i) => q[i] == null ? top * 1.07 : -Math.log10(Math.max(q[i], 1e-300));
   gScatter(cv, res, k, pts, (i) => lfc[i], lq, {
     xr: (xs) => { const m = Math.max(1, ...xs.map(Math.abs)) * 1.1; return [-m, m]; },
-    yr: (ys) => [0, Math.max(2, ...ys) * 1.08],
-    xlab: "log2 fold change", ylab: "−log10 q", guides: [{y: -Math.log10(res.alpha)}, {x: 0}],
-    hit: (i) => res.call[k][i], rank: (i) => q[i], keep: (i) => gMatch(res, i, k)});
+    yr: () => [0, lone ? top * 1.14 : top], band: lone ? {y: top, text: "◇ not tested (one replicate)"} : null,
+    xlab: "log2 fold change", ylab: "−log10 q", guides: [{y: -Math.log10(res.alpha)}, {x: 0}, ...(lone ? [{y: top}] : [])],
+    hit: (i) => res.call[k][i] || (q[i] == null ? Math.sign(lfc[i]) : 0), rank: (i) => q[i] ?? 1 - Math.abs(lfc[i]) / 1e3, keep: (i) => gMatch(res, i, k)});
 }
 
 function gMA(cv, res, k) {
@@ -8005,6 +8010,10 @@ function gAbsent(res, k, i) {
   return res.groups.filter((g, j) => w[g.name] && res.means[j][i] === 0).map((g) => g.name).join(", ");
 }
 
+// present in one variant only and not tested: the variant that has it has one replicate (◇; ◆ when tested)
+const gLone = (res, k, i) => res.status[k][i] === "not tested" && !!gAbsent(res, k, i);
+const gMarkOf = (res, k, i) => gAbsent(res, k, i) ? (gLone(res, k, i) ? "◇" : "◆") : "";
+
 // whether molecule i passes the result's filter; the direction in contrast k, or in any contrast when k is null
 function gMatch(res, i, k = null) {
   const f = GROUPS.f || gFilter0();
@@ -8043,12 +8052,12 @@ function gTop(res) {
   const tested = res.contrasts.some((c) => c.tested), H_ = res.heat, ks = res.contrasts.map((_, k) => k);
   const effect = (i) => Math.max(0, ...ks.filter((k) => gDir(res, k, i) && (!f.dir || (f.dir === "one" ? gAbsent(res, k, i) : gDir(res, k, i) === +f.dir))).map((k) => Math.abs(res.lfc[k][i])));
   const q = (i) => Math.min(2, ...ks.filter((k) => res.q[k][i] != null).map((k) => res.q[k][i]));
-  const all = (H_ ? H_.rows : []).map((i, p) => [i, p]).filter(([i]) => !tested || ks.some((k) => res.call[k][i]));
+  const all = (H_ ? H_.rows : []).map((i, p) => [i, p]).filter(([i]) => !tested || ks.some((k) => res.call[k][i] || gLone(res, k, i)));
   const pass = all.filter(([i]) => gMatch(res, i)).map(([i, p]) => [i, p, effect(i), q(i)]), byQ = tested && f.rank === "q";
   pass.sort((a, b) => byQ ? a[3] - b[3] || b[2] - a[2] : b[2] - a[2] || a[3] - b[3]);
   const keep = pass.slice(0, f.n), order = keep.length >= 3 ? gCluster(keep.map(([, p]) => H_.lfc[p])) : keep.map((_, j) => j);
   Object.assign(gTop, {res, key, got: {rows: order.map((j) => keep[j][0]), at: order.map((j) => keep[j][1]), total: pass.length, any: all.length, tested,
-    which: `${pass.length > keep.length ? `Top ${keep.length} of ${fmt(pass.length)}` : keep.length > 1 ? `All ${keep.length}` : "The only"} ${tested ? `significant molecule${pass.length === 1 ? "" : "s"}` : `molecule${pass.length === 1 ? "" : "s"} with |log2 fold change| ≥ 1`}${gFiltered() ? " matching the filter" : ""}, ranked by ${byQ ? "q" : "|log2 fold change|"}`,
+    which: `${pass.length > keep.length ? `Top ${keep.length} of ${fmt(pass.length)}` : keep.length > 1 ? `All ${keep.length}` : "The only"} ${tested ? `molecule${pass.length === 1 ? "" : "s"} significant${pass.some(([i]) => ks.some((k) => gLone(res, k, i))) ? " or ◇" : ""}` : `molecule${pass.length === 1 ? "" : "s"} with |log2 fold change| ≥ 1`}${gFiltered() ? " matching the filter" : ""}, ranked by ${byQ ? "q" : "|log2 fold change|"}`,
     clustered: keep.length >= 3 ? "; rows ordered by hierarchical clustering (average linkage, Euclidean distance on the log2 fold changes per replicate)" : ""}});
   return gTop.got;
 }
@@ -8203,11 +8212,11 @@ function gHeatmap(res) {
   const W = Math.ceil(Math.max(kx + kwid, lw + Math.max(...hw.map((w, k) => (k + 0.5) * cw + w * cos + 8)))), H = Math.max(top + rows.length * rh + 6, top + kh + 8);
   const cells = rows.map((i, r) => `<g class="grow" data-i="${i}">` + res.contrasts.map((c, k) => { const v = res.lfc[k][i], st = res.status[k][i];
     const fill = v == null || (tested && st !== "tested" && st !== "not tested") ? "var(--line-2)" : mix(v);
-    return `<rect x="${lw + k * cw}" y="${top + r * rh}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${fill}" stroke="${res.call[k][i] ? "var(--text)" : "none"}" stroke-width="${res.call[k][i] ? 1 : 0}" data-k="${k}"/>${gAbsent(res, k, i) ? `<text x="${lw + k * cw + (cw - 2) / 2}" y="${top + r * rh + 12}" text-anchor="middle" font-size="10" fill="${Math.abs(v) >= 2 ? "#fff" : "var(--text)"}" pointer-events="none">◆</text>` : ""}`; }).join("") + "</g>").join("");
+    return `<rect x="${lw + k * cw}" y="${top + r * rh}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${fill}" stroke="${res.call[k][i] ? "var(--text)" : "none"}" stroke-width="${res.call[k][i] ? 1 : 0}" data-k="${k}"/>${gAbsent(res, k, i) ? `<text x="${lw + k * cw + (cw - 2) / 2}" y="${top + r * rh + 12}" text-anchor="middle" font-size="10" fill="${Math.abs(v) >= 2 ? "#fff" : "var(--text)"}" pointer-events="none">${gMarkOf(res, k, i)}</text>` : ""}`; }).join("") + "</g>").join("");
   const labels = rows.map((i, r) => `<a data-i="${i}" href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 8}" y="${top + r * rh + 12}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
   const heads = res.contrasts.map((c, k) => `<text transform="translate(${lw + k * cw + cw / 2},${top - 6}) rotate(-30)" font-size="11" fill="var(--text)">${esc(c.name)} <tspan fill="var(--muted)">(${esc(gNs(res, k))})</tspan></text>`).join("");
   return `<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Log2 fold change of the molecules called, by contrast">${heads}${labels}${cells}${key}</svg>
-    <p class="cat">${top_.which}; same rows and order as the heatmap below. Each cell combines all replicates (n above its column): ${(res.spec.design || {}).preset === "trend" ? "the least-squares slope of the variants' mean log2(value + 1) over their order" : "the difference between the two variants' mean log2(value + 1)"}; colour saturates at ±${lim}. Outlined: significant (q &lt; ${res.alpha}); ◆: present in one of the two variants only; grey: not tested (below abundance threshold or not recorded).</p>`;
+    <p class="cat">${top_.which}; same rows and order as the heatmap below. Each cell combines all replicates (n above its column): ${(res.spec.design || {}).preset === "trend" ? "the least-squares slope of the variants' mean log2(value + 1) over their order" : "the difference between the two variants' mean log2(value + 1)"}; colour saturates at ±${lim}. Outlined: significant (q &lt; ${res.alpha}); ◆: present in one of the two variants only; ◇: the same, not tested (one replicate); grey: not tested (below abundance threshold or not recorded).</p>`;
 }
 
 // Methods: what was done, as a table, shown in full at the top of the result
@@ -8244,18 +8253,18 @@ function gRenderResult(res, el, slug) {
     <section class="panel ginforoot gmolpanel"><h3 class="gh">Differential abundance: ${tested ? "volcano plot" : "MA plot"}${K > 1 ? "s" : ""}</h3><div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div><div class="gover">${res.contrasts.map((c, k) => `<div class="gcon">
       <b>${esc(c.name)}</b>
       <div class="gcounts">${c.tested ? `<span><b class="gup">${fmt(c.up)}</b> increased</span><span><b class="gdown">${fmt(c.down)}</b> decreased</span><span>${fmt(c.tested)} tested</span>` : `<span>not tested (n = 1 per variant): fold changes only</span>`}
-        ${c.on_off ? `<span>◆ ${fmt(c.on_off)} of them in one variant only</span>` : ""}${c.too_rare ? `<span>${fmt(c.too_rare)} below abundance threshold (mean &lt; 1)</span>` : ""}${c.missing ? `<span>${fmt(c.missing)} not recorded</span>` : ""}</div>
+        ${c.on_off > c.on_off_untested ? `<span>◆ ${fmt(c.on_off - c.on_off_untested)} of them in one variant only</span>` : ""}${c.on_off_untested ? `<span>◇ ${fmt(c.on_off_untested)} in one variant only, not tested (one replicate)</span>` : ""}${c.too_rare ? `<span>${fmt(c.too_rare)} below minimum abundance (mean &lt; ${res.min_mean})</span>` : ""}${c.missing ? `<span>${fmt(c.missing)} not recorded</span>` : ""}</div>
       ${res.kinds && c.tested ? `<div class="gkinds">${Object.entries(res.kind_labels).map(([kk, l]) => { const up = res.call[k].filter((v, i) => v > 0 && res.kinds[i] === kk).length, dn = res.call[k].filter((v, i) => v < 0 && res.kinds[i] === kk).length;
         return up || dn ? `<span>${esc(l)}: <b class="gup">${up}</b> increased, <b class="gdown">${dn}</b> decreased</span>` : ""; }).join("")}</div>` : ""}
       ${c.tested ? `<div class="gvolrow"><div class="gvolbox"><div class="gplot"><canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas></div>
-        <p class="cat gcap">Volcano plot: log2 fold change against −log10 q (Benjamini–Hochberg) for each tested molecule. Dashed line: q = ${res.alpha}. Coloured: significant (q &lt; ${res.alpha}); labelled: up to 6 of the most significant (up to 25 when zoomed). Diamonds: present in one of the two variants only. Drag to zoom, double-click to reset; select a point to highlight it in every plot.</p></div>${gPHist(res, k)}</div>`
+        <p class="cat gcap">Volcano plot: log2 fold change against −log10 q (Benjamini–Hochberg) for each tested molecule. Dashed line: q = ${res.alpha}. Coloured: significant (q &lt; ${res.alpha}); labelled: up to 6 of the most significant (up to 25 when zoomed). ◆: present in one of the two variants only; ◇ (top strip): the same, not tested because the variant that has it has one replicate. Drag to zoom, double-click to reset; select a point to highlight it in every plot.</p></div>${gPHist(res, k)}</div>`
       : `<div class="gplot"><canvas class="gvol gma" data-k="${k}" role="img" aria-label="MA plot for ${esc(c.name)}"></canvas></div>
-        <p class="cat gcap">MA plot (not tested: n = 1 per variant, so no replicate variance): log2 fold change against log2(mean + 1). Dashed lines: |log2 fold change| = 1 (2-fold). Coloured: at least 2-fold; labelled: up to 6 of the largest (up to 25 when zoomed). Diamonds: present in one of the two variants only. Drag to zoom, double-click to reset; select a point to highlight it in every plot. Without replicates these may reflect seed-to-seed variation.</p>`}</div>`).join("")}</div></section>
+        <p class="cat gcap">MA plot (not tested: n = 1 per variant, so no replicate variance): log2 fold change against log2(mean + 1). Dashed lines: |log2 fold change| = 1 (2-fold). Coloured: at least 2-fold; labelled: up to 6 of the largest (up to 25 when zoomed). ◆: present in one of the two variants only; ◇ (top strip): the same, not tested because the variant that has it has one replicate. Drag to zoom, double-click to reset; select a point to highlight it in every plot. Without replicates these may reflect seed-to-seed variation.</p>`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">log2 fold change and q per contrast, as columns in the lists of ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
     ${K > 1 ? `<section class="panel"><h3 class="gh">log2 fold change by contrast</h3><div id="g-fheat">${gHeatmap(res)}</div></section>` : ""}
-    <section class="panel"><h3 class="gh">${tested ? "Significant molecules: log2 fold change per replicate" : "Largest fold changes: log2 fold change per replicate (untested)"}</h3><div id="g-sheat">${gSampleHeat(res)}</div></section>
+    <section class="panel"><h3 class="gh">${tested ? "Top molecules: log2 fold change per replicate" : "Largest fold changes: log2 fold change per replicate (untested)"}</h3><div id="g-sheat">${gSampleHeat(res)}</div></section>
     <section class="panel"><div class="gtools"><h3 class="gh">Results by molecule</h3>
-      ${tested ? `<label><input type="checkbox" id="g-only"${GROUPS.only ? " checked" : ""}> significant only</label>` : ""}
+      ${tested ? `<label><input type="checkbox" id="g-only"${GROUPS.only ? " checked" : ""}> <span title="q &lt; ${res.alpha}, or present in one variant only with one replicate (◇, not tested)">significant or ◇ only</span></label>` : ""}
       <label>Sort <select id="g-sort"><option value="q">q (ascending)</option><option value="lfc">|log2 fold change| (descending)</option><option value="name">name (A–Z)</option></select></label></div>
       <div id="g-table"></div></section>
     <div class="gtip" id="g-tip" hidden></div><aside class="gselp" id="g-selp" aria-label="Selected molecule" hidden></aside>`;
@@ -8270,7 +8279,7 @@ function gRenderResult(res, el, slug) {
   $("#g-sort").value = GROUPS.sort;
   const table = (toSel) => {
     let idx = [...res.molecules.keys()].filter((i) => gMatch(res, i));
-    if (tested && GROUPS.only) idx = idx.filter((i) => res.call.some((c) => c[i] !== 0));
+    if (tested && GROUPS.only) idx = idx.filter((i) => res.call.some((c, k) => c[i] !== 0 || gLone(res, k, i)));
     const minq = (i) => Math.min(...res.q.map((qq) => qq[i] == null ? 2 : qq[i]));
     const maxl = (i) => Math.max(...res.lfc.map((l) => l[i] == null ? -1 : Math.abs(l[i])));
     idx.sort(GROUPS.sort === "q" ? (a, b) => minq(a) - minq(b) || maxl(b) - maxl(a) : GROUPS.sort === "lfc" ? (a, b) => maxl(b) - maxl(a) : (a, b) => gLabel(res, res.molecules[a]).localeCompare(gLabel(res, res.molecules[b])));
@@ -8278,9 +8287,9 @@ function gRenderResult(res, el, slug) {
     const n = idx.length, pages = Math.max(1, Math.ceil(n / G_PAGE)); GROUPS.page = Math.min(GROUPS.page, pages - 1);
     const shown = idx.slice(GROUPS.page * G_PAGE, (GROUPS.page + 1) * G_PAGE);
     const cell = (k, i) => { const v = res.lfc[k][i], st = res.status[k][i], qq = res.q[k][i], cl = res.call[k][i];
-      const one = gAbsent(res, k, i), mk = one ? ` <span title="Present in one variant only: 0 in every replicate of ${esc(one)}">◆</span>` : "";
+      const one = gAbsent(res, k, i), mk = one ? ` <span title="Present in one variant only: 0 in every replicate of ${esc(one)}${gLone(res, k, i) ? "; not tested, one replicate has it" : ""}">${gMarkOf(res, k, i)}</span>` : "";
       if (st === "tested") return `<td class="num${cl > 0 ? " gup" : cl < 0 ? " gdown" : ""}">${mk} ${v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2)}</td><td class="num">${qq == null ? "—" : qq < 1e-3 ? qq.toExponential(1) : qq.toFixed(3)}</td>`;
-      if (st === "not tested") return `<td class="num">${v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2)}</td><td class="cat">not tested</td>`;
+      if (st === "not tested") return `<td class="num${one ? v > 0 ? " gup" : " gdown" : ""}">${mk} ${v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2)}</td><td class="cat">not tested</td>`;
       return `<td class="cat" colspan="2">${esc(gStatus(st))}</td>`; };
     $("#g-table").innerHTML = `<p class="cat">${fmt(n)} molecule${n === 1 ? "" : "s"}${n > G_PAGE ? `, ${GROUPS.page * G_PAGE + 1}–${GROUPS.page * G_PAGE + shown.length} shown` : ""}. log2 fold change of (value + 1); q: Benjamini–Hochberg.</p>
       <div class="tablewrap"><table class="gtable"><thead><tr><th>Molecule</th>${g.map((x) => `<th class="num">Mean ${esc(x.name)}<br><span class="cat">${esc(gUnit(res))}</span></th>`).join("")}
@@ -8337,7 +8346,7 @@ function gFigures(res, i, only = null) {
   const f2 = (v) => { if (v == null) return "—"; const t = (+v).toFixed(2); return +t === 0 ? "0.00" : v > 0 ? `+${t}` : t; }, qf = (q) => q < 1e-3 ? q.toExponential(1) : q.toFixed(3);
   const cons = res.contrasts.map((c, k) => { if (only != null && k !== only) return "";
     const [a, b] = res.ci[k][i] || [], q = res.q[k][i];
-    return `<tr><td>${esc(c.name)}</td><td>log2FC ${f2(res.lfc[k][i])}${a != null ? ` <span class="cat">[${f2(a)}, ${f2(b)}]</span>` : ""}${q != null ? ` · q ${qf(q)}` : ` · ${esc(gStatus(res.status[k][i]))}`}${gAbsent(res, k, i) ? `<br>◆ absent in ${esc(gAbsent(res, k, i))}` : ""}</td></tr>`; }).join("");
+    return `<tr><td>${esc(c.name)}</td><td>log2FC ${f2(res.lfc[k][i])}${a != null ? ` <span class="cat">[${f2(a)}, ${f2(b)}]</span>` : ""}${q != null ? ` · q ${qf(q)}` : ` · ${gLone(res, k, i) ? "not tested (one replicate)" : esc(gStatus(res.status[k][i]))}`}${gAbsent(res, k, i) ? `<br>${gMarkOf(res, k, i)} absent in ${esc(gAbsent(res, k, i))}` : ""}</td></tr>`; }).join("");
   const w = only == null ? null : res.contrasts[only].weights || {};                 // one contrast: its own variants' means
   return `<table>${cons}${res.groups.map((g, j) => w && !(g.name in w) ? "" : `<tr><td>Mean ${esc(g.name)}</td><td>${res.means[j][i] == null ? "—" : gNum(res.means[j][i])} <span class="cat">${esc(gUnit(res))}</span></td></tr>`).join("")}</table>`;
 }

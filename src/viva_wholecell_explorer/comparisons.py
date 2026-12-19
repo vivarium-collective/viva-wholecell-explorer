@@ -25,6 +25,9 @@ PRESETS = {"reference": "each variant vs a reference", "pairs": "all pairwise co
            "steps": "successive contrasts (each variant vs the preceding one)",
            "trend": "linear trend across the ordered variants"}
 FILE_VERSION = 1
+#: a molecule is tested when its mean reaches this in some variant (a comparison can set its own). Between seeds of one
+#: model, molecules at 1-2 copies differed by chance 3 times as often as more abundant ones
+MIN_MEAN = 2.0
 #: the categories a molecule falls in (``kind_of``), in the order the page lists them; a comparison tests the
 #: ones it names (all when it names none)
 KINDS = {"proteins": "proteins", "complexes": "complexes", "metabolites": "metabolites", "rnas": "RNAs",
@@ -86,10 +89,11 @@ def normalize(spec: dict) -> dict:
     try:
         alpha = float(st.get("alpha", 0.05))
         min_lfc = float(st.get("min_lfc", 0.0))
+        min_mean = float(st.get("min_mean", MIN_MEAN))
     except (TypeError, ValueError):
-        raise ValueError("alpha and min_lfc must be numbers") from None
-    if not 0 < alpha < 1 or min_lfc < 0:
-        raise ValueError("alpha must be between 0 and 1, min_lfc at least 0")
+        raise ValueError("alpha, min_lfc and min_mean must be numbers") from None
+    if not 0 < alpha < 1 or min_lfc < 0 or not 0 < min_mean < float("inf"):
+        raise ValueError("alpha must be between 0 and 1, min_lfc at least 0, min_mean above 0")
     props = []
     for k in spec.get("properties") or []:
         k = str(k)
@@ -107,7 +111,7 @@ def normalize(spec: dict) -> dict:
         if len(mols) == len(KINDS):
             mols = None                        # every kind: the same as naming none
     return {"name": name, "groups": groups, "design": out_design, "value": samples_mod.settings(spec.get("value")),
-            "stats": {"alpha": alpha, "min_lfc": min_lfc}, "properties": props, "molecules": mols}
+            "stats": {"alpha": alpha, "min_lfc": min_lfc, "min_mean": min_mean}, "properties": props, "molecules": mols}
 
 
 def contrasts(spec: dict) -> dict:
@@ -322,14 +326,15 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     x = np.array([[v.get(s, np.nan) for s in ids] for v in vals], dtype=float)
     cons = contrasts(spec)
     r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"],
-                      test_on_off=True)          # appearing or disappearing altogether is a difference like any other
+                      min_mean=spec["stats"]["min_mean"], test_on_off=True)          # appearing or disappearing altogether is a difference like any other
     calls = r.called()
     out_contrasts = []
     for k, c in enumerate(r.contrasts):
         st = r.status[:, k]
         out_contrasts.append({"name": c, "weights": cons[c], "tested": int(np.sum(st == stats.TESTED)),
                               "up": int(np.sum(calls[:, k] > 0)), "down": int(np.sum(calls[:, k] < 0)),
-                              "on_off": int(np.sum(r.on_off[:, k])), "too_rare": int(np.sum(st == stats.TOO_RARE)),
+                              "on_off": int(np.sum(r.on_off[:, k])),
+                              "on_off_untested": int(np.sum(r.on_off[:, k] & (st == stats.NO_VARIANCE))), "too_rare": int(np.sum(st == stats.TOO_RARE)),
                               "not_tested": int(np.sum(st == stats.NO_VARIANCE)), "missing": int(np.sum(st == stats.MISSING))})
     value = samples_mod.describe(spec["value"])
     which = ("every molecule recorded" if spec["molecules"] is None
@@ -358,7 +363,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         *([["Scale", f"log2(value + {r.settings['pseudo']:g}), pseudocount {r.settings['pseudo']:g}"],
            ["Abundance threshold", f"Not tested if the mean is below {r.settings['min_mean']:g} "
                                    f"({unit}) in every variant"],
-           ["Present in one variant only", "Tested like the others (0 becomes log2(pseudocount)); marked ◆"],
+           ["Present in one variant only", "◆ tested like the others; ◇ not tested, where the variant that has it has one replicate"],
            ["Confidence intervals", f"{100 * r.settings.get('conf', 0.95):g}%, t distribution"]]
           if tested else []),
         *test,
@@ -379,7 +384,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             "call": [[int(c) for c in calls[:, k]] for k in range(len(r.contrasts))],
             "means": [[_r(v) for v in r.means[:, j]] for j in range(len(r.groups))],
             "n": [[int(v) for v in r.n[:, j]] for j in range(len(r.groups))],
-            "d0": _r(r.d0), "alpha": r.settings["alpha"],
+            "d0": _r(r.d0), "alpha": r.settings["alpha"], "min_mean": r.settings["min_mean"],
             # the raw p-values (their histogram says whether the test behaves), and the called molecules'
             # values in every sample
             "p": [[_r(v, 4) for v in r.p[:, k]] for k in range(len(r.contrasts))],
@@ -394,6 +399,8 @@ def heat(y: np.ndarray, r, calls: np.ndarray, groups_of: list, reference: "str |
     sample); None where a sample did not record it. In order of q (of change): the page filters, ranks and
     clusters the rows. ``y`` is samples × molecules, log2."""
     called = np.any(calls != 0, axis=1)
+    if getattr(r, "on_off", None) is not None:             # in one variant only and not tested: shown with the others
+        called |= np.any(r.on_off & (r.status == stats.NO_VARIANCE), axis=1)
     if called.any():
         q = np.where(np.isfinite(r.q), r.q, 2.0).min(axis=1)
         rows = [i for i in np.argsort(q, kind="stable") if called[i]]

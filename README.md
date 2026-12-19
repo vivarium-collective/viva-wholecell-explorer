@@ -168,7 +168,8 @@ against wild type, a dose series, several variants with several seeds each.
 - **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
   3-5 seeds per variant give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
   replicate in every variant there is nothing to test against: fold changes only, said so. A molecule absent from one
-  side is tested like the others and marked ◆; one too rare everywhere is not tested.
+  side is tested like the others and marked ◆, or shown untested (◇) when only one replicate has it; one below the
+  minimum abundance (2 unless set) in every variant is not tested.
 - **The result.** A methods line saying exactly what was done; for each contrast the numbers up and down and a
   volcano plot (an MA plot when nothing could be tested); heatmaps of the significant molecules, by contrast and per
   replicate, ranked by effect size or q and clustered; every molecule with each variant's mean, fold changes and q, and

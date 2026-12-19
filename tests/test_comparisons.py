@@ -446,3 +446,11 @@ def test_a_comparison_can_test_only_some_kinds_of_molecule():
     assert cmp_mod.normalize({"name": "t", "groups": groups, "molecules": list(cmp_mod.KINDS)})["molecules"] is None
     with pytest.raises(ValueError):
         cmp_mod.normalize({"name": "t", "groups": groups, "molecules": ["lipids"]})
+
+
+def test_the_minimum_abundance_is_2_unless_the_comparison_says_otherwise():
+    spec = {"name": "t", "groups": [{"name": g, "samples": [{"run": g}]} for g in "ab"]}
+    assert cmp_mod.normalize(spec)["stats"]["min_mean"] == 2
+    assert cmp_mod.normalize({**spec, "stats": {"min_mean": 10}})["stats"]["min_mean"] == 10
+    with pytest.raises(ValueError, match="min_mean"):
+        cmp_mod.normalize({**spec, "stats": {"min_mean": 0}})

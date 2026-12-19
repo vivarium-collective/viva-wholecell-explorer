@@ -18,7 +18,8 @@ is GPL; the Explorer is Apache-2.0; tests/test_stats.py checks the two agree):
 
 Molecules too rare to test, and contrasts naming a variant with no samples for a molecule, are not tested and say
 so. Molecules on in one side of a contrast and absent (all 0) in the other are marked (``Result.on_off``): tested
-like the others with ``test_on_off``, else set aside. With one sample in every
+like the others with ``test_on_off``, else set aside. One whose present side is a single sample is not tested either
+way: 0s on one side and one value on the other leave no spread to test against, and it would always be called. With one sample in every
 group there is no variance to estimate: fold changes only.
 
 numpy, and ``scipy.special`` / ``scipy.stats`` for the digamma and t functions.
@@ -249,14 +250,16 @@ def compare(values, groups, contrasts, molecules=None, *, pseudo=1.0, min_mean=1
             else np.zeros(M, bool))
     status = np.full((M, K), TESTED, dtype=object)
     status[resid_df == 0] = NO_VARIANCE
-    on_off = np.zeros((M, K), bool)
+    on_off, alone = np.zeros((M, K), bool), np.zeros((M, K), bool)
     for k in range(K if log and min_mean is not None else 0):
         pos, neg = W[:, k] > 0, W[:, k] < 0
         for side, other in ((pos, neg), (neg, pos)):
             zero = np.all(np.where(n[:, side] > 0, means[:, side] == 0, True), axis=1)
             present = np.nanmax(np.where(n[:, other] > 0, means[:, other], -np.inf), axis=1) >= min_mean
             on_off[zero & present, k] = True
+            alone[zero & present & (n[:, other].sum(axis=1) == 1), k] = True
     on_off &= ~rare[:, None] & ~absent
+    status[on_off & alone] = NO_VARIANCE
     if not test_on_off:
         status[on_off] = ON_OFF
     status[rare] = TOO_RARE
