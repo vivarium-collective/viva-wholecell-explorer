@@ -3339,7 +3339,8 @@ class Handler(BaseHTTPRequestHandler):
                     r["href_hash"] = f"#param={sub}:{r['id']}"
                     if graph is not None:
                         f = goes.get(r["name"]) or goes.setdefault(r["name"], self._param_goes(sub, r))   # once a quantity
-                        r["used"] = [{"label": p["label"], "path": p["path"], "via": bool(p["via"]), "when": p["when"] or (
+                        r["used"] = [{"label": p["label"], "path": p["path"], "setting": (p["settings"] or [None])[0],
+                                      "via": bool(p["via"]), "when": p["when"] or (
                             list(p["setting_when"].values()) if len(p["setting_when"]) == len(p["settings"]) else [])} for p in f["processes"]]
                         r["used_text"] = ", ".join(p["label"] for p in f["processes"]) or f["says"]
                         r["unused"] = f["unused"]
@@ -3702,7 +3703,8 @@ class Handler(BaseHTTPRequestHandler):
             if graph is not None:                 # a list's values go to the same places: said once, above it
                 got = param_flow.in_cell(graph, param_flow.flow(graph, values),
                                          (self.catalog() or {}).get("processes") or {})
-                out["used"] = [{k: p[k] for k in ("label", "path", "via", "when")} for p in got["processes"] if not p["via"]]
+                out["used"] = [{**{k: p[k] for k in ("label", "path", "via", "when")}, "setting": (p["settings"] or [None])[0]}
+                           for p in got["processes"] if not p["via"]]
             out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0), "differ": differ_by_sub.get(k, 0)}
                            for k, lab, h in catalog_mod.PARAM_SUBS
                            if param_counts is None or counts.get(k) or k == param_sub]
