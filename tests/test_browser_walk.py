@@ -349,7 +349,7 @@ def test_the_metabolic_network_shows_the_runs_fluxes(page, with_run):
     assert d["why"] is None and d["active"] > 0 and d["ticks"] > 1 and d["unit"], d
     assert not re.search(r"\d:\d\d", p.text("#net-time")) and " of " in p.text("#net-time")
     side = p.text("#net-side") if p.pg.locator("#net-side").count() else p.pg.locator("body").inner_text()
-    assert ("same flux at every time step" in side) == bool(d["steady"]), "the unchanging-fluxes note does not match the run"
+    assert ("All fluxes are constant over this run" in side) == bool(d["steady"]), "the unchanging-fluxes note does not match the run"
 
 
 @pytest.mark.parametrize("kind", ["proteins", "complexes", "rnas"])
