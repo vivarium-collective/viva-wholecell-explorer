@@ -3339,7 +3339,8 @@ class Handler(BaseHTTPRequestHandler):
                     r["href_hash"] = f"#param={sub}:{r['id']}"
                     if graph is not None:
                         f = goes.get(r["name"]) or goes.setdefault(r["name"], self._param_goes(sub, r))   # once a quantity
-                        r["used"] = [{"label": p["label"], "path": p["path"], "via": bool(p["via"]), "when": p["when"] or (
+                        r["used"] = [{"label": p["label"], "path": p["path"], "setting": (p["settings"] or [None])[0],
+                                      "via": bool(p["via"]), "when": p["when"] or (
                             list(p["setting_when"].values()) if len(p["setting_when"]) == len(p["settings"]) else [])} for p in f["processes"]]
                         r["used_text"] = ", ".join(p["label"] for p in f["processes"]) or f["says"]
                         r["unused"] = f["unused"]
@@ -3347,6 +3348,34 @@ class Handler(BaseHTTPRequestHandler):
                     cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="the processes handed this "
                             "number, directly or through a value ParCa makes from it: read from the model's code"), cols[-1]]
                     filters = [*filters, {"key": "unused", "label": "nothing in the model's code reads it"}]
+                built = cols, rows, filters, summary
+            elif sub == "settings":                       # each setting, from the parameters traced to it (its Config row)
+                cols, rows, filters, summary = built
+                if self._param_graph() is not None:
+                    by_path: dict = {}
+                    for r in rows:
+                        path = (r.get("href_id") or "").removeprefix("process:")
+                        if path not in by_path:
+                            by_path[path] = {c["setting"]: c["from"] for c in process_face.config({}, self._feeds(path))}
+                        r["from"] = by_path[path].get(r["name"]) or []
+                        r["from_text"] = ", ".join(x["name"] for x in r["from"])
+                    cols = [*cols, catalog_mod.col("from_text", "Comes from", "from", help="the parameters traced to this "
+                            "setting, directly or through what ParCa makes from them: read from the model's code")]
+                    filters = [*filters, {"key": "traced", "label": "traced to a parameter"}]
+                built = cols, rows, filters, summary
+            elif sub == "mass_fractions":                 # each fraction, from the column of the file its builder names
+                cols, rows, filters, summary = built
+                graph = self._param_graph()
+                if graph is not None and any((r.get("src_rec") or {}).get("starts") for r in rows):
+                    procs = (self.catalog() or {}).get("processes") or {}
+                    for r in rows:
+                        starts = (r.get("src_rec") or {}).get("starts") or []
+                        got = param_flow.in_cell(graph, param_flow.flow(graph, starts), procs)["processes"] if starts else []
+                        r["used"] = [{"label": p["label"], "path": p["path"], "setting": (p["settings"] or [None])[0],
+                                      "via": bool(p["via"]), "when": p["when"]} for p in got]
+                        r["used_text"] = ", ".join(p["label"] for p in got) or ("" if starts else "its column is not read (see its source)")
+                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="the processes handed a "
+                            "value ParCa makes from it: read from the model's code"), cols[-1]]
                 built = cols, rows, filters, summary
             self._catalog_cache[key] = built
             return built, None
@@ -3382,9 +3411,9 @@ class Handler(BaseHTTPRequestHandler):
             param_flow.named_in(name.lstrip("_"), checkout_mod.default() / checkout_mod.package_of(checkout_mod.default()))
         read = got["read_by"] or got["makes"]
         from viva_wholecell_explorer.provenance import V2ECOLI_BLOB
-        for w in got["read_by"]:
-            path, _, line = w["code"].partition(":")
-            w["url"] = V2ECOLI_BLOB.format(path=path, line=line)
+        for w in [*got["read_by"], *(h for x in got["processes"] for h in x.get("hops") or [])]:
+            path, _, line = (w.get("code") or "").partition(":")
+            w["url"] = V2ECOLI_BLOB.format(path=path, line=line) if path else None
         return dict(got, named_in=named, unused=not (got["processes"] or read or got["elsewhere"] or named),
                     says="ParCa only" if read else "a process this cell does not run" if got["elsewhere"]
                     else "not traced" if named else "nothing")
@@ -3702,7 +3731,8 @@ class Handler(BaseHTTPRequestHandler):
             if graph is not None:                 # a list's values go to the same places: said once, above it
                 got = param_flow.in_cell(graph, param_flow.flow(graph, values),
                                          (self.catalog() or {}).get("processes") or {})
-                out["used"] = [{k: p[k] for k in ("label", "path", "via", "when")} for p in got["processes"] if not p["via"]]
+                out["used"] = [{**{k: p[k] for k in ("label", "path", "via", "when")}, "setting": (p["settings"] or [None])[0]}
+                           for p in got["processes"] if not p["via"]]
             out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0), "differ": differ_by_sub.get(k, 0)}
                            for k, lab, h in catalog_mod.PARAM_SUBS
                            if param_counts is None or counts.get(k) or k == param_sub]

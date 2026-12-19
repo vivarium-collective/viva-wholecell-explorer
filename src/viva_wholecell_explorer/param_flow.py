@@ -13,7 +13,11 @@ place are followed:
 * a function of one of ParCa's steps: the fields of sim_data it assigns from the value.
 
 What the last two reach is followed the same way, so a value ParCa turns into another is traced to the process handed
-that one. Following stops at a table (its readers take other columns of it, so they say nothing of this value), and
+that one. ParCa's own functions (``expressionConverge``, ``fitExpression``) are followed through their calls: what a call
+is handed goes into the function's argument of that name, and what the function gives back comes out where it is called,
+each place of a tuple it gives back on its own. Each function is read once into a summary (which of its arguments
+reach what it gives back, what it stores on sim_data and the arguments it fills in), and every call puts its own
+arguments in: a helper many places call does not link its callers to each other. Following stops at a table (its readers take other columns of it, so they say nothing of this value), and
 after DEPTH values made one from the other. A value read only under a condition carries the condition, as written.
 """
 from __future__ import annotations
@@ -27,8 +31,11 @@ from pathlib import Path
 from viva_wholecell_explorer import builders, data_routes
 from viva_wholecell_explorer.data_routes import _chain
 
-#: how many values ParCa makes one from the other are followed before the process handed the last
-DEPTH = 2
+#: how many values ParCa makes one from the other are followed before the process handed the last: enough to
+#: follow a measured number through the fit (into a function, out of it, into what is stored on sim_data)
+DEPTH = 8
+#: names a function's argument has when it is the model's data itself, never one value of it
+WHOLE = {"self", "cls", "sim_data", "sd", "raw_data", "state"}
 
 
 def _under(c: list) -> "list | None":
@@ -46,8 +53,9 @@ def _strip(c: list) -> "str | None":
 class _Reads(ast.NodeVisitor):
     """The sim_data values and raw tables' columns one expression reads, given what local names carry."""
 
-    def __init__(self, home, alias, taint):
+    def __init__(self, home, alias, taint, funcs=None):
         self.home, self.alias, self.taint, self.out = home, alias, taint, set()
+        self.funcs = funcs or {}
 
     def value_of(self, c):
         if _under(c) is not None:
@@ -58,6 +66,24 @@ class _Reads(ast.NodeVisitor):
             return f"{self.home}.{c[1]}" if self.home else _strip(c[1:])
         return None
 
+    def given(self, f, call, got) -> set:
+        """``got``, a function's summary of a value, with each argument (``@name``) put as this call hands it."""
+        actual = dict([*zip(f["names"], call.args), *((k.arg, k.value) for k in call.keywords if k.arg)])
+        out = {x for x in got if not x.startswith("@")}
+        # f(**params) / f(*values): which argument each fills is not written, so they go to every one that matters
+        spread = [k.value for k in call.keywords if k.arg is None] + [a.value for a in call.args if isinstance(a, ast.Starred)]
+        if spread and any(x.startswith("@") for x in got):
+            for e in spread:
+                r = _Reads(self.home, self.alias, self.taint, self.funcs)
+                r.visit(e)
+                out |= r.out
+        for x in got - out:
+            if x[1:] in actual:
+                r = _Reads(self.home, self.alias, self.taint, self.funcs)
+                r.visit(actual[x[1:]])
+                out |= r.out
+        return out
+
     def visit_Attribute(self, n):
         v = self.value_of(_chain(n))
         if v:
@@ -67,6 +93,9 @@ class _Reads(ast.NodeVisitor):
 
     def visit_Name(self, n):
         self.out |= self.taint.get(n.id, set())
+        a = self.alias.get(n.id)
+        if a and not (len(a) == 1 or a[0] == "process" and len(a) == 2) and n.id not in self.taint:
+            self.out.add(self.value_of([n.id]))          # an argument every call hands the same value: that value
 
     def visit_Subscript(self, n):
         c = _chain(n.value)                                  # raw_data.mass_parameters["cell_water_mass_fraction"]
@@ -84,6 +113,10 @@ class _Reads(ast.NodeVisitor):
                 for a in n.args:
                     if isinstance(a, ast.Constant) and isinstance(a.value, str):
                         self.out.add(f"raw:{'.'.join(t[1:])}[{a.value}]")
+        f = self.funcs.get(getattr(n.func, "id", None))
+        if f is not None:                                    # one of ParCa's functions: what it gives back, from this call
+            self.out |= self.given(f, n, set().union(*f["returns"]))
+            return
         self.generic_visit(n)
 
     def _comp(self, n):
@@ -101,17 +134,23 @@ class _Reads(ast.NodeVisitor):
     visit_ListComp = visit_SetComp = visit_GeneratorExp = visit_DictComp = _comp
 
 
-def _target(t, home, alias) -> "str | None":
-    """The sim_data value an assignment writes: a field of its own object, or of a part of sim_data."""
+def _target(t, home, alias, tables=()) -> "str | None":
+    """The sim_data value an assignment writes: a field of its own object, or of a part of sim_data; for one column of
+    a table a process reads by column (``rna_data["Km_endoRNase"] = ...``), that column (``transcription.rna_data[Km_endoRNase]``)."""
+    col = None
     while isinstance(t, ast.Subscript):
+        col = t.slice.value if isinstance(t.slice, ast.Constant) and isinstance(t.slice.value, str) else None
         t = t.value
     if not isinstance(t, ast.Attribute):
         return None
-    return _Reads(home, alias, {}).value_of(_chain(t))
+    v = _Reads(home, alias, {}).value_of(_chain(t))
+    return f"{v}[{col}]" if v in tables and col else v
 
 
-def _function(fn, home, where, edges, reads, bound):
-    """One function: ``edges`` {value: {value made from it}}, ``reads`` {value: [place it is read]}."""
+def _function(fn, home, where, edges, reads, bound, funcs=None, me=None, tables=()):
+    """One function: ``edges`` {value: {value made from it}}, ``reads`` {value: [place it is read]}. ``funcs`` are
+    ParCa's functions followed through their calls (``_functions``); ``me``, this function when it is one of them."""
+    funcs = funcs or {}
     alias = dict(bound)
     for n in ast.walk(fn):
         if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
@@ -121,21 +160,49 @@ def _function(fn, home, where, edges, reads, bound):
                 alias[n.targets[0].id] = below
             elif home == "" and c[:2] == ["self", "process"] and len(c) == 3:      # sim_data's own methods
                 alias[n.targets[0].id] = c[1:]
-    taint: dict = {}
+    taint: dict = {a: {f"@{a}"} for a in (me or {}).get("args", ()) if a not in alias}
     when: list = []                              # the conditions the statement being read is under
+    line = [None]                                # the statement being read
 
     def get(e):
         if e is None:
             return set()
-        r = _Reads(home, alias, taint)
+        r = _Reads(home, alias, taint, funcs)
         r.visit(e)
         return r.out
 
+    def edge(x, y, at=None):
+        if x.startswith("@"):                    # one of this function's arguments: its callers say what it is
+            if me is not None:
+                me["writes"].setdefault(y, set()).add(x)
+            return
+        here = dict(where, code=f"{where['code'].rsplit(':', 1)[0]}:{line[0]}") if where.get("code") and line[0] else where
+        edges.setdefault(x, {}).setdefault(y, dict(at or here, when=when[-1] if when else None))
+
+    def given(f, call, got):
+        return _Reads(home, alias, taint, funcs).given(f, call, got)
+
+    def calls(st):
+        """Each call in ``st`` of one of ParCa's functions: what it stores on sim_data from its arguments, from the
+        arguments this call hands it, and the arguments it fills in, filled with what goes into them."""
+        for c in ast.walk(st):
+            f = funcs.get(getattr(c, "func", None) and getattr(c.func, "id", None)) if isinstance(c, ast.Call) else None
+            if f is None:
+                continue
+            at = dict(where, code=f"{where['code'].rsplit(':', 1)[0]}:{c.lineno}", through=f["fn"].name)
+            for y, got in f["writes"].items():
+                for x in given(f, c, got):
+                    edge(x, y, at)
+            actual = dict([*zip(f["names"], c.args), *((k.arg, k.value) for k in c.keywords if k.arg)])
+            for a, got in f["mutates"].items():
+                if isinstance(actual.get(a), ast.Name):
+                    taint.setdefault(actual[a].id, set()).update(given(f, c, got))
+
     def put(t, r):
-        v = _target(t, home, alias)
+        v = _target(t, home, alias, tables)
         if v:
             for x in r - {v}:
-                edges.setdefault(x, {}).setdefault(v, dict(where, when=when[-1] if when else None))
+                edge(x, v)
         elif isinstance(t, ast.Name):
             taint[t.id] = set(r)
         elif isinstance(t, (ast.Tuple, ast.List)):
@@ -145,12 +212,24 @@ def _function(fn, home, where, edges, reads, bound):
             while isinstance(t, (ast.Subscript, ast.Attribute, ast.Starred)):
                 t = t.value
             # a step's working dict holds many unrelated values: what goes in does not come out with every read of it
-            if isinstance(t, ast.Name) and home is not None:
+            if isinstance(t, ast.Name) and (home is not None or where.get("step") is None):
                 taint.setdefault(t.id, set()).update(r)
 
     def run(body):
         for st in body:
-            if isinstance(st, ast.Assign):
+            line[0] = st.lineno
+            if not isinstance(st, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try)):
+                calls(st)
+            elif isinstance(st, ast.If):
+                calls(st.test)
+            elif isinstance(st, (ast.For, ast.AsyncFor)):
+                calls(st.iter)
+            f = funcs.get(getattr(st.value.func, "id", None)) if isinstance(st, ast.Assign) and isinstance(st.value, ast.Call) else None
+            if f is not None and f["places"] and len(st.targets) == 1 and isinstance(st.targets[0], (ast.Tuple, ast.List)) \
+                    and len(st.targets[0].elts) == f["places"]:
+                for i, t in enumerate(st.targets[0].elts):              # (a, b) = f(...): each its own place
+                    put(t, given(f, st.value, f["returns"][i]))
+            elif isinstance(st, ast.Assign):
                 r = get(st.value)
                 for t in st.targets:
                     put(t, r)
@@ -179,12 +258,25 @@ def _function(fn, home, where, edges, reads, bound):
                 for b in (st.body, *[h.body for h in st.handlers], st.orelse, st.finalbody):
                     run(b)
             elif isinstance(st, ast.Expr) and isinstance(st.value, ast.Call) and isinstance(st.value.func, ast.Attribute):
-                put(st.value.func.value, set().union(set(), *(get(a) for a in st.value.args), *(get(k.value) for k in st.value.keywords)))
+                r = set().union(set(), *(get(a) for a in st.value.args), *(get(k.value) for k in st.value.keywords))
+                held = st.value.func.value
+                if isinstance(held, ast.Name):       # xs.append(v), d.update(...): what it holds grows, it is not replaced
+                    taint.setdefault(held.id, set()).update(r)
+                else:
+                    put(held, r)
+            elif isinstance(st, ast.Return) and st.value is not None and me is not None:
+                parts = st.value.elts if me["places"] and isinstance(st.value, ast.Tuple) else [st.value]
+                for got, part in zip(me["returns"], parts):
+                    got |= get(part)
             elif isinstance(st, ast.Return) and st.value is not None and home is not None and not fn.name.startswith("__"):
-                me = f"{home}.{fn.name}" if home else fn.name          # what a method gives back: the method is that value
-                for x in get(st.value) - {me}:
-                    edges.setdefault(x, {}).setdefault(me, dict(where, when=when[-1] if when else None))
+                own = f"{home}.{fn.name}" if home else fn.name         # what a method gives back: the method is that value
+                for x in get(st.value) - {own}:
+                    edge(x, own)
     run(fn.body)
+    if me is not None:
+        for a in me["args"]:
+            if taint.get(a, set()) - {f"@{a}"}:
+                me["mutates"].setdefault(a, set()).update(taint[a] - {f"@{a}"})
     every = _Reads(home, alias, {})
     for st in fn.body:
         every.visit(st)
@@ -221,6 +313,47 @@ def _bindings(trees) -> dict:
                 below = _under(c)
                 got.setdefault(f, {}).setdefault(a, set()).add(tuple(below) if below else None)
     return {f: {a: list(next(iter(v))) for a, v in by.items() if len(v) == 1 and None not in v} for f, by in got.items()}
+
+
+def _functions(trees: dict, bound: dict) -> dict:
+    """``{name: summary}``: ParCa's functions written at the top of a file, each name once in all of ParCa (a name two
+    files use is left out, never guessed). A summary says, for each place of what it gives back (one, or each place of
+    the tuple every return of it gives), the values it is made from (``returns``); the values it stores on sim_data
+    (``writes``) and the arguments it fills in (``mutates``), with what from; an argument as ``@name``. Only arguments
+    that carry a value are followed (``args``): the model's data itself (WHOLE, or always handed the same part of
+    sim_data) is not one. Filled in by ``code_graph``."""
+    seen: dict = {}
+    for path, t in trees.items():
+        for fn in t.body:
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                seen.setdefault(fn.name, []).append((Path(path).stem, fn))
+    out = {}
+    for name, got in seen.items():
+        if len(got) != 1:
+            continue
+        stem, fn = got[0]
+        sizes = {len(r.value.elts) if isinstance(r.value, ast.Tuple) else 0
+                 for r in ast.walk(fn) if isinstance(r, ast.Return) and r.value is not None}
+        places = next(iter(sizes)) if len(sizes) == 1 else 0
+        names = [a.arg for a in fn.args.args]
+        args = [a for a in [*names, *(a.arg for a in fn.args.kwonlyargs)] if a not in WHOLE and a not in bound.get(name, {})]
+        out[name] = {"names": names, "args": args, "places": places, "returns": [set() for _ in range(places or 1)],
+                     "writes": {}, "mutates": {}, "fn": fn, "stem": stem,
+                     "step": int(stem.split("_")[1]) if stem.startswith("step_") and stem.split("_")[1].isdigit() else None}
+    return out
+
+
+def _visible(tree, stem: str, funcs: dict) -> dict:
+    """The functions of ``funcs`` a file calls by name: its own, and those it imports from the file that has them."""
+    names = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    out = {k: f for k, f in funcs.items() if k in names and f["stem"] == stem}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom) and n.module:
+            for a in n.names:
+                f = funcs.get(a.name)
+                if f is not None and n.module.rsplit(".", 1)[-1] == f["stem"]:
+                    out[a.asname or a.name] = f
+    return out
 
 
 def _hosts(trees, home) -> dict:
@@ -336,6 +469,24 @@ def code_graph() -> dict:
     reads: dict = {}
     trees = {s.path: ast.parse(s.path.read_text(encoding="utf-8")) for s in scans}
     bound = _bindings(trees.values())
+    funcs = _functions(trees, bound)
+    sees = {path: _visible(t, Path(path).stem, funcs) for path, t in trees.items()}
+    seen = {Path(path).stem: v for path, v in sees.items()}
+    columns = data_routes.config_columns()
+    tables = {f"{part}.{f}" for part, procs in columns.items() for fs in procs.values() for f, cs in fs.items() if cs != ["*"]}
+    by_column: dict = {}                         # {table: {process: [column, ...]}}: who reads which column of each
+    for part, procs in columns.items():
+        for proc, fs in procs.items():
+            for f, cs in fs.items():
+                by_column.setdefault(f"{part}.{f}", {})[proc] = cs
+    for _ in range(8):                           # summaries use each other's: read them all until none grows
+        size = lambda: sum(len(x) for f in funcs.values() for x in [*f["returns"], *f["writes"].values(), *f["mutates"].values()])  # noqa: E731
+        before = size()
+        for f in funcs.values():
+            _function(f["fn"], None, {"code": "", "fn": f["fn"].name, "step": f["step"]}, {}, {}, bound.get(f["fn"].name, {}),
+                      seen[f["stem"]], f, tables)
+        if size() == before:
+            break
     for s in scans:
         rel = data_routes._rel(s.path)
         step = s.path.stem.split("_")[1] if s.path.stem.startswith("step_") else None
@@ -345,11 +496,11 @@ def code_graph() -> dict:
             for fn in (top.body if cls else [top]):
                 if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     _function(fn, part, {"code": f"{rel}:{fn.lineno}", "fn": f"{cls}.{fn.name}" if cls else fn.name,
-                                         "step": int(step) if step and step.isdigit() else None}, edges, reads, bound.get(fn.name, {}))
-    columns = data_routes.config_columns()
-    tables = {f"{part}.{f}" for part, procs in columns.items() for fs in procs.values() for f, cs in fs.items() if cs != ["*"]}
+                                         "step": int(step) if step and step.isdigit() else None}, edges, reads, bound.get(fn.name, {}),
+                              sees[s.path], None if cls else sees[s.path].get(fn.name), tables)
     when: dict = {}
     return {"edges": edges, "reads": reads, "configs": _configs(Path(str(SIM_DATA_PY)), when), "when": when, "tables": tables,
+            "columns": by_column,
             "hosts": _hosts(trees.values(), home), "processes": _process_names(Path(str(SIM_DATA_PY)))}
 
 
@@ -363,19 +514,24 @@ def named_in(name: str, root: Path) -> list:
 
 def flow(graph: dict, starts: list) -> dict:
     """Where the values ``starts`` (the names one parameter has) go: ``processes`` [{process, settings, via}], each by
-    the fewest values between (``via``: those ParCa makes on the way), and ``read_by``, the places in ParCa that read
+    the fewest values between (``via``: those ParCa makes on the way; ``hops``: where in ParCa's code each is made), and ``read_by``, the places in ParCa that read
     the parameter itself. Both empty: no code was found that reads it."""
     best: dict = {}
     seen = set(starts)
-    level = [(x, [], []) for x in starts]
+    level = [(x, [], [], []) for x in starts]
     while level:
         nxt = []
-        for x, via, conds in level:
-            for proc, keys in (graph["configs"].get(x) or {}).items():
+        for x, via, conds, hops in level:
+            table, _, col = x[:-1].partition("[") if x.endswith("]") else (x, "", "")
+            handed = graph["configs"].get(x) or {}
+            if table in graph["tables"] and col and not handed:   # one column of a table: the processes that read it
+                handed = {proc: keys for proc, keys in (graph["configs"].get(table) or {}).items()
+                          if col in graph.get("columns", {}).get(table, {}).get(proc, [])}
+            for proc, keys in handed.items():
                 if x in graph["tables"]:
                     continue
                 if proc not in best:
-                    best[proc] = {"process": proc, "settings": list(keys), "via": via, "when": conds,
+                    best[proc] = {"process": proc, "settings": list(keys), "via": via, "hops": hops, "when": conds,
                                   "setting_when": {k: graph["when"][(x, proc, k)] for k in keys if (x, proc, k) in graph["when"]}}
                 elif best[proc]["via"] == via:
                     best[proc]["settings"] += [k for k in keys if k not in best[proc]["settings"]]
@@ -385,7 +541,8 @@ def flow(graph: dict, starts: list) -> dict:
             for y, w in sorted((graph["edges"].get(x) or {}).items()):
                 if y not in seen:
                     seen.add(y)
-                    nxt.append((y, via + [y], conds + ([w["when"]] if w.get("when") else [])))
+                    nxt.append((y, via + [y], conds + ([w["when"]] if w.get("when") else []),
+                                hops + [{k: w.get(k) for k in ("code", "fn", "step", "through")}]))
         level = nxt
     places, got = [], set()
     for x in starts:

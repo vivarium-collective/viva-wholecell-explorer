@@ -149,3 +149,20 @@ def test_a_units_mrna_is_counted_apart_from_its_genes():
     assert s.unit_mrna(-1, 4) is None                                          # not an mRNA
     del s.a["mrna_tu"]
     assert s.unit_mrna(0, 4) is None                                           # a run that did not record it
+
+
+def test_a_value_on_no_molecules_page_still_opens_where_it_is(model):
+    """The complexation rate is one of the scalar parameters: it opens that page. A dry-mass fraction is on no
+    molecule's page: it opens the How page's trace of it (follow, with its record)."""
+    index, reg = model
+    index.reactions = {**index.reactions, "C1": {"type": "complexation"}, "C2": {"type": "complexation"}}
+    fractions = [{"id": "rna", "label": "RNA", "model": 0.17, "kind": "spline", "consistent": True},
+                 {"id": "dna", "label": "DNA", "model": 0.02, "kind": "genome", "consistent": True}]
+    reg["sources"] = {**reg["sources"], "reactions": {"complexation": {"rate": 1000.0, "unit": "1/s"}},
+                      "mass_fractions": fractions}
+    (row,) = catalog.parameters(index, reg, {"processes": {}}, "complexation")[1]
+    assert row["href_hash"] == "#param=scalars:complexation_rate" and "2 reactions" in row["name"]
+    rows = catalog.parameters(index, reg, {"processes": {}}, "mass_fractions")[1]
+    assert [(r["id"], r["follow"], r["src_rec"]["label"]) for r in rows] == [("rna", True, "RNA"), ("dna", True, "DNA")]
+    page = (Path(catalog.__file__).parent / "static" / "index.html").read_text(encoding="utf-8")
+    assert "r.follow && r.src_rec" in page and "data-follow-label" in page
