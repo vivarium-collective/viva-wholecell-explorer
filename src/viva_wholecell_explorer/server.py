@@ -1561,7 +1561,8 @@ class Handler(BaseHTTPRequestHandler):
         p = Path(path).resolve()
         changed = max([x.stat().st_mtime for x in [p / "distilled.pq", *p.glob("generation=*")] if x.exists()]
                       or [0.0])
-        key = (str(p), changed)                    # a lineage still growing is read again
+        # a lineage still growing is read again, and one whose last generation is now known to have divided
+        key = (str(p), changed, tuple(g["gen"] for g in behaviour_mod.complete_gens(lineages_mod.lineage_meta(p) or {"gens": []})))
         m = self._lin_means.get(key)
         if m is None:
             store = Path(self.models.default.index_dir) / "means" if self.models is not None else None
@@ -1583,7 +1584,8 @@ class Handler(BaseHTTPRequestHandler):
         set_of = lambda d: [x["path"] for x in wb_runs.seed_set(d, reg)["seeds"]] if seeds else [str(Path(d).resolve())]  # noqa: E731
         A, B = set_of(mine) or [str(mine)], set_of(other) or [str(other)]
         stamp = lambda xs: tuple(max([q.stat().st_mtime for q in Path(x).glob("generation=*")] or [0.0]) for x in xs)  # noqa: E731
-        key = ("lineages", tuple(A), tuple(B), stamp(A), stamp(B))
+        value = behaviour_mod.lineage_value([*A, *B])     # says which generations count, so it is in the key
+        key = ("lineages", tuple(A), tuple(B), stamp(A), stamp(B), value)
         hit = self._behav_cache.get(key)
         if hit is None:
             # every seed of both sides read at once: a long full history takes seconds each
@@ -1592,7 +1594,7 @@ class Handler(BaseHTTPRequestHandler):
                 got = list(pool.map(self._lineage_means, [*A, *B]))
             ma = [m for m in got[:len(A)] if m]
             mb = [m for m in got[len(A):] if m]
-            res = behaviour_mod.compare_samples(ma, mb, behaviour_mod.LINEAGE_VALUE)
+            res = behaviour_mod.compare_samples(ma, mb, value)
             label = (lineages_mod.lineage_meta(other) or {}).get("label") or Path(other).name
             hit = self._behav_cache[key] = (behaviour_mod.by_entity(res, self.index),
                                             qs.get("vslabel") or label, res["compared"], len(ma), len(mb),
