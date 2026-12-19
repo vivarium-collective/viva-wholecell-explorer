@@ -52,7 +52,7 @@ from viva_wholecell_explorer import replays as replay_jobs
 from viva_wholecell_explorer import compare as compare_mod
 from viva_wholecell_explorer import matching as matching_mod
 from viva_wholecell_explorer import model_flow as model_flow_mod
-from viva_wholecell_explorer import param_flow
+from viva_wholecell_explorer import param_flow, process_face
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
@@ -3090,6 +3090,12 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": "unknown process"}, 404
         out = dict(p)
         out["shared_stores"] = _shared_stores(cat, path)
+        repo = self.model.code()["checkout"]
+        out.update(process_face.type_of(p, repo))
+        out["ports"] = face = process_face.ports(p)
+        stores = {x["store"] for x in [*face["inputs"], *face["outputs"]] if x["store"] and not x["store"].startswith("{")}
+        out["users"] = {s: process_face.users(cat["processes"], path, s) for s in sorted(stores)}
+        out["config"] = process_face.config(p.get("settings") or {}, self._feeds(path))
         run = self._run(qs)
         if run is not None:
             v = run.process(path)
@@ -3382,6 +3388,30 @@ class Handler(BaseHTTPRequestHandler):
         return dict(got, named_in=named, unused=not (got["processes"] or read or got["elsewhere"] or named),
                     says="ParCa only" if read else "a process this cell does not run" if got["elsewhere"]
                     else "not traced" if named else "nothing")
+
+    _feeds_cache: dict = {}
+
+    def _feeds(self, path: str) -> list:
+        """The parameters that reach process ``path``'s config (param_flow, the other way round): the model's own numbers,
+        one entry a quantity, and the lists of parameters whose values it is handed as a whole."""
+        graph = self._param_graph()
+        if graph is None:
+            return []
+        key = (id(self.index), id(graph))
+        if key not in self._feeds_cache:
+            procs, every = (self.catalog() or {}).get("processes") or {}, []
+            for sub in ("scalars", "growth_rate"):
+                seen = set()
+                for r in self._catalog_rows("parameters", {"sub": sub})[0][1]:
+                    if r["name"] not in seen:
+                        seen.add(r["name"])
+                        every += [{"name": r["name"], "hash": f"#param={sub}:{r['id']}", **x} for x in self._param_goes(sub, r)["processes"]]
+            labels = {k: lab for k, lab, _ in catalog_mod.PARAM_SUBS}
+            for sub, values in param_flow.list_values(checkout_mod.family_of(checkout_mod.default())).items():
+                got = param_flow.in_cell(graph, param_flow.flow(graph, values), procs)["processes"]
+                every += [{"name": labels[sub], "hash": f"#browse=parameters&sub={sub}", "list": True, **x} for x in got if not x["via"]]
+            self._feeds_cache[key] = every
+        return [x for x in self._feeds_cache[key] if process_face.same_process(x["path"], path)]
 
     def _parameter(self, qs):
         """/api/parameter?id=<list>:<row id>: one of the model's own numbers, and where it goes."""
