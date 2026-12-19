@@ -92,7 +92,7 @@ def status() -> dict:
     ps = providers()
     first = next((p for p in ps if p["configured"]), None)
     return {"standalone": True, "available": bool(first),
-            "reason": None if first else "no AI found on this computer",
+            "reason": None if first else "no language model available on this computer",
             "providers": ps,
             "selected": {"provider": first["id"], "model": (first["models"] or [None])[0]} if first else None}
 
@@ -109,12 +109,12 @@ def turn(h, body: dict):
     pid = body.get("provider") or next((p for p in ps if ps[p]["configured"]), None)
     p = ps.get(pid)
     if p is None or not p["configured"]:
-        yield {"type": "error", "error": "no AI found on this computer: install Claude Code, or start Ollama or "
-                                         "LM Studio with a model"}
+        yield {"type": "error", "error": "no language model available on this computer: requires Claude Code, or "
+                                         "Ollama or LM Studio with a model loaded"}
         return
     prompt = str(body.get("prompt") or "").strip()
     if not prompt:
-        yield {"type": "error", "error": "nothing was asked"}
+        yield {"type": "error", "error": "empty prompt"}
         return
     history = body.get("messages") if isinstance(body.get("messages"), list) else []
     if pid == "claude-code":
@@ -184,7 +184,7 @@ def _claude_code(h, prompt: str, history: list, model: "str | None"):
         failed = err[-1] if err else f"Claude Code stopped ({proc.returncode})"
     if failed:
         signin = any(w in failed.lower() for w in ("log in", "login", "logged in", "authenticat", "sign in"))
-        yield {"type": "error", "error": f"{failed} (sign in to Claude Code on this computer: run claude once)"
+        yield {"type": "error", "error": f"{failed} (Claude Code not signed in: run `claude` once to authenticate)"
                if signin else failed}
         return
     yield {"type": "done", "messages": [{"claude_session": new_session}] if new_session else []}
@@ -211,7 +211,7 @@ def _local(h, base: str, model: str, prompt: str, history: list):
                 got = json.load(r)
         except urllib.error.HTTPError as e:
             said = e.read().decode(errors="replace")[:300]
-            hint = " (pick a model that supports tools)" if "tool" in said.lower() else ""
+            hint = " (select a model with tool-calling support)" if "tool" in said.lower() else ""
             yield {"type": "error", "error": f"{model}: {said or e.reason}{hint}"}
             return
         except (urllib.error.URLError, OSError, ValueError) as e:
@@ -249,7 +249,7 @@ def _local(h, base: str, model: str, prompt: str, history: list):
 def stream(h, body: dict) -> None:
     """Answer one POST /api/chat/turn: NDJSON, one frame a line, written as they come."""
     if not allowed(h):
-        return h._json({"error": "only the Explorer's own page, on this computer, can start a chat"}, 403)
+        return h._json({"error": "chat requests are accepted only from the Explorer page on this computer"}, 403)
     if body.get("probe"):           # would a turn from this page be taken? (the panel asks before offering this chat)
         return h._json({"ok": True})
     h.send_response(200)

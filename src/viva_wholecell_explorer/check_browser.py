@@ -21,7 +21,7 @@ records a short run while it is open, and walks the pages in Chrome (headless), 
    no chip) when the checkout is main; on a branch, what the branch changes is reported, not failed;
 7. the side panel resizes; chart tools show without hovering; + Plot and the Plots page (search,
    one pointer for every panel, Overlay with..., Fit all, Export all); a cited answer's links open
-   What changed it, a protein's regulation, or add its panels to Plots; the regulation flow on a
+   Production and consumption by process, a protein's regulation, or add its panels to Plots; the regulation flow on a
    narrow page; the chat's tools over MCP;
 8. with ``--workspace``: the first page appears promptly after start-up, a lineage opens, a
    generation opens, and Multigeneration, Multiseed and Compare with a variant where they apply;
@@ -160,7 +160,7 @@ def main(argv=None) -> int:
             go(pg, f"/?run={RUN}", ".bcard")
             pg.wait_for_timeout(2500)
             check("the run bar names the run", RUN in text(pg.locator("#linbar")))
-            check("Pick a run", pg.locator(".lb-all").count() == 1)
+            check("All runs link", pg.locator(".lb-all").count() == 1)
             n = pg.locator(".bcard").count()
             check("the category cards", n >= 15, f"{n} cards")
             h = pg.evaluate("document.documentElement.scrollHeight")
@@ -288,25 +288,25 @@ def main(argv=None) -> int:
                   pg.locator("#ulist-0:visible canvas").count() == 1 and pg.locator("#ulist-1:visible svg").count() == 2)
             try:
                 hash_to(pg, "#id=unique%3Aactive_ribosome", "#ulist-0:visible svg")
-                pg.locator("[id^=ulist-]:visible", has_text="still being made").locator("svg").first.wait_for(timeout=60000)
+                pg.locator("[id^=ulist-]:visible", has_text="nascent mRNA").locator("svg").first.wait_for(timeout=60000)
             except Exception:                     # noqa: BLE001 -- reported below
                 pass
 
             def panel_svgs(title):                # a panel found by its title, not its place on the page
                 return pg.locator("[id^=ulist-]:visible", has=pg.locator(".ptitle", has_text=title)).locator("svg").count()
             check("  the active ribosome page draws the ribosomes on unfinished mRNAs",
-                  panel_svgs("Ribosomes on mRNAs still being made") == 3)
-            check("  and started/finished/removed, elongation, and ribosomes per mRNA",
-                  panel_svgs("Started, finished and removed") >= 1 and panel_svgs("Elongation") == 2
-                  and panel_svgs("Ribosomes per mRNA") >= 1)
+                  panel_svgs("Co-transcriptional translation: ribosomes on nascent mRNA") == 3)
+            check("  and initiation/termination/removal, elongation, and ribosomes per mRNA",
+                  panel_svgs("Ribosome initiation, termination and removal") >= 1 and panel_svgs("Translation elongation rate") == 2
+                  and panel_svgs("Polysome size distribution") >= 1)
             # rna_counts: an mRNA unit drawn as full-length and still being made; an rRNA operon's
             # rRNA still being made
             try:
                 hash_to(pg, "#id=TU00259", "#c-count svg")
             except Exception:                     # noqa: BLE001 -- reported below
                 pass
-            check("  an mRNA unit's transcripts, full-length and still being made",
-                  "still being made" in pg.locator("#c-count").inner_text())
+            check("  an mRNA unit's transcripts, full-length and nascent",
+                  "nascent" in pg.locator("#c-count").inner_text())
             try:
                 hash_to(pg, "#id=TU0-1183", "#c-rrna svg")
             except Exception:                     # noqa: BLE001 -- reported below
@@ -347,11 +347,11 @@ def main(argv=None) -> int:
             pg = page()
             go(pg, f"/?run={RUN}#id=TU00259", "#run .ptitle")
             titles = pg.locator("#run .ptitle").all_inner_texts()
-            check("an mRNA unit (dnaAN-recF) shows its transcripts", "mRNA of this unit over time" in titles
-                  and "Count over time" not in titles, ", ".join(titles))
+            check("an mRNA unit (dnaAN-recF) shows its transcripts", "mRNA count (this transcription unit)" in titles
+                  and "Count per cell over time" not in titles, ", ".join(titles))
             go(pg, f"/?run={RUN}#id=TU0-1181", "#run .ptitle")
             titles = pg.locator("#run .ptitle").all_inner_texts()
-            check("a tRNA unit keeps its count", "Count over time" in titles, ", ".join(titles))
+            check("a tRNA unit keeps its count", "Count per cell over time" in titles, ", ".join(titles))
             pg.close()
 
             print("\n4b. What each listener field is drawn as (the walkthrough of #903)")
@@ -372,22 +372,22 @@ def main(argv=None) -> int:
             # a complex's formation reaction: how often it ran (complexation_events)
             find("#id=APORNAP-CPLX", ".rxk")
             check("a complexation reaction says how often it ran",
-                  bool(re.search(r"ran [\d,]+ times|never ran", text(pg.locator(".rxk")))))
+                  bool(re.search(r"[\d,]+ events", text(pg.locator(".rxk")))))
             jumps = pg.locator("#jumpnav button").all_inner_texts()
-            check("  the Jump to row names the page's own sections (a complex: Made from)",
-                  "Made from" in jumps and "From regulation to protein" not in jumps, ", ".join(jumps))
+            check("  the Sections row names the page's own sections (a complex: Subunit composition)",
+                  "Subunit composition" in jumps and "From regulation to protein" not in jumps, ", ".join(jumps))
             # equilibrium: a reaction's net change, or that its product is shared (reaction_rates)
             find("#id=CPLX0-7796", ".rxk")
             rxk = text(pg.locator(".rxk"))
-            check("equilibrium reactions: a net change, or not separable",
-                  bool(re.search(r"net [+−][\d,]+|no net change", rxk)) or "not separable" in rxk)
+            check("equilibrium reactions: a net change, or not attributable to one reaction",
+                  bool(re.search(r"net [+−][\d,]+|no net change", rxk)) or "not attributable to this reaction alone" in rxk)
             # metabolism: a homeostatic metabolite held at its target; a kinetic reaction's bounds
             find("#id=GLT", "#run svg")
-            check("a homeostatic metabolite: held at a target", "Held at a target" in text(pg.locator("body")))
+            check("a homeostatic metabolite: held at a target", "Homeostatic concentration target" in text(pg.locator("body")))
             find("#id=reaction%3ARXN0-5408", ".rxk")
-            check("a kinetic reaction: its target bounds and ticks off target", "off target" in text(pg.locator(".rxk")))
+            check("a kinetic reaction: its target bounds and time steps outside them", "outside the target range" in text(pg.locator(".rxk")))
             find("#media", "table")
-            check("Media & conditions: each exchange's import limit", "import limit" in text(pg.locator("#content")))
+            check("Media & conditions: each exchange's uptake bound", "uptake bound" in text(pg.locator("#content")))
             # a listener page: a note under a chart whose name does not say what it is
             find("#listener=rna_degradation_listener", ".rcchart svg")
             check("a listener's charts: notes", pg.locator(".rcnote").count() > 0)

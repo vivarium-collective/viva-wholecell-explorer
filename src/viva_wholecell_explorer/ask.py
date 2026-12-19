@@ -52,8 +52,8 @@ PARAMS = {
     "run": "A run name exactly as the runs tool lists it, e.g. recorded:<lineage>:<generation>.",
     "field": "A field_path exactly as the signals tool lists it (listeners__<listener>__<field>), or "
              "bulk:<species id> for a molecule count. Not a name: names are refused.",
-    "t0": "Window start, seconds on the generation's clock. Omit for the first recorded tick.",
-    "t1": "Window end, seconds on the generation's clock. Omit for the last recorded tick.",
+    "t0": "Window start, seconds on the generation's clock. Omit for the first recorded time point.",
+    "t1": "Window end, seconds on the generation's clock. Omit for the last recorded time point.",
     "query": "Words to filter by.",
     "limit": "At most this many items (1-50).",
     "text": "The answer to check, with its [ref:...] exactly as written.",
@@ -79,8 +79,8 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
                 "bulk:<species id>; several can share a name, so ask which.",
                 ["run", "query", "limit"], ["run"]),
     "summarize": ("summarize one recorded field over a time window",
-                  "First, last, min and max (each with its time), mean and change, over the recorded ticks in the "
-                  "window; ticks with no value are counted, never filled. Never returns the series.",
+                  "First, last, min and max (each with its time), mean and change, over the recorded time steps in the "
+                  "window; time steps with no value are counted, never filled. Never returns the series.",
                   ["run", "field", "t0", "t1"], ["run", "field"]),
     "compare": ("compare one field over a window in two runs",
                 "Both summaries, and their differences only when both runs used the same model data; otherwise a "
@@ -97,7 +97,7 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
                      "(K-12, PD03831) are skipped.",
                      ["text"], ["text"]),
     "changed_by": ("which processes made and used a molecule over a window (a replay's record)",
-                   "From a replayed generation's tick-by-tick record: each process's made, used and net amount of "
+                   "From a replayed generation's time-step-by-time-step record: each process's made, used and net amount of "
                    "the molecule in the window, and its count at the window's start and end (the nets add up to "
                    "the change). The evidence for 'what changed it'. A run's own output does not have this: it "
                    "refuses and names any replay of that generation.",
@@ -132,7 +132,7 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
 CLOCK = ("seconds on this generation's own clock (global_time as the run recorded it; in a lineage "
          "each generation's clock starts again at 0)")
 NO_UNIT = "no unit recorded for this field: give the number without one"
-COUNT_MEANING = ("molecules of this species id in the run's bulk counts, one value per tick: copies "
+COUNT_MEANING = ("molecules of this species id in the run's bulk counts, one value per time step: copies "
                  "bound into a complex are counted under the complex's own id, not here")
 LEDGER_MEANING = ("which process changed a count is accounting (who wrote the change), not why: "
                   "it does not say what caused it")
@@ -306,7 +306,7 @@ def signals(run, refs: Refs, meas: dict, query: "str | None" = None, limit: int 
            "how_to_use": ("pass a field_path exactly as listed to summarize/source. "
                           "recorded=false: the model declares it but this run did not keep it -- say "
                           "'not recorded', do not substitute another field. list_per_tick=true: one list "
-                          "per tick, which summarize does not reduce.")}
+                          "per time step, which summarize does not reduce.")}
     if molecules is not None:
         out["molecules"] = molecules[:MAX_ITEMS]
         out["molecules_note"] = ("bulk:<species id> = this run's count of that exact species; several ids "
@@ -348,14 +348,14 @@ def _read(run, column: str):
     v = t[column].to_numpy(zero_copy_only=False)
     if v.dtype == object:
         if any(isinstance(x, (list, tuple, np.ndarray)) for x in v if x is not None):
-            return "that field holds a list per tick; summarize reads one number per tick"
+            return "that field holds a list per time step; summarize reads one number per time step"
         v = np.array([np.nan if x is None else x for x in v], dtype=float)
     return (np.asarray(t["global_time"].to_numpy(), dtype=float), np.asarray(v, dtype=float))
 
 
 def _window(time: np.ndarray, t0, t1) -> "tuple[np.ndarray, str | None]":
     if not len(time):
-        return np.zeros(0, bool), "the run recorded no ticks"
+        return np.zeros(0, bool), "the run recorded no time steps"
     lo, hi = float(time.min()), float(time.max())
     a = lo if t0 is None else float(t0)
     b = hi if t1 is None else float(t1)
@@ -363,7 +363,7 @@ def _window(time: np.ndarray, t0, t1) -> "tuple[np.ndarray, str | None]":
         return np.zeros(len(time), bool), f"the window starts after it ends ({a} > {b})"
     sel = (time >= a) & (time <= b)
     if not sel.any():
-        return sel, f"no recorded tick in [{a}, {b}] s; this generation recorded [{lo}, {hi}] s"
+        return sel, f"no recorded time point in [{a}, {b}] s; this generation recorded [{lo}, {hi}] s"
     return sel, None
 
 
@@ -399,7 +399,7 @@ def summarize(run, refs: Refs, meas: "dict | None", column: str, t0=None, t1=Non
            "window_s": [a, b], "ticks_in_window": int(sel.sum()), "ticks_without_value": int((~ok).sum()),
            "meaning": meaning}
     if not ok.any():
-        out["refused"] = "no value recorded in this window (every tick is empty), so there is nothing to summarize"
+        out["refused"] = "no value recorded in this window (every time step is empty), so there is nothing to summarize"
     else:
         tk, vk = tt[ok], vv[ok]
         i_min, i_max = int(np.argmin(vk)), int(np.argmax(vk))
@@ -418,7 +418,7 @@ def summarize(run, refs: Refs, meas: "dict | None", column: str, t0=None, t1=Non
         if vk[0] == 0:
             out["derived_note"] = "the first value is 0, so there is no percent or fold change"
         if (~ok).any():
-            out["values_note"] = "computed over the ticks that recorded a value only; empty ticks were not filled"
+            out["values_note"] = "computed over the time steps that recorded a value only; empty time steps were not filled"
     flags = getattr(run, "gen_flags", None)
     if flags:
         out["generation_flags"] = flags[:MAX_ITEMS]
@@ -450,7 +450,7 @@ def compare(run_a, run_b, refs: Refs, meas_a, meas_b, column: str, t0=None, t1=N
         out["differences_b_minus_a"] = {k: vb[k]["value"] - va[k]["value"] for k in ("first", "last", "min", "max")}
         out["differences_b_minus_a"]["mean"] = vb["mean"] - va["mean"]
         if sa["window_s"] != sb["window_s"]:
-            out["window_note"] = "the two runs recorded different ticks in this window; see each window_s"
+            out["window_note"] = "the two runs recorded different time steps in this window; see each window_s"
     return out
 
 
@@ -514,13 +514,13 @@ def changed_by(run, refs: Refs, molecule: str, t0: "float | None" = None, t1: "f
     times = np.asarray(run.times, dtype=float)
     n = len(times)
     if n == 0:
-        return {"refused": "this replay has no verified ticks"}
+        return {"refused": "this replay has no verified time steps"}
     if t0 is not None and t1 is not None and t0 > t1:
         return {"refused": f"the window starts ({t0} s) after it ends ({t1} s)"}
     k0 = 0 if t0 is None else int(np.searchsorted(times, t0, side="left"))
     k1 = n - 1 if t1 is None else int(np.searchsorted(times, t1, side="right")) - 1
     if k1 < k0:
-        return {"refused": f"no verified tick in this window; this replay covers {times[0]:g} to {times[-1]:g} s"}
+        return {"refused": f"no verified time step in this window; this replay covers {times[0]:g} to {times[-1]:g} s"}
     lo, hi = int(run.offsets[i]), int(run.offsets[i + 1])
     tick, writer, delta = np.asarray(run.tick[lo:hi]), np.asarray(run.writer[lo:hi]), np.asarray(run.delta[lo:hi])
     keep = tick < n
@@ -543,9 +543,9 @@ def changed_by(run, refs: Refs, molecule: str, t0: "float | None" = None, t1: "f
            "change": end - start, "processes": shown,
            "accounts_for_change": sum(r["net"] for r in rows) == end - start,
            "how_to_read": "made and used are what each process added and removed in this window (gross); net = "
-                          "made - used. The nets add up to the change. This is what the simulation did, tick by "
-                          "tick; say it as that, not as a claim about the cell outside the model.",
-           "where_in_explorer": "the molecule's page, panel 'What changed it' (opened by this cite's link)",
+                          "made - used. The nets add up to the change. This is what the simulation did, time step by "
+                          "time step; say it as that, not as a claim about the cell outside the model.",
+           "where_in_explorer": "the molecule's page, panel 'Production and consumption by process' (opened by this cite's link)",
            "cite": cite(run, refs, f"bulk:{sp}", (t0, t1), kind="writers")}
     if rest:
         out["other_processes"] = {"n": len(rest), "made": sum(r["made"] for r in rest),
@@ -634,7 +634,7 @@ def _plot_item(run, meas, item: str, reaction=None, name_of=None) -> dict:
     if not f.get("recorded"):
         return {"refused": "the model declares this field but this run did not record it"}
     if f.get("array"):
-        return {"refused": "this field holds a list per tick, not one series"}
+        return {"refused": "this field holds a list per time step, not one series"}
     got = _read(run, f["column"])
     if isinstance(got, str):
         return {"refused": got}

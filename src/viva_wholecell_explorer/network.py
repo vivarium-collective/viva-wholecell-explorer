@@ -134,12 +134,12 @@ def groups(net: dict, pathways: "dict | None" = None) -> list:
         for k in range(0, len(order), cap):
             piece = order[k:k + cap]
             out.append({"id": f"connected:{piece[0]}", "name": None, "kind": "connected", "classes": [],
-                        "section": "Not in a pathway: linked by shared metabolites",
+                        "section": "Not in a pathway: connected by shared metabolites",
                         "category": "Not in a pathway" if pathways else "Metabolism",      # no list: it is all of it
                         "reactions": piece, "primaries": {}})
     for k in range(0, len(alone), GROUP_MAX):
         out.append({"id": f"alone:{k // GROUP_MAX}", "name": "reactions sharing no metabolite with another", "kind": "alone",
-                    "classes": [], "section": "Not in a pathway: sharing no metabolite", "category": "Not in a pathway",
+                    "classes": [], "section": "Not in a pathway: isolated (no shared metabolite)", "category": "Not in a pathway",
                     "reactions": alone[k:k + GROUP_MAX], "primaries": {}})
     return out
 

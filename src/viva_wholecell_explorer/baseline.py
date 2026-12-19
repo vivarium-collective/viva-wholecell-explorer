@@ -69,7 +69,7 @@ def source(prefer_main: bool = True) -> dict:
         except Exception:                            # noqa: BLE001
             head = "unknown"
     return {"kind": "checkout", "commit": head, "when": "",
-            "label": "this checkout (there is no local main branch)"}
+            "label": "current checkout (no local main branch)"}
 
 
 def _code_key(src: "dict | None" = None) -> str:

@@ -80,7 +80,7 @@ def test_what_the_run_does_not_have_is_refused_by_name():
     why = {x["item"]: x["refused"] for x in r["not_plotted"]}
     assert "kept no count" in why["bulk:NOT-KEPT[c]"]
     assert "did not record" in why["listeners__made_up__declared"]
-    assert "list per tick" in why["listeners__made_up__per_gene"]
+    assert "list per time step" in why["listeners__made_up__per_gene"]
     assert "replays" in why["unique:other_type"]
     assert "not a field" in why["mass"]                      # a near name is never taken as the field
     assert [x["items"][0]["id"] for x in r["panels"]] == ["unique:made_up_type"]

@@ -90,12 +90,12 @@ def get(h, qs):
     if not spec:
         return h._json({"error": f"{h._model_name()} declares no metabolic maps"}, 404)
     if not run_view.MetabolismFluxes.available(run):
-        return h._json({"error": "this run kept no reaction fluxes (record it with parquet output)"}, 404)
+        return h._json({"error": "reaction fluxes not recorded for this run (requires Parquet output)"}, 404)
     try:
         k = int(qs.get("map") or 0)
         entry = spec["maps"][k]
     except (ValueError, IndexError):
-        return h._json({"error": "no such map"}, 404)
+        return h._json({"error": "map index out of range"}, 404)
     base = Path(spec["dir"])
     mapping = _read(base / spec["mapping"])
     drawing = _drawing(_read(base / entry["file"]))

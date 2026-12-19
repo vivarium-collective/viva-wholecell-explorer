@@ -1,4 +1,4 @@
-"""The Explorer's "How the model works" page: everything on it is read from the code."""
+"""The Explorer's "Model pipeline" page: everything on it is read from the code."""
 from __future__ import annotations
 
 import pytest

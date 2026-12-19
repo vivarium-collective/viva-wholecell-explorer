@@ -758,7 +758,7 @@ def _unregistered_view(reg: list, runs: dict) -> list:
                      "config": {}, "chain": 0, "started_at": None})
     if not rows:
         return []
-    return [{"workspace": str(Path.cwd()), "study": "lineages on this machine", "title": "not in any study",
+    return [{"workspace": str(Path.cwd()), "study": "lineages on this machine", "title": "No study",
              "investigation": "(not in a study)", "n_runs": len(rows), "n_readable": len(rows),
              "variants": [{"variant": "lineages under out/ and opened by path", "n_readable": len(rows),
                            "runs": sorted(rows, key=lambda r: r["run_id"])}]}]
@@ -991,7 +991,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             traceback.print_exc()
             try:
-                self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+                self._json({"error": f"internal error ({type(e).__name__}): {e}"}, 500)
             except Exception:
                 pass
 
@@ -1028,7 +1028,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     seed = int(body.get("seed") or 0)       # an empty seed field: seed 0
                 except (TypeError, ValueError):
-                    return self._json({"error": "seed must be a whole number"}, 400)
+                    return self._json({"error": "seed must be an integer"}, 400)
                 # one generation: until the cell divides (the recorder stops there), capped in case it never does
                 family = checkout_mod.family_of(checkout_mod.default())
                 cap = replay_jobs.record_cap_s(family)
@@ -1066,7 +1066,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 gen = int(body.get("generation"))
             except (TypeError, ValueError):
-                return self._json({"error": "generation must be a number"}, 400)
+                return self._json({"error": "generation must be an integer"}, 400)
             if url.path == "/api/replay-unqueue":
                 return self._json(*self.jobs.unqueue(str(Path(body.get("dir", "")).resolve()), gen))
             if hasattr(self.runs, "refresh"):
@@ -1080,7 +1080,7 @@ class Handler(BaseHTTPRequestHandler):
             raise
         except Exception as e:
             traceback.print_exc()
-            self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+            self._json({"error": f"internal error ({type(e).__name__}): {e}"}, 500)
 
     def _route(self):
         url = urlparse(self.path)
@@ -1111,13 +1111,13 @@ class Handler(BaseHTTPRequestHandler):
             # how the model is made, data files to recorded run, for the model shown: ParCa's pipeline
             # (model_flow.py) for the ParCa lineage; another family's own (its model_pipeline view)
             if not self._supports()["pipeline"]:
-                self._json({"error": f"the model pipeline is not available for {self._model_name()} yet"}, 404)
+                self._json({"error": f"model pipeline not available for {self._model_name()}"}, 404)
                 return
             if not self._supports()["parca"]:
                 try:
                     view = self.model.pipeline()
                 except builders.BuildFailed as e:
-                    self._json({"error": f"the model pipeline could not be read: {e}"}, 500)
+                    self._json({"error": f"model pipeline unreadable: {e}"}, 500)
                     return
                 try:
                     cat = self.catalog() if self.catalog else None
@@ -1222,7 +1222,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/reactions":
             eid = qs.get("id", "")
             if eid not in self.index.entries:
-                self._json({"error": "unknown id"}, 404)
+                self._json({"error": "unknown identifier"}, 404)
             else:
                 self._json(self._reactions(eid, qs))
         elif url.path == "/api/models":
@@ -1355,7 +1355,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(self._record_offer())
         elif url.path == "/api/media":
             if not self._supports()["media"]:
-                self._json({"error": f"media and conditions are not available for {self._model_name()} yet"}, 404)
+                self._json({"error": f"media and conditions not available for {self._model_name()}"}, 404)
                 return
             self._json(*self._media(qs))
         elif url.path == "/api/cell":
@@ -1390,7 +1390,7 @@ class Handler(BaseHTTPRequestHandler):
             v = run_view.entity_series(run, eid, self.index, self.regulation() if self.regulation else None) \
                 if run is not None and eid in self.index.entries else None
             if v is None:          # an answer, not an error: a 404 is logged as one in the browser
-                self._json({"none": True, "note": "nothing recorded about this in this run"})
+                self._json({"none": True, "note": "not recorded in this run"})
             else:
                 e = self.index.entries[eid]
                 self._json(dict(v, run=run.name, name=e.get("short") or e.get("name") or eid))
@@ -1406,7 +1406,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 gen = int(qs.get("generation", ""))
             except ValueError:
-                return self._json({"error": "generation must be a number"}, 400)
+                return self._json({"error": "generation must be an integer"}, 400)
             info = lineage_info(qs.get("dir", ""), self.runs)
             if "error" in info:
                 return self._json(info, 404)
@@ -1484,7 +1484,7 @@ class Handler(BaseHTTPRequestHandler):
             e = self.index.entity(qs.get("id", ""))
             if e:
                 e = dict(e, **self._rna_role(e.get("id") or qs.get("id", "")))
-            self._json(e if e else {"error": "unknown id"}, 200 if e else 404)
+            self._json(e if e else {"error": "unknown identifier"}, 200 if e else 404)
         elif url.path == "/api/ai/status":                   # what the chat of an Explorer on its own can answer with
             if mcp.foreign_origin(self.headers.get("Origin")):
                 return self._json({"error": "requests from other sites are refused"}, 403)
@@ -1522,7 +1522,7 @@ class Handler(BaseHTTPRequestHandler):
         if name in REFUSED:
             return {"error": REFUSED[name], "changed_output": True}, 409
         if name:
-            return {"error": f"no run {name!r} here: it may have been moved or deleted, or its output cleared"}, 404
+            return {"error": f"run {name!r} not found (moved, deleted, or output cleared)"}, 404
         return {"error": "no recorded runs"}, 404
 
     def _run(self, qs):
@@ -1771,9 +1771,9 @@ class Handler(BaseHTTPRequestHandler):
         from viva_wholecell_explorer_builders import whole_cell
         spec = whole_cell(self._family())
         if spec is None:
-            return {"error": f"there is no whole-cell page for {self._model_name()} yet", "run": run.name}, 404
+            return {"error": f"{self._model_name()} declares no whole-cell quantities", "run": run.name}, 404
         if not run_view.CellSeries.available(run):
-            return {"error": "this run kept no listener history (record it with parquet output)",
+            return {"error": "no listener time series recorded for this run (requires Parquet output)",
                     "run": run.name}, 404
         cs = self._cell_cache.get(run.name)
         if cs is None:
@@ -1836,7 +1836,7 @@ class Handler(BaseHTTPRequestHandler):
         if run is None:
             return self._no_run(qs)
         if not (run.meta.get("parquet_dir") or hasattr(run, "read_history")):
-            return {"error": "this run kept no per-tick output", "run": run.name}, 404
+            return {"error": "no per-time-step output recorded for this run", "run": run.name}, 404
         v = self._recorded_cache.get(run.name)
         if v is None:
             v = self._recorded_cache[run.name] = run_view.recorded_columns(run, index=self.index)
@@ -1849,7 +1849,7 @@ class Handler(BaseHTTPRequestHandler):
         eid = qs.get("id", "")
         e = self.index.entries.get(eid)
         if e is None:
-            return {"error": "unknown id"}, 404
+            return {"error": "unknown identifier"}, 404
         if eid.startswith("unique:"):
             v = run.unique(eid.split(":", 1)[1])
             out = {"run": run.summary(),
@@ -2105,7 +2105,7 @@ class Handler(BaseHTTPRequestHandler):
             if series is None:
                 series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(run, reg)
         except Exception as e:                   # noqa: BLE001 -- said, not a 500
-            return {"none": True, "note": f"could not read the run: {type(e).__name__}"}, 200
+            return {"none": True, "note": f"run output unreadable ({type(e).__name__})"}, 200
         t = [float(x) for x in run.times]
         step = 1                                 # every recorded tick (AGENTS.md: draw all of them)
         tfs = []
@@ -2152,14 +2152,14 @@ class Handler(BaseHTTPRequestHandler):
             return hit, 200
         got = self._lineage_runs(key)
         if not got or not got[1]:
-            return {"none": True, "note": "this lineage's generations cannot be opened"}, 200
+            return {"none": True, "note": "lineage generations unreadable"}, 200
         info, runs = got
         T, C, D, gens, off, rp = [], [], [], [], 0.0, None
         shown = recorded = 0                      # ticks drawn of those recorded: the panel says when fewer
         for g, r in runs:
             d, _ = self._forks_of(r)
             if d.get("none"):                     # one generation without them: none across the lineage
-                return {"none": True, "note": f"generation {g} did not record fork positions"}, 200
+                return {"none": True, "note": f"replication fork positions not recorded in generation {g}"}, 200
             rp = rp or d["replichores"]
             ticks = sorted(set(d["t"]))
             step = 1 if not self.LIN_POINTS else max(1, -(-len(ticks) * len(runs) // self.LIN_POINTS))
@@ -2183,7 +2183,7 @@ class Handler(BaseHTTPRequestHandler):
             return hit, 200
         got = self._lineage_runs(key)
         if not got or not got[1]:
-            return {"none": True, "note": "this lineage's generations cannot be opened"}, 200
+            return {"none": True, "note": "lineage generations unreadable"}, 200
         info, runs = got
         parts = []
         for g, r in runs:
@@ -2276,9 +2276,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             t = run_view.history_table(run, cols)
         except Exception as e:                   # noqa: BLE001 -- no output to read: said
-            return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}, 200
+            return {"none": True, "note": f"run output unreadable ({type(e).__name__})"}, 200
         if any(c not in t.column_names for c in cols):
-            return {"none": True, "note": "this run did not record fork positions"}, 200
+            return {"none": True, "note": "replication fork positions not recorded in this run"}, 200
         last = float(run.times[-1]) if len(getattr(run, "times", [])) else None
         T, C, D = [], [], []
         for tt, cs, ds in zip(t["global_time"].to_pylist(), t[cols[1]].to_pylist(), t[cols[2]].to_pylist()):
@@ -2318,9 +2318,9 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     t = run_view.history_table(run, cols)
                 except Exception as e:           # noqa: BLE001 -- no output to read: said
-                    return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}, 200
+                    return {"none": True, "note": f"run output unreadable ({type(e).__name__})"}, 200
             if any(c not in t.column_names for c in cols):
-                return {"none": True, "note": "this run did not record where TFs are bound"}, 200
+                return {"none": True, "note": "transcription factor binding sites not recorded in this run"}, 200
             has_tu = P + "bound_TF_TUs" in t.column_names
             last = float(run.times[-1]) if len(getattr(run, "times", [])) else None
             T = [float(x) for x in t["global_time"].to_pylist()]
@@ -2590,9 +2590,9 @@ class Handler(BaseHTTPRequestHandler):
             cols = ["global_time"] + [c for c in self.RIBO_COLS.values() if c in have]
             t = run_view.history_table(run, cols)
         except Exception as e:                   # noqa: BLE001 -- no output to read: said
-            return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}
+            return {"none": True, "note": f"run output unreadable ({type(e).__name__})"}
         if self.RIBO_COLS["started"] not in cols:
-            return {"none": True, "note": "this run did not record ribosome_data"}
+            return {"none": True, "note": "listener ribosome_data not recorded in this run"}
         T = t["global_time"].to_numpy().astype(float)
         keep = {float(x) for x in run.times}
         # the verified ticks; the t=0 row holds the first tick's values (its totals then match the
@@ -2775,9 +2775,9 @@ class Handler(BaseHTTPRequestHandler):
                 cols += [c for c in other if c in have]
             t = run_view.history_table(run, cols)
         except Exception as e:                   # noqa: BLE001 -- no output to read: said
-            return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}
+            return {"none": True, "note": f"run output unreadable ({type(e).__name__})"}
         if len(cols) == 1:
-            return {"none": True, "note": "this run did not record growth_limits"}
+            return {"none": True, "note": "listener growth_limits not recorded in this run"}
         T = t["global_time"].to_numpy().astype(float)
         last = float(run.times[-1]) if len(getattr(run, "times", [])) else None
         keep = np.flatnonzero(T <= last) if last is not None else np.arange(len(T))
@@ -2817,9 +2817,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             t = run_view.history_table(run, cols)
         except Exception as e:                   # noqa: BLE001 -- no output to read: said
-            return {"none": True, "note": f"the run's output cannot be read: {type(e).__name__}"}
+            return {"none": True, "note": f"run output unreadable ({type(e).__name__})"}
         if any(c not in t.column_names for c in cols[:4]):
-            return {"none": True, "note": "this run did not record where the active RNA polymerases are"}
+            return {"none": True, "note": "active RNA polymerase positions not recorded in this run"}
         last = float(run.times[-1]) if len(getattr(run, "times", [])) else None
         T = t["global_time"].to_numpy().astype(float)
         keep = np.flatnonzero(T <= last) if last is not None else np.arange(len(T))
@@ -2830,7 +2830,7 @@ class Handler(BaseHTTPRequestHandler):
         flat = lambda c: pc.list_flatten(t[P + c]).to_numpy()          # noqa: E731
         co, dm, uq = flat("coordinates").astype(np.int64), flat("domain_indexes").astype(int), flat("unique_indexes")
         if not (len(co) == len(dm) == len(uq) == n.sum()):
-            return {"none": True, "note": "the per-RNAP lists are not the same length in every tick"}
+            return {"none": True, "note": "RNA polymerase listener arrays have inconsistent lengths within a time step"}
         has_rib = P + "n_bound_ribosomes" in t.column_names
         rib = flat("n_bound_ribosomes").astype(int) if has_rib else None
         if rib is not None and len(rib) != len(co):
@@ -3345,9 +3345,9 @@ class Handler(BaseHTTPRequestHandler):
                         r["used_text"] = ", ".join(p["label"] for p in f["processes"]) or f["says"]
                         r["unused"] = f["unused"]
                 if graph is not None:
-                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="the processes handed this "
-                            "number, directly or through a value ParCa makes from it: read from the model's code"), cols[-1]]
-                    filters = [*filters, {"key": "unused", "label": "nothing in the model's code reads it"}]
+                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="processes that read this "
+                            "parameter, directly or via a ParCa-derived value (static analysis of the model's code)"), cols[-1]]
+                    filters = [*filters, {"key": "unused", "label": "unused (no read found in the model's code)"}]
                 built = cols, rows, filters, summary
             elif sub == "settings":                       # each setting, from the parameters traced to it (its Config row)
                 cols, rows, filters, summary = built
@@ -3359,9 +3359,9 @@ class Handler(BaseHTTPRequestHandler):
                             by_path[path] = {c["setting"]: c["from"] for c in process_face.config({}, self._feeds(path))}
                         r["from"] = by_path[path].get(r["name"]) or []
                         r["from_text"] = ", ".join(x["name"] for x in r["from"])
-                    cols = [*cols, catalog_mod.col("from_text", "Comes from", "from", help="the parameters traced to this "
-                            "setting, directly or through what ParCa makes from them: read from the model's code")]
-                    filters = [*filters, {"key": "traced", "label": "traced to a parameter"}]
+                    cols = [*cols, catalog_mod.col("from_text", "Source parameters", "from", help="parameters traced to this "
+                            "setting, directly or via ParCa-derived values (static analysis of the model's code)")]
+                    filters = [*filters, {"key": "traced", "label": "derived from a parameter"}]
                 built = cols, rows, filters, summary
             elif sub == "mass_fractions":                 # each fraction, from the column of the file its builder names
                 cols, rows, filters, summary = built
@@ -3373,9 +3373,9 @@ class Handler(BaseHTTPRequestHandler):
                         got = param_flow.in_cell(graph, param_flow.flow(graph, starts), procs)["processes"] if starts else []
                         r["used"] = [{"label": p["label"], "path": p["path"], "setting": (p["settings"] or [None])[0],
                                       "via": bool(p["via"]), "when": p["when"]} for p in got]
-                        r["used_text"] = ", ".join(p["label"] for p in got) or ("" if starts else "its column is not read (see its source)")
-                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="the processes handed a "
-                            "value ParCa makes from it: read from the model's code"), cols[-1]]
+                        r["used_text"] = ", ".join(p["label"] for p in got) or ("" if starts else "column not read by the model (see its source)")
+                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="processes that read a "
+                            "ParCa value derived from it (static analysis of the model's code)"), cols[-1]]
                 built = cols, rows, filters, summary
             self._catalog_cache[key] = built
             return built, None
@@ -3760,12 +3760,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # Metabolites, by the groups the model itself defines (sim_data): one table, one tab per group
     MET_SUBS = [("all", "All", "Every small molecule in the model"),
-                ("amino_acids", "Amino acids", "molecule_groups.amino_acids: the 21 translation uses"),
+                ("amino_acids", "Amino acids", "molecule_groups.amino_acids: the 21 amino acids used in translation"),
                 ("nucleotides", "Nucleotides", "molecule_groups: NTPs, dNTPs and NMPs"),
                 ("polyamines", "Polyamines", "molecule_groups.polyamines"),
                 ("lipids", "Lipids", "molecule_groups.lipids"),
-                ("homeostatic", "Held at a target", "Metabolism keeps these at a target concentration (conc_dict)"),
-                ("exchanged", "Exchanged", "Can be taken up from or released to the medium (external_state)")]
+                ("homeostatic", "Homeostatic targets", "Metabolites with a homeostatic target concentration in metabolism (conc_dict)"),
+                ("exchanged", "Exchange metabolites", "Can be taken up from or secreted to the medium (external_state)")]
     _met_groups_cache: dict = {}
     _rna_roles_cache: dict = {}
 
@@ -3846,13 +3846,13 @@ class Handler(BaseHTTPRequestHandler):
                                  if k in F and F[k].ndim == 2 and j < F[k].shape[1] else None)
             order = [str(x).rsplit("[", 1)[0] for x in ids.get("amino acid" if sub == "amino_acids" else "NTP", [])]
             if sub == "amino_acids":
-                extra = [("aa_synthesis", "Synthesis estimate /tick", "num", "growth_limits.aa_synthesis: translation's estimate from its synthesis enzymes' counts and saturation, used for tRNA charging and metabolism's target; the molecules are made by metabolism's reactions (the FBA columns). Mean per tick"),
-                         ("trna_charged", "Loaded onto tRNA /tick", "num", "growth_limits.trna_charged, mean per tick"),
-                         ("aas_used", "Used by ribosomes /tick", "num", "growth_limits.aas_used, mean per tick"),
-                         ("fraction_trna_charged_aa", "tRNA charged", "pct", "share of its tRNA charged (growth_limits.fraction_trna_charged), mean")]
+                extra = [("aa_synthesis", "Estimated synthesis (molecules/time step)", "num", "growth_limits.aa_synthesis: translation's estimate from its synthesis enzymes' counts and saturation, used for tRNA charging and metabolism's target; the molecules are made by metabolism's reactions (the FBA columns). Mean per time step"),
+                         ("trna_charged", "tRNA aminoacylation (molecules/time step)", "num", "growth_limits.trna_charged, mean over time steps"),
+                         ("aas_used", "Consumed in translation (molecules/time step)", "num", "growth_limits.aas_used, mean over time steps"),
+                         ("fraction_trna_charged_aa", "Fraction of tRNA charged", "pct", "aminoacylated fraction of its tRNA (growth_limits.fraction_trna_charged), mean over time steps")]
             else:
-                extra = [("ntp_request_size", "Requested /tick", "num", "growth_limits.ntp_request_size: asked for by transcript elongation, mean per tick"),
-                         ("ntp_used", "Used /tick", "num", "growth_limits.ntp_used: used by transcript elongation, mean per tick")]
+                extra = [("ntp_request_size", "Requested, transcript elongation (molecules/time step)", "num", "growth_limits.ntp_request_size, mean over time steps"),
+                         ("ntp_used", "Consumed, transcript elongation (molecules/time step)", "num", "growth_limits.ntp_used, mean over time steps")]
             new_rows = []
             for r in rows:
                 r = dict(r)
@@ -3901,7 +3901,7 @@ class Handler(BaseHTTPRequestHandler):
             secs = ref.get("seconds")
             hit = self._code_cmp[key] = dict(baseline_mod.compare(run, ref), status="ready",
                                              reference_seconds=secs, source=src, ref_label=label,
-                                             compared_with=(f"what a {secs:g}-second recording of {label} writes"
+                                             compared_with=(f"a {secs:g} s recording of {label}"
                                                             if secs else f"what {label} writes"))
         return hit
 
@@ -4357,7 +4357,7 @@ class Handler(BaseHTTPRequestHandler):
         eid = qs.get("id", "")
         e = self.index.entries.get(eid)
         if e is None:
-            return {"error": "unknown id"}, 404
+            return {"error": "unknown identifier"}, 404
         reg = self.regulation()
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         run = self._run(qs)
@@ -4441,7 +4441,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 mf = self._flux_cache[run.name] = MetabolismFluxes(run)
             except Exception as exc:          # parquet missing/odd: say so, don't 500
-                return {"error": f"{type(exc).__name__}: {exc}"}
+                return {"error": f"reaction fluxes unreadable ({type(exc).__name__}: {exc})"}
         split = mf.split(species_id)
         if split is None:
             return None
@@ -4708,7 +4708,7 @@ def no_cache_message(cache) -> str:
     """What to do when the model cache is not built (a fresh clone has none: out/ is not in git)."""
     py = ".venv/bin/python" if Path(".venv/bin/python").exists() else "python"
     return (f"No model cache at {cache} (no simData.cPickle there).\n"
-            "Build it first, from the v2ecoli checkout (a few seconds; it writes out/cache):\n"
+            "Build it first, from the model checkout (a few seconds; it writes out/cache):\n"
             f"    {py} scripts/build_cache.py\n"
             "then start the Explorer again, or pass --cache a folder that has one. "
             "A recorded run is not needed to open it.")
@@ -4728,7 +4728,7 @@ def main(argv=None):
                    help="ParCa cache dir (simData.cPickle + initial_state.json); default: out/cache, "
                         "where scripts/build_cache.py writes one")
     p.add_argument("--index-dir", default="out/browser", help="where the built name index is kept")
-    p.add_argument("--flat-dir", default=None, help="vEcoli flat files (default: installed package)")
+    p.add_argument("--flat-dir", default=None, help="the model's flat data files (default: installed package)")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8334)
     p.add_argument("--open", action="store_true", help="open a browser tab")

@@ -725,7 +725,7 @@ def test_a_replay_that_outruns_its_originals_record_says_so():
     from viva_wholecell_explorer.anomalies import run_flags
     f = run_flags({"replay": {"check": {"compared": True, "identical": False, "differences": [],
                                         "original_end": 2867.0, "replay_end": 3088.0}}})
-    assert [x["code"] for x in f] == ["replay_length"] and "missing its end" in f[0]["text"]
+    assert [x["code"] for x in f] == ["replay_length"] and "output is truncated" in f[0]["text"]
 
 
 def test_an_exact_replay_runs_in_the_runs_own_checkouts_environment(tmp_path, monkeypatch):

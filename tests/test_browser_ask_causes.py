@@ -63,7 +63,7 @@ def test_changed_by_refuses_rather_than_guess():
     assert "not a molecule" in ask.changed_by(_replay(), refs, "NOPE[c]")["refused"]
     assert "window" in ask.changed_by(_replay(), refs, SPECIES, TIMES[3], TIMES[1])["refused"]
     late = TIMES[-1] + 1
-    assert "no verified tick" in ask.changed_by(_replay(), refs, SPECIES, late, late + 1)["refused"]
+    assert "no verified time step" in ask.changed_by(_replay(), refs, SPECIES, late, late + 1)["refused"]
 
 
 def test_a_changed_by_answer_is_checked_against_the_record():
