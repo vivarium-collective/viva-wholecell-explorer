@@ -72,3 +72,43 @@ def test_a_whole_distilled_lineage_is_averaged_per_generation(tmp_path):
     (d / "lin_summary.json").write_text(json.dumps({"run_config": {"experiment_id": "lin", "seed": 0},
         "gens": [{"gen": 1, "agent_id": "0", "divided": True}, {"gen": 2, "agent_id": "00", "divided": True}]}))
     assert lineage_species_means(d) == {"X[c]": 60.0}  # (20 + 100) / 2; the sibling cell is not counted
+
+
+def _two_generations(d, divided):
+    """A distilled lineage of two generations (means 20 and 100), ``divided`` saying what is known of each."""
+    import json
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    d.mkdir(exist_ok=True)
+    if not (d / "distilled.pq").exists():
+        pq.write_table(pa.table({"global_time": [0.0, 60.0, 0.0], "generation": [1, 1, 2], "agent_id": ["0", "0", "00"],
+                                 "x_count": [10.0, 30.0, 100.0]}), d / "distilled.pq")
+        (d / "distilled_manifest.json").write_text(json.dumps({"bulk_species_extracted": {"x_count": "X[c]"}}))
+    (d / "lin_summary.json").write_text(json.dumps({"run_config": {"experiment_id": "lin", "seed": 0},
+        "gens": [{"gen": g, "agent_id": "0" * g, "divided": v} for g, v in zip((1, 2), divided)]}))
+    return d
+
+
+def test_a_generation_cut_off_before_division_is_not_averaged(tmp_path):
+    from viva_wholecell_explorer.behaviour import lineage_species_means, lineage_value
+    d = _two_generations(tmp_path / "lin", (True, False))
+    assert lineage_species_means(d) == {"X[c]": 20.0}
+    assert "1 incomplete generation excluded" in lineage_value([d])
+    d = _two_generations(d, (True, True))
+    assert lineage_species_means(d) == {"X[c]": 60.0} and "excluded" not in lineage_value([d])
+
+
+def test_a_lineage_with_no_complete_generation_is_still_compared_and_the_methods_say_so(tmp_path):
+    from viva_wholecell_explorer.behaviour import lineage_species_means, lineage_value
+    d = _two_generations(tmp_path / "lin", (False, False))
+    assert lineage_species_means(d) == {"X[c]": 60.0}
+    assert "1 lineage with no complete generation" in lineage_value([d]) and "excluded" not in lineage_value([d])
+
+
+def test_a_saved_average_is_read_again_once_the_last_generation_is_known_to_have_divided(tmp_path):
+    from viva_wholecell_explorer.behaviour import lineage_species_means_saved
+    store = tmp_path / "means"
+    d = _two_generations(tmp_path / "lin", (True, False))
+    assert lineage_species_means_saved(d, 1.0, store) == {"X[c]": 20.0}
+    _two_generations(d, (True, True))                        # the summary is written; the data did not change
+    assert lineage_species_means_saved(d, 1.0, store) == {"X[c]": 60.0}

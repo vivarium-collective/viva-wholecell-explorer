@@ -23,7 +23,8 @@ FOLD = 2.0
 MIN_DIFF = 10.0
 #: what one sample's value is, for the methods line (species_means; lineage_species_means)
 RUN_VALUE = "time-averaged count per cell"
-LINEAGE_VALUE = "mean count over each generation of the followed cell, then over the lineage's generations"
+LINEAGE_VALUE = ("mean count over each complete generation (division recorded) of the followed cell, then over the "
+                 "lineage's generations")
 
 
 def species_means(run) -> dict:
@@ -134,10 +135,29 @@ def by_entity(result: dict, index=None) -> dict:
 
 # ---- whole lineages, and sets of seeds -------------------------------------------------------
 
+def complete_gens(meta: dict) -> list:
+    """The generations a lineage's average is over: those whose division is recorded. One cut off when the run
+    stopped would weigh as much as a whole one. A lineage with none: every generation it has (``lineage_value``
+    says so)."""
+    return [g for g in meta["gens"] if g.get("divided") is True] or list(meta["gens"])
+
+
+def lineage_value(lineages: list) -> str:
+    """What one sample's value is, for the methods line, with the generations left out of these lineages."""
+    from viva_wholecell_explorer.lineages import lineage_meta
+    metas = [m for m in map(lineage_meta, lineages) if m]
+    left = sum(len(m["gens"]) - len(complete_gens(m)) for m in metas)
+    none = sum(bool(m["gens"]) and not any(g.get("divided") is True for g in m["gens"]) for m in metas)
+    return (LINEAGE_VALUE
+            + (f"; {left} incomplete generation{'s' if left != 1 else ''} excluded" if left else "")
+            + (f"; {none} lineage{'s' if none != 1 else ''} with no complete generation: every recorded generation used"
+               if none else ""))
+
+
 def lineage_species_means(lineage) -> dict:
     """bulk species id -> its average count over a whole lineage: the average
-    over each generation's ticks (the followed cell), then over generations,
-    each generation weighing the same. A full history: every species; a
+    over each generation's ticks (the followed cell), then over its complete
+    generations (``complete_gens``), each weighing the same. A full history: every species; a
     distilled lineage: the counts its manifest names; else {}."""
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
@@ -150,7 +170,7 @@ def lineage_species_means(lineage) -> dict:
     per_gen = []
     if meta["kept"] == "full history":
         ids = None
-        for g in meta["gens"]:
+        for g in complete_gens(meta):
             total, n = None, 0
             from viva_wholecell_explorer.integrity import check_parquet
             for f in check_parquet(lineage, history_files(lineage, g["gen"], g.get("agent_id"))):
@@ -180,7 +200,7 @@ def lineage_species_means(lineage) -> dict:
         have = set(pq.read_schema(path).names)
         cols = [c for c in sp if c in have]
         t = pq.read_table(path, columns=["generation", "agent_id"] + cols)
-        agent_of = {g["gen"]: g.get("agent_id") for g in meta["gens"]}
+        agent_of = {g["gen"]: g.get("agent_id") for g in complete_gens(meta)}
         sums = {c: [] for c in cols}
         for g, agent in agent_of.items():
             sub = t.filter(pc.equal(t["generation"], g))
@@ -198,7 +218,7 @@ def lineage_species_means(lineage) -> dict:
     return {}
 
 
-MEANS_VERSION = 1
+MEANS_VERSION = 2                    # 2: complete generations only
 
 
 def _means_file(lineage, store_dir):
@@ -210,7 +230,8 @@ def _means_file(lineage, store_dir):
 
 def lineage_species_means_saved(lineage, changed: float, store_dir) -> dict:
     """lineage_species_means, kept on disk (``store_dir``) for as long as the lineage is
-    unchanged (``changed``: when it last changed), so a long lineage -- seconds to read --
+    unchanged (``changed``: when it last changed) and averages over the same generations (its last one counts
+    once the run's summary says it divided, which its data files do not show), so a long lineage -- seconds to read --
     is read once, not on every start of the Explorer."""
     import json
     import os
@@ -218,9 +239,11 @@ def lineage_species_means_saved(lineage, changed: float, store_dir) -> dict:
     from pathlib import Path
     f = _means_file(lineage, store_dir)
     src = str(Path(lineage).resolve())
+    from viva_wholecell_explorer.lineages import lineage_meta
+    gens = [g["gen"] for g in complete_gens(lineage_meta(lineage) or {"gens": []})]
     try:
         d = json.loads(f.read_text(encoding="utf-8"))
-        if d.get("source") == src and d.get("changed") == changed:
+        if d.get("source") == src and d.get("changed") == changed and d.get("gens") == gens:
             return dict(zip(d["ids"], d["means"]))
     except (OSError, ValueError, KeyError, TypeError):
         pass
@@ -230,7 +253,7 @@ def lineage_species_means_saved(lineage, changed: float, store_dir) -> dict:
             f.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=f.parent, suffix=".tmp")
             with os.fdopen(fd, "w") as fh:
-                json.dump({"source": src, "changed": changed, "ids": list(m), "means": list(m.values())}, fh)
+                json.dump({"source": src, "changed": changed, "gens": gens, "ids": list(m), "means": list(m.values())}, fh)
             os.replace(tmp, f)                     # never a half-written file in place
         except OSError:
             pass                                   # an unwritable index dir: just not kept
