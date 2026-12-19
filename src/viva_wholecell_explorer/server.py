@@ -3349,6 +3349,20 @@ class Handler(BaseHTTPRequestHandler):
                             "number, directly or through a value ParCa makes from it: read from the model's code"), cols[-1]]
                     filters = [*filters, {"key": "unused", "label": "nothing in the model's code reads it"}]
                 built = cols, rows, filters, summary
+            elif sub == "settings":                       # each setting, from the parameters traced to it (its Config row)
+                cols, rows, filters, summary = built
+                if self._param_graph() is not None:
+                    by_path: dict = {}
+                    for r in rows:
+                        path = (r.get("href_id") or "").removeprefix("process:")
+                        if path not in by_path:
+                            by_path[path] = {c["setting"]: c["from"] for c in process_face.config({}, self._feeds(path))}
+                        r["from"] = by_path[path].get(r["name"]) or []
+                        r["from_text"] = ", ".join(x["name"] for x in r["from"])
+                    cols = [*cols, catalog_mod.col("from_text", "Comes from", "from", help="the parameters traced to this "
+                            "setting, directly or through what ParCa makes from them: read from the model's code")]
+                    filters = [*filters, {"key": "traced", "label": "traced to a parameter"}]
+                built = cols, rows, filters, summary
             elif sub == "mass_fractions":                 # each fraction, from the column of the file its builder names
                 cols, rows, filters, summary = built
                 graph = self._param_graph()

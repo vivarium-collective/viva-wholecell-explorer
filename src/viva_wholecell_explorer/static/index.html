@@ -7154,6 +7154,10 @@ function browseCell0(c, r) {
     const shown = r.href_hash ? 3 : u.length;            // the rest on the parameter's page, when it has one
     return `<td>${u.length ? `${u.slice(0, shown).map(usedLink).join(", ")}${u.length > shown ? ` <a class="plink" href="${esc(r.href_hash)}">+${u.length - shown}</a>` : ""}`
       : r.unused ? `<span class="badge" style="color:var(--warn);border-color:var(--warn)" title="No code of the model names it">nothing</span>` : `<span class="cat">${esc(v || "—")}</span>`}</td>`; }
+  // a setting's parameters (Process settings): each opens its own page; a list, the list
+  if (c.kind === "from") { const xs = r.from || [];
+    return `<td>${xs.length ? xs.slice(0, 4).map((x) => `<a class="plink" href="${esc(x.hash.startsWith("#param=") ? `#param=${encodeURIComponent(x.hash.slice(7))}` : x.hash)}" title="${esc(x.via && x.via.length ? `through ParCa's ${x.via.join(" → ")}` : "handed as it is")}">${esc(x.name)}</a>`).join(", ")
+      + (xs.length > 4 ? ` <a class="plink" href="${esc(r.where_href || "")}${r.at ? `&at=${encodeURIComponent(r.at)}` : ""}">+${xs.length - 4}</a>` : "") : `<span class="cat">—</span>`}</td>`; }
   if (c.kind === "plink") return `<td>${r.where_href ? `<a class="plink" href="${esc(r.where_href)}">${esc(v)}</a>` : esc(v)}</td>`;
   if (c.kind === "pubmed") {
     if (!v) return "<td></td>";

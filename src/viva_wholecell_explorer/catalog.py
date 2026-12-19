@@ -1330,6 +1330,8 @@ def _passes(r, f):
         return r.get("label") == "no source given"
     if f == "unused":
         return bool(r.get("unused"))
+    if f == "traced":
+        return bool(r.get("from"))
     if f == "not_stored":
         return str(r.get("status", "")).startswith("not in sim_data")
     if f == "default_kind":
