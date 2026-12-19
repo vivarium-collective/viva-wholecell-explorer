@@ -22,7 +22,7 @@ import numpy as np
 FOLD = 2.0
 MIN_DIFF = 10.0
 #: what one sample's value is, for the methods line (species_means; lineage_species_means)
-RUN_VALUE = "mean count over the run"
+RUN_VALUE = "time-averaged count per cell"
 LINEAGE_VALUE = ("mean count over each complete generation (division recorded) of the followed cell, then over the "
                  "lineage's generations")
 
@@ -84,12 +84,12 @@ def compare_samples(mine: list, ref: list, value: str = RUN_VALUE) -> dict:
                       "n_mine": int(r.n[i, 0]), "n_ref": int(r.n[i, 1])}
     compared = int(np.sum(st != stats.MISSING))
     if tested:
-        rule = (f"marked at q < {r.settings['alpha']:g}; a molecule absent from one side is on/off, shown when the "
-                f"other averages at least {MIN_DIFF:g}")
+        rule = (f"marked at q < {r.settings['alpha']:g}; present on one side only (count 0 on the other): not tested, "
+                f"listed if the mean is at least {MIN_DIFF:g} molecules")
     else:
-        rule = (f"one sample a side, so not tested: shown when at least {FOLD:g}-fold and {MIN_DIFF:g} molecules "
-                "apart, and some may be seed noise")
-    methods = (f"Value: {value}. {len(mine)} sample{'s' if len(mine) != 1 else ''} here vs {len(ref)}. "
+        rule = (f"n = 1 per side, not tested: listed if at least {FOLD:g}-fold and {MIN_DIFF:g} molecules apart; "
+                "may reflect stochastic seed-to-seed variation")
+    methods = (f"Value per sample: {value}; n = {len(mine)} (this run) vs {len(ref)} (reference). "
                + (f"Test on log2(count + {r.settings['pseudo']:g}): {r.test()}; {rule}." if tested
                   else f"{rule[0].upper()}{rule[1:]}."))
     return {"species": out, "compared": compared, "tested": tested, "methods": methods}
@@ -111,12 +111,12 @@ def _line(s: str, d: dict) -> str:
     here, there = side(d["mine"], d["sd_mine"], d["n_mine"]), side(d["ref"], d["sd_ref"], d["n_ref"])
     if d["how"] == "tested":
         lo, hi = d["ci"]
-        return f"{s}: mean {here} here vs {there} (×{d['fold']:.2g}, 95% CI ×{lo:.2g}–×{hi:.2g}; q = {d['q']:.2g})"
+        return f"{s}: mean {here} vs {there} (reference); fold change {d['fold']:.2g} (95% CI {lo:.2g}–{hi:.2g}); BH q = {d['q']:.2g}"
     if d["how"] == "on/off":
-        gone = "none in the compared run" if d["ref"] == 0 else "none here"
-        return f"{s}: mean {here} here vs {there} ({gone}: on/off, not tested)"
-    r = f"×{d['ratio']:.2g}" if d["ratio"] else "none in the compared run"
-    return f"{s}: mean {here} here vs {there} ({r}, not tested)"
+        gone = "absent in the reference" if d["ref"] == 0 else "absent in this run"
+        return f"{s}: mean {here} vs {there} (reference); {gone}, not tested"
+    r = f"fold change {d['ratio']:.2g}" if d["ratio"] else "absent in the reference"
+    return f"{s}: mean {here} vs {there} (reference); {r}, not tested"
 
 
 def by_entity(result: dict, index=None) -> dict:

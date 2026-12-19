@@ -59,14 +59,14 @@ def test_a_table_row_says_how_it_was_set_up_differently_whether_or_not_it_was_re
     c, out, f, summ = overlay_setup((cols, rows, [], {}), diff, "proteins")
     assert summ["setup"] == 2 and f[-1]["key"] == "setup"
     assert [x["key"] for x in c] == ["name", "rec"]                  # no extra column: the row is marked
-    assert out[0]["setup"] == "its transcription unit dnaAN-recF perturbed: 0.0013 (not set in the baseline model)"
+    assert out[0]["setup"] == "perturbed via transcription unit dnaAN-recF: 0.0013 (not set in the baseline model)"
     assert out[1]["setup"] == "translation efficiencies 0.95 (the baseline model: 0.9504)"    # equal at 3 digits: 4 shown
     assert not out[1]["recorded"] and out[1]["setup_diff"] and not out[2].get("setup_diff")
     # with the model's own value (a unit's basal synthesis probability) the text gives it and the fold
     from viva_wholecell_explorer.catalog import setup_text
     t = setup_text({"kind": "perturbation", "name": "dnaAN-recF", "value": 0.0005, "ref": None,
                     "model_value": 1.091e-05}, "the baseline model")
-    assert t == "perturbed: 0.0005 (the baseline model has the model's 1.09e-05, ×45.8)", t
+    assert t == "perturbed: 0.0005 (the baseline model: model default 1.09e-05; ratio 45.8)", t
 
 
 # -- new and missing, compared with the baseline model ------------------------------------------------
@@ -129,7 +129,7 @@ def test_a_tf_is_marked_where_its_effects_were_refit():
     ents = by_entity({"inputs": [], "refit": refit}, [])
     assert ents["CPLX0-228"] == [{"kind": "tf_refit", "n": 7, "units": ["unit0", "unit1", "unit2", "unit3", "unit4"]}]
     assert ents["TU0"][0]["kind"] == "refit"                                    # the unit keeps its own
-    assert setup_text(ents["CPLX0-228"][0], "x") == "its effect refit on 7 transcription units (unit0, unit1, unit2, unit3, unit4, …)"
+    assert setup_text(ents["CPLX0-228"][0], "x") == "fitted TF effect changed on 7 transcription units (unit0, unit1, unit2, unit3, unit4, …)"
 
 
 def test_a_perturbation_is_marked_on_its_units_basal_probability():
@@ -142,6 +142,6 @@ def test_a_perturbation_is_marked_on_its_units_basal_probability():
                                "model_value": 1.091e-05}]}
     _, out, _, summ = overlay_setup(([{"key": "name"}], rows, [], {}), diff, "parameters", "basal_prob")
     assert summ["setup"] == 1 and out[0]["setup_diff"] and not out[1].get("setup_diff")
-    assert out[0]["setup"].startswith("perturbed: 0.0005 (the baseline model has the model's 1.09e-05")
+    assert out[0]["setup"].startswith("perturbed: 0.0005 (the baseline model: model default 1.09e-05")
     _, _, _, other = overlay_setup(([{"key": "name"}], rows, [], {}), diff, "parameters", "tf_effects")
     assert "setup" not in other                                                   # only that subcategory

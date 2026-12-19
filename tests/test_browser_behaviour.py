@@ -18,8 +18,8 @@ def test_one_run_a_side_is_not_tested_and_shows_only_what_is_far_apart():
     assert "B[c]" not in res["species"]                       # 1 -> 2 is not a difference
     assert res["species"]["D[c]"]["how"] == "on/off"
     ents = by_entity(res)
-    assert ents["A"][0].startswith(f"A[c]: mean {mine['A[c]']:.0f} here vs {ref['A[c]']:.0f} (×{mine['A[c]'] / ref['A[c]']:.2g}")
-    assert "not tested" in ents["A"][0] and "none in the compared run" in ents["D"][0]
+    assert ents["A"][0].startswith(f"A[c]: mean {mine['A[c]']:.0f} vs {ref['A[c]']:.0f} (reference); fold change {mine['A[c]'] / ref['A[c]']:.2g}")
+    assert "not tested" in ents["A"][0] and "absent in the reference" in ents["D"][0]
 
 
 def test_species_means_from_a_full_history_and_from_a_distilled_run():
@@ -55,7 +55,7 @@ def test_seed_sets_are_tested_and_mark_only_what_stands_out_from_the_seeds_own_s
 
 def test_one_seed_against_several_borrows_the_variance_of_the_side_with_seeds():
     res = compare_samples(MINE[:1], REF)
-    assert res["tested"] and f"1 sample here vs {len(REF)}" in res["methods"]
+    assert res["tested"] and f"n = 1 (this run) vs {len(REF)} (reference)" in res["methods"]
 
 
 def test_a_whole_distilled_lineage_is_averaged_per_generation(tmp_path):

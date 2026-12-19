@@ -59,7 +59,7 @@ def test_a_file_changed_after_it_was_read_is_refused(tmp_path, change, says):
     change(files[0])
     with pytest.raises(ChangedOutput) as e:
         check_parquet(lin, files)
-    assert says in str(e.value) and "not shown" in str(e.value)
+    assert says in str(e.value) and "Not displayed" in str(e.value)
 
 
 def test_a_distilled_file_is_parquet_like_any_other(tmp_path):
@@ -142,7 +142,7 @@ def test_a_sqlite_simulation_may_continue_but_not_change(tmp_path):
     check_sqlite(db, "sim-a", rows + [(5.0, json.dumps({"mass": 105}))])           # continued
     edited = list(rows)
     edited[2] = (2.0, json.dumps({"mass": 999}))
-    with pytest.raises(ChangedOutput, match="values of ticks already read"):
+    with pytest.raises(ChangedOutput, match="values at time points already read"):
         check_sqlite(db, "sim-a", edited + [(5.0, json.dumps({"mass": 105}))])
     check_sqlite(db, "sim-b", rows)                                                  # another simulation
 

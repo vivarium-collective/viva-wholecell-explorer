@@ -40,7 +40,7 @@ def test_inputs_are_fingerprinted_by_git():
 
 def test_a_cache_from_the_shipped_fixture_says_so(tmp_path):
     d = ps.describe(_cache(tmp_path, ps.SHIPPED_FIXTURE))
-    assert d["kind"] == "shipped" and d["label"] == "shipped ParCa"
+    assert d["kind"] == "shipped" and d["label"] == "bundled ParCa"
     assert "v2ecoli-parca" in d["detail"]                      # how to make a fresh one
 
 
@@ -50,7 +50,7 @@ def test_a_fresh_cache_is_current_until_mains_parca_inputs_change(tmp_path, monk
     monkeypatch.setattr(ps, "inputs", lambda ref: {"parca_tree": "t1", "ecoli_sources": "s1"} if ref == "abc1234def"
                         else dict(now))
     d = ps.describe(_cache(tmp_path, tmp_path / "my_parca" / "parca_state.pkl", _sidecar("abc1234def")))
-    assert d["kind"] == "fresh" and d["label"] == "fresh ParCa" and d["on_main"] and not d["stale"]
+    assert d["kind"] == "fresh" and d["label"] == "default ParCa build" and d["on_main"] and not d["stale"]
     assert "from main at abc1234de" in d["detail"] and d["date"] == "7 Nov 2026"
     # the checkout moves on (main pulled, say) to a commit whose ParCa code or data differ
     monkeypatch.setattr(ps, "main_commit", lambda: "fedcba9876")
@@ -71,7 +71,7 @@ def test_a_fresh_parca_is_known_by_its_record_in_any_folder(tmp_path):
     """No folder is special: the label comes from the build the cache records."""
     for i, folder in enumerate(("out/cache", "elsewhere/whatever", "out/cache_fresh")):
         d = ps.describe(_cache(tmp_path / str(i), tmp_path / "p" / "parca_state.pkl", _sidecar("abc"), name=folder))
-        assert d["kind"] == "fresh" and d["label"] == "fresh ParCa", folder
+        assert d["kind"] == "fresh" and d["label"] == "default ParCa build", folder
 
 
 @pytest.mark.parametrize("build, params", [

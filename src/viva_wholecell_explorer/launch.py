@@ -284,8 +284,8 @@ def runner_command(cfg: dict, options: dict, *, run_dir, generation: int, out, c
     from viva_wholecell_explorer.replays import resolve_run_path
     missing = [o for o in NEEDS if o not in options]
     if not options.get("_run_gen") or missing:
-        raise ValueError("this run's runner can't start from a saved generation"
-                         + (f" (it has no {', '.join(missing)})" if missing else " (it has no _run_gen loop)"))
+        raise ValueError("the run's runner cannot resume from a saved generation"
+                         + (f" (it has no {', '.join(missing)})" if missing else " (no _run_gen entry point)"))
     run_dir, out = Path(run_dir), Path(out)
     start_gen = int(cfg.get("start_gen") or 1)
     if generation < start_gen:

@@ -150,8 +150,8 @@ def compare(ref, other, name):
 
 def report_pair(label, ref, other):
     n, nt, differ, f32, narrowed, only_ref, only_other = compare(ref, other, label)
-    check(f"{label}: every column both recorded agrees at every shared tick", not differ and n > 0,
-          f"{n} columns, {nt} ticks" + (f"; differ: {differ[:6]}" if differ else ""))
+    check(f"{label}: every column both recorded agrees at every shared time step", not differ and n > 0,
+          f"{n} columns, {nt} time steps" + (f"; differ: {differ[:6]}" if differ else ""))
     if f32:
         note(label, f"{len(f32)} columns equal once the reference is rounded to float32, as this emitter stores them")
     if narrowed:

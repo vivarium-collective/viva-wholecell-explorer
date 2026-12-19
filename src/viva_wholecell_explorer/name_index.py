@@ -410,9 +410,9 @@ class NameIndex:
                 if n_odd == 1 and n_main >= 2:
                     s_odd = next(s for s in sol if compartment_of(s) == odd)
                     out.append({"level": "warn", "rule": "stray", "species": s_odd,
-                                "text": f"{nm(s_odd)} is in the {COMPARTMENTS.get(odd, odd)} while the other "
-                                        f"{n_main} species are in the {COMPARTMENTS.get(main, main)}, and no membrane "
-                                        f"enzyme or transport explains the crossing."})
+                                "text": f"Compartment mismatch: {nm(s_odd)} is in the {COMPARTMENTS.get(odd, odd)}, the other "
+                                        f"{n_main} soluble species in the {COMPARTMENTS.get(main, main)}; no membrane "
+                                        f"catalyst or transport annotated."})
         return out
 
     def reaction_text(self, rid: str) -> str:

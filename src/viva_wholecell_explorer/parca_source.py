@@ -114,16 +114,16 @@ def describe(cache_dir) -> dict:
     path = src.get("path") or ""
     if path and Path(path).resolve() == SHIPPED_FIXTURE.resolve():
         when = _fixture_date()
-        return {"kind": "shipped", "label": "shipped ParCa",
-                "detail": f"the committed fixture{f', last made {when}' if when else ''}. For main's "
-                          f"current ParCa, run {HOW}"}
+        return {"kind": "shipped", "label": "bundled ParCa",
+                "detail": f"committed fixture{f', built {when}' if when else ''}. For main's "
+                          f"current ParCa, run: {HOW}"}
     prov = src.get("provenance") or {}
     code = ((prov.get("code") or {}).get("v2ecoli") or {}) if isinstance(prov, dict) else {}
     commit = code.get("commit")
     fresh = bool(commit) and isinstance(prov, dict) and _unmodified(cache_dir, src, prov)
     # any other build is named by its cache, which says more than its ParCa file (parca_state.pkl)
     out = {"kind": "fresh" if fresh else "other",
-           "label": "fresh ParCa" if fresh else Path(cache_dir).name}
+           "label": "default ParCa build" if fresh else Path(cache_dir).name}
     if not commit:
         out["detail"] = f"{path or cache_dir}; its ParCa run recorded no commit"
         return out
@@ -140,8 +140,8 @@ def describe(cache_dir) -> dict:
         changed = [k for k in what if made.get(k) and now.get(k) and made[k] != now[k]]
         if changed:
             out["stale"] = True
-            out["stale_why"] = (f"{' and '.join(what[k] for k in changed)} changed in this checkout since; "
-                                f"to bring it up to date, run {HOW}")
+            out["stale_why"] = (f"{' and '.join(what[k] for k in changed)} changed in this checkout since the build. "
+                                f"Rebuild: {HOW}")
     return out
 
 
