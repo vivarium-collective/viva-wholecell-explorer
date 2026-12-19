@@ -34,11 +34,91 @@ def workspace_of(p) -> "Path | None":
 
 
 def study_dirs(ws: Path) -> list:
+    """Every study folder in ``ws``: those in ``studies/`` (or ``workspace/studies/``), and those inside
+    an investigation (``[workspace/]investigations/<inv>/studies/<study>``)."""
+    ws = Path(ws)
+    bases = [ws / "workspace" / "studies", ws / "studies"]
+    for inv in (ws / "workspace" / "investigations", ws / "investigations"):
+        if inv.is_dir():
+            bases += [d / "studies" for d in sorted(inv.iterdir()) if (d / "studies").is_dir()]
     out = []
-    for base in (ws / "workspace" / "studies", ws / "studies"):
+    for base in bases:
         if base.is_dir():
             out += [d for d in sorted(base.iterdir()) if d.is_dir() and ((d / "runs.db").exists() or (d / "study.yaml").exists())]
     return out
+
+
+def _params(v) -> dict:
+    """A run's ``params``, which study.yaml keeps as a mapping or as a JSON string."""
+    if isinstance(v, str):
+        try:
+            v = json.loads(v)
+        except ValueError:
+            return {}
+    return v if isinstance(v, dict) else {}
+
+
+def recorded_locations(entry: dict) -> list:
+    """Where a study.yaml run entry records its output, from the fields that name a path, in order:
+    ``out_dir``, ``parquet``; ``emitter`` as a path, or its ``path`` / ``distilled`` / ``store``; and in
+    ``params``, ``out_dir`` and ``paths`` (a pattern that may name several lineages, with ``{a,b}``
+    choices and ``*`` wildcards). Only what a field names: a path written in a note is not read."""
+    em = entry.get("emitter")
+    params = _params(entry.get("params"))
+    cands = [entry.get("out_dir"), entry.get("parquet")]
+    cands += [em] if isinstance(em, str) else [em.get(k) for k in ("path", "distilled", "store")] if isinstance(em, dict) else []
+    cands += [params.get("out_dir"), params.get("paths")]
+    out = []
+    for c in cands:
+        for v in (c if isinstance(c, list) else [c]):
+            if isinstance(v, str) and v.strip() and v.strip().lower() != "none" and v not in out:
+                out.append(v)
+    return out
+
+
+def _braces(pattern: str) -> list:
+    """``a_{0,1}_{x,y}`` -> the four names it stands for (shell brace choices; nested ones too)."""
+    i = pattern.find("{")
+    if i < 0:
+        return [pattern]
+    depth = 0
+    for j in range(i, len(pattern)):
+        depth += {"{": 1, "}": -1}.get(pattern[j], 0)
+        if depth == 0:
+            break
+    else:
+        return [pattern]
+    parts, depth, start, body = [], 0, 0, pattern[i + 1:j]
+    for k, ch in enumerate(body):
+        depth += {"{": 1, "}": -1}.get(ch, 0)
+        if ch == "," and depth == 0:
+            parts.append(body[start:k])
+            start = k + 1
+    parts.append(body[start:])
+    return [x for part in parts for x in _braces(pattern[:i] + part + pattern[j + 1:])]
+
+
+def _existing(location: str, bases) -> list:
+    """The paths a recorded location names that are on this machine: the folder itself, or each one a
+    pattern matches. A file names its folder (``.../distilled.pq``), except a sqlite store, which is
+    the file itself."""
+    loc = location.split(" (")[0].strip()          # 'path (a note)' as some records write it
+    found = []
+    for one in _braces(loc):
+        c = Path(one)
+        for base in ([None] if c.is_absolute() else bases):
+            full = c if base is None else Path(base) / c
+            hits = sorted(Path(full.anchor).glob(str(full.relative_to(full.anchor)))) if any(
+                ch in one for ch in "*?[") else ([full] if full.exists() else [])
+            for h in hits:
+                # a file names its folder, unless it is the store or the lineage itself
+                h = h if h.is_dir() or h.suffix in (".db", ".sqlite", ".sqlite3") \
+                    or lineages_mod.is_lineage_file(h) else h.parent
+                if h.resolve() not in found:
+                    found.append(h.resolve())
+            if hits:
+                break
+    return found
 
 
 def _yaml_runs(study: Path) -> tuple:
@@ -66,6 +146,7 @@ def _yaml_runs(study: Path) -> tuple:
                                                            "perturbations")},
                                   note=r.get("note") or r.get("description"),
                                   emitter=em.get("path") if isinstance(em, dict) else em,
+                                  locations=recorded_locations(r),
                                   started_at=next((t for t in (_when(r.get(k)) for k in
                                                    ("started_at", "started_at_iso", "meta_started_at")) if t), None))
     return doc.get("title") or doc.get("name") or study.name, runs
@@ -179,18 +260,22 @@ def study_runs(ws: Path) -> list:
         for rid, y in named.items():
             if rid in seen:
                 continue
-            outp = None
-            for cand in (y.get("out_dir"), y.get("parquet"), y.get("emitter")):
-                if cand and isinstance(cand, str):
-                    c = Path(cand)
-                    for pth in ([c] if c.is_absolute() else [ws / c, sd / c]):
-                        if pth.exists():
-                            outp = (pth if pth.is_dir() or pth.suffix in (".db", ".sqlite", ".sqlite3")
-                                    else pth.parent).resolve()
-                            break
-                if outp:
+            outp, lins = None, []
+            for loc in y.get("locations") or []:
+                here = _existing(loc, (ws, sd))
+                if not here:
+                    continue
+                outp = outp or here[0]
+                for h in here:                     # a pattern may name several lineages
+                    lins += [x for x in lineages_at(h, rid) if x not in lins]
+                if lins:
                     break
-            lins = lineages_at(outp, rid)
+            if not lins:
+                # as for a run the workbench lists (workspace_runs): its own folder under out/
+                own = ws / "out" / rid
+                got = lineages_at(own, rid) if own.is_dir() else []
+                if got:
+                    outp, lins = own.resolve(), got
             rows.append({
                 "workspace": str(ws), "study": sd.name, "study_title": title, "run_id": rid,
                 "investigation": _INVESTIGATION.get(str(sd)), "variant": y.get("variant"), "seed": y.get("seed"),
@@ -199,8 +284,9 @@ def study_runs(ws: Path) -> list:
                 "perturbations": y.get("perturbations") or {}, "out": str(outp) if outp else None,
                 "lineages": lins, "resumes": None, "started_at": y.get("started_at"), "source": "study.yaml",
                 # where the study says its output went (so it reads "not on this machine", not "none")
-                "store_path": next((v for v in (y.get("out_dir"), y.get("parquet"), y.get("emitter"))
-                                    if isinstance(v, str) and v and v.lower() != "none"), None)})
+                "store_path": next((v for v in y.get("locations") or [] if is_location(v)),
+                                   next((v for v in (y.get("out_dir"), y.get("parquet"), y.get("emitter"))
+                                         if isinstance(v, str) and v and v.lower() != "none"), None))})
         if _EPOCH[0] == epoch and not unread:
             _CACHE[key] = rows
         out += rows
@@ -250,8 +336,9 @@ def _locate(ws: Path, p) -> "Path | None":
     for q in ([c] if c.is_absolute() else [ws / c]):
         if q.is_dir():
             return q.resolve()
-        if q.is_file():                       # a sqlite store is the file itself; anything else, its folder
-            return q.resolve() if q.suffix in (".db", ".sqlite", ".sqlite3") else q.parent.resolve()
+        if q.is_file():                       # a sqlite store or a single-file lineage is the file itself;
+            keep = q.suffix in (".db", ".sqlite", ".sqlite3") or lineages_mod.is_lineage_file(q)
+            return q.resolve() if keep else q.parent.resolve()     # anything else, its folder
     return None
 
 
@@ -272,7 +359,16 @@ def lineages_at(outp, run_id: "str | None" = None) -> list:
         if lineages_mod.lineage_meta(outp) is not None:
             return [str(outp)]
         got = [x["path"] for x in lineages_mod.container_lineages(outp)]
-        if got:
+        # single-file lineages beside them (one parquet file per lineage), each read through a folder
+        # of the Explorer's own (stores.convert_lineage_file)
+        files = lineages_mod.lineage_files_in(outp) if STORE_READER is not None else []
+        for f in files:
+            try:
+                got += [str(p) for p in STORE_READER(f, None) if str(p) not in got]
+            except Exception:               # noqa: BLE001 -- that file stays unread; the others still open
+                import traceback
+                traceback.print_exc()
+        if got or files:
             return got
     if STORE_READER is None:
         return []
@@ -412,25 +508,35 @@ def workspace_runs(ws: Path) -> list:
     if key in _REG:
         return _REG[key]
     epoch = _EPOCH[0]
-    detail = {r["run_id"]: r for r in study_runs(ws)}
+    by_id: dict = {}
+    for r in study_runs(ws):
+        by_id.setdefault(r["run_id"], []).append(r)
+
+    def detail_of(rid, study=None):
+        """A run's entry in the studies. One id can be in two studies (a later study reusing a run):
+        the entry of the study the workbench names, else the one whose output is here, else the first."""
+        got = by_id.get(rid) or []
+        return next((r for r in got if study and r.get("study") == study), None) \
+            or next((r for r in got if r.get("lineages")), None) or (got[0] if got else None)
+    used = set()                                 # (study, run id) of the entries listed
     out, seen = [], set()
     for sim in _sim_rows(ws):
         rid = str(sim.get("run_id"))
-        if rid in seen:
-            continue
-        seen.add(rid)
         cfg = sim.get("config") or {}
         studies = [x.get("name") if isinstance(x, dict) else x for x in (sim.get("studies") or [])]
         study = sim.get("study_slug") or (studies[0] if studies else None)
-        d = detail.get(rid)
+        if rid in seen or (study, rid) in used:
+            continue
+        seen.add(rid)
+        d = detail_of(rid, study)
         if d is None and study and rid.startswith(study + ":"):
             # one run under two ids: a study with no runs.db lists its runs in study.yaml by name,
             # and the workbench ids each "<study>:<name>" (simulations_index._study_run_uid). Keep the
             # workbench's id (its run buttons use it) and the study's details, and find the output
             # as for any run the workbench reports
-            y = detail.get(rid[len(study) + 1:])
+            y = detail_of(rid[len(study) + 1:], study)
             if y is not None and y.get("study") == study:
-                seen.add(y["run_id"])
+                used.add((study, y["run_id"]))
                 d = dict(y, run_id=rid)
                 if not d.get("lineages"):
                     outp = _locate(ws, sim.get("store_path")) or _locate(ws, cfg.get("out_dir")) \
@@ -451,8 +557,11 @@ def workspace_runs(ws: Path) -> list:
                  "status": sim.get("status"), "cache_dir": cfg.get("cache_dir"), "start_gen": cfg.get("start_gen"),
                  "generations": cfg.get("generations") or cfg.get("n_generations"), "perturbations": pert,
                  "out": str(outp) if outp else None, "lineages": lins, "resumes": None,
+                 # where the run said its output went, whether or not it is here
+                 "recorded_at": cfg.get("out_dir") if is_location(cfg.get("out_dir")) else None,
                  "started_at": sim.get("started_at")}
         else:
+            used.add((d.get("study"), rid))
             d = dict(d)
             if not d.get("study") or d["study"] == "(no study)":
                 d["study"] = study or d["study"]
@@ -462,10 +571,14 @@ def workspace_runs(ws: Path) -> list:
         d["source"] = sim.get("source")
         d["config"] = {k: v for k, v in cfg.items() if not isinstance(v, (dict, list)) or k in ("conditions",)}
         out.append(d)
-    for rid, d in detail.items():                # in a runs.db (or study.yaml) the workbench's list did not report
-        if rid not in seen:
+    for rid, rows in by_id.items():              # in a runs.db (or study.yaml) the workbench's list did not report
+        for d in rows:
+            if rid in seen or (d.get("study"), rid) in used:
+                continue
+            used.add((d.get("study"), rid))
             out.append(dict(d, emitter=None, store_path=d.get("store_path"), source=d.get("source") or "runs.db",
                             config={}))
+            break                                # one listing per run id, as the workbench lists it
     for d in out:
         st = None if d.get("lineages") else store_state(d.get("out"))
         if st and not st.startswith("failed"):

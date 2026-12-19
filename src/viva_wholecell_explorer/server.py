@@ -645,6 +645,13 @@ def discover_lineages(roots, runs: dict) -> list:
         found += lineages_mod.find_lineages(Path(root))
         for st in _stores_under(Path(root)):
             found += [Path(p) for p in wb_runs.lineages_at(st)]
+        # lineages kept as one parquet file each, in the root or a folder just inside it
+        # (out/<distilled>/<lineage>.parquet): read through a folder of the Explorer's own
+        root = Path(root)
+        for folder in [root] + (sorted(x for x in root.iterdir() if x.is_dir() and not x.name.startswith("."))
+                                if root.is_dir() else []):
+            for f in lineages_mod.lineage_files_in(folder):
+                found += [Path(p) for p in wb_runs.lineages_at(f)]
     # the sqlite emitter's default database: <workspace>/.pbg/composite-runs.db
     for ws in known_workspaces():
         db = Path(ws) / ".pbg" / "composite-runs.db"
