@@ -96,3 +96,10 @@ def test_a_single_run_has_no_per_um3_course():
     run = types.SimpleNamespace(_bulk=np.ones((2, 3)), bulk_ids=["A[c]", "B[c]"])
     with pytest.raises(samples_mod.NotRecorded):
         samples_mod.run_trajectories(run, {"per": "um3"})
+
+
+def test_the_heatmap_gets_every_called_molecule_so_the_page_can_filter_them_all():
+    n = 1500
+    y = np.vstack([np.zeros((2, n)), np.full((2, n), 3.0)])
+    r = types.SimpleNamespace(q=np.full((n, 1), 0.01), lfc=np.full((n, 1), 3.0))
+    assert len(cmp_mod.heat(y, r, np.ones((n, 1), int), ["a", "a", "b", "b"], "a")["rows"]) == n

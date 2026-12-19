@@ -302,7 +302,8 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                 groups_of.append(g["name"])
                 labels_of.append(x.get("label") or sample_key(x).split(":", 1)[1])
                 rows.append({"key": sample_key(x), "label": x.get("label") or sample_key(x).split(":", 1)[1],
-                             "ok": True, "molecules": len(v)})
+                             "ok": True, "molecules": len(v),
+                             "incomplete": samples_mod.incomplete_gens(x["lineage"], spec["value"]) if x.get("lineage") else []})
                 used.append(x)
             except (samples_mod.NotRecorded, ValueError, FileNotFoundError) as e:
                 rows.append({"key": sample_key(x), "label": x.get("label") or sample_key(x).split(":", 1)[1],
@@ -343,11 +344,15 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     test = r.test_rows()
     unit = "molecules/µm³" if spec["value"]["per"] == "um3" else "molecules per cell"
     tested = any(c["tested"] for c in out_contrasts)
+    left = sum(len(s.get("incomplete") or []) for g in report for s in g["samples"])
     methods_rows = [
         ["Samples", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
         ["Molecules", ("All recorded molecules" if spec["molecules"] is None
                        else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],
         ["Value per sample", samples_mod.describe_brief(spec["value"])],
+        *([["Generations", "All recorded, including incomplete" if spec["value"]["incomplete"] else
+            "Complete only (division recorded)" + (f"; {left} incomplete excluded" if left else "")]]
+          if any(x.get("lineage") for x in used) else []),
         ["Contrasts", con[design["preset"]]],
         *([["Scale", f"log2(value + {r.settings['pseudo']:g}), pseudocount {r.settings['pseudo']:g}"],
            ["Abundance threshold", f"Not tested if the mean is below {r.settings['min_mean']:g} "
@@ -378,12 +383,10 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             "samples": smp, "heat": heat(y, r, calls, groups_of, spec["design"].get("reference"))}
 
 
-HEAT_ROWS = 1000                                        # the page filters these and shows the first N, clustered
 
 
 def heat(y: np.ndarray, r, calls: np.ndarray, groups_of: list, reference: "str | None" = None) -> "dict | None":
-    """The molecules called (the HEAT_ROWS with the smallest q; with nothing tested, the largest changes, at
-    least 2-fold) in every sample, each as its log2 fold change against the reference variant's mean (with no
+    """Every molecule called (with nothing tested, every one that changes at least 2-fold) in every sample, each as its log2 fold change against the reference variant's mean (with no
     reference, against its mean over every sample), in order of q (of change). The page filters the rows, keeps
     the first N and orders those by hierarchical clustering. ``y`` is samples × molecules, log2."""
     called = np.any(calls != 0, axis=1)
@@ -393,7 +396,7 @@ def heat(y: np.ndarray, r, calls: np.ndarray, groups_of: list, reference: "str |
     else:
         big = np.nanmax(np.abs(np.where(np.isfinite(r.lfc), r.lfc, 0.0)), axis=1)
         rows = [i for i in np.argsort(-big, kind="stable") if big[i] >= 1]
-    rows = [i for i in rows if np.all(np.isfinite(y[:, i]))][:HEAT_ROWS]
+    rows = [i for i in rows if np.all(np.isfinite(y[:, i]))]
     if not rows:
         return None
     m = y[:, rows].T                                    # molecules × samples
