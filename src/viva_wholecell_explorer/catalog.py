@@ -764,15 +764,16 @@ def parameters(index, reg, cat, sub="scalars"):
         for p_ in src.get("parameters") or []:
             rows.append(srcrow({"id": p_["name"], "name": p_["name"], "value": p_["value"], "units": p_["units"],
                                 "status": p_["status"] + (f" ({p_['model_at']})" if p_.get("model_at") and p_["status"] != "as in the file" else ""),
-                                "note": p_["kind"] + (": " + p_["note"] if p_["note"] else ""), "label": p_["kind"]}, p_))
+                                "note": p_["kind"] + (": " + p_["note"] if p_["note"] else ""), "label": p_["kind"],
+                                "table": (p_.get("source") or {}).get("key")}, p_))
         filters = [{"key": "placeholder", "label": "placeholder / estimate"}, {"key": "no_source", "label": "no source given"},
                    {"key": "not_stored", "label": "not in sim_data under its name"}]
     elif sub == "growth_rate":
-        cols = [col("name", "Parameter", "text"), col("doubling", "Doubling (min)", "num"), col("value", "Value", "val"),
+        cols = [col("name", "Parameter", "link"), col("doubling", "Doubling (min)", "num"), col("value", "Value", "val"),
                 col("units", "Units"), col("src", "File", "src")]
         for g in src.get("growth_rate") or []:
             rows.append(srcrow({"id": g["name"], "name": g["param"], "doubling": g["doubling_min"], "value": g["value"],
-                                "units": g["units"]}, g))
+                                "units": g["units"], "table": (g.get("source") or {}).get("key")}, g))
     elif sub == "settings":
         cols = [col("name", "Setting", "link"), col("value", "Value", "val"), col("where", "Process", "plink")]
         for path, pr in (cat.get("processes") or {}).items():
@@ -1316,6 +1317,8 @@ def _passes(r, f):
         return str(r.get("label", "")).startswith("placeholder")
     if f == "no_source":
         return r.get("label") == "no source given"
+    if f == "unused":
+        return bool(r.get("unused"))
     if f == "not_stored":
         return str(r.get("status", "")).startswith("not in sim_data")
     if f == "default_kind":

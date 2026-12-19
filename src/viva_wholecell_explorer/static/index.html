@@ -781,6 +781,9 @@ details.how summary { cursor: pointer; font-size: 12.5px; color: var(--accent); 
 .bnav a .n { margin-left: auto; font-size: 11.5px; color: var(--muted); font-weight: 400; white-space: nowrap; flex-shrink: 0; }
 .bnav a { display: flex; gap: 8px; align-items: baseline; }
 .term { text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent); text-underline-offset: 3px; cursor: help; }
+.pflow { display: grid; grid-template-columns: minmax(0, .9fr) 30px minmax(0, 1fr) 30px minmax(0, 2.2fr); align-items: start; margin-top: 10px; } .pflow .stage .ext { overflow-wrap: anywhere; white-space: normal; }
+.pto { display: grid; gap: 12px; } .pflow > .arr { margin-top: 28px; } .pflane { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.2fr); align-items: center; } .pdirect { border-top: 1px solid var(--line); margin-left: 4px; }
+.pplaces { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; overflow-wrap: anywhere; } @media (max-width: 900px) { .pflow, .pflane { grid-template-columns: minmax(0, 1fr); } .pdirect { display: none; } .pflow .arr { transform: rotate(90deg); height: 24px; margin: 0; } }
 .athere { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 3px; }
 .rcchart.flash { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; transition: outline-color .6s; }
 .arinv { margin-bottom: 26px; }
@@ -7125,6 +7128,8 @@ function browseCell(c, r) {
     return `<td class="bname">${esc(r[c.key])} <span class="nmtag miss" title="In the baseline model, not in this run's model">not in this run's model</span></td>`;
   return browseCell0(c, r).replace(/<\/a>|<\/td>$/, (m) => `${m === "</a>" ? m : ""} <span class="nmtag" title="In this run's model, not in main's">new</span>${m === "</a>" ? "" : m}`);
 }
+// a process a parameter goes to: plain when handed the number itself, "through ParCa" when handed a value made from it
+const usedLink = (u) => `<a class="plink" href="#id=${encodeURIComponent("process:" + u.path)}" title="${esc(`${u.via && u.via.length !== 0 ? "Handed a value ParCa makes from it" : "Handed this number"}${(u.when || []).length ? `, only when ${u.when.join(" and ")}` : ""}`)}">${esc(u.label)}</a>`;
 function browseCell0(c, r) {
   // the compared model's run, beside this run's column: aqua; hover says whose figure it is, or why there is none
   if (c.vs_of) {
@@ -7135,6 +7140,9 @@ function browseCell0(c, r) {
   }
   const v = r[c.key];
   if (c.kind === "src") return `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" style="font-size:11.5px" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(v)}</a>` : `<span class="cat">${esc(v || "—")}</span>`}${r.src_rec ? srcBtn(r.src_rec) : ""}</td>`;
+  if (c.kind === "used") { const u = r.used || [];
+    return `<td>${u.length ? `${u.slice(0, 3).map(usedLink).join(", ")}${u.length > 3 ? ` <a class="plink" href="${esc(r.href_hash || "")}">+${u.length - 3}</a>` : ""}`
+      : r.unused ? `<span class="badge" style="color:var(--warn);border-color:var(--warn)" title="No code of the model names it">nothing</span>` : `<span class="cat">${esc(v || "—")}</span>`}</td>`; }
   if (c.kind === "plink") return `<td>${r.where_href ? `<a class="plink" href="${esc(r.where_href)}">${esc(v)}</a>` : esc(v)}</td>`;
   if (c.kind === "pubmed") {
     if (!v) return "<td></td>";
@@ -7148,7 +7156,7 @@ function browseCell0(c, r) {
     : `<td class="cat" style="white-space:nowrap"${r.vs_basis ? ` title="${esc(r.vs_basis)}"` : ""}>${r.vs_basis ? "ambiguous" : "—"}</td>`;
   if (c.key === "rec") return r.recorded ? `<td class="bclip" title="${esc(v)}">${esc(v)}</td>` : `<td class="cat" style="white-space:nowrap">not recorded</td>`;
   if (c.kind === "link" && BROWSE.kind === "parameters") {
-    return `<td class="bname">${r.href_id ? `<a class="plink" href="#id=${encodeURIComponent(r.href_id)}${r.at ? `&at=${encodeURIComponent(r.at)}` : ""}">${esc(v)}</a>` : esc(v)}${r.label ? `<div class="cat bsub">${esc(r.label)}</div>` : ""}</td>`;
+    return `<td class="bname">${r.href_hash ? `<a class="plink" href="${esc(r.href_hash.replace(/=(.*)$/, (m, x) => `=${encodeURIComponent(x)}`))}">${esc(v)}</a>` : r.href_id ? `<a class="plink" href="#id=${encodeURIComponent(r.href_id)}${r.at ? `&at=${encodeURIComponent(r.at)}` : ""}">${esc(v)}</a>` : esc(v)}${r.label ? `<div class="cat bsub">${esc(r.label)}</div>` : ""}</td>`;
   }
   if (c.kind === "link" && r.href) {
     const ext = /^https?:/.test(r.href);
@@ -7271,7 +7279,7 @@ function renderBrowse() {
     <section class="panel">
       <div class="phead"><div><h2 class="ptitle">${esc(title)}</h2>
         <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. ${(() => { const x = d.vs_names && (d.subs || []).find((y) => y.key === d.sub);
-          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "show the whole table" : "show them"}</a></div>` : ""}</div>
+          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}${(d.used || []).length ? `<b>Used by</b> ${listAnd(d.used.map((u) => usedLink(u)))}. ` : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "show the whole table" : "show them"}</a></div>` : ""}</div>
         <div class="bhead-tools">${d.columns.some((c) => c.run && (c.kind === "num" || c.kind === "signed")) ? `<div class="seg" role="group" aria-label="Run figures" style="white-space:nowrap"><button type="button" data-per="" aria-pressed="${!BROWSE.per}" title="The run's figures as it recorded them: per cell">Per cell</button><button type="button" data-per="um3" aria-pressed="${BROWSE.per === "um3"}" title="Each run's figures divided by its own cell volume: Start by the volume at the start, End at the end, the rest by its mean volume">Per µm³</button></div>` : ""}<a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
         <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
@@ -11633,6 +11641,54 @@ function movesHTML(r, st, run) {
   return `<div class="rxk" style="margin:6px 0 8px">${mv.map(row).join("")}</div>`;
 }
 
+// ---- one of the model's own numbers (a scalar, a growth-rate quantity): what it is, and where it goes, from the data
+// file to the processes handed it (/api/parameter: param_flow.py reads the model's code)
+async function showParameter(id) {
+  $("#app").classList.remove("landing", "browsing");
+  $("#landing").hidden = true; side.hidden = false; content.hidden = false;
+  side.innerHTML = `<p class="cat">Loading parameter…</p>`; content.innerHTML = "";
+  const res = await fetch(`/api/parameter?id=${encodeURIComponent(id)}${runState.run ? `&run=${encodeURIComponent(runState.run)}` : ""}`);
+  const now = () => hashParams().get("param") === id;        // a slow reply must not draw over the page opened since
+  if (!now()) return;
+  if (!res.ok) { side.innerHTML = `<p>Unknown parameter <code>${esc(id)}</code>.</p>`; return; }
+  const p = await res.json(), f = p.flow, val = `${num(p.value)}${p.units ? ` ${esc(p.units)}` : ""}`;
+  const file = p.href_src ? `<a class="ext fl" href="${esc(p.href_src)}" target="_blank" rel="noopener">${esc(p.src)}</a>` : esc(p.src || "—");
+  if (document.activeElement !== input) input.value = p.name;
+  side.innerHTML = `<span class="kind">parameter</span><h1 style="overflow-wrap:anywhere">${esc(p.name)}</h1>
+    <table class="idtab">${[["Value", val], p.doubling != null ? ["At a doubling time of", `${fmt(p.doubling)} min`] : null, p.status ? ["In the model", esc(p.status)] : null, ["File", file]]
+      .filter(Boolean).map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>
+    ${p.note ? `<h3>Source</h3><div class="prose">${esc(p.note)}</div>` : ""}
+    <p><a class="plink" href="#browse=parameters&sub=${esc(p.sub)}">All of ${esc(p.list)}</a></p>`;
+  const box = (h, body) => `<div class="stage"><h4>${h}</h4>${body}</div>`;
+  const places = (ws) => `<ul class="pplaces">${ws.map((w) => `<li><a class="ext mono" href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.fn)}</a>${w.step ? ` <span class="cat">step ${w.step}</span>` : ""}</li>`).join("")}</ul>`;
+  const makes = (m) => `<span class="mono">${esc(m.value)}</span>${m.table ? ` <span class="cat">(a table: which of its readers take this column is not followed)</span>` : ""}`;
+  const lane = (x) => `<div class="pflane">${x.via.length ? box("ParCa makes", x.via.map((v) => `<div class="mono">${esc(v)}</div>`).join(`<div class="cat">↓</div>`)) : `<div class="pdirect" title="Handed the number itself"></div>`}
+      <div class="arr">${ARROW}</div>${box("Process", `<div class="big"><a class="plink" href="#id=${encodeURIComponent("process:" + x.path)}">${esc(x.label)}</a></div>
+        ${x.settings.map((k) => `<div class="cat">as ${k in x.shown ? `<a class="plink mono" href="#id=${encodeURIComponent("process:" + x.path)}&at=${encodeURIComponent("settings:" + k)}">${esc(k)}</a>` : `<span class="mono">${esc(k)}</span>`}${x.setting_when[k] ? `, only when <span class="mono">${esc(x.setting_when[k])}</span>` : ""}${k in x.shown ? `. In this model it is <b style="color:var(--text)">${typeof x.shown[k] === "number" ? num(x.shown[k]) : esc(x.shown[k])}</b>` : ""}</div>`).join("")}
+        ${x.when.length ? `<div class="callout" style="margin-top:6px">Only when <span class="mono">${x.when.map(esc).join("</span> and <span class=\"mono\">")}</span></div>` : ""}`)}</div>`;
+  const end = !f ? "" : f.processes.length ? f.processes.map(lane).join("")
+    : f.unused ? box("Nothing", `<div class="callout">No code of the model names this number: it is loaded with its file, and nothing was found to read it. Changing it should change nothing.</div>`)
+    : f.read_by.length || f.makes.length ? box("ParCa only", `<p style="margin:4px 0">${f.read_by.length ? "Read while the model is built, in:" : ""}</p>${places(f.read_by)}${f.makes.length ? `<p style="margin:8px 0 4px">It goes into ${listAnd(f.makes.map(makes))}.</p>` : ""}<p class="cat" style="margin:8px 0 0">No process of the cell was found to be handed it, or a value made from it within two steps.</p>`)
+    : f.elsewhere.length ? box("Not in this cell", `<p style="margin:4px 0">Only ${listAnd(f.elsewhere.map((x) => `<b>${esc(x.replace(/_/g, " "))}</b>`))} ${f.elsewhere.length > 1 ? "are" : "is"} handed it, which this cell does not run.</p>`)
+    : box("Not traced", `<p style="margin:4px 0">The model's code names it, but where it goes could not be followed:</p><ul class="pplaces">${f.named_in.map((x) => `<li class="mono">${esc(x)}</li>`).join("")}</ul>`);
+  content.innerHTML = `${f ? `<section class="panel"><div class="phead"><div><h2 class="ptitle">Where it goes</h2><div class="psub">From the data file to the processes that are handed it, read from the model's code.</div></div></div>
+      <div class="pflow">${box("Data file", file)}<div class="arr">${ARROW}</div>${box("Parameter", `<div class="big" style="overflow-wrap:anywhere">${esc(p.name)}</div><div>${val}</div>`)}<div class="arr">${ARROW}</div><div class="pto">${end}</div></div>
+      ${f.processes.length && f.read_by.length ? `<details class="mx" style="margin-top:14px"><summary style="cursor:pointer">Also read while ParCa builds the model: ${f.read_by.length} place${f.read_by.length === 1 ? "" : "s"}</summary>${places(f.read_by)}${f.makes.some((m) => m.table) ? `<p class="cat">It also goes into ${listAnd(f.makes.filter((m) => m.table).map(makes))}.</p>` : ""}</details>` : ""}
+      ${f.processes.length && f.elsewhere.length ? `<p class="cat" style="margin:10px 0 0">The model's code also hands it to ${listAnd(f.elsewhere.map((x) => esc(x.replace(/_/g, " "))))}, which this cell does not run.</p>` : ""}</section>` : ""}
+    ${p.course && p.course.length > 1 ? `<section class="panel" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">By doubling time</h2><div class="psub">The table's values${f && f.unused ? "" : ". ParCa fits a curve through them, to read the quantity at the cell's own doubling time"}.</div></div></div>${paramCourse(p)}</section>` : ""}`;
+}
+// a growth-rate quantity at the table's doubling times: the measured points, this one filled
+function paramCourse(p) {
+  const xs = p.course.map((c) => c.doubling), ys = p.course.map((c) => c.value), W = 520, H = 220, l = 58, b = 38, t = 12, r = 16;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys) * 1.1 || 1, X = (v) => l + (v - x0) / ((x1 - x0) || 1) * (W - l - r - 20) + 10, Y = (v) => t + (1 - v / y1) * (H - t - b);
+  const raw = y1 / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((m) => m * p10).find((m) => m >= raw);
+  const ticks = Array.from({length: Math.floor(y1 / step) + 1}, (_, i) => i * step);
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${esc(p.name)} by doubling time">
+    ${ticks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${num(v)}</text>`).join("")}
+    ${p.course.map((c) => `<a href="#param=${encodeURIComponent(`${p.sub}:${c.id}`)}"><circle cx="${X(c.doubling)}" cy="${Y(c.value)}" r="${c.id === p.id ? 6 : 5}" fill="${c.id === p.id ? "var(--accent)" : "var(--panel)"}" stroke="var(--accent)" stroke-width="2"><title>${num(c.value)} ${esc(p.units || "")} at ${fmt(c.doubling)} min</title></circle><text x="${X(c.doubling)}" y="${H - b + 16}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(c.doubling)}</text></a>`).join("")}
+    <text x="${(l + W - r) / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" fill="var(--muted)">doubling time (min)</text></svg>`;
+}
+
 async function showReaction(rid) {
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
@@ -12817,6 +12873,7 @@ function fromHash() {
   const p = hashParams();
   if (location.hash === "#media" || p.has("medium")) return showMedia(p.get("medium"));
   if (location.hash === "#cell") return showCell();
+  if (p.has("param")) return showParameter(p.get("param"));
   if (location.hash === "#compartments") return showCompartments();
   if (location.hash === "#runs" || p.has("runs")) return showAllRuns(p.get("runs") || null, p.get("study"));
   if (location.hash === "#differs") return showDiffs();

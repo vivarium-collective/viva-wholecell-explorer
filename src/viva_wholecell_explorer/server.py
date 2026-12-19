@@ -52,6 +52,7 @@ from viva_wholecell_explorer import replays as replay_jobs
 from viva_wholecell_explorer import compare as compare_mod
 from viva_wholecell_explorer import matching as matching_mod
 from viva_wholecell_explorer import model_flow as model_flow_mod
+from viva_wholecell_explorer import param_flow
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
@@ -1266,6 +1267,8 @@ class Handler(BaseHTTPRequestHandler):
                                 generation=r.meta.get("generation", 1),
                                 replay=r.meta.get("replay")))
             self._json({"runs": out, "lineages": discover_lineages(LINEAGE_ROOTS, self.runs)})
+        elif url.path == "/api/parameter":                   # one of the model's own numbers, and where it goes
+            self._json(*self._parameter(qs))
         elif url.path == "/api/own-parameters":              # the constants a molecule's page lists in a panel of their own
             lists = {k: self._catalog_rows("parameters", {"sub": k})[0][1] for k in catalog_mod.OWN_LISTS} \
                 if self._supports()["parca"] else {}
@@ -3323,12 +3326,76 @@ class Handler(BaseHTTPRequestHandler):
             if hit is not None:
                 return hit, None
             built = catalog_mod.parameters(self.index, self.regulation(), self.catalog(), sub)
+            if sub in ("scalars", "growth_rate"):         # the model's own numbers: where each goes, and a page of its own
+                cols, rows, filters, summary = built
+                graph = self._param_graph()
+                for r in rows:
+                    r["href_hash"] = f"#param={sub}:{r['id']}"
+                    if graph is not None:
+                        f = self._param_goes(sub, r)
+                        r["used"] = [{"label": p["label"], "path": p["path"], "via": bool(p["via"]), "when": p["when"] or (
+                            list(p["setting_when"].values()) if len(p["setting_when"]) == len(p["settings"]) else [])} for p in f["processes"]]
+                        r["used_text"] = ", ".join(p["label"] for p in f["processes"]) or f["says"]
+                        r["unused"] = f["unused"]
+                if graph is not None:
+                    cols = [*cols[:-1], catalog_mod.col("used_text", "Used by", "used", help="the processes handed this "
+                            "number, directly or through a value ParCa makes from it: read from the model's code"), cols[-1]]
+                    filters = [*filters, {"key": "unused", "label": "nothing in the model's code reads it"}]
+                built = cols, rows, filters, summary
             self._catalog_cache[key] = built
             return built, None
         else:
             return None, None
         self._catalog_cache[key] = built
         return built, (run.name if run_ok else None)
+
+    _param_graphs: dict = {}
+
+    def _param_graph(self) -> "dict | None":
+        """Every read of the model's parameters in its checkout's code (param_flow), read once; None for a model whose
+        code it cannot read that way (another family's)."""
+        if not self._supports()["parca"]:
+            return None
+        key = str(checkout_mod.default())
+        if key not in self._param_graphs:
+            try:
+                self._param_graphs[key] = param_flow.code_graph()
+            except Exception:                 # noqa: BLE001 -- code laid out otherwise: the lists say nothing of it
+                traceback.print_exc()
+                self._param_graphs[key] = None
+        return self._param_graphs[key]
+
+    def _param_goes(self, sub: str, r: dict) -> dict:
+        """Where one of the model's own numbers goes (``param_flow.flow``, in this cell), with ``says``: in a few
+        words, when no process of the cell was found, what was."""
+        graph = self._param_graph()
+        name = r["name"]
+        starts = param_flow.starts_of(graph, r.get("table") or "", name)
+        got = param_flow.in_cell(graph, param_flow.flow(graph, starts), (self.catalog() or {}).get("processes") or {})
+        named = [] if got["processes"] or got["read_by"] or got["elsewhere"] else \
+            param_flow.named_in(name.lstrip("_"), checkout_mod.default() / checkout_mod.package_of(checkout_mod.default()))
+        read = got["read_by"] or got["makes"]
+        from viva_wholecell_explorer.provenance import V2ECOLI_BLOB
+        for w in got["read_by"]:
+            path, _, line = w["code"].partition(":")
+            w["url"] = V2ECOLI_BLOB.format(path=path, line=line)
+        return dict(got, named_in=named, unused=not (got["processes"] or read or got["elsewhere"] or named),
+                    says="ParCa only" if read else "a process this cell does not run" if got["elsewhere"]
+                    else "not traced" if named else "nothing")
+
+    def _parameter(self, qs):
+        """/api/parameter?id=<list>:<row id>: one of the model's own numbers, and where it goes."""
+        sub, _, rid = qs.get("id", "").partition(":")
+        rows = self._catalog_rows("parameters", {"sub": sub})[0][1] if sub in ("scalars", "growth_rate") else []
+        r = next((x for x in rows if x["id"] == rid), None)
+        if r is None:
+            return {"error": "unknown parameter"}, 404
+        out = {k: v for k, v in r.items() if k not in ("used", "used_text")}
+        if sub == "growth_rate":                  # the same quantity at the table's other doubling times
+            out["course"] = [{"id": x["id"], "doubling": x["doubling"], "value": x["value"]} for x in rows if x["name"] == r["name"]]
+        if self._param_graph() is not None:
+            out["flow"] = self._param_goes(sub, r)
+        return dict(out, sub=sub, list=dict((k, lab) for k, lab, _ in catalog_mod.PARAM_SUBS)[sub]), 200
 
     _rec_cache: dict = {}
 
@@ -3600,6 +3667,12 @@ class Handler(BaseHTTPRequestHandler):
         if kind == "parameters":
             counts = catalog_mod.param_counts(self.regulation(), self.catalog(), self.index)
             out["sub"] = param_sub
+            values = param_flow.list_values(checkout_mod.family_of(checkout_mod.default())).get(param_sub)
+            graph = self._param_graph() if values else None
+            if graph is not None:                 # a list's values go to the same places: said once, above it
+                got = param_flow.in_cell(graph, param_flow.flow(graph, values),
+                                         (self.catalog() or {}).get("processes") or {})
+                out["used"] = [{k: p[k] for k in ("label", "path", "via", "when")} for p in got["processes"] if not p["via"]]
             out["subs"] = [{"key": k, "label": lab, "help": h, "count": counts.get(k, 0), "differ": differ_by_sub.get(k, 0)}
                            for k, lab, h in catalog_mod.PARAM_SUBS
                            if param_counts is None or counts.get(k) or k == param_sub]
