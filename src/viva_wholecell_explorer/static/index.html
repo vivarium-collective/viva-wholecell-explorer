@@ -234,7 +234,7 @@ body.sideresize { cursor: col-resize; user-select: none; }
 
 /* run header */
 .runhead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
-.runhead h2 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+.runhead h2, .runhead h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
 .runhead select { font: 13px var(--font); padding: 6px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: var(--panel); color: var(--text); }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px;
@@ -1165,7 +1165,7 @@ h3.gh { margin-top: 0; }
 .greftag { margin-left: 6px; font-size: 12px; } .gdir { margin: 10px 0 0; font-size: 13px; }
 .gsamples { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12.5px; max-height: 180px; overflow: auto; }
 .gsamples li { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; } .gsamples li > span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gx { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 4px; } .gx:hover { color: var(--text); }
+.gx { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 4px; min-width: 24px; min-height: 24px; } .gx:hover { color: var(--text); }
 .gdots { border: 1px solid var(--line); border-radius: 6px; font-size: 11px; margin-left: 4px; }
 .gaddg { align-self: center; }
 .gopts { display: flex; flex-wrap: wrap; gap: 4px 0; }
@@ -1228,7 +1228,7 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .gpower { font-size: 13px; border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; border-left: 3px solid var(--line); background: var(--panel-2); }
 .gpower.warn { border-left-color: var(--warn); background: var(--warn-soft); } .gpower.mid { border-left-color: var(--s4); } .gpower.ok { border-left-color: var(--accent); }
 .ghelp { font-size: 12.5px; color: var(--muted); max-width: 900px; margin-top: 4px; } .ghelp p { margin: 6px 0; } .ghelp b { color: var(--text); }
-.gbuild, .ginforoot { position: relative; } .ginfobtn { padding: 0 6px; margin-left: 2px; font-size: 12px; line-height: 18px; vertical-align: 1px; }
+.gbuild, .ginforoot { position: relative; } .ginfobtn { padding: 0 6px; margin-left: 2px; font-size: 12px; line-height: 22px; min-width: 24px; vertical-align: 1px; }
 .plkeypop.ginfopop { max-width: 560px; right: auto; } .gsavedin .mono { overflow-wrap: anywhere; }
 .ghelp details { margin-top: 6px; } .ghelp summary { cursor: pointer; color: var(--accent); } .ghelp ol { margin: 6px 0; padding-left: 20px; }
 tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
@@ -1264,7 +1264,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .mmside h3 { font-size: 13px; margin: 12px 0 4px; } .mmside .mmsel h3 { margin-top: 0; }
 .mmlist { list-style: none; padding: 0; margin: 0; } .mmlist li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
 .mmlist .num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-.mmh { margin-right: 4px; }
+.mmh { margin: 0 4px 0 0; font: inherit; font-weight: 700; }
 #mm-svg .mmr path { fill: none; stroke: var(--line); stroke-linecap: round; }
 #mm-svg .mmr.on path { stroke: var(--accent); } #mm-svg .mmr.none path { stroke-dasharray: 14 10; opacity: .6; }
 #mm-svg .mmr.nr path { stroke-dasharray: 2 8; }
@@ -1289,7 +1289,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 /* the title and the play bar on one row, held at the top together */
 .plhead { display: flex; align-items: center; gap: 16px; position: sticky; top: var(--head); z-index: 5; margin: -6px 0 8px;
   padding: 6px 0; background: var(--bg); }
-.plhead h2 { margin: 0; white-space: nowrap; font-size: 20px; } .plhead .plbar { flex: 1; min-width: 0; margin: 0; }
+.plhead h1 { margin: 0; white-space: nowrap; font-size: 20px; } .plhead .plbar { flex: 1; min-width: 0; margin: 0; }
 .plbar #pl-range { flex: 1; min-width: 160px; } .pltime { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); min-width: 125px; }
 .plplay { min-width: 38px; font-weight: 600; }
 .plgen { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); white-space: nowrap; } .plgen b { color: var(--text); }
@@ -1422,7 +1422,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 </head>
 <body>
 <header class="topbar">
-  <div class="brand" id="home" title="Home"><div class="logo" id="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.6" stroke="#fff" stroke-width="1.5"/><path d="M7.5 14.2 12 9.6l4.5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7.5" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="16.5" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b>Whole-Cell</b> <span>Explorer</span></div></div>
+  <div class="brand" id="home" title="Home" role="link" aria-label="Home"><div class="logo" id="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.6" stroke="#fff" stroke-width="1.5"/><path d="M7.5 14.2 12 9.6l4.5 4.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><circle cx="7.5" cy="14.2" r="1.7" fill="#fff"/><circle cx="12" cy="9.6" r="1.7" fill="#fff"/><circle cx="16.5" cy="14.2" r="1.7" fill="#fff"/></svg></div><div><b>Whole-Cell</b> <span>Explorer</span></div></div>
   <div class="search">
     <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" autofocus
@@ -3348,13 +3348,26 @@ function modelShortName(m) {
     : String((m && m.cache_dir) || "").split("/").pop();
 }
 
+// the tab says which page it is, so several tabs can be told apart: the page's own heading, then the model
+let TITLE_BASE = document.title;
+function pageTitle() {
+  const h = location.hash.length > 1 ? [...document.querySelectorAll("#side h1, #content h1")].find((x) => x.offsetParent && x.textContent.trim()) : null;
+  const t = h ? `${h.textContent.trim().replace(/\s+/g, " ").slice(0, 80)} · ${TITLE_BASE}` : TITLE_BASE;
+  if (document.title !== t) document.title = t;
+}
+// what a click works on works from the keyboard too: sortable column heads, the process map's rows, the way home
+const KEYED = "th[data-sort], #maplist tbody tr, #home";
+function keyed() { document.querySelectorAll(KEYED).forEach((el) => { if (!el.hasAttribute("tabindex")) el.tabIndex = 0; }); }
+document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(KEYED)) { e.preventDefault(); e.target.click(); } });
+new MutationObserver(() => { cancelAnimationFrame(keyed.at); keyed.at = requestAnimationFrame(() => { keyed(); pageTitle(); }); }).observe(document.body, {childList: true, subtree: true});
+addEventListener("hashchange", () => setTimeout(pageTitle, 0));
 async function loadMeta() {
   // the open run's model (its code, cache and settings), else the Explorer's own
   const m = await fetch(runState.run ? `/api/meta?run=${encodeURIComponent(runState.run)}` : "/api/meta").then((r) => r.json());
   META = m;
   // the Whole-Cell Explorer, reading a model: the model is named on its badge (and in the tab)
   const mname = m.model_name || "model";
-  document.title = `${mname} · Whole-Cell Explorer`;
+  TITLE_BASE = `${mname} · Whole-Cell Explorer`; pageTitle();
   applyIdentity(m.identity || {});
   applySupports();
   // the models to compare with: read without holding the page up (their views may still be building);
@@ -8926,7 +8939,7 @@ function plRender() {
   // how a drawing is drawn: on the drawing's own card, opened over it (a click; the notes are too long for a hover)
   const aboutBtn = (id, what) => `<button class="pbtn plkeybtn plaboutbtn" data-keyfor="${id}" aria-expanded="false" title="How the ${what} is drawn: recorded data vs schematic elements">ⓘ</button>`;
   const upClose = `<section class="panel${upFirst ? " plupclose" : ""}"><h3 class="gh">Locus detail</h3><div id="pl-gene" class="plgene"></div></section>`;
-  content.innerHTML = `<div class="plhead"><h2 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded time steps${m.divided ? " · divided" : ""}. All panels show the same recorded time point; nothing is drawn between recorded time steps.">Cell player</h2>
+  content.innerHTML = `<div class="plhead"><h1 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded time steps${m.divided ? " · divided" : ""}. All panels show the same recorded time point; nothing is drawn between recorded time steps.">Cell player</h1>
     <section class="panel plbar">
       <button class="pbtn" data-pl="start" title="First time step">⏮</button><button class="pbtn" data-pl="back" title="Previous time step">◀︎</button>
       <button class="pbtn plplay" data-pl="play" title="Play / pause (space)">▶</button>
@@ -13459,7 +13472,7 @@ async function showMap() {
   content.innerHTML = `
     <div class="mapwrap">
       <div class="runhead">
-        <h2>Process map</h2>${sideToggle(sideParam() === "b" ? "b" : "a")}
+        <h1>Process map</h1>${sideToggle(sideParam() === "b" ? "b" : "a")}
       </div>
       <p class="cat mapvs" id="mapvs" hidden></p>
       <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Inter-process molecular flux. Edge A → B: molecules produced by process A and consumed by process B, estimated from shared pools by proportional allocation and summed over species: <span class="mono">produced<sub>A</sub> × consumed<sub>B</sub> ÷ max(total produced, total consumed)</span>, from run totals, in molecules per time step (estimated, not traced). ${onlyProcesses() ? "All processes act on the same state at each time step and their changes are applied together, so edges imply no order within a time step." : "Processes execute top to bottom within a time step: edges on the right lead to a later process in the same time step, edges on the left to the next time step."} Shown: processes that changed molecule counts or unique molecules in this run (steps that only read, record or request are excluded), the largest edges (top N), and each process's largest edge in and out.</p>
@@ -13786,7 +13799,7 @@ function mmTime(i) {
 function mmRender() {
   const d = MM.d, n = d.time.length;
   content.innerHTML = `<section class="panel plbar mmbar">
-      <b class="mmh">Metabolism</b>${metabSwitch("maps")}
+      <h1 class="mmh">Metabolism</h1>${metabSwitch("maps")}
       <select id="mm-map" aria-label="Map">${d.maps.map((t, k) => `<option value="${k}"${k === d.map ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>
       <button class="pbtn" data-mm="first" title="First time step">⏮</button><button class="pbtn" data-mm="prev" title="Previous time step">◀</button>
       <button class="pbtn plplay" data-mm="play" title="Play / pause">${MM.playing ? "⏸" : "▶"}</button><button class="pbtn" data-mm="next" title="Next time step">▶|</button>
@@ -14154,7 +14167,7 @@ function mnOpen(k) { location.hash = k == null ? "network" : `network&sec=${k}`;
 function mnRender() {
   const d = MN.d, n = d.time.length, S = MN.sec != null ? d.layout.sections[MN.sec] : null;
   content.innerHTML = `<section class="panel plbar mmbar netbar">
-      <b class="mmh">Metabolism</b>${metabSwitch("network")}
+      <h1 class="mmh">Metabolism</h1>${metabSwitch("network")}
       ${S ? `<button type="button" class="pbtn" data-back title="Back to the whole map (Esc)">← Whole map</button><b class="mnsecname" title="${esc(S.name)}">${esc(S.name)}</b>` : ""}
       <span class="netclock"${n ? "" : " hidden"}><button class="pbtn" data-nt="first" title="First time step">⏮</button><button class="pbtn" data-nt="prev" title="Previous time step">◀</button>
       <button class="pbtn plplay" data-nt="play" title="Play / pause">▶</button><button class="pbtn" data-nt="next" title="Next time step">▶|</button>
@@ -15044,6 +15057,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
 .asksteps .chev { transition: transform .15s; }
 .asksteps[open] .chev { transform: rotate(180deg); }
 .asksteps .spin, .stool .spin { animation: askrot .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .asktool .spin, .asksteps .spin, .stool .spin { animation: none; } }
 .asksteps .st { margin: 6px 0 0 6px; padding-left: 10px; border-left: 2px solid var(--line-2); display: flex; flex-direction: column; gap: 5px; }
 .snote { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .snote.think { font-style: italic; }

@@ -232,6 +232,29 @@ def test_the_first_row_of_each_table_opens_its_page(page, no_run):
         p.open_first_row(href)
 
 
+def test_a_page_is_named_in_its_tab_and_a_column_sorts_from_the_keyboard(page, no_run):
+    p = page(no_run)
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    home = p.pg.title()
+    table = next(h for h, _ in p.cards() if h.startswith("#browse="))
+    p.to(table, "th[data-sort]")
+    assert p.pg.title() == f"{p.text('#side h1')} \u00b7 {home}" and p.text("#side h1")
+    rows = "[...document.querySelectorAll('.btab tbody tr')].slice(0, 30).map((r) => r.innerText).join('|')"
+    seen = {p.pg.evaluate(rows)}
+    head = p.pg.locator("th[data-sort]").first
+    assert head.get_attribute("tabindex") == "0"
+    for key in ("Enter", " "):                       # as a click does: sorted, then the other way
+        p.pg.locator("th[data-sort]").first.focus()
+        p.pg.keyboard.press(key)
+        p.pg.wait_for_timeout(1500)
+        seen.add(p.pg.evaluate(rows))
+    assert len(seen) > 1, "a sortable column did not sort from the keyboard"
+    p.pg.locator("#home").focus()
+    p.pg.keyboard.press("Enter")
+    p.wait(".bcard")
+    assert p.pg.title() == home
+
+
 def test_search_finds_an_entry_by_its_name_and_opens_it(page, no_run):
     p = page(no_run)
     p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
