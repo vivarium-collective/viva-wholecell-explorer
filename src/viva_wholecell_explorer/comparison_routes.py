@@ -302,7 +302,7 @@ def _share_reader(h, settings: dict):
 
 def _contributions(h, res: dict, species: str) -> dict:
     value, reg = res["spec"]["value"], h.regulation() if h.regulation else None
-    out, roles = contrib_mod.explain(res, species, _share_reader(h, value), _reader(h, value), reg), _roles(h)
+    out, roles = contrib_mod.explain(res, species, _share_reader(h, value), _reader(h, value), reg, _declared(h).get("promoter_moves")), _roles(h)
     for c in out["contrasts"]:
         for t in c.get("terms") or []:            # which of them have a level below (only between two variants)
             kind = steps_mod.kind_below(species, roles.get(t["key"]), reg) if t["process"] and c.get("from") else None
@@ -314,7 +314,8 @@ def _contributions(h, res: dict, species: str) -> dict:
 def _summary(h, res: dict) -> dict:
     """What contributed most to each difference of a comparison (contributions.summary)."""
     value = res["spec"]["value"]
-    return {"contrasts": contrib_mod.summary(res, _share_reader(h, value), _reader(h, value), h.regulation() if h.regulation else None)}
+    return {"contrasts": contrib_mod.summary(res, _share_reader(h, value), _reader(h, value), h.regulation() if h.regulation else None,
+                                             _declared(h).get("promoter_moves"))}
 
 
 def _roles(h) -> dict:

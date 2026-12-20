@@ -190,3 +190,20 @@ def test_the_server_loads_pyarrow_before_any_request_does():
             "assert 'pyarrow' not in sys.modules\nserver.make_server(port=0, models=N()).server_close()\nassert 'pyarrow' in sys.modules")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
+
+
+def test_moves_on_and_off_promoters_are_one_net_part_with_its_parts():
+    """Binding and unbinding nearly undo each other: each alone would hide what changed the molecule."""
+    moves = {"label": "moves (net)", "processes": ["bind", "unbind"]}
+    t = lambda k, v: {"key": k, "label": k, "value": v, "process": k != contributions.PROMOTERS}      # noqa: E731
+    terms = [t("bind", -900.0), t("unbind", 890.0), t("making", 20.0), t(contributions.PROMOTERS, 10.0)]
+    got = contributions.net_moves(terms, moves)
+    assert [(x["label"], x["value"]) for x in got] == [("making", 20.0), ("moves (net)", 0.0)]
+    assert [x["key"] for x in got[1]["parts"]] == ["bind", "unbind", contributions.PROMOTERS] and not got[1]["process"]
+    assert sum(x["value"] for x in got) == sum(x["value"] for x in terms)
+    assert contributions.net_moves(terms, None) == terms and contributions.net_moves(terms[:1], moves) == terms[:1]
+
+
+def test_the_processes_declared_to_move_copies_are_ones_the_model_has():
+    from viva_wholecell_explorer_builders.v2ecoli import process_catalog, whole_cell
+    assert set(whole_cell.PROMOTER_MOVES["processes"]) <= set(process_catalog.ROLES)

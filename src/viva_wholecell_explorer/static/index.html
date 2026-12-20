@@ -25,11 +25,11 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s-other: #8f8d86;
   --f1: #0f766e; --f2: #7c3aed; --f3: #c0267a;   /* the Cell player's followed molecules: apart from the series colours */
-  --made: #2a78d6; --used: #e34948; --grid: #eceef1;
+  --made: #c0392b; --used: #2563eb; --bad: #e34948; --grid: #eceef1;   /* made and increased (--up) are red, used and decreased (--down) blue, on every page; --bad: errors, collisions */
   /* this run (slate indigo) and the compared run (aqua): nothing else uses them. Every bright hue already
      means something (made, used, series 1-4, recorded, differentially abundant); slate indigo is the hue
      furthest from all of them (dataviz validator: dE >= 9 to each, normal and colour-blind vision). Dark mode
-     keeps a light ink: no indigo there clears the dark made-blue and purple. */
+     keeps a light ink: no indigo there clears the dark used-blue and purple. */
   --run-a: #4d5f9c; --run-b: #1baf7a;
   --top: 64px;
   --lb: 0px;          /* the run bar's height when shown (set by the page; it can wrap) */
@@ -46,7 +46,7 @@
     --card-shadow: 0 1px 2px rgba(0, 0, 0, .35); --card-shadow-hover: 0 8px 22px rgba(0, 0, 0, .5);
     --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s-other: #77756e;
     --f1: #4fd1c5; --f2: #a78bfa; --f3: #f472b6;
-    --made: #3987e5; --used: #e66767; --grid: #222731;
+    --made: #ef7564; --used: #6ea3f5; --bad: #e66767; --grid: #222731;
     --run-a: #d5d9e0; --run-b: #199e70;
     color-scheme: dark;
   }
@@ -178,7 +178,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .plotlist li { display: flex; gap: 6px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--line-2); }
 .plotlist li .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .plotlist li button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; }
-.plotlist li button:hover { color: var(--used); }
+.plotlist li button:hover { color: var(--bad); }
 /* Whatever responds to a click shows the hand: native controls while they can be used, the roles that stand for
    them, and drawn things marked .clk; a control that cannot be used, the no-entry sign */
 button:not(:disabled), summary, select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled),
@@ -671,7 +671,7 @@ tr.dpagerow td { white-space: normal; text-align: left; line-height: 1.8; paddin
 .reg { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 0 6px; font-size: 12.5px; padding: 6px 0; }
 .reg + .reg { border-top: 1px solid var(--line-2); }
 .reg .g { font-weight: 700; line-height: 1.35; }
-.reg .g.up { color: var(--accent); } .reg .g.down { color: var(--used); } .reg .g.na { color: var(--muted); }
+.reg .g.up { color: var(--made); } .reg .g.down { color: var(--used); } .reg .g.na { color: var(--muted); }
 .reg .what { line-height: 1.35; }
 .reg .sub { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
 .reg.off .what { color: var(--muted); }
@@ -1154,7 +1154,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 h3.gh { margin-top: 0; }
 .gbuild label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 14px 6px 0; }
 .gbuild label.grow { display: flex; } .gbuild label.grow input { flex: 1; }
-.gbuild input:not([type=radio]):not([type=checkbox]), .gbuild select, .gtools input, .gtools select { font: 13px var(--font); padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
+.gbuild input:not([type=radio]):not([type=checkbox]), .gbuild select, .gtools input, .gtools select, .gfilter select, .gfilter input, #g-csm select, .ctr h4 select, .plhead select, .plfind input { font: 13px var(--font); padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
 .gbuild input[type=number] { width: 80px; }
 .gcards { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 .gcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 300px; background: var(--panel-2); }
@@ -1172,11 +1172,11 @@ h3.gh { margin-top: 0; }
 .gacts { display: flex; gap: 10px; align-items: center; margin-top: 18px; }
 .gbtn { font: 600 13px var(--font); border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
 .gbtn.sec { background: var(--panel); color: var(--accent); }
-.gerr { color: var(--used); font-size: 13px; }
+.gerr { color: var(--bad); font-size: 13px; }
 .gmethods { font-size: 13px; line-height: 1.5; }
 .gfilter { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; padding: 10px 20px; margin: 18px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
   position: sticky; top: calc(var(--head, 110px) + 6px); z-index: 4; box-shadow: 0 2px 8px rgb(0 0 0 / .06); }
-.gfilter input[type=search] { width: 125px; } #gf-dir { width: 92px; } #gf-kind { width: 110px; }
+.gfilter input[type=search] { width: 150px; } #gf-dir { width: 92px; } #gf-kind { width: 110px; }
 canvas.gvol { cursor: crosshair; touch-action: pan-y; } canvas.gvol.on { cursor: pointer; }
 .gplot { position: relative; } .gbrush { position: absolute; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
 .gplot > .gunzoom { position: absolute; top: 4px; right: 6px; }
@@ -1194,6 +1194,7 @@ canvas.gvol { cursor: crosshair; touch-action: pan-y; } canvas.gvol.on { cursor:
 .gup { color: var(--up); } .gdown { color: var(--down); }
 canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
 .gkey { font-size: 12.5px; margin: 6px 0 0; } .gkey ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; } .gkey li { display: inline-flex; align-items: center; gap: 7px; }
+.gcell { display: inline-block; width: 18px; height: 11px; border-radius: 3px; background: var(--line-2); } .gcell.sig { background: none; border: 1px solid var(--text); }
 .gkey .behavdot { margin: 0; cursor: default; } .gkey .gfaint { opacity: .45; } .gkey p { margin: 6px 0 0; }
 .gheat { max-width: 100%; height: auto; } .gsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .gsw.up { background: var(--up); } .gsw.down { background: var(--down); }
@@ -1217,6 +1218,9 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
 .gprops { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .gchip { display: inline-flex; align-items: baseline; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12.5px; background: var(--panel-2); }
+.gpropwrap th:first-child, .gpropwrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+/* more to the side: a shade at the edge it is past, gone at the end */
+.gpropwrap { background: linear-gradient(to left, var(--panel) 40%, transparent) right / 40px 100% no-repeat local, linear-gradient(to left, color-mix(in srgb, var(--text) 18%, transparent), transparent) right / 14px 100% no-repeat scroll; }
 .gpropadd { position: relative; display: flex; gap: 6px; align-items: center; } .gpropadd input { flex: 1; }
 .gpres { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; max-height: 340px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-lg); padding: 4px; }
 .gpres button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; font: 12.5px var(--font); color: var(--text); cursor: pointer; } .gpres button:hover { background: var(--hover); }
@@ -1398,6 +1402,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plbarm { display: flex; height: 16px; border-radius: 4px; overflow: hidden; background: var(--line-2); } .plbarm span { display: block; height: 100%; }
 .plgauge { height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; } .plgauge span { display: block; height: 100%; background: var(--accent); }
 .plcharts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.plplot { display: flex; gap: 4px; } .plplot svg { flex: 1; min-width: 0; } .plax { flex: 0 0 32px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-size: 10.5px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 .plchart svg { width: 100%; height: 70px; display: block; cursor: pointer; border-bottom: 1px solid var(--line); }
 .plval { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 .plval i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: middle; }
@@ -1985,7 +1990,7 @@ const setWords = (s) => { WORDS = s && s.unique
   ? {made: "created", used: "removed", pool: "active", things: "Instances"}
   : {made: "produced", used: "consumed", pool: "pool", things: "Molecules"}; };
 let runState = {runs: [], lineages: [], run: null, compare: null, data: null, species: null, entity: null};
-// ---- colour has one meaning each, everywhere: made / adds blue (--made), used / removes red (--used),
+// ---- colour has one meaning each, everywhere: made / adds red (--made), used / removes blue (--used), as increased and decreased are,
 // this run ink (--run-a), the compared run aqua (--run-b). A chart draws one quantity; several
 // quantities are small charts, named by their labels (drawEach), never by a colour. Where made/used
 // already take the colour (What changed it), the compared run is an outlined bar instead of aqua.
@@ -2242,7 +2247,7 @@ function drawEach(host, time, items, opt = {}) {
     {...opt, h: opt.hEach || 110, noLegend: true, label: `${opt.label ? opt.label + ": " : ""}${items[i].name}`}));
   linkHover(host);                // one time axis: their crosshairs move together
 }
-// "What changed it" keeps blue/red for made/used, so its runs are told apart by solid and outlined bars
+// "What changed it" keeps red/blue for made/used, so its runs are told apart by solid and outlined bars
 const cmpNoteBars = (missing) => cmpNote(missing).replace('<i class="sl"></i>', '<i class="bx"></i>').replace('<i class="ds"></i>', '<i class="bx ol"></i>');
 const cmpNote = (missing) => cmpRun() ? `<div class="cmpnote"><span><i class="sl"></i>${esc(labelOf(runState.run))}</span><span><i class="ds"></i>${esc(labelOf(cmpRun()))}</span>${missing ? `<span class="cat">${esc(missing)}</span>` : ""}</div>` : "";
 async function setCompare(name) {
@@ -6633,7 +6638,7 @@ function renderReactions() {
 
   box.innerHTML = `
     <div class="rx-tools">
-      <input id="rx-filter" type="search" placeholder="Filter by reaction, molecule or enzyme…" value="${esc(rx.text)}">
+      <input id="rx-filter" type="search" aria-label="Filter reactions" placeholder="Filter by reaction, molecule or enzyme…" value="${esc(rx.text)}">
     </div>
     <div class="rx-tools">
       ${roles.length > 1 ? roles.map((k) => filt("role", k, ROLE_LABEL[k], count("role", k))).join("") : ""}
@@ -7830,20 +7835,20 @@ function gRenderBuilder(info) {
     <div class="gopts">${Object.entries(info.kinds || {}).map(([k, l]) => `<label><input type="checkbox" data-kind="${k}"${(d.molecules ? d.molecules.includes(k) : k !== "free") ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>
     <h3>Cell properties <span class="cat">— each tested separately (Student's t-test; Benjamini–Hochberg across properties)</span></h3>
     <div class="gprops">${d.properties.map((k) => `<span class="gchip" title="${esc(k)}">${esc((fby[k] || {}).label || k)}${(fby[k] || {}).unit ? ` <span class="cat">${esc(fby[k].unit)}</span>` : ""}<button class="gx" data-rmp="${esc(k)}" title="Remove">×</button></span>`).join("") || `<span class="cat">None: molecules only.</span>`}</div>
-    <div class="gpropadd"><input id="g-pq" type="search" placeholder="Add a property: search ${fmt(fields.length)} recorded fields (mass, growth rate, ppGpp, ribosomes…)" autocomplete="off">
+    <div class="gpropadd"><input id="g-pq" type="search" aria-label="Add a cell property" placeholder="Add a property: search ${fmt(fields.length)} recorded fields (mass, growth rate, ppGpp, ribosomes…)" autocomplete="off">
       <button class="pbtn" id="g-pdef">Defaults</button><button class="pbtn" id="g-pnone">None</button>
       <div class="gpres" id="g-pres" hidden></div></div>
     <h3>Value per replicate</h3>
     <div class="gopts">
-      <label>Cell-cycle sampling point ${gInfoBtn("at", "cell-cycle sampling point")} <select id="g-at"><option value="mean">generation mean (time-averaged)</option><option value="birth">at birth</option><option value="division">at division</option></select></label>
-      <label>Measure ${gInfoBtn("per", "measure")} <select id="g-per"><option value="um3">concentration (counts/µm³)</option><option value="cell">count per cell</option></select>${noVol && !d.perChosen ? ` <span class="cat">count per cell: a run here recorded no cell volume</span>` : ""}</label>
-      <label>Generations ${gInfoBtn("gens", "generation range")} <input id="g-g0" type="number" min="0" placeholder="first" value="${d.value.first_gen ?? ""}"> to <input id="g-g1" type="number" min="0" placeholder="last" value="${d.value.last_gen ?? ""}"></label>
+      <label>Cell-cycle sampling point ${gInfoBtn("at", "cell-cycle sampling point")} <select id="g-at" aria-label="Cell-cycle sampling point"><option value="mean">generation mean (time-averaged)</option><option value="birth">at birth</option><option value="division">at division</option></select></label>
+      <label>Measure ${gInfoBtn("per", "measure")} <select id="g-per" aria-label="Measure"><option value="um3">concentration (counts/µm³)</option><option value="cell">count per cell</option></select>${noVol && !d.perChosen ? ` <span class="cat">count per cell: a run here recorded no cell volume</span>` : ""}</label>
+      <label>Generations ${gInfoBtn("gens", "generation range")} <input id="g-g0" type="number" aria-label="First generation" min="0" placeholder="first" value="${d.value.first_gen ?? ""}"> to <input id="g-g1" type="number" aria-label="Last generation" min="0" placeholder="last" value="${d.value.last_gen ?? ""}"></label>
       <label><input id="g-inc" type="checkbox"${d.value.incomplete ? " checked" : ""}> include incomplete generations</label></div>
     <h3>Test</h3>
     <div class="gpower ${gPower(d).level}">${gPower(d).text}</div>
-    <div class="gopts"><label>Significance threshold, Benjamini–Hochberg q &lt; ${gInfoBtn("q", "q")} <input id="g-alpha" type="number" step="0.01" min="0.001" max="0.5" value="${d.stats.alpha}" title="False discovery rate: at 0.05, 5% of the molecules declared significant are expected to be false positives"></label>
-      <label>Minimum fold change (TREAT) ${gInfoBtn("fold", "minimum fold change")} <input id="g-fold" type="number" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}" title="1: H₀ log2 fold change = 0. Above 1: H₀ |log2 fold change| ≤ log2(threshold)"></label>
-      <label>Minimum abundance ${gInfoBtn("abund", "minimum abundance")} <input id="g-min" type="number" step="1" min="0.1" value="${d.stats.min_mean ?? 2}"> <span class="cat">mean, in the measure chosen above</span></label></div>
+    <div class="gopts"><label>Significance threshold, Benjamini–Hochberg q &lt; ${gInfoBtn("q", "q")} <input id="g-alpha" type="number" aria-label="Significance threshold, q" step="0.01" min="0.001" max="0.5" value="${d.stats.alpha}" title="False discovery rate: at 0.05, 5% of the molecules declared significant are expected to be false positives"></label>
+      <label>Minimum fold change (TREAT) ${gInfoBtn("fold", "minimum fold change")} <input id="g-fold" type="number" aria-label="Minimum fold change" step="0.1" min="1" value="${+(2 ** d.stats.min_lfc).toFixed(3)}" title="1: H₀ log2 fold change = 0. Above 1: H₀ |log2 fold change| ≤ log2(threshold)"></label>
+      <label>Minimum abundance ${gInfoBtn("abund", "minimum abundance")} <input id="g-min" type="number" aria-label="Minimum abundance" step="1" min="0.1" value="${d.stats.min_mean ?? 2}"> <span class="cat">mean, in the measure chosen above</span></label></div>
     <div class="ghelp">
       <details><summary>Statistical method</summary>
         <ol><li>Each replicate gives one value per molecule (set above), transformed as log2(value + 1) (pseudocount 1).</li>
@@ -8062,10 +8067,10 @@ function gPlotKey(res, k) {
     [line, t ? `q = ${res.alpha}` : "2-fold"]];
   return `<div class="gkey"><ul>${marks.map(([m, l]) => `<li>${m}${esc(l)}</li>`).join("")}</ul>
     ${t ? "" : `<p><b>One replicate per variant, so not tested.</b> Differences may be seed-to-seed variation.</p>`}
-    <p class="cat">Drag to zoom, double-click to reset. Click a point for details.</p></div>`;
+    ${k ? "" : `<p class="cat">Drag to zoom, double-click to reset. Click a point for details.</p>`}</div>`;
 }
 
-function gPHist(res, k) {
+function gPHist(res, k, first) {
   const p = res.p[k].filter((v, i) => v != null && res.status[k][i] === "tested");
   if (p.length < 20) return "";
   const B = 20, n = new Array(B).fill(0); p.forEach((v) => { n[Math.min(B - 1, Math.floor(v * B))]++; });
@@ -8078,7 +8083,7 @@ function gPHist(res, k) {
       <text x="${l}" y="${H - 6}" font-size="10.5" fill="var(--muted)">0</text><text x="${W - 6}" y="${H - 6}" text-anchor="end" font-size="10.5" fill="var(--muted)">1</text>
       <text x="${(l + W) / 2}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">unadjusted p</text>
       <text x="${l - 4}" y="${t + 9}" text-anchor="end" font-size="10.5" fill="var(--muted)">${mx}</text></svg>
-    <p class="cat gcap" style="max-width:${W}px">Unadjusted p-values, 20 bins. Dashed line: expected count per bin under the null (uniform). Uniform with enrichment near 0: calibrated test.</p></div>`;
+    ${first ? `<p class="cat gcap" style="max-width:${W}px">Dashed line: expected if nothing changed. Flat, with a peak near 0: calibrated test.</p>` : ""}</div>`;
 }
 
 // a heatmap's colour scale, as SVG: a vertical bar at (x, top), h tall, from -lim (bottom) to +lim (top), drawn with
@@ -8196,7 +8201,7 @@ function gSampleHeat(res) {
     return `<rect data-tip="${esc(`${sm.group} · ${sm.label}: ${v == null ? "not recorded" : `log2FC ${(+v).toFixed(2)} (log2 value ${L2[r][c]})`}`)}" x="${lw + c * cw}" y="${top + r * rh}" width="${cw - 1}" height="${rh - 1}" fill="${v == null ? "var(--line-2)" : mix(v)}"/>`; }).join("") + "</g>").join("");
   const labels = rows.map((i, r) => `<a data-i="${i}" href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 6}" y="${top + r * rh + 11.5}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
   return `<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Significant molecules in every replicate">${vnames}${band}${labels}${cells}${cols}${key}</svg>
-    <p class="cat gcap">Each replicate's log2 fold change against ${H_.against ? `the mean of ${esc(H_.against)}, the reference` : "the molecule's mean over every replicate"}. ${top_.which}${top_.clustered}. log2 fold change of (value + 1); colour saturates at ±${lim}.</p>`;
+    <p class="cat gcap">Each replicate's log2 fold change against ${H_.against ? `the mean of ${esc(H_.against)}, the reference` : "the molecule's mean over every replicate"}. ${top_.which}${top_.clustered}. log2 fold change of (value + 1).</p>`;
 }
 
 // a y scale for values that may span orders of magnitude: log10 when every value is above 0 and they span more
@@ -8257,9 +8262,9 @@ function gNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 || (v !== 0 && 
 
 function gProps(res) {
   const gs = res.groups.map((g) => g.name), cs = res.contrasts.map((c) => c.name);
-  return `<p class="cat">Select a row to plot its value in each replicate. Points: individual replicates; horizontal bar: variant mean; error bar: 95% confidence interval of the mean (n ≥ 2).</p>
-    <div class="tablewrap"><table class="gtable"><thead><tr><th>Property</th>${gs.map((g) => `<th class="num">${esc(g)}<br><span class="cat">mean ± sd (n)</span></th>`).join("")}
-      ${cs.map((c) => `<th class="num">${esc(c)}<br><span class="cat">estimate [95% CI] · q</span></th>`).join("")}</tr></thead>
+  return `<p class="cat">Select a row to plot its value in each replicate.</p>
+    <div class="tablewrap gpropwrap" tabindex="0" role="region" aria-label="Cell properties by variant"><table class="gtable"><thead><tr><th>Property</th>${gs.map((g) => `<th class="num">${esc(g)}<br><span class="cat">mean ± sd (n)</span></th>`).join("")}
+      ${cs.map((c) => `<th class="num">${esc(c)}<br><span class="cat">estimate · q<br>[95% CI]</span></th>`).join("")}</tr></thead>
     <tbody>${res.properties.map((p, i) => { const by = Object.fromEntries((p.groups || []).map((g) => [g.name, g])), cby = Object.fromEntries((p.contrasts || []).map((c) => [c.name, c]));
       return `<tr class="gprop" data-prop="${i}" title="Value in each replicate"><td><b>${esc(p.label)}</b>${p.unit ? ` <span class="cat">${esc(p.unit)}</span>` : ""}<br><span class="cat mono" style="font-size:11px">${esc(p.key.replace(/^col:/, ""))}</span>${p.missing ? `<br><span class="cat" title="${esc(p.missing.join("\n"))}">not recorded in ${p.missing.length} replicate${p.missing.length === 1 ? "" : "s"}</span>` : ""}</td>
         ${gs.map((g) => { const x = by[g]; return `<td class="num">${!x || x.mean == null ? `<span class="cat">not recorded</span>` : `${gNum(x.mean)}${x.sd != null ? ` ± ${gNum(x.sd)}` : ""} <span class="cat">(${x.n})</span>`}</td>`; }).join("")}
@@ -8268,9 +8273,9 @@ function gProps(res) {
           const est = p.scale === "ratio" ? `×${gNum(x.estimate)}` : `${x.estimate > 0 ? "+" : ""}${gNum(x.estimate)}`;
           const ci = x.ci && x.ci[0] != null ? ` <span class="cat">[${p.scale === "ratio" ? "×" : ""}${gNum(x.ci[0])}, ${p.scale === "ratio" ? "×" : ""}${gNum(x.ci[1])}]</span>` : "";
           const cls = x.called ? ((p.scale === "ratio" ? x.estimate > 1 : x.estimate > 0) ? " gup" : " gdown") : "";
-          return `<td class="num${cls}">${x.status === "tested" ? `${x.called ? "<b>" : ""}${est}${x.called ? "</b>" : ""}${ci} · ${x.q == null ? "—" : x.q < 1e-3 ? x.q.toExponential(1) : x.q.toFixed(3)}` : `${est} <span class="cat">${esc(gStatus(x.status))}</span>`}</td>`; }).join("")}</tr>
+          return `<td class="num${cls}">${x.status === "tested" ? `${x.called ? "<b>" : ""}${est}${x.called ? "</b>" : ""} · ${x.q == null ? "—" : x.q < 1e-3 ? x.q.toExponential(1) : x.q.toFixed(3)}${ci && `<br>${ci}`}` : `${est} <span class="cat">${esc(gStatus(x.status))}</span>`}</td>`; }).join("")}</tr>
         <tr class="gmolrow" hidden><td colspan="${1 + gs.length + cs.length}"></td></tr>`; }).join("")}</tbody></table></div>
-    <p class="cat">Estimate: ratio of geometric means (×) when every value is above 0, otherwise difference of means (±, in the property's unit); 95% confidence interval (t distribution). Bold and coloured: significant at q &lt; ${res.alpha} (Student's t-test; Benjamini–Hochberg across properties and contrasts).</p>`;
+    <div class="gkey"><ul><li><b>×</b> ratio of geometric means</li><li><b>+ −</b> difference of means (a value is 0 or below)</li><li><b class="gup">bold</b> increased, <b class="gdown">bold</b> decreased: q &lt; ${res.alpha}</li></ul></div>`;
 }
 
 function gPropStrip(res, p) {
@@ -8313,7 +8318,8 @@ function gHeatmap(res) {
   const labels = rows.map((i, r) => `<a data-i="${i}" href="#id=${encodeURIComponent(gEntity(res, res.molecules[i]).id)}"><text x="${lw - 8}" y="${top + r * rh + 12}" text-anchor="end" font-size="11.5" fill="var(--text)">${esc(short(gLabel(res, res.molecules[i])))}<title>${esc(gLabel(res, res.molecules[i]))}</title></text></a>`).join("");
   const heads = res.contrasts.map((c, k) => `<text transform="translate(${lw + k * cw + cw / 2},${top - 6}) rotate(-30)" font-size="11" fill="var(--text)">${esc(c.name)} <tspan fill="var(--muted)">(${esc(gNs(res, k))})</tspan></text>`).join("");
   return `<svg class="gheat" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="Log2 fold change of the top molecules, by contrast">${heads}${labels}${cells}${key}</svg>
-    <p class="cat">${top_.which}; same rows and order as the heatmap below. Each cell combines all replicates (n above its column): ${(res.spec.design || {}).preset === "trend" ? "the least-squares slope of the variants' mean log2(value + 1) over their order" : "the difference between the two variants' mean log2(value + 1)"}; colour saturates at ±${lim}. Outlined: significant (q &lt; ${res.alpha}); ◆: present in one of the two variants only; ◇: the same, not tested (one replicate); grey: not tested (below abundance threshold or not recorded).</p>`;
+    <div class="gkey"><ul>${tested ? `<li><i class="gcell sig"></i>q &lt; ${res.alpha}</li>` : ""}<li>◆ in one variant only</li>${tested ? `<li>◇ in one variant only, not tested</li><li><i class="gcell"></i>not tested</li>` : ""}</ul>
+      <p class="cat">${top_.which}; the heatmap below has the same rows. Each cell: ${(res.spec.design || {}).preset === "trend" ? "slope of the variant means over their order" : "difference between the two variants' means"}, log2(value + 1).</p></div>`;
 }
 
 // Methods: what was done, as a table, shown in full at the top of the result
@@ -8355,7 +8361,7 @@ function gRenderResult(res, el, slug) {
       ${res.kinds && c.tested ? `<div class="gkinds">${Object.entries(res.kind_labels).map(([kk, l]) => { const up = res.call[k].filter((v, i) => v > 0 && res.kinds[i] === kk).length, dn = res.call[k].filter((v, i) => v < 0 && res.kinds[i] === kk).length;
         return up || dn ? `<span>${esc(l)}: <b class="gup">${up}</b> increased, <b class="gdown">${dn}</b> decreased</span>` : ""; }).join("")}</div>` : ""}
       ${c.tested ? `<div class="gvolrow"><div class="gvolbox"><div class="gplot"><canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas></div>
-        ${gPlotKey(res, k)}</div>${gPHist(res, k)}</div>`
+        ${gPlotKey(res, k)}</div>${gPHist(res, k, k === res.contrasts.findIndex((x) => x.tested))}</div>`
       : `<div class="gplot"><canvas class="gvol gma" data-k="${k}" role="img" aria-label="MA plot for ${esc(c.name)}"></canvas></div>
         ${gPlotKey(res, k)}`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">log2 fold change and q per contrast, as columns in the lists of ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
@@ -8537,10 +8543,10 @@ function ctrBody(d, k) {
   const c = d.contrasts[k], unit = d.per === "um3" ? "counts/µm³" : "counts per cell", sg = (v) => `${Math.abs(v) < 0.01 ? "" : v > 0 ? "+" : "−"}${ctrNum(Math.abs(v))}`;
   if (c.missing) return ctrLack(c);
   // the parts that matter, and the rest as one: those under 1% of the largest
-  const top = Math.max(...c.terms.map((t) => Math.abs(t.value)), 1e-12), big = c.terms.filter((t, i) => i < 8 && Math.abs(t.value) >= 0.01 * top), small = c.terms.slice(big.length);
+  const top = Math.max(...c.terms.map((t) => Math.abs(t.value)), 1e-12), big = c.terms.filter((t, i) => t.parts || (i < 8 && Math.abs(t.value) >= 0.01 * top)), small = c.terms.filter((t) => !big.includes(t));      // a net part always, for its own parts
   const line = (label, v, cls = "", tip = "") => `<div class="ctrrow ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span>${label}</span><span class="ctrbar">${cls ? "" : `<i style="${v < 0 ? "right" : "left"}:50%;width:${(50 * Math.abs(v) / top).toFixed(2)}%;background:var(--${v < 0 ? "down" : "up"})"></i>`}</span><span class="ctrv">${sg(v)}</span></div>`;
   return `<div class="ctrsum">${c.from ? `${esc(c.from.name)} <b>${ctrNum(c.from.value)}</b> → ${esc(c.to.name)} <b>${ctrNum(c.to.value)}</b> <span class="cat">${unit}</span>` : `<span class="cat">slope over the variants' order, ${unit}</span>`}</div>
-    ${big.map((t) => line(`${t.below ? `<button type="button" class="ctrtog" data-proc="${esc(t.key)}" aria-expanded="false" aria-label="Steps of ${esc(t.label)}" title="Show the steps behind it">▸</button>` : ""}${t.process ? procLink(t.path, t.label) : esc(t.label)}`, t.value, "", t.key === "bound to promoters" ? "Copies bound to promoters, less those the binding process took: recorded as a count, not by process" : "")).join("")}
+    ${big.map((t) => line(`${t.below ? `<button type="button" class="ctrtog" data-proc="${esc(t.key)}" aria-expanded="false" aria-label="Steps of ${esc(t.label)}" title="Show the steps behind it">▸</button>` : ""}${t.parts ? `<button type="button" class="ctrtog" data-net="${c.terms.indexOf(t)}" aria-expanded="false" aria-label="Parts of ${esc(t.label)}" title="Show its parts">▸</button>` : ""}${t.process ? procLink(t.path, t.label) : esc(t.label)}`, t.value, "", t.key === "bound to promoters" ? "Copies bound to promoters, less those the binding process took: recorded as a count, not by process" : "")).join("")}
     ${small.length ? line(`${fmt(small.length)} smaller`, small.reduce((a, t) => a + t.value, 0), "", small.map((t) => `${t.label} ${sg(t.value)}`).join("\n")) : ""}
     ${line("difference", c.difference, "ctrtot")}`;
 }
@@ -8602,12 +8608,14 @@ async function gSummary(res, slug, apply) {
   GROUPS.csmDraw = draw; draw();
 }
 // the toggles in a drawn split: fetchBelow(process) asks for the level below one
-function ctrWire(host, per, fetchBelow) {
+function ctrWire(host, per, fetchBelow, terms) {
   host.querySelectorAll(".ctrtog").forEach((b) => b.addEventListener("click", async () => {
     const row = b.closest(".ctrrow"), open = row.nextElementSibling && row.nextElementSibling.classList.contains("ctrbelow") ? row.nextElementSibling : null;
     if (open) { open.hidden = !open.hidden; b.setAttribute("aria-expanded", String(!open.hidden)); return; }
     b.setAttribute("aria-expanded", "true");
-    const box = document.createElement("div"); box.className = "ctrbelow"; box.innerHTML = `<span class="cat">Loading…</span>`; row.after(box);
+    const box = document.createElement("div"); box.className = "ctrbelow"; row.after(box);
+    if (b.dataset.net) { const p = terms[+b.dataset.net].parts; box.innerHTML = `<table>${p.map((x) => `<tr><td>${x.process ? procLink(x.path, x.label) : esc(x.label)}</td><td>${x.value > 0 ? "+" : "−"}${ctrNum(Math.abs(x.value))}</td></tr>`).join("")}</table>`; return; }
+    box.innerHTML = `<span class="cat">Loading…</span>`;
     box.innerHTML = ctrBelow(await fetchBelow(b.dataset.proc).catch((e) => ({error: String(e)})), per);
   }));
 }
@@ -8617,7 +8625,7 @@ function ctrDraw(host, d, fetchBelow) {
   let k = Math.max(0, d.contrasts.findIndex((c) => c.differs && !c.missing)); if (d.contrasts[k].missing) k = Math.max(0, d.contrasts.findIndex((c) => !c.missing));
   const pick = d.contrasts.length > 1 ? `<select aria-label="Contrast">${d.contrasts.map((c, j) => `<option value="${j}"${j === k ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : "";
   host.innerHTML = `<div class="ctr"><h4><span class="term" title="${esc(CTR_TIP)}">Contributions to the difference</span>${pick}</h4><div class="ctrb">${ctrBody(d, k)}</div></div>`;
-  const wire = () => ctrWire(host, d.per, (p) => fetchBelow(p, d.contrasts[k].name)); wire();
+  const wire = () => ctrWire(host, d.per, (p) => fetchBelow(p, d.contrasts[k].name), d.contrasts[k].terms); wire();
   host.querySelector("select")?.addEventListener("change", (e) => { k = +e.target.value; host.querySelector(".ctrb").innerHTML = ctrBody(d, k); wire(); });
 }
 const ctrFetch = (res, slug, sp, process = null, contrast = null) => (slug ? fetch(`/api/comparison-contributions?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(sp)}${process ? `&process=${encodeURIComponent(process)}&contrast=${encodeURIComponent(contrast)}` : ""}`)
@@ -8639,7 +8647,7 @@ async function ctrPage(e) {
   const there = d.species.filter((x) => { const c = x.contrasts[0]; return c.missing || c.terms.length; }); if (!there.length) return;
   host.innerHTML = `<section class="panel" id="contrib-panel" style="margin-bottom:20px"><div class="phead"><div><h2 class="ptitle"><span class="term" title="${esc(CTR_TIP)}">Contributions to the difference</span></h2></div></div>
     ${there.map((x) => `<div class="ctr">${there.length > 1 || x.total ? `<div class="cat">${x.total ? "Total copies (free, in complexes, in active machinery, on promoters)" : `<span class="mono">${esc(x.species)}</span>`}</div>` : ""}${ctrBody(x, 0)}</div>`).join("")}</section>`;
-  host.querySelectorAll(".ctr").forEach((el, j) => ctrWire(el, there[j].per, (p) => fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}&species=${encodeURIComponent(there[j].species)}&process=${encodeURIComponent(p)}`).then((r) => r.json())));
+  host.querySelectorAll(".ctr").forEach((el, j) => ctrWire(el, there[j].per, (p) => fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}&species=${encodeURIComponent(there[j].species)}&process=${encodeURIComponent(p)}`).then((r) => r.json()), there[j].contrasts[0].terms));
 }
 
 async function gMolecule(btn, slug, res) {
@@ -9784,12 +9792,12 @@ function plDrawChrom(off = null) {
   // (its list was recorded, empty); one whose list was not recorded at this tick says so
   ch.events.forEach((E) => {
     const x0 = f.events[E.key];
-    if (x0 === undefined) { leg.push(item(`<i class="plx" style="color:${css("--used")}">✕</i>`, null, `${E.short || E.label}: not recorded`, `${E.label}: not recorded at this time point`)); return; }
+    if (x0 === undefined) { leg.push(item(`<i class="plx" style="color:${css("--bad")}">✕</i>`, null, `${E.short || E.label}: not recorded`, `${E.label}: not recorded at this time point`)); return; }
     const x = FXs.length ? x0.filter((v) => FXs.some((X) => X.inSpan(v, 500))) : x0;
-    c.strokeStyle = css("--used"); c.lineWidth = 2.2;
+    c.strokeStyle = css("--bad"); c.lineWidth = 2.2;
     x.forEach((v) => { const [a, b] = place(null, v).at(18); c.beginPath(); c.moveTo(a - 5, b - 5); c.lineTo(a + 5, b + 5); c.moveTo(a + 5, b - 5); c.lineTo(a - 5, b + 5); c.stroke();
       hit(a, b, 8, `${esc(E.label)} at this time step: ${plWhere(v)}${E.about ? `. ${esc(E.about)}` : ""}`); });
-    leg.push(item(`<i class="plx" style="color:${css("--used")}">✕</i>`, fmt(x.length), E.short || E.label, `${E.label} at this time step${E.about ? `: ${E.about}` : ""}`));
+    leg.push(item(`<i class="plx" style="color:${css("--bad")}">✕</i>`, fmt(x.length), E.short || E.label, `${E.label} at this time step${E.about ? `: ${E.about}` : ""}`));
   });
   leg.push(item(`<i class="plln" style="background:${old}"></i>`, null, "parental", "parental (template) strand"),
     item(`<i class="plln" style="background:${fresh}"></i>`, null, "new", "newly synthesized strand"));
@@ -10790,6 +10798,7 @@ const PL_COLS = ["--s1", "--s2", "--s3", "--s4", "--s-other", "--s-other", "--s-
 // charts over the run into host, a panel each ({title, unit, keys, events}), one scale per chart over every series it
 // draws; counts as lines (a gap where a tick was not recorded), events as a mark at each tick with any; a cursor at
 // this tick; click to go there. max: at most that many panels (the strip)
+const plTick = (v) => { const a = Math.abs(v); return a >= 1e6 ? `${+(v / 1e6).toPrecision(3)}M` : a >= 1e4 ? `${+(v / 1e3).toPrecision(3)}k` : a && a < 1e-3 ? v.toExponential(0) : String(+v.toPrecision(3)); };
 function plDrawCharts(host, panels, src, max = Infinity) {
   if (!host) return;
   const n = PLAYER.meta.time.length, X = (i) => (300 * i / Math.max(1, n - 1)).toFixed(1), S = plSrc(src);
@@ -10816,9 +10825,9 @@ function plDrawCharts(host, panels, src, max = Infinity) {
       let d = "", on = false; v.forEach((x, i) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(i)},${Y(x)}`; on = true; });
       return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
     }).join("");
-    return `<div class="plchart"><div class="cat" title="${esc(p.about || p.title)}${own ? (p.events ? ": separate lanes; one mark per time step with events" : ": independent y-scales, each min–max") : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "separate lanes" : "independent y-scales"})</span>` : p.events ? ` <span class="cat">(events per time step; max ${fmt(hi)})</span>` : ""}</div>
-      <svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
-      <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+    return `<div class="plchart"><div class="cat" title="${esc(p.about || p.title)}${own ? (p.events ? ": separate lanes; one mark per time step with events" : ": independent y-scales, each min–max") : p.events ? ": events per time step" : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "separate lanes" : "independent y-scales"})</span>` : ""}</div>
+      <div class="plplot"><span class="plax" aria-hidden="true">${own || !vals.length ? "" : `<span>${plTick(hi)}</span><span>${hi > lo ? plTick(lo) : ""}</span>`}</span><svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
+      <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>
       <div class="plval" data-cv="${esc(p.keys.join(","))}" data-src="${src}"></div></div>`;
   }).join("");
   host.querySelectorAll("svg").forEach((svg) => svg.addEventListener("click", (e) => {
@@ -10870,7 +10879,7 @@ const PL_FOCUS_PANELS = [
   {title: "gene", keys: ["copies", "promoters"]},
   {title: "transcription initiations", keys: ["starts"], events: true},
   {title: "mRNA", keys: ["mrna", "mrna_full", "mrna_partial"]},
-  {title: "mRNA degraded, transcripts terminated prematurely", keys: ["mrna_degraded", "cut_short"], events: true},
+  {title: "mRNA degraded or terminated", about: "mRNA degraded, transcripts terminated prematurely", keys: ["mrna_degraded", "cut_short"], events: true},
   {title: "translation initiations", keys: ["tl_starts"], events: true},
   {title: "translating ribosomes", keys: ["ribosomes", "ribosomes_partial"]},
   {title: "protein", keys: ["protein", "protein_free"]},
@@ -10879,7 +10888,7 @@ const PL_FOCUS_PANELS = [
 function plFocusPanelDefs(FX) {
   if (FX.F.kind === "rna") return [{title: "gene", keys: ["copies", "promoters"]}, {title: "transcription initiations", keys: ["starts"], events: true},
     {title: "nascent", keys: ["being_made"]}, {title: "matured", keys: ["made_mature"], events: true},
-    {title: FX.F.name, keys: ["rna", "rna_free", "rna_charged"]}, {title: "degraded, transcripts terminated prematurely", keys: ["degraded", "cut_short"], events: true}];
+    {title: FX.F.name, keys: ["rna", "rna_free", "rna_charged"]}, {title: "degraded or terminated", about: "degraded, transcripts terminated prematurely", keys: ["degraded", "cut_short"], events: true}];
   if (!FX.subs) return PL_FOCUS_PANELS;
   const each = (k) => FX.subs.slice(0, 8).map((_, si) => `${k}@${si}`);
   return [{title: "complex", keys: ["protein", "protein_free", "could_make"]},

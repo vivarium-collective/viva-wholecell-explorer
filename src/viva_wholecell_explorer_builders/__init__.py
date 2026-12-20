@@ -63,6 +63,8 @@ def whole_cell(family: "str | None") -> "dict | None":
                     "chromosome": getattr(m, "CHROMOSOME", None), "cell": getattr(m, "CELL", None),
                     # every copy of each protein, free or not (None where the model declares no such record)
                     "totals": getattr(m, "TOTALS", None),
+                    # the processes that only move copies on and off promoters (None where the model names none)
+                    "promoter_moves": getattr(m, "PROMOTER_MOVES", None),
                     # where its own code is in its checkout (None where it does not say: all of it)
                     "code": getattr(m, "CODE", None),
                     # each molecule on its own, when a recording keeps them (None where the model declares none)
