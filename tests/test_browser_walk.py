@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from viva_wholecell_explorer import conformance as cf
+from viva_wholecell_explorer import contribution_steps as steps
 
 pw_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
@@ -75,15 +76,29 @@ def no_run(index_dir, tmp_path_factory):
         yield base
 
 
+def _record(out: Path, seconds: int):
+    src = Path(cf.__file__).resolve().parents[1]
+    subprocess.run([str(MGEN_PY), "-W", "ignore", "-m", "viva_wholecell_explorer.ledger_mgen",
+                    "--cache", str(MGEN / "datasets"), "--out", str(out), "--duration", str(seconds)],
+                   cwd=MGEN, env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(MGEN), str(src)])),
+                   check=True, capture_output=True)
+
+
+@pytest.fixture(scope="module")
+def two_runs(index_dir, tmp_path_factory):
+    """An Explorer with two runs that differ: the same cell, recorded for a longer and a shorter time."""
+    runs = tmp_path_factory.mktemp("walk-two-runs")
+    _record(runs / "longer", RUN_SECONDS)
+    _record(runs / "shorter", RUN_SECONDS // 2)
+    with cf.explorer_server(MGEN, MGEN / "datasets", runs_dir=runs, index_dir=index_dir) as base:
+        yield base
+
+
 @pytest.fixture(scope="module")
 def with_run(index_dir, tmp_path_factory):
     """An Explorer with one short run of the model, recorded by the model's own recorder."""
     runs = tmp_path_factory.mktemp("walk-runs")
-    src = Path(cf.__file__).resolve().parents[1]
-    subprocess.run([str(MGEN_PY), "-W", "ignore", "-m", "viva_wholecell_explorer.ledger_mgen",
-                    "--cache", str(MGEN / "datasets"), "--out", str(runs / RUN), "--duration", str(RUN_SECONDS)],
-                   cwd=MGEN, env=dict(os.environ, PYTHONPATH=os.pathsep.join([str(MGEN), str(src)])),
-                   check=True, capture_output=True)
+    _record(runs / RUN, RUN_SECONDS)
     with cf.explorer_server(MGEN, MGEN / "datasets", runs_dir=runs, index_dir=index_dir) as base:
         yield base
 
@@ -496,3 +511,177 @@ def test_a_recorded_molecule_shows_its_run_chart(page, with_run):
     p.to(f"#id={urllib.parse.quote(recorded[0])}", "#side h1")
     p.pg.locator("#run svg").first.wait_for(timeout=WAIT_MS)
     assert p.pg.locator("#run svg").count() > 0, f"{recorded[0]}: no run chart"
+
+
+# --------------------------------------------------------------------------- #
+# contributions to a difference: the summary, a molecule's split, the level below a process
+# --------------------------------------------------------------------------- #
+
+def _compared(p):
+    """The two runs compared in Compare variants, nothing saved."""
+    p.open("/#groups", "#g-run", timeout=FIRST_WAIT_MS)
+    for i, run in enumerate(("longer", "shorter")):
+        p.pg.select_option(f'select[data-add="{i}"]', f"run:{run}")
+    p.pg.locator("#g-run").click()
+    p.wait("#g-csm .csmrow", FIRST_WAIT_MS)
+
+
+#: a drawn split's numbers: each part's, "... smaller" included, and the difference's; and the two values it is between
+_SPLIT = """(el) => { const num = (s) => { const t = s.replace(/[, ]/g, '').replace('\u2212', '-').replace('+', '');
+    return t.includes('\u2248') ? 0 : parseFloat(t) * (/M$/.test(t) ? 1e6 : 1); };
+  const rows = [...el.querySelectorAll('.ctrrow')].map((r) => [r.classList.contains('ctrtot'), num(r.lastElementChild.innerText)]);
+  return {parts: rows.filter((r) => !r[0]).map((r) => r[1]), difference: rows.find((r) => r[0])[1],
+          ends: [...el.querySelectorAll('.ctrsum b')].map((b) => num(b.innerText))}; }"""
+
+
+def _adds_up(split):
+    """What is shown adds up, within the rounding of the numbers shown (three figures each)."""
+    size = max(map(abs, split["parts"] + split["ends"] + [split["difference"]]))
+    off = 0.01 * size * (len(split["parts"]) + 1)
+    assert split["parts"] and size > 0, split
+    assert abs(sum(split["parts"]) - split["difference"]) <= off, split
+    assert abs(split["ends"][1] - split["ends"][0] - split["difference"]) <= off, split
+
+
+def test_the_largest_contributions_count_the_changed_molecules_and_filter_to_them(page, two_runs):
+    p = page(two_runs)
+    _compared(p)
+    rows = p.pg.eval_on_selector_all("#g-csm .csmrow", "els => els.map((b) => [b.title, b.dataset.by])")
+    sizes = [sum(int(x.replace(",", "")) for x in re.match(r"([\d,]+) increased, ([\d,]+) decreased", t).groups()) for t, _ in rows]
+    heads = [int(x.replace(",", "")) for x in re.findall(r"([\d,]+) changed", p.text("#g-csm"))]
+    assert all(sizes) and sum(sizes) == sum(heads), (sizes, heads)          # each changed molecule under one part
+    everything = p.text("#gf-count")
+    for k in sorted({0, len(rows) - 1}):
+        p.pg.locator("#g-csm .csmrow").nth(k).click()
+        shown = re.match(r"([\d,]+) of", p.text("#gf-count"))
+        assert shown and int(shown[1].replace(",", "")) == sizes[k], (rows[k], p.text("#gf-count"))
+        assert p.pg.locator("#g-csm .csmrow[aria-pressed=true]").count() == 1
+        p.pg.locator("#g-csm .csmrow").nth(k).click()                       # again: every molecule
+        assert p.text("#gf-count") == everything
+
+
+def test_a_molecules_contributions_add_up_in_compare_variants_and_in_compare_with(page, two_runs):
+    p = page(two_runs)
+    _compared(p)
+    p.pg.locator("#g-csm .csmrow").first.click()
+    p.pg.locator(".gtable tr[data-i] td:last-child").first.click()
+    p.wait("#g-selctr .ctrrow.ctrtot")
+    card = p.pg.eval_on_selector("#g-selctr", _SPLIT)
+    _adds_up(card)
+    where = p.pg.locator("#g-selp .gselh a").get_attribute("href")
+    # the same two runs in Compare with: on the molecule's own page
+    p.open(f"/?run=longer&compare=shorter{where}", "#contrib-panel .ctrrow.ctrtot", timeout=FIRST_WAIT_MS)
+    for el in p.pg.locator("#contrib-panel .ctr").element_handles():
+        if el.query_selector(".ctrtot"):
+            _adds_up(el.evaluate(_SPLIT))
+
+
+_WHAT = {"from": "ref", "to": "other", "species": "x", "process": "p"}
+
+
+def _expression(**other):
+    x = {"copies": 2.0, "initiations": 40.0, "minutes": 2.0, "mrna": 5.0, "made": 600.0, "share": 300.0}
+    return steps.compare_chain([x], [x | other])
+
+
+#: each answer the level below can give, made by the server's own code where it computes one, and what must be shown
+BELOW = {
+    "steps": (lambda: {"kind": "expression", **_expression(copies=4.0, made=300.0, share=90.0), "upstream": {
+        "initiation": [{"key": "t", "label": "A factor bound per promoter", "unit": "", "id": "T0", "from": 0.25, "to": 0.5}]}},
+        ["gene copies", "initiations per gene copy", "dilution", "A factor bound per promoter", "all steps, multiplied", "\u00d70.300"]),
+    "few initiations": (lambda: {"kind": "expression", **_expression(initiations=5.0)}, ["Only 5 initiations", "mostly chance"]),
+    "nothing to divide by": (lambda: {"kind": "expression", **_expression(initiations=0.0)},
+                             ["proteins made", "No initiation in other", "no rates to compare"]),
+    "subunits": (lambda: {"kind": "subunits", "rna": False, "itself": {"from": 9.9, "to": 4.0}, "rows": [
+        {"id": "A", "name": "subunit A", "n": 2.0, "from": 10.0, "to": 20.0, "limits_from": True},
+        {"id": "B", "name": "subunit B", "n": 1.0, "from": 50.0, "to": 12.0}]},
+        ["complexes present", "subunit A", "subunit B", "used up: it limits the complex"]),
+    "reactions": (lambda: {"kind": "reactions", "target": {"from": 1.0, "to": 2.0, "unit": "mM"}, "rows": [
+        {"key": f"r{i}", "from": 10.0 + i, "to": 30.0 - i} for i in range(9)] + [{"key": "exchange", "from": 0.0, "to": 3.0}]},
+        ["Target concentration held by the model", "\u00d72.00", "2 more", "Net made (+) or used"]),
+    "a reason": (lambda: {"kind": "expression", "why": "the steps were not recorded in every replicate"},
+                 ["Not split further: the steps were not recorded in every replicate."]),
+    "none": (lambda: {"none": True}, ["No steps recorded."]),
+    "an error": (lambda: {"error": "it went wrong"}, ["it went wrong"]),
+}
+
+
+def test_each_answer_the_level_below_a_process_can_give_is_drawn(page, two_runs):
+    """A short run of one model has not every level below a process, so the page is given each answer the server has."""
+    p = page(two_runs)
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    for name, (answer, shown) in BELOW.items():
+        html = p.pg.evaluate("(d) => ctrBelow(d, 'cell')", _WHAT | answer())
+        text = p.pg.evaluate("(h) => { const x = document.createElement('div'); x.innerHTML = h; return x.innerText; }", html)
+        assert all(s in text for s in shown), f"{name}: {text!r}"
+        assert not re.search(r"undefined|NaN|Infinity|\[object", html), f"{name}: {html}"
+
+
+def test_a_process_opens_to_the_level_below_and_closes(page, two_runs):
+    p = page(two_runs)
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    p.pg.evaluate("""(below) => { const x = document.createElement("div"); x.id = "t-ctr"; document.body.prepend(x); window.asked = [];
+      const term = (key, value, below) => ({key, label: key, value, below});
+      const c = (name, terms) => ({name, differs: true, from: {name: "a", value: 10}, to: {name: "b", value: 25}, difference: 15, terms, notes: []});
+      ctrDraw(x, {per: "cell", contrasts: [c("first", [term("making", 20, true), term("using", -5, false)]), c("second", [term("joining", 15, true)])]},
+        async (process, contrast) => { asked.push([process, contrast]); return below; }); }""", _WHAT | BELOW["steps"][0]())
+    assert p.pg.locator("#t-ctr .ctrtog").count() == 1                     # only where there is a level below
+    toggle, box = p.pg.locator("#t-ctr .ctrtog"), p.pg.locator("#t-ctr .ctrbelow")
+    toggle.click()
+    p.wait("#t-ctr .ctrbelow table")
+    assert toggle.get_attribute("aria-expanded") == "true"
+    toggle.click()
+    assert not box.is_visible() and toggle.get_attribute("aria-expanded") == "false"
+    toggle.click()
+    assert box.is_visible() and p.pg.evaluate("asked") == [["making", "first"]]        # kept, not asked again
+    p.pg.locator("#t-ctr select").select_option("1")
+    p.pg.locator("#t-ctr .ctrtog").click()
+    p.wait("#t-ctr .ctrbelow table")
+    assert p.pg.evaluate("asked") == [["making", "first"], ["joining", "second"]]
+
+
+# --------------------------------------------------------------------------- #
+# the page pinched
+# --------------------------------------------------------------------------- #
+
+#: a box's size on the screen, and whether it is all in view
+_ON_SCREEN = """(sel) => { const b = document.querySelector(sel).getBoundingClientRect(), v = visualViewport, x = b.x - v.offsetLeft, y = b.y - v.offsetTop;
+  return {w: Math.round(b.width * v.scale), in: x > -1 && y > -1 && x + b.width < v.width + 1 && y + b.height < v.height + 1}; }"""
+
+
+def _pinch(p, scale):
+    p.pg.context.new_cdp_session(p.pg).send("Emulation.setPageScaleFactor", {"pageScaleFactor": scale})
+    p.pg.wait_for_timeout(600)
+    assert round(p.pg.evaluate("visualViewport.scale"), 2) == scale
+
+
+def test_a_card_opened_by_a_click_keeps_its_size_when_the_page_is_pinched(page, two_runs):
+    p = page(two_runs)
+    _compared(p)
+    p.pg.locator(".gtable tr[data-i] td:last-child").first.click()
+    p.wait("#g-selctr .ctrrow")
+    before = p.pg.evaluate(_ON_SCREEN, "#g-selp")
+    for scale in (2, 1):
+        _pinch(p, scale)
+        now = p.pg.evaluate(_ON_SCREEN, "#g-selp")
+        assert now["in"] and abs(now["w"] - before["w"]) <= 2, (scale, before, now)
+
+
+def test_the_players_and_the_networks_drawings_stay_sharp_when_the_page_is_pinched(page, with_run):
+    p = page(with_run)
+    for where, ready, canvas in (("player", "#pl-range", "#pl-cellcv"), ("network", "#net-range", "#net-cv")):
+        p.open(f"/?run={RUN}#{where}", ready, timeout=FIRST_WAIT_MS)
+        size = f"(() => {{ const c = document.querySelector('{canvas}'); return [c.width / c.clientWidth, c.clientWidth, c.clientHeight]; }})()"
+        if where == "player":                        # its size settles over the first draws
+            p.pg.evaluate("plSeek(PLAYER.i); plSeek(PLAYER.i)")
+        was = p.pg.evaluate(size)
+        _pinch(p, 2)
+        now = p.pg.evaluate(size)
+        assert now[0] == pytest.approx(2 * was[0], rel=0.05) and now[1:] == pytest.approx(was[1:], abs=4), (where, was, now)
+        if where == "player":                        # the box a click pins keeps its usual size, in view
+            p.pg.evaluate("plPin((b) => { b.textContent = 'what is here'; }, visualViewport.offsetLeft + 5, visualViewport.offsetTop + 40, visualViewport.offsetTop + 50)")
+            pin = p.pg.evaluate(_ON_SCREEN, "#pl-pin")
+            assert pin["in"], pin
+            _pinch(p, 1)
+            assert abs(p.pg.evaluate(_ON_SCREEN, "#pl-pin")["w"] - pin["w"]) <= 2
+        _pinch(p, 1)

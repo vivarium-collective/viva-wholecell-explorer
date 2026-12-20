@@ -7937,18 +7937,32 @@ function gRenderBuilder(info) {
 }
 
 // a scatter of one contrast on a canvas: x and y per molecule, coloured by call, the strongest few named
-// a hover box (position: fixed) beside the pointer, or below it, within what is in view. While the page is pinched, what
-// is in view is not the window, and browsers measure the pointer from one or the other: where (0, 0) lands says which
-function placeTip(tip, e, beside) {
-  const v = window.visualViewport || {offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight, scale: 1}, u = 1 / v.scale;
-  tip.style.left = tip.style.top = "0px"; tip.style.transformOrigin = "0 0"; tip.style.transform = u === 1 ? "" : `scale(${u})`;      // its usual size on the screen: a pinch is to see what is under it
-  const z = tip.getBoundingClientRect();
-  const x0 = z.left + v.offsetLeft, y0 = z.top + v.offsetTop, x1 = x0 + v.width, y1 = y0 + v.height, w = z.width, h = z.height;
-  const left = e.clientX + 14 * u + w > x1 - 4 * u ? e.clientX - w - 12 * u : e.clientX + 14 * u;
-  const top = beside ? e.clientY - h / 2 : e.clientY + 14 * u + h > y1 - 4 * u ? e.clientY - h - 10 * u : e.clientY + 14 * u;
-  tip.style.left = `${Math.max(x0 + 4 * u, left) - z.left}px`; tip.style.top = `${Math.max(y0 + 4 * u, Math.min(y1 - h - 4 * u, top)) - z.top}px`;
+// a box over the page (position: fixed) while the page is pinched: its usual size on the screen (a pinch is to see what is
+// under it), and, in the pointer's coordinates, what is in view. That is not the window then, and browsers measure the
+// pointer from one or the other: where (0, 0) lands says which. px: one screen pixel; put(x, y): the box's corner there
+function fixedBox(box) {
+  const v = window.visualViewport || {offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight, scale: 1}, px = 1 / v.scale;
+  Object.assign(box.style, {left: "0px", top: "0px", bottom: "auto", transformOrigin: "0 0", transform: px === 1 ? "" : `scale(${px})`});
+  const z = box.getBoundingClientRect(), x0 = z.left + v.offsetLeft, y0 = z.top + v.offsetTop;
+  return {px, w: z.width, h: z.height, x0, y0, x1: x0 + v.width, y1: y0 + v.height,
+    put: (x, y) => { box.style.left = `${x - z.left}px`; box.style.top = `${y - z.top}px`; }};
 }
-const gDensity = () => Math.min(4, (window.devicePixelRatio || 1) * (window.visualViewport ? visualViewport.scale : 1));      // with the page zoomed or pinched
+// a hover box beside the pointer, or below it
+function placeTip(tip, e, beside) {
+  const {px, w, h, x0, y0, x1, y1, put} = fixedBox(tip);
+  const left = e.clientX + 14 * px + w > x1 - 4 * px ? e.clientX - w - 12 * px : e.clientX + 14 * px;
+  const top = beside ? e.clientY - h / 2 : e.clientY + 14 * px + h > y1 - 4 * px ? e.clientY - h - 10 * px : e.clientY + 14 * px;
+  put(Math.max(x0 + 4 * px, left), Math.max(y0 + 4 * px, Math.min(y1 - h - 4 * px, top)));
+}
+// the selected molecule's card: in the corner of what is in view
+function placeCard() {
+  const card = $("#g-selp"); if (!card || card.hidden) return;
+  if (!window.visualViewport || visualViewport.scale === 1) { card.style.cssText = ""; return; }
+  const {px, h, x0, y0, y1, put} = fixedBox(card); put(x0 + 14 * px, Math.max(y0 + 4 * px, y1 - h - 14 * px));
+}
+if (window.visualViewport) ["resize", "scroll"].forEach((t) => visualViewport.addEventListener(t, () => requestAnimationFrame(placeCard)));
+// a canvas's pixels per page pixel, with the page zoomed or pinched; a large one within what browsers can draw
+const gDensity = (cv) => Math.min(4, (window.devicePixelRatio || 1) * (window.visualViewport ? visualViewport.scale : 1), cv ? Math.sqrt(16e6 / Math.max(1, cv.clientWidth * cv.clientHeight)) : 4);
 function gScatter(cv, res, k, pts, X0, Y0, o) {
   const dpr = gDensity(), W = cv.clientWidth || 320, H = cv.clientHeight || 220;
   cv.width = W * dpr; cv.height = H * dpr;
@@ -8454,6 +8468,7 @@ function gInteract(res, el, slug, vols, table) {
   const select = async (i) => {
     GROUPS.sel = i; vols(); if (i != null && !el.querySelector(`.gtable tr[data-i="${i}"]`)) table(true); gMark(el);
     pan.hidden = i == null; if (i == null) { pan.innerHTML = ""; return; }
+    GROUPS.cardRo?.disconnect(); (GROUPS.cardRo = new ResizeObserver(placeCard)).observe(pan);      // it grows as its parts load
     const m = res.molecules[i];
     pan.innerHTML = `<div class="gselh"><a href="#id=${encodeURIComponent(gEntity(res, m).id)}" title="Open its page">${esc(gLabel(res, m))} →</a><button class="gx" id="g-unsel" aria-label="Clear the selection" title="Clear the selection (Esc)">×</button></div>
       <div class="cat mono" style="font-size:11px;margin-bottom:6px">${esc(m)}</div>${gFigures(res, i)}<div id="g-selplot" class="cat" style="margin-top:8px">Loading replicate data…</div><div id="g-selctr"></div>`;
@@ -9075,13 +9090,23 @@ function plPin(fill, x, top, bottom) {
   fill(box);
   const c = document.createElement("button"); c.className = "pbtn"; c.textContent = "×"; c.title = "Close"; c.addEventListener("click", plUnpin); box.prepend(c);
   document.body.appendChild(box);
-  const w = box.offsetWidth, h = box.offsetHeight;
-  box.style.left = `${Math.max(6, Math.min(window.innerWidth - w - 6, x - w / 2))}px`;
-  box.style.top = `${top - h - 8 > 6 ? top - h - 8 : bottom + 8}px`;
+  const {px, w, h, x0, y0, x1, y1, put} = fixedBox(box), above = top - h - 8 * px;
+  put(Math.max(x0 + 6 * px, Math.min(x1 - w - 6 * px, x - w / 2)), above > y0 + 6 * px ? above : Math.max(y0 + 6 * px, Math.min(y1 - h - 6 * px, bottom + 8 * px)));
   PL_PIN = {i: PLAYER.i};
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && PL_PIN) plUnpin(); });
 window.addEventListener("scroll", () => { if (PL_PIN) plUnpin(); }, {passive: true});
+// the player's and the network's drawings, drawn again for the screen's pixels once a pinch or a zoom of the page settles
+(() => {
+  let t = 0;
+  const later = () => { clearTimeout(t); t = setTimeout(() => {
+    const pin = $("#pl-pin"); if (pin && window.visualViewport) pin.style.transform = visualViewport.scale === 1 ? "" : `scale(${1 / visualViewport.scale})`;
+    const stale = (id) => { const cv = $(id); return cv && cv.clientWidth && Math.abs(cv.width / cv.clientWidth - gDensity(cv)) > 0.05; };
+    if (stale("#pl-chrom") || stale("#pl-cellcv")) { plDrawChrom(); plCell(); }
+    if (stale("#net-cv")) mnDraw();
+  }, 120); };
+  addEventListener("resize", later); if (window.visualViewport) visualViewport.addEventListener("resize", later);
+})();
 function plStop() { PLAYER.playing = false; cancelAnimationFrame(PLAYER.raf);
   if (PLAYER.split != null && !PLAYER.carry) { PLAYER.split = null; plSeek(PLAYER.i); }   // paused while dividing: the cell as it was
   const b = content.querySelector(".plplay"); if (b) b.textContent = "▶"; }
@@ -9231,7 +9256,7 @@ function plFitLeft() {
   // from where the column is now (at the page's top it starts below the follow bar; scrolled, it sticks higher up)
   const stick = parseFloat(getComputedStyle(left).top), now = left.getBoundingClientRect().top;
   const top = Number.isFinite(stick) ? Math.max(now, stick) : now;
-  const room = window.innerHeight - top - 12, rest = left.scrollHeight - drawn;
+  const room = document.documentElement.clientHeight - top - 12, rest = left.scrollHeight - drawn;
   const total = Math.max(140 * n, Math.floor(room - rest));
   // the chromosome's share: half, or as dragged
   const split = a && b ? (PL_LAYOUT.split == null ? 0.5 : PL_LAYOUT.split) : a ? 1 : 0;
@@ -9340,7 +9365,7 @@ function plDrawChrom(off = null) {
   // laid on its side, origin on the left, terminus on the right: room on the right for the second copy, which
   // ends up beside the first when the forks meet
   if (!off) plFitLeft();
-  const dpr = window.devicePixelRatio || 1, W = off ? off.W : cv.clientWidth || 560, H = off ? off.H : Math.round(W / PL_CHROM_ASPECT);
+  const dpr = off ? window.devicePixelRatio || 1 : gDensity(cv), W = off ? off.W : cv.clientWidth || 560, H = off ? off.H : Math.round(W / PL_CHROM_ASPECT);
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
   const hid = off ? "pl-chrom-apart" : cv.id;
@@ -10052,7 +10077,7 @@ function plCellDraw(FX) {
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
   plFitLeft();
   // in the left column: as wide as the card and as tall as the column fits it (the cell fills the card); else 0.42 as wide
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 560;
+  const dpr = gDensity(cv), W = cv.clientWidth || 560;
   const H = cv.closest(".plleft") && cv.clientHeight > 40 ? Math.round(cv.clientHeight) : Math.round(W * 0.42);
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
@@ -14475,7 +14500,7 @@ function mnSay(h) {
 // picked in the side panel: its reactions, the rest dimmed
 function mnDraw() {
   const cv = $("#net-cv"); if (!cv || !MN.d) return;
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  const dpr = gDensity(cv), W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext("2d"), v = MN.view, k = W / v.w;
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
