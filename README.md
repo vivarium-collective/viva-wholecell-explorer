@@ -158,7 +158,8 @@ against wild type, a dose series, several variants with several seeds each.
 - **Replicates and variants.** A replicate is one independent simulation: a seed's lineage, or a single run. A variant is a
   set of replicates set up the same way. The seeds of each variant on this machine are offered ready-made; any lineage or run can be added by hand.
 - **Contrasts.** Each variant against a reference, every pair, each variant against the one before it, or a linear
-  trend over the variants in order.
+  trend over the variants in order. The methods name the reference. In *Compare with*, and when opened as a comparison
+  from there, it is the run chosen in *Compare with*: increased means higher in the open run.
 - **Molecules and cell properties.** Every molecule each replicate recorded is tested (proteins, complexes,
   metabolites, RNAs and other; a kind can be left out). A protein is tested by its total copies: the model's listener,
   cross-checked every time against the count of each form (free, in complexes, in active machinery, on promoters); one that

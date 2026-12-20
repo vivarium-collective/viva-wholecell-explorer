@@ -214,6 +214,8 @@ def test_results_name_groups_contrasts_and_how_they_were_made(tmp_path):
     i = res["molecules"].index("M0[c]")
     assert res["call"][ko][i] == 1 and res["status"][ko][i] == stats.TESTED
     assert res["contrasts"][ko]["up"] >= 1
+    said = dict(res["methods_rows"])["Reference"]                # which side the changes are relative to, and which way
+    assert res["methods_rows"][0][0] == "Reference" and said == "wt (fold change = variant ÷ reference)" and said in res["methods"]
     assert "wt (n=3)" in res["methods"] and "moderated t" in res["methods"] and "mean count over each generation" in res["methods"]
     text = cmp_mod.to_csv(res)
     assert text.startswith("# t: Molecules: every molecule recorded") and len(text.strip().splitlines()) == 3 + len(BASE)   # methods, column units, header
@@ -221,6 +223,17 @@ def test_results_name_groups_contrasts_and_how_they_were_made(tmp_path):
                                  if x.get("lineage") != "/gone"}, "M0[c]")
     assert [len(g["samples"]) for g in one["groups"]] == [3, 3, 1]
     assert one["groups"][1]["samples"][0]["value"] == pytest.approx(vals["/ko0"]["M0[c]"], rel=1e-3)
+
+
+@pytest.mark.parametrize("preset, says", [("pairs", "The second variant of each contrast"), ("steps", "The variant before it"), ("trend", None)])
+def test_the_methods_say_what_each_contrast_is_relative_to(preset, says):
+    spec = {"name": "t", "design": {"preset": preset, "order": ["a", "b"]}, "groups": [{"name": g, "samples": [{"run": g}]} for g in "ab"]}
+    res = cmp_mod.compute(spec, lambda x: {"M[c]": 10.0 if x["run"] == "a" else 40.0})
+    said = dict(res["methods_rows"]).get("Reference")
+    assert said.startswith(says) if says else said is None
+    if preset == "pairs":                                            # the second named is the one divided by
+        first = res["contrasts"][0]["name"].split(" vs ")[0]
+        assert (res["lfc"][0][0] > 0) == (first == "b")
 
 
 def test_a_group_with_no_readable_sample_is_refused():

@@ -1160,6 +1160,9 @@ h3.gh { margin-top: 0; }
 .gcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 300px; background: var(--panel-2); }
 .gch { display: flex; gap: 4px; margin-bottom: 6px; } .gch input { flex: 1; min-width: 0; }
 .gcard select { width: 100%; }
+.gcard.gref, .ggroups > .gref { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.gbuild .grefpick { display: flex; margin: 8px 0 0; color: var(--muted); cursor: pointer; } .gcard.gref .grefpick, .greftag { color: var(--accent); font-weight: 700; }
+.greftag { margin-left: 6px; font-size: 12px; } .gdir { margin: 10px 0 0; font-size: 13px; }
 .gsamples { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12.5px; max-height: 180px; overflow: auto; }
 .gsamples li { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; } .gsamples li > span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gx { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 4px; } .gx:hover { color: var(--text); }
@@ -1184,7 +1187,7 @@ canvas.gvol { cursor: crosshair; touch-action: pan-y; } canvas.gvol.on { cursor:
 .gselp { position: fixed; left: 14px; bottom: 14px; z-index: 40; width: 332px; max-height: 66vh; overflow: auto; padding: 12px 16px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
 .gselp .gstrip { display: block; } .gselp .gstrip svg { max-width: 100%; height: auto; } .gselp table { width: 100%; font-size: 12px; } .gselp .gselh { display: flex; align-items: baseline; gap: 10px; } .gselp .gselh > a { flex: 1; font-weight: 600; }
 .gmtab { border-collapse: collapse; } .gmtab th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; } .gmtab td { padding: 3px 0; }
-.ggroups { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
+.ggroups { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 13px; } .ggroups > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
 .gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 680px), 1fr)); gap: 24px; }
 .gcon { font-size: 13px; max-width: 1100px; } .gvolrow { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-start; }
 .gvolrow > .gvolbox { flex: 1 1 420px; max-width: 760px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
@@ -6988,7 +6991,7 @@ function cmpKey({n, what, ref, marks, rows, warning, problem, open}) {
     ${marks.length ? `<ul>${marks.map(([m, t, k]) => `<li><span class="ckm"><span class="behavdot ${say[m][0]}${t ? "" : " open"}"></span></span><span>${esc(say[m][1])}${mixed && !t ? ` <span class="cat">(not tested)</span>` : ""}</span><b>${fmt(k)}</b></li>`).join("")}</ul>` : ""}
     ${warning ? `<p class="note" title="${esc(warning)}"><b>Model versions differ.</b> Some differences may come from the model.</p>` : ""}
     ${problem ? `<p class="note">${esc(problem)}</p>` : ""}
-    ${(rows || []).length ? `<dl>${rows.map(([k, v, t]) => `<dt>${esc(k)}</dt><dd${t ? ` title="${esc(t)}"` : ""}>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    ${(rows || []).length ? `<dl>${[["Reference", ref, "Chosen in Compare with. Increased: higher in this run than in the reference"], ...rows].map(([k, v, t]) => `<dt>${esc(k)}</dt><dd${t ? ` title="${esc(t)}"` : ""}>${esc(v)}</dd>`).join("")}</dl>` : ""}
     <a href="#" id="${open}">Open as a comparison</a></section>`;
 }
 // the same for measurements: every recorded field of these areas, by the way it changed
@@ -7791,7 +7794,7 @@ function gInfoWire(root) {
 }
 
 function gRenderBuilder(info) {
-  const d = GROUPS.draft, names = d.groups.map((g) => g.name);
+  const d = GROUPS.draft;
   const cands = info.candidates || [], runs = info.runs || [];
   const lins = cands.flatMap((c) => c.samples);
   const addOpts = `<option value="">+ add replicates…</option>
@@ -7809,16 +7812,17 @@ function gRenderBuilder(info) {
   <section class="panel gbuild">
     <label class="grow">Name <input id="g-name" value="${esc(d.name)}" placeholder="e.g. knockouts vs wild type"></label>
     <h3>Variants <span class="cat">— ${order ? "in order (top = first)" : "each a set of replicates with identical configuration"}</span></h3>
-    <div class="gcards">${d.groups.map((g, i) => `<div class="gcard">
+    <div class="gcards">${d.groups.map((g, i) => `<div class="gcard" data-card="${i}">
       <div class="gch"><input data-gname="${i}" value="${esc(g.name)}" placeholder="Variant ${i + 1} name" aria-label="Name of variant ${i + 1}">
         <button class="pbtn" data-mv="${i},-1"${i ? "" : " disabled"} title="Move up">↑</button><button class="pbtn" data-mv="${i},1"${i < d.groups.length - 1 ? "" : " disabled"} title="Move down">↓</button>
         <button class="pbtn" data-rmg="${i}" title="Remove this variant"${d.groups.length > 2 ? "" : " disabled"}>×</button></div>
       <ul class="gsamples">${g.samples.map((s, j) => `<li><span title="${esc(s.lineage || s.run)}">${esc(s.label || s.lineage || s.run)}</span> <span class="cat">${s.lineage ? "lineage" : "run"}</span><button class="gx" data-rms="${i},${j}" title="Remove">×</button></li>`).join("") || `<li class="cat">No replicates</li>`}</ul>
-      <select data-add="${i}" aria-label="Add replicates to variant ${i + 1}">${addOpts}</select></div>`).join("")}
+      <select data-add="${i}" aria-label="Add replicates to variant ${i + 1}">${addOpts}</select>
+      ${d.design.preset === "reference" ? `<label class="grefpick" title="The variant every other is compared with"><input type="radio" name="g-ref" value="${i}"${Math.min(d.design.refIndex, d.groups.length - 1) === i ? " checked" : ""}> <span></span></label>` : ""}</div>`).join("")}
       <button class="pbtn gaddg" id="g-addg">+ Add variant</button></div>
+    <p class="gdir" id="g-dir" aria-live="polite"></p>
     <h3>Contrasts ${gInfoBtn(d.design.preset, "this contrast")}</h3>
     <div class="gopts">${Object.entries(info.presets || {}).map(([k, v]) => `<label><input type="radio" name="g-preset" value="${k}"${d.design.preset === k ? " checked" : ""}> ${esc(v)}</label>`).join("")}</div>
-    ${d.design.preset === "reference" ? `<label>Reference <select id="g-ref">${names.map((n, i) => `<option value="${i}"${d.design.refIndex === i ? " selected" : ""}>${esc(n || `Variant ${i + 1}`)}</option>`).join("")}</select></label>` : ""}
     ${order ? `<p class="cat" style="margin:4px 0 0">Order the variants with ↑/↓ (top = first).</p>` : ""}
     <h3>Molecule classes tested ${gInfoBtn("molecules", "molecule classes")}</h3>
     <div class="gopts">${Object.entries(info.kinds || {}).map(([k, l]) => `<label><input type="checkbox" data-kind="${k}"${(d.molecules ? d.molecules.includes(k) : k !== "free") ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>
@@ -7857,7 +7861,7 @@ function gRenderBuilder(info) {
     d.name = $("#g-name").value.trim();
     content.querySelectorAll("[data-gname]").forEach((el) => { d.groups[+el.dataset.gname].name = el.value.trim(); });
     const pre = content.querySelector("[name=g-preset]:checked"); d.design.preset = pre ? pre.value : "reference";
-    if ($("#g-ref")) d.design.refIndex = +$("#g-ref").value;
+    const ref = content.querySelector("[name=g-ref]:checked"); if (ref) d.design.refIndex = +ref.value;
     d.value = {at: $("#g-at").value, per: $("#g-per").value,
       first_gen: $("#g-g0").value === "" ? null : +$("#g-g0").value, last_gen: $("#g-g1").value === "" ? null : +$("#g-g1").value, incomplete: $("#g-inc").checked};
     const kb = [...content.querySelectorAll("[data-kind]")];
@@ -7865,8 +7869,18 @@ function gRenderBuilder(info) {
     const fold = +$("#g-fold").value || 1;
     d.stats = {alpha: +$("#g-alpha").value || 0.05, min_lfc: fold > 1 ? Math.log2(fold) : 0, min_mean: +$("#g-min").value > 0 ? +$("#g-min").value : 2};
   };
+  // the reference, marked on its variant's card, and which way a fold change goes: kept to the choice and the names
+  const direct = () => {
+    const name = (i) => `<b>${esc(d.groups[i].name || `Variant ${i + 1}`)}</b>`, p = d.design.preset, ref = Math.min(d.design.refIndex, d.groups.length - 1);
+    content.querySelectorAll("[data-card]").forEach((el) => { const on = p === "reference" && +el.dataset.card === ref;
+      el.classList.toggle("gref", on); const t = el.querySelector(".grefpick span"); if (t) t.textContent = on ? "Reference" : "Set as reference"; });
+    $("#g-dir").innerHTML = p === "reference" ? `Fold change = ${d.groups.length === 2 ? name(1 - ref) : "each other variant"} ÷ ${name(ref)}`
+      : p === "pairs" ? "Fold change = each variant ÷ every variant listed before it" : p === "steps" ? "Fold change = each variant ÷ the one before it" : "Fold change is per step along the order; no reference";
+  };
+  direct();
+  content.querySelectorAll("[data-gname]").forEach((el) => el.addEventListener("input", () => { d.groups[+el.dataset.gname].name = el.value.trim(); direct(); }));
   const redraw = () => { sync(); gRenderBuilder(info); };
-  content.querySelectorAll("input,select").forEach((el) => el.addEventListener("change", () => { if (el.id === "g-per") d.perChosen = true; if (el.name === "g-preset") redraw(); else sync(); }));
+  content.querySelectorAll("input,select").forEach((el) => el.addEventListener("change", () => { if (el.id === "g-per") d.perChosen = true; if (el.name === "g-preset") redraw(); else { sync(); direct(); } }));
   content.querySelectorAll("[data-add]").forEach((el) => el.addEventListener("change", () => {
     sync();
     const g = d.groups[+el.dataset.add], v = el.value, have = new Set(g.samples.map((s) => s.lineage || s.run));
@@ -7877,7 +7891,8 @@ function gRenderBuilder(info) {
     gRenderBuilder(info);
   }));
   content.querySelectorAll("[data-rms]").forEach((b) => b.addEventListener("click", () => { sync(); const [i, j] = b.dataset.rms.split(",").map(Number); d.groups[i].samples.splice(j, 1); gRenderBuilder(info); }));
-  content.querySelectorAll("[data-rmg]").forEach((b) => b.addEventListener("click", () => { sync(); d.groups.splice(+b.dataset.rmg, 1); d.design.refIndex = 0; gRenderBuilder(info); }));
+  content.querySelectorAll("[data-rmg]").forEach((b) => b.addEventListener("click", () => { sync(); const i = +b.dataset.rmg, r = d.design.refIndex; d.groups.splice(i, 1);
+    d.design.refIndex = r === i ? 0 : r > i ? r - 1 : r; gRenderBuilder(info); }));        // the reference stays the same variant
   content.querySelectorAll("[data-mv]").forEach((b) => b.addEventListener("click", () => { sync(); const [i, s] = b.dataset.mv.split(",").map(Number); const [g] = d.groups.splice(i, 1); d.groups.splice(i + s, 0, g);
     const r = d.design.refIndex; d.design.refIndex = r === i ? i + s : r === i + s ? i : r; gRenderBuilder(info); }));
   $("#g-addg").addEventListener("click", () => { sync(); d.groups.push({name: "", samples: []}); gRenderBuilder(info); });
@@ -8288,7 +8303,7 @@ function gRenderResult(res, el, slug) {
       <button class="pbtn" id="g-edit">Edit</button><button class="pbtn" id="g-del">Delete</button>` : `<span class="cat">unsaved</span>`}</div>
     ${res.versions && res.versions.warning ? `<p class="note gversion" role="note">${esc(res.versions.warning)}</p>` : ""}
     ${gMethods(res)}
-    <section class="panel"><h3 class="gh">Variants</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
+    <section class="panel"><h3 class="gh">Variants</h3><div class="ggroups">${g.map((x) => [x, res.spec.design.preset === "reference" && x.name === res.spec.design.reference]).map(([x, ref]) => `<div${ref ? ' class="gref"' : ""}><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>${ref ? ` <b class="greftag">Reference</b>` : ""}
       <ul>${x.samples.map((s) => `<li${s.ok ? "" : ' class="gerr"'}>${esc(s.label)}${s.ok ? ` <span class="cat">${fmt(s.molecules)} molecules${(s.incomplete || []).length ? ` · generation${s.incomplete.length > 1 ? "s" : ""} ${s.incomplete.join(", ")} excluded (incomplete)` : ""}</span>` : `: excluded (${esc(s.problem)})`}</li>`).join("")}</ul></div>`).join("")}</div></section>
     ${(res.properties || []).length ? `<section class="panel ginforoot"><h3 class="gh">Cell properties ${gInfoBtn("props", "this test")}</h3>${gProps(res)}
       <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div></section>` : ""}
@@ -8494,6 +8509,9 @@ function ctrBelow(d, per) {
   if (d.why) return `<p class="cat">Not split further: ${esc(d.why)}.</p>`;
   const num = (v) => v == null ? "—" : v >= 100 ? fmt(Math.round(v)) : v === 0 ? "0" : v >= 0.001 ? +v.toPrecision(3) : v.toExponential(1), times = (r) => r == null || !isFinite(r) ? "—" : `×${r >= 100 ? fmt(Math.round(r)) : r.toPrecision(r < 0.1 ? 2 : 3)}`;
   const head = (last) => `<tr><th></th><th>${esc(d.from)}</th><th>${esc(d.to)}</th><th>${last}</th></tr>`;
+  if (d.counts)                       // a step has nothing to divide by: what was recorded, in its place
+    return `<table><tr><th></th><th>${esc(d.from)}</th><th>${esc(d.to)}</th></tr>${d.counts.map((x) => `<tr${x.key === "initiations" ? ` class="most"` : ""}><td>${esc(x.label)}</td><td>${num(x.from)}</td><td>${num(x.to)}</td></tr>`).join("")}</table>
+      <p class="cat">${d.lacks ? `No ${esc(d.lacks.what)} in ${d.lacks.in.map((s) => esc(d[s])).join(" or ")}, so the steps have no rates to compare.` : "The steps have no rates to compare."}${d.most != null ? ` <b>At most ${fmt(d.most)} initiation${d.most === 1 ? "" : "s"}</b> in either: too few to tell from chance.` : ""}</p>`;
   if (d.kind === "expression") {
     const most = d.steps.reduce((a, x) => Math.abs(Math.log(x.ratio)) > Math.abs(Math.log(a.ratio)) ? x : a);
     return `<table>${head("change")}${d.steps.map((x) => `<tr${x === most ? ` class="most"` : ""}><td><span class="term" title="${esc(CTR_STEP[x.key] || "")}">${esc(x.label)}</span>${x.unit ? ` <span class="cat">${esc(x.unit)}</span>` : ""}</td><td>${num(x.from)}</td><td>${num(x.to)}</td><td>${times(x.ratio)}</td></tr>

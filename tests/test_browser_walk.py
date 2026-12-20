@@ -318,6 +318,22 @@ def test_compare_groups_opens_and_offers_the_run_as_a_sample(page, with_run):
     assert RUN in p.text(".gcards"), "the run picked is not listed in its group"
 
 
+def test_the_reference_is_marked_on_its_variants_card_and_stays_with_it(page, with_run):
+    p = page(with_run)
+    p.open("/#groups", "#g-run", timeout=FIRST_WAIT_MS)
+    marked = "[...document.querySelectorAll('.gcard')].map((c) => c.classList.contains('gref'))"
+    p.pg.locator("#g-addg").click()
+    for i, name in enumerate("abc"):
+        p.pg.locator(f"[data-gname='{i}']").fill(name)
+    assert p.pg.evaluate(marked) == [True, False, False]
+    p.pg.locator(".grefpick").nth(2).click()
+    assert p.pg.evaluate(marked) == [False, False, True] and p.text("#g-dir") == "Fold change = each other variant ÷ c"
+    p.pg.locator("[data-rmg='0']").click()                          # another variant removed: the reference does not change
+    assert p.pg.evaluate(marked) == [False, True] and p.text("#g-dir") == "Fold change = b ÷ c"
+    p.pg.locator("[name=g-preset][value=trend]").check()
+    assert not any(p.pg.evaluate(marked)) and "no reference" in p.text("#g-dir")
+
+
 def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p = page(with_run)
     p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)

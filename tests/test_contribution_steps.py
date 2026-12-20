@@ -63,7 +63,10 @@ def test_replicates_are_averaged_before_the_steps_so_they_still_multiply():
 def test_few_initiations_are_said_and_a_step_with_nothing_to_divide_by_is_not_made_up():
     a, few, none = _numbers(600, 2.0, 40, 5.0, 300.0), _numbers(30, 2.0, 5, 5.0, 10.0), _numbers(30, 2.0, 0, 5.0, 10.0)
     assert steps.compare_chain([a], [few])["few"] == 5
-    assert "steps" not in steps.compare_chain([a], [none]) and "no initiation" in steps.compare_chain([a], [none])["why"]
+    got = steps.compare_chain([a], [none])                                          # the counts in the steps' place
+    assert "steps" not in got and got["lacks"] == {"what": "initiation", "in": ["to"]} and got["most"] is None
+    assert {r["key"]: (round(r["from"], 6), r["to"]) for r in got["counts"]} == {"copies": (2, 2), "initiations": (40, 0), "mrna": (5, 5), "made": (600, 30)}
+    assert steps.compare_chain([none], [few])["most"] == 5 and steps.compare_chain([none], [none])["lacks"]["in"] == ["from", "to"]
     assert steps.compare_chain([a], [None]) is None
     s = Series(c_copies=[[1.0] * 120] * 2)                                          # initiations not recorded
     assert steps.expression(_run(5), s, REG, "A[total]", "elongation", 1.0) is None
