@@ -230,7 +230,8 @@ def test_v2ecoli_beside_viva_mgen(tmp_path):
         code, own_meta = cf._get(base, "/api/meta")
         code, their_meta = cf._get(base, f"/api/meta?model={urllib.parse.quote(key)}")
         assert code == 200 and their_meta["model_name"] == models["compare"][0]["name"] != own_meta["model_name"]
-        assert their_meta["supports"] == d["models"][1]["supports"] and own_meta["supports"] == d["models"][0]["supports"]
+        for meta, m in ((own_meta, d["models"][0]), (their_meta, d["models"][1])):      # what the comparison lists (FEATURES), as each says it
+            assert m["supports"] == {k: meta["supports"][k] for k, _ in compare.FEATURES}
         assert their_meta["part_kinds"] and sum(their_meta["part_kinds"].values()) == d["models"][1]["sizes"]["processes"]
         assert d["models"][1]["organism"]["short"] == models["compare"][0]["organism"]["short"]
         # a card switched to a run of the other model asks about this model's molecule: answered for its
