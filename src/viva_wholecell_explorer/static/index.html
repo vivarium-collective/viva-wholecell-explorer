@@ -7940,11 +7940,13 @@ function gRenderBuilder(info) {
 // a hover box (position: fixed) beside the pointer, or below it, within what is in view. While the page is pinched, what
 // is in view is not the window, and browsers measure the pointer from one or the other: where (0, 0) lands says which
 function placeTip(tip, e, beside) {
-  tip.style.left = tip.style.top = "0px";
-  const z = tip.getBoundingClientRect(), v = window.visualViewport || {offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight};
+  const v = window.visualViewport || {offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight, scale: 1}, u = 1 / v.scale;
+  tip.style.left = tip.style.top = "0px"; tip.style.transformOrigin = "0 0"; tip.style.transform = u === 1 ? "" : `scale(${u})`;      // its usual size on the screen: a pinch is to see what is under it
+  const z = tip.getBoundingClientRect();
   const x0 = z.left + v.offsetLeft, y0 = z.top + v.offsetTop, x1 = x0 + v.width, y1 = y0 + v.height, w = z.width, h = z.height;
-  const left = e.clientX + 14 + w > x1 - 4 ? e.clientX - w - 12 : e.clientX + 14, top = beside ? e.clientY - h / 2 : e.clientY + 14 + h > y1 - 4 ? e.clientY - h - 10 : e.clientY + 14;
-  tip.style.left = `${Math.max(x0 + 4, left) - z.left}px`; tip.style.top = `${Math.max(y0 + 4, Math.min(y1 - h - 4, top)) - z.top}px`;
+  const left = e.clientX + 14 * u + w > x1 - 4 * u ? e.clientX - w - 12 * u : e.clientX + 14 * u;
+  const top = beside ? e.clientY - h / 2 : e.clientY + 14 * u + h > y1 - 4 * u ? e.clientY - h - 10 * u : e.clientY + 14 * u;
+  tip.style.left = `${Math.max(x0 + 4 * u, left) - z.left}px`; tip.style.top = `${Math.max(y0 + 4 * u, Math.min(y1 - h - 4 * u, top)) - z.top}px`;
 }
 const gDensity = () => Math.min(4, (window.devicePixelRatio || 1) * (window.visualViewport ? visualViewport.scale : 1));      // with the page zoomed or pinched
 function gScatter(cv, res, k, pts, X0, Y0, o) {
