@@ -8671,7 +8671,7 @@ function plFocusOf(F, idx) {
   const byUnit = new Map();
   F.units.forEach((u) => { const g = byUnit.get(u.index);
     if (g) { if (!g.genes.includes(u.gene)) g.genes.push(u.gene); return; }
-    byUnit.set(u.index, {index: u.index, id: u.id, forward: u.forward, prom: u.coordinate, genes: [u.gene], starts: u.starts, cut: u.cut_short, poly: u.polysomes,
+    byUnit.set(u.index, {index: u.index, id: u.id, forward: u.forward, prom: u.coordinate, genes: [u.gene], starts: u.starts, on: u.starts_on, cut: u.cut_short, poly: u.polysomes,
       lo: u.forward ? u.coordinate : u.coordinate - u.length, hi: u.forward ? u.coordinate + u.length : u.coordinate}); });
   const spans = [...byUnit.values()];
   const units = new Set(spans.map((u) => u.index));
@@ -8687,7 +8687,8 @@ function plFocusOf(F, idx) {
   const startsOn = (sp) => startsAt(sp, PLAYER.i);
   // the latest recorded start within the last PL_GLOW ticks, this one included: how many ticks ago, and how many
   // started then (null: none). What the promoter arrow's afterglow is drawn from: recorded ticks, nothing between
-  const lastStart = (sp) => { for (let k = 0; k < PL_GLOW && PLAYER.i - k >= 0; k++) { const n = startsAt(sp, PLAYER.i - k); if (n > 0) return {ago: k, n}; } return null; };
+  // and on which chromosome copies (on: [[copy, how many]], as far as the run's records tell; null: they do not)
+  const lastStart = (sp) => { for (let k = 0; k < PL_GLOW && PLAYER.i - k >= 0; k++) { const n = startsAt(sp, PLAYER.i - k); if (n > 0) return {ago: k, n, on: sp.on ? sp.on[PLAYER.i - k] || [] : null}; } return null; };
   const label = subs ? F.name : F.gene;
   return {F, step, spans, units, inSpan, at, recent, subs, label, startsOn, lastStart, idx, color: css(`--f${idx + 1}`), colorVar: `--f${idx + 1}`};
 }
@@ -8943,6 +8944,20 @@ function plMolFetch(i) {
   }
 }
 
+// which of the copies drawn (ds) a start on copy d is on now: that one, or, copied since, the first made from it
+function plCopyNow(d, ds, tree) {
+  if (ds.includes(d)) return d;
+  return ds.find((x) => { for (let k = x, n = 0; k != null && n < 20; n++) { k = (tree || {})[String(k)]; if (k === d) return true; } return false; });
+}
+// the RNA polymerases on a followed thing's units this tick (one gene's, if named), each with its place and how much of
+// its transcript it has made, where the run's records tell which unit each is on (the server: polymerases.py)
+function plOnUnits(X, gene) {
+  const L0 = ((PLAYER.meta.chromosome || {}).layers || [])[0], fr = PLAYER.frames.get(PLAYER.i), x = L0 && fr && fr.layers && fr.layers[L0.key];
+  if (!x || !x.u || !x.d) return [];
+  const units = new Map(X.spans.filter((sp) => !gene || sp.genes.includes(gene)).map((sp) => [sp.index, sp]));
+  return x.u.flatMap((u, j) => units.has(u) ? [{sp: units.get(u), coord: x.c[j], dom: x.d[j], len: Math.abs(x.c[j] - units.get(u).prom)}] : []);
+}
+
 // this tick's molecules, each on its own, when the run kept them completely at this tick; else null
 function plExactFrame() {
   const M = PLAYER.mol, fr = M && M.recorded ? M.frames.get(PLAYER.i) : null;
@@ -8972,10 +8987,15 @@ function plExactOf(X, fr) {
 function plMaking(FXs) {
   const EF = plExactFrame(), out = new Map();
   if (EF) FXs.forEach((X) => plExactOf(X, EF).forEach((t) => { if (!t.fin && !out.has(`${t.dom}:${t.coord}`)) out.set(`${t.dom}:${t.coord}`, {X, t}); }));
+  else FXs.forEach((X) => { const genes = X.subs ? X.subs.map((p) => p.gene) : [X.F.gene];
+    plOnUnits(X).forEach((t) => { if (out.has(`${t.dom}:${t.coord}`)) return;
+      const st = t.sp.genes.filter((g) => genes.includes(g)).map((g) => plGeneStart(t.sp, g));
+      out.set(`${t.dom}:${t.coord}`, {X, t: {...t, reached: st.some((x) => x == null) ? null : st.some((x) => t.len > x)}}); }); });
   return out;
 }
 // what a polymerase making a followed transcript says, on hover
 function plMakingSay(mk) {
+  if (!mk.t.ribos) return `transcribing ${esc(mk.t.sp.id)}${mk.t.reached === false ? `, upstream of ${esc(mk.X.subs ? "its subunits' genes" : mk.X.F.gene)}` : ""}: nascent transcript ${fmt(mk.t.len)} nt (unit determined from where and when it started)`;
   const {X, t} = mk, mine = t.ribos.filter((b) => b.mine).length, gene = X.subs ? "its subunits' genes" : X.F.gene;
   return t.reached === false ? `on ${esc(t.sp.id)}, upstream of ${esc(gene)}: nascent transcript ${fmt(t.len)} nt · ${fmt(t.ribos.length)} ribosome${t.ribos.length === 1 ? "" : "s"} bound`
     : `transcribing ${esc(t.sp.id)} (${esc(X.F.name)}): nascent transcript ${fmt(t.len)} nt${t.transl ? "" : ", non-translatable"} · ${fmt(t.ribos.length)} ribosome${t.ribos.length === 1 ? "" : "s"} bound, ${fmt(mine)} translating ${esc(X.subs ? "its subunits" : X.F.name)}`;
@@ -9454,7 +9474,7 @@ function plDrawChrom(off = null) {
   // a protein followed: its gene's units marked on every copy that has them (drawn at least a few px long: a gene
   // is a few thousandths of the chromosome), and only what is on them shown
   const FX = plFocus(), FXs = plFocusAll();
-  const keep = (L, x, j) => !FXs.length ? true : FXs.some((X) => x.u ? X.units.has(x.u[j]) : X.inSpan(x.c[j]));
+  const keep = (L, x, j) => !FXs.length ? true : FXs.some((X) => x.u && x.u[j] != null ? X.units.has(x.u[j]) : X.inSpan(x.c[j]));   // a polymerase whose unit is not known: by where it is
   // names already on the drawing, which a gene's name keeps clear of: the origin's and the terminus's
   const labelled = new Set(), placed = [[cx - R - 26, cy], [cx + R - 34, cy]], nameAt = new Map(), ringed = new Set();
   // who follows each unit: a unit two followed things share is drawn once, in a stripe of each one's colour
@@ -9503,19 +9523,34 @@ function plDrawChrom(off = null) {
         c.font = `600 12px ${css("--font")}`;
         const half = c.measureText(name).width / 2, lft = half + 18, top = 14;
         const fit = ([x, y]) => [Math.max(lft, Math.min(W - half - 4, x)), Math.max(top, Math.min(H - 8, y))];
-        const base = spots(mid)[0].at(30), clear = ([lx, ly]) => !placed.some(([x, y]) => Math.abs(x - lx) < 44 && Math.abs(y - ly) < 14);
+        const base = spots(mid)[0].at(44), clear = ([lx, ly]) => !placed.some(([x, y]) => Math.abs(x - lx) < 44 && Math.abs(y - ly) < 14);
         let lab = [0, -16, 16, -32, 32, -48, 48].map((dy) => fit([base[0], base[1] + dy])).find(clear) || fit(base);
         placed.push(lab);
         c.fillStyle = acc; c.fillText(name, lab[0], lab[1] + 4);
         const at = {x: lab[0] - c.measureText(name).width / 2 - 9, y: lab[1]}; c.font = fontS;
         sp.genes.forEach((g) => nameAt.set(g, at));
       }
-      // starts are recorded per gene, not per copy: the promoter arrow goes by its name, on no copy
-      const st = FXi.lastStart(sp), at = st && sp.genes.map((g) => nameAt.get(g)).find(Boolean);
+      // the promoter arrow: at the promoter, on each copy that fired; by the gene's name, on no copy, for starts whose
+      // copy the run's records do not tell
+      const st = FXi.lastStart(sp), here = st ? spots(sp.prom) : [];
+      let told = 0;
+      ((st && st.on) || []).forEach(([d, n]) => {
+        const dn = plCopyNow(d, here.map((q) => q.d), f.tree), q = here.find((q) => q.d === dn); if (!q) return;
+        told += n;
+        const step = (sp.forward ? 1 : -1) * 4 * bpPerPx, ahead = spots(sp.prom + step).find((z) => z.d === dn) || q;
+        const a = q.at(6), b = q.at(17), z = ahead.at(17), ux = (b[0] - a[0]) / 11, uy = (b[1] - a[1]) / 11;
+        let tx = z[0] - b[0], ty = z[1] - b[1]; const tl = Math.hypot(tx, ty); if (tl > 0.01) { tx /= tl; ty /= tl; } else { tx = -uy; ty = ux; }
+        const e = [b[0] + 9 * tx, b[1] + 9 * ty];
+        c.save(); c.globalAlpha = plGlowAlpha(st.ago); c.strokeStyle = acc; c.lineWidth = 2; c.lineCap = "round"; c.lineJoin = "round";
+        c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(e[0], e[1]);
+        c.moveTo(e[0] - 4 * tx + 3.2 * ux, e[1] - 4 * ty + 3.2 * uy); c.lineTo(e[0], e[1]); c.lineTo(e[0] - 4 * tx - 3.2 * ux, e[1] - 4 * ty - 3.2 * uy); c.stroke(); c.restore();
+        hit((b[0] + e[0]) / 2, (b[1] + e[1]) / 2, 9, `${plStartSay({...st, n}, esc(sp.genes.join(", ")))} · chromosome copy index ${esc(String(d))}`);
+      });
+      const at = st && told < st.n && sp.genes.map((g) => nameAt.get(g)).find(Boolean);
       if (at && !ringed.has(at)) { ringed.add(at);
         c.save(); c.globalAlpha = plGlowAlpha(st.ago); c.strokeStyle = acc; c.lineWidth = 2; c.lineCap = "round"; c.lineJoin = "round";
         c.stroke(new Path2D(plArrowPath(at.x - 5, at.y))); c.restore();
-        hit(at.x, at.y, 8, `${plStartSay(st, esc(sp.genes.join(", ")))} (chromosome copy not recorded)`); }
+        hit(at.x, at.y, 8, `${plStartSay({...st, n: st.n - told}, esc(sp.genes.join(", ")))} (${st.on ? "which chromosome copy could not be determined" : "chromosome copy not recorded"})`); }
     });
   });
   // polymerases as short ticks on the outside of their copy, factors as dots on the inside
@@ -9560,7 +9595,7 @@ function plDrawChrom(off = null) {
     leg.push(item(plSwatch(Xs.map((X) => X.color)), null, `${gs.slice(0, 3).join(", ")}${gs.length > 3 ? ` +${gs.length - 3}` : ""}`,
       `highlighted: genes encoding ${Xs.map((X) => X.F.name).join(" and ")} (${gs.join(", ")})`)); });
   if (FXs.length) leg.push(item(plArrowSvg(mute), null, "initiation",
-    `promoter arrow beside a gene's name: transcription initiation; full opacity at that time step, fading over the next ${PL_GLOW - 1} (chromosome copy not recorded)`));
+    `promoter arrow on a chromosome copy: transcription initiation on that copy; beside a gene's name: the copy is not known. Full opacity at that time step, fading over the next ${PL_GLOW - 1}`));
   if (!off) plAbout("#pl-chabout", [
     {bubble: "Theta (θ) replication intermediate: the replicated region is drawn as a bubble, one daughter duplex on the circle and the other spanning fork to fork. The bubble deepens as the replicated length grows and flips outside the unreplicated region (a drawing device, not recorded); the two copies separate when the forks meet. Shape not to scale; positions along each duplex are proportional.",
      two: "Replication terminated: two chromosomes, each a parental strand (outside) and a newly synthesized strand (inside).",
@@ -9571,7 +9606,7 @@ function plDrawChrom(off = null) {
     shape === "bubble" || shape === "two" || shape === "bubbles" || shape === "tree" ? "Strand composition: each daughter is one parental and one newly synthesized strand (semiconservative replication; drawn by that rule, not recorded per position)." : "",
     "At recorded positions, on the recorded copy: replication forks, RNA polymerases (marks outside the strand), bound factors (dots inside) and collisions (this time step only).",
     ...ch.events.filter((E) => E.about).map((E) => `${esc(E.label)}: ${esc(E.about)}.`),
-    FXs.length ? `Following ${esc(FXs.map((X) => X.label).join(", "))}: only the transcription units of ${FXs.length > 1 ? "their" : "its"} genes are shown, each highlighted in its colour (units drawn wider than to scale). RNA polymerases are assigned by position within a unit (which gene each transcribes is not recorded); factors by the unit they are bound to. Locus detail (to scale, as on a unit's page): each unit once, an arrow from its promoter in the direction of transcription, and its genes beneath (followed genes coloured); then each copy of the region as a line, with its RNA polymerases (blue), factors bound at its promoters (green, named), and a ring at a promoter when its gene initiated transcription this time step (on every copy: the run records the number of initiations, not the copy).` : "",
+    FXs.length ? `Following ${esc(FXs.map((X) => X.label).join(", "))}: only the transcription units of ${FXs.length > 1 ? "their" : "its"} genes are shown, each highlighted in its colour (units drawn wider than to scale). Each RNA polymerase's unit is determined from where and when it started (one there from birth, by its position alone); factors are assigned by the unit they are bound to. Locus detail (to scale, as on a unit's page): each unit once, an arrow from its promoter in the direction of transcription, and its genes beneath (followed genes coloured); then each copy of the region as a line, with its RNA polymerases (blue), factors bound at its promoters (green, named), and an arrow at a promoter when it initiated transcription, on the copy it did so on.` : "",
     plExactFrame() && FXs.length ? "Locus detail (per-molecule output recorded): which RNA polymerases transcribe a followed gene is recorded, not inferred from position. Dot in the gene's colour: transcribing it; grey: on its unit, upstream of the gene; blue: transcribing another unit. Click one (pauses playback) for its nascent-transcript length and bound ribosomes." : "",
   ]);
   if (off) return;
@@ -9625,7 +9660,12 @@ function plGene(f, spots, FXs) {
   // one compact row: short labels, what each means in full on hover (and in "How the chromosome is drawn")
   const who = FXs.length > 1 ? "a followed gene's" : `${esc(FXs[0].F.gene || FXs[0].F.name)}'s`;
   const tip = (t, body) => `<span class="plk" title="${t}">${body}</span>`;
-  const key = plExactFrame() ? `<div class="plleg plgenekey" title="Click a polymerase dot (pauses playback) for its nascent-transcript length and bound ribosomes">
+  const L0 = ((PLAYER.meta.chromosome || {}).layers || [])[0], told = !plExactFrame() && L0 && f.layers[L0.key] && f.layers[L0.key].u;
+  const key = told ? `<div class="plleg plgenekey">
+    ${tip(`RNA polymerase synthesizing ${who} transcript (its unit determined from where and when it started)`, `${FXs.map((X) => dot(X.color)).join("")}synthesizing ${who} transcript`)}
+    ${tip("RNA polymerase on one of its units, upstream of the gene", `${dot(css("--muted"))}upstream of the gene`)}
+    ${tip("RNA polymerase transcribing another unit, or there since birth (its unit not known)", `${dot(css("--s1"))}another unit, or not known`)}</div>`
+    : plExactFrame() ? `<div class="plleg plgenekey" title="Click a polymerase dot (pauses playback) for its nascent-transcript length and bound ribosomes">
     ${tip(`RNA polymerase synthesizing ${who} transcript (recorded: per-molecule output)`, `${FXs.map((X) => dot(X.color)).join("")}synthesizing ${who} transcript`)}
     ${tip("RNA polymerase on one of its units, upstream of the gene", `${dot(css("--muted"))}upstream of the gene`)}
     ${tip("RNA polymerase transcribing another unit", `${dot(css("--s1"))}transcribing another unit`)}
@@ -9634,8 +9674,8 @@ function plGene(f, spots, FXs) {
       ${tip("ribosome on the transcript, at its recorded position", `${G0.ribo(1)}ribosome`)}${tip("ribosome translating the followed protein (others on the same transcript translate other genes)", `${G0.ribo(1, css("--muted"))}ringed: translating ${FXs.length > 1 ? "the followed protein" : esc(FXs[0].F.name)}`)}` : ""}
     <span class="cat">· click a dot for details</span></div>` : "";
   // a run that kept no molecule on its own: said, rather than the transcripts just not being there
-  const M = PLAYER.mol, noMol = !key && M && M.run === PLAYER.run && M.recorded === false
-    ? `<p class="cat plgenenote" title="${esc(M.why || "")}">Per-molecule output not recorded for this run: RNA polymerases are drawn at their positions, without their transcripts, transcript lengths or bound ribosomes. Record the run again with per-molecule output enabled to show them.</p>` : "";
+  const M = PLAYER.mol, noMol = !plExactFrame() && M && M.run === PLAYER.run && M.recorded === false
+    ? `<p class="cat plgenenote" title="${esc(M.why || "")}">Bound ribosomes not shown: they need a run recorded with per-molecule output.</p>` : "";
   // one close-up per gene: a protein and a complex of it share it, headed by both
   const groups = plByGenes(FXs);
   el.innerHTML = key + noMol + groups.map((Xs) => (FXs.length > 1 ? `<div class="plgenehead">${Xs.map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")}${Xs.length > 1 ? ` <span class="cat">· encoded by the same gene</span>` : ""}</div>` : "") + plGeneOne(f, spots, Xs[0])).join("");
@@ -9662,7 +9702,7 @@ function plGeneOne(f, spots, FX) {
       // its own length and genes (in the order transcribed, from its page once read), and the first of them
       const tu = plTu(sp.id), ug = tu && tu.genes ? [...tu.genes].sort((p, q) => (sp.forward ? 1 : -1) * (Math.min(p.from, p.to) - Math.min(q.from, q.to))).map((x) => x.symbol) : null;
       const says = `${esc(sp.id)}: ${fmt(sp.hi - sp.lo)} bp${ug && ug.length ? ` from its promoter upstream of ${esc(ug[0])} · genes ${esc(ug.join(", "))}` : ` · ${esc(sp.genes.join(", "))}`}, transcribed ${sp.forward ? "rightward" : "leftward"}`;
-      svg += `<g><title>${says}${n0 > 0 ? ` · ${fmt(n0)} transcription initiation${n0 > 1 ? "s" : ""} this time step (chromosome copy not recorded)` : ""}</title>
+      svg += `<g><title>${says}${n0 > 0 ? ` · ${fmt(n0)} transcription initiation${n0 > 1 ? "s" : ""} this time step${st && st.on ? "" : " (chromosome copy not recorded)"}` : ""}</title>
         <rect x="${Math.min(a, b)}" y="${y - 5}" width="${Math.max(2, Math.abs(b - a))}" height="10" fill="transparent"/>
         <rect x="${Math.min(a, b) + (sp.forward ? 0 : 6)}" y="${y - 1.5}" width="${Math.max(2, Math.abs(b - a) - 6)}" height="3" fill="${mute}"/>
         <path d="M${end},${y} l${-dir * 7},-4.5 v9 z" fill="${mute}"/>
@@ -9710,16 +9750,20 @@ function plGeneOne(f, spots, FX) {
       const copySay = `${esc(genes.join(", "))} on chromosome copy index ${esc(String(d ?? "—"))}: one row per copy of this region at this time point`;
       svg += `<text x="4" y="${cy + 4}" font-size="11" fill="${mute}"><title>${copySay}</title>copy ${r + 1}</text>
         <line x1="${X(g.lo)}" x2="${X(g.hi)}" y1="${cy}" y2="${cy}" stroke="${css("--line")}" stroke-width="3" stroke-linecap="round"><title>${copySay}</title></line>`;
+      // the starts on this copy, at their promoters
+      g.spans.forEach((sp) => { const st = FX.lastStart(sp), n = ((st && st.on) || []).filter(([x]) => plCopyNow(x, copies, f.tree) === d).reduce((a, [, k]) => a + k, 0);
+        if (!n) return; const from = X(sp.prom);
+        tops += `<g class="plstart" opacity="${plGlowAlpha(st.ago).toFixed(2)}"><title>${plStartSay({...st, n}, esc(sp.id))} · on this copy</title><path d="${plArrowPath(from, cy - 3, 0.9)}" transform="${sp.forward ? "" : `translate(${2 * from} 0) scale(-1 1)`}" fill="none" stroke="${FX.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`; });
       const bound = [];                                    // the factors on this copy: [x, name], gathered below
       poly.forEach(({L, li, x}) => x.c.forEach((v, j) => {
         if (x.d && x.d[j] !== d) return;
-        if (!(x.u ? units.has(x.u[j]) : inG(v))) return;
+        if (!(x.u && li > 0 ? units.has(x.u[j]) : inG(v))) return;
         if (li === 0) {
           // a run that kept each molecule: in the followed one's colour when making its transcript, grey when on its
           // unit but not yet at its gene, blue (as everywhere) when making another unit's transcript
-          const mk = EFc ? makingC.get(`${d}:${v}`) : null;
+          const mk = makingC.get(`${d}:${v}`) || null;
           const fill = mk ? (mk.t.reached === false ? mute : mk.X.color) : "var(--s1)";
-          const say = mk ? `RNA polymerase ${plMakingSay(mk)} · ${plWhere(v, d)}` : `one of the ${esc(L.label)}: ${plWhere(v, d)}${EFc ? " · transcribing another unit" : ""}`;
+          const say = mk ? `RNA polymerase ${plMakingSay(mk)} · ${plWhere(v, d)}` : `one of the ${esc(L.label)}: ${plWhere(v, d)}${EFc || (x.u && x.u[j] != null) ? " · transcribing another unit" : x.u ? " · there since birth or not matched to an initiation: its unit is not known" : ""}`;
           svg += `<circle class="plpol" cx="${X(v)}" cy="${cy}" r="${mk ? 3.8 : 3.4}" fill="${fill}"><title>${say}</title></circle>`;
         }
         else bound.push([X(v), x.w && FX.F.factors[String(x.w[j])] ? plFactorName(FX.F.factors[String(x.w[j])]) : L.label]);
@@ -10117,22 +10161,34 @@ function plCellDraw(FX) {
   // a ribosome: its large and small subunit (sc: smaller, on a transcript still being made)
   const riboAt = (x, y, sc = 1, say = "a ribosome") => { c.fillStyle = cr; c.beginPath(); c.ellipse(x, y, 3.6 * sc, 2.7 * sc, 0, 0, 6.3); c.fill();
     c.beginPath(); c.ellipse(x, y - 3.2 * sc, 2.5 * sc, 1.8 * sc, 0, 0, 6.3); c.fill(); hit(x, y - 1, 4 * sc + 1, say); };
+  const pxPerNt = 1 / 120, tLen = (nt) => Math.max(8, Math.min(70, nt * pxPerNt));
   // transcripts being made, hanging from the gene, each with its RNA polymerase, and the ribosomes already
   // translating them (onIt, shared among the transcripts drawn, along each from its free end); at most 30 drawn
-  const hang = (genes, part, cm, cpol, onIt = 0, what = "transcript", riboWhat = "ribosome") => { if (part == null || !genes.length) return;
-    const nT = Math.min(part, 30);
+  // own: those whose RNA polymerase is known (plOnUnits), each drawn from it, where it is, as long as it is by now; the
+  // rest are shared out over the gene's copies
+  // a gene is a few thousandths of the chromosome: those on one copy are fanned out, the k-th of m, not laid on each other
+  const fan = (k, m) => (k - (m - 1) / 2) * Math.min(0.42, 2.6 / Math.max(1, m - 1));
+  const fanned = (list, dom) => list.map((x, i) => { const same = (y) => dom(y) === dom(x);
+    return fan(list.slice(0, i).filter(same).length, list.filter(same).length); });
+  const ownOf = (X, gene) => chromAt && toCell ? ((ts) => { const turn = fanned(ts, (t) => t.dom); return ts.map((t, k) => { const p = toCell(chromAt(t.dom, t.coord, 0)), q = toCell(chromAt(t.dom, t.coord, 12));
+    return {at: p, a: Math.atan2(q[1] - p[1], q[0] - p[0]) + turn[k], len: t.len, say: plWhere(t.coord, t.dom)}; }); })(plOnUnits(X, gene)) : [];
+  const hang = (genes, part, cm, cpol, onIt = 0, what = "transcript", riboWhat = "ribosome", own = []) => { if (part == null || !genes.length) return;
+    const nT = Math.min(Math.max(part, own.length), 30), nOwn = Math.min(own.length, nT);
     for (let k = 0; k < nT; k++) {
-      const [gx, gy] = genes[k % genes.length], a = -Math.PI / 2 + (k - (part - 1) / 2) * 0.5;
+      const O = k < nOwn ? own[k] : null, j = k - nOwn;
+      const [gx, gy] = O ? O.at : genes[j % genes.length], a = O ? O.a : -Math.PI / 2 + (j - (part - nOwn - 1) / 2) * 0.5;
       const pt = (d, t) => { const wob = Math.sin(t * 1.4) * 2; return [gx + Math.cos(a) * d - Math.sin(a) * wob, gy + Math.sin(a) * d + Math.cos(a) * wob]; };
       // the transcript drawn long enough for the ribosomes on it, a few pixels apart (eight in a row, further rows beside it)
-      const mine = Math.floor(onIt / nT) + (k < onIt % nT ? 1 : 0), T = Math.max(10, Math.ceil((Math.min(8, mine) * 4.5 + 6) / 1.6));
+      const mine = Math.floor(onIt / nT) + (k < onIt % nT ? 1 : 0), T = O ? Math.ceil(tLen(O.len) / 1.6) : Math.max(10, Math.ceil((Math.min(8, mine) * 4.5 + 6) / 1.6));
+      const gap = O ? Math.min(4.5, (T * 1.6 - 2) / Math.max(1, Math.min(8, mine))) : 4.5;
       c.strokeStyle = cm; c.lineWidth = 1.6; c.beginPath();
       for (let t = 0; t <= T; t++) c.lineTo(...pt(4 + t * 1.6, t));
       c.stroke(); c.fillStyle = cpol; c.beginPath(); c.arc(gx + Math.cos(a) * 3, gy + Math.sin(a) * 3, 2.6, 0, 6.3); c.fill();
-      const tSay = `nascent ${what}, its RNA polymerase (dot) at the gene. Position and length schematic: the run records counts per gene only`;
+      const tSay = O ? `nascent ${what}: ${fmt(O.len)} nt, drawn from its RNA polymerase (dot), at ${O.say}`
+        : `nascent ${what}, its RNA polymerase (dot) at the gene. Position and length schematic: which RNA polymerase is making it is not known`;
       for (let t = 2; t <= T; t += 3) hit(...pt(4 + t * 1.6, t), 4, tSay);
       hit(gx + Math.cos(a) * 3, gy + Math.sin(a) * 3, 4, `RNA polymerase synthesizing ${what}`);
-      for (let r = 0; r < mine; r++) { const d = 4 + T * 1.6 - 2 - (r % 8) * 4.5, [rx, ry] = pt(d, (d - 4) / 1.6), side = 4 * Math.floor(r / 8);
+      for (let r = 0; r < mine; r++) { const d = 4 + T * 1.6 - 2 - (r % 8) * gap, [rx, ry] = pt(d, (d - 4) / 1.6), side = 4 * Math.floor(r / 8);
         riboAt(rx + Math.sin(a) * side, ry - Math.cos(a) * side, 0.6, `${riboWhat}, on a nascent mRNA`); }
     } };
   // a followed protein's or complex's mRNAs (a complex's: each protein subunit's, its steps under "<key>@<subunit>"):
@@ -10154,7 +10210,7 @@ function plCellDraw(FX) {
       const genes = genesOf(X, mk.gene);
       // the ribosomes on its mRNAs still being made: on the transcripts hanging from the gene (when they are drawn)
       const onPart = ribo == null || rp == null || !part || !genes.length ? 0 : Math.min(rp, ribo, 240);
-      hang(genes, part, cm, cr, onPart, `${esc(mk.gene)} mRNA`, `ribosome translating ${esc(X.subs ? X.subs.find((p) => p.gene === mk.gene)?.name || mk.gene : X.F.name)}`);
+      hang(genes, part, cm, cr, onPart, `${esc(mk.gene)} mRNA`, `ribosome translating ${esc(X.subs ? X.subs.find((p) => p.gene === mk.gene)?.name || mk.gene : X.F.name)}`, ownOf(X, mk.gene));
       if (part != null && genes.length) D.dPart += Math.min(part, 30);
       const nm = full == null ? 0 : Math.max(0, Math.min(full, 80 - slot)), s0 = slot;
       const nr = ribo == null ? 0 : Math.min(ribo - onPart, 240), onEach = nm ? Math.ceil(nr / nm) : 0, L = Math.max(24, Math.min(8, onEach) * 6 + 8);
@@ -10183,7 +10239,6 @@ function plCellDraw(FX) {
   const exact = MF && MF.rna ? MF : null, drawnIds = new Set();
   // a gene's start on one of its units, in nt from the unit's start (from the unit's own page); null until read
   const geneStart = plGeneStart;
-  const pxPerNt = 1 / 120, tLen = (nt) => Math.max(8, Math.min(70, nt * pxPerNt));
   const wave = (pts, col, dashed) => { c.save(); if (dashed) { c.setLineDash([3, 3]); c.globalAlpha = 0.6; }
     c.strokeStyle = col; c.lineWidth = 1.7; c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.restore(); };
   const riboX = (x, y, sc, mineCol, say) => { if (!mineCol) { c.save(); c.globalAlpha = 0.45; riboAt(x, y, sc, say); c.restore(); return; }
@@ -10199,6 +10254,7 @@ function plCellDraw(FX) {
     const onT = new Map();
     exact.ribo.forEach(([t, prot, pos]) => { (onT.get(t) || onT.set(t, []).get(t)).push([prot, pos]); });
     const riboSay = (prot, pos) => { const P = M.proteins[String(prot)]; return `ribosome translating ${esc(P ? P.name : "a protein")}${P && !ids.has(P.id) ? ` (another gene on this polycistronic transcript: ${esc(P.gene || "")})` : ""}, at ${fmt(pos)} nt on its transcript`; };
+    const making = exact.rna.filter((x) => !x[3] && units.has(x[1])), turns = fanned(making, (x) => x[6]), turnOf = new Map(making.map((x, k) => [x[0], turns[k]]));
     exact.rna.forEach(([id, unit, len, fin, transl, coord, dom]) => {
       const sp = units.get(unit); if (!sp) return;
       const st = sp.genes.filter((g) => genes.includes(g)).map((g) => geneStart(sp, g));
@@ -10214,7 +10270,7 @@ function plCellDraw(FX) {
         const a0 = chromAt && toCell ? toCell(chromAt(dom, coord, 0)) : null;
         if (!a0 || E.dMade >= 40) { if (!a0) E.noPol++; return; }
         const a1 = toCell(chromAt(dom, coord, 12)), dl = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1;
-        const ux = (a1[0] - a0[0]) / dl, uy = (a1[1] - a0[1]) / dl;
+        const va = Math.atan2((a1[1] - a0[1]) / dl, (a1[0] - a0[0]) / dl) + turnOf.get(id), ux = Math.cos(va), uy = Math.sin(va);
         const at = (f) => { const d = 3 + f * L, w = Math.sin(d * 0.9) * 1.8; return [a0[0] + ux * d - uy * w, a0[1] + uy * d + ux * w]; };
         wave(Array.from({length: 13}, (_, k) => at(k / 12)), cm, !transl);
         c.fillStyle = cr; c.beginPath(); c.arc(a0[0], a0[1], 2.6, 0, 6.3); c.fill();
@@ -10257,7 +10313,7 @@ function plCellDraw(FX) {
     const part = n("being_made"), tot = n("rna"), free = n("rna_free"), chg = n("rna_charged");
     const genes = genesOf(FX);
     const EX = exact ? drawExact(FX) : null;
-    if (!EX) hang(genes, part, cm, cr);
+    if (!EX) hang(genes, part, cm, cr, 0, "transcript", "ribosome", ownOf(FX));
     if (tot != null) {
       const k1 = per(tot, 450), nf = free == null ? 0 : Math.round(free / k1), nc = chg == null ? 0 : Math.round(chg / k1), nt = Math.round(tot / k1);
       for (let k = 0; k < nt; k++) dot(spot(F, 3, k), k < nf ? own : k < nf + nc ? cc : own, 2.3, free != null && k < nf,
@@ -10269,8 +10325,8 @@ function plCellDraw(FX) {
     } else key.push(`<span class="cat">count not recorded</span>`);
     if (EX) key.unshift(...exactKey(FX, EX));
     else if (FX.step.being_made) { key.unshift(`<span class="plk">nascent</span>${nb(K.making(cm), part)}${drawn(genes.length && part != null ? Math.min(part, 30) : 0, part)}`);
-      about.unshift(`Nascent transcripts drawn at the gene on the chromosome, each with its RNA polymerase. Promoter arrow beside the gene's name: transcription initiation (fades over ${PL_GLOW - 1} time steps).`); }
-    else if (!EX) about.unshift(`Nascent-transcript counts are recorded for mRNA and rRNA only; none drawn for this RNA. Promoter arrow beside the gene's name: transcription initiation (fades over ${PL_GLOW - 1} time steps).`);
+      about.unshift(`Nascent transcripts drawn at the gene on the chromosome, each with its RNA polymerase. Promoter arrow: transcription initiation, on the chromosome copy it was on (beside the gene's name when the copy is not known); fades over ${PL_GLOW - 1} time steps.`); }
+    else if (!EX) about.unshift(`Nascent-transcript counts are recorded for mRNA and rRNA only; none drawn for this RNA. Promoter arrow: transcription initiation, on the chromosome copy it was on (beside the gene's name when the copy is not known); fades over ${PL_GLOW - 1} time steps.`);
   } else if (FX) {
     const {at, F} = FX, n = (k) => { const x = at(k); return x == null ? null : Math.round(x); };
     // its copies (a protein's dots, a complex's hexagons) in its own colour; a complex's free subunits as green dots
@@ -10310,7 +10366,7 @@ function plCellDraw(FX) {
     if (!EX) about.unshift(split ? `Nascent mRNAs drawn at the gene on the chromosome, each with its RNA polymerase${rpS != null ? " and its co-transcriptionally bound ribosomes (smaller; translation initiates before transcription ends)" : ""}; full-length mRNAs at schematic positions in the cell (at most 80 drawn), carrying the other ribosomes translating ${FX.subs ? "its subunits" : "it"} (polysomes, up to eight per row).`
       : "The run records mRNA counts without distinguishing nascent from full-length: all are drawn in the cell.",
       FX.subs && FX.spans.some((sp) => sp.genes.length > 1) ? "mRNA is recorded per gene: a polycistronic transcript carrying two of its genes counts for each." : "",
-      `Promoter arrow beside the gene's name: transcription initiation, full opacity at that time step and fading over the next ${PL_GLOW - 1} (initiations recorded per gene, not per gene copy).`);
+      `Promoter arrow: transcription initiation, on the chromosome copy it was on (beside the gene's name when the copy is not known); full opacity at that time step, fading over the next ${PL_GLOW - 1}.`);
   }
   // the others followed: their mRNAs and the ribosomes on them (an RNA's transcripts being made), all in their
   // colours, and their copies; the key a row for each one followed (the one in detail first)
@@ -10321,7 +10377,7 @@ function plCellDraw(FX) {
     else if (X.F.kind !== "rna") key.push(...mrnaKey(X, mrnas(X)));
     else if (X.step.being_made) {
       const part = X.at("being_made"), genes = genesOf(X), np = part == null ? null : Math.round(part);
-      hang(genes, np, X.color, cr);
+      hang(genes, np, X.color, cr, 0, "transcript", "ribosome", ownOf(X));
       key.push(`<span class="plk">being made</span>${nb(K.making(X.color), np)}${drawn(genes.length && np != null ? Math.min(np, 30) : 0, np)}`);
     }
     const tk = X.F.kind === "rna" ? "rna" : "protein", fk = X.F.kind === "rna" ? "rna_free" : "protein_free";
@@ -10337,8 +10393,8 @@ function plCellDraw(FX) {
     }
     flush(X);
   });
-  if (FX) sym("ring", G.ring(), `transcription initiation (beside the gene's name: gene copy not recorded); full opacity at that time step, fading over the next ${PL_GLOW - 1}`);
-  if (FX) about.push("Nascent transcripts are counted per gene, not per gene copy or polymerase: they are distributed over the gene's copies and drawn at equal length (schematic). (The Chromosome panel shows the RNA polymerases at their recorded positions, but the run does not record which unit each is transcribing.)");
+  if (FX) sym("ring", G.ring(), `transcription initiation, on the gene copy it was on (beside the gene's name: copy not known); full opacity at that time step, fading over the next ${PL_GLOW - 1}`);
+  if (FX) about.push(exact ? "" : "Nascent transcripts are drawn from their own RNA polymerase, at its recorded position and chromosome copy, as long as it has transcribed (1 px per 120 nt, 8–70 px). The run does not record which unit each polymerase is on: it is determined from where and when each started. They can be a few more than the per-gene count, which leaves out transcripts already marked for degradation. Those whose polymerase is not known (there since birth) are shared out over the gene's copies at equal length (schematic).");
   if (several) about.push("Several followed: each one's mRNAs, nascent transcripts and molecules are in its colour (molecules as dots, open = free, filled = not free; mRNAs as wavy lines); ribosomes share one colour. At most 80 full-length mRNAs are drawn in total.");
   if (!FX) {
     // no protein followed: the cell's large populations (more than a few dozen copies), one mark per many

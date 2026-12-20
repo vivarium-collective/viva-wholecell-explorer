@@ -17,7 +17,7 @@ import threading
 
 import numpy as np
 
-from viva_wholecell_explorer import run_view
+from viva_wholecell_explorer import polymerases, run_view
 
 MAX_FRAMES = 60                 # frames per request: a second or so of playing
 _TABLES: dict = {}              # run name -> (row by time, {column: list array})
@@ -196,6 +196,7 @@ def frames(h, qs):
     except ValueError:
         return h._json({"error": "frame index (i) and frame count (n) must be integers"}, 400)
     row_of, arrays, missing = _table(run, chrom)
+    found = polymerases.of_run(h, run, chrom)
     f = chrom.get("forks") or {}
     out = []
     for i in range(i0, min(i0 + n, len(cs.time))):
@@ -223,6 +224,10 @@ def frames(h, qs):
                     v = _at(arrays, col, r)
                     if v is not None and len(v) == len(c):
                         L[k] = v
+                if x.get("initiations") and "u" not in L:       # which unit each polymerase is on, worked out
+                    u = polymerases.units_at(found, t, len(c))
+                    if u is not None:
+                        L["u"] = u
         # the copies' family tree, for the copies there are at this tick (and the new copies of those being copied)
         tree = _copy_tree(run, chrom)
         if tree:
@@ -465,6 +470,8 @@ def _protein(h, reg, series, run, idx, eid):
                    "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
                    # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
                    "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u),
+                   # on which chromosome copy each of them was, where the run's records tell (polymerases.py)
+                   "starts_on": polymerases.starts_of(_found(h, run), u, [run.times[j] for j in idx]),
                    # the ribosomes on each of its finished transcripts, each tick (making any gene on them)
                    "polysomes": poly.get(u)}
                   for u in tus],
@@ -529,7 +536,9 @@ def _rna(h, reg, series, run, idx, eid, c):
         "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
                    "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
                    # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
-                   "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u)}
+                   "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u),
+                   # on which chromosome copy each of them was, where the run's records tell (polymerases.py)
+                   "starts_on": polymerases.starts_of(_found(h, run), u, [run.times[j] for j in idx])}
                   for u in tus],
         "factors": {str(tf["index"]): {"id": tf["id"], "gene": tf["gene"]} for tf in reg["tfs"]
                     if any(x["tf"] == tf["index"] for u in tus for x in reg["tus"][u]["tfs"])},
@@ -542,6 +551,10 @@ def _rna(h, reg, series, run, idx, eid, c):
         "not_counted": [] if cc.get("is_rRNA") else ["nascent transcripts (recorded for mRNAs and rRNAs only)"],
         "labels": labels,
     }
+
+
+def _found(h, run):
+    return polymerases.of_run(h, run, (_spec(h) or {}).get("chromosome") or {})
 
 
 def _where(h, eid) -> list:
