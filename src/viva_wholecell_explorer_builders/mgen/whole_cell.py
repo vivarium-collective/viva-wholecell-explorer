@@ -63,3 +63,6 @@ CHROMOSOME = {"copied_fraction": "replicated_fraction", "segregated_fraction": "
 #: pools are not part of dry mass
 CELL = {"volume": "volume", "division": "contraction_progress", "machinery": ["ribosome_30S", "ribosome_50S", "rna_pol", "chromosome_copy"],
         "mass_parts": [], "mass_total": "dry_mass"}
+
+#: the model's own code: two runs whose commits differ only elsewhere ran the same model (viva_wholecell_explorer.versions)
+CODE = ["viva_mgen", "uv.lock"]

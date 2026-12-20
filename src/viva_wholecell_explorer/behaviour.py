@@ -48,9 +48,11 @@ def how(res: dict) -> str:
     sides = res["groups"]
     value = describe_brief(res["spec"]["value"], not any(s["key"].startswith("lineage:") for g in sides for s in g["samples"] if s["ok"]))
     n = f"n = {sides[0]['n']} vs {sides[1]['n']}"
+    differ = (res.get("versions") or {}).get("brief")
+    more = f" {differ}" if differ else ""
     if res["contrasts"][0]["tested"]:
-        return f"{value}; {n}; moderated t-test, q < {res['alpha']:g}."
-    return f"{value}; {n}, not tested: at least 2-fold apart, which may reflect seed-to-seed variation."
+        return f"{value}; {n}; moderated t-test, q < {res['alpha']:g}.{more}"
+    return f"{value}; {n}, not tested: at least 2-fold apart, which may reflect seed-to-seed variation.{more}"
 
 
 def marks(res: dict, index=None) -> dict:

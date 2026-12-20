@@ -8255,6 +8255,7 @@ function gRenderResult(res, el, slug) {
   el.innerHTML = `<div class="runhead"><h2>${esc(slug ? res.name : "Results")}</h2>
       ${slug ? `<a class="pbtn" href="/api/comparison.csv?name=${encodeURIComponent(slug)}" download>Download CSV</a>
       <button class="pbtn" id="g-edit">Edit</button><button class="pbtn" id="g-del">Delete</button>` : `<span class="cat">unsaved</span>`}</div>
+    ${res.versions && res.versions.warning ? `<p class="note gversion" role="note">${esc(res.versions.warning)}</p>` : ""}
     ${gMethods(res)}
     <section class="panel"><h3 class="gh">Variants</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
       <ul>${x.samples.map((s) => `<li${s.ok ? "" : ' class="gerr"'}>${esc(s.label)}${s.ok ? ` <span class="cat">${fmt(s.molecules)} molecules${(s.incomplete || []).length ? ` · generation${s.incomplete.length > 1 ? "s" : ""} ${s.incomplete.join(", ")} excluded (incomplete)` : ""}</span>` : `: excluded (${esc(s.problem)})`}</li>`).join("")}</ul></div>`).join("")}</div></section>
