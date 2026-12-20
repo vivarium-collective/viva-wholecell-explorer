@@ -164,7 +164,7 @@ against wild type, a dose series, several variants with several seeds each.
   time, what the model's whole-cell declaration names (masses, volume, ppGpp …) and any single-number field
   its listeners record, each with its own t test (they are in different units), as a ratio or a difference.
 - **The value compared.** One number per replicate per molecule: the mean over each generation, or the value at
-  birth or at division; per cell or per µm³; over every complete generation (its division recorded) or a window of them. Every variant is measured the same way.
+  birth or at division; as a concentration (molecules/µm³, when every replicate recorded the cell's volume) or per cell; over every complete generation (its division recorded) or a window of them. Every variant is measured the same way.
 - **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
   3-5 seeds per variant give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
   replicate in every variant there is nothing to test against: fold changes only, said so. A molecule absent from one

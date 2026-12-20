@@ -109,7 +109,12 @@ def test_the_sides_are_compared_with_compare_variants_defaults(tmp_path, monkeyp
     plain = cmp_mod.normalize({**spec, "stats": None, "value": None})
     assert spec["stats"] == plain["stats"] and spec["design"]["reference"] == "there"
     assert spec["value"] == dict(plain["value"], per="um3")                      # concentrations, complete generations
-    assert routes.side_spec(None, _sides(a, "run1"))["value"]["per"] == "cell"    # a single run has none
+    monkeypatch.setattr(routes, "_run_decl", lambda h, run: (VOL, "fL"))
+    from viva_wholecell_explorer import samples
+    monkeypatch.setattr(samples, "run_volume", lambda run, vol: np.ones(3) if run.name == "kept" else None)
+    h = SimpleNamespace(_run=lambda q: SimpleNamespace(name=q["run"]))
+    assert routes.side_spec(h, _sides(a, "kept"))["value"]["per"] == "um3"          # a single run that kept its volume
+    assert routes.side_spec(h, _sides(a, "without"))["value"]["per"] == "cell"
     assert routes.side_spec(None, _sides(a, _lineage(tmp_path / "c", volume=False)))["value"]["per"] == "cell"
     cut = _lineage(tmp_path / "d", divided=(None, None))
     assert routes.side_spec(None, _sides(a, cut))["value"]["incomplete"] is True    # a side with no complete one

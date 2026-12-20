@@ -92,10 +92,38 @@ def test_a_runs_course_runs_from_birth_to_division():
     assert m[:, 0].tolist() == [0.5, 2.5, 4.5, 6.5] and m[:, 1].tolist() == [100.0] * 4
 
 
-def test_a_single_run_has_no_per_um3_course():
+def test_a_single_run_without_its_volume_has_no_concentrations():
     run = types.SimpleNamespace(_bulk=np.ones((2, 3)), bulk_ids=["A[c]", "B[c]"])
-    with pytest.raises(samples_mod.NotRecorded):
-        samples_mod.run_trajectories(run, {"per": "um3"})
+    for read in (samples_mod.run_values, samples_mod.run_trajectories):
+        with pytest.raises(samples_mod.NotRecorded, match="no cell volume"):
+            read(run, {"per": "um3", "at": "mean"}, volume=("vol", "fL"))
+
+
+def _run(counts, count_times, volume, volume_times, matrix=False):
+    """A run whose output table keeps the volume at its own times."""
+    import pyarrow as pa
+    table = pa.table({"global_time": volume_times, "vol": volume})
+    ids = {"_bulk": np.array([counts], dtype=float), "bulk_ids": ["A[c]"]} if matrix else {
+        "_bulk": None, "bulk_ids": ["A[c]"], "bulk_counts": lambda s: np.array(counts)}
+    return types.SimpleNamespace(meta={}, dir=None, times=np.array(count_times, dtype=float),
+                                 read_history=lambda cols: table.select(cols), **ids)
+
+
+@pytest.mark.parametrize("matrix", [True, False])
+def test_a_single_runs_concentration_divides_each_count_by_the_volume_at_that_time(monkeypatch, matrix):
+    from viva_wholecell_explorer import run_view
+    monkeypatch.setattr(run_view.CellSeries, "available", classmethod(lambda cls, run: True))
+    vol = ("vol", "fL")
+    # the volume table starts a step earlier than the counts and lacks the time 3: matched by time, not by position
+    run = _run([10, 40, 90, 80], [1, 2, 3, 4], [99.0, 1.0, 2.0, 4.0], [0.0, 1.0, 2.0, 4.0], matrix)
+    assert np.allclose(samples_mod.run_volume(run, vol), [1, 2, np.nan, 4], equal_nan=True)
+    got = lambda at: samples_mod.run_values(run, {"per": "um3", "at": at}, vol)["A[c]"]      # noqa: E731
+    assert got("mean") == pytest.approx((10 / 1 + 40 / 2 + 80 / 4) / 3)                  # the time with no volume is left out
+    assert (got("birth"), got("division")) == (10.0, 20.0)
+    assert samples_mod.run_values(run, {"per": "cell", "at": "mean"}, vol)["A[c]"] == 55.0
+    ids, m = samples_mod.run_trajectories(run, {"per": "um3"}, bins=4, volume=vol)
+    assert m[[0, 1, 3], 0].tolist() == [10.0, 20.0, 20.0] and np.isnan(m[2, 0])
+    assert samples_mod.run_volume(run, ("vol", "L")) is None                              # not fL: not used
 
 
 def test_the_heatmap_gets_every_called_molecule_so_the_page_can_filter_them_all():

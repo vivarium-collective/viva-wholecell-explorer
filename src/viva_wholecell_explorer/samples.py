@@ -328,14 +328,65 @@ def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: 
             return ids, np.nanmean(np.stack(per_gen), axis=0)
 
 
-def run_trajectories(run, s: dict, bins: int = TRAJ_BINS) -> tuple:
+def _run_column(run, column: str) -> tuple:
+    """(times, values) of one recorded column of a run, from its own output; (None, None) without it."""
+    from viva_wholecell_explorer import run_view
+    t = None
+    try:
+        if getattr(run, "meta", None) is not None and run_view.CellSeries.available(run):
+            t = run_view.history_table(run, ["global_time", column])
+    except (OSError, KeyError, TypeError):         # no history on this machine: its measurements table, if any
+        t = None
+    if (t is None or column not in t.column_names) and getattr(run, "_read_measurements", None) is not None:
+        try:
+            t = run._read_measurements([column])
+        except (OSError, KeyError, TypeError):
+            t = None
+    if t is None or column not in t.column_names or "global_time" not in t.column_names:
+        return None, None
+    return tuple(np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=float) for c in ("global_time", column))
+
+
+def run_volume(run, volume: "tuple | None") -> "np.ndarray | None":
+    """The cell's volume (fL = µm³) at each tick this run's counts are given at, NaN where it was not recorded; None
+    when the run did not keep it. A recording gives its counts with their times: each is matched to the volume
+    recorded at that very time, never to a neighbour. A run without times gives both from the same table."""
+    if volume is None or volume[1] not in ("fL", "µm³"):
+        return None
+    vt, v = _run_column(run, volume[0])
+    if v is None:
+        return None
+    times = getattr(run, "times", None)
+    if times is not None and len(times):
+        at = dict(zip(np.round(vt, 6).tolist(), v.tolist()))
+        v = np.array([at.get(t, np.nan) for t in np.round(np.asarray(times, dtype=float), 6).tolist()])
+    v = np.where(np.isfinite(v) & (v > 0), v, np.nan)
+    return v if np.isfinite(v).any() else None
+
+
+def _need_volume(run, s: dict, volume) -> "np.ndarray | None":
+    if s["per"] != "um3":
+        return None
+    v = run_volume(run, volume)
+    if v is None:
+        raise NotRecorded("it recorded no cell volume, so no concentration; compare it by count per cell")
+    return v
+
+
+def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None" = None) -> tuple:
     """As lineage_trajectories, for one run (one generation, ticks evenly spread through it)."""
-    if s["per"] == "um3":
-        raise NotRecorded("concentration is computed for lineages only; compare a single run by count per cell")
+    vol = _need_volume(run, s, volume)
+
+    def per(arr):                                 # ticks × species, as counts or concentrations
+        if vol is None:
+            return arr
+        if len(vol) != len(arr):
+            raise NotRecorded("its volume and its counts were not recorded at the same time steps")
+        return arr / vol[:, None]
     bulk = getattr(run, "_bulk", None)
     if bulk is not None and getattr(run, "bulk_ids", None):
         arr = np.asarray(bulk, dtype=float).T
-        return list(run.bulk_ids), _bin(_frac(np.arange(len(arr), dtype=float)), arr, bins)
+        return list(run.bulk_ids), _bin(_frac(np.arange(len(arr), dtype=float)), per(arr), bins)
     ids, cols = [], []
     for sp in list(getattr(run, "column_of", {}) or {}) or list(getattr(run, "bulk_ids", []) or []):
         c = run.bulk_counts(sp)
@@ -345,17 +396,22 @@ def run_trajectories(run, s: dict, bins: int = TRAJ_BINS) -> tuple:
         raise NotRecorded("it recorded no molecule counts")
     n = min(len(c) for c in cols)
     arr = np.column_stack([c[:n] for c in cols])
-    return ids, _bin(_frac(np.arange(n, dtype=float)), arr, bins)
+    return ids, _bin(_frac(np.arange(n, dtype=float)), per(arr), bins)
 
 
-def run_values(run, s: dict) -> dict:
-    """species id -> value for one run (one generation of one cell). Per µm³ is not offered for a single run
-    here (its volume is read per tick only for lineages): raises NotRecorded."""
-    if s["per"] == "um3":
-        raise NotRecorded("concentration is computed for lineages only; compare a single run by count per cell")
+def run_values(run, s: dict, volume: "tuple | None" = None) -> dict:
+    """species id -> value for one run (one generation of one cell); per µm³, each tick's count by the volume at
+    that tick (``run_volume``). Raises NotRecorded when the run did not keep its volume."""
+    vol = _need_volume(run, s, volume)
+    if vol is not None:
+        keep = np.isfinite(vol)
     bulk = getattr(run, "_bulk", None)
     if bulk is not None and getattr(run, "bulk_ids", None):          # a full history: species × ticks
         arr = np.asarray(bulk, dtype=float).T
+        if vol is not None:
+            if len(vol) != len(arr):
+                raise NotRecorded("its volume and its counts were not recorded at the same time steps")
+            arr = arr[keep] / vol[keep][:, None]
         row = _pick(arr, s["at"])
         return {sp: float(row[i]) for i, sp in enumerate(run.bulk_ids)}
     out = {}
@@ -364,6 +420,10 @@ def run_values(run, s: dict) -> dict:
         c = run.bulk_counts(sp)
         if c is not None and len(c):
             x = np.asarray(c, dtype=float)
+            if vol is not None:
+                if len(vol) != len(x):
+                    raise NotRecorded("its volume and its counts were not recorded at the same time steps")
+                x = x / vol
             x = x[np.isfinite(x)]
             if x.size:
                 out[sp] = float(_pick(x[:, None], s["at"])[0])

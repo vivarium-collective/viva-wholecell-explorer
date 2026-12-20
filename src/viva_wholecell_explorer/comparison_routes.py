@@ -59,6 +59,29 @@ def _volume(h, lineage) -> "tuple | None":
     return samples_mod.volume_column(whole_cell(family)) if family else None
 
 
+def _run_decl(h, run) -> "tuple | None":
+    """(column, unit) of the volume a run's model declares, or None."""
+    from viva_wholecell_explorer_builders import whole_cell
+    family = getattr(h.models.for_run(run), "family", None) if h.models is not None else None
+    family = family or h._family()
+    return samples_mod.volume_column(whole_cell(family)) if family else None
+
+
+_HAS_VOLUME: dict = {}              # run name -> whether it kept its volume
+
+
+def records_volume(h, x: dict) -> bool:
+    """Whether a sample, a lineage or a single run, kept the volume its concentrations need."""
+    if x.get("lineage"):
+        return samples_mod.records_volume(x["lineage"], _volume(h, x["lineage"]))
+    run = h._run({"run": x["run"]})
+    if run is None:
+        return False
+    if run.name not in _HAS_VOLUME:
+        _HAS_VOLUME[run.name] = samples_mod.run_volume(run, _run_decl(h, run)) is not None
+    return _HAS_VOLUME[run.name]
+
+
 def _gens(x: dict, settings: dict) -> tuple:
     """The generations of a sample that count. A run's summary can show that its last one divided after its data
     files stopped changing, so what is kept of a sample is kept for these generations."""
@@ -116,7 +139,7 @@ def _reader(h, settings: dict):
                 run = h._run({"run": x["run"]})
                 if run is None:
                     raise samples_mod.NotRecorded("no run of that name")
-                got = samples_mod.run_values(run, settings)
+                got = samples_mod.run_values(run, settings, _run_decl(h, run))
             with _LOCK:
                 _VALUES[k] = got
         return got
@@ -141,7 +164,7 @@ def _trajectory_reader(h, settings: dict):
                 run = h._run({"run": x["run"]})
                 if run is None:
                     raise samples_mod.NotRecorded("no run of that name")
-                got = samples_mod.run_trajectories(run, settings)
+                got = samples_mod.run_trajectories(run, settings, volume=_run_decl(h, run))
             with _LOCK:
                 _TRAJ[k] = got
         return got
@@ -322,6 +345,7 @@ def get(h, path: str, qs: dict):
                                           lambda p: (lineages_mod.lineage_meta(p) or {}).get("kept"))
             return h._json({"saved": store().list(), "candidates": groups, "presets": cmp_mod.PRESETS, "fields": fields(h), "kinds": cmp_mod.KINDS,
                             "folder": str(store().folder), "runs": sorted(r.name for r in h.runs.values()),
+                            "no_volume": sorted(r.name for r in h.runs.values() if not records_volume(h, {"run": r.name})),
                             "value": {"at": list(samples_mod.AT), "per": list(samples_mod.PER)}})
         name = qs.get("name", "")
         spec = store().get(name)
@@ -374,13 +398,13 @@ def post(h, path: str, body: dict):
 
 def side_spec(h, sides: dict, properties=()) -> dict:
     """The comparison that the two sides of Compare with or Multiseed (``h._compare_sides``) are, with Compare
-    variants' own defaults: concentrations when every sample is a lineage that recorded its volume, else counts
-    per cell; complete generations, unless a side has none."""
+    variants' own defaults: concentrations when every sample, a lineage or a single run, recorded its volume, else
+    counts per cell; complete generations, unless a side has none."""
     def whole(x):
         return any(g.get("divided") is True for g in (lineages_mod.lineage_meta(x["lineage"]) or {}).get("gens") or [])
     every = [x for g in sides["groups"] for x in g["samples"]]
     lineages = all(x.get("lineage") for x in every)
-    um3 = lineages and all(samples_mod.records_volume(x["lineage"], _volume(h, x["lineage"])) for x in every)
+    um3 = all(records_volume(h, x) for x in every)
     return cmp_mod.normalize({
         "name": "compare with", "groups": sides["groups"], "properties": list(properties),
         "design": {"preset": "reference", "reference": sides["groups"][1]["name"]},
