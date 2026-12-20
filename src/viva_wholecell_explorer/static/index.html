@@ -7937,8 +7937,9 @@ function gRenderBuilder(info) {
 }
 
 // a scatter of one contrast on a canvas: x and y per molecule, coloured by call, the strongest few named
+const gDensity = () => Math.min(6, (window.devicePixelRatio || 1) * (window.visualViewport ? visualViewport.scale : 1));      // with the page zoomed or pinched
 function gScatter(cv, res, k, pts, X0, Y0, o) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 320, H = cv.clientHeight || 220;
+  const dpr = gDensity(), W = cv.clientWidth || 320, H = cv.clientHeight || 220;
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
   const pad = {l: 44, r: 12, t: 10, b: 34};
@@ -8462,6 +8463,15 @@ function gInteract(res, el, slug, vols, table) {
   el.onclick = (e) => { if (e.target.closest("a, button, input, select, canvas, .gselp")) return;
     const row = e.target.closest(".grow, .gtable tr[data-i]"); if (row) select(+row.dataset.i); };
   if (!GROUPS.esc) { GROUPS.esc = true; addEventListener("keydown", (e) => { if (e.key === "Escape") $("#g-unsel")?.click(); }); }
+  // drawn again when the window, the page's zoom or a pinch changes what a plot's pixels are: else it is stretched, and
+  // its points are not where the pointer looks for them
+  const fit = () => { if (el.isConnected && [...el.querySelectorAll("canvas.gvol")].some((cv) => cv.clientWidth && (cv.width !== Math.floor(cv.clientWidth * gDensity()) || cv.height !== Math.floor(cv.clientHeight * gDensity())))) { hide(); vols(); } };
+  if (!GROUPS.ro) {
+    const later = () => { cancelAnimationFrame(GROUPS.fitAt); GROUPS.fitAt = requestAnimationFrame(() => GROUPS.fit()); };
+    GROUPS.ro = new ResizeObserver(later); addEventListener("resize", later);
+    if (window.visualViewport) visualViewport.addEventListener("resize", later);
+  }
+  GROUPS.fit = fit; GROUPS.ro.disconnect(); el.querySelectorAll("canvas.gvol").forEach((cv) => GROUPS.ro.observe(cv));
   // the volcano and MA plots: the nearest point within 8 px; a drag zooms to the box drawn
   el.querySelectorAll("canvas.gvol").forEach((cv) => {
     const k = +cv.dataset.k, at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
