@@ -107,3 +107,19 @@ def test_the_level_below_comes_from_the_roles_a_model_declares():
     assert k("A[total]", "translation", "trna_charging") == "expression" and k("A[c]", "protein_decay") is None
     assert k("AB[total]", "complexation") == "subunits" and k("R[c]", "rna_processing") == "expression"
     assert k("M[c]", "metabolism") == "reactions" and k("M[c]") is None and k("A[c]", "metabolism") is None
+
+
+def test_synthesis_that_changed_mostly_by_dilution_says_so():
+    """(share, copies made): a smaller cell holds the same copies at a higher concentration."""
+    got = steps.mostly_dilution([(100.0, 50.0)], [(195.0, 47.0)])
+    assert got["made"] == pytest.approx(0.94) and got["ratio"] == pytest.approx((195 / 47) / 2)
+    assert got["ratio"] * got["made"] == pytest.approx(195 / 100)                    # the two are all of it
+    assert steps.mostly_dilution([(100.0, 50.0)], [(210.0, 100.0)]) is None          # more made
+    assert steps.mostly_dilution([(100.0, 50.0)], [(102.0, 50.0)]) is None           # nothing to speak of
+    assert steps.mostly_dilution([(100.0, 50.0)], [(5.0, 0.0)]) is None and steps.mostly_dilution([], [(1.0, 1.0)]) is None
+    x, y = steps.mostly_dilution([(90.0, 45.0), (110.0, 55.0)], [(195.0, 47.0)]), steps.mostly_dilution([(100.0, 50.0)], [(195.0, 47.0)])
+    assert x == pytest.approx(y)                                                     # replicates averaged first, as the steps
+
+
+def test_only_a_molecules_own_species_count_as_made():
+    assert steps.own_forms("A[total]", REG) == ["A[c]"] and steps.own_forms("R[c]", REG) == ["R[c]"] and steps.own_forms("M[c]", REG) == []

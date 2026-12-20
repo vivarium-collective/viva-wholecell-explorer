@@ -187,6 +187,7 @@ against wild type, a dose series, several variants with several seeds each.
   the regulators upstream; for a complex, its subunits and whether one is used up; for a metabolite, its reactions and its
   target concentration.
   What only moves a transcription factor on and off promoters is one net row, which opens to its parts.
+  Synthesis whose share changed more by dilution than by the copies made says "mostly dilution".
 - **Largest contribution to the difference.** Over a whole comparison: the changed molecules of each kind, counted by what
   contributed most to each (the initial count or a process). A row filters the plots and the table to its molecules.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as

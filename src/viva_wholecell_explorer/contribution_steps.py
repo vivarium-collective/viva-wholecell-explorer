@@ -70,6 +70,25 @@ def minutes(run) -> float:
     return float(t[-1] - t[0] + (np.median(np.diff(t)) if len(t) > 1 else 0.0)) / 60.0
 
 
+def own_forms(species: str, reg: dict) -> list:
+    """The species a protein or RNA is itself, in each compartment, not the complexes it is in: what its synthesis makes."""
+    e = entity(species)
+    return [s for s, _ in ((reg.get("membership") or {}).get(e) or (reg.get("rna_membership") or {}).get(e) or []) if entity(s) == e]
+
+
+def mostly_dilution(a: list, b: list) -> "dict | None":
+    """Whether a synthesis's share changed more by what each copy made is worth (its dilution) than by how many were made:
+    {"ratio": the dilution's, "made": the copies'}, else None. ``a``, ``b``: each side's replicates, (share, copies made)."""
+    if not a or not b:
+        return None
+    (s0, m0), (s1, m1) = np.mean(np.array(a, float), axis=0), np.mean(np.array(b, float), axis=0)
+    if not min(s0, m0, s1, m1) > 0:
+        return None
+    made, ratio = m1 / m0, (s1 / m1) / (s0 / m0)
+    d, m = np.log(ratio), np.log(made)
+    return {"ratio": float(ratio), "made": float(made)} if abs(d) > abs(m) and abs(d) > np.log(1.05) else None
+
+
 def expression(run, series, reg: dict, species: str, process: str, share: float) -> "dict | None":
     """One run's numbers behind a protein's or RNA's synthesis, or None when it did not record them."""
     e = entity(species)
@@ -77,7 +96,7 @@ def expression(run, series, reg: dict, species: str, process: str, share: float)
     c = mon["cistron"] if mon else (reg.get("cistron_index") or {}).get(e)
     if c is None:
         return None
-    own = [s for s, _ in (reg["membership"][e] if mon else reg["rna_membership"][e]) if entity(s) == e]
+    own = own_forms(species, reg)
     out = {"copies": _mean(series, "c_copies", c), "initiations": _total(series, "c_init", c), "minutes": minutes(run),
            "made": sum(made(run, s, process) for s in own), "share": share}
     if mon:
