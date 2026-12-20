@@ -37,46 +37,46 @@ def _extra(total, bound=None, machine=None, name="bound0"):
 
 def test_a_total_that_agrees_with_the_forms_is_the_listeners():
     counts, bound, total = _cell()
-    got, how = totals.protein_totals(counts, _extra(total, bound, 100.0), REG)
+    got, how = totals.every_copy(counts, _extra(total, bound, 100.0), REG)
     assert got == {m + totals.SUFFIX: v for m, v in total.items()}
-    assert how == {"listener": N, "summed": [], "none": []}
+    assert how == {"listener": N, "summed": [], "none": [], "complexes": 0, "no_complex": []}
 
 
 @pytest.mark.parametrize("bad", ["P3", "P22", "P27"])              # plain; in the machine; on promoters
 def test_a_total_that_disagrees_is_replaced_by_the_sum_of_the_forms(bad):
     counts, bound, total = _cell()
-    got, how = totals.protein_totals(counts, _extra(dict(total, **{bad: total[bad] + 5000}), bound, 100.0), REG)
+    got, how = totals.every_copy(counts, _extra(dict(total, **{bad: total[bad] + 5000}), bound, 100.0), REG)
     assert got[bad + totals.SUFFIX] == pytest.approx(total[bad]) and how["summed"] == [bad] and how["listener"] == N - 1
 
 
 def test_a_listener_in_another_models_order_is_not_used():
     counts, bound, total = _cell()
     shifted = dict(zip(MONS, list(total.values())[1:] + [total["P0"]]))
-    got, how = totals.protein_totals(counts, _extra(shifted, bound, 100.0), REG)
+    got, how = totals.every_copy(counts, _extra(shifted, bound, 100.0), REG)
     assert how["listener"] == 0 and got["P3[total]"] == total["P3"]          # summed from its counted forms
     assert set(how["none"]) == set(MONS[25:])                                 # what is on promoters cannot be checked
 
 
 def test_machinery_a_run_did_not_count_is_what_its_proteins_agree_on():
     counts, bound, total = _cell()
-    got, how = totals.protein_totals(counts, _extra(dict(total, P21=9999.0), bound), REG)
+    got, how = totals.every_copy(counts, _extra(dict(total, P21=9999.0), bound), REG)
     assert got["P21[total]"] == pytest.approx(total["P21"]) and how["summed"] == ["P21"]
 
 
 def test_copies_on_promoters_come_from_the_record_that_agrees_or_there_is_no_total():
     counts, bound, total = _cell()
     wrong = _extra(total, {t: v * 900 for t, v in bound.items()}, 100.0)
-    got, how = totals.protein_totals(counts, wrong, REG)
+    got, how = totals.every_copy(counts, wrong, REG)
     assert how["none"] == MONS[25:] and "P27[total]" not in got
-    got, how = totals.protein_totals(counts, wrong | {f"bound1:{t}": v for t, v in bound.items()}, REG)
+    got, how = totals.every_copy(counts, wrong | {f"bound1:{t}": v for t, v in bound.items()}, REG)
     assert how["none"] == [] and got["P27[total]"] == total["P27"]
 
 
 def test_a_sample_without_every_form_or_without_the_listener_has_no_total_it_cannot_make():
     counts, bound, total = _cell()
     some = {k: v for k, v in counts.items() if k != "C3[c]"}
-    assert "P3[total]" not in totals.protein_totals(some, _extra(total, bound, 100.0), REG)[0]
-    assert totals.protein_totals({"X[c]": 1.0}, {}, REG) == ({}, None)
+    assert "P3[total]" not in totals.every_copy(some, _extra(total, bound, 100.0), REG)[0]
+    assert totals.every_copy({"X[c]": 1.0}, {}, REG) == ({}, None)
 
 
 def test_recorded_lists_are_read_as_the_model_says():
@@ -147,3 +147,36 @@ def test_fewer_generations_of_a_lineage_just_read_come_from_its_values_not_its_f
     x, s = _lineage(tmp_path / "lin", [10, 20]), samples.settings(None)
     assert routes._lineage_values(h, x, s) == ({"X[c]": 15.0, "Y[c]": 2.0}, {1: "a", 2: "b"})
     assert routes._lineage_values(h, x, dict(s, skip=[1])) == ({"X[c]": 20.0, "Y[c]": 3.0}, {2: "b"}) and calls == [None]
+
+
+# -- complexes: no listener, so the sum of their forms --------------------------------------------------------------
+
+#: C0 only free; C1 also two to a larger C2; C3 also in the machine; TF0 a complex that binds promoters
+CREG = dict(REG, complex_membership={"C0": [["C0[c]", 1.0]], "C1": [["C1[c]", 1.0], ["C2[c]", 2.0]], "C2": [["C2[c]", 1.0]],
+                                     "C3": [["C3[c]", 1.0]], "TF0": [["TF0[c]", 1.0]]},
+            complex_machinery={"C3": {"machine": 3.0}})
+
+
+def test_a_complex_found_elsewhere_has_a_total_of_every_form():
+    counts, bound, total = _cell()
+    counts = counts | {"TF0[c]": 4.0}
+    assert totals.elsewhere(CREG) == {"C1", "C3", "TF0"}
+    for machine in (100.0, None):                                  # counted, or what the proteins agree on
+        got, how = totals.every_copy(counts, _extra(total, bound, machine), CREG)
+        assert {c: got.get(c + totals.SUFFIX) for c in ("C0", "C1", "C3", "TF0")} == {
+            "C0": None, "C1": 6.0 + 2 * 7.0, "C3": pytest.approx(8.0 + 300.0), "TF0": 4.0 + bound["TF0"]}
+        assert how["complexes"] == 3 and how["no_complex"] == [] and how["listener"] == N
+
+
+def test_a_complex_with_a_form_not_recorded_or_not_confirmed_has_no_total():
+    counts, bound, total = _cell()
+    got, how = totals.every_copy(counts, _extra(total, {t: v * 900 for t, v in bound.items()}, 100.0), CREG)
+    assert how["no_complex"] == ["TF0"] and "TF0[total]" not in got and got["C1[total]"] == 20.0
+
+
+def test_a_complex_counts_as_one_by_its_total_and_as_free_by_its_free_copies():
+    h = SimpleNamespace(regulation=lambda: CREG, index=SimpleNamespace(entries={c: {"kind": "complex"} for c in ("C0", "C1")} | {"C3": {"kind": "modified protein"}}))
+    of = routes.kind_of(h, True)
+    assert [of(s) for s in ("C0[c]", "C1[c]", "C1[total]", "C3[total]", "P1[c]", "P1[total]")] == [
+        "complexes", "free", "complexes", "other", "free", "proteins"]
+    assert [routes.kind_of(h)(s) for s in ("C1[c]", "P1[c]")] == ["complexes", "proteins"]

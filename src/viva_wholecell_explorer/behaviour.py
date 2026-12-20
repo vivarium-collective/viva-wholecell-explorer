@@ -26,7 +26,7 @@ def _line(res: dict, i: int, gone: set) -> str:
     lfc, status, q = res["lfc"][0][i], res["status"][0][i], res["q"][0][i]
     lo, hi = res["ci"][0][i]
     s = res["molecules"][i]
-    out = [f"{'total protein' if s.endswith(SUFFIX) else s}: mean {side(here)} vs {side(there)} {unit} (reference)"]
+    out = [f"{'total copies' if s.endswith(SUFFIX) else s}: mean {side(here)} vs {side(there)} {unit} (reference)"]
     if status == "too rare":
         return "; ".join(out + [f"not tested: below the minimum abundance ({res['min_mean']:g})"])
     if lfc is not None:

@@ -30,11 +30,11 @@ FILE_VERSION = 1
 MIN_MEAN = 2.0
 #: the categories a molecule falls in (``kind_of``), in the order the page lists them; a comparison tests the
 #: ones it names (all when it names none)
-KINDS = {"proteins": "proteins", "free": "free proteins (not in complexes)", "complexes": "complexes", "metabolites": "metabolites", "rnas": "RNAs",
+KINDS = {"proteins": "proteins", "free": "free proteins and complexes (not in larger ones)", "complexes": "complexes", "metabolites": "metabolites", "rnas": "RNAs",
          "other": "other molecules"}
 
 
-#: tested unless asked for: not the free copies on their own, which fall when a protein is taken up into a complex
+#: tested unless asked for: not the free copies on their own, which fall when a protein or complex is taken up into a larger one
 DEFAULT_KINDS = [k for k in KINDS if k != "free"]
 
 
