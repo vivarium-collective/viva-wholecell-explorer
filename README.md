@@ -162,7 +162,8 @@ against wild type, a dose series, several variants with several seeds each.
 - **Molecules and cell properties.** Every molecule each replicate recorded is tested (proteins, complexes,
   metabolites, RNAs and other; a kind can be left out). A protein is tested by its total copies: the model's listener,
   cross-checked every time against the count of each form (free, in complexes, in active machinery, on promoters); one that
-  disagrees takes the sum of its forms, and the methods name it. Its free copies can be tested on their own. Cell properties are tested beside them: the generation
+  disagrees takes the sum of its forms, and the methods name it. A complex is
+  tested by its total copies too, the sum of its forms. Free copies can be tested on their own. Cell properties are tested beside them: the generation
   time, what the model's whole-cell declaration names (masses, volume, ppGpp …) and any single-number field
   its listeners record, each with its own t test (they are in different units), as a ratio or a difference.
 - **The value compared.** One number per replicate per molecule: the mean over each generation, or the value at

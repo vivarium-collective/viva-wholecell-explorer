@@ -94,7 +94,7 @@ def _gens(x: dict, settings: dict) -> tuple:
 
 
 def _wanted(h) -> list:
-    """The columns the proteins' totals need beside the molecule counts (totals.wanted), as the model declares them."""
+    """The columns the proteins' and complexes' totals need beside the molecule counts (totals.wanted), as the model declares them."""
     from viva_wholecell_explorer_builders import whole_cell
     family = h._family() if getattr(h, "models", None) is not None and hasattr(h, "_family") else None
     decl = (whole_cell(family) or {}).get("totals") if family else None
@@ -154,7 +154,7 @@ def _lineage_values(h, x: dict, settings: dict) -> tuple:
 
 
 def _read(h, settings: dict):
-    """sample -> {"values": species -> value, "totals": the proteins' totals (totals.protein_totals), "how": where
+    """sample -> {"values": species -> value, "totals": the proteins' and complexes' totals (totals.every_copy), "how": where
     they come from, None without them, "digests": a lineage's generations' fingerprints}."""
     key_s = json.dumps(settings, sort_keys=True)
 
@@ -173,7 +173,7 @@ def _read(h, settings: dict):
                     raise samples_mod.NotRecorded("no run of that name")
                 got, digests = samples_mod.run_values(run, settings, _run_decl(h, run), _wanted(h)), {}
             values, extra = totals_mod.split(got)
-            tot, how = totals_mod.protein_totals(values, extra, h.regulation()) if extra else ({}, None)
+            tot, how = totals_mod.every_copy(values, extra, h.regulation()) if extra else ({}, None)
             got = {"values": values, "totals": tot, "how": how, "digests": digests}
             with _LOCK:
                 _VALUES[k] = got
@@ -182,7 +182,7 @@ def _read(h, settings: dict):
 
 
 def _reader(h, settings: dict):
-    """sample -> species -> value, the proteins' totals among them."""
+    """sample -> species -> value, the proteins' and complexes' totals among them."""
     read = _read(h, settings)
     return lambda x: (lambda g: {**g["values"], **g["totals"]})(read(x))
 
@@ -237,7 +237,7 @@ def _one_molecule(h, res: dict, species: str, trajectory: bool) -> dict:
                     continue
                 course = None
                 if reg is not None:             # a total: each slice of the cycle summed and checked as a value is
-                    course = [totals_mod.protein_totals(*totals_mod.split({i: v for i, v in zip(ids, row) if np.isfinite(v)}),
+                    course = [totals_mod.every_copy(*totals_mod.split({i: v for i, v in zip(ids, row) if np.isfinite(v)}),
                                                         reg)[0].get(species, np.nan) for row in m]
                 elif species in ids:
                     course = m[:, ids.index(species)]
@@ -316,7 +316,8 @@ def _prop_reader(h, settings: dict):
 def kind_of(h, totals: bool = False):
     """species -> its kind (comparisons.KINDS), from what the model says of it: a protein its regulation lists
     as a monomer, a complex or a metabolite by its index entry's kind, an RNA a transcription unit or an entry
-    whose kind names RNA; anything else is "other"."""
+    whose kind names RNA; anything else is "other". With ``totals`` in use, the free copies of a protein, or of a
+    complex that can be elsewhere too, are a kind of their own."""
     from viva_wholecell_explorer import catalog as catalog_mod
     from viva_wholecell_explorer.behaviour import entity_of_species
     try:
@@ -325,16 +326,18 @@ def kind_of(h, totals: bool = False):
         reg = {}
     reg = reg or {}
     mons = set(reg.get("monomers") or {})
+    held = totals_mod.elsewhere(reg) if totals else set()
     tus = {str(t.get("id", "")).split("[")[0] for t in reg.get("tus") or []}
     entries = h.index.entries if getattr(h, "index", None) is not None else {}
 
     def of(species):
         e = entity_of_species(species)
         k = str((entries.get(e) or {}).get("kind") or "").lower()
-        if species.endswith(totals_mod.SUFFIX):
-            return "proteins"
+        total = species.endswith(totals_mod.SUFFIX)          # of the same kind as the molecule itself
+        if e in held and not total:
+            return "free"
         if e in mons:
-            return "free" if totals else "proteins"
+            return "free" if totals and not total else "proteins"
         if "complex" in k:
             return "complexes"
         if k in catalog_mod.METABOLITE_KINDS:
@@ -411,11 +414,19 @@ def results(h, spec: dict) -> dict:
     if both:
         none, summed = (sorted({i for g in got for i in g["how"][k]}) for k in ("none", "summed"))
         notes = notes + [["Proteins", "Total copies (free, in complexes, in active machinery, on promoters): the model's "
-                          f"listener, cross-checked against the count of every form ({len(both) - len(summed):,} confirmed"
+                          f"listener, cross-checked against the count of every form ({sum(m + totals_mod.SUFFIX in both for m in h.regulation()['monomers']) - len(summed):,} confirmed"
                           + (f"; summed from their forms instead: {_said(h, summed)}" if summed else "")
                           + (f"; no total: {_said(h, none)}" if none else "") + ")"]]
+        kind = kind_of(h, True)
+        held = {c for c in totals_mod.elsewhere(h.regulation()) if kind(c + totals_mod.SUFFIX) == "complexes"}
+        if held:
+            n = sum(c + totals_mod.SUFFIX in both for c in held)
+            lost = sorted(c for c in held if c + totals_mod.SUFFIX not in both)
+            notes = notes + [["Complexes", f"Total copies, summed from every form (no listener records them): {n:,} also occur in "
+                              "larger complexes, in active machinery or on promoters; the others only free"
+                              + (f"; no total: {_said(h, lost)}" if lost else "")]]
     elif any(p in g["values"] for g in got for p in _free_species(h)):
-        notes = notes + [["Proteins", "Free copies only (not in complexes): a total was not recorded in every replicate"]]
+        notes = notes + [["Proteins and complexes", "Free copies only (not in complexes): a total was not recorded in every replicate"]]
 
     def values(x):
         g = read(x)
