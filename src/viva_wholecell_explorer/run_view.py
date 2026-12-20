@@ -595,7 +595,9 @@ class MetabolismFluxes:
         os.chmod(tmp, 0o644)
         os.replace(tmp, path)
 
-    def split(self, species_id: str, top: int = 15) -> dict | None:
+    def per_tick(self, species_id: str) -> dict | None:
+        """One species' change by each reaction at each of the run's ticks (a reaction and its reverse as one),
+        by exchange with the medium, and as metabolism recorded it (None without a ledger)."""
         run = self.run
         i = run.species_index.get(species_id)
         if i is None:
@@ -634,6 +636,15 @@ class MetabolismFluxes:
             rid = self.rxn_ids[j]
             key = rid[: -len(" (reverse)")] if rid.endswith(" (reverse)") else rid
             per[key] = per.get(key, 0) + series
+        return {"reactions": per, "exchange": exchange, "recorded": recorded, "magnitude": magnitude, "have": have,
+                "exchanged": k is not None}
+
+    def split(self, species_id: str, top: int = 15) -> dict | None:
+        got = self.per_tick(species_id)
+        if got is None:
+            return None
+        per, exchange, recorded, magnitude, have = (got[x] for x in ("reactions", "exchange", "recorded", "magnitude", "have"))
+        n_ticks = len(self.run.times)
         listed = sum(per.values()) if per else np.zeros(n_ticks)
         remainder = recorded - listed - exchange if recorded is not None else None
         rows_out = []
@@ -665,7 +676,7 @@ class MetabolismFluxes:
             "remainder": rem,            # None: no ledger to check the reactions against
             "exchange": ({"taken_up": float(exchange[exchange > 0].sum()) + 0.0,
                           "released": float(-exchange[exchange < 0].sum()) + 0.0,
-                          "net": float(exchange.sum())} if k is not None else None),
+                          "net": float(exchange.sum())} if got["exchanged"] else None),
             "has_target": species_id in self.targets,
             "n_targets": len(self.targets),
             "reactions": rows_out[:top],
