@@ -181,7 +181,10 @@ against wild type, a dose series, several variants with several seeds each.
 - **Contributions to the difference.** For any molecule, what the difference between two variants is made of: the initial
   count's share and each process's (its net change, weighted as the counts are), which add up to it. Under a molecule's
   replicate values here, and near the top of its page with a run in *Compare with*. It needs recorded runs, which store
-  every change by process; it says where a difference arose, not what made that process act differently.
+  every change by process; it says where a difference arose, not what made that process act differently. A process with ▸ opens the level below: for a
+  protein or RNA, the steps that multiply to its change (gene copies, initiations, mRNA lifetime, translation, dilution), with
+  the regulators upstream; for a complex, its subunits and whether one is used up; for a metabolite, its reactions and its
+  target concentration.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
   a small YAML file: the recipe, not the results. Opening it reads its runs again and says if one has gone.
 

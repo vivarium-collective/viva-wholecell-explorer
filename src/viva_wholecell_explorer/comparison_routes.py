@@ -4,6 +4,7 @@ GET  /api/comparisons                          saved comparisons, the variants t
 GET  /api/comparison?name=                     a saved comparison's results
 GET  /api/comparison.csv?name=                 its results as CSV, the methods line first
 GET  /api/comparison-contributions?name=&species=   what each process contributed to its differences (contributions.py)
+     ...&contrast=&process=                    the level below one of them (contribution_steps.py)
 GET  /api/contributions?run=&cmp=&id=          the same for the two sides of Compare with
 GET  /api/comparison-molecule?name=&species=   one molecule: every sample's value by variant, each contrast
 POST /api/comparison        {spec, save}       results of a comparison (kept when ``save``)
@@ -26,7 +27,9 @@ import numpy as np
 from viva_wholecell_explorer import comparisons as cmp_mod
 from viva_wholecell_explorer import lineages as lineages_mod
 from viva_wholecell_explorer import samples as samples_mod
+from viva_wholecell_explorer import contribution_steps as steps_mod
 from viva_wholecell_explorer import contributions as contrib_mod
+from viva_wholecell_explorer import run_view
 from viva_wholecell_explorer import totals as totals_mod
 from viva_wholecell_explorer import versions as versions_mod
 
@@ -297,8 +300,89 @@ def _share_reader(h, settings: dict):
 
 
 def _contributions(h, res: dict, species: str) -> dict:
+    value, reg = res["spec"]["value"], h.regulation() if h.regulation else None
+    out, roles = contrib_mod.explain(res, species, _share_reader(h, value), _reader(h, value), reg), _roles(h)
+    for c in out["contrasts"]:
+        for t in c.get("terms") or []:            # which of them have a level below (only between two variants)
+            kind = steps_mod.kind_below(species, roles.get(t["key"]), reg) if t["process"] and c.get("from") else None
+            if kind:
+                t["below"] = kind
+    return out
+
+
+def _roles(h) -> dict:
+    """{process: the roles its model declares}, by the process's own name."""
+    try:
+        cat = h.catalog() or {}
+    except Exception:                          # noqa: BLE001 -- no catalog: no process has a level below
+        return {}
+    return {p.rsplit("/", 1)[-1]: x.get("roles") or [] for p, x in (cat.get("processes") or {}).items()}
+
+
+def _fluxes(h, run):
+    mf = h._flux_cache.get(run.name)
+    if mf is None:
+        mf = h._flux_cache[run.name] = run_view.MetabolismFluxes(run)
+    return mf
+
+
+def _cell_mean(h, run, key: str) -> "float | None":
+    """A run's mean of one of the quantities its model declares; None without it."""
+    from viva_wholecell_explorer import player_routes
+    spec = _declared(h)
+    if not spec or not run_view.CellSeries.available(run):
+        return None
+    v = player_routes._series(h, run, spec).series.get(key)
+    return float(np.nanmean(v)) if v is not None and np.isfinite(v).any() else None
+
+
+def _steps(h, res: dict, species: str, contrast: str, process: str) -> dict:
+    """The level below one process's contribution to one contrast (contribution_steps.py)."""
+    c = next((c for c in res["contrasts"] if c["name"] == contrast), None)
+    reg = h.regulation() if h.regulation else None
+    kind = steps_mod.kind_below(species, _roles(h).get(process), reg)
+    w = {g: v for g, v in (c or {"weights": {}})["weights"].items() if v}
+    if kind is None or sorted(w.values()) != [-1, 1]:
+        return {"none": True}
+    ref, other = sorted(w, key=w.get)
+    ok = {g["name"]: [x["ok"] for x in g["samples"]] for g in res["groups"]}
+    of = {g["name"]: [x for x, good in zip(g["samples"], ok[g["name"]]) if good] for g in res["spec"]["groups"]}
+    sides = [of[ref], of[other]]
     value = res["spec"]["value"]
-    return contrib_mod.explain(res, species, _share_reader(h, value), _reader(h, value), h.regulation() if h.regulation else None)
+    out = {"kind": kind, "from": ref, "to": other, "species": species, "process": process}
+    if kind == "subunits":
+        read = _reader(h, value)
+        got = steps_mod.subunits([read(x) for x in sides[0]], [read(x) for x in sides[1]], reg, species)
+        entries = h.index.entries if getattr(h, "index", None) is not None else {}
+        for r in got["rows"]:
+            x = entries.get(r["id"]) or {}
+            r["name"] = x.get("short") or x.get("name") or (x.get("gene") or {}).get("symbol") or r["id"]
+        return dict(out, **got)
+    shares = _share_reader(h, value)
+    runs = [[h._run({"run": x["run"]}) for x in xs] for xs in sides]
+    if kind == "expression":
+        numbers, above = [], []
+        for xs, rs in zip(sides, runs):
+            numbers.append([steps_mod.expression(r, h._series_of(r), reg, species, process,
+                                                 contrib_mod.of_molecule(shares(x), species, reg).get(process, 0.0)) for x, r in zip(xs, rs)])
+            above.append([steps_mod.upstream(r, h._series_of(r), reg, species, _cell_mean(h, r, "ppgpp")) for r in rs])
+        got = steps_mod.compare_chain(*numbers)
+        return dict(out, why="the steps were not recorded in every replicate") if got is None else dict(out, **got, upstream=steps_mod.pair_upstream(*above))
+    per = []
+    for rs in runs:
+        try:
+            per.append([steps_mod.reactions(_fluxes(h, r), species, contrib_mod.weights(r, value, _run_decl(h, r))) for r in rs])
+        except (KeyError, OSError, TypeError, ValueError) as e:
+            return dict(out, why=f"its reaction fluxes cannot be read: {e}")
+    if not all(x for xs in per for x in xs):
+        return dict(out, why="its reactions were not recorded in every replicate")
+    mean = [{k: float(np.mean([x.get(k, 0.0) for x in xs])) for k in set().union(*xs)} for xs in per]
+    rows = [{"key": k, "from": mean[0].get(k, 0.0), "to": mean[1].get(k, 0.0)} for k in set().union(*mean)]
+    rows.sort(key=lambda r: -abs(r["to"] - r["from"]))
+    target = [[h._homeostatic({"run": r.name, "id": species})[0] for r in rs] for rs in runs]
+    t = [[x.get("target_mean") for x in xs] for xs in target]
+    return dict(out, rows=rows, **({"target": {"from": float(np.mean(t[0])), "to": float(np.mean(t[1])), "unit": "mM"}}
+                                   if all(v is not None for xs in t for v in xs) else {}))
 
 
 def side_contributions(h, qs: dict):
@@ -310,6 +394,8 @@ def side_contributions(h, qs: dict):
         return h._json({"none": True})
     try:
         res, _ = side_marks(h, sides)
+        if qs.get("process"):                    # the level below one process, for one species
+            return h._json(_steps(h, res, qs.get("species", ""), res["contrasts"][0]["name"], qs["process"]))
         mine = [m for m in res["molecules"] if entity_of_species(m) == qs.get("id", "")]
         return h._json({"here": sides["groups"][0]["name"], "there": sides["groups"][1]["name"],
                         "species": [_contributions(h, res, m) for m in mine]} if mine else {"none": True})
@@ -557,7 +643,8 @@ def get(h, path: str, qs: dict):
         if path == "/api/comparison-molecule":
             return h._json(_one_molecule(h, res, qs.get("species", ""), qs.get("trajectory") == "1"))
         if path == "/api/comparison-contributions":
-            return h._json(_contributions(h, res, qs.get("species", "")))
+            return h._json(_steps(h, res, qs.get("species", ""), qs.get("contrast", ""), qs["process"]) if qs.get("process")
+                           else _contributions(h, res, qs.get("species", "")))
     except FileNotFoundError:
         return h._json({"error": f"no saved comparison {qs.get('name', '')!r}"}, 404)
     except KeyError:
@@ -584,7 +671,9 @@ def post(h, path: str, body: dict):
             return h._json(_one_molecule(h, res, str(body.get("species") or ""), bool(body.get("trajectory"))))
         if path == "/api/comparison-contributions":
             res = results(h, cmp_mod.normalize(body.get("spec") or {}))
-            return h._json(_contributions(h, res, str(body.get("species") or "")))
+            sp = str(body.get("species") or "")
+            return h._json(_steps(h, res, sp, str(body.get("contrast") or ""), str(body["process"])) if body.get("process")
+                           else _contributions(h, res, sp))
         if path == "/api/comparison-delete":
             return h._json({"deleted": store().delete(str(body.get("name") or ""))})
     except KeyError:

@@ -1204,7 +1204,10 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .ctr { margin-top: 10px; max-width: 640px; } .ctr h4 { margin: 0 0 2px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .ctr h4 select { font-size: 12px; max-width: 100%; }
 .ctr .ctrsum { font-size: 12.5px; margin: 2px 0 6px; } .ctr .ctrrow { display: grid; grid-template-columns: minmax(84px, 1.1fr) minmax(0, 1.6fr) auto; gap: 8px; align-items: center; padding: 2px 0; font-size: 12.5px; }
 .ctr .ctrbar { position: relative; height: 12px; background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat; } .ctr .ctrbar i { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
-.ctr .ctrv { font-variant-numeric: tabular-nums; text-align: right; min-width: 56px; } .ctr .ctrtot { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 4px; font-weight: 600; }
+.ctr .ctrv { font-variant-numeric: tabular-nums; text-align: right; min-width: 56px; } .ctr .ctrtog { border: 0; background: none; padding: 0 2px 0 0; margin: 0; cursor: pointer; color: var(--muted); font-size: 11px; width: 14px; } .ctr .ctrtog[aria-expanded="true"] { transform: rotate(90deg); }
+.ctr .ctrbelow { margin: 2px 0 8px 6px; padding: 6px 0 2px 12px; border-left: 2px solid var(--line); font-size: 12px; } .ctr .ctrbelow table { border-collapse: collapse; width: 100%; } .ctr .ctrbelow th { font-weight: 500; color: var(--muted); text-align: right; padding: 1px 0 3px 10px; } .ctr .ctrbelow th:first-child, .ctr .ctrbelow td:first-child { text-align: left; padding-left: 0; }
+.ctr .ctrbelow td { text-align: right; padding: 2px 0 2px 10px; font-variant-numeric: tabular-nums; vertical-align: top; } .ctr .ctrbelow tr.up td { color: var(--muted); font-size: 11.5px; } .ctr .ctrbelow tr.up td:first-child { padding-left: 14px; } .ctr .ctrbelow tr.most td { font-weight: 600; } .ctr .ctrbelow p { margin: 4px 0; }
+.ctr .ctrtot { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 4px; font-weight: 600; }
 .gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
 .gprops { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .gchip { display: inline-flex; align-items: baseline; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12.5px; background: var(--panel-2); }
@@ -8409,7 +8412,7 @@ function gInteract(res, el, slug, vols, table) {
     const m = res.molecules[i];
     pan.innerHTML = `<div class="gselh"><a href="#id=${encodeURIComponent(gEntity(res, m).id)}" title="Open its page">${esc(gLabel(res, m))} →</a><button class="gx" id="g-unsel" aria-label="Clear the selection" title="Clear the selection (Esc)">×</button></div>
       <div class="cat mono" style="font-size:11px;margin-bottom:6px">${esc(m)}</div>${gFigures(res, i)}<div id="g-selplot" class="cat" style="margin-top:8px">Loading replicate data…</div><div id="g-selctr"></div>`;
-    ctrFetch(res, slug, m).then((x) => { if (GROUPS.sel === i) ctrDraw($("#g-selctr"), x); });
+    ctrFetch(res, slug, m).then((x) => { if (GROUPS.sel === i) ctrDraw($("#g-selctr"), x, (p, c) => ctrFetch(res, slug, m, p, c)); });
     $("#g-unsel").addEventListener("click", () => select(null));
     const d = await gFetchMolecule(res, slug, m, false);
     if (GROUPS.sel !== i || !document.body.contains(pan)) return;           // another was selected meanwhile
@@ -8465,20 +8468,60 @@ function ctrBody(d, k) {
   const top = Math.max(...c.terms.map((t) => Math.abs(t.value)), 1e-12), big = c.terms.filter((t, i) => i < 8 && Math.abs(t.value) >= 0.01 * top), small = c.terms.slice(big.length);
   const line = (label, v, cls = "", tip = "") => `<div class="ctrrow ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span>${label}</span><span class="ctrbar">${cls ? "" : `<i style="${v < 0 ? "right" : "left"}:50%;width:${(50 * Math.abs(v) / top).toFixed(2)}%;background:var(--${v < 0 ? "down" : "up"})"></i>`}</span><span class="ctrv">${sg(v)}</span></div>`;
   return `<div class="ctrsum">${c.from ? `${esc(c.from.name)} <b>${ctrNum(c.from.value)}</b> → ${esc(c.to.name)} <b>${ctrNum(c.to.value)}</b> <span class="cat">${unit}</span>` : `<span class="cat">slope over the variants' order, ${unit}</span>`}</div>
-    ${big.map((t) => line(t.process ? procLink(t.key, t.label) : esc(t.label), t.value, "", t.key === "bound to promoters" ? "Copies bound to promoters, less those the binding process took: recorded as a count, not by process" : "")).join("")}
+    ${big.map((t) => line(`${t.below ? `<button type="button" class="ctrtog" data-proc="${esc(t.key)}" aria-expanded="false" aria-label="Steps of ${esc(t.label)}" title="Show the steps behind it">▸</button>` : ""}${t.process ? procLink(t.key, t.label) : esc(t.label)}`, t.value, "", t.key === "bound to promoters" ? "Copies bound to promoters, less those the binding process took: recorded as a count, not by process" : "")).join("")}
     ${small.length ? line(`${fmt(small.length)} smaller`, small.reduce((a, t) => a + t.value, 0), "", small.map((t) => `${t.label} ${sg(t.value)}`).join("\n")) : ""}
     ${line("difference", c.difference, "ctrtot")}`;
 }
-function ctrDraw(host, d) {
+// the level below one process (the server: contribution_steps.py): a protein's or RNA's steps, a complex's subunits, a
+// metabolite's reactions
+const CTR_STEP = {
+  copies: "Mean copies of the gene over the run", initiation: "Transcription initiations of the gene, per copy of it and minute", duration: "Minutes from birth to division",
+  mrna: "Mean time an mRNA is there: its mean count by its initiations per minute. Includes mRNA inherited at birth and transcripts still being made",
+  translation: "Copies of the protein finished, per mRNA present and minute", yield: "Mature copies made per initiation of its gene",
+  dilution: "What one copy made is worth in the value compared: the part of the run it was there for, by the cell's volume for a concentration"};
+function ctrBelow(d, per) {
+  if (!d || d.error) return `<p class="gerr">${esc((d && d.error) || "not available")}</p>`;
+  if (d.none) return `<p class="cat">No steps recorded.</p>`;
+  if (d.why) return `<p class="cat">Not split further: ${esc(d.why)}.</p>`;
+  const num = (v) => v == null ? "—" : v >= 100 ? fmt(Math.round(v)) : v === 0 ? "0" : v >= 0.001 ? +v.toPrecision(3) : v.toExponential(1), times = (r) => r == null || !isFinite(r) ? "—" : `×${r >= 100 ? fmt(Math.round(r)) : r.toPrecision(r < 0.1 ? 2 : 3)}`;
+  const head = (last) => `<tr><th></th><th>${esc(d.from)}</th><th>${esc(d.to)}</th><th>${last}</th></tr>`;
+  if (d.kind === "expression") {
+    const most = d.steps.reduce((a, x) => Math.abs(Math.log(x.ratio)) > Math.abs(Math.log(a.ratio)) ? x : a);
+    return `<table>${head("change")}${d.steps.map((x) => `<tr${x === most ? ` class="most"` : ""}><td><span class="term" title="${esc(CTR_STEP[x.key] || "")}">${esc(x.label)}</span>${x.unit ? ` <span class="cat">${esc(x.unit)}</span>` : ""}</td><td>${num(x.from)}</td><td>${num(x.to)}</td><td>${times(x.ratio)}</td></tr>
+      ${((d.upstream || {})[x.key] || []).map((u) => `<tr class="up"><td>${u.id ? `<a class="plink" href="#id=${encodeURIComponent(u.id)}">${esc(u.label)}</a>` : esc(u.label)}${u.unit ? ` ${esc(u.unit)}` : ""}</td><td>${num(u.from)}</td><td>${num(u.to)}</td><td>${u.from ? times(u.to / u.from) : "—"}</td></tr>`).join("")}`).join("")}
+      <tr class="ctrtot"><td>all steps, multiplied</td><td></td><td></td><td>${times(d.ratio)}</td></tr></table>
+      <p class="cat">Bold: the step that changed most.${d.few ? ` <b>Only ${fmt(d.few)} initiations</b> in one of them: the steps are mostly chance.` : ""}</p>`;
+  }
+  if (d.kind === "subunits")
+    return `<table>${head("change")}<tr><td>complexes present</td><td>${d.itself.from == null ? "—" : ctrNum(d.itself.from)}</td><td>${d.itself.to == null ? "—" : ctrNum(d.itself.to)}</td><td>${d.itself.from && d.itself.to != null ? times(d.itself.to / d.itself.from) : "—"}</td></tr>${d.rows.slice(0, 8).map((r) => `<tr${r.limits_to || r.limits_from ? ` class="most"` : ""}><td><a class="plink" href="#id=${encodeURIComponent(r.id)}" title="${esc(r.id)}">${esc(r.name)}</a> <span class="cat">${num(r.n)} per complex</span></td><td>${r.from == null ? "—" : ctrNum(r.from)}${r.limits_from ? " ◂" : ""}</td><td>${r.to == null ? "—" : ctrNum(r.to)}${r.limits_to ? " ◂" : ""}</td><td>${r.from && r.to != null ? times(r.to / r.from) : "—"}</td></tr>`).join("")}</table>
+      <p class="cat">Complexes each protein subunit's copies are enough for (${per === "um3" ? "per µm³" : "per cell"})${d.rows.length > 8 ? `; the 8 scarcest of ${d.rows.length}` : ""}. ${d.rows.some((r) => r.limits_from || r.limits_to) ? "◂ used up: it limits the complex." : `None of its proteins is used up: something else limits it${d.rna ? ", such as its RNA, which is not listed" : ""}.`}</p>`;
+  const top = d.rows.slice(0, 8), rest = d.rows.slice(8), sum = (k) => rest.reduce((a, r) => a + r[k], 0), sgn = (v) => `${Math.abs(v) < 0.01 ? "" : v > 0 ? "+" : "−"}${ctrNum(Math.abs(v))}`;
+  const name = (k) => k === "exchange" ? "exchange with the medium" : k === "not attributed to a process" ? `<span class="term" title="What the listed reactions do not account for: the flux-balance problem's other terms, such as growth's demand for the molecule">other terms of metabolism</span>` : `<a class="plink" href="#id=${encodeURIComponent("reaction:" + k)}">${esc(k)}</a>`;
+  return `${d.target ? `<p>Target concentration held by the model: <b>${num(d.target.from)}</b> → <b>${num(d.target.to)}</b> ${esc(d.target.unit)} (${times(d.target.to / d.target.from)})</p>` : ""}
+    <table>${head("difference")}${top.map((r) => `<tr><td>${name(r.key)}</td><td>${sgn(r.from)}</td><td>${sgn(r.to)}</td><td>${sgn(r.to - r.from)}</td></tr>`).join("")}${rest.length ? `<tr><td>${fmt(rest.length)} more</td><td>${sgn(sum("from"))}</td><td>${sgn(sum("to"))}</td><td>${sgn(sum("to") - sum("from"))}</td></tr>` : ""}</table>
+    <p class="cat">Net made (+) or used (−) by each reaction, weighted as the process is.</p>`;
+}
+// the toggles in a drawn split: fetchBelow(process) asks for the level below one
+function ctrWire(host, per, fetchBelow) {
+  host.querySelectorAll(".ctrtog").forEach((b) => b.addEventListener("click", async () => {
+    const row = b.closest(".ctrrow"), open = row.nextElementSibling && row.nextElementSibling.classList.contains("ctrbelow") ? row.nextElementSibling : null;
+    if (open) { open.hidden = !open.hidden; b.setAttribute("aria-expanded", String(!open.hidden)); return; }
+    b.setAttribute("aria-expanded", "true");
+    const box = document.createElement("div"); box.className = "ctrbelow"; box.innerHTML = `<span class="cat">Loading…</span>`; row.after(box);
+    box.innerHTML = ctrBelow(await fetchBelow(b.dataset.proc).catch((e) => ({error: String(e)})), per);
+  }));
+}
+function ctrDraw(host, d, fetchBelow) {
   if (!host) return;
   if (!d || d.error || !(d.contrasts || []).length) { host.innerHTML = d && d.error ? `<span class="gerr">${esc(d.error)}</span>` : ""; return; }
   let k = Math.max(0, d.contrasts.findIndex((c) => c.differs && !c.missing)); if (d.contrasts[k].missing) k = Math.max(0, d.contrasts.findIndex((c) => !c.missing));
   const pick = d.contrasts.length > 1 ? `<select aria-label="Contrast">${d.contrasts.map((c, j) => `<option value="${j}"${j === k ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : "";
   host.innerHTML = `<div class="ctr"><h4><span class="term" title="${esc(CTR_TIP)}">Contributions to the difference</span>${pick}</h4><div class="ctrb">${ctrBody(d, k)}</div></div>`;
-  host.querySelector("select")?.addEventListener("change", (e) => { host.querySelector(".ctrb").innerHTML = ctrBody(d, +e.target.value); });
+  const wire = () => ctrWire(host, d.per, (p) => fetchBelow(p, d.contrasts[k].name)); wire();
+  host.querySelector("select")?.addEventListener("change", (e) => { k = +e.target.value; host.querySelector(".ctrb").innerHTML = ctrBody(d, k); wire(); });
 }
-const ctrFetch = (res, slug, sp) => (slug ? fetch(`/api/comparison-contributions?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(sp)}`)
-  : fetch("/api/comparison-contributions", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec: res.spec, species: sp})}))
+const ctrFetch = (res, slug, sp, process = null, contrast = null) => (slug ? fetch(`/api/comparison-contributions?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(sp)}${process ? `&process=${encodeURIComponent(process)}&contrast=${encodeURIComponent(contrast)}` : ""}`)
+  : fetch("/api/comparison-contributions", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec: res.spec, species: sp, ...(process ? {process, contrast} : {})})}))
   .then((r) => r.json()).catch((e) => ({error: String(e)}));
 // on a molecule's page, with a run or variant in Compare with: near the top, for each of its species compared
 let CTR_AT = "";
@@ -8493,6 +8536,7 @@ async function ctrPage(e) {
   const there = d.species.filter((x) => { const c = x.contrasts[0]; return c.missing || c.terms.length; }); if (!there.length) return;
   host.innerHTML = `<section class="panel" id="contrib-panel" style="margin-bottom:20px"><div class="phead"><div><h2 class="ptitle"><span class="term" title="${esc(CTR_TIP)}">Contributions to the difference</span></h2></div></div>
     ${there.map((x) => `<div class="ctr">${there.length > 1 || x.total ? `<div class="cat">${x.total ? "Total copies (free, in complexes, in active machinery, on promoters)" : `<span class="mono">${esc(x.species)}</span>`}</div>` : ""}${ctrBody(x, 0)}</div>`).join("")}</section>`;
+  host.querySelectorAll(".ctr").forEach((el, j) => ctrWire(el, there[j].per, (p) => fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}&species=${encodeURIComponent(there[j].species)}&process=${encodeURIComponent(p)}`).then((r) => r.json())));
 }
 
 async function gMolecule(btn, slug, res) {
@@ -8502,7 +8546,7 @@ async function gMolecule(btn, slug, res) {
   const sp = btn.dataset.mol;
   const d = await gFetchMolecule(res, slug, sp, true);
   td.innerHTML = d.error ? `<span class="gerr">${esc(d.error)}</span>` : `<div class="gplots">${gStrip(d, gUnit(GROUPS.result))}${gTraj(d)}</div><div class="ctrhost"></div>`;
-  ctrFetch(res, slug, sp).then((x) => ctrDraw(td.querySelector(".ctrhost"), x));
+  ctrFetch(res, slug, sp).then((x) => ctrDraw(td.querySelector(".ctrhost"), x, (p, c) => ctrFetch(res, slug, sp, p, c)));
 }
 
 function gStrip(d, what, room = null) {       // what: what the values are, with their unit; room: the width there is, px
