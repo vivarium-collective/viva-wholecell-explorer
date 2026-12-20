@@ -127,7 +127,7 @@ def test_values_are_kept_on_disk_until_the_lineage_or_its_complete_generations_c
     calls, real = [], samples.lineage_values
     monkeypatch.setattr(samples, "lineage_values", lambda *a: calls.append(a) or real(*a))
     x, s = {"lineage": str(_lineage(tmp_path / "lin", divided=(True, None)))}, samples.settings(None)
-    assert routes._lineage_values(h, x, s) == routes._lineage_values(h, x, s) == {"X[c]": 20.0} and len(calls) == 1
+    assert routes._lineage_values(h, x, s)[0] == routes._lineage_values(h, x, s)[0] == {"X[c]": 20.0} and len(calls) == 1
     _lineage(tmp_path / "lin", divided=(True, True))         # the summary is written; the data files did not change
-    assert routes._lineage_values(h, x, s) == {"X[c]": 60.0} and len(calls) == 2
-    assert routes._lineage_values(h, x, samples.settings({"at": "division"})) == {"X[c]": 65.0}     # its own file
+    assert routes._lineage_values(h, x, s)[0] == {"X[c]": 60.0} and len(calls) == 2
+    assert routes._lineage_values(h, x, samples.settings({"at": "division"}))[0] == {"X[c]": 65.0}     # its own file

@@ -437,7 +437,8 @@ def test_a_comparison_can_test_only_some_kinds_of_molecule():
     some = cmp_mod.compute({"name": "t", "groups": groups, "molecules": ["proteins"]}, lambda x: vals[x["lineage"]], kind_of=kind)
     assert set(some["kinds"]) == {"proteins"} and len(some["molecules"]) == sum(kind(m) == "proteins" for m in BASE)
     assert "only proteins" in some["methods"]
-    assert cmp_mod.normalize({"name": "t", "groups": groups, "molecules": list(cmp_mod.KINDS)})["molecules"] is None
+    assert cmp_mod.normalize({"name": "t", "groups": groups, "molecules": cmp_mod.DEFAULT_KINDS})["molecules"] is None
+    assert "free" in cmp_mod.normalize({"name": "t", "groups": groups, "molecules": list(cmp_mod.KINDS)})["molecules"]   # asked for
     with pytest.raises(ValueError):
         cmp_mod.normalize({"name": "t", "groups": groups, "molecules": ["lipids"]})
 

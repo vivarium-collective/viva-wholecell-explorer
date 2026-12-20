@@ -6,6 +6,8 @@ The two sides are compared as Compare variants compares two variants -- the same
 """
 from __future__ import annotations
 
+from viva_wholecell_explorer.totals import SUFFIX
+
 
 def _n(x: float) -> str:
     """A value as people read it: 16,200 / 32 / 9.1 / 0.38."""
@@ -23,7 +25,8 @@ def _line(res: dict, i: int, gone: set) -> str:
     side = lambda v: "not recorded" if v is None else _n(v)                      # noqa: E731
     lfc, status, q = res["lfc"][0][i], res["status"][0][i], res["q"][0][i]
     lo, hi = res["ci"][0][i]
-    out = [f"{res['molecules'][i]}: mean {side(here)} vs {side(there)} {unit} (reference)"]
+    s = res["molecules"][i]
+    out = [f"{'total protein' if s.endswith(SUFFIX) else s}: mean {side(here)} vs {side(there)} {unit} (reference)"]
     if status == "too rare":
         return "; ".join(out + [f"not tested: below the minimum abundance ({res['min_mean']:g})"])
     if lfc is not None:

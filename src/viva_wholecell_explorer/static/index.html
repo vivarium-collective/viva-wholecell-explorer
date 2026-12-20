@@ -7663,7 +7663,7 @@ const G_PAGE = 100;
 const gNew = () => ({name: "", groups: [{name: "", samples: []}, {name: "", samples: []}], design: {preset: "reference", refIndex: 0},
   value: {at: "mean", per: "um3"}, stats: {alpha: 0.05, min_lfc: 0, min_mean: 2}});   // concentration unless a run in it kept no volume (gRenderBuilder)
 const gEntity = (res, m) => (res.names && res.names[m]) || {id: m.split("[")[0]};
-const gLabel = (res, m) => { const n = gEntity(res, m); return n.name || n.gene || n.id; };
+const gLabel = (res, m) => { const n = gEntity(res, m); return (n.name || n.gene || n.id) + (n.form === "free" ? " (free)" : ""); };
 
 async function gInfo(fresh) {
   if (!GROUPS.info || fresh) GROUPS.info = await fetch("/api/comparisons").then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
@@ -7722,7 +7722,7 @@ const G_HELP = {
   pairs: "<b>All pairwise contrasts</b>: k(k − 1)/2 contrasts for k variants (6 variants: 15). The Benjamini–Hochberg correction spans all of them, which lowers the power per contrast. For designs with no control variant.",
   steps: "<b>Successive contrasts</b>: each variant vs the preceding one (i vs i − 1), for ordered variants (dose, time point, knockdown level). Order with ↑/↓; top = first.",
   trend: "<b>Linear trend</b>: least-squares slope of the variant means (log2) against their position in the order, positions equally spaced; the log2 fold change is per step. Detects monotonic change across the order; insensitive to non-monotonic patterns (rise, then fall). Order with ↑/↓; top = first.",
-  molecules: "Each recorded molecule is tested individually. A deselected molecule class is excluded from testing and from the multiple-testing correction.",
+  molecules: "Each recorded molecule is tested individually. <b>Proteins</b>: every copy, free, in complexes, in active machinery and on promoters, from the model's listener cross-checked against the count of each form. <b>Free proteins</b>: the unbound copies alone, which fall when a protein is taken up into a complex. A deselected molecule class is excluded from testing and from the multiple-testing correction.",
   at: "<b>Cell-cycle sampling point.</b> Molecule counts increase through each generation and halve at division. <b>Generation mean</b>: time average over every recorded time step (lowest variance). <b>At birth</b> / <b>at division</b>: the first / last recorded time step of each generation, comparing cells at the same cell-cycle phase; relevant when variants differ in growth rate. (For a molecule that scales with growth, the value at division ≈ 2 × the value at birth.)",
   per: "<b>Concentration (molecules/µm³)</b>: count divided by cell volume at each time step, which controls for differences in cell size. Requires replicates that record the volume the model declares. <b>Count per cell</b>: molecules per cell, not corrected for cell size: in a cell twice as large, most counts double.",
   gens: "Generation range (inclusive); empty = all generations. Excluding the first generations removes the transient after initialisation from a saved state. Each generation is weighted equally. <b>Incomplete generations</b>: those whose division is not recorded, usually the last one, cut off when the run stopped; excluded by default, because a short fragment would weigh as much as a whole generation.",
@@ -7791,7 +7791,7 @@ function gRenderBuilder(info) {
     ${d.design.preset === "reference" ? `<label>Reference <select id="g-ref">${names.map((n, i) => `<option value="${i}"${d.design.refIndex === i ? " selected" : ""}>${esc(n || `Variant ${i + 1}`)}</option>`).join("")}</select></label>` : ""}
     ${order ? `<p class="cat" style="margin:4px 0 0">Order the variants with ↑/↓ (top = first).</p>` : ""}
     <h3>Molecule classes tested ${gInfoBtn("molecules", "molecule classes")}</h3>
-    <div class="gopts">${Object.entries(info.kinds || {}).map(([k, l]) => `<label><input type="checkbox" data-kind="${k}"${!d.molecules || d.molecules.includes(k) ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>
+    <div class="gopts">${Object.entries(info.kinds || {}).map(([k, l]) => `<label><input type="checkbox" data-kind="${k}"${(d.molecules ? d.molecules.includes(k) : k !== "free") ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>
     <h3>Cell properties <span class="cat">— each tested separately (Student's t-test; Benjamini–Hochberg across properties)</span></h3>
     <div class="gprops">${d.properties.map((k) => `<span class="gchip" title="${esc(k)}">${esc((fby[k] || {}).label || k)}${(fby[k] || {}).unit ? ` <span class="cat">${esc(fby[k].unit)}</span>` : ""}<button class="gx" data-rmp="${esc(k)}" title="Remove">×</button></span>`).join("") || `<span class="cat">None: molecules only.</span>`}</div>
     <div class="gpropadd"><input id="g-pq" type="search" placeholder="Add a property: search ${fmt(fields.length)} recorded fields (mass, growth rate, ppGpp, ribosomes…)" autocomplete="off">
@@ -7831,7 +7831,7 @@ function gRenderBuilder(info) {
     d.value = {at: $("#g-at").value, per: $("#g-per").value,
       first_gen: $("#g-g0").value === "" ? null : +$("#g-g0").value, last_gen: $("#g-g1").value === "" ? null : +$("#g-g1").value, incomplete: $("#g-inc").checked};
     const kb = [...content.querySelectorAll("[data-kind]")];
-    d.molecules = kb.every((b) => b.checked) ? null : kb.filter((b) => b.checked).map((b) => b.dataset.kind);
+    d.molecules = kb.every((b) => b.checked === (b.dataset.kind !== "free")) ? null : kb.filter((b) => b.checked).map((b) => b.dataset.kind);
     const fold = +$("#g-fold").value || 1;
     d.stats = {alpha: +$("#g-alpha").value || 0.05, min_lfc: fold > 1 ? Math.log2(fold) : 0, min_mean: +$("#g-min").value > 0 ? +$("#g-min").value : 2};
   };

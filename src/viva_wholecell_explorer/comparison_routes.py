@@ -24,6 +24,7 @@ import numpy as np
 from viva_wholecell_explorer import comparisons as cmp_mod
 from viva_wholecell_explorer import lineages as lineages_mod
 from viva_wholecell_explorer import samples as samples_mod
+from viva_wholecell_explorer import totals as totals_mod
 
 FOLDER: "Path | None" = None        # main() sets it: <workspace>/.explorer/comparisons, else <index-dir>/comparisons
 _VALUES: dict = {}                  # (sample key, settings, when it last changed) -> its values
@@ -92,38 +93,69 @@ def _gens(x: dict, settings: dict) -> tuple:
         return ()
 
 
-VALUES_VERSION = 3                  # of the values kept on disk (1, 2: behaviour.py's averages)
+def _wanted(h) -> list:
+    """The columns the proteins' totals need beside the molecule counts (totals.wanted), as the model declares them."""
+    from viva_wholecell_explorer_builders import whole_cell
+    family = h._family() if getattr(h, "models", None) is not None and hasattr(h, "_family") else None
+    decl = (whole_cell(family) or {}).get("totals") if family else None
+    return totals_mod.wanted(decl, h.regulation()) if decl else []
 
 
-def _lineage_values(h, x: dict, settings: dict) -> dict:
-    """samples.lineage_values, kept in the index directory while the lineage is unchanged: a long one takes
+VALUES_VERSION = 4                  # of the values kept on disk (1, 2: behaviour.py's averages)
+
+
+_PARTS: dict = {}                   # (lineage, settings, when it changed) -> its generations' values, read this session
+
+
+def _lineage_values(h, x: dict, settings: dict) -> tuple:
+    """(samples.lineage_values, with the columns the totals need; each generation's fingerprint), kept in the index directory while the lineage is unchanged: a long one takes
     seconds to read, and is read once rather than on every start of the Explorer."""
     vol = _volume(h, x["lineage"])
+    extra, digests = _wanted(h), {}
     if h.models is None:
-        return samples_mod.lineage_values(x["lineage"], settings, vol)
-    key = {"source": str(Path(x["lineage"]).resolve()), "settings": settings, "volume": list(vol or ())}
+        return samples_mod.lineage_values(x["lineage"], settings, vol, extra, digests), digests
+    key = {"source": str(Path(x["lineage"]).resolve()), "settings": settings, "volume": list(vol or ()),
+           "extra": hashlib.sha1(json.dumps(extra).encode()).hexdigest()}
     now = {"changed": _stamp(x), "gens": list(_gens(x, settings))}
     f = (Path(h.models.default.index_dir) / "means"
          / f"{hashlib.sha1(json.dumps(key, sort_keys=True).encode()).hexdigest()[:16]}_v{VALUES_VERSION}.json")
     try:
         d = json.loads(f.read_text(encoding="utf-8"))
         if all(d.get(k) == v for k, v in {**key, **now}.items()):
-            return dict(zip(d["ids"], d["values"]))
+            return dict(zip(d["ids"], d["values"])), {int(g): v for g, v in d["digests"].items()}
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    got = samples_mod.lineage_values(x["lineage"], settings, vol)
+    # the same lineage over fewer generations: from the values just read, not its files again
+    plain = {k: v for k, v in settings.items() if k != "skip"}
+    at = (key["source"], json.dumps(plain, sort_keys=True), key["extra"], now["changed"], _gens(x, plain))
+    with _LOCK:
+        parts = _PARTS.get(at)
+    left = [g for g in now["gens"] if parts and g in parts["gens"]]
+    if parts and settings.get("skip") and left == now["gens"]:
+        got = samples_mod.mean_of(parts["names"], [parts["gens"][g] for g in left])
+        digests = {g: parts["digests"][g] for g in left}
+    else:
+        parts = {}
+        got = samples_mod.lineage_values(x["lineage"], settings, vol, extra, digests, parts)
+        if parts and not settings.get("skip"):
+            with _LOCK:
+                _PARTS[at] = dict(parts, digests=dict(digests))
+                while len(_PARTS) > 12:                 # a few lineages' worth: enough for the comparison being made
+                    _PARTS.pop(next(iter(_PARTS)))
     try:
         f.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=f.parent, suffix=".tmp")
         with os.fdopen(fd, "w") as fh:
-            json.dump({**key, **now, "ids": list(got), "values": list(got.values())}, fh)
+            json.dump({**key, **now, "ids": list(got), "values": list(got.values()), "digests": digests}, fh)
         os.replace(tmp, f)                         # never a half-written file in place
     except OSError:
         pass                                       # an unwritable index directory: just not kept
-    return got
+    return got, digests
 
 
-def _reader(h, settings: dict):
+def _read(h, settings: dict):
+    """sample -> {"values": species -> value, "totals": the proteins' totals (totals.protein_totals), "how": where
+    they come from, None without them, "digests": a lineage's generations' fingerprints}."""
     key_s = json.dumps(settings, sort_keys=True)
 
     def read(x: dict) -> dict:
@@ -134,16 +166,25 @@ def _reader(h, settings: dict):
             if x.get("lineage"):
                 if lineages_mod.lineage_meta(x["lineage"]) is None:
                     raise samples_mod.NotRecorded("no lineage there (moved or deleted?)")
-                got = _lineage_values(h, x, settings)
+                got, digests = _lineage_values(h, x, settings)
             else:
                 run = h._run({"run": x["run"]})
                 if run is None:
                     raise samples_mod.NotRecorded("no run of that name")
-                got = samples_mod.run_values(run, settings, _run_decl(h, run))
+                got, digests = samples_mod.run_values(run, settings, _run_decl(h, run), _wanted(h)), {}
+            values, extra = totals_mod.split(got)
+            tot, how = totals_mod.protein_totals(values, extra, h.regulation()) if extra else ({}, None)
+            got = {"values": values, "totals": tot, "how": how, "digests": digests}
             with _LOCK:
                 _VALUES[k] = got
         return got
     return read
+
+
+def _reader(h, settings: dict):
+    """sample -> species -> value, the proteins' totals among them."""
+    read = _read(h, settings)
+    return lambda x: (lambda g: {**g["values"], **g["totals"]})(read(x))
 
 
 _TRAJ: dict = {}                    # (sample key, per, generations, when it last changed) -> (ids, bins × species)
@@ -159,12 +200,12 @@ def _trajectory_reader(h, settings: dict):
             got = _TRAJ.get(k)
         if got is None:
             if x.get("lineage"):
-                got = samples_mod.lineage_trajectories(x["lineage"], settings, _volume(h, x["lineage"]))
+                got = samples_mod.lineage_trajectories(x["lineage"], settings, _volume(h, x["lineage"]), extra=_wanted(h))
             else:
                 run = h._run({"run": x["run"]})
                 if run is None:
                     raise samples_mod.NotRecorded("no run of that name")
-                got = samples_mod.run_trajectories(run, settings, volume=_run_decl(h, run))
+                got = samples_mod.run_trajectories(run, settings, volume=_run_decl(h, run), extra=_wanted(h))
             with _LOCK:
                 _TRAJ[k] = got
         return got
@@ -185,6 +226,7 @@ def _one_molecule(h, res: dict, species: str, trajectory: bool) -> dict:
     out = cmp_mod.molecule(res, values, species)
     if trajectory:
         tread = _trajectory_reader(h, res["spec"]["value"])
+        reg = h.regulation() if species.endswith(totals_mod.SUFFIX) else None
         traj = []
         for g in res["spec"]["groups"]:
             for x in g["samples"]:
@@ -193,11 +235,16 @@ def _one_molecule(h, res: dict, species: str, trajectory: bool) -> dict:
                 except Exception as e:  # noqa: BLE001 -- that sample has no course to draw: said so
                     traj.append({"group": g["name"], "label": x.get("label") or cmp_mod.sample_key(x), "why": str(e)})
                     continue
-                col = ids.index(species) if species in ids else None
+                course = None
+                if reg is not None:             # a total: each slice of the cycle summed and checked as a value is
+                    course = [totals_mod.protein_totals(*totals_mod.split({i: v for i, v in zip(ids, row) if np.isfinite(v)}),
+                                                        reg)[0].get(species, np.nan) for row in m]
+                elif species in ids:
+                    course = m[:, ids.index(species)]
                 traj.append({"group": g["name"], "label": x.get("label") or cmp_mod.sample_key(x),
-                             "values": None if col is None else [None if not np.isfinite(v) else round(float(v), 4)
-                                                                 for v in m[:, col]],
-                             "why": None if col is not None else "did not record this molecule"})
+                             "values": None if course is None else [None if not np.isfinite(v) else round(float(v), 4)
+                                                                    for v in course],
+                             "why": None if course is not None else "did not record this molecule"})
         out["trajectory"] = {"bins": samples_mod.TRAJ_BINS, "samples": traj,
                              "per": res["spec"]["value"].get("per", "cell")}
     return out
@@ -266,7 +313,7 @@ def _prop_reader(h, settings: dict):
     return read
 
 
-def kind_of(h):
+def kind_of(h, totals: bool = False):
     """species -> its kind (comparisons.KINDS), from what the model says of it: a protein its regulation lists
     as a monomer, a complex or a metabolite by its index entry's kind, an RNA a transcription unit or an entry
     whose kind names RNA; anything else is "other"."""
@@ -284,8 +331,10 @@ def kind_of(h):
     def of(species):
         e = entity_of_species(species)
         k = str((entries.get(e) or {}).get("kind") or "").lower()
-        if e in mons:
+        if species.endswith(totals_mod.SUFFIX):
             return "proteins"
+        if e in mons:
+            return "free" if totals else "proteins"
         if "complex" in k:
             return "complexes"
         if k in catalog_mod.METABOLITE_KINDS:
@@ -296,6 +345,51 @@ def kind_of(h):
     return of
 
 
+def shared_gens(groups: list) -> set:
+    """The generations that are one and the same simulation in two or more replicates of a variant (``groups``: each
+    variant's lineages' fingerprints): seeds can share their start. Counted, they would pass for agreement."""
+    out = set()
+    for g in groups:
+        seen: dict = {}
+        for d in g:
+            for gen, mark in d.items():
+                seen.setdefault((gen, mark), []).append(1)
+        out |= {gen for (gen, _), n in seen.items() if len(n) > 1}
+    return out
+
+
+def _gens_word(gens) -> str:
+    return f"generation{'s' if len(gens) != 1 else ''} {', '.join(map(str, sorted(gens)))}"
+
+
+def prepare(h, spec: dict) -> tuple:
+    """(the value settings with the shared generations left out, the methods' note of it)."""
+    read, value = _read(h, spec["value"]), spec["value"]
+    every = [x for g in spec["groups"] for x in g["samples"]]
+
+    def one(x):                                  # every sample read at once: a long full history takes seconds each
+        try:
+            return read(x)
+        except Exception:                    # noqa: BLE001 -- said in the results, read again there
+            return None
+    with ThreadPoolExecutor(max_workers=min(8, len(every))) as pool:
+        got = dict(zip(map(cmp_mod.sample_key, every), pool.map(one, every)))
+    marks = [[(got[cmp_mod.sample_key(x)] or {}).get("digests") or {} for x in g["samples"]] for g in spec["groups"]]
+    same = shared_gens(marks)
+    if not same:
+        return value, []
+    if any(d and set(d) <= same for g in marks for d in g):
+        return value, [["Warning", f"Replicates are the same simulation in {_gens_word(same)}, so they are not independent"]]
+    return dict(value, skip=sorted(same)), [["Shared generations", f"{_gens_word(same).capitalize()} excluded: the same simulation in two or more replicates"]]
+
+
+def _said(h, ids: list) -> str:
+    """Proteins by gene symbol, the first few."""
+    entries = h.index.entries if getattr(h, "index", None) is not None else {}
+    names = [((entries.get(i) or {}).get("gene") or {}).get("symbol") or i for i in ids]
+    return ", ".join(names[:6]) + (f" and {len(names) - 6} more" if len(names) > 6 else "")
+
+
 def results(h, spec: dict) -> dict:
     spec = cmp_mod.normalize(spec)
     every = [x for g in spec["groups"] for x in g["samples"]]
@@ -304,33 +398,50 @@ def results(h, spec: dict) -> dict:
         hit = _RESULTS.get(key)
     if hit is not None:
         return hit
-    read = _reader(h, spec["value"])
-    # every sample read at once: a long full history takes seconds each
-    got: dict = {}
-
-    def one(x):
+    value, notes = prepare(h, spec)
+    read = _read(h, value)
+    got = []
+    for x in every:
         try:
-            got[cmp_mod.sample_key(x)] = read(x)
+            got.append(read(x))
         except Exception:                    # noqa: BLE001 -- said in the results, read again below
             pass
-    with ThreadPoolExecutor(max_workers=min(8, len(every))) as pool:
-        list(pool.map(one, every))
-    res = cmp_mod.compute(spec, read, _prop_reader(h, spec["value"]), _labels(h) if spec["properties"] else None,
-                          kind_of(h))
+    # totals when every replicate has them, for the proteins that have one in all of them: else free copies, said so
+    both = set.intersection(*(set(g["totals"]) for g in got)) if got else set()
+    if both:
+        none, summed = (sorted({i for g in got for i in g["how"][k]}) for k in ("none", "summed"))
+        notes = notes + [["Proteins", "Total copies (free, in complexes, in active machinery, on promoters): the model's "
+                          f"listener, cross-checked against the count of every form ({len(both) - len(summed):,} confirmed"
+                          + (f"; summed from their forms instead: {_said(h, summed)}" if summed else "")
+                          + (f"; no total: {_said(h, none)}" if none else "") + ")"]]
+    elif any(p in g["values"] for g in got for p in _free_species(h)):
+        notes = notes + [["Proteins", "Free copies only (not in complexes): a total was not recorded in every replicate"]]
+
+    def values(x):
+        g = read(x)
+        return {**g["values"], **{k: v for k, v in g["totals"].items() if k in both}}
+    res = cmp_mod.compute(spec, values, _prop_reader(h, value), _labels(h) if spec["properties"] else None,
+                          kind_of(h, bool(both)), notes)
+    res["spec"]["value"] = value                 # with the generations left out, for what is read later
     with _LOCK:
         _RESULTS[key] = res
     return res
 
 
+def _free_species(h) -> list:
+    return [s for m in (h.regulation() or {}).get("monomers") or {} for s, _ in ((h.regulation().get("membership") or {}).get(m) or [])[:1]]
+
+
 def _names(h, res: dict) -> dict:
     """species -> {entity id, name} for the molecules the index knows (the page links them)."""
     from viva_wholecell_explorer.behaviour import entity_of_species
-    out = {}
+    out, has = {}, {s for s in res["molecules"] if s.endswith(totals_mod.SUFFIX)}
     for s in res["molecules"]:
         e = entity_of_species(s)
         ent = (h.index.entries.get(e) if h.index is not None else None) or {}
         nm = ent.get("name") or ent.get("common_name")
         out[s] = {"id": e, **({"name": nm} if nm and nm != e else {}),
+                  **({"form": "total" if s.endswith(totals_mod.SUFFIX) else "free"} if e + totals_mod.SUFFIX in has else {}),
                   **({"gene": ent["gene"]["symbol"]} if (ent.get("gene") or {}).get("symbol") else {})}
     return out
 
@@ -442,7 +553,8 @@ def side_measurements(h, qs: dict):
         return h._json({"none": True, "why": str(e)})
     used = [x for g in spec["groups"] for x in g["samples"]]
     groups_of = [g["name"] for g in spec["groups"] for _ in g["samples"]]
-    got = cmp_mod.properties(spec, used, groups_of, _prop_reader(h, spec["value"]), _labels(h))
+    value, _ = prepare(h, spec)                   # the same generations as the molecules
+    got = cmp_mod.properties(spec, used, groups_of, _prop_reader(h, value), _labels(h))
     by_column, gen = {}, None
     here, there = (g["name"] for g in spec["groups"])
     for p in got["items"]:

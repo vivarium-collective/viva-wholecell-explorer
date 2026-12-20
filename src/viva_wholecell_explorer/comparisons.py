@@ -30,8 +30,12 @@ FILE_VERSION = 1
 MIN_MEAN = 2.0
 #: the categories a molecule falls in (``kind_of``), in the order the page lists them; a comparison tests the
 #: ones it names (all when it names none)
-KINDS = {"proteins": "proteins", "complexes": "complexes", "metabolites": "metabolites", "rnas": "RNAs",
+KINDS = {"proteins": "proteins", "free": "free proteins (not in complexes)", "complexes": "complexes", "metabolites": "metabolites", "rnas": "RNAs",
          "other": "other molecules"}
+
+
+#: tested unless asked for: not the free copies on their own, which fall when a protein is taken up into a complex
+DEFAULT_KINDS = [k for k in KINDS if k != "free"]
 
 
 def slug(name: str) -> str:
@@ -108,8 +112,8 @@ def normalize(spec: dict) -> dict:
         if bad:
             raise ValueError(f"unknown kind of molecule {bad[0]!r}")
         mols = [k for k in KINDS if k in mols]
-        if len(mols) == len(KINDS):
-            mols = None                        # every kind: the same as naming none
+        if mols == DEFAULT_KINDS:
+            mols = None                        # the same as naming none
     return {"name": name, "groups": groups, "design": out_design, "value": samples_mod.settings(spec.get("value")),
             "stats": {"alpha": alpha, "min_lfc": min_lfc, "min_mean": min_mean}, "properties": props, "molecules": mols}
 
@@ -290,10 +294,11 @@ def properties(spec: dict, used: list, groups_of: list, read_props, labels: "dic
     return {"items": items, "methods": meth, "rows": rows}
 
 
-def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kind_of=None) -> dict:
+def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kind_of=None, notes=()) -> dict:
     """The comparison's results. ``read(sample) -> {species: value}`` reads one sample (raises
     ``samples.NotRecorded`` or ValueError to say it cannot); such a sample is left out and listed.
-    ``read_props(sample, keys)`` reads its cell properties (``properties``)."""
+    ``read_props(sample, keys)`` reads its cell properties (``properties``). ``notes``: [label, text] of what was done
+    to the values before they came here, for the methods."""
     spec = normalize(spec)
     vals, groups_of, used, labels_of = [], [], [], []
     report = []
@@ -318,12 +323,14 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         raise ValueError(f"no replicate of {', '.join(empty)} could be read")
     ids = sorted(set().union(*vals))
     kinds = [kind_of(m) for m in ids] if kind_of is not None else None
-    if kinds is not None and spec["molecules"] is not None:         # only the kinds of molecule asked for
-        keep = [i for i, k in enumerate(kinds) if k in spec["molecules"]]
+    if kinds is not None:                                           # only the kinds of molecule asked for
+        keep = [i for i, k in enumerate(kinds) if k in (spec["molecules"] or DEFAULT_KINDS)]
         ids, kinds = [ids[i] for i in keep], [kinds[i] for i in keep]
     if not ids:
         raise ValueError("no molecule of the kinds asked for was recorded by these replicates")
     x = np.array([[v.get(s, np.nan) for s in ids] for v in vals], dtype=float)
+    for row, n in zip((s for g in report for s in g["samples"] if s["ok"]), np.isfinite(x).sum(axis=1)):
+        row["molecules"] = int(n)                # of those compared
     cons = contrasts(spec)
     r = stats.compare(x, groups_of, cons, ids, alpha=spec["stats"]["alpha"], min_lfc=spec["stats"]["min_lfc"],
                       min_mean=spec["stats"]["min_mean"], test_on_off=True)          # appearing or disappearing altogether is a difference like any other
@@ -344,7 +351,8 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                + ", ".join(f"{g['name']} (n={g['n']})" for g in report)
                + f". Contrasts: {PRESETS[spec['design']['preset']]}. Test on log2(value + {r.settings['pseudo']:g}): "
                + f"{r.test()}. Abundance threshold: not tested if the mean is below {r.settings['min_mean']:g} in every "
-               + f"variant. Significant at Benjamini-Hochberg q < {r.settings['alpha']:g}.")
+               + f"variant. Significant at Benjamini-Hochberg q < {r.settings['alpha']:g}."
+               + "".join(f" {a}: {b}." for a, b in notes))
     design = spec["design"]
     con = {"reference": f"Each variant vs {design.get('reference')}", "pairs": "Every pair of variants",
            "steps": "Each variant vs the one before it", "trend": "Linear trend over the variants in order"}
@@ -357,6 +365,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         ["Molecules", ("All recorded molecules" if spec["molecules"] is None
                        else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],
         ["Value per replicate", samples_mod.describe_brief(spec["value"], runs)],
+        *([list(n) for n in notes]),
         *([["Generations", "All recorded, including incomplete" if spec["value"]["incomplete"] else
             "Complete only (division recorded)" + (f"; {left} incomplete excluded" if left else "")]]
           if any(x.get("lineage") for x in used) else []),
