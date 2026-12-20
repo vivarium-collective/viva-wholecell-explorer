@@ -11,7 +11,9 @@ an amount, not a proof of cause: what made a process do more or less is upstream
 
 A total (``totals``: every copy of a protein or complex) is the sum of its forms, so a subunit taken up into a complex
 cancels out. Its copies in active machinery come from the recording's unique molecules. Copies bound to promoters are
-not recorded by process: what is left is given as its own line, never spread over the others.
+not recorded by process: what is left is given as its own line, never spread over the others. Where the model declares
+which processes only move copies on and off promoters (``moves``), they and that line are one net part, its own parts kept:
+binding and unbinding nearly undo each other, and each alone would dwarf what changed the molecule.
 """
 from __future__ import annotations
 
@@ -97,10 +99,20 @@ def of_molecule(sh: dict, species: str, reg: "dict | None") -> dict:
     return out
 
 
-def explain(res: dict, species: str, read, value, reg: "dict | None" = None) -> dict:
+def net_moves(terms: list, moves: "dict | None") -> list:
+    """The parts with those that only move copies on and off promoters as one, where there are two or more of them."""
+    keys = set((moves or {}).get("processes") or ()) | {PROMOTERS}
+    one = [t for t in terms if t["key"] in keys]
+    if not moves or len(one) < 2:
+        return terms
+    net = {"key": "promoter moves", "label": moves["label"], "value": sum(t["value"] for t in one), "process": False, "parts": one}
+    return [t for t in terms if t["key"] not in keys] + [net]
+
+
+def explain(res: dict, species: str, read, value, reg: "dict | None" = None, moves: "dict | None" = None) -> dict:
     """One molecule's differences in a comparison's result (``comparisons.compute``), split. ``read(sample)`` gives a
     replicate's ``shares``, ``value(sample)`` its values as compared (the result keeps them rounded). Per contrast: the two variants' means, their difference and its parts, largest first; or
-    ``missing``, the replicates that did not store changes by process."""
+    ``missing``, the replicates that did not store changes by process. ``moves``: ``net_moves``."""
     i = res["molecules"].index(species) if species in res["molecules"] else None
     if i is None:
         raise KeyError(species)
@@ -143,6 +155,7 @@ def explain(res: dict, species: str, read, value, reg: "dict | None" = None) -> 
                   **({"path": pages[p]} if p in pages else {})}                # its page's id: the whole path
                  for p, v in parts.items() if abs(v) > max(1e-9, 1e-9 * big)]
         terms.sort(key=lambda t: -abs(t["value"]))
+        terms = sorted(net_moves(terms, moves), key=lambda t: -abs(t["value"]))
         pair = sorted(w, key=w.get) if len(w) == 2 and sorted(w.values()) == [-1, 1] else None
         out.append(dict(row, difference=diff, terms=terms, **({"from": {"name": pair[0], "value": at[pair[0]]},
                                                                "to": {"name": pair[1], "value": at[pair[1]]}} if pair else {})))
@@ -150,7 +163,7 @@ def explain(res: dict, species: str, read, value, reg: "dict | None" = None) -> 
             "per": res["spec"]["value"]["per"], "at": res["spec"]["value"]["at"]}
 
 
-def summary(res: dict, read, value, reg: "dict | None" = None) -> list:
+def summary(res: dict, read, value, reg: "dict | None" = None, moves: "dict | None" = None) -> list:
     """Per contrast, the molecules that differ by what contributed most to their difference: the largest part in the
     direction it went. [{"name", "kinds": [{"kind", "label", "n", "by": [{"key", "label", "process", "up", "down"}]}]}], "up"
     and "down" being molecules (their places in the result) that increased and decreased; or ``missing``, as ``explain``."""
@@ -172,7 +185,7 @@ def summary(res: dict, read, value, reg: "dict | None" = None) -> list:
     read, value = once(read, "shares"), once(value, "values")
     labels, out = res.get("kind_labels") or {}, []
     changed = [[i for i, d in enumerate(row) if d] for row in res["differs"]]
-    split = {i: explain(res, res["molecules"][i], read, value, reg)["contrasts"] for i in sorted({i for row in changed for i in row})}
+    split = {i: explain(res, res["molecules"][i], read, value, reg, moves)["contrasts"] for i in sorted({i for row in changed for i in row})}
     for k, c in enumerate(res["contrasts"]):
         lack = next((split[i][k]["missing"] for i in changed[k] if "missing" in split[i][k]), None)
         if lack is not None:

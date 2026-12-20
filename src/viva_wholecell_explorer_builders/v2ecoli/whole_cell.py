@@ -127,6 +127,11 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
 TOTALS = {"column": "listeners__monomer_counts", "machinery": "listeners__unique_molecule_counts__{}",
           "bound": [["listeners__rna_synth_prob__bound_TF_indexes", "count"], ["listeners__rna_synth_prob__n_actual_bound", "step"]]}
 
+#: what moves a transcription factor's copies on and off promoters, neither making nor removing any: binding, unbinding,
+#: and the chromosome step, which releases those on a promoter as it is replicated
+PROMOTER_MOVES = {"label": "moves on and off promoters (net)",
+                  "processes": ["ecoli-tf-binding", "ecoli-tf-unbinding", "ecoli-chromosome-structure"]}
+
 
 #: each molecule on its own, for the Cell player's exact view (each transcript on its own RNA polymerase, each ribosome
 #: on its own mRNA): what a recording adds to its parquet output to keep it (``emit_paths``: v2ecoli's emitter

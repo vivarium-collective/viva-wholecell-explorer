@@ -364,6 +364,7 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     assert p.pg.locator("#pl-cellcounts").inner_text().strip(), "the cell's numbers, under its title, are empty"
     assert p.pg.locator("#pl-cellleg").text_content().strip(), "the cell's key (behind its Key button) is empty"
     assert p.pg.locator("#pl-strip svg").count() > 0, "the strip under the drawings shows no chart"
+    assert all(p.pg.evaluate("[...document.querySelectorAll('#pl-strip .plax')].map((x) => x.innerText.trim())")), "a chart without its scale"
     p.pg.evaluate("plPlay()")
     p.pg.wait_for_timeout(2000)
     assert p.pg.evaluate("PLAYER.i") > n // 2, "playing did not move the timeline on"
@@ -623,7 +624,7 @@ def test_a_process_opens_to_the_level_below_and_closes(page, two_runs):
     p.pg.evaluate("""(below) => { const x = document.createElement("div"); x.id = "t-ctr"; document.body.prepend(x); window.asked = [];
       const term = (key, value, below) => ({key, label: key, value, below});
       const c = (name, terms) => ({name, differs: true, from: {name: "a", value: 10}, to: {name: "b", value: 25}, difference: 15, terms, notes: []});
-      ctrDraw(x, {per: "cell", contrasts: [c("first", [term("making", 20, true), term("using", -5, false)]), c("second", [term("joining", 15, true)])]},
+      ctrDraw(x, {per: "cell", contrasts: [c("first", [term("making", 20, true), term("using", -5, false)]), c("second", [term("joining", 15, true), {...term("moves", 2, undefined), parts: [term("on", -900), term("off", 902)]}])]},
         async (process, contrast) => { asked.push([process, contrast]); return below; }); }""", _WHAT | BELOW["steps"][0]())
     assert p.pg.locator("#t-ctr .ctrtog").count() == 1                     # only where there is a level below
     toggle, box = p.pg.locator("#t-ctr .ctrtog"), p.pg.locator("#t-ctr .ctrbelow")
@@ -635,9 +636,12 @@ def test_a_process_opens_to_the_level_below_and_closes(page, two_runs):
     toggle.click()
     assert box.is_visible() and p.pg.evaluate("asked") == [["making", "first"]]        # kept, not asked again
     p.pg.locator("#t-ctr select").select_option("1")
-    p.pg.locator("#t-ctr .ctrtog").click()
+    p.pg.locator("#t-ctr .ctrtog").first.click()
     p.wait("#t-ctr .ctrbelow table")
     assert p.pg.evaluate("asked") == [["making", "first"], ["joining", "second"]]
+    p.pg.locator("#t-ctr .ctrtog[data-net]").click()                        # a net part: its own parts, nothing asked
+    net = p.pg.locator("#t-ctr .ctrbelow").last.inner_text()
+    assert "on" in net and "\u2212900" in net and "+902" in net and len(p.pg.evaluate("asked")) == 2
 
 
 # --------------------------------------------------------------------------- #
