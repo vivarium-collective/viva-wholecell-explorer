@@ -8478,7 +8478,7 @@ function ctrBody(d, k) {
   const top = Math.max(...c.terms.map((t) => Math.abs(t.value)), 1e-12), big = c.terms.filter((t, i) => i < 8 && Math.abs(t.value) >= 0.01 * top), small = c.terms.slice(big.length);
   const line = (label, v, cls = "", tip = "") => `<div class="ctrrow ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span>${label}</span><span class="ctrbar">${cls ? "" : `<i style="${v < 0 ? "right" : "left"}:50%;width:${(50 * Math.abs(v) / top).toFixed(2)}%;background:var(--${v < 0 ? "down" : "up"})"></i>`}</span><span class="ctrv">${sg(v)}</span></div>`;
   return `<div class="ctrsum">${c.from ? `${esc(c.from.name)} <b>${ctrNum(c.from.value)}</b> → ${esc(c.to.name)} <b>${ctrNum(c.to.value)}</b> <span class="cat">${unit}</span>` : `<span class="cat">slope over the variants' order, ${unit}</span>`}</div>
-    ${big.map((t) => line(`${t.below ? `<button type="button" class="ctrtog" data-proc="${esc(t.key)}" aria-expanded="false" aria-label="Steps of ${esc(t.label)}" title="Show the steps behind it">▸</button>` : ""}${t.process ? procLink(t.key, t.label) : esc(t.label)}`, t.value, "", t.key === "bound to promoters" ? "Copies bound to promoters, less those the binding process took: recorded as a count, not by process" : "")).join("")}
+    ${big.map((t) => line(`${t.below ? `<button type="button" class="ctrtog" data-proc="${esc(t.key)}" aria-expanded="false" aria-label="Steps of ${esc(t.label)}" title="Show the steps behind it">▸</button>` : ""}${t.process ? procLink(t.path, t.label) : esc(t.label)}`, t.value, "", t.key === "bound to promoters" ? "Copies bound to promoters, less those the binding process took: recorded as a count, not by process" : "")).join("")}
     ${small.length ? line(`${fmt(small.length)} smaller`, small.reduce((a, t) => a + t.value, 0), "", small.map((t) => `${t.label} ${sg(t.value)}`).join("\n")) : ""}
     ${line("difference", c.difference, "ctrtot")}`;
 }
@@ -8565,8 +8565,11 @@ async function ctrPage(e) {
   if (!host || (key === CTR_AT && host.dataset.key === key)) return;
   CTR_AT = host.dataset.key = key; host.innerHTML = "";
   if (!bq) return;
-  const d = await fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}`).then((r) => r.json()).catch(() => null);
-  if (CTR_AT !== key || !document.body.contains(host) || !d || d.none) return;
+  const ask = () => fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const d = await ask() || (CTR_AT === key && document.body.contains(host) ? await ask() : null);          // once more, if it failed
+  if (CTR_AT !== key || !document.body.contains(host)) return;
+  if (!d) { CTR_AT = ""; host.innerHTML = `<section class="panel" style="margin-bottom:20px"><p class="cat">Contributions to the difference could not be read. Reload the page to try again.</p></section>`; return; }
+  if (d.none) return;
   // a compartment it is in on neither side has nothing to split
   const there = d.species.filter((x) => { const c = x.contrasts[0]; return c.missing || c.terms.length; }); if (!there.length) return;
   host.innerHTML = `<section class="panel" id="contrib-panel" style="margin-bottom:20px"><div class="phead"><div><h2 class="ptitle"><span class="term" title="${esc(CTR_TIP)}">Contributions to the difference</span></h2></div></div>

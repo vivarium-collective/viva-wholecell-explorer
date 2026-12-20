@@ -84,6 +84,8 @@ def test_a_mean_splits_into_the_initial_count_and_each_process():
     assert _parts(c) == {"initial count": 2.0, "making": 14.0, "joining": -4.0, "loading": -0.75}
     assert c["from"] == {"name": "few", "value": 14.0} and c["to"]["value"] == 25.25 and c["difference"] == 11.25
     assert [t["label"] for t in c["terms"]] == ["making", "joining", "initial count", "loading"]      # largest first
+    # a process's page goes by its whole path, not its name alone
+    assert [t.get("path") for t in c["terms"]] == ["cell/making", "cell/joining", None, "cell/loading"]
 
 
 @pytest.mark.parametrize("per", ["cell", "um3"])

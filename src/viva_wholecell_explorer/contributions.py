@@ -65,7 +65,7 @@ def shares(run, s: dict, volume) -> dict:
             m = run.uniq_type[on] == t
             unique[name] = (float(run.uniq_initial[t]) * w.sum(), np.bincount(run.uniq_writer[on][m], weights=d[m], minlength=W))
     return {"species": run.species_index, "initial": np.asarray(run.initial, float) * w.sum(), "by": by, "unique": unique,
-            "paths": [x["path"].rsplit("/", 1)[-1] for x in run.writers], "labels": [x["label"] for x in run.writers]}
+            "paths": [x["path"].rsplit("/", 1)[-1] for x in run.writers], "pages": [x["path"] for x in run.writers], "labels": [x["label"] for x in run.writers]}
 
 
 def forms(species: str, reg: "dict | None") -> tuple:
@@ -105,7 +105,7 @@ def explain(res: dict, species: str, read, value, reg: "dict | None" = None) -> 
     if i is None:
         raise KeyError(species)
     ok = {g["name"]: [x["ok"] for x in g["samples"]] for g in res["groups"]}
-    labels, means, missing, at = {INITIAL: INITIAL}, {}, {}, {}
+    labels, pages, means, missing, at = {INITIAL: INITIAL}, {}, {}, {}, {}
     for g in res["spec"]["groups"]:
         got, vals = [], []
         for x, good in zip(g["samples"], ok[g["name"]]):
@@ -119,6 +119,7 @@ def explain(res: dict, species: str, read, value, reg: "dict | None" = None) -> 
                     {"label": x.get("label") or x.get("run") or x.get("lineage"), "lineage": x.get("lineage"), "why": str(e)})
                 continue
             labels.update(zip(sh["paths"], sh["labels"]))
+            pages.update(zip(sh["paths"], sh["pages"]))
             got.append(of_molecule(sh, species, reg))
         if got and g["name"] not in missing:
             at[g["name"]] = None if None in vals else float(np.mean(vals))
@@ -138,7 +139,8 @@ def explain(res: dict, species: str, read, value, reg: "dict | None" = None) -> 
         big = max([abs(v) for v in parts.values()] + [abs(diff)])
         if abs(rest) > max(1e-6, 1e-5 * max([big] + [abs(at[g]) for g in w])):  # more than the sums' own rounding
             parts[PROMOTERS if on_promoters else REST] = rest
-        terms = [{"key": p, "label": labels.get(p, p), "value": v, "process": p in labels and p != INITIAL}
+        terms = [{"key": p, "label": labels.get(p, p), "value": v, "process": p in labels and p != INITIAL,
+                  **({"path": pages[p]} if p in pages else {})}                # its page's id: the whole path
                  for p, v in parts.items() if abs(v) > max(1e-9, 1e-9 * big)]
         terms.sort(key=lambda t: -abs(t["value"]))
         pair = sorted(w, key=w.get) if len(w) == 2 and sorted(w.values()) == [-1, 1] else None
