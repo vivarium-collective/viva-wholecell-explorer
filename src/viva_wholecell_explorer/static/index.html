@@ -1193,6 +1193,8 @@ canvas.gvol { cursor: crosshair; touch-action: pan-y; } canvas.gvol.on { cursor:
 .gvolrow > .gvolbox { flex: 1 1 420px; max-width: 760px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
 .gup { color: var(--up); } .gdown { color: var(--down); }
 canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
+.gkey { font-size: 12.5px; margin: 6px 0 0; } .gkey ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; } .gkey li { display: inline-flex; align-items: center; gap: 7px; }
+.gkey .behavdot { margin: 0; cursor: default; } .gkey .gfaint { opacity: .45; } .gkey p { margin: 6px 0 0; }
 .gheat { max-width: 100%; height: auto; } .gsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .gsw.up { background: var(--up); } .gsw.down { background: var(--down); }
 .gtools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 6px; } .gtools h3 { margin: 0 8px 0 0; }
@@ -8025,6 +8027,18 @@ const gLegend = (names) => `<div class="glegend">${names.map((n, j) => `<span><i
 const gTicks = (lo, hi, n = 4) => { const st = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(st || 1)), step = [1, 2, 5, 10].map((m) => m * p).find((m) => m >= st) || st;
   const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toPrecision(6)); return out; };
 
+// the key under a contrast's volcano or MA plot: each mark with what it means, then what to mind and how to use it
+function gPlotKey(res, k) {
+  const c = res.contrasts[k], t = !!c.tested, dot = (cls) => `<span class="behavdot ${cls}"></span>`, line = `<svg width="18" height="8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`;
+  const marks = [[dot("up"), "increased"], [dot("down"), "decreased"], [dot("any gfaint"), t ? "not significant" : "less than 2-fold, or below minimum abundance"],
+    ...(c.on_off > c.on_off_untested ? [[dot("any one"), "in one variant only"]] : []),
+    ...(c.on_off_untested ? [[dot("any one open"), t ? "in one variant only, not tested" : "in one variant only"]] : []),
+    [line, t ? `q = ${res.alpha}` : "2-fold"]];
+  return `<div class="gkey"><ul>${marks.map(([m, l]) => `<li>${m}${esc(l)}</li>`).join("")}</ul>
+    ${t ? "" : `<p><b>One replicate per variant, so not tested.</b> Differences may be seed-to-seed variation.</p>`}
+    <p class="cat">Drag to zoom, double-click to reset. Click a point for details.</p></div>`;
+}
+
 function gPHist(res, k) {
   const p = res.p[k].filter((v, i) => v != null && res.status[k][i] === "tested");
   if (p.length < 20) return "";
@@ -8315,9 +8329,9 @@ function gRenderResult(res, el, slug) {
       ${res.kinds && c.tested ? `<div class="gkinds">${Object.entries(res.kind_labels).map(([kk, l]) => { const up = res.call[k].filter((v, i) => v > 0 && res.kinds[i] === kk).length, dn = res.call[k].filter((v, i) => v < 0 && res.kinds[i] === kk).length;
         return up || dn ? `<span>${esc(l)}: <b class="gup">${up}</b> increased, <b class="gdown">${dn}</b> decreased</span>` : ""; }).join("")}</div>` : ""}
       ${c.tested ? `<div class="gvolrow"><div class="gvolbox"><div class="gplot"><canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas></div>
-        <p class="cat gcap">Volcano plot: log2 fold change against −log10 q (Benjamini–Hochberg) for each tested molecule. Dashed line: q = ${res.alpha}. Coloured: significant (q &lt; ${res.alpha}); labelled: up to 6 of the most significant (up to 25 when zoomed). ◆: present in one of the two variants only; ◇ (top strip): the same, not tested because the variant that has it has one replicate. Drag to zoom, double-click to reset; select a point to highlight it in every plot.</p></div>${gPHist(res, k)}</div>`
+        ${gPlotKey(res, k)}</div>${gPHist(res, k)}</div>`
       : `<div class="gplot"><canvas class="gvol gma" data-k="${k}" role="img" aria-label="MA plot for ${esc(c.name)}"></canvas></div>
-        <p class="cat gcap">MA plot (not tested: n = 1 per variant, so no replicate variance): log2 fold change against log2(mean + 1). Dashed lines: |log2 fold change| = 1 (2-fold). Coloured: at least 2-fold; labelled: up to 6 of the largest (up to 25 when zoomed). ◆: present in one of the two variants only; ◇ (top strip): the same, not tested because the variant that has it has one replicate. Drag to zoom, double-click to reset; select a point to highlight it in every plot. Without replicates these may reflect seed-to-seed variation.</p>`}</div>`).join("")}</div></section>
+        ${gPlotKey(res, k)}`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">log2 fold change and q per contrast, as columns in the lists of ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
     <section class="panel"><h3 class="gh"><span class="term" title="${esc(CSM_TIP)}">Largest contribution to the difference</span></h3><div id="g-csm"><span class="cat">Loading…</span></div></section>
     ${K > 1 ? `<section class="panel"><h3 class="gh">log2 fold change by contrast</h3><div id="g-fheat">${gHeatmap(res)}</div></section>` : ""}
