@@ -624,10 +624,11 @@ def test_a_process_opens_to_the_level_below_and_closes(page, two_runs):
     p.pg.evaluate("""(below) => { const x = document.createElement("div"); x.id = "t-ctr"; document.body.prepend(x); window.asked = [];
       const term = (key, value, below) => ({key, label: key, value, below});
       const c = (name, terms) => ({name, differs: true, from: {name: "a", value: 10}, to: {name: "b", value: 25}, difference: 15, terms, notes: []});
-      ctrDraw(x, {per: "cell", contrasts: [c("first", [term("making", 20, true), term("using", -5, false)]), c("second", [term("joining", 15, true), {...term("moves", 2, undefined), parts: [term("on", -900), term("off", 902)]}])]},
+      ctrDraw(x, {per: "cell", contrasts: [c("first", [{...term("making", 20, true), dilution: {ratio: 2.07, made: 0.94}}, term("using", -5, false)]), c("second", [term("joining", 15, true), {...term("moves", 2, undefined), parts: [term("on", -900), term("off", 902)]}])]},
         async (process, contrast) => { asked.push([process, contrast]); return below; }); }""", _WHAT | BELOW["steps"][0]())
     assert p.pg.locator("#t-ctr .ctrtog").count() == 1                     # only where there is a level below
     toggle, box = p.pg.locator("#t-ctr .ctrtog"), p.pg.locator("#t-ctr .ctrbelow")
+    assert p.text("#t-ctr .ctrdil") == "mostly dilution (\u00d72.07)" and p.pg.locator("#t-ctr .ctrdil").count() == 1
     toggle.click()
     p.wait("#t-ctr .ctrbelow table")
     assert toggle.get_attribute("aria-expanded") == "true"

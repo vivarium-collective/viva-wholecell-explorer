@@ -308,7 +308,27 @@ def _contributions(h, res: dict, species: str) -> dict:
             kind = steps_mod.kind_below(species, roles.get(t["key"]), reg) if t["process"] and c.get("from") else None
             if kind:
                 t["below"] = kind
+            if kind == "expression" and value["per"] == "um3":       # said beside it: else more concentrated reads as more made
+                sides = _two_sides(res, c["name"])
+                own, read = steps_mod.own_forms(species, reg), _share_reader(h, value)
+                both = [[(contrib_mod.of_molecule(read(x), species, reg).get(t["key"], 0.0),
+                          sum(steps_mod.made(h._run({"run": x["run"]}), s, t["key"]) for s in own)) for x in xs] for xs in sides[1]]
+                got = steps_mod.mostly_dilution(*both)
+                if got:
+                    t["dilution"] = got
     return out
+
+
+def _two_sides(res: dict, contrast: str) -> "tuple | None":
+    """((reference, other), [their replicates compared]) of a contrast between two variants; None for another."""
+    c = next((c for c in res["contrasts"] if c["name"] == contrast), None)
+    w = {g: v for g, v in (c or {"weights": {}})["weights"].items() if v}
+    if sorted(w.values()) != [-1, 1]:
+        return None
+    names = sorted(w, key=w.get)
+    ok = {g["name"]: [x["ok"] for x in g["samples"]] for g in res["groups"]}
+    of = {g["name"]: [x for x, good in zip(g["samples"], ok[g["name"]]) if good] for g in res["spec"]["groups"]}
+    return tuple(names), [of[n] for n in names]
 
 
 def _summary(h, res: dict) -> dict:
@@ -346,16 +366,12 @@ def _cell_mean(h, run, key: str) -> "float | None":
 
 def _steps(h, res: dict, species: str, contrast: str, process: str) -> dict:
     """The level below one process's contribution to one contrast (contribution_steps.py)."""
-    c = next((c for c in res["contrasts"] if c["name"] == contrast), None)
     reg = h.regulation() if h.regulation else None
     kind = steps_mod.kind_below(species, _roles(h).get(process), reg)
-    w = {g: v for g, v in (c or {"weights": {}})["weights"].items() if v}
-    if kind is None or sorted(w.values()) != [-1, 1]:
+    two = _two_sides(res, contrast)
+    if kind is None or two is None:
         return {"none": True}
-    ref, other = sorted(w, key=w.get)
-    ok = {g["name"]: [x["ok"] for x in g["samples"]] for g in res["groups"]}
-    of = {g["name"]: [x for x, good in zip(g["samples"], ok[g["name"]]) if good] for g in res["spec"]["groups"]}
-    sides = [of[ref], of[other]]
+    (ref, other), sides = two
     value = res["spec"]["value"]
     out = {"kind": kind, "from": ref, "to": other, "species": species, "process": process}
     if kind == "subunits":
