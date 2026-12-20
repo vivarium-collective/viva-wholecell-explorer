@@ -153,7 +153,7 @@ def test_a_missing_cache_is_refused(tmp_path):
     cc = replays.cache_check(str(tmp_path / "nope"))
     assert cc["fresh"] is False and cc["missing"]
     body, status = replays.ReplayJobs(tmp_path / "runs").start(dict(lineage_info(lin, {}), cache_check=cc), 2)
-    assert status == 409 and "not on disk" in body["error"]
+    assert status == 409 and "model build missing" in body["error"]
 
 
 def test_the_run_menu_lists_lineages(tmp_path, monkeypatch):

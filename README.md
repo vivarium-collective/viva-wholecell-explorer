@@ -158,7 +158,8 @@ against wild type, a dose series, several variants with several seeds each.
 - **Replicates and variants.** A replicate is one independent simulation: a seed's lineage, or a single run. A variant is a
   set of replicates set up the same way. The seeds of each variant on this machine are offered ready-made; any lineage or run can be added by hand.
 - **Contrasts.** Each variant against a reference, every pair, each variant against the one before it, or a linear
-  trend over the variants in order.
+  trend over the variants in order. The methods name the reference. In *Compare with*, and when opened as a comparison
+  from there, it is the run chosen in *Compare with*: increased means higher in the open run.
 - **Molecules and cell properties.** Every molecule each replicate recorded is tested (proteins, complexes,
   metabolites, RNAs and other; a kind can be left out). A protein is tested by its total copies: the model's listener,
   cross-checked every time against the count of each form (free, in complexes, in active machinery, on promoters); one that
@@ -185,6 +186,8 @@ against wild type, a dose series, several variants with several seeds each.
   protein or RNA, the steps that multiply to its change (gene copies, initiations, mRNA lifetime, translation, dilution), with
   the regulators upstream; for a complex, its subunits and whether one is used up; for a metabolite, its reactions and its
   target concentration.
+- **Largest contribution to the difference.** Over a whole comparison: the changed molecules of each kind, counted by what
+  contributed most to each (the initial count or a process). A row filters the plots and the table to its molecules.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
   a small YAML file: the recipe, not the results. Opening it reads its runs again and says if one has gone.
 

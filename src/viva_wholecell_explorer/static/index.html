@@ -342,7 +342,7 @@ a { color: var(--accent); text-decoration-color: color-mix(in srgb, var(--accent
 a:hover { text-decoration-color: currentColor; }
 a.plink { color: var(--text); text-decoration: none; border-bottom: 1px dotted var(--muted); }
 a.plink:hover { color: var(--accent); border-color: var(--accent); }
-.seq { margin: 4px 0 0; padding-left: 26px; font-size: 13px; columns: 2; column-gap: 28px; }
+.seq { margin: 4px 0 0; padding-left: 26px; font-size: 13px; columns: 4 210px; column-gap: 28px; }
 .seq li { padding: 2px 0; break-inside: avoid; }
 .seq li::marker { color: var(--muted); font-size: 11px; }
 .seq li.me { color: var(--accent); }
@@ -350,7 +350,6 @@ a.plink:hover { color: var(--accent); border-color: var(--accent); }
 .seq li.k-unique-update, .seq li.k-infrastructure, .seq li.k-listener { color: var(--muted); font-size: 12px; }
 .seq li.k-unique-update a.plink, .seq li.k-infrastructure a.plink, .seq li.k-listener a.plink { color: var(--muted); }
 h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 16px 0 4px; font-weight: 600; }
-@media (max-width: 900px) { .seq { columns: 1; } }
 .mapctl { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .mapctl input[type=search] { padding: 7px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 13px var(--font); width: 280px; }
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
@@ -1161,6 +1160,9 @@ h3.gh { margin-top: 0; }
 .gcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 300px; background: var(--panel-2); }
 .gch { display: flex; gap: 4px; margin-bottom: 6px; } .gch input { flex: 1; min-width: 0; }
 .gcard select { width: 100%; }
+.gcard.gref, .ggroups > .gref { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.gbuild .grefpick { display: flex; margin: 8px 0 0; color: var(--muted); cursor: pointer; } .gcard.gref .grefpick, .greftag { color: var(--accent); font-weight: 700; }
+.greftag { margin-left: 6px; font-size: 12px; } .gdir { margin: 10px 0 0; font-size: 13px; }
 .gsamples { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12.5px; max-height: 180px; overflow: auto; }
 .gsamples li { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; } .gsamples li > span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gx { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0 4px; } .gx:hover { color: var(--text); }
@@ -1185,12 +1187,14 @@ canvas.gvol { cursor: crosshair; touch-action: pan-y; } canvas.gvol.on { cursor:
 .gselp { position: fixed; left: 14px; bottom: 14px; z-index: 40; width: 332px; max-height: 66vh; overflow: auto; padding: 12px 16px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgb(0 0 0 / .18); }
 .gselp .gstrip { display: block; } .gselp .gstrip svg { max-width: 100%; height: auto; } .gselp table { width: 100%; font-size: 12px; } .gselp .gselh { display: flex; align-items: baseline; gap: 10px; } .gselp .gselh > a { flex: 1; font-weight: 600; }
 .gmtab { border-collapse: collapse; } .gmtab th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; } .gmtab td { padding: 3px 0; }
-.ggroups { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 13px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
+.ggroups { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 13px; } .ggroups > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
 .gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 680px), 1fr)); gap: 24px; }
 .gcon { font-size: 13px; max-width: 1100px; } .gvolrow { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-start; }
 .gvolrow > .gvolbox { flex: 1 1 420px; max-width: 760px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
 .gup { color: var(--up); } .gdown { color: var(--down); }
 canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
+.gkey { font-size: 12.5px; margin: 6px 0 0; } .gkey ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; } .gkey li { display: inline-flex; align-items: center; gap: 7px; }
+.gkey .behavdot { margin: 0; cursor: default; } .gkey .gfaint { opacity: .45; } .gkey p { margin: 6px 0 0; }
 .gheat { max-width: 100%; height: auto; } .gsw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .gsw.up { background: var(--up); } .gsw.down { background: var(--down); }
 .gtools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 6px; } .gtools h3 { margin: 0 8px 0 0; }
@@ -1207,6 +1211,8 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .ctr .ctrv { font-variant-numeric: tabular-nums; text-align: right; min-width: 56px; } .ctr .ctrtog { border: 0; background: none; padding: 0 2px 0 0; margin: 0; cursor: pointer; color: var(--muted); font-size: 11px; width: 14px; } .ctr .ctrtog[aria-expanded="true"] { transform: rotate(90deg); }
 .ctr .ctrbelow { margin: 2px 0 8px 6px; padding: 6px 0 2px 12px; border-left: 2px solid var(--line); font-size: 12px; } .ctr .ctrbelow table { border-collapse: collapse; width: 100%; } .ctr .ctrbelow th { font-weight: 500; color: var(--muted); text-align: right; padding: 1px 0 3px 10px; } .ctr .ctrbelow th:first-child, .ctr .ctrbelow td:first-child { text-align: left; padding-left: 0; }
 .ctr .ctrbelow td { text-align: right; padding: 2px 0 2px 10px; font-variant-numeric: tabular-nums; vertical-align: top; } .ctr .ctrbelow tr.up td { color: var(--muted); font-size: 11.5px; } .ctr .ctrbelow tr.up td:first-child { padding-left: 14px; } .ctr .ctrbelow tr.most td { font-weight: 600; } .ctr .ctrbelow p { margin: 4px 0; }
+.csm { max-width: 760px; } .csm h4 { margin: 12px 0 4px; font-size: 13px; } .csm .csmrow { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 90px; gap: 10px; align-items: center; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; color: inherit; text-align: left; cursor: pointer; }
+.csm .csmrow:hover, .csm .csmrow[aria-pressed="true"] { background: var(--accent-soft); } .csm .csmbar { display: flex; height: 12px; } .csm .csmbar i { height: 100%; } .csm .csmbar i:first-child { border-radius: 2px 0 0 2px; } .csm .csmn { text-align: right; font-variant-numeric: tabular-nums; }
 .ctr .ctrtot { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 4px; font-weight: 600; }
 .gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
 .gprops { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -6987,7 +6993,7 @@ function cmpKey({n, what, ref, marks, rows, warning, problem, open}) {
     ${marks.length ? `<ul>${marks.map(([m, t, k]) => `<li><span class="ckm"><span class="behavdot ${say[m][0]}${t ? "" : " open"}"></span></span><span>${esc(say[m][1])}${mixed && !t ? ` <span class="cat">(not tested)</span>` : ""}</span><b>${fmt(k)}</b></li>`).join("")}</ul>` : ""}
     ${warning ? `<p class="note" title="${esc(warning)}"><b>Model versions differ.</b> Some differences may come from the model.</p>` : ""}
     ${problem ? `<p class="note">${esc(problem)}</p>` : ""}
-    ${(rows || []).length ? `<dl>${rows.map(([k, v, t]) => `<dt>${esc(k)}</dt><dd${t ? ` title="${esc(t)}"` : ""}>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    ${(rows || []).length ? `<dl>${[["Reference", ref, "Chosen in Compare with. Increased: higher in this run than in the reference"], ...rows].map(([k, v, t]) => `<dt>${esc(k)}</dt><dd${t ? ` title="${esc(t)}"` : ""}>${esc(v)}</dd>`).join("")}</dl>` : ""}
     <a href="#" id="${open}">Open as a comparison</a></section>`;
 }
 // the same for measurements: every recorded field of these areas, by the way it changed
@@ -7681,7 +7687,7 @@ function exportPlots(kind) {
 // saved one. Every result says how it was made (its methods line): the server's words, not the page's.
 const GROUPS = {draft: null, result: null, info: null, sort: "q", only: true, page: 0, f: null, fFor: null, sel: null, zoom: {}};   // sel: the molecule selected (its index); zoom: contrast -> [x0, x1, y0, y1]
 // the result's filter, above its plots and table: direction, type of molecule, name or id, rows in the heatmaps
-const gFilter0 = () => ({dir: "", kind: "", q: "", n: 50, rank: "effect"});
+const gFilter0 = () => ({dir: "", kind: "", q: "", n: 50, rank: "effect", by: ""});    // by: a row of "Largest contribution", its molecules in GROUPS.byIds
 // a result's status, as shown (the codes stay as the server and the CSV give them)
 const G_STATUS = {"tested": "tested", "too rare": "below abundance threshold", "on/off": "present in one variant only",
   "missing": "not recorded", "not tested": "untested (no replicate variance)"};
@@ -7790,7 +7796,7 @@ function gInfoWire(root) {
 }
 
 function gRenderBuilder(info) {
-  const d = GROUPS.draft, names = d.groups.map((g) => g.name);
+  const d = GROUPS.draft;
   const cands = info.candidates || [], runs = info.runs || [];
   const lins = cands.flatMap((c) => c.samples);
   const addOpts = `<option value="">+ add replicates…</option>
@@ -7808,16 +7814,17 @@ function gRenderBuilder(info) {
   <section class="panel gbuild">
     <label class="grow">Name <input id="g-name" value="${esc(d.name)}" placeholder="e.g. knockouts vs wild type"></label>
     <h3>Variants <span class="cat">— ${order ? "in order (top = first)" : "each a set of replicates with identical configuration"}</span></h3>
-    <div class="gcards">${d.groups.map((g, i) => `<div class="gcard">
+    <div class="gcards">${d.groups.map((g, i) => `<div class="gcard" data-card="${i}">
       <div class="gch"><input data-gname="${i}" value="${esc(g.name)}" placeholder="Variant ${i + 1} name" aria-label="Name of variant ${i + 1}">
         <button class="pbtn" data-mv="${i},-1"${i ? "" : " disabled"} title="Move up">↑</button><button class="pbtn" data-mv="${i},1"${i < d.groups.length - 1 ? "" : " disabled"} title="Move down">↓</button>
         <button class="pbtn" data-rmg="${i}" title="Remove this variant"${d.groups.length > 2 ? "" : " disabled"}>×</button></div>
       <ul class="gsamples">${g.samples.map((s, j) => `<li><span title="${esc(s.lineage || s.run)}">${esc(s.label || s.lineage || s.run)}</span> <span class="cat">${s.lineage ? "lineage" : "run"}</span><button class="gx" data-rms="${i},${j}" title="Remove">×</button></li>`).join("") || `<li class="cat">No replicates</li>`}</ul>
-      <select data-add="${i}" aria-label="Add replicates to variant ${i + 1}">${addOpts}</select></div>`).join("")}
+      <select data-add="${i}" aria-label="Add replicates to variant ${i + 1}">${addOpts}</select>
+      ${d.design.preset === "reference" ? `<label class="grefpick" title="The variant every other is compared with"><input type="radio" name="g-ref" value="${i}"${Math.min(d.design.refIndex, d.groups.length - 1) === i ? " checked" : ""}> <span></span></label>` : ""}</div>`).join("")}
       <button class="pbtn gaddg" id="g-addg">+ Add variant</button></div>
+    <p class="gdir" id="g-dir" aria-live="polite"></p>
     <h3>Contrasts ${gInfoBtn(d.design.preset, "this contrast")}</h3>
     <div class="gopts">${Object.entries(info.presets || {}).map(([k, v]) => `<label><input type="radio" name="g-preset" value="${k}"${d.design.preset === k ? " checked" : ""}> ${esc(v)}</label>`).join("")}</div>
-    ${d.design.preset === "reference" ? `<label>Reference <select id="g-ref">${names.map((n, i) => `<option value="${i}"${d.design.refIndex === i ? " selected" : ""}>${esc(n || `Variant ${i + 1}`)}</option>`).join("")}</select></label>` : ""}
     ${order ? `<p class="cat" style="margin:4px 0 0">Order the variants with ↑/↓ (top = first).</p>` : ""}
     <h3>Molecule classes tested ${gInfoBtn("molecules", "molecule classes")}</h3>
     <div class="gopts">${Object.entries(info.kinds || {}).map(([k, l]) => `<label><input type="checkbox" data-kind="${k}"${(d.molecules ? d.molecules.includes(k) : k !== "free") ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>
@@ -7856,7 +7863,7 @@ function gRenderBuilder(info) {
     d.name = $("#g-name").value.trim();
     content.querySelectorAll("[data-gname]").forEach((el) => { d.groups[+el.dataset.gname].name = el.value.trim(); });
     const pre = content.querySelector("[name=g-preset]:checked"); d.design.preset = pre ? pre.value : "reference";
-    if ($("#g-ref")) d.design.refIndex = +$("#g-ref").value;
+    const ref = content.querySelector("[name=g-ref]:checked"); if (ref) d.design.refIndex = +ref.value;
     d.value = {at: $("#g-at").value, per: $("#g-per").value,
       first_gen: $("#g-g0").value === "" ? null : +$("#g-g0").value, last_gen: $("#g-g1").value === "" ? null : +$("#g-g1").value, incomplete: $("#g-inc").checked};
     const kb = [...content.querySelectorAll("[data-kind]")];
@@ -7864,8 +7871,18 @@ function gRenderBuilder(info) {
     const fold = +$("#g-fold").value || 1;
     d.stats = {alpha: +$("#g-alpha").value || 0.05, min_lfc: fold > 1 ? Math.log2(fold) : 0, min_mean: +$("#g-min").value > 0 ? +$("#g-min").value : 2};
   };
+  // the reference, marked on its variant's card, and which way a fold change goes: kept to the choice and the names
+  const direct = () => {
+    const name = (i) => `<b>${esc(d.groups[i].name || `Variant ${i + 1}`)}</b>`, p = d.design.preset, ref = Math.min(d.design.refIndex, d.groups.length - 1);
+    content.querySelectorAll("[data-card]").forEach((el) => { const on = p === "reference" && +el.dataset.card === ref;
+      el.classList.toggle("gref", on); const t = el.querySelector(".grefpick span"); if (t) t.textContent = on ? "Reference" : "Set as reference"; });
+    $("#g-dir").innerHTML = p === "reference" ? `Fold change = ${d.groups.length === 2 ? name(1 - ref) : "each other variant"} ÷ ${name(ref)}`
+      : p === "pairs" ? "Fold change = each variant ÷ every variant listed before it" : p === "steps" ? "Fold change = each variant ÷ the one before it" : "Fold change is per step along the order; no reference";
+  };
+  direct();
+  content.querySelectorAll("[data-gname]").forEach((el) => el.addEventListener("input", () => { d.groups[+el.dataset.gname].name = el.value.trim(); direct(); }));
   const redraw = () => { sync(); gRenderBuilder(info); };
-  content.querySelectorAll("input,select").forEach((el) => el.addEventListener("change", () => { if (el.id === "g-per") d.perChosen = true; if (el.name === "g-preset") redraw(); else sync(); }));
+  content.querySelectorAll("input,select").forEach((el) => el.addEventListener("change", () => { if (el.id === "g-per") d.perChosen = true; if (el.name === "g-preset") redraw(); else { sync(); direct(); } }));
   content.querySelectorAll("[data-add]").forEach((el) => el.addEventListener("change", () => {
     sync();
     const g = d.groups[+el.dataset.add], v = el.value, have = new Set(g.samples.map((s) => s.lineage || s.run));
@@ -7876,7 +7893,8 @@ function gRenderBuilder(info) {
     gRenderBuilder(info);
   }));
   content.querySelectorAll("[data-rms]").forEach((b) => b.addEventListener("click", () => { sync(); const [i, j] = b.dataset.rms.split(",").map(Number); d.groups[i].samples.splice(j, 1); gRenderBuilder(info); }));
-  content.querySelectorAll("[data-rmg]").forEach((b) => b.addEventListener("click", () => { sync(); d.groups.splice(+b.dataset.rmg, 1); d.design.refIndex = 0; gRenderBuilder(info); }));
+  content.querySelectorAll("[data-rmg]").forEach((b) => b.addEventListener("click", () => { sync(); const i = +b.dataset.rmg, r = d.design.refIndex; d.groups.splice(i, 1);
+    d.design.refIndex = r === i ? 0 : r > i ? r - 1 : r; gRenderBuilder(info); }));        // the reference stays the same variant
   content.querySelectorAll("[data-mv]").forEach((b) => b.addEventListener("click", () => { sync(); const [i, s] = b.dataset.mv.split(",").map(Number); const [g] = d.groups.splice(i, 1); d.groups.splice(i + s, 0, g);
     const r = d.design.refIndex; d.design.refIndex = r === i ? i + s : r === i + s ? i : r; gRenderBuilder(info); }));
   $("#g-addg").addEventListener("click", () => { sync(); d.groups.push({name: "", samples: []}); gRenderBuilder(info); });
@@ -7919,8 +7937,20 @@ function gRenderBuilder(info) {
 }
 
 // a scatter of one contrast on a canvas: x and y per molecule, coloured by call, the strongest few named
+// a hover box (position: fixed) beside the pointer, or below it, within what is in view. While the page is pinched, what
+// is in view is not the window, and browsers measure the pointer from one or the other: where (0, 0) lands says which
+function placeTip(tip, e, beside) {
+  const v = window.visualViewport || {offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight, scale: 1}, u = 1 / v.scale;
+  tip.style.left = tip.style.top = "0px"; tip.style.transformOrigin = "0 0"; tip.style.transform = u === 1 ? "" : `scale(${u})`;      // its usual size on the screen: a pinch is to see what is under it
+  const z = tip.getBoundingClientRect();
+  const x0 = z.left + v.offsetLeft, y0 = z.top + v.offsetTop, x1 = x0 + v.width, y1 = y0 + v.height, w = z.width, h = z.height;
+  const left = e.clientX + 14 * u + w > x1 - 4 * u ? e.clientX - w - 12 * u : e.clientX + 14 * u;
+  const top = beside ? e.clientY - h / 2 : e.clientY + 14 * u + h > y1 - 4 * u ? e.clientY - h - 10 * u : e.clientY + 14 * u;
+  tip.style.left = `${Math.max(x0 + 4 * u, left) - z.left}px`; tip.style.top = `${Math.max(y0 + 4 * u, Math.min(y1 - h - 4 * u, top)) - z.top}px`;
+}
+const gDensity = () => Math.min(4, (window.devicePixelRatio || 1) * (window.visualViewport ? visualViewport.scale : 1));      // with the page zoomed or pinched
 function gScatter(cv, res, k, pts, X0, Y0, o) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 320, H = cv.clientHeight || 220;
+  const dpr = gDensity(), W = cv.clientWidth || 320, H = cv.clientHeight || 220;
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
   const pad = {l: 44, r: 12, t: 10, b: 34};
@@ -8009,6 +8039,18 @@ const gLegend = (names) => `<div class="glegend">${names.map((n, j) => `<span><i
 const gTicks = (lo, hi, n = 4) => { const st = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(st || 1)), step = [1, 2, 5, 10].map((m) => m * p).find((m) => m >= st) || st;
   const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toPrecision(6)); return out; };
 
+// the key under a contrast's volcano or MA plot: each mark with what it means, then what to mind and how to use it
+function gPlotKey(res, k) {
+  const c = res.contrasts[k], t = !!c.tested, dot = (cls) => `<span class="behavdot ${cls}"></span>`, line = `<svg width="18" height="8" aria-hidden="true"><line x1="0" x2="18" y1="4" y2="4" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`;
+  const marks = [[dot("up"), "increased"], [dot("down"), "decreased"], [dot("any gfaint"), t ? "not significant" : "less than 2-fold, or below minimum abundance"],
+    ...(c.on_off > c.on_off_untested ? [[dot("any one"), "in one variant only"]] : []),
+    ...(c.on_off_untested ? [[dot("any one open"), t ? "in one variant only, not tested" : "in one variant only"]] : []),
+    [line, t ? `q = ${res.alpha}` : "2-fold"]];
+  return `<div class="gkey"><ul>${marks.map(([m, l]) => `<li>${m}${esc(l)}</li>`).join("")}</ul>
+    ${t ? "" : `<p><b>One replicate per variant, so not tested.</b> Differences may be seed-to-seed variation.</p>`}
+    <p class="cat">Drag to zoom, double-click to reset. Click a point for details.</p></div>`;
+}
+
 function gPHist(res, k) {
   const p = res.p[k].filter((v, i) => v != null && res.status[k][i] === "tested");
   if (p.length < 20) return "";
@@ -8058,13 +8100,14 @@ const gMarkOf = (res, k, i) => gAbsent(res, k, i) ? (gLone(res, k, i) ? "◇" : 
 function gMatch(res, i, k = null) {
   const f = GROUPS.f || gFilter0();
   if (f.kind && res.kinds && res.kinds[i] !== f.kind) return false;
+  if (f.by && GROUPS.byIds && !GROUPS.byIds.has(i)) return false;
   if (f.q) { const ql = f.q.toLowerCase(), e = gEntity(res, res.molecules[i]);
     if (![res.molecules[i], e.name, e.gene].some((x) => x && x.toLowerCase().includes(ql))) return false; }
   if (f.dir) { const d = +f.dir, ks = k == null ? res.contrasts.map((_, j) => j) : [k];
     if (!ks.some((j) => f.dir === "one" ? gAbsent(res, j, i) : gDir(res, j, i) === d)) return false; }
   return true;
 }
-const gFiltered = () => { const f = GROUPS.f || {}; return !!(f.dir || f.kind || f.q); };
+const gFiltered = () => { const f = GROUPS.f || {}; return !!(f.dir || f.kind || f.q || f.by); };
 
 // average-linkage hierarchical clustering (UPGMA) on Euclidean distance; returns the leaves in tree order
 function gCluster(X) {
@@ -8286,7 +8329,7 @@ function gRenderResult(res, el, slug) {
       <button class="pbtn" id="g-edit">Edit</button><button class="pbtn" id="g-del">Delete</button>` : `<span class="cat">unsaved</span>`}</div>
     ${res.versions && res.versions.warning ? `<p class="note gversion" role="note">${esc(res.versions.warning)}</p>` : ""}
     ${gMethods(res)}
-    <section class="panel"><h3 class="gh">Variants</h3><div class="ggroups">${g.map((x) => `<div><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>
+    <section class="panel"><h3 class="gh">Variants</h3><div class="ggroups">${g.map((x) => [x, res.spec.design.preset === "reference" && x.name === res.spec.design.reference]).map(([x, ref]) => `<div${ref ? ' class="gref"' : ""}><b>${esc(x.name)}</b> <span class="cat">n = ${x.n}</span>${ref ? ` <b class="greftag">Reference</b>` : ""}
       <ul>${x.samples.map((s) => `<li${s.ok ? "" : ' class="gerr"'}>${esc(s.label)}${s.ok ? ` <span class="cat">${fmt(s.molecules)} molecules${(s.incomplete || []).length ? ` · generation${s.incomplete.length > 1 ? "s" : ""} ${s.incomplete.join(", ")} excluded (incomplete)` : ""}</span>` : `: excluded (${esc(s.problem)})`}</li>`).join("")}</ul></div>`).join("")}</div></section>
     ${(res.properties || []).length ? `<section class="panel ginforoot"><h3 class="gh">Cell properties ${gInfoBtn("props", "this test")}</h3>${gProps(res)}
       <div class="plkeypop plaboutpop ginfopop" role="dialog" hidden></div></section>` : ""}
@@ -8298,10 +8341,11 @@ function gRenderResult(res, el, slug) {
       ${res.kinds && c.tested ? `<div class="gkinds">${Object.entries(res.kind_labels).map(([kk, l]) => { const up = res.call[k].filter((v, i) => v > 0 && res.kinds[i] === kk).length, dn = res.call[k].filter((v, i) => v < 0 && res.kinds[i] === kk).length;
         return up || dn ? `<span>${esc(l)}: <b class="gup">${up}</b> increased, <b class="gdown">${dn}</b> decreased</span>` : ""; }).join("")}</div>` : ""}
       ${c.tested ? `<div class="gvolrow"><div class="gvolbox"><div class="gplot"><canvas class="gvol" data-k="${k}" role="img" aria-label="Volcano plot for ${esc(c.name)}"></canvas></div>
-        <p class="cat gcap">Volcano plot: log2 fold change against −log10 q (Benjamini–Hochberg) for each tested molecule. Dashed line: q = ${res.alpha}. Coloured: significant (q &lt; ${res.alpha}); labelled: up to 6 of the most significant (up to 25 when zoomed). ◆: present in one of the two variants only; ◇ (top strip): the same, not tested because the variant that has it has one replicate. Drag to zoom, double-click to reset; select a point to highlight it in every plot.</p></div>${gPHist(res, k)}</div>`
+        ${gPlotKey(res, k)}</div>${gPHist(res, k)}</div>`
       : `<div class="gplot"><canvas class="gvol gma" data-k="${k}" role="img" aria-label="MA plot for ${esc(c.name)}"></canvas></div>
-        <p class="cat gcap">MA plot (not tested: n = 1 per variant, so no replicate variance): log2 fold change against log2(mean + 1). Dashed lines: |log2 fold change| = 1 (2-fold). Coloured: at least 2-fold; labelled: up to 6 of the largest (up to 25 when zoomed). ◆: present in one of the two variants only; ◇ (top strip): the same, not tested because the variant that has it has one replicate. Drag to zoom, double-click to reset; select a point to highlight it in every plot. Without replicates these may reflect seed-to-seed variation.</p>`}</div>`).join("")}</div></section>
+        ${gPlotKey(res, k)}`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">log2 fold change and q per contrast, as columns in the lists of ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
+    <section class="panel"><h3 class="gh"><span class="term" title="${esc(CSM_TIP)}">Largest contribution to the difference</span></h3><div id="g-csm"><span class="cat">Loading…</span></div></section>
     ${K > 1 ? `<section class="panel"><h3 class="gh">log2 fold change by contrast</h3><div id="g-fheat">${gHeatmap(res)}</div></section>` : ""}
     <section class="panel"><h3 class="gh">${tested ? "Top molecules: log2 fold change per replicate" : "Largest fold changes: log2 fold change per replicate (untested)"}</h3><div id="g-sheat">${gSampleHeat(res)}</div></section>
     <section class="panel"><div class="gtools"><h3 class="gh">Results by molecule</h3>
@@ -8347,7 +8391,8 @@ function gRenderResult(res, el, slug) {
   // the filter: redraws the volcano plots, both heatmaps and the table
   const apply = () => {
     const n = res.molecules.reduce((t, _, i) => t + (gMatch(res, i) ? 1 : 0), 0);
-    $("#gf-count").textContent = gFiltered() ? `${fmt(n)} of ${fmt(res.molecules.length)} molecules match` : "";
+    $("#gf-count").innerHTML = gFiltered() ? `${fmt(n)} of ${fmt(res.molecules.length)} molecules match${GROUPS.f.by ? ` · mainly ${esc(GROUPS.byLabel)} <button type="button" class="gx" id="gf-by" title="Show all again" aria-label="Remove the filter by largest contribution">×</button>` : ""}` : "";
+    $("#gf-by")?.addEventListener("click", () => { GROUPS.f.by = ""; GROUPS.byIds = null; apply(); if (GROUPS.csmDraw) GROUPS.csmDraw(); });
     vols(); $("#g-sheat").innerHTML = gSampleHeat(res); if ($("#g-fheat")) $("#g-fheat").innerHTML = gHeatmap(res);
     GROUPS.page = 0; table(); gMark(el);
   };
@@ -8359,7 +8404,9 @@ function gRenderResult(res, el, slug) {
   $("#gf-n").addEventListener("change", (e) => { F.n = +e.target.value; apply(); });
   $("#gf-kind")?.addEventListener("change", (e) => { F.kind = e.target.value; apply(); });
   $("#gf-q").addEventListener("input", (e) => { F.q = e.target.value.trim(); apply(); });
+  if (F.by) { F.by = ""; GROUPS.byIds = null; }                          // drawn again: its rows are, below
   if (gFiltered()) apply();
+  gSummary(res, slug, apply);
   $("#g-only")?.addEventListener("change", (e) => { GROUPS.only = e.target.checked; GROUPS.page = 0; table(); });
   $("#g-sort").addEventListener("change", (e) => { GROUPS.sort = e.target.value; GROUPS.page = 0; table(); });
   $("#g-edit")?.addEventListener("click", () => {
@@ -8402,9 +8449,7 @@ function gInteract(res, el, slug, vols, table) {
   const tip = $("#g-tip"), pan = $("#g-selp");
   const hide = () => { tip.hidden = true; };
   const show = (html, e) => { tip.innerHTML = html; tip.hidden = false;
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = `${e.clientX + 14 + w > innerWidth ? Math.max(4, e.clientX - w - 12) : e.clientX + 14}px`;
-    tip.style.top = `${Math.max(4, Math.min(innerHeight - h - 4, e.clientY - h / 2))}px`; };
+    placeTip(tip, e, true); };
   const about = (i, k, extra) => `<b>${esc(gLabel(res, res.molecules[i]))}</b> <span class="cat mono">${esc(res.molecules[i])}</span>${extra ? `<br>${esc(extra)}` : gFigures(res, i, k)}`;
   const select = async (i) => {
     GROUPS.sel = i; vols(); if (i != null && !el.querySelector(`.gtable tr[data-i="${i}"]`)) table(true); gMark(el);
@@ -8427,6 +8472,15 @@ function gInteract(res, el, slug, vols, table) {
   el.onclick = (e) => { if (e.target.closest("a, button, input, select, canvas, .gselp")) return;
     const row = e.target.closest(".grow, .gtable tr[data-i]"); if (row) select(+row.dataset.i); };
   if (!GROUPS.esc) { GROUPS.esc = true; addEventListener("keydown", (e) => { if (e.key === "Escape") $("#g-unsel")?.click(); }); }
+  // drawn again when the window, the page's zoom or a pinch changes what a plot's pixels are: else it is stretched, and
+  // its points are not where the pointer looks for them
+  const fit = () => { if (el.isConnected && [...el.querySelectorAll("canvas.gvol")].some((cv) => cv.clientWidth && (cv.width !== Math.floor(cv.clientWidth * gDensity()) || cv.height !== Math.floor(cv.clientHeight * gDensity())))) { hide(); vols(); } };
+  if (!GROUPS.ro) {
+    const later = () => { cancelAnimationFrame(GROUPS.fitAt); GROUPS.fitAt = requestAnimationFrame(() => GROUPS.fit()); };
+    GROUPS.ro = new ResizeObserver(later); addEventListener("resize", later);
+    if (window.visualViewport) visualViewport.addEventListener("resize", later);
+  }
+  GROUPS.fit = fit; GROUPS.ro.disconnect(); el.querySelectorAll("canvas.gvol").forEach((cv) => GROUPS.ro.observe(cv));
   // the volcano and MA plots: the nearest point within 8 px; a drag zooms to the box drawn
   el.querySelectorAll("canvas.gvol").forEach((cv) => {
     const k = +cv.dataset.k, at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -8459,16 +8513,19 @@ function gInteract(res, el, slug, vols, table) {
 // two sides of Compare with (the server: contributions.py); d: its answer, for one molecule
 const CTR_TIP = "The difference in the compared value, split into the initial count's share and each process's: its net change up to each time step, weighted as the counts are (divided by the cell's volume for a concentration). The parts add up to the difference. A part says where the difference arose, not what made that process act differently.";
 const ctrNum = (v) => { const a = Math.abs(v); return a >= 1e6 ? `${(v / 1e6).toPrecision(3)}M` : a >= 100 ? fmt(Math.round(v)) : a === 0 ? "0" : a >= 1 ? v.toPrecision(3) : a >= 0.01 ? v.toPrecision(2) : "≈ 0"; };
+// what a split needs and does not have: the replicates, by what they lack
+function ctrLack(c) {
+  const lack = new Map(); c.missing.forEach((m) => lack.set(m.why, [...(lack.get(m.why) || []), m.label]));
+  return `<p class="cat">Needs recorded runs${c.missing.length ? `: ${[...lack].map(([why, who]) => `${esc(who.join(", "))} ${esc(why)}`).join("; ")}.${c.missing.some((m) => m.lineage) ? ` <a href="#lineage=${encodeURIComponent(c.missing.find((m) => m.lineage).lineage)}">Replay a generation</a> to record them.` : ""}` : "."}</p>`;
+}
 function ctrBody(d, k) {
   const c = d.contrasts[k], unit = d.per === "um3" ? "counts/µm³" : "counts per cell", sg = (v) => `${Math.abs(v) < 0.01 ? "" : v > 0 ? "+" : "−"}${ctrNum(Math.abs(v))}`;
-  // the replicates without it, by what they lack
-  const lack = new Map(); (c.missing || []).forEach((m) => lack.set(m.why, [...(lack.get(m.why) || []), m.label]));
-  if (c.missing) return `<p class="cat">Needs recorded runs${c.missing.length ? `: ${[...lack].map(([why, who]) => `${esc(who.join(", "))} ${esc(why)}`).join("; ")}.${c.missing.some((m) => m.lineage) ? ` <a href="#lineage=${encodeURIComponent(c.missing.find((m) => m.lineage).lineage)}">Replay a generation</a> to record them.` : ""}` : "."}</p>`;
+  if (c.missing) return ctrLack(c);
   // the parts that matter, and the rest as one: those under 1% of the largest
   const top = Math.max(...c.terms.map((t) => Math.abs(t.value)), 1e-12), big = c.terms.filter((t, i) => i < 8 && Math.abs(t.value) >= 0.01 * top), small = c.terms.slice(big.length);
   const line = (label, v, cls = "", tip = "") => `<div class="ctrrow ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span>${label}</span><span class="ctrbar">${cls ? "" : `<i style="${v < 0 ? "right" : "left"}:50%;width:${(50 * Math.abs(v) / top).toFixed(2)}%;background:var(--${v < 0 ? "down" : "up"})"></i>`}</span><span class="ctrv">${sg(v)}</span></div>`;
   return `<div class="ctrsum">${c.from ? `${esc(c.from.name)} <b>${ctrNum(c.from.value)}</b> → ${esc(c.to.name)} <b>${ctrNum(c.to.value)}</b> <span class="cat">${unit}</span>` : `<span class="cat">slope over the variants' order, ${unit}</span>`}</div>
-    ${big.map((t) => line(`${t.below ? `<button type="button" class="ctrtog" data-proc="${esc(t.key)}" aria-expanded="false" aria-label="Steps of ${esc(t.label)}" title="Show the steps behind it">▸</button>` : ""}${t.process ? procLink(t.key, t.label) : esc(t.label)}`, t.value, "", t.key === "bound to promoters" ? "Copies bound to promoters, less those the binding process took: recorded as a count, not by process" : "")).join("")}
+    ${big.map((t) => line(`${t.below ? `<button type="button" class="ctrtog" data-proc="${esc(t.key)}" aria-expanded="false" aria-label="Steps of ${esc(t.label)}" title="Show the steps behind it">▸</button>` : ""}${t.process ? procLink(t.path, t.label) : esc(t.label)}`, t.value, "", t.key === "bound to promoters" ? "Copies bound to promoters, less those the binding process took: recorded as a count, not by process" : "")).join("")}
     ${small.length ? line(`${fmt(small.length)} smaller`, small.reduce((a, t) => a + t.value, 0), "", small.map((t) => `${t.label} ${sg(t.value)}`).join("\n")) : ""}
     ${line("difference", c.difference, "ctrtot")}`;
 }
@@ -8485,6 +8542,9 @@ function ctrBelow(d, per) {
   if (d.why) return `<p class="cat">Not split further: ${esc(d.why)}.</p>`;
   const num = (v) => v == null ? "—" : v >= 100 ? fmt(Math.round(v)) : v === 0 ? "0" : v >= 0.001 ? +v.toPrecision(3) : v.toExponential(1), times = (r) => r == null || !isFinite(r) ? "—" : `×${r >= 100 ? fmt(Math.round(r)) : r.toPrecision(r < 0.1 ? 2 : 3)}`;
   const head = (last) => `<tr><th></th><th>${esc(d.from)}</th><th>${esc(d.to)}</th><th>${last}</th></tr>`;
+  if (d.counts)                       // a step has nothing to divide by: what was recorded, in its place
+    return `<table><tr><th></th><th>${esc(d.from)}</th><th>${esc(d.to)}</th></tr>${d.counts.map((x) => `<tr${x.key === "initiations" ? ` class="most"` : ""}><td>${esc(x.label)}</td><td>${num(x.from)}</td><td>${num(x.to)}</td></tr>`).join("")}</table>
+      <p class="cat">${d.lacks ? `No ${esc(d.lacks.what)} in ${d.lacks.in.map((s) => esc(d[s])).join(" or ")}, so the steps have no rates to compare.` : "The steps have no rates to compare."}${d.most != null ? ` <b>At most ${fmt(d.most)} initiation${d.most === 1 ? "" : "s"}</b> in either: too few to tell from chance.` : ""}</p>`;
   if (d.kind === "expression") {
     const most = d.steps.reduce((a, x) => Math.abs(Math.log(x.ratio)) > Math.abs(Math.log(a.ratio)) ? x : a);
     return `<table>${head("change")}${d.steps.map((x) => `<tr${x === most ? ` class="most"` : ""}><td><span class="term" title="${esc(CTR_STEP[x.key] || "")}">${esc(x.label)}</span>${x.unit ? ` <span class="cat">${esc(x.unit)}</span>` : ""}</td><td>${num(x.from)}</td><td>${num(x.to)}</td><td>${times(x.ratio)}</td></tr>
@@ -8500,6 +8560,31 @@ function ctrBelow(d, per) {
   return `${d.target ? `<p>Target concentration held by the model: <b>${num(d.target.from)}</b> → <b>${num(d.target.to)}</b> ${esc(d.target.unit)} (${times(d.target.to / d.target.from)})</p>` : ""}
     <table>${head("difference")}${top.map((r) => `<tr><td>${name(r.key)}</td><td>${sgn(r.from)}</td><td>${sgn(r.to)}</td><td>${sgn(r.to - r.from)}</td></tr>`).join("")}${rest.length ? `<tr><td>${fmt(rest.length)} more</td><td>${sgn(sum("from"))}</td><td>${sgn(sum("to"))}</td><td>${sgn(sum("to") - sum("from"))}</td></tr>` : ""}</table>
     <p class="cat">Net made (+) or used (−) by each reaction, weighted as the process is.</p>`;
+}
+// "Largest contribution to the difference": over a whole comparison, the changed molecules by what contributed most to
+// each (the server: contributions.summary); a row filters the plots and the table to its molecules
+const CSM_TIP = "For each molecule that differs, the part of its difference that is largest in the direction it changed (see Contributions to the difference, under any molecule): the initial count, or one process. Counts molecules, so it says how often something contributed most, not how much.";
+async function gSummary(res, slug, apply) {
+  const host = $("#g-csm"); if (!host) return;
+  const d = await (slug ? fetch(`/api/comparison-contributions?name=${encodeURIComponent(slug)}&summary=1`)
+    : fetch("/api/comparison-contributions", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec: res.spec, summary: true})})).then((r) => r.json()).catch((e) => ({error: String(e)}));
+  if (!document.body.contains(host)) return;
+  if (d.error) { host.innerHTML = `<p class="gerr">${esc(d.error)}</p>`; return; }
+  let k = Math.max(0, d.contrasts.findIndex((c) => !c.missing && c.kinds.length));
+  const draw = () => {
+    const c = d.contrasts[k], F = GROUPS.f;
+    const pick = d.contrasts.length > 1 ? `<select id="csm-k" aria-label="Contrast">${d.contrasts.map((x, j) => `<option value="${j}"${j === k ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : "";
+    const most = c.missing ? 1 : Math.max(1, ...c.kinds.flatMap((x) => x.by.map((r) => r.up.length + r.down.length)));
+    host.innerHTML = `${pick}${c.missing ? ctrLack(c) : !c.kinds.length ? `<p class="cat">No molecule differs in this contrast.</p>` : `<div class="csm">${c.kinds.map((x) => `<h4>${esc(x.label[0].toUpperCase() + x.label.slice(1))} <span class="cat">${fmt(x.n)} changed</span></h4>${x.by.map((r) => {
+      const id = `${k}|${x.kind}|${r.key}`, n = r.up.length + r.down.length;
+      return `<button type="button" class="csmrow" data-by="${esc(id)}" aria-pressed="${F.by === id}" title="${esc(`${fmt(r.up.length)} increased, ${fmt(r.down.length)} decreased. Click to show only these below`)}"><span>${esc(r.label)}</span><span class="csmbar"><i style="width:${(100 * r.up.length / most).toFixed(2)}%;background:var(--up)"></i><i style="width:${(100 * r.down.length / most).toFixed(2)}%;background:var(--down)"></i></span><span class="csmn">${fmt(n)} <span class="cat">${Math.round(100 * n / x.n)}%</span></span></button>`; }).join("")}`).join("")}
+      <p class="cat"><span class="gup">■</span> increased <span class="gdown">■</span> decreased. Click a row to show only its molecules in the plots and the table.</p></div>`}`;
+    $("#csm-k")?.addEventListener("change", (e) => { k = +e.target.value; if (F.by) { F.by = ""; GROUPS.byIds = null; apply(); } draw(); });
+    host.querySelectorAll("[data-by]").forEach((b) => b.addEventListener("click", () => {
+      const on = F.by !== b.dataset.by, [, kind, key] = b.dataset.by.split("|"), r = c.kinds.find((x) => x.kind === kind).by.find((x) => x.key === key);
+      F.by = on ? b.dataset.by : ""; GROUPS.byIds = on ? new Set([...r.up, ...r.down]) : null; GROUPS.byLabel = on ? r.label : ""; apply(); draw(); }));
+  };
+  GROUPS.csmDraw = draw; draw();
 }
 // the toggles in a drawn split: fetchBelow(process) asks for the level below one
 function ctrWire(host, per, fetchBelow) {
@@ -8530,8 +8615,11 @@ async function ctrPage(e) {
   if (!host || (key === CTR_AT && host.dataset.key === key)) return;
   CTR_AT = host.dataset.key = key; host.innerHTML = "";
   if (!bq) return;
-  const d = await fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}`).then((r) => r.json()).catch(() => null);
-  if (CTR_AT !== key || !document.body.contains(host) || !d || d.none) return;
+  const ask = () => fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+  const d = await ask() || (CTR_AT === key && document.body.contains(host) ? await ask() : null);          // once more, if it failed
+  if (CTR_AT !== key || !document.body.contains(host)) return;
+  if (!d) { CTR_AT = ""; host.innerHTML = `<section class="panel" style="margin-bottom:20px"><p class="cat">Contributions to the difference could not be read. Reload the page to try again.</p></section>`; return; }
+  if (d.none) return;
   // a compartment it is in on neither side has nothing to split
   const there = d.species.filter((x) => { const c = x.contrasts[0]; return c.missing || c.terms.length; }); if (!there.length) return;
   host.innerHTML = `<section class="panel" id="contrib-panel" style="margin-bottom:20px"><div class="phead"><div><h2 class="ptitle"><span class="term" title="${esc(CTR_TIP)}">Contributions to the difference</span></h2></div></div>
@@ -9229,8 +9317,7 @@ function plHover(cv) {
     if (!best || PL_PIN) { tip.hidden = true; cv.style.cursor = ""; return; }
     cv.style.cursor = "pointer";
     tip.innerHTML = best; tip.hidden = false;
-    const w = tip.offsetWidth;
-    tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - w - 8)}px`; tip.style.top = `${e.clientY + 14}px`;
+    placeTip(tip, e);
   });
   cv.addEventListener("mouseleave", () => { tip.hidden = true; });
 }
@@ -12664,7 +12751,7 @@ async function showProcess(path) {
         <div class="chart" id="c-bins"></div>
       </section>` : `<section class="panel span-2"><p class="cat">${p.run ? "No per-process record in this run" : "No run selected"}; activity unavailable.</p></section>`}
       ${a && a.order ? `
-      <section class="panel">
+      <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Execution order within a time step</h2>
           <div class="psub">Recorded execution order; each step reads the molecule counts updated by the preceding steps.</div></div></div>
         <ol class="seq">${a.order.map((x) => `<li class="${x.path === p.path ? "me" : ""} k-${x.kind.replace(/ /g, "-")}">${x.path === p.path ? `<b>${esc(x.label)}</b>` : procLink(x.path, x.label)}</li>`).join("")}</ol>
@@ -13756,7 +13843,7 @@ function mmDraw() {
   svg.addEventListener("mousemove", (e) => {
     const t = mmSay(e.target); if (!t) { tip.hidden = true; return; }
     tip.textContent = t; tip.hidden = false;
-    tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`; tip.style.top = `${e.clientY + 14}px`;
+    placeTip(tip, e);
   });
   svg.addEventListener("mouseleave", () => { tip.hidden = true; });
   svg.addEventListener("click", (e) => {
@@ -14299,7 +14386,7 @@ function mnInput(cv) {
     cv.style.cursor = h ? "pointer" : "grab";
     if (!h) { tip.hidden = true; return; }
     tip.textContent = mnSay(h); tip.hidden = false;
-    tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`; tip.style.top = `${e.clientY + 14}px`;
+    placeTip(tip, e);
   });
   cv.addEventListener("mouseleave", () => { const tip = $("#pl-tip"); if (tip) tip.hidden = true; if (MN.hoverNode) { MN.hoverNode = null; mnDraw(); } });
   cv.addEventListener("dblclick", (e) => {          // a reaction or metabolite: its own page

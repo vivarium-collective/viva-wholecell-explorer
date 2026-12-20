@@ -347,13 +347,17 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     value = samples_mod.describe(spec["value"], runs)
     which = ("every molecule recorded" if spec["molecules"] is None
              else "only " + ", ".join(KINDS[k] for k in spec["molecules"]))
+    design = spec["design"]
+    ref = {"reference": f"{design.get('reference')} (fold change = variant ÷ reference)",
+           "pairs": "The second variant of each contrast (fold change = first ÷ second)",
+           "steps": "The variant before it in the order (fold change = variant ÷ the one before)"}.get(design["preset"])
     methods = (f"Molecules: {which} ({len(ids):,}). Value per replicate: {value}. Variants: "
                + ", ".join(f"{g['name']} (n={g['n']})" for g in report)
-               + f". Contrasts: {PRESETS[spec['design']['preset']]}. Test on log2(value + {r.settings['pseudo']:g}): "
+               + f". Contrasts: {PRESETS[spec['design']['preset']]}." + (f" Reference: {ref}." if ref else "")
+               + f" Test on log2(value + {r.settings['pseudo']:g}): "
                + f"{r.test()}. Abundance threshold: not tested if the mean is below {r.settings['min_mean']:g} in every "
                + f"variant. Significant at Benjamini-Hochberg q < {r.settings['alpha']:g}."
                + "".join(f" {a}: {b}." for a, b in notes))
-    design = spec["design"]
     con = {"reference": f"Each variant vs {design.get('reference')}", "pairs": "Every pair of variants",
            "steps": "Each variant vs the one before it", "trend": "Linear trend over the variants in order"}
     test = r.test_rows()
@@ -361,6 +365,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     tested = any(c["tested"] for c in out_contrasts)
     left = sum(len(s.get("incomplete") or []) for g in report for s in g["samples"])
     methods_rows = [
+        *([["Reference", ref]] if ref else []),                          # a trend has none
         ["Replicates", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
         ["Molecules", ("All recorded molecules" if spec["molecules"] is None
                        else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],

@@ -4,6 +4,7 @@ GET  /api/comparisons                          saved comparisons, the variants t
 GET  /api/comparison?name=                     a saved comparison's results
 GET  /api/comparison.csv?name=                 its results as CSV, the methods line first
 GET  /api/comparison-contributions?name=&species=   what each process contributed to its differences (contributions.py)
+     ?name=&summary=1                          what contributed most to each difference, counted
      ...&contrast=&process=                    the level below one of them (contribution_steps.py)
 GET  /api/contributions?run=&cmp=&id=          the same for the two sides of Compare with
 GET  /api/comparison-molecule?name=&species=   one molecule: every sample's value by variant, each contrast
@@ -308,6 +309,12 @@ def _contributions(h, res: dict, species: str) -> dict:
             if kind:
                 t["below"] = kind
     return out
+
+
+def _summary(h, res: dict) -> dict:
+    """What contributed most to each difference of a comparison (contributions.summary)."""
+    value = res["spec"]["value"]
+    return {"contrasts": contrib_mod.summary(res, _share_reader(h, value), _reader(h, value), h.regulation() if h.regulation else None)}
 
 
 def _roles(h) -> dict:
@@ -642,6 +649,8 @@ def get(h, path: str, qs: dict):
             return None
         if path == "/api/comparison-molecule":
             return h._json(_one_molecule(h, res, qs.get("species", ""), qs.get("trajectory") == "1"))
+        if path == "/api/comparison-contributions" and qs.get("summary"):
+            return h._json(_summary(h, res))
         if path == "/api/comparison-contributions":
             return h._json(_steps(h, res, qs.get("species", ""), qs.get("contrast", ""), qs["process"]) if qs.get("process")
                            else _contributions(h, res, qs.get("species", "")))
@@ -671,6 +680,8 @@ def post(h, path: str, body: dict):
             return h._json(_one_molecule(h, res, str(body.get("species") or ""), bool(body.get("trajectory"))))
         if path == "/api/comparison-contributions":
             res = results(h, cmp_mod.normalize(body.get("spec") or {}))
+            if body.get("summary"):
+                return h._json(_summary(h, res))
             sp = str(body.get("species") or "")
             return h._json(_steps(h, res, sp, str(body.get("contrast") or ""), str(body["process"])) if body.get("process")
                            else _contributions(h, res, sp))

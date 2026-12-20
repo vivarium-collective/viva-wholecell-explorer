@@ -84,6 +84,8 @@ def test_a_mean_splits_into_the_initial_count_and_each_process():
     assert _parts(c) == {"initial count": 2.0, "making": 14.0, "joining": -4.0, "loading": -0.75}
     assert c["from"] == {"name": "few", "value": 14.0} and c["to"]["value"] == 25.25 and c["difference"] == 11.25
     assert [t["label"] for t in c["terms"]] == ["making", "joining", "initial count", "loading"]      # largest first
+    # a process's page goes by its whole path, not its name alone
+    assert [t.get("path") for t in c["terms"]] == ["cell/making", "cell/joining", None, "cell/loading"]
 
 
 @pytest.mark.parametrize("per", ["cell", "um3"])
@@ -134,6 +136,51 @@ def test_a_run_that_stores_no_changes_says_so_and_an_unknown_molecule_is_an_erro
         contributions.shares(SimpleNamespace(writers=[], times=[1.0]), samples.settings(None), None)
     with pytest.raises(KeyError):
         _compare({"per": "cell"}, "Z[c]")
+
+
+# -- over a whole comparison ----------------------------------------------------------------------------------------
+
+def _summary(runs, groups, kind_of=None, **spec):
+    s, reads = samples.settings({"per": "cell"}), []
+
+    def read(x):
+        return samples.run_values(runs[x["run"]], s)
+
+    def shares(x):
+        reads.append(x["run"])
+        if x["run"] == "bare":
+            raise contributions.NoLedger("did not store changes by process")
+        return contributions.shares(runs[x["run"]], s, None)
+    res = comparisons.compute({"name": "t", "groups": [{"name": n, "samples": [{"run": r} for r in rs]} for n, rs in groups],
+                               "design": {"preset": "reference", "reference": groups[-1][0]}, "value": {"per": "cell"},
+                               "stats": {"min_mean": 1e-9}, **spec}, read, kind_of=kind_of)
+    return res, contributions.summary(res, shares, read, REG), reads
+
+
+def test_a_summary_counts_what_contributed_most_to_each_change():
+    runs = {"ref": Run([10, 4, 100], []), "new": Run([10, 40, 10], [(0, "making", "A[c]", 60), (1, "joining", "A[c]", -5)])}
+    res, (c,), reads = _summary(runs, (("new", ["new"]), ("ref", ["ref"])), kind_of=lambda m: "complexes" if m == "AB[c]" else "proteins")
+    at = {m: i for i, m in enumerate(res["molecules"])}
+    assert [(k["kind"], k["n"]) for k in c["kinds"]] == [("proteins", 2), ("complexes", 1)]             # in the order of the types
+    by = {r["label"]: r for r in c["kinds"][0]["by"]}
+    assert by["making"]["up"] == [at["A[c]"]] and by["making"]["process"] and by["initial count"]["up"] == [at["B[c]"]]
+    assert c["kinds"][1]["by"][0]["down"] == [at["AB[c]"]] and c["kinds"][1]["by"][0]["label"] == "initial count"
+    assert sorted(reads) == ["new", "ref"]                                                                # each read once
+
+
+def test_each_changed_molecule_is_counted_once_in_each_contrast():
+    runs = {"ref": Run([10, 4, 100], []), "a": Run([50, 4, 100], []), "b": Run([10, 4, 10], [(0, "making", "A[c]", 60)])}
+    res, got, _ = _summary(runs, (("a", ["a"]), ("b", ["b"]), ("ref", ["ref"])))
+    for k, c in enumerate(got):
+        counted = [i for kd in c["kinds"] for r in kd["by"] for i in r["up"] + r["down"]]
+        assert sorted(counted) == [i for i, d in enumerate(res["differs"][k]) if d] and sum(x["n"] for x in c["kinds"]) == len(counted)
+
+
+def test_a_summary_names_the_replicates_it_cannot_split():
+    runs = {"ref": Run([10, 4, 100], []), "bare": Run([50, 4, 100], []), "b": Run([50, 4, 10], [])}
+    _, got, _ = _summary(runs, (("a", ["bare"]), ("b", ["b"]), ("ref", ["ref"])))
+    assert got[0] == {"name": "a vs ref", "missing": [{"label": "bare", "lineage": None, "why": "did not store changes by process"}]}
+    assert got[1]["kinds"]                                                                               # the other contrast is split
 
 
 def test_the_server_loads_pyarrow_before_any_request_does():

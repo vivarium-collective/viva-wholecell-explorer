@@ -106,6 +106,19 @@ def _avg(xs: list) -> dict:
     return {k: float(np.mean([x[k] for x in xs])) for k in xs[0]}
 
 
+def counts(a: list, b: list, x: dict, y: dict) -> dict:
+    """What was recorded, where a step has nothing to divide by: the counts themselves, what is missing and from which
+    side, and ``most``, the initiations of the side with more when even that is few (mostly chance)."""
+    rows = [("copies", "gene copies (mean)"), ("initiations", "initiations"), *([("mrna", "mRNA (mean)")] if "mrna" in x else []),
+            ("made", "proteins made" if "mrna" in x else "RNAs made")]
+    lacks = next(((what, [s for s, v in (("from", x), ("to", y)) if not v[k] > 0])
+                  for k, what in (("copies", "gene copy"), ("initiations", "initiation"), ("mrna", "mRNA"), ("made", "copy made"))
+                  if k in x and not (x[k] > 0 and y[k] > 0)), None)
+    most = max(sum(r["initiations"] for r in a), sum(r["initiations"] for r in b))
+    return {"counts": [{"key": k, "label": lab, "from": x[k], "to": y[k]} for k, lab in rows],
+            "lacks": {"what": lacks[0], "in": lacks[1]} if lacks else None, "most": round(most) if most < FEW else None}
+
+
 def compare_chain(a: list, b: list) -> "dict | None":
     """The steps of two variants (each a list of its replicates' ``expression``): a reference's, then the other's."""
     if not a or not b or None in a or None in b:
@@ -113,7 +126,7 @@ def compare_chain(a: list, b: list) -> "dict | None":
     x, y = _avg(a), _avg(b)
     p, q = chain(x), chain(y)
     if p is None or q is None:
-        return {"why": "a step cannot be worked out: no initiation, or no copy made, in one of them"}
+        return counts(a, b, x, y)
     steps = [{"key": k, "label": lab, "unit": u, "from": v, "to": w, "ratio": w / v} for (k, lab, u, v), (_, _, _, w) in zip(p, q)]
     least = min(sum(r["initiations"] for r in a), sum(r["initiations"] for r in b))
     return {"steps": steps, "ratio": y["share"] / x["share"], "few": round(least) if least < FEW else None}
