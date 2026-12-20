@@ -146,3 +146,50 @@ def explain(res: dict, species: str, read, value, reg: "dict | None" = None) -> 
                                                                "to": {"name": pair[1], "value": at[pair[1]]}} if pair else {})))
     return {"species": species, "total": species.endswith(SUFFIX), "contrasts": out,
             "per": res["spec"]["value"]["per"], "at": res["spec"]["value"]["at"]}
+
+
+def summary(res: dict, read, value, reg: "dict | None" = None) -> list:
+    """Per contrast, the molecules that differ by what contributed most to their difference: the largest part in the
+    direction it went. [{"name", "kinds": [{"kind", "label", "n", "by": [{"key", "label", "process", "up", "down"}]}]}], "up"
+    and "down" being molecules (their places in the result) that increased and decreased; or ``missing``, as ``explain``."""
+    kept: dict = {}
+
+    def once(f, what):
+        def get(x):
+            k = (what, x.get("run") or x.get("lineage"))
+            if k not in kept:
+                try:
+                    kept[k] = (f(x), None)
+                except (NoLedger, samples_mod.NotRecorded) as e:
+                    kept[k] = (None, e)
+            got, wrong = kept[k]
+            if wrong is not None:
+                raise wrong
+            return got
+        return get
+    read, value = once(read, "shares"), once(value, "values")
+    labels, out = res.get("kind_labels") or {}, []
+    changed = [[i for i, d in enumerate(row) if d] for row in res["differs"]]
+    split = {i: explain(res, res["molecules"][i], read, value, reg)["contrasts"] for i in sorted({i for row in changed for i in row})}
+    for k, c in enumerate(res["contrasts"]):
+        lack = next((split[i][k]["missing"] for i in changed[k] if "missing" in split[i][k]), None)
+        if lack is not None:
+            out.append({"name": c["name"], "missing": lack})
+            continue
+        kinds: dict = {}
+        for i in changed[k]:
+            way = 1 if res["differs"][k][i] > 0 else -1
+            most = max(split[i][k]["terms"], key=lambda t: way * t["value"], default=None)
+            if most is None or way * most["value"] <= 0:          # the means went the other way than their logs: not said
+                continue
+            by = kinds.setdefault((res.get("kinds") or [""] * (i + 1))[i], {})
+            row = by.setdefault(most["key"], {"key": most["key"], "label": most["label"], "process": most["process"], "up": [], "down": []})
+            row["up" if way > 0 else "down"].append(i)
+        rows = [{"kind": kd, "label": labels.get(kd, kd or "molecules"), "by": sorted(by.values(), key=lambda r: -len(r["up"]) - len(r["down"]))}
+                for kd, by in kinds.items()]
+        for r in rows:
+            r["n"] = sum(len(x["up"]) + len(x["down"]) for x in r["by"])
+        order = list(labels)
+        rows.sort(key=lambda r: order.index(r["kind"]) if r["kind"] in order else len(order))
+        out.append({"name": c["name"], "kinds": rows})
+    return out

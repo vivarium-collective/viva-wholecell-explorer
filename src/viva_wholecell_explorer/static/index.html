@@ -1207,6 +1207,8 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .ctr .ctrv { font-variant-numeric: tabular-nums; text-align: right; min-width: 56px; } .ctr .ctrtog { border: 0; background: none; padding: 0 2px 0 0; margin: 0; cursor: pointer; color: var(--muted); font-size: 11px; width: 14px; } .ctr .ctrtog[aria-expanded="true"] { transform: rotate(90deg); }
 .ctr .ctrbelow { margin: 2px 0 8px 6px; padding: 6px 0 2px 12px; border-left: 2px solid var(--line); font-size: 12px; } .ctr .ctrbelow table { border-collapse: collapse; width: 100%; } .ctr .ctrbelow th { font-weight: 500; color: var(--muted); text-align: right; padding: 1px 0 3px 10px; } .ctr .ctrbelow th:first-child, .ctr .ctrbelow td:first-child { text-align: left; padding-left: 0; }
 .ctr .ctrbelow td { text-align: right; padding: 2px 0 2px 10px; font-variant-numeric: tabular-nums; vertical-align: top; } .ctr .ctrbelow tr.up td { color: var(--muted); font-size: 11.5px; } .ctr .ctrbelow tr.up td:first-child { padding-left: 14px; } .ctr .ctrbelow tr.most td { font-weight: 600; } .ctr .ctrbelow p { margin: 4px 0; }
+.csm { max-width: 760px; } .csm h4 { margin: 12px 0 4px; font-size: 13px; } .csm .csmrow { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 90px; gap: 10px; align-items: center; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; color: inherit; text-align: left; cursor: pointer; }
+.csm .csmrow:hover, .csm .csmrow[aria-pressed="true"] { background: var(--accent-soft); } .csm .csmbar { display: flex; height: 12px; } .csm .csmbar i { height: 100%; } .csm .csmbar i:first-child { border-radius: 2px 0 0 2px; } .csm .csmn { text-align: right; font-variant-numeric: tabular-nums; }
 .ctr .ctrtot { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 4px; font-weight: 600; }
 .gstrip { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 6px 0; }
 .gprops { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -7681,7 +7683,7 @@ function exportPlots(kind) {
 // saved one. Every result says how it was made (its methods line): the server's words, not the page's.
 const GROUPS = {draft: null, result: null, info: null, sort: "q", only: true, page: 0, f: null, fFor: null, sel: null, zoom: {}};   // sel: the molecule selected (its index); zoom: contrast -> [x0, x1, y0, y1]
 // the result's filter, above its plots and table: direction, type of molecule, name or id, rows in the heatmaps
-const gFilter0 = () => ({dir: "", kind: "", q: "", n: 50, rank: "effect"});
+const gFilter0 = () => ({dir: "", kind: "", q: "", n: 50, rank: "effect", by: ""});    // by: a row of "Largest contribution", its molecules in GROUPS.byIds
 // a result's status, as shown (the codes stay as the server and the CSV give them)
 const G_STATUS = {"tested": "tested", "too rare": "below abundance threshold", "on/off": "present in one variant only",
   "missing": "not recorded", "not tested": "untested (no replicate variance)"};
@@ -8058,13 +8060,14 @@ const gMarkOf = (res, k, i) => gAbsent(res, k, i) ? (gLone(res, k, i) ? "◇" : 
 function gMatch(res, i, k = null) {
   const f = GROUPS.f || gFilter0();
   if (f.kind && res.kinds && res.kinds[i] !== f.kind) return false;
+  if (f.by && GROUPS.byIds && !GROUPS.byIds.has(i)) return false;
   if (f.q) { const ql = f.q.toLowerCase(), e = gEntity(res, res.molecules[i]);
     if (![res.molecules[i], e.name, e.gene].some((x) => x && x.toLowerCase().includes(ql))) return false; }
   if (f.dir) { const d = +f.dir, ks = k == null ? res.contrasts.map((_, j) => j) : [k];
     if (!ks.some((j) => f.dir === "one" ? gAbsent(res, j, i) : gDir(res, j, i) === d)) return false; }
   return true;
 }
-const gFiltered = () => { const f = GROUPS.f || {}; return !!(f.dir || f.kind || f.q); };
+const gFiltered = () => { const f = GROUPS.f || {}; return !!(f.dir || f.kind || f.q || f.by); };
 
 // average-linkage hierarchical clustering (UPGMA) on Euclidean distance; returns the leaves in tree order
 function gCluster(X) {
@@ -8302,6 +8305,7 @@ function gRenderResult(res, el, slug) {
       : `<div class="gplot"><canvas class="gvol gma" data-k="${k}" role="img" aria-label="MA plot for ${esc(c.name)}"></canvas></div>
         <p class="cat gcap">MA plot (not tested: n = 1 per variant, so no replicate variance): log2 fold change against log2(mean + 1). Dashed lines: |log2 fold change| = 1 (2-fold). Coloured: at least 2-fold; labelled: up to 6 of the largest (up to 25 when zoomed). ◆: present in one of the two variants only; ◇ (top strip): the same, not tested because the variant that has it has one replicate. Drag to zoom, double-click to reset; select a point to highlight it in every plot. Without replicates these may reflect seed-to-seed variation.</p>`}</div>`).join("")}</div></section>
     ${slug ? `<p class="cat">log2 fold change and q per contrast, as columns in the lists of ${[["proteins", "proteins"], ["complexes", "complexes"], ["metabolites", "metabolites"], ["tfs", "transcription factors"], ["tus", "transcription units"]].map(([k, l]) => `<a href="#browse=${k}&comparison=${encodeURIComponent(slug)}">${l}</a>`).join(" · ")}</p>` : ""}
+    <section class="panel"><h3 class="gh"><span class="term" title="${esc(CSM_TIP)}">Largest contribution to the difference</span></h3><div id="g-csm"><span class="cat">Loading…</span></div></section>
     ${K > 1 ? `<section class="panel"><h3 class="gh">log2 fold change by contrast</h3><div id="g-fheat">${gHeatmap(res)}</div></section>` : ""}
     <section class="panel"><h3 class="gh">${tested ? "Top molecules: log2 fold change per replicate" : "Largest fold changes: log2 fold change per replicate (untested)"}</h3><div id="g-sheat">${gSampleHeat(res)}</div></section>
     <section class="panel"><div class="gtools"><h3 class="gh">Results by molecule</h3>
@@ -8347,7 +8351,8 @@ function gRenderResult(res, el, slug) {
   // the filter: redraws the volcano plots, both heatmaps and the table
   const apply = () => {
     const n = res.molecules.reduce((t, _, i) => t + (gMatch(res, i) ? 1 : 0), 0);
-    $("#gf-count").textContent = gFiltered() ? `${fmt(n)} of ${fmt(res.molecules.length)} molecules match` : "";
+    $("#gf-count").innerHTML = gFiltered() ? `${fmt(n)} of ${fmt(res.molecules.length)} molecules match${GROUPS.f.by ? ` · mainly ${esc(GROUPS.byLabel)} <button type="button" class="gx" id="gf-by" title="Show all again" aria-label="Remove the filter by largest contribution">×</button>` : ""}` : "";
+    $("#gf-by")?.addEventListener("click", () => { GROUPS.f.by = ""; GROUPS.byIds = null; apply(); if (GROUPS.csmDraw) GROUPS.csmDraw(); });
     vols(); $("#g-sheat").innerHTML = gSampleHeat(res); if ($("#g-fheat")) $("#g-fheat").innerHTML = gHeatmap(res);
     GROUPS.page = 0; table(); gMark(el);
   };
@@ -8359,7 +8364,9 @@ function gRenderResult(res, el, slug) {
   $("#gf-n").addEventListener("change", (e) => { F.n = +e.target.value; apply(); });
   $("#gf-kind")?.addEventListener("change", (e) => { F.kind = e.target.value; apply(); });
   $("#gf-q").addEventListener("input", (e) => { F.q = e.target.value.trim(); apply(); });
+  if (F.by) { F.by = ""; GROUPS.byIds = null; }                          // drawn again: its rows are, below
   if (gFiltered()) apply();
+  gSummary(res, slug, apply);
   $("#g-only")?.addEventListener("change", (e) => { GROUPS.only = e.target.checked; GROUPS.page = 0; table(); });
   $("#g-sort").addEventListener("change", (e) => { GROUPS.sort = e.target.value; GROUPS.page = 0; table(); });
   $("#g-edit")?.addEventListener("click", () => {
@@ -8459,11 +8466,14 @@ function gInteract(res, el, slug, vols, table) {
 // two sides of Compare with (the server: contributions.py); d: its answer, for one molecule
 const CTR_TIP = "The difference in the compared value, split into the initial count's share and each process's: its net change up to each time step, weighted as the counts are (divided by the cell's volume for a concentration). The parts add up to the difference. A part says where the difference arose, not what made that process act differently.";
 const ctrNum = (v) => { const a = Math.abs(v); return a >= 1e6 ? `${(v / 1e6).toPrecision(3)}M` : a >= 100 ? fmt(Math.round(v)) : a === 0 ? "0" : a >= 1 ? v.toPrecision(3) : a >= 0.01 ? v.toPrecision(2) : "≈ 0"; };
+// what a split needs and does not have: the replicates, by what they lack
+function ctrLack(c) {
+  const lack = new Map(); c.missing.forEach((m) => lack.set(m.why, [...(lack.get(m.why) || []), m.label]));
+  return `<p class="cat">Needs recorded runs${c.missing.length ? `: ${[...lack].map(([why, who]) => `${esc(who.join(", "))} ${esc(why)}`).join("; ")}.${c.missing.some((m) => m.lineage) ? ` <a href="#lineage=${encodeURIComponent(c.missing.find((m) => m.lineage).lineage)}">Replay a generation</a> to record them.` : ""}` : "."}</p>`;
+}
 function ctrBody(d, k) {
   const c = d.contrasts[k], unit = d.per === "um3" ? "counts/µm³" : "counts per cell", sg = (v) => `${Math.abs(v) < 0.01 ? "" : v > 0 ? "+" : "−"}${ctrNum(Math.abs(v))}`;
-  // the replicates without it, by what they lack
-  const lack = new Map(); (c.missing || []).forEach((m) => lack.set(m.why, [...(lack.get(m.why) || []), m.label]));
-  if (c.missing) return `<p class="cat">Needs recorded runs${c.missing.length ? `: ${[...lack].map(([why, who]) => `${esc(who.join(", "))} ${esc(why)}`).join("; ")}.${c.missing.some((m) => m.lineage) ? ` <a href="#lineage=${encodeURIComponent(c.missing.find((m) => m.lineage).lineage)}">Replay a generation</a> to record them.` : ""}` : "."}</p>`;
+  if (c.missing) return ctrLack(c);
   // the parts that matter, and the rest as one: those under 1% of the largest
   const top = Math.max(...c.terms.map((t) => Math.abs(t.value)), 1e-12), big = c.terms.filter((t, i) => i < 8 && Math.abs(t.value) >= 0.01 * top), small = c.terms.slice(big.length);
   const line = (label, v, cls = "", tip = "") => `<div class="ctrrow ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span>${label}</span><span class="ctrbar">${cls ? "" : `<i style="${v < 0 ? "right" : "left"}:50%;width:${(50 * Math.abs(v) / top).toFixed(2)}%;background:var(--${v < 0 ? "down" : "up"})"></i>`}</span><span class="ctrv">${sg(v)}</span></div>`;
@@ -8500,6 +8510,31 @@ function ctrBelow(d, per) {
   return `${d.target ? `<p>Target concentration held by the model: <b>${num(d.target.from)}</b> → <b>${num(d.target.to)}</b> ${esc(d.target.unit)} (${times(d.target.to / d.target.from)})</p>` : ""}
     <table>${head("difference")}${top.map((r) => `<tr><td>${name(r.key)}</td><td>${sgn(r.from)}</td><td>${sgn(r.to)}</td><td>${sgn(r.to - r.from)}</td></tr>`).join("")}${rest.length ? `<tr><td>${fmt(rest.length)} more</td><td>${sgn(sum("from"))}</td><td>${sgn(sum("to"))}</td><td>${sgn(sum("to") - sum("from"))}</td></tr>` : ""}</table>
     <p class="cat">Net made (+) or used (−) by each reaction, weighted as the process is.</p>`;
+}
+// "Largest contribution to the difference": over a whole comparison, the changed molecules by what contributed most to
+// each (the server: contributions.summary); a row filters the plots and the table to its molecules
+const CSM_TIP = "For each molecule that differs, the part of its difference that is largest in the direction it changed (see Contributions to the difference, under any molecule): the initial count, or one process. Counts molecules, so it says how often something contributed most, not how much.";
+async function gSummary(res, slug, apply) {
+  const host = $("#g-csm"); if (!host) return;
+  const d = await (slug ? fetch(`/api/comparison-contributions?name=${encodeURIComponent(slug)}&summary=1`)
+    : fetch("/api/comparison-contributions", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec: res.spec, summary: true})})).then((r) => r.json()).catch((e) => ({error: String(e)}));
+  if (!document.body.contains(host)) return;
+  if (d.error) { host.innerHTML = `<p class="gerr">${esc(d.error)}</p>`; return; }
+  let k = Math.max(0, d.contrasts.findIndex((c) => !c.missing && c.kinds.length));
+  const draw = () => {
+    const c = d.contrasts[k], F = GROUPS.f;
+    const pick = d.contrasts.length > 1 ? `<select id="csm-k" aria-label="Contrast">${d.contrasts.map((x, j) => `<option value="${j}"${j === k ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : "";
+    const most = c.missing ? 1 : Math.max(1, ...c.kinds.flatMap((x) => x.by.map((r) => r.up.length + r.down.length)));
+    host.innerHTML = `${pick}${c.missing ? ctrLack(c) : !c.kinds.length ? `<p class="cat">No molecule differs in this contrast.</p>` : `<div class="csm">${c.kinds.map((x) => `<h4>${esc(x.label[0].toUpperCase() + x.label.slice(1))} <span class="cat">${fmt(x.n)} changed</span></h4>${x.by.map((r) => {
+      const id = `${k}|${x.kind}|${r.key}`, n = r.up.length + r.down.length;
+      return `<button type="button" class="csmrow" data-by="${esc(id)}" aria-pressed="${F.by === id}" title="${esc(`${fmt(r.up.length)} increased, ${fmt(r.down.length)} decreased. Click to show only these below`)}"><span>${esc(r.label)}</span><span class="csmbar"><i style="width:${(100 * r.up.length / most).toFixed(2)}%;background:var(--up)"></i><i style="width:${(100 * r.down.length / most).toFixed(2)}%;background:var(--down)"></i></span><span class="csmn">${fmt(n)} <span class="cat">${Math.round(100 * n / x.n)}%</span></span></button>`; }).join("")}`).join("")}
+      <p class="cat"><span class="gup">■</span> increased <span class="gdown">■</span> decreased. Click a row to show only its molecules in the plots and the table.</p></div>`}`;
+    $("#csm-k")?.addEventListener("change", (e) => { k = +e.target.value; if (F.by) { F.by = ""; GROUPS.byIds = null; apply(); } draw(); });
+    host.querySelectorAll("[data-by]").forEach((b) => b.addEventListener("click", () => {
+      const on = F.by !== b.dataset.by, [, kind, key] = b.dataset.by.split("|"), r = c.kinds.find((x) => x.kind === kind).by.find((x) => x.key === key);
+      F.by = on ? b.dataset.by : ""; GROUPS.byIds = on ? new Set([...r.up, ...r.down]) : null; GROUPS.byLabel = on ? r.label : ""; apply(); draw(); }));
+  };
+  GROUPS.csmDraw = draw; draw();
 }
 // the toggles in a drawn split: fetchBelow(process) asks for the level below one
 function ctrWire(host, per, fetchBelow) {
