@@ -1093,18 +1093,24 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
     them (behaviour.marks): ``behav_diff``, a filter, a count; and on every row
     compared a ``behav`` text (shown on hover by the row's name). No column."""
     cols, rows, filters, summary = built
-    out, n = [], 0
+    out, n, kinds = [], 0, {}
     for r in rows:
         hit = ents.get(r.get("id")) or ents.get(r.get("href_id") or "")
         if hit is None and r.get("gene"):
             hit = ents.get(f"gene:{str(r['gene']).lower()}")
         if hit:
             n += hit["differs"]
+            if hit["differs"]:                    # how many rows carry each mark, for the key
+                mark = ("here" if hit["up"] else "there") if hit["one"] else ("up" if hit["up"] else "down")
+                at = (mark, bool(hit["tested"]))
+                kinds[at] = kinds.get(at, 0) + 1
             r = dict(r, behav="; ".join(hit["lines"]), **({"behav_diff": True, "behav_untested": not hit["tested"],
                                                              "behav_up": hit["up"], "behav_one": hit["one"]} if hit["differs"] else {}))
         out.append(r)
     filters = list(filters) + ([{"key": "behav", "label": f"differentially abundant vs {ref_label}"}] if n else [])
-    return cols, out, filters, dict(summary, behav=n, behav_compared=n_compared, behav_ref=ref_label)
+    return cols, out, filters, dict(
+        summary, behav=n, behav_compared=n_compared, behav_ref=ref_label,
+        behav_marks=[[m, t, kinds[m, t]] for m in ("up", "down", "here", "there") for t in (True, False) if (m, t) in kinds])
 
 
 def overlay_comparison(built, res: dict, index=None):

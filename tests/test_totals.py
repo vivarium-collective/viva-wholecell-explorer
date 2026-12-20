@@ -180,3 +180,9 @@ def test_a_complex_counts_as_one_by_its_total_and_as_free_by_its_free_copies():
     assert [of(s) for s in ("C0[c]", "C1[c]", "C1[total]", "C3[total]", "P1[c]", "P1[total]")] == [
         "complexes", "free", "complexes", "other", "free", "proteins"]
     assert [routes.kind_of(h)(s) for s in ("C1[c]", "P1[c]")] == ["complexes", "proteins"]
+
+
+def test_the_generations_left_out_are_said_where_the_value_is_described():
+    s = samples.settings({"per": "um3"})
+    assert "all complete generations (equal" in samples.describe_brief(s)
+    assert "all complete generations except 1 (equal" in samples.describe_brief(dict(s, skip=[1]))

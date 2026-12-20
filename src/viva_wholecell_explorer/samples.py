@@ -75,6 +75,8 @@ def describe_brief(s: dict, runs: bool = False) -> str:
     gens = (f"all {whole}generations" if s["first_gen"] is None and s["last_gen"] is None else
             f"{whole}generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
             f"–{s['last_gen'] if s['last_gen'] is not None else 'last'}")
+    if s.get("skip"):                           # the ones replicates share (comparison_routes.prepare)
+        gens += f" except {', '.join(map(str, s['skip']))}"
     return f"{what}, averaged over {gens} (equal weight)"
 
 

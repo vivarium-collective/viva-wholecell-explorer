@@ -55,6 +55,21 @@ def how(res: dict) -> str:
     return f"{value}; {n}, not tested: at least 2-fold apart, which may reflect seed-to-seed variation.{more}"
 
 
+def key_rows(value: str, n: tuple, tested: bool, test: str, alpha: float) -> list:
+    """The same as ``how``, as [label, text, hover or None] for the key beside a marked list."""
+    return [["Value", value, None], ["Replicates", f"{n[0]} vs {n[1]}", "this side vs the compared side"],
+            ["Criterion", f"{test}, q < {alpha:g}", None] if tested else
+            ["Criterion", "at least 2-fold apart; not tested", "One replicate a side: the differences may reflect seed-to-seed variation"]]
+
+
+def key(res: dict) -> list:
+    from viva_wholecell_explorer.samples import describe_brief
+    sides = res["groups"]
+    runs = not any(s["key"].startswith("lineage:") for g in sides for s in g["samples"] if s["ok"])
+    return key_rows(describe_brief(res["spec"]["value"], runs).replace(" (equal weight)", ""), (sides[0]["n"], sides[1]["n"]),
+                    bool(res["contrasts"][0]["tested"]), "moderated t-test", res["alpha"])
+
+
 def marks(res: dict, index=None) -> dict:
     """entity id -> {"differs": whether any of its species does, "tested": whether a test says so, "up" and "one": whether
     the one that changes most increased, and is on one side only, "lines": one line per species compared, those

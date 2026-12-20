@@ -144,3 +144,27 @@ def test_without_a_model_checkout_the_commits_are_still_said(commits, monkeypatc
     got = _check([v("a" * 40)], [v("b" * 40)])
     assert got["row"] == "wt: aaaaaaaaa; ko: bbbbbbbbb" and "is not known" in got["warning"]
     assert _check([v("a" * 40)], [v("a" * 40)])["warning"] is None
+
+
+# -- the key beside a list whose rows are marked --------------------------------------------------------------------
+
+def test_the_keys_counts_are_the_marks_on_the_rows():
+    from viva_wholecell_explorer import catalog
+    ent = lambda differs=True, tested=True, up=True, one=False: {                # noqa: E731
+        "differs": differs, "tested": tested, "up": up, "one": one, "lines": ["x"]}
+    ents = {"a": ent(), "b": ent(), "c": ent(up=False), "d": ent(one=True, tested=False), "e": ent(up=False, one=True), "f": ent(False)}
+    rows = [{"id": k} for k in (*ents, "not compared")]
+    _, out, _, summary = catalog.overlay_behaviour(([], rows, [], {}), ents, "ref", 6)
+    assert summary["behav_marks"] == [["up", True, 2], ["down", True, 1], ["here", False, 1], ["there", True, 1]]
+    assert sum(m[2] for m in summary["behav_marks"]) == summary["behav"] == sum(bool(r.get("behav_diff")) for r in out)
+
+
+def test_the_key_says_how_the_sides_were_compared():
+    side = lambda n: {"n": n, "samples": [{"ok": True, "key": "run:x"}]}         # noqa: E731
+    res = {"groups": [side(1), side(1)], "contrasts": [{"tested": 0}], "alpha": 0.05,
+           "spec": {"value": {"per": "um3", "at": "mean"}}}
+    got = {k: v for k, v, _ in behaviour.key(res)}
+    assert got == {"Value": "Mean concentration over the run (molecules/µm³)", "Replicates": "1 vs 1",
+                   "Criterion": "at least 2-fold apart; not tested"}
+    res = dict(res, groups=[side(3), side(2)], contrasts=[{"tested": 9}])
+    assert {k: v for k, v, _ in behaviour.key(res)}["Criterion"] == "moderated t-test, q < 0.05"

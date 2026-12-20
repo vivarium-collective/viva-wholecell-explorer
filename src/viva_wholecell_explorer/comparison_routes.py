@@ -601,7 +601,12 @@ def side_measurements(h, qs: dict):
         else:
             by_column[samples_mod._split(p["key"])[0]] = row
     tested = any((r.get("change") or {}).get("status") == "tested" for r in by_column.values())
-    brief = model_versions(h, spec)["brief"]
+    ver = model_versions(h, spec)
+    brief = ver["brief"]
+    from viva_wholecell_explorer import behaviour
+    runs = not any(x.get("lineage") for x in used)
+    key = behaviour.key_rows(samples_mod.describe_brief(dict(value, per="cell"), runs).replace("count", "value").replace("Count", "Value").replace(" (equal weight)", ""),
+                             tuple(len(g["samples"]) for g in spec["groups"]), tested, "Student's t-test", spec["stats"]["alpha"])
     return h._json({"mode": sides["mode"], "groups": sides["groups"], "here": here, "there": there,
-                    "tested": tested, "by_column": by_column, "generation_time": gen,
+                    "tested": tested, "key": key, "warning": ver["warning"], "by_column": by_column, "generation_time": gen,
                     "methods": got["methods"] + (f" {brief}" if brief else ""), "alpha": spec["stats"]["alpha"], "value": spec["value"]})

@@ -500,6 +500,14 @@ body:has(.pageseg) #vsbanner { display: none; }
    present on one side only; red increased, blue decreased (purple where no direction is meant) */
 .behavdot { --mk: var(--behav); display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.6px solid var(--mk); background: var(--mk); margin-left: 6px; vertical-align: middle; cursor: help; box-sizing: border-box; }
 .behavdot.up { --mk: var(--up); } .behavdot.down { --mk: var(--down); } .behavdot.any { --mk: var(--muted); } .behavdot.open { background: transparent; }
+.cmpkey { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 10px 12px; margin: 12px 0 10px; font-size: 12.5px; }
+.app.browsing .cmpkey + .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 0; }
+.cmpkey .ckh { line-height: 1.35; overflow-wrap: anywhere; } .cmpkey .ckh b { font-size: 18px; margin-right: 2px; }
+.cmpkey ul { list-style: none; margin: 8px 0 0; padding: 0; } .cmpkey li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 2px 0; overflow-wrap: anywhere; }
+.cmpkey li b { font-variant-numeric: tabular-nums; } .cmpkey .ckm { display: inline-flex; width: 10px; justify-content: center; } .cmpkey .ckm .behavdot { margin: 0; cursor: default; }
+.cmpkey .note { margin: 10px 0 0; padding: 7px 10px; font-size: 12px; }
+.cmpkey dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 10px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 11.5px; line-height: 1.35; }
+.cmpkey dt { color: var(--muted); } .cmpkey dd { margin: 0; } .cmpkey dd[title] { cursor: help; }
 .behavdot.one { width: 8px; height: 8px; border-radius: 1px; transform: rotate(45deg); margin-left: 8px; }
 .setupdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: middle; cursor: help; }
 .diffbox { margin: 0 0 14px; }
@@ -5024,7 +5032,7 @@ function revealNav() {
   if (!panel || panel.hidden) return;
   pinSideHead(panel);
   const cur = panel.querySelector(".bsubs a.on") || panel.querySelector(".bnav a.on");
-  if (!cur) return;
+  if (!cur || panel.querySelector(":scope > .cmpkey")) return;      // the comparison's key stays in view, at the top
   const key = `${location.hash.split("&")[0]}|${cur.textContent.trim()}`;
   if (key === navShown) return;
   navShown = key;
@@ -6962,9 +6970,25 @@ function cmpMarked(r) {
   if (c.status === "tested") return !!c.called;
   return r.scale === "ratio" && c.estimate != null && (c.estimate >= 2 || c.estimate <= 0.5);
 }
-// the marks' key, in a line of text
-const gMarkKey = (tested) => { const m = (c) => `<span class="behavdot ${c}" style="margin:0 2px"></span>`, o = tested ? "" : " open";
-  return `${m("up" + o)} increased, ${m("down" + o)} decreased${tested ? `, ${m("any open")} open: not tested` : ""}, ${m("any one" + o)} on one side only`; };
+// the key beside a list whose rows are marked against the compared side: each mark with how many rows carry it, how the
+// two were compared, and a warning when they ran different versions of the model. marks: [[up|down|here|there, tested, n]]
+function cmpKey({n, what, ref, marks, rows, warning, problem, open}) {
+  const say = {up: ["up", "increased"], down: ["down", "decreased"], here: ["up one", "only in this run"], there: ["down one", `only in ${ref}`]};
+  const mixed = marks.some((m) => m[1]) && marks.some((m) => !m[1]);
+  return `<section class="cmpkey" aria-label="Key to the comparison"><div class="ckh"><b>${fmt(n)}</b> ${what} vs ${esc(ref)}</div>
+    ${marks.length ? `<ul>${marks.map(([m, t, k]) => `<li><span class="ckm"><span class="behavdot ${say[m][0]}${t ? "" : " open"}"></span></span><span>${esc(say[m][1])}${mixed && !t ? ` <span class="cat">(not tested)</span>` : ""}</span><b>${fmt(k)}</b></li>`).join("")}</ul>` : ""}
+    ${warning ? `<p class="note" title="${esc(warning)}"><b>Model versions differ.</b> Some differences may come from the model.</p>` : ""}
+    ${problem ? `<p class="note">${esc(problem)}</p>` : ""}
+    ${(rows || []).length ? `<dl>${rows.map(([k, v, t]) => `<dt>${esc(k)}</dt><dd${t ? ` title="${esc(t)}"` : ""}>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    <a href="#" id="${open}">Open as a comparison</a></section>`;
+}
+// the same for measurements: every recorded field of these areas, by the way it changed
+function measKey(CM, areas) {
+  const hit = areas.flatMap((a) => a.listeners.flatMap((L) => L.fields || [])).map((f) => CM.by_column[f.column]).filter(cmpMarked);
+  const up = (r) => r.scale === "ratio" ? r.change.estimate > 1 : r.change.estimate > 0;
+  const marks = [["up", true], ["up", false], ["down", true], ["down", false]].map(([m, t]) => [m, t, hit.filter((r) => up(r) === (m === "up") && (r.change.status === "tested") === t).length]).filter((m) => m[2]);
+  return cmpKey({n: hit.length, what: "differ", ref: CM.there, marks, rows: CM.key, warning: CM.warning, open: "meas-open"});
+}
 function cmpDot(r, there, alpha) {
   const c = r.change, n = (v) => v == null ? "—" : gNum(v), sd = (x) => x.sd != null ? ` ± ${n(x.sd)}` : "";
   const est = r.scale === "ratio" ? `×${n(c.estimate)}` : `${c.estimate > 0 ? "+" : ""}${n(c.estimate)}`;
@@ -7252,13 +7276,8 @@ function renderBrowse() {
       facts.push(["—", `molecule counts not recorded in this run (listeners only; see <a href="#measure">Measurements</a>)<div class="recmore" id="recmore"></div>`]);
   }
   const behavRef = sm.behav_ref ? ((runState.runs.find((x) => x.name === sm.behav_ref) && runLabel(runState.runs.find((x) => x.name === sm.behav_ref))) || sm.behav_ref) : "";
-  // what was compared, and how far it can be trusted: the server's methods line (comparisons.compute, as on Compare variants)
-  const howTxt = esc(sm.behav_methods || "");
-  if (sm.behav != null) facts.push([fmt(sm.behav), sm.behav
-      ? `differentially abundant vs ${esc(behavRef)} (${sm.behav_tested ? "" : "untested; "}${gMarkKey(sm.behav_tested)}; hover for details), of ${fmt(sm.behav_compared)} recorded in both. ${howTxt} <a href="#" id="behav-open">Open as a comparison</a>`
-      : `of ${fmt(sm.behav_compared)} molecules recorded in both are differentially abundant vs ${esc(behavRef)}. ${howTxt} <a href="#" id="behav-open">Open as a comparison</a>`]);
   // only when there is another run to pick: a single run has nothing to compare with
-  else if (comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
+  if (sm.behav == null && comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
            && (runState.runs.length > 1 || (runState.lineages || []).length > 0))
     facts.push(["—", `Select a run in <b>Compare with</b> to test for differential abundance`]);
   if (sm.cmpg) facts.push([fmt(sm.cmpg_called), `significant in comparison <a href="#groups=${encodeURIComponent(BROWSE.cmpg)}">${esc(sm.cmpg)}</a> (log2 fold change and q columns per contrast, right). ${esc(sm.cmpg_methods)} <a href="#" id="cmpg-off">Remove the columns</a>`]);
@@ -7292,6 +7311,8 @@ function renderBrowse() {
   side.innerHTML = `
     <span class="kind">browse</span>
     <h1>${esc(title)}</h1>
+    ${sm.behav != null ? cmpKey({n: sm.behav, what: "differ", ref: behavRef, marks: sm.behav_marks || [], warning: sm.behav_warning, open: "behav-open",
+      problem: sm.behav_key ? "" : sm.behav_methods, rows: sm.behav_key}) : ""}
     <div class="facts">${facts.map(([v, k]) => `<div class="fact"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>
     ${siteNav({browse: BROWSE.kind, subs: d.subs, sub: d.sub, vsNames: d.vs_names})}
     ${d.filters.length ? `<h3>Show only</h3>` : ""}
@@ -11375,10 +11396,10 @@ async function showMeasure(area) {
     <span class="kind">measurements</span>
     <h1>${esc(area || "Measurements")}</h1>
     <p class="cat" style="margin-top:4px">${area ? esc((areas[0] || {}).desc || "") : "Listener output: state variables recorded at each time step."}</p>
+    ${CM ? measKey(CM, areas) : ""}
     <div class="facts">
       <div class="fact"><div class="v" style="font-size:15px">${fmt(tot)}</div><div class="k">listener fields${M.declared ? " (declared or recorded)" : ""}</div></div>
       ${hasRun ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(rec)}</div><div class="k">recorded in this run</div></div>` : ""}
-      ${CM ? `<div class="fact"><div class="v" style="font-size:15px">${fmt(areas.flatMap((a) => a.listeners.flatMap((L) => L.fields || [])).filter((f) => cmpMarked(CM.by_column[f.column])).length)}</div><div class="k" title="${esc(CM.methods)}">differ from ${esc(CM.there)} (<span class="behavdot${CM.tested ? "" : " open"}" style="margin:0"></span>; method on hover): ${CM.tested ? `Benjamini–Hochberg q &lt; ${CM.alpha}` : "n = 1 per side, not tested; at least 2-fold apart; may include seed-to-seed variation"}. <a href="#" id="meas-open">Open as a comparison</a></div></div>` : ""}
     </div>
     ${CM && CM.generation_time ? `<p class="cat" style="margin:6px 0 0">Generation time (min): ${cmpCell(CM.generation_time, CM.alpha)}</p>` : ""}
     ${siteNav({measure: area})}
