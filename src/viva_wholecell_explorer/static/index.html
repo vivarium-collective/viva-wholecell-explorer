@@ -7679,7 +7679,7 @@ const G_STATUS = {"tested": "tested", "too rare": "below abundance threshold", "
   "missing": "not recorded", "not tested": "untested (no replicate variance)"};
 const gStatus = (st) => G_STATUS[st] || st;
 // the unit of a result's values: concentration or count per cell
-const gUnit = (res) => (res && res.spec && res.spec.value && res.spec.value.per === "um3") ? "molecules/µm³" : "molecules per cell";
+const gUnit = (res) => (res && res.spec && res.spec.value && res.spec.value.per === "um3") ? "counts/µm³" : "counts per cell";
 const G_PAGE = 100;
 const gNew = () => ({name: "", groups: [{name: "", samples: []}, {name: "", samples: []}], design: {preset: "reference", refIndex: 0},
   value: {at: "mean", per: "um3"}, stats: {alpha: 0.05, min_lfc: 0, min_mean: 2}});   // concentration unless a run in it kept no volume (gRenderBuilder)
@@ -7745,7 +7745,7 @@ const G_HELP = {
   trend: "<b>Linear trend</b>: least-squares slope of the variant means (log2) against their position in the order, positions equally spaced; the log2 fold change is per step. Detects monotonic change across the order; insensitive to non-monotonic patterns (rise, then fall). Order with ↑/↓; top = first.",
   molecules: "Each recorded molecule is tested individually. <b>Proteins</b>: every copy, free, in complexes, in active machinery and on promoters, from the model's listener cross-checked against the count of each form. <b>Complexes</b>: every copy too, summed from its forms. <b>Free proteins and complexes</b>: the unbound copies alone, which fall when one is taken up into a larger complex. A deselected molecule class is excluded from testing and from the multiple-testing correction.",
   at: "<b>Cell-cycle sampling point.</b> Molecule counts increase through each generation and halve at division. <b>Generation mean</b>: time average over every recorded time step (lowest variance). <b>At birth</b> / <b>at division</b>: the first / last recorded time step of each generation, comparing cells at the same cell-cycle phase; relevant when variants differ in growth rate. (For a molecule that scales with growth, the value at division ≈ 2 × the value at birth.)",
-  per: "<b>Concentration (molecules/µm³)</b>: count divided by cell volume at each time step, which controls for differences in cell size. Requires replicates that record the volume the model declares. <b>Count per cell</b>: molecules per cell, not corrected for cell size: in a cell twice as large, most counts double.",
+  per: "<b>Concentration (counts/µm³)</b>: count divided by cell volume at each time step, which controls for differences in cell size. Requires replicates that record the volume the model declares. <b>Count per cell</b>: the count itself, not corrected for cell size: in a cell twice as large, most counts double.",
   gens: "Generation range (inclusive); empty = all generations. Excluding the first generations removes the transient after initialisation from a saved state. Each generation is weighted equally. <b>Incomplete generations</b>: those whose division is not recorded, usually the last one, cut off when the run stopped; excluded by default, because a short fragment would weigh as much as a whole generation.",
   phist: "<b>Distribution of unadjusted p-values</b> (20 bins). Under the null hypothesis p ~ Uniform(0, 1); the dashed line is the expected count per bin if no molecule changed.</p><p><b>Uniform with enrichment near 0</b>: calibrated test; q-values are reliable. <b>Increasing towards 0 with no uniform region</b>: anti-conservative (variance underestimated, e.g. near-identical seeds, or one lineage counted as several replicates); false discoveries exceed the nominal FDR. <b>Central hump, or enrichment near 1</b>: conservative or misspecified (e.g. many zero counts); power is lost. <b>Uniform throughout</b>: no detectable change with this number of replicates.</p><p>The height of the uniform region relative to the dashed line estimates the fraction of unchanged molecules (π₀).",
   q: "<b>q</b>: Benjamini–Hochberg adjusted p-value. Declaring every molecule with q &lt; α significant controls the false discovery rate at α: of the molecules declared significant, a fraction α is expected to be false positives. α = 0.05 is conventional; 0.01 is more stringent, 0.1 more permissive.",
@@ -7821,7 +7821,7 @@ function gRenderBuilder(info) {
     <h3>Value per replicate</h3>
     <div class="gopts">
       <label>Cell-cycle sampling point ${gInfoBtn("at", "cell-cycle sampling point")} <select id="g-at"><option value="mean">generation mean (time-averaged)</option><option value="birth">at birth</option><option value="division">at division</option></select></label>
-      <label>Measure ${gInfoBtn("per", "measure")} <select id="g-per"><option value="um3">concentration (molecules/µm³)</option><option value="cell">count per cell</option></select>${noVol && !d.perChosen ? ` <span class="cat">count per cell: a run here recorded no cell volume</span>` : ""}</label>
+      <label>Measure ${gInfoBtn("per", "measure")} <select id="g-per"><option value="um3">concentration (counts/µm³)</option><option value="cell">count per cell</option></select>${noVol && !d.perChosen ? ` <span class="cat">count per cell: a run here recorded no cell volume</span>` : ""}</label>
       <label>Generations ${gInfoBtn("gens", "generation range")} <input id="g-g0" type="number" min="0" placeholder="first" value="${d.value.first_gen ?? ""}"> to <input id="g-g1" type="number" min="0" placeholder="last" value="${d.value.last_gen ?? ""}"></label>
       <label><input id="g-inc" type="checkbox"${d.value.incomplete ? " checked" : ""}> include incomplete generations</label></div>
     <h3>Test</h3>
@@ -8185,7 +8185,7 @@ function gTraj(d) {
   const missing = T.samples.filter((s) => !s.values);
   return `<div>${gLegend(gi)}<svg viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${esc(d.molecule)} through the cell cycle, by variant">${yt}${groups}${xt}
       <text x="${(l + W - r) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">cell-cycle phase (fraction of generation)${sc.log ? " · log scale" : ""}</text></svg>
-    <p class="cat gcap" style="max-width:${W}px">${T.per === "um3" ? "Concentration (molecules/µm³)" : "Count per cell"} in ${B} equal cell-cycle-phase bins (birth to division), averaged over generations per replicate. Thick line: variant mean; thin lines: individual replicates; band: range across replicates.${missing.length ? ` Not drawn: ${missing.map((s) => `${esc(s.label)} (${esc(s.why)})`).join(", ")}.` : ""}</p></div>`;
+    <p class="cat gcap" style="max-width:${W}px">${T.per === "um3" ? "Concentration (counts/µm³)" : "Count per cell"} in ${B} equal cell-cycle-phase bins (birth to division), averaged over generations per replicate. Thick line: variant mean; thin lines: individual replicates; band: range across replicates.${missing.length ? ` Not drawn: ${missing.map((s) => `${esc(s.label)} (${esc(s.why)})`).join(", ")}.` : ""}</p></div>`;
 }
 
 function gNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-2) ? v.toExponential(2) : +v.toPrecision(4); }

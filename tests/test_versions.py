@@ -164,7 +164,7 @@ def test_the_key_says_how_the_sides_were_compared():
     res = {"groups": [side(1), side(1)], "contrasts": [{"tested": 0}], "alpha": 0.05,
            "spec": {"value": {"per": "um3", "at": "mean"}}}
     got = {k: v for k, v, _ in behaviour.key(res)}
-    assert got == {"Value": "Mean concentration over the run (molecules/µm³)", "Replicates": "1 vs 1",
+    assert got == {"Value": "Mean concentration over the run (counts/µm³)", "Replicates": "1 vs 1",
                    "Criterion": "at least 2-fold apart; not tested"}
     res = dict(res, groups=[side(3), side(2)], contrasts=[{"tested": 9}])
     assert {k: v for k, v, _ in behaviour.key(res)}["Criterion"] == "moderated t-test, q < 0.05"

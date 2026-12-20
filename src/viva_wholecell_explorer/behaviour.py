@@ -21,7 +21,7 @@ def entity_of_species(species: str) -> str:
 def _line(res: dict, i: int, gone: set) -> str:
     """One molecule's comparison in words: this side against the compared one (the reference)."""
     here, there = (res["means"][j][i] for j in (0, 1))
-    unit = "molecules/µm³" if res["spec"]["value"]["per"] == "um3" else "molecules per cell"
+    unit = "counts/µm³" if res["spec"]["value"]["per"] == "um3" else "counts per cell"
     side = lambda v: "not recorded" if v is None else _n(v)                      # noqa: E731
     lfc, status, q = res["lfc"][0][i], res["status"][0][i], res["q"][0][i]
     lo, hi = res["ci"][0][i]

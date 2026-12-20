@@ -357,7 +357,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     con = {"reference": f"Each variant vs {design.get('reference')}", "pairs": "Every pair of variants",
            "steps": "Each variant vs the one before it", "trend": "Linear trend over the variants in order"}
     test = r.test_rows()
-    unit = "molecules/µm³" if spec["value"]["per"] == "um3" else "molecules per cell"
+    unit = "counts/µm³" if spec["value"]["per"] == "um3" else "counts per cell"
     tested = any(c["tested"] for c in out_contrasts)
     left = sum(len(s.get("incomplete") or []) for g in report for s in g["samples"])
     methods_rows = [
@@ -440,7 +440,7 @@ def to_csv(result: dict) -> str:
     The methods line heads the file as a comment."""
     buf = io.StringIO()
     buf.write(f"# {result['name']}: {result['methods']}\n")
-    unit = "molecules/um3" if (result.get("spec") or {}).get("value", {}).get("per") == "um3" else "molecules per cell"
+    unit = "counts/um3" if (result.get("spec") or {}).get("value", {}).get("per") == "um3" else "counts per cell"
     buf.write(f"# columns: mean, {unit}; n, replicates; log2FC, log2 fold change of (value + 1); CI low/high, 95% "
               f"confidence interval of log2FC (t distribution); q, Benjamini-Hochberg adjusted p-value; status: "
               f"tested, too rare (below abundance threshold), missing (not "
