@@ -244,3 +244,6 @@ RECORD = {
                   "--cache", "{cache}"],
     },
 }
+
+#: the model's own code: two runs whose commits differ only elsewhere ran the same model (viva_wholecell_explorer.versions)
+CODE = ["v2ecoli", "uv.lock", ":(exclude)v2ecoli/workbench_viewers.py"]

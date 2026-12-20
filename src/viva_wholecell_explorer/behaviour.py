@@ -21,7 +21,7 @@ def entity_of_species(species: str) -> str:
 def _line(res: dict, i: int, gone: set) -> str:
     """One molecule's comparison in words: this side against the compared one (the reference)."""
     here, there = (res["means"][j][i] for j in (0, 1))
-    unit = "molecules/µm³" if res["spec"]["value"]["per"] == "um3" else "molecules per cell"
+    unit = "counts/µm³" if res["spec"]["value"]["per"] == "um3" else "counts per cell"
     side = lambda v: "not recorded" if v is None else _n(v)                      # noqa: E731
     lfc, status, q = res["lfc"][0][i], res["status"][0][i], res["q"][0][i]
     lo, hi = res["ci"][0][i]
@@ -48,9 +48,26 @@ def how(res: dict) -> str:
     sides = res["groups"]
     value = describe_brief(res["spec"]["value"], not any(s["key"].startswith("lineage:") for g in sides for s in g["samples"] if s["ok"]))
     n = f"n = {sides[0]['n']} vs {sides[1]['n']}"
+    differ = (res.get("versions") or {}).get("brief")
+    more = f" {differ}" if differ else ""
     if res["contrasts"][0]["tested"]:
-        return f"{value}; {n}; moderated t-test, q < {res['alpha']:g}."
-    return f"{value}; {n}, not tested: at least 2-fold apart, which may reflect seed-to-seed variation."
+        return f"{value}; {n}; moderated t-test, q < {res['alpha']:g}.{more}"
+    return f"{value}; {n}, not tested: at least 2-fold apart, which may reflect seed-to-seed variation.{more}"
+
+
+def key_rows(value: str, n: tuple, tested: bool, test: str, alpha: float) -> list:
+    """The same as ``how``, as [label, text, hover or None] for the key beside a marked list."""
+    return [["Value", value, None], ["Replicates", f"{n[0]} vs {n[1]}", "this side vs the compared side"],
+            ["Criterion", f"{test}, q < {alpha:g}", None] if tested else
+            ["Criterion", "at least 2-fold apart; not tested", "One replicate a side: the differences may reflect seed-to-seed variation"]]
+
+
+def key(res: dict) -> list:
+    from viva_wholecell_explorer.samples import describe_brief
+    sides = res["groups"]
+    runs = not any(s["key"].startswith("lineage:") for g in sides for s in g["samples"] if s["ok"])
+    return key_rows(describe_brief(res["spec"]["value"], runs).replace(" (equal weight)", ""), (sides[0]["n"], sides[1]["n"]),
+                    bool(res["contrasts"][0]["tested"]), "moderated t-test", res["alpha"])
 
 
 def marks(res: dict, index=None) -> dict:

@@ -25,6 +25,7 @@ from viva_wholecell_explorer import comparisons as cmp_mod
 from viva_wholecell_explorer import lineages as lineages_mod
 from viva_wholecell_explorer import samples as samples_mod
 from viva_wholecell_explorer import totals as totals_mod
+from viva_wholecell_explorer import versions as versions_mod
 
 FOLDER: "Path | None" = None        # main() sets it: <workspace>/.explorer/comparisons, else <index-dir>/comparisons
 _VALUES: dict = {}                  # (sample key, settings, when it last changed) -> its values
@@ -93,11 +94,28 @@ def _gens(x: dict, settings: dict) -> tuple:
         return ()
 
 
-def _wanted(h) -> list:
-    """The columns the proteins' and complexes' totals need beside the molecule counts (totals.wanted), as the model declares them."""
+def _declared(h) -> dict:
+    """What the model's ``whole_cell`` module declares; {} for none."""
     from viva_wholecell_explorer_builders import whole_cell
     family = h._family() if getattr(h, "models", None) is not None and hasattr(h, "_family") else None
-    decl = (whole_cell(family) or {}).get("totals") if family else None
+    return (whole_cell(family) or {}) if family else {}
+
+
+def model_versions(h, spec: dict) -> dict:
+    """versions.check of a comparison's replicates."""
+    def one(x):
+        try:
+            return versions_mod.of(h, x)
+        except Exception:                    # noqa: BLE001 -- a run that cannot be read is said to be so in the results
+            return None
+    return versions_mod.check([(g["name"], [one(x) for x in g["samples"]]) for g in spec["groups"]],
+                              [(c, [g for g, w in ws.items() if w]) for c, ws in cmp_mod.contrasts(spec).items()],
+                              _declared(h).get("code") or ())
+
+
+def _wanted(h) -> list:
+    """The columns the proteins' and complexes' totals need beside the molecule counts (totals.wanted), as the model declares them."""
+    decl = _declared(h).get("totals")
     return totals_mod.wanted(decl, h.regulation()) if decl else []
 
 
@@ -402,6 +420,9 @@ def results(h, spec: dict) -> dict:
     if hit is not None:
         return hit
     value, notes = prepare(h, spec)
+    ver = model_versions(h, spec)
+    if ver["row"]:
+        notes = [["Model version", ver["row"]]] + notes
     read = _read(h, value)
     got = []
     for x in every:
@@ -433,6 +454,7 @@ def results(h, spec: dict) -> dict:
         return {**g["values"], **{k: v for k, v in g["totals"].items() if k in both}}
     res = cmp_mod.compute(spec, values, _prop_reader(h, value), _labels(h) if spec["properties"] else None,
                           kind_of(h, bool(both)), notes)
+    res["versions"] = ver
     res["spec"]["value"] = value                 # with the generations left out, for what is read later
     with _LOCK:
         _RESULTS[key] = res
@@ -579,6 +601,12 @@ def side_measurements(h, qs: dict):
         else:
             by_column[samples_mod._split(p["key"])[0]] = row
     tested = any((r.get("change") or {}).get("status") == "tested" for r in by_column.values())
+    ver = model_versions(h, spec)
+    brief = ver["brief"]
+    from viva_wholecell_explorer import behaviour
+    runs = not any(x.get("lineage") for x in used)
+    key = behaviour.key_rows(samples_mod.describe_brief(dict(value, per="cell"), runs).replace("count", "value").replace("Count", "Value").replace(" (equal weight)", ""),
+                             tuple(len(g["samples"]) for g in spec["groups"]), tested, "Student's t-test", spec["stats"]["alpha"])
     return h._json({"mode": sides["mode"], "groups": sides["groups"], "here": here, "there": there,
-                    "tested": tested, "by_column": by_column, "generation_time": gen,
-                    "methods": got["methods"], "alpha": spec["stats"]["alpha"], "value": spec["value"]})
+                    "tested": tested, "key": key, "warning": ver["warning"], "by_column": by_column, "generation_time": gen,
+                    "methods": got["methods"] + (f" {brief}" if brief else ""), "alpha": spec["stats"]["alpha"], "value": spec["value"]})

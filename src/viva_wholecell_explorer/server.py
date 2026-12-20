@@ -1594,7 +1594,8 @@ class Handler(BaseHTTPRequestHandler):
             return {}, ref, 0, dict(how, methods=f"Not compared: {e}.")
         both = sum(a is not None and b is not None for a, b in zip(res["means"][0], res["means"][1]))
         return marks, ref, both, dict(how, n_mine=res["groups"][0]["n"], n_ref=res["groups"][1]["n"],
-                                      methods=behaviour.how(res), tested=bool(res["contrasts"][0]["tested"]))
+                                      methods=behaviour.how(res), tested=bool(res["contrasts"][0]["tested"]),
+                                      key=behaviour.key(res), warning=(res.get("versions") or {}).get("warning"))
 
     # ---- what differs between the open run and a reference (the baseline model, or another run)
     _diff_cache: dict = {}
@@ -3618,7 +3619,8 @@ class Handler(BaseHTTPRequestHandler):
                 built = catalog_mod.overlay_behaviour(built, ents, label, n_compared)
                 built = built[:3] + (dict(built[3], behav_mode=how["mode"], behav_n_mine=how["n_mine"],
                                           behav_n_ref=how["n_ref"], behav_methods=how["methods"],
-                                          behav_tested=how["tested"]),)
+                                          behav_tested=how["tested"], behav_key=how.get("key"),
+                                          behav_warning=how.get("warning")),)
         # a saved comparison of variants (?comparison=<name>): a fold change and q column per contrast
         if qs.get("comparison") and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
             try:

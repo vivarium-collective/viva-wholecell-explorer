@@ -4,7 +4,7 @@ A comparison fixes how every sample's value is made, so all variants are measure
 
 * ``at``: ``mean`` (the average over each generation's ticks), ``birth`` (its first recorded tick) or
   ``division`` (its last);
-* ``per``: ``cell`` (molecules per cell) or ``um3`` (per µm³: each tick's count by that tick's volume, from the
+* ``per``: ``cell`` (counts per cell) or ``um3`` (per µm³: each tick's count by that tick's volume, from the
   quantity the model's whole-cell spec names ``volume``, only when it is recorded in fL = µm³);
 * ``first_gen`` / ``last_gen``: the generations used (a window that leaves out a start-up transient);
 * ``incomplete``: whether a generation whose division is not recorded counts too (by default not: the last one,
@@ -53,7 +53,7 @@ def describe(s: dict, runs: bool = False) -> str:
     what = {"mean": "mean count over each generation", "birth": "count at birth (first recorded time point)",
             "division": "count at division (last recorded time point)"}[s["at"]]
     if s["per"] == "um3":
-        what = what.replace("count", "concentration (molecules/µm³: each time step's count by its volume)", 1)
+        what = what.replace("count", "concentration (counts/µm³: each time step's count by its volume)", 1)
     if runs:
         return what.replace("each generation", "the run")
     whole = "" if s.get("incomplete") else "complete "
@@ -68,13 +68,15 @@ def describe_brief(s: dict, runs: bool = False) -> str:
     what = {"mean": "Mean count per generation", "birth": "Count at birth", "division": "Count at division"}[s["at"]]
     if s["per"] == "um3":
         what = {"mean": "Mean concentration per generation", "birth": "Concentration at birth",
-                "division": "Concentration at division"}[s["at"]] + " (molecules/µm³)"
+                "division": "Concentration at division"}[s["at"]] + " (counts/µm³)"
     if runs:
         return what.replace("per generation", "over the run")
     whole = "" if s.get("incomplete") else "complete "
     gens = (f"all {whole}generations" if s["first_gen"] is None and s["last_gen"] is None else
             f"{whole}generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
             f"–{s['last_gen'] if s['last_gen'] is not None else 'last'}")
+    if s.get("skip"):                           # the ones replicates share (comparison_routes.prepare)
+        gens += f" except {', '.join(map(str, s['skip']))}"
     return f"{what}, averaged over {gens} (equal weight)"
 
 
