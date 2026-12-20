@@ -252,7 +252,7 @@ def test_a_page_is_named_in_its_tab_and_a_column_sorts_from_the_keyboard(page, n
     p.pg.locator("#home").focus()
     p.pg.keyboard.press("Enter")
     p.wait(".bcard")
-    assert p.pg.title() == home
+    p.pg.wait_for_function("(t) => document.title === t", arg=home, timeout=WAIT_MS)      # set once the page has drawn
 
 
 def test_search_finds_an_entry_by_its_name_and_opens_it(page, no_run):
