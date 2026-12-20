@@ -164,7 +164,7 @@ against wild type, a dose series, several variants with several seeds each.
   time, what the model's whole-cell declaration names (masses, volume, ppGpp …) and any single-number field
   its listeners record, each with its own t test (they are in different units), as a ratio or a difference.
 - **The value compared.** One number per replicate per molecule: the mean over each generation, or the value at
-  birth or at division; per cell or per µm³; over every complete generation (its division recorded) or a window of them. Every variant is measured the same way.
+  birth or at division; as a concentration (molecules/µm³, when every replicate recorded the cell's volume) or per cell; over every complete generation (its division recorded) or a window of them. Every variant is measured the same way.
 - **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
   3-5 seeds per variant give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
   replicate in every variant there is nothing to test against: fold changes only, said so. A molecule absent from one
@@ -181,9 +181,9 @@ against wild type, a dose series, several variants with several seeds each.
   lists of proteins, complexes, metabolites, transcription factors and units (and a filter for the molecules
   called). The chat's `groups` tool reads a saved comparison, cited, so its numbers are checked like any other.
 
-Compare with and Multiseed use the same test for two variants, for molecules and for every measurement: a field
-that differs from the compared run or seeds is marked on its Measurements page, as a molecule is on its list,
-and *Open as a comparison* opens the two on Compare variants. The builder explains each setting as it is chosen.
+Compare with and Multiseed run the same analysis on their two sides, with the same criteria, for molecules and for
+every measurement: what differs from the compared run or seeds is marked on its list or Measurements page, and
+*Open as a comparison* opens the two on Compare variants, where the same molecules are shown as different. The builder explains each setting as it is chosen.
 
 ## Using the Explorer in a workspace
 

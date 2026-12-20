@@ -11,7 +11,10 @@ The POSTs are taken only from the Explorer's own page on this machine (``chat.al
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -56,23 +59,87 @@ def _volume(h, lineage) -> "tuple | None":
     return samples_mod.volume_column(whole_cell(family)) if family else None
 
 
+def _run_decl(h, run) -> "tuple | None":
+    """(column, unit) of the volume a run's model declares, or None."""
+    from viva_wholecell_explorer_builders import whole_cell
+    family = getattr(h.models.for_run(run), "family", None) if h.models is not None else None
+    family = family or h._family()
+    return samples_mod.volume_column(whole_cell(family)) if family else None
+
+
+_HAS_VOLUME: dict = {}              # run name -> whether it kept its volume
+
+
+def records_volume(h, x: dict) -> bool:
+    """Whether a sample, a lineage or a single run, kept the volume its concentrations need."""
+    if x.get("lineage"):
+        return samples_mod.records_volume(x["lineage"], _volume(h, x["lineage"]))
+    run = h._run({"run": x["run"]})
+    if run is None:
+        return False
+    if run.name not in _HAS_VOLUME:
+        _HAS_VOLUME[run.name] = samples_mod.run_volume(run, _run_decl(h, run)) is not None
+    return _HAS_VOLUME[run.name]
+
+
+def _gens(x: dict, settings: dict) -> tuple:
+    """The generations of a sample that count. A run's summary can show that its last one divided after its data
+    files stopped changing, so what is kept of a sample is kept for these generations."""
+    meta = lineages_mod.lineage_meta(x["lineage"]) if x.get("lineage") else None
+    try:
+        return tuple(g["gen"] for g in samples_mod._gens(meta, settings)) if meta else ()
+    except samples_mod.NotRecorded:
+        return ()
+
+
+VALUES_VERSION = 3                  # of the values kept on disk (1, 2: behaviour.py's averages)
+
+
+def _lineage_values(h, x: dict, settings: dict) -> dict:
+    """samples.lineage_values, kept in the index directory while the lineage is unchanged: a long one takes
+    seconds to read, and is read once rather than on every start of the Explorer."""
+    vol = _volume(h, x["lineage"])
+    if h.models is None:
+        return samples_mod.lineage_values(x["lineage"], settings, vol)
+    key = {"source": str(Path(x["lineage"]).resolve()), "settings": settings, "volume": list(vol or ())}
+    now = {"changed": _stamp(x), "gens": list(_gens(x, settings))}
+    f = (Path(h.models.default.index_dir) / "means"
+         / f"{hashlib.sha1(json.dumps(key, sort_keys=True).encode()).hexdigest()[:16]}_v{VALUES_VERSION}.json")
+    try:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        if all(d.get(k) == v for k, v in {**key, **now}.items()):
+            return dict(zip(d["ids"], d["values"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    got = samples_mod.lineage_values(x["lineage"], settings, vol)
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=f.parent, suffix=".tmp")
+        with os.fdopen(fd, "w") as fh:
+            json.dump({**key, **now, "ids": list(got), "values": list(got.values())}, fh)
+        os.replace(tmp, f)                         # never a half-written file in place
+    except OSError:
+        pass                                       # an unwritable index directory: just not kept
+    return got
+
+
 def _reader(h, settings: dict):
     key_s = json.dumps(settings, sort_keys=True)
 
     def read(x: dict) -> dict:
-        k = (cmp_mod.sample_key(x), key_s, _stamp(x))
+        k = (cmp_mod.sample_key(x), key_s, _stamp(x), _gens(x, settings))
         with _LOCK:
             got = _VALUES.get(k)
         if got is None:
             if x.get("lineage"):
                 if lineages_mod.lineage_meta(x["lineage"]) is None:
                     raise samples_mod.NotRecorded("no lineage there (moved or deleted?)")
-                got = samples_mod.lineage_values(x["lineage"], settings, _volume(h, x["lineage"]))
+                got = _lineage_values(h, x, settings)
             else:
                 run = h._run({"run": x["run"]})
                 if run is None:
                     raise samples_mod.NotRecorded("no run of that name")
-                got = samples_mod.run_values(run, settings)
+                got = samples_mod.run_values(run, settings, _run_decl(h, run))
             with _LOCK:
                 _VALUES[k] = got
         return got
@@ -97,7 +164,7 @@ def _trajectory_reader(h, settings: dict):
                 run = h._run({"run": x["run"]})
                 if run is None:
                     raise samples_mod.NotRecorded("no run of that name")
-                got = samples_mod.run_trajectories(run, settings)
+                got = samples_mod.run_trajectories(run, settings, volume=_run_decl(h, run))
             with _LOCK:
                 _TRAJ[k] = got
         return got
@@ -232,7 +299,7 @@ def kind_of(h):
 def results(h, spec: dict) -> dict:
     spec = cmp_mod.normalize(spec)
     every = [x for g in spec["groups"] for x in g["samples"]]
-    key = (json.dumps(spec, sort_keys=True), tuple(_stamp(x) for x in every))
+    key = (json.dumps(spec, sort_keys=True), tuple((_stamp(x), _gens(x, spec["value"])) for x in every))
     with _LOCK:
         hit = _RESULTS.get(key)
     if hit is not None:
@@ -278,6 +345,7 @@ def get(h, path: str, qs: dict):
                                           lambda p: (lineages_mod.lineage_meta(p) or {}).get("kept"))
             return h._json({"saved": store().list(), "candidates": groups, "presets": cmp_mod.PRESETS, "fields": fields(h), "kinds": cmp_mod.KINDS,
                             "folder": str(store().folder), "runs": sorted(r.name for r in h.runs.values()),
+                            "no_volume": sorted(r.name for r in h.runs.values() if not records_volume(h, {"run": r.name})),
                             "value": {"at": list(samples_mod.AT), "per": list(samples_mod.PER)}})
         name = qs.get("name", "")
         spec = store().get(name)
@@ -328,6 +396,36 @@ def post(h, path: str, body: dict):
     return h._json({"error": "not found"}, 404)
 
 
+def side_spec(h, sides: dict, properties=()) -> dict:
+    """The comparison that the two sides of Compare with or Multiseed (``h._compare_sides``) are, with Compare
+    variants' own defaults: concentrations when every sample, a lineage or a single run, recorded its volume, else
+    counts per cell; complete generations, unless a side has none."""
+    def whole(x):
+        return any(g.get("divided") is True for g in (lineages_mod.lineage_meta(x["lineage"]) or {}).get("gens") or [])
+    every = [x for g in sides["groups"] for x in g["samples"]]
+    lineages = all(x.get("lineage") for x in every)
+    um3 = all(records_volume(h, x) for x in every)
+    return cmp_mod.normalize({
+        "name": "compare with", "groups": sides["groups"], "properties": list(properties),
+        "design": {"preset": "reference", "reference": sides["groups"][1]["name"]},
+        "value": {"per": "um3" if um3 else "cell",
+                  "incomplete": lineages and any(not any(map(whole, g["samples"])) for g in sides["groups"])}})
+
+
+_MARKS: dict = {}                   # results' identity -> (results, marks)
+
+
+def side_marks(h, sides: dict) -> tuple:
+    """(results, marks) of the two sides compared as Compare variants compares them: the marks are the same
+    molecules it shows as different (behaviour.marks). Raises ValueError when a side could not be read."""
+    from viva_wholecell_explorer import behaviour
+    res = results(h, side_spec(h, sides))
+    hit = _MARKS.get(id(res))
+    if hit is None or hit[0] is not res:
+        hit = _MARKS[id(res)] = (res, behaviour.marks(res, h.index))
+    return hit
+
+
 def side_measurements(h, qs: dict):
     """Every single-number field the model's listeners record (and the generation time), compared between the
     two sides of Compare with or Multiseed (``h._compare_sides``), for the Measurements pages and cards: per
@@ -338,10 +436,8 @@ def side_measurements(h, qs: dict):
         return h._json({"none": True})
     fl = fields(h)
     keys = [f["key"] for f in fl]
-    spec = {"name": "compare with", "groups": sides["groups"], "properties": keys,
-            "design": {"preset": "reference", "reference": sides["groups"][1]["name"]}}
     try:
-        spec = cmp_mod.normalize(spec)
+        spec = side_spec(h, sides, keys)
     except ValueError as e:
         return h._json({"none": True, "why": str(e)})
     used = [x for g in spec["groups"] for x in g["samples"]]
@@ -362,4 +458,4 @@ def side_measurements(h, qs: dict):
     tested = any((r.get("change") or {}).get("status") == "tested" for r in by_column.values())
     return h._json({"mode": sides["mode"], "groups": sides["groups"], "here": here, "there": there,
                     "tested": tested, "by_column": by_column, "generation_time": gen,
-                    "methods": got["methods"], "alpha": spec["stats"]["alpha"]})
+                    "methods": got["methods"], "alpha": spec["stats"]["alpha"], "value": spec["value"]})

@@ -1089,9 +1089,9 @@ def overlay_setup(built, diff: dict, kind: str, sub: "str | None" = None):
 
 
 def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
-    """Marks the rows whose recorded counts came out differently from the
-    compared run (behaviour.by_entity): ``behav_diff`` and a ``behav`` text
-    (shown on hover by the row's name), a filter, a count. No column."""
+    """Marks the rows that differ from the compared run, as Compare variants finds
+    them (behaviour.marks): ``behav_diff``, a filter, a count; and on every row
+    compared a ``behav`` text (shown on hover by the row's name). No column."""
     cols, rows, filters, summary = built
     out, n = [], 0
     for r in rows:
@@ -1099,8 +1099,9 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
         if hit is None and r.get("gene"):
             hit = ents.get(f"gene:{str(r['gene']).lower()}")
         if hit:
-            n += 1
-            r = dict(r, behav_diff=True, behav="; ".join(hit))
+            n += hit["differs"]
+            r = dict(r, behav="; ".join(hit["lines"]), **({"behav_diff": True, "behav_untested": not hit["tested"],
+                                                             "behav_up": hit["up"], "behav_one": hit["one"]} if hit["differs"] else {}))
         out.append(r)
     filters = list(filters) + ([{"key": "behav", "label": f"differentially abundant vs {ref_label}"}] if n else [])
     return cols, out, filters, dict(summary, behav=n, behav_compared=n_compared, behav_ref=ref_label)

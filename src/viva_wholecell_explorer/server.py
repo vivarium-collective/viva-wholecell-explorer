@@ -44,7 +44,6 @@ from viva_wholecell_explorer import anomalies
 from viva_wholecell_explorer import lineages as lineages_mod
 from viva_wholecell_explorer import measurements as measurements_mod
 from viva_wholecell_explorer import differences as differences_mod
-from viva_wholecell_explorer import behaviour as behaviour_mod
 from viva_wholecell_explorer import stores as stores_mod
 from viva_wholecell_explorer import workbench_runs as wb_runs
 from viva_wholecell_explorer import recorded as recorded_mod
@@ -1545,62 +1544,7 @@ class Handler(BaseHTTPRequestHandler):
             got.verify_output()
         return got
 
-    # ---- which molecules came out differently from the compared run (recorded counts)
-    _means_cache: dict = {}
-    _behav_cache: dict = {}
-
-    def _means(self, run):
-        m = self._means_cache.get(run.name)
-        if m is None:
-            m = self._means_cache[run.name] = behaviour_mod.species_means(run)
-        return m
-
-    _lin_means: dict = {}
-
-    def _lineage_means(self, path):
-        p = Path(path).resolve()
-        changed = max([x.stat().st_mtime for x in [p / "distilled.pq", *p.glob("generation=*")] if x.exists()]
-                      or [0.0])
-        # a lineage still growing is read again, and one whose last generation is now known to have divided
-        key = (str(p), changed, tuple(g["gen"] for g in behaviour_mod.complete_gens(lineages_mod.lineage_meta(p) or {"gens": []})))
-        m = self._lin_means.get(key)
-        if m is None:
-            store = Path(self.models.default.index_dir) / "means" if self.models is not None else None
-            m = (behaviour_mod.lineage_species_means_saved(str(p), changed, store) if store is not None
-                 else behaviour_mod.lineage_species_means(str(p)))
-            self._lin_means[key] = m
-        return m
-
-    def _behaviour_lineages(self, qs):
-        """In a Multigeneration or Multiseed view: this lineage (its variant's
-        seeds) against the compared variant's (?vsl=<lineage>&seeds=1)."""
-        run = self._run(qs)
-        mine = getattr(run, "lineage", None) or ((run.meta.get("replay") or {}).get("source_run") if run else None)
-        other = qs.get("vsl")
-        if not mine or not other or lineages_mod.lineage_meta(other) is None:
-            return None
-        seeds = qs.get("seeds") == "1"
-        reg = run_registry(wait=False)
-        set_of = lambda d: [x["path"] for x in wb_runs.seed_set(d, reg)["seeds"]] if seeds else [str(Path(d).resolve())]  # noqa: E731
-        A, B = set_of(mine) or [str(mine)], set_of(other) or [str(other)]
-        stamp = lambda xs: tuple(max([q.stat().st_mtime for q in Path(x).glob("generation=*")] or [0.0]) for x in xs)  # noqa: E731
-        value = behaviour_mod.lineage_value([*A, *B])     # says which generations count, so it is in the key
-        key = ("lineages", tuple(A), tuple(B), stamp(A), stamp(B), value)
-        hit = self._behav_cache.get(key)
-        if hit is None:
-            # every seed of both sides read at once: a long full history takes seconds each
-            from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(max_workers=min(8, len(A) + len(B))) as pool:
-                got = list(pool.map(self._lineage_means, [*A, *B]))
-            ma = [m for m in got[:len(A)] if m]
-            mb = [m for m in got[len(A):] if m]
-            res = behaviour_mod.compare_samples(ma, mb, value)
-            label = (lineages_mod.lineage_meta(other) or {}).get("label") or Path(other).name
-            hit = self._behav_cache[key] = (behaviour_mod.by_entity(res, self.index),
-                                            qs.get("vslabel") or label, res["compared"], len(ma), len(mb),
-                                            res["methods"], res["tested"])
-        return hit
-
+    # ---- what differs from the compared run, lineage or seeds
     def _compare_sides(self, qs) -> "dict | None":
         """The two sides of what Compare with or Multiseed compares now, as samples a comparison of variants takes:
         {"mode", "groups": [{name, samples}, {name, samples}]}, this side first; None without a comparison."""
@@ -1635,23 +1579,22 @@ class Handler(BaseHTTPRequestHandler):
                                                  {"name": name, "samples": [{"run": name, "label": name}]}]}
 
     def _behaviour(self, qs):
-        if qs.get("vsl"):
-            got = self._behaviour_lineages(qs)
-            return None if got is None else got[:3] + ({"mode": "seeds" if qs.get("seeds") == "1" else "lineage",
-                                                         "n_mine": got[3], "n_ref": got[4],
-                                                         "methods": got[5], "tested": got[6]},)
-        run = self._run(qs)
-        name = qs.get("cmp", "")
-        ref = self.runs.get(name) or (self.runs.open_recorded(name) if hasattr(self.runs, "open_recorded") else None)
-        if run is None or ref is None or ref.name == run.name:
+        """Which molecules differ from what Compare with or Multiseed compares now: (marks by entity, the compared
+        side's name, how many molecules both recorded, how it was done); None without a comparison. The analysis
+        is Compare variants' (comparison_routes.side_marks)."""
+        from viva_wholecell_explorer import behaviour
+        sides = self._compare_sides(qs)
+        if sides is None:
             return None
-        key = (run.name, ref.name)
-        hit = self._behav_cache.get(key)
-        if hit is None:
-            res = behaviour_mod.compare_samples([self._means(run)], [self._means(ref)], behaviour_mod.RUN_VALUE)
-            hit = self._behav_cache[key] = (behaviour_mod.by_entity(res, self.index), ref.name, res["compared"],
-                                            res["methods"], res["tested"])
-        return hit[:3] + ({"mode": "generation", "n_mine": 1, "n_ref": 1, "methods": hit[3], "tested": hit[4]},)
+        ref = sides["groups"][1]["name"]
+        how = {"mode": sides["mode"], "n_mine": 0, "n_ref": 0, "tested": False}
+        try:
+            res, marks = comparison_routes.side_marks(self, sides)
+        except ValueError as e:
+            return {}, ref, 0, dict(how, methods=f"Not compared: {e}.")
+        both = sum(a is not None and b is not None for a, b in zip(res["means"][0], res["means"][1]))
+        return marks, ref, both, dict(how, n_mine=res["groups"][0]["n"], n_ref=res["groups"][1]["n"],
+                                      methods=behaviour.how(res), tested=bool(res["contrasts"][0]["tested"]))
 
     # ---- what differs between the open run and a reference (the baseline model, or another run)
     _diff_cache: dict = {}
@@ -2447,12 +2390,12 @@ class Handler(BaseHTTPRequestHandler):
         got = self._behaviour(qs) if (qs.get("cmp") or qs.get("vsl")) else None
         if got is None:
             return {"none": True}, 200
-        ents = [e for e in got[0] if not str(e).startswith("gene:")]
+        ents = [e for e, m in got[0].items() if m["differs"] and not str(e).startswith("gene:")]
         reg = self.regulation()
         tus = {differences_mod.entity_of(t["id"]) for t in reg.get("tus") or []}
         mons, tfs = set(reg.get("monomers") or {}), {str(t.get("id")) for t in reg.get("tfs") or []}
         kind_of = lambda e: (self.index.entries.get(e) or {}).get("kind")        # noqa: E731
-        return {"ref": got[1], "methods": got[3]["methods"], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
+        return {"ref": got[1], "methods": got[3]["methods"], "tested": got[3]["tested"], "proteins": sum(e in mons for e in ents), "tus": sum(e in tus for e in ents),
                 "tfs": sum(e in tfs for e in ents),
                 "complexes": sum("complex" in str(kind_of(e) or "") for e in ents),
                 "metabolites": sum(kind_of(e) in catalog_mod.METABOLITE_KINDS for e in ents)}, 200

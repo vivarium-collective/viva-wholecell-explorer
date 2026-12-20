@@ -100,12 +100,6 @@ def test_a_lineage_with_no_complete_generation_says_so(tmp_path):
         samples_mod.lineage_values(lin, samples_mod.settings(None))
 
 
-def test_the_default_value_is_the_lineage_mean_the_explorer_already_used(tmp_path):
-    from viva_wholecell_explorer.behaviour import lineage_species_means
-    lin = _lineage(tmp_path / "lin")
-    assert samples_mod.lineage_values(lin, samples_mod.settings(None)) == pytest.approx(lineage_species_means(lin))
-
-
 def test_per_um3_needs_a_recorded_volume_in_fl(tmp_path):
     s = samples_mod.settings({"per": "um3"})
     with pytest.raises(samples_mod.NotRecorded, match="no volume"):

@@ -8,7 +8,7 @@ import time
 import pytest
 from pathlib import Path
 
-from viva_wholecell_explorer import behaviour, housekeeping, stores
+from viva_wholecell_explorer import housekeeping, stores
 from viva_wholecell_explorer.recorded import RecordedRun
 
 
@@ -77,19 +77,6 @@ def test_a_lineage_rewritten_under_the_same_name_shows_its_new_counts(tmp_path, 
         RecordedRun(lin, 1, tmp_path / "derived")
     integrity.forget(lin)
     assert RecordedRun(lin, 1, tmp_path / "derived").species("A[c]")["count"] == [50, 60]
-
-
-def test_a_lineage_average_is_kept_on_disk_until_the_lineage_changes(tmp_path, monkeypatch):
-    calls = []
-    real = behaviour.lineage_species_means
-    monkeypatch.setattr(behaviour, "lineage_species_means", lambda x: calls.append(x) or real(x))
-    lin = _lineage(tmp_path / "out" / "x", [4, 6])
-    store = tmp_path / "means"
-    assert behaviour.lineage_species_means_saved(lin, 1.0, store) == {"A[c]": 5.0}
-    assert behaviour.lineage_species_means_saved(lin, 1.0, store) == {"A[c]": 5.0}
-    assert len(calls) == 1                                    # the second read came from disk
-    behaviour.lineage_species_means_saved(lin, 2.0, store)
-    assert len(calls) == 2                                    # changed since: read again
 
 
 def test_only_the_newest_baseline_reference_per_model_is_kept(tmp_path):
