@@ -1005,7 +1005,7 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     return self._json({"error": "body is not JSON"}, 400)
                 return chat.stream(self, body if isinstance(body, dict) else {})
-            if url.path in ("/api/comparison", "/api/comparison-delete", "/api/comparison-molecule"):   # variants compared; kept or removed; one molecule
+            if url.path in ("/api/comparison", "/api/comparison-delete", "/api/comparison-molecule", "/api/comparison-contributions"):   # variants compared; kept or removed; one molecule
                 try:
                     body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
                 except ValueError:
@@ -1507,9 +1507,11 @@ class Handler(BaseHTTPRequestHandler):
             network_routes.frames(self, qs)
         elif url.path == "/api/player-molecules":             # ... and its transcripts and ribosomes, each on its own
             player_routes.molecules(self, qs)
+        elif url.path == "/api/contributions":                # ... one molecule's difference, by process
+            comparison_routes.side_contributions(self, qs)
         elif url.path == "/api/compare-measurements":         # Compare with / Multiseed: every recorded field
             comparison_routes.side_measurements(self, qs)
-        elif url.path in ("/api/comparisons", "/api/comparison", "/api/comparison.csv", "/api/comparison-molecule"):
+        elif url.path in ("/api/comparisons", "/api/comparison", "/api/comparison.csv", "/api/comparison-molecule", "/api/comparison-contributions"):
             comparison_routes.get(self, url.path, qs)          # variants compared (comparisons.py)
         else:
             self._json({"error": "not found"}, 404)
@@ -4466,6 +4468,12 @@ def make_server(index: NameIndex | None = None, host="127.0.0.1", port=8334, run
         reg = RunRegistry(models=models)
         reg._add(list(runs or []))
         runs = reg
+    # loaded here, on the main thread: pyarrow (25, its mimalloc) crashes the whole process when it is first loaded in a
+    # thread that ends, as a request's does, and is used again
+    try:
+        import pyarrow.parquet  # noqa: F401
+    except ImportError:
+        pass                                             # a model's environment without it
     return ThreadingHTTPServer((host, port), partial(Handler, models=models, runs=runs, jobs=jobs))
 
 
