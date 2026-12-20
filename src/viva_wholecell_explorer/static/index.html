@@ -7937,7 +7937,16 @@ function gRenderBuilder(info) {
 }
 
 // a scatter of one contrast on a canvas: x and y per molecule, coloured by call, the strongest few named
-const gDensity = () => Math.min(6, (window.devicePixelRatio || 1) * (window.visualViewport ? visualViewport.scale : 1));      // with the page zoomed or pinched
+// a hover box (position: fixed) beside the pointer, or below it, within what is in view. While the page is pinched, what
+// is in view is not the window, and browsers measure the pointer from one or the other: where (0, 0) lands says which
+function placeTip(tip, e, beside) {
+  tip.style.left = tip.style.top = "0px";
+  const z = tip.getBoundingClientRect(), v = window.visualViewport || {offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight};
+  const x0 = z.left + v.offsetLeft, y0 = z.top + v.offsetTop, x1 = x0 + v.width, y1 = y0 + v.height, w = z.width, h = z.height;
+  const left = e.clientX + 14 + w > x1 - 4 ? e.clientX - w - 12 : e.clientX + 14, top = beside ? e.clientY - h / 2 : e.clientY + 14 + h > y1 - 4 ? e.clientY - h - 10 : e.clientY + 14;
+  tip.style.left = `${Math.max(x0 + 4, left) - z.left}px`; tip.style.top = `${Math.max(y0 + 4, Math.min(y1 - h - 4, top)) - z.top}px`;
+}
+const gDensity = () => Math.min(4, (window.devicePixelRatio || 1) * (window.visualViewport ? visualViewport.scale : 1));      // with the page zoomed or pinched
 function gScatter(cv, res, k, pts, X0, Y0, o) {
   const dpr = gDensity(), W = cv.clientWidth || 320, H = cv.clientHeight || 220;
   cv.width = W * dpr; cv.height = H * dpr;
@@ -8438,9 +8447,7 @@ function gInteract(res, el, slug, vols, table) {
   const tip = $("#g-tip"), pan = $("#g-selp");
   const hide = () => { tip.hidden = true; };
   const show = (html, e) => { tip.innerHTML = html; tip.hidden = false;
-    const w = tip.offsetWidth, h = tip.offsetHeight;
-    tip.style.left = `${e.clientX + 14 + w > innerWidth ? Math.max(4, e.clientX - w - 12) : e.clientX + 14}px`;
-    tip.style.top = `${Math.max(4, Math.min(innerHeight - h - 4, e.clientY - h / 2))}px`; };
+    placeTip(tip, e, true); };
   const about = (i, k, extra) => `<b>${esc(gLabel(res, res.molecules[i]))}</b> <span class="cat mono">${esc(res.molecules[i])}</span>${extra ? `<br>${esc(extra)}` : gFigures(res, i, k)}`;
   const select = async (i) => {
     GROUPS.sel = i; vols(); if (i != null && !el.querySelector(`.gtable tr[data-i="${i}"]`)) table(true); gMark(el);
@@ -9308,8 +9315,7 @@ function plHover(cv) {
     if (!best || PL_PIN) { tip.hidden = true; cv.style.cursor = ""; return; }
     cv.style.cursor = "pointer";
     tip.innerHTML = best; tip.hidden = false;
-    const w = tip.offsetWidth;
-    tip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - w - 8)}px`; tip.style.top = `${e.clientY + 14}px`;
+    placeTip(tip, e);
   });
   cv.addEventListener("mouseleave", () => { tip.hidden = true; });
 }
@@ -13835,7 +13841,7 @@ function mmDraw() {
   svg.addEventListener("mousemove", (e) => {
     const t = mmSay(e.target); if (!t) { tip.hidden = true; return; }
     tip.textContent = t; tip.hidden = false;
-    tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`; tip.style.top = `${e.clientY + 14}px`;
+    placeTip(tip, e);
   });
   svg.addEventListener("mouseleave", () => { tip.hidden = true; });
   svg.addEventListener("click", (e) => {
@@ -14378,7 +14384,7 @@ function mnInput(cv) {
     cv.style.cursor = h ? "pointer" : "grab";
     if (!h) { tip.hidden = true; return; }
     tip.textContent = mnSay(h); tip.hidden = false;
-    tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`; tip.style.top = `${e.clientY + 14}px`;
+    placeTip(tip, e);
   });
   cv.addEventListener("mouseleave", () => { const tip = $("#pl-tip"); if (tip) tip.hidden = true; if (MN.hoverNode) { MN.hoverNode = null; mnDraw(); } });
   cv.addEventListener("dblclick", (e) => {          // a reaction or metabolite: its own page
