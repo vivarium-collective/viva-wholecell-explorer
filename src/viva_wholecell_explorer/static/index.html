@@ -9933,8 +9933,10 @@ function plCellDraw(FX) {
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
   if (ED) {
+    c.lineJoin = "round";                          // as deep at the furrow's tip as along the sides, not a spike into the cell
     capsule(); c.strokeStyle = acc; c.lineWidth = 2 * ED + 1.4; c.stroke();
     capsule(); c.strokeStyle = css("--panel"); c.lineWidth = 2 * ED - 1.4; c.stroke();
+    c.lineJoin = "miter";
     // named on hover all the way round (the sides and the round ends), as the model names them
     const tb = said("between").length && `${esc(said("between").join(", "))}, between the outer and inner membranes (not to scale)`;
     const ti = said("inner").length && `${esc(said("inner").join(", "))} (not to scale)`;
@@ -9962,7 +9964,7 @@ function plCellDraw(FX) {
     const k = Math.min(len * 0.5, (h - 16) * card.w / card.h) / card.w;        // px in the cell per px of the drawing
     const hw = crop.w / 2, cyC = y0 + r, R0 = AP.R * k, f = seg == null ? 0 : Math.max(0, Math.min(1, seg));
     const start = [mid - R0 - 7 * k, mid + R0 + 7 * k], end = [x0 + len / 4, x0 + 3 * len / 4];
-    const tgt = start.map((s0, j) => sp != null ? sx(s0) : s0 + f * (end[j] - s0));
+    const tgt = start.map((s0, j) => sx(s0 + f * (end[j] - s0)));
     const srcX = [crop.x, crop.x + hw];
     c.globalAlpha = 0.9;
     AP.rootsAt.forEach((o, j) => c.drawImage(src, srcX[j] * crop.dpr, crop.y * crop.dpr, hw * crop.dpr, crop.h * crop.dpr,
@@ -9979,7 +9981,7 @@ function plCellDraw(FX) {
     c.globalAlpha = 0.9;
     const q = dw / 4, partL = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + len / 4) - (nuc.x + q)) : 0;
     const partR = seg != null ? Math.max(0, Math.min(1, seg)) * ((x0 + 3 * len / 4) - (mid + q)) : 0;
-    const at = (hc) => sp != null ? sx(hc) - hc : hc < mid ? partL : partR;           // how far a half is moved
+    const at = (hc) => sx(hc + (hc < mid ? partL : partR)) - hc;           // how far a half is moved
     nuc.keep = [{cx: nuc.x + nuc.w / 2, cy: nuc.y + nuc.h / 2, rx: nuc.w / 2 + 4, ry: nuc.h / 2 + 2}];   // the cell's other marks keep off
     if (sp == null && !partL && !partR) c.drawImage(src, crop.x * crop.dpr, crop.y * crop.dpr, crop.w * crop.dpr, crop.h * crop.dpr, nuc.x, nuc.y, dw, dh);
     else { const hw = crop.w / 2;   // each half (a chromosome) into its daughter
@@ -9994,18 +9996,67 @@ function plCellDraw(FX) {
   const placesOf = {};
   const hsh = (n) => { let t = (n + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };                          // a fixed scatter, the same every time step
-  const place = (g, k) => {
-    const P = placesOf[g] || (placesOf[g] = []);
-    let j = P.length ? P[P.length - 1].j + 1 : 1;
-    while (P.length <= k && j < 200000) {
-      const u = hsh(2 * j + 100003 * g), w = hsh(2 * j + 1 + 100003 * g);
-      const M = Math.max(8, ED + 3), x = x0 + M + u * (len - 2 * M), y = y0 + M + w * (h - 2 * M);
-      const inCap = x >= x0 + r && x <= x0 + len - r ? true : Math.hypot(x - (x < mid ? x0 + r : x0 + len - r), y - (y0 + r)) < r - M;
-      const onNuc = nuc && (nuc.keep || []).some((k) => ((x - k.cx) / k.rx) ** 2 + ((y - k.cy) / k.ry) ** 2 < 1);   // their round outlines
-      if (inCap && !onNuc && Math.abs(x - mid) > 6) P.push({x, y, j});
-      j++;
+  // the room inside the inner membrane: at each px along the cell (d, from its nearer end), how far from its long axis a
+  // point can be and stay MG px clear of the outline, whose ends and furrow are sampled here (as the outline is drawn)
+  const MG = Math.max(8, ED + 3), half = len / 2, axis = y0 + r;
+  const bez = (t, a, b, c2, e) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c2 + t ** 3 * e;
+  const room = (() => {
+    const wall = [], to = wq > 0 ? half - fw : half;
+    for (let a = 0; a <= 45; a++) wall.push([r - r * Math.cos(a * Math.PI / 90), r * Math.sin(a * Math.PI / 90)]);
+    for (let d = r; d <= to; d += 2) wall.push([d, r]);
+    if (wq > 0) {
+      const cx = fw * 0.45 * (1 - fq), cy = sd * (1 - 0.45 * fq);
+      for (let k = 0; k <= 60; k++) { const t = k / 60, d = bez(t, half - fw, half - fw * 0.45, half - sg - cx, half - sg), y = r - bez(t, 0, 0, cy, sd); wall.push([d, y], [len - d, y]); }
+      for (let d = half - sg; d <= half; d += 2) wall.push([d, r - sd]);
     }
-    return P[k] && sh ? {...P[k], x: sx(P[k].x)} : P[k];
+    return Array.from({length: Math.ceil(half) + 1}, (_, d) => wall.reduce((h1, [wd, wy]) => Math.abs(wd - d) < MG ? Math.min(h1, wy - Math.sqrt(MG * MG - (wd - d) ** 2)) : h1, r - MG));
+  })();
+  const roomAt = (x) => { const d = Math.max(0, Math.min(half, x < mid ? x - x0 : x0 + len - x)), a = Math.floor(d), b = Math.min(room.length - 1, a + 1);
+    return room[a] + (room[b] - room[a]) * (d - a); };
+  // as the septum closes the cytoplasm is pushed aside by it: toward the axis where the furrow has come in, and, once
+  // there is no room left at mid-cell, away from it. Each thing moves little by little, and none is left in the wall
+  const shut = (() => { if (!(wq > 0)) return 0; let d = room.length - 1; while (d > r && room[d] < 3) d--; return d >= room.length - 1 ? 0 : half - d; })();
+  const aside = Math.min(half, Math.max(2.2 * shut, fw + MG));
+  const inside = (x, y) => {
+    const left = x < mid, off = Math.abs(mid - x);
+    const was = Math.min(sh, shut);                                            // as far as the parting has moved it already (sx)
+    if (shut > was && off < aside) x = mid + (left ? -1 : 1) * (shut + (off - was) * (aside - shut) / (aside - was));
+    const h1 = Math.max(0, roomAt(x)), d = half - Math.abs(mid - x);
+    if (wq > 0 && d > r) y = axis + (y - axis) * Math.min(1, h1 / (r - MG));
+    return {x, y: Math.max(axis - h1, Math.min(axis + h1, y))};
+  };
+  // a mark wider than a dot (an mRNA with its ribosomes): moved as little as keeps all of it inside (hx px each side,
+  // up and dn above and below), in the half of the cell it is in
+  const boxed = (q, {hx, up, dn}) => {
+    const spare = MG - ED - 2, need = Math.min((up + dn) / 2, r - MG + spare), left = q.x < mid; let best = null;
+    const tryAt = (x) => {
+      if (x - hx < x0 || x + hx > x0 + len || (x < mid) !== left) return;
+      const h1 = Math.min(roomAt(x - hx), roomAt(x + hx), x - hx < mid && x + hx > mid ? roomAt(mid) : Infinity) + spare;
+      if (h1 < need) return;
+      const lo = axis - h1 + up, hi = axis + h1 - dn, y = lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, q.y));
+      const far = (x - q.x) ** 2 + (y - q.y) ** 2;
+      if (!best || far < best.far) best = {...q, x, y, far};
+    };
+    for (let d = 0; d <= half && !(best && d * d > best.far); d++) { tryAt(q.x - d); if (d) tryAt(q.x + d); }
+    return best || q;
+  };
+  // each thing has places of its own to try in turn, so one that has to move (a chromosome comes over it) moves alone.
+  // A wide mark's (box) are clear of mid-cell, where the septum will form
+  const place = (g, k, box) => {
+    const P = placesOf[g] || (placesOf[g] = new Map());
+    if (!P.has(k)) {
+      const M = MG, clear = box ? Math.min(box.hx + M, half / 2) : 6; let q = null;
+      for (let t = 0; t < 60; t++) {
+        const j = 64 * k + t + 1, x = x0 + M + hsh(2 * j + 100003 * g) * (len - 2 * M), y = y0 + M + hsh(2 * j + 1 + 100003 * g) * (h - 2 * M);
+        const inCap = x >= x0 + r && x <= x0 + len - r ? true : Math.hypot(x - (x < mid ? x0 + r : x0 + len - r), y - (y0 + r)) < r - M;
+        if (!inCap || Math.abs(x - mid) <= clear) continue;
+        q = inside(sx(x), y);                                                  // where it is drawn, the septum and the parting included
+        const onNuc = nuc && (nuc.keep || []).some((k) => ((q.x - k.cx) / k.rx) ** 2 + ((q.y - k.cy) / k.ry) ** 2 < 1);   // their round outlines
+        if (!onNuc) break;
+      }
+      P.set(k, q && box ? boxed(q, box) : q || inside(x0 + r, axis));
+    }
+    return P.get(k);
   };
   // places in the envelope: along the cell's outline (its straight sides and round ends), as deep as the layer the
   // model puts the compartment in; "outside": just outside it (drawn after the cell, which clips what is inside).
@@ -10163,8 +10214,9 @@ function plCellDraw(FX) {
       if (part != null && genes.length) D.dPart += Math.min(part, 30);
       const nm = full == null ? 0 : Math.max(0, Math.min(full, 80 - slot)), s0 = slot;
       const nr = ribo == null ? 0 : Math.min(ribo - onPart, 240), onEach = nm ? Math.ceil(nr / nm) : 0, L = Math.max(24, Math.min(8, onEach) * 6 + 8);
+      const box = {hx: L / 2 + 1, up: onEach ? 11 + 7 * (Math.ceil(onEach / 8) - 1) : 4, dn: 4};
       for (let k = 0; k < nm; k++) {
-        const p = place(1, s0 + k);
+        const p = place(1, s0 + k, box);
         c.strokeStyle = cm; c.lineWidth = 1.8; c.beginPath();
         for (let t = 0; t <= L / 2; t++) c.lineTo(p.x - L / 2 + t * 2, p.y + Math.sin(t * 1.3) * 2.2); c.stroke();
         for (let t = 0; t <= L; t += 6) hit(p.x - L / 2 + t, p.y, 4, `full-length ${esc(mk.gene)} mRNA. Ribosomes translating ${esc(X.subs ? X.subs.find((p) => p.gene === mk.gene)?.name || mk.gene : X.F.name)} are distributed evenly over its full-length mRNAs (schematic; not recorded per mRNA)`);
@@ -10172,7 +10224,7 @@ function plCellDraw(FX) {
       slot += nm; D.dFull += nm; if (ribo != null) D.dRibo += onPart + Math.max(0, nr);
       if (ribo != null) for (let k = 0; k < nr; k++) {
         let x, y;
-        if (nm) { const p = place(1, s0 + k % nm), s = Math.floor(k / nm); x = p.x - L / 2 + 5 + (s % 8) * 6; y = p.y - 5 - Math.floor(s / 8) * 7; }
+        if (nm) { const p = place(1, s0 + k % nm, box), s = Math.floor(k / nm); x = p.x - L / 2 + 5 + (s % 8) * 6; y = p.y - 5 - Math.floor(s / 8) * 7; }
         else { const p = place(2, rslot + k); x = p.x; y = p.y; }
         riboAt(x, y, 1, `ribosome translating ${esc(X.subs ? X.subs.find((p) => p.gene === mk.gene)?.name || mk.gene : X.F.name)}`);
       }
@@ -10230,7 +10282,7 @@ function plCellDraw(FX) {
         drawnIds.add(id); E.dMade++;
       } else {
         if (slot >= 80) return;
-        const p = place(1, slot++), x0 = p.x - L / 2;
+        const p = place(1, slot++, {hx: L / 2 + 2, up: rs.length ? 10 : 4, dn: 4}), x0 = p.x - L / 2;
         wave(Array.from({length: 13}, (_, k) => [x0 + k * L / 12, p.y + Math.sin(k * 1.3) * 2.2]), cm, !transl);
         const tSay = `full-length ${esc(sp.id)} transcript: ${fmt(len)} nt${transl ? "" : ", non-translatable (removed at the next time step)"} · ${fmt(rs.length)} ribosome${rs.length === 1 ? "" : "s"} bound. Position in the cell schematic`;
         for (let k = 0; k <= 12; k += 2) hit(x0 + k * L / 12, p.y, 4, tSay);

@@ -339,6 +339,53 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plStop()")
 
 
+#: notes the outline the cell is drawn with, as the canvas is told to draw it (the envelope's widest line is along it)
+_NOTE_OUTLINE = """() => { const P = CanvasRenderingContext2D.prototype, cell = (c) => c.canvas.id === "pl-cellcv";
+  for (const m of ["beginPath", "moveTo", "lineTo", "bezierCurveTo", "arc", "closePath"]) { const o = P[m];
+    P[m] = function (...a) { if (cell(this)) { if (m === "beginPath") this._p = new Path2D(); else (this._p || (this._p = new Path2D()))[m](...a); } return o.apply(this, a); }; }
+  const st = P.stroke; P.stroke = function (...a) { if (cell(this) && this.lineWidth > 8 && this._p && (!window._wall || this.lineWidth > window._wall.w))
+    window._wall = {p: this._p, w: this.lineWidth, j: this.lineJoin}; return st.apply(this, a); }; }"""
+#: draws the cell and counts the cytoplasm's marks, and those in the envelope or outside the cell
+_MARKS = """() => { window._wall = null; plCellDraw(plFocus());
+  const t = document.createElement("canvas").getContext("2d"), W = window._wall; if (!W) return null;
+  t.lineWidth = W.w; t.lineJoin = W.j; let n = 0, out = [];
+  for (const [x, y, , text] of PL_HITS["pl-cellcv"]) { if (!/one mark =|1 mark =|one molecule|ribosome translating|full-length/.test(text) || /nascent/.test(text)) continue;
+    n++; if (!t.isPointInPath(W.p, x, y) || t.isPointInStroke(W.p, x, y)) out.push([Math.round(x), Math.round(y), text.slice(0, 60)]); }
+  return {n, out}; }"""
+
+
+def test_nothing_of_the_cytoplasm_is_drawn_in_the_envelope_as_the_septum_closes(page, with_run):
+    """The furrow grows in through where the cytoplasm's molecules were: they are moved aside by it, so none is drawn in
+    the periplasm or outside the cell, at any depth of the septum, nor while the daughters part."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    cytosolic = [r for r in cat["rows"] if r.get("end") and "cytosol" in str(r.get("compartment") or r.get("where") or "cytosol")]
+    if not cytosolic:
+        pytest.skip("the run recorded no protein copies")
+    pid = max(cytosolic, key=lambda r: r["end"])["id"]
+    p.open(f"/?run={RUN}#player/{urllib.parse.quote(pid)}", ".plfollow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("typeof PLAYER !== 'undefined' && PLAYER.focus && PLAYER.focus.id", timeout=WAIT_MS)
+    p.pg.evaluate(_NOTE_OUTLINE)
+    p.pg.evaluate("plSeek(Math.floor(PLAYER.meta.time.length / 2))")
+    p.pg.wait_for_timeout(1500)
+    # an envelope, for a model that declares none (no molecule of it is put there), and the septum at set depths, whether
+    # or not this run reaches them
+    p.pg.evaluate("""() => { const c = PLAYER.meta.cell; if (!(c.envelope || []).some((e) => e.at === "inner"))
+      c.envelope = ["outer", "between", "inner"].map((at) => ({tag: `test-${at}`, at, label: at})); c.division = "test_pinch"; }""")
+    seen = {}
+    for depth in (0, 0.2, 0.5, 0.7, 0.85, 0.95, 0.99, 1):
+        p.pg.evaluate("(d) => { PLAYER.meta.series.test_pinch = PLAYER.meta.time.map(() => d); }", depth)
+        seen[f"septum {depth}"] = p.pg.evaluate(_MARKS)
+    p.pg.evaluate("PLAYER.meta.series.test_pinch = PLAYER.meta.time.map(() => 0)")
+    for sp in (0.2, 0.5, 0.9, 1, 1.5):
+        p.pg.evaluate("(sp) => { PLAYER.split = sp; }", sp)
+        seen[f"dividing {sp}"] = p.pg.evaluate(_MARKS)
+    p.pg.evaluate("PLAYER.split = null")
+    assert all(x and x["n"] > 0 for x in seen.values()), {k: x and x["n"] for k, x in seen.items()}
+    assert not any(x["out"] for x in seen.values()), {k: x["out"][:3] for k, x in seen.items() if x["out"]}
+
+
 def test_the_metabolic_network_shows_the_runs_fluxes(page, with_run):
     """The run's recorder kept every reaction's flux: the whole network opens with them, its clock in the run's
     time, and says so where they never change."""
