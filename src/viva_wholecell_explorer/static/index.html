@@ -14265,9 +14265,9 @@ function mnRegionsPack(cv) {
   const packAt = (k) => {
     const pad = 10 / k, gap = 14 / k, head = (MN_CAT + 10) / k;
     const sec = L.regions.map((g) => {
-      let t = wrap(g.name, g.size[0] * k - 8, MN_TITLE, 700);
+      let t = wrap(g.short || g.name, g.size[0] * k - 8, MN_TITLE, 700);
       const vw = Math.max(g.size[0], (t.w + 8) / k);
-      if (vw > g.size[0]) t = wrap(g.name, vw * k - 8, MN_TITLE, 700);
+      if (vw > g.size[0]) t = wrap(g.short || g.name, vw * k - 8, MN_TITLE, 700);
       const th = (t.lines.length * (MN_TITLE + 3) + 6) / k;
       return {lines: t.lines, vw, th, vh: g.size[1] + th};
     });
@@ -14280,7 +14280,9 @@ function mnRegionsPack(cv) {
       for (const f of [0.55, 0.7, 0.85, 1, 1.2, 1.45, 1.75, 2.1]) {
         const W = Math.max(...items.map(([w]) => w), nameW, Math.sqrt(area) * f), p = sky(items, W, pad);
         const b = {c, order, at: p.at, w: Math.max(p.right, nameW), h: head + p.bottom};
-        if (!best || b.w * b.h < best.w * best.h * 0.98) best = b;
+        // one category alone is the whole map: the width that shows it largest on this canvas, not the least room
+        const cost = cats.length === 1 ? Math.max(b.w / aspect, b.h) ** 2 : b.w * b.h; b.cost = cost;
+        if (!best || cost < best.cost * 0.98) best = b;
       }
       return best;
     });

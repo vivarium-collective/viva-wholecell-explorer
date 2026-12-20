@@ -265,6 +265,11 @@ def test_without_a_pathway_list_each_group_of_linked_reactions_is_a_section_of_i
     lay = network.layout(net, network.groups(net, None))
     assert {lay["sections"][k]["kind"] for k in lay["regions"]} == {"connected"}, \
         "the overview draws the linked reactions; transport and the unlinked are listed"
+    # the overview's title of each is its number: the same long name on each would leave the drawings no room
+    linked = [x for x in secs if x["kind"] == "connected"]
+    if len(linked) > 1:
+        assert sorted(int(x["short"]) for x in linked) == list(range(1, len(linked) + 1))
+    assert all("short" not in x for x in secs if x["kind"] != "connected")
 
 
 def test_a_run_whose_fluxes_never_change_is_said_to_be_unchanging():

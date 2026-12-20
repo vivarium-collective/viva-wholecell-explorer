@@ -21,7 +21,7 @@ import numpy as np
 
 from viva_wholecell_explorer import network_map
 
-LAYOUT_VERSION = 52                   # rises when the layout's shape or method changes (kept layouts are remade)
+LAYOUT_VERSION = 53                   # rises when the layout's shape or method changes (kept layouts are remade)
 GROUP_MAX = 30                       # reactions in a group made by connection, at most (a pathway is as it is)
 LINKED_MAX = 200                     # ... and where the model has no pathway list (its whole metabolism)
 COMMON = 0.015                       # a metabolite this share of reactions use: a cofactor, where a model names none
@@ -162,6 +162,8 @@ def sections(grps: list) -> list:
             name = "Reactions linked by shared metabolites" + (f" ({linked.index(g) + 1} of {len(linked)})" if len(linked) > 1 else "")
         sec = by.setdefault(name, {"name": name, "kind": g["kind"], "category": g.get("category"), "pathways": [],
                                    "reactions": [], "primaries": {}})
+        if g in linked and len(linked) > 1:      # the overview's title of it: its number (the same long name on each
+            sec["short"] = str(linked.index(g) + 1)                                  # of them leaves no room for the drawings)
         if g["kind"] == "pathway":
             sec["pathways"].append({"id": g["id"], "name": g["name"], "reactions": g["reactions"]})
         for r in g["reactions"]:
@@ -219,7 +221,7 @@ def layout(net: dict, grps: list, formulas: "dict | None" = None) -> dict:
             for a in d["arcs"]:
                 a[1] = round(a[1] + dx, 1)
             d["size"][0] = MIN_WIDTH
-        out.append({"name": sec["name"], "kind": sec["kind"], "category": sec.get("category"),
+        out.append({"name": sec["name"], "short": sec.get("short"), "kind": sec["kind"], "category": sec.get("category"),
                     "pathways": sec["pathways"], "n_reactions": len(sec["reactions"]), **d})
     # the overview: the pathway sections; with none, the groups of linked reactions (transport and the reactions
     # sharing no metabolite are listed beside it); with none of those either, everything
