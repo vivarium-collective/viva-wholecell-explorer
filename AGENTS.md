@@ -30,7 +30,7 @@ Instead, the model declares it in its builder and the viewer reads the declarati
 is the pattern: each family's `whole_cell.py` names its panels, their recorded columns, labels and units,
 and the page draws whatever is declared (`viva_wholecell_explorer_builders.whole_cell`).
 
-What a model provides today (see README, *Adding a model*):
+What a model provides today (see `docs/adding-a-model.md`):
 
 - views: `name_index`, `process_catalog`, `regulation`, `model_facts`, `model_identity`,
   `model_pipeline` (a model without ParCa);
