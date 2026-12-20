@@ -116,6 +116,15 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
             {"tag": "e", "at": "outside", "label": "extracellular"}]}
 
 
+#: every copy of each protein, in every form: the listener that records it, one number per monomer in the model's own
+#: order; and the parts its cross-check needs beside the bulk counts: each kind of active machinery, and each TF's
+#: copies bound to promoters, in the order of the model's TFs, from any of these, the first that agrees with the totals
+#: (viva_wholecell_explorer.totals). "count": a list of the TF at each bound promoter; "step": a column that runs before
+#: #904 summed over the ticks, so a tick's number is its increase
+TOTALS = {"column": "listeners__monomer_counts", "machinery": "listeners__unique_molecule_counts__{}",
+          "bound": [["listeners__rna_synth_prob__bound_TF_indexes", "count"], ["listeners__rna_synth_prob__n_actual_bound", "step"]]}
+
+
 #: each molecule on its own, for the Cell player's exact view (each transcript on its own RNA polymerase, each ribosome
 #: on its own mRNA): what a recording adds to its parquet output to keep it (``emit_paths``: v2ecoli's emitter
 #: writes the whole ``unique`` store for these), and, per kind, its columns: the flag that marks a row as a molecule

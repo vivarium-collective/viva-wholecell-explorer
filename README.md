@@ -160,11 +160,13 @@ against wild type, a dose series, several variants with several seeds each.
 - **Contrasts.** Each variant against a reference, every pair, each variant against the one before it, or a linear
   trend over the variants in order.
 - **Molecules and cell properties.** Every molecule each replicate recorded is tested (proteins, complexes,
-  metabolites, RNAs and other; a kind can be left out). Cell properties are tested beside them: the generation
+  metabolites, RNAs and other; a kind can be left out). A protein is tested by its total copies: the model's listener,
+  cross-checked every time against the count of each form (free, in complexes, in active machinery, on promoters); one that
+  disagrees takes the sum of its forms, and the methods name it. Its free copies can be tested on their own. Cell properties are tested beside them: the generation
   time, what the model's whole-cell declaration names (masses, volume, ppGpp …) and any single-number field
   its listeners record, each with its own t test (they are in different units), as a ratio or a difference.
 - **The value compared.** One number per replicate per molecule: the mean over each generation, or the value at
-  birth or at division; as a concentration (molecules/µm³, when every replicate recorded the cell's volume) or per cell; over every complete generation (its division recorded) or a window of them. Every variant is measured the same way.
+  birth or at division; as a concentration (molecules/µm³, when every replicate recorded the cell's volume) or per cell; over every complete generation (its division recorded) or a window of them. A generation that replicates share, the same simulation in two seeds, is left out. Every variant is measured the same way.
 - **The test.** limma's method: a linear model on log2(value + 1) with variances moderated across molecules, so
   3-5 seeds per variant give a usable test, then Benjamini-Hochberg q over every molecule and contrast. With one
   replicate in every variant there is nothing to test against: fold changes only, said so. A molecule absent from one

@@ -15,6 +15,7 @@ each generation weighs the same. What a sample did not record is absent from its
 """
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -106,8 +107,8 @@ def _gens(meta: dict, s: dict) -> list:
     if not g:
         raise NotRecorded("no recorded generation in the window asked for")
     if s.get("incomplete"):
-        return g
-    whole = [x for x in g if x.get("divided") is True]
+        return [x for x in g if x["gen"] not in (s.get("skip") or ())]
+    whole = [x for x in g if x.get("divided") is True and x["gen"] not in (s.get("skip") or ())]
     if not whole:
         raise NotRecorded("no complete generation in the window (division not recorded); "
                           "select 'include incomplete generations' to use it")
@@ -136,9 +137,61 @@ def incomplete_gens(lineage, s: dict) -> list:
     return [x["gen"] for x in _window(meta, s) if x.get("divided") is not True] if meta else []
 
 
-def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
+def _even(col, width: int) -> bool:
+    """Whether every list of a list column has this many numbers."""
+    import pyarrow.compute as pc
+    return bool(pc.all(pc.equal(pc.list_value_length(col), width)).as_py())
+
+
+def _stack(table, extra, n: int) -> "np.ndarray":
+    """ticks × names: recorded columns that keep one number (or a list of them) per tick, as ``extra`` names them
+    ([(column, names, how)]); NaN at a tick whose list is missing or of another length, and for a column not kept.
+    ``how`` "count": the list names an entry (by position) as often as it occurs; "step": the number is the increase
+    since the tick before."""
+    out = []
+    for column, names, how in extra:
+        a = np.full((n, len(names)), np.nan)
+        col = table[column].combine_chunks() if column in table.column_names else None
+        flat = getattr(col, "values", None) if how != "count" else None
+        if flat is not None and n and not col.null_count and len(flat) == n * len(names) and _even(col, len(names)):
+            a = flat.to_numpy(zero_copy_only=False).reshape(n, -1).astype(float)      # every tick's list whole: as one block
+        elif col is not None:
+            for i, x in enumerate(col.to_pylist()):
+                x = x if isinstance(x, list) else [x]
+                if how == "count":
+                    if x != [None] and all(0 <= v < len(names) for v in x):
+                        a[i] = np.bincount(np.asarray(x, dtype=int), minlength=len(names))
+                elif len(x) == len(names):
+                    a[i] = [np.nan if v is None else v for v in x]
+        if how == "step":
+            a = np.vstack([np.full((1, len(names)), np.nan), np.diff(a, axis=0)]) if n else a
+        out.append(a)
+    return np.hstack(out) if out else np.empty((n, 0))
+
+
+def _pick_seen(arr: np.ndarray, at: str) -> np.ndarray:
+    """As _pick, over the ticks each column was recorded at; NaN for one never recorded."""
+    out = np.full(arr.shape[1], np.nan)
+    for j in range(arr.shape[1]):
+        x = arr[np.isfinite(arr[:, j]), j]
+        if x.size:
+            out[j] = x.mean() if at == "mean" else x[0] if at == "birth" else x[-1]
+    return out
+
+
+def mean_of(names: list, per_gen: list) -> dict:
+    """name -> its mean over generations' values, each weighing the same; a number one of them lacks is left out."""
+    m = np.mean(per_gen, axis=0)
+    return {x: float(v) for x, v in zip(names, m) if np.isfinite(v)}
+
+
+def lineage_values(lineage, s: dict, volume: "tuple | None" = None, extra=(), digests: "dict | None" = None,
+                   parts: "dict | None" = None) -> dict:
     """species id -> value for one lineage, under settings ``s`` (``settings``). ``volume``: the model's
-    (column, unit) for per-µm³ values. Raises NotRecorded when the lineage cannot give what is asked."""
+    (column, unit) for per-µm³ values. Raises NotRecorded when the lineage cannot give what is asked. ``extra``: other recorded columns to value
+    alike ([(column, names, how)], as ``_stack`` takes them; a full history only), under their names. ``digests``, filled: generation -> a
+    fingerprint of its counts, equal for two seeds only when they are the same simulation. ``parts``, filled
+    from a full history: {"names", "gens": generation -> its values}, to average over fewer (``mean_of``)."""
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
     from viva_wholecell_explorer.integrity import check_parquet
@@ -155,7 +208,7 @@ def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
             raise NotRecorded(f"its volume is recorded in {volume[1] or 'an undeclared unit'}, not fL")
         vcol = volume[0]
     gens = _gens(meta, s)
-    per_gen = []
+    per_gen, read = [], []
     if meta["kept"] == "full history":
         ids = None
         for g in gens:
@@ -164,7 +217,7 @@ def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
                 have = set(pq.read_schema(f).names)
                 if vcol is not None and vcol not in have:
                     raise NotRecorded(f"generation {g['gen']} recorded no volume")
-                cols = ["global_time", "bulk__count"] + ([vcol] if vcol else [])
+                cols = ["global_time", "bulk__count"] + ([vcol] if vcol else []) + [c for c, *_ in extra]
                 t = pq.read_table(f, columns=[c for c in cols if c in have])
                 if ids is None:
                     ids = bulk_ids(f) or []
@@ -172,6 +225,8 @@ def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
                 if not len(c):
                     continue
                 arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1).astype(float)
+                if extra:
+                    arr = np.hstack([arr, _stack(t, extra, len(c))])
                 if vcol:
                     v = np.asarray(t[vcol].to_numpy(zero_copy_only=False), dtype=float)
                     ok = np.isfinite(v) & (v > 0)
@@ -184,11 +239,17 @@ def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
                 tt = np.concatenate([r[0] for r in rows])
                 arr = np.vstack([r[1] for r in rows])[np.argsort(tt, kind="stable")]
                 if len(arr):
-                    per_gen.append(_pick(arr, s["at"]))
+                    n = len(ids)
+                    read.append(g["gen"])
+                    per_gen.append(np.concatenate([_pick(arr[:, :n], s["at"]), _pick_seen(arr[:, n:], s["at"])]))
+                    if digests is not None:
+                        digests[g["gen"]] = hashlib.sha1(arr[:, :n].tobytes()).hexdigest()
         if ids is None or not per_gen:
             raise NotRecorded("no molecule counts in the generations asked for")
-        m = np.mean(per_gen, axis=0)
-        return {sp: float(m[i]) for i, sp in enumerate(ids)}
+        names = list(ids) + [x for _, ns, _ in extra for x in ns]
+        if parts is not None:
+            parts.update(names=names, gens=dict(zip(read, per_gen)))
+        return mean_of(names, per_gen)
     if meta["kept"] == "distilled":
         sp = column_species(lineage)
         path = Path(lineage) / "distilled.pq"
@@ -214,6 +275,9 @@ def lineage_values(lineage, s: dict, volume: "tuple | None" = None) -> dict:
             if not sub.num_rows:
                 continue
             v = np.asarray(sub[vcol].to_numpy(zero_copy_only=False), dtype=float) if vcol else None
+            if digests is not None:
+                digests[g["gen"]] = hashlib.sha1(b"".join(np.asarray(sub[c].to_numpy(zero_copy_only=False), dtype=float).tobytes()
+                                                          for c in cols + ([vcol] if vcol else []))).hexdigest()
             for c in cols:
                 x = np.asarray(sub[c].to_numpy(zero_copy_only=False), dtype=float)
                 ok = np.isfinite(x) & (np.isfinite(v) & (v > 0) if vcol else True)
@@ -247,7 +311,7 @@ def _frac(tt: np.ndarray) -> np.ndarray:
     return (tt - tt.min()) / span if span > 0 else np.zeros(len(tt))
 
 
-def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: int = TRAJ_BINS) -> tuple:
+def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: int = TRAJ_BINS, extra=()) -> tuple:
     """(species ids, bins × species): each molecule through the cell cycle -- its value in each of ``bins``
     equal slices of a generation, from birth (0) to division (1), averaged over the generations ``s`` asks for.
     Per cell or per µm³ as ``s`` says; the point in the cycle (``s["at"]``) does not apply."""
@@ -272,13 +336,15 @@ def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: 
                 have = set(pq.read_schema(f).names)
                 if vcol is not None and vcol not in have:
                     raise NotRecorded(f"generation {g['gen']} recorded no volume")
-                t = pq.read_table(f, columns=[c for c in ["global_time", "bulk__count"] + ([vcol] if vcol else []) if c in have])
+                t = pq.read_table(f, columns=[c for c in ["global_time", "bulk__count"] + ([vcol] if vcol else []) + [c for c, *_ in extra] if c in have])
                 if ids is None:
                     ids = bulk_ids(f) or []
                 c = t["bulk__count"].combine_chunks()
                 if not len(c):
                     continue
                 arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1).astype(float)
+                if extra:
+                    arr = np.hstack([arr, _stack(t, extra, len(c))])
                 tt = (np.asarray(t["global_time"].to_numpy(), dtype=float) if "global_time" in t.column_names
                       else np.arange(len(c), dtype=float))
                 if vcol:
@@ -289,6 +355,7 @@ def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: 
             if arrs:
                 tt = np.concatenate(tts)
                 per_gen.append(_bin(_frac(tt), np.vstack(arrs), bins))
+        ids = (ids or []) + [x for _, ns, _ in extra for x in ns]
     elif meta["kept"] == "distilled":
         sp = column_species(lineage)
         path = Path(lineage) / "distilled.pq"
@@ -373,7 +440,27 @@ def _need_volume(run, s: dict, volume) -> "np.ndarray | None":
     return v
 
 
-def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None" = None) -> tuple:
+def _run_extra(run, extra, n: int) -> np.ndarray:
+    """ticks × names of other recorded columns of a run (``_stack``), at the times its counts are given at; NaN
+    without its output."""
+    from viva_wholecell_explorer import run_view
+    none = np.full((n, sum(len(ns) for _, ns, _ in extra)), np.nan)
+    try:
+        t = run_view.history_table(run, ["global_time"] + [c for c, *_ in extra])
+    except (OSError, KeyError, TypeError, AttributeError):
+        return none
+    a = _stack(t, extra, t.num_rows)
+    times = getattr(run, "times", None)
+    if times is None or not len(times):
+        return a if len(a) == n else none
+    at = {x: i for i, x in enumerate(np.round(np.asarray(t["global_time"].to_numpy(), dtype=float), 6).tolist())}
+    for k, x in enumerate(np.round(np.asarray(times, dtype=float), 6).tolist()[:n]):
+        if x in at:
+            none[k] = a[at[x]]
+    return none
+
+
+def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None" = None, extra=()) -> tuple:
     """As lineage_trajectories, for one run (one generation, ticks evenly spread through it)."""
     vol = _need_volume(run, s, volume)
 
@@ -383,10 +470,16 @@ def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None"
         if len(vol) != len(arr):
             raise NotRecorded("its volume and its counts were not recorded at the same time steps")
         return arr / vol[:, None]
+
+    def more(ids, arr):                           # with the other columns asked for
+        if not extra:
+            return ids, per(arr)
+        return ids + [x for _, ns, _ in extra for x in ns], np.hstack([per(arr), per(_run_extra(run, extra, len(arr)))])
     bulk = getattr(run, "_bulk", None)
     if bulk is not None and getattr(run, "bulk_ids", None):
         arr = np.asarray(bulk, dtype=float).T
-        return list(run.bulk_ids), _bin(_frac(np.arange(len(arr), dtype=float)), per(arr), bins)
+        ids, arr = more(list(run.bulk_ids), arr)
+        return ids, _bin(_frac(np.arange(len(arr), dtype=float)), arr, bins)
     ids, cols = [], []
     for sp in list(getattr(run, "column_of", {}) or {}) or list(getattr(run, "bulk_ids", []) or []):
         c = run.bulk_counts(sp)
@@ -396,10 +489,11 @@ def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None"
         raise NotRecorded("it recorded no molecule counts")
     n = min(len(c) for c in cols)
     arr = np.column_stack([c[:n] for c in cols])
-    return ids, _bin(_frac(np.arange(n, dtype=float)), per(arr), bins)
+    ids, arr = more(ids, arr)
+    return ids, _bin(_frac(np.arange(n, dtype=float)), arr, bins)
 
 
-def run_values(run, s: dict, volume: "tuple | None" = None) -> dict:
+def run_values(run, s: dict, volume: "tuple | None" = None, extra=()) -> dict:
     """species id -> value for one run (one generation of one cell); per µm³, each tick's count by the volume at
     that tick (``run_volume``). Raises NotRecorded when the run did not keep its volume."""
     vol = _need_volume(run, s, volume)
@@ -413,13 +507,16 @@ def run_values(run, s: dict, volume: "tuple | None" = None) -> dict:
                 raise NotRecorded("its volume and its counts were not recorded at the same time steps")
             arr = arr[keep] / vol[keep][:, None]
         row = _pick(arr, s["at"])
-        return {sp: float(row[i]) for i, sp in enumerate(run.bulk_ids)}
-    out = {}
+        out = {sp: float(row[i]) for i, sp in enumerate(run.bulk_ids)}
+        n = np.asarray(bulk).shape[1]
+        return out | _extra_values(run, s, vol, extra, n)
+    out, n = {}, 0
     ids = list(getattr(run, "column_of", {}) or {}) or list(getattr(run, "bulk_ids", []) or [])
     for sp in ids:
         c = run.bulk_counts(sp)
         if c is not None and len(c):
             x = np.asarray(c, dtype=float)
+            n = len(x)
             if vol is not None:
                 if len(vol) != len(x):
                     raise NotRecorded("its volume and its counts were not recorded at the same time steps")
@@ -429,7 +526,16 @@ def run_values(run, s: dict, volume: "tuple | None" = None) -> dict:
                 out[sp] = float(_pick(x[:, None], s["at"])[0])
     if not out:
         raise NotRecorded("it recorded no molecule counts")
-    return out
+    return out | _extra_values(run, s, vol, extra, n)
+
+
+def _extra_values(run, s: dict, vol, extra, n: int) -> dict:
+    """The other recorded columns of a run, valued as its counts are: name -> value, those it recorded."""
+    if not extra:
+        return {}
+    a = _run_extra(run, extra, n)
+    row = _pick_seen(a if vol is None else a / vol[:, None], s["at"])
+    return {x: float(v) for x, v in zip([x for _, ns, _ in extra for x in ns], row) if np.isfinite(v)}
 
 
 # -- cell properties: any single-number recorded field, and the generation time ---------------------------------

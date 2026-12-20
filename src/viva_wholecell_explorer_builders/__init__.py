@@ -61,6 +61,8 @@ def whole_cell(family: "str | None") -> "dict | None":
                     # for the Cell player: what the chromosome records at each tick, and which quantities are its
                     # size, machinery and mass (None where the model declares none)
                     "chromosome": getattr(m, "CHROMOSOME", None), "cell": getattr(m, "CELL", None),
+                    # every copy of each protein, free or not (None where the model declares no such record)
+                    "totals": getattr(m, "TOTALS", None),
                     # each molecule on its own, when a recording keeps them (None where the model declares none)
                     "per_molecule": getattr(m, "PER_MOLECULE", None),
                     # what "Record a run" can turn on (None where the model declares nothing)
