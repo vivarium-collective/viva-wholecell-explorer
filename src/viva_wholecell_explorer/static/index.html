@@ -342,7 +342,7 @@ a { color: var(--accent); text-decoration-color: color-mix(in srgb, var(--accent
 a:hover { text-decoration-color: currentColor; }
 a.plink { color: var(--text); text-decoration: none; border-bottom: 1px dotted var(--muted); }
 a.plink:hover { color: var(--accent); border-color: var(--accent); }
-.seq { margin: 4px 0 0; padding-left: 26px; font-size: 13px; columns: 2; column-gap: 28px; }
+.seq { margin: 4px 0 0; padding-left: 26px; font-size: 13px; columns: 4 210px; column-gap: 28px; }
 .seq li { padding: 2px 0; break-inside: avoid; }
 .seq li::marker { color: var(--muted); font-size: 11px; }
 .seq li.me { color: var(--accent); }
@@ -350,7 +350,6 @@ a.plink:hover { color: var(--accent); border-color: var(--accent); }
 .seq li.k-unique-update, .seq li.k-infrastructure, .seq li.k-listener { color: var(--muted); font-size: 12px; }
 .seq li.k-unique-update a.plink, .seq li.k-infrastructure a.plink, .seq li.k-listener a.plink { color: var(--muted); }
 h3.mini { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 16px 0 4px; font-weight: 600; }
-@media (max-width: 900px) { .seq { columns: 1; } }
 .mapctl { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .mapctl input[type=search] { padding: 7px 11px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 13px var(--font); width: 280px; }
 .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
@@ -12702,7 +12701,7 @@ async function showProcess(path) {
         <div class="chart" id="c-bins"></div>
       </section>` : `<section class="panel span-2"><p class="cat">${p.run ? "No per-process record in this run" : "No run selected"}; activity unavailable.</p></section>`}
       ${a && a.order ? `
-      <section class="panel">
+      <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Execution order within a time step</h2>
           <div class="psub">Recorded execution order; each step reads the molecule counts updated by the preceding steps.</div></div></div>
         <ol class="seq">${a.order.map((x) => `<li class="${x.path === p.path ? "me" : ""} k-${x.kind.replace(/ /g, "-")}">${x.path === p.path ? `<b>${esc(x.label)}</b>` : procLink(x.path, x.label)}</li>`).join("")}</ol>
