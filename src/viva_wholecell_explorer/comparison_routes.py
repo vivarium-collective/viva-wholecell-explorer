@@ -3,6 +3,8 @@
 GET  /api/comparisons                          saved comparisons, the variants the runs already form, the runs
 GET  /api/comparison?name=                     a saved comparison's results
 GET  /api/comparison.csv?name=                 its results as CSV, the methods line first
+GET  /api/comparison-contributions?name=&species=   what each process contributed to its differences (contributions.py)
+GET  /api/contributions?run=&cmp=&id=          the same for the two sides of Compare with
 GET  /api/comparison-molecule?name=&species=   one molecule: every sample's value by variant, each contrast
 POST /api/comparison        {spec, save}       results of a comparison (kept when ``save``)
 POST /api/comparison-delete {name}             a saved comparison removed
@@ -24,6 +26,7 @@ import numpy as np
 from viva_wholecell_explorer import comparisons as cmp_mod
 from viva_wholecell_explorer import lineages as lineages_mod
 from viva_wholecell_explorer import samples as samples_mod
+from viva_wholecell_explorer import contributions as contrib_mod
 from viva_wholecell_explorer import totals as totals_mod
 from viva_wholecell_explorer import versions as versions_mod
 
@@ -268,6 +271,52 @@ def _one_molecule(h, res: dict, species: str, trajectory: bool) -> dict:
     return out
 
 
+_SHARES: dict = {}                  # (sample key, settings, when it last changed) -> contributions.shares
+
+
+def _share_reader(h, settings: dict):
+    key_s = json.dumps(settings, sort_keys=True)
+
+    def read(x: dict) -> dict:
+        if x.get("lineage"):
+            raise contrib_mod.NoLedger("did not store changes by process")
+        k = (cmp_mod.sample_key(x), key_s, _stamp(x))
+        with _LOCK:
+            got = _SHARES.get(k)
+        if got is None:
+            run = h._run({"run": x["run"]})
+            if run is None:
+                raise samples_mod.NotRecorded("no run of that name")
+            got = contrib_mod.shares(run, settings, _run_decl(h, run))
+            with _LOCK:
+                _SHARES[k] = got
+                while len(_SHARES) > 16:
+                    _SHARES.pop(next(iter(_SHARES)))
+        return got
+    return read
+
+
+def _contributions(h, res: dict, species: str) -> dict:
+    value = res["spec"]["value"]
+    return contrib_mod.explain(res, species, _share_reader(h, value), _reader(h, value), h.regulation() if h.regulation else None)
+
+
+def side_contributions(h, qs: dict):
+    """``/api/contributions?run=&cmp=&id=`` (or Multiseed's ``vsl``): the molecule's difference between the two sides of
+    Compare with, split by process (contributions.py), for each of its species the two sides compare."""
+    from viva_wholecell_explorer.behaviour import entity_of_species
+    sides = h._compare_sides(qs)
+    if sides is None:
+        return h._json({"none": True})
+    try:
+        res, _ = side_marks(h, sides)
+        mine = [m for m in res["molecules"] if entity_of_species(m) == qs.get("id", "")]
+        return h._json({"here": sides["groups"][0]["name"], "there": sides["groups"][1]["name"],
+                        "species": [_contributions(h, res, m) for m in mine]} if mine else {"none": True})
+    except ValueError as e:
+        return h._json({"none": True, "why": str(e)})
+
+
 def fields(h) -> list:
     """Every cell property a comparison can test, for the builder: the generation time; the quantities the
     model's whole-cell spec declares (``default`` True, unless its panel says ``compare_default`` False); every single-number field its listeners record (by
@@ -507,6 +556,8 @@ def get(h, path: str, qs: dict):
             return None
         if path == "/api/comparison-molecule":
             return h._json(_one_molecule(h, res, qs.get("species", ""), qs.get("trajectory") == "1"))
+        if path == "/api/comparison-contributions":
+            return h._json(_contributions(h, res, qs.get("species", "")))
     except FileNotFoundError:
         return h._json({"error": f"no saved comparison {qs.get('name', '')!r}"}, 404)
     except KeyError:
@@ -531,6 +582,9 @@ def post(h, path: str, body: dict):
         if path == "/api/comparison-molecule":           # an unsaved comparison: its spec, as it was compared
             res = results(h, cmp_mod.normalize(body.get("spec") or {}))
             return h._json(_one_molecule(h, res, str(body.get("species") or ""), bool(body.get("trajectory"))))
+        if path == "/api/comparison-contributions":
+            res = results(h, cmp_mod.normalize(body.get("spec") or {}))
+            return h._json(_contributions(h, res, str(body.get("species") or "")))
         if path == "/api/comparison-delete":
             return h._json({"deleted": store().delete(str(body.get("name") or ""))})
     except KeyError:

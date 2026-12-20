@@ -178,6 +178,10 @@ against wild type, a dose series, several variants with several seeds each.
   volcano plot (an MA plot when nothing could be tested); heatmaps of the significant molecules, by contrast and per
   replicate, ranked by effect size or q and clustered; every molecule with each variant's mean, fold changes and q, and
   each replicate's value on request. It downloads as CSV with the methods line first.
+- **Contributions to the difference.** For any molecule, what the difference between two variants is made of: the initial
+  count's share and each process's (its net change, weighted as the counts are), which add up to it. Under a molecule's
+  replicate values here, and near the top of its page with a run in *Compare with*. It needs recorded runs, which store
+  every change by process; it says where a difference arose, not what made that process act differently.
 - **Saved comparisons.** A comparison can be saved under a name, in the workspace's `.explorer/comparisons/` as
   a small YAML file: the recipe, not the results. Opening it reads its runs again and says if one has gone.
 
