@@ -100,6 +100,16 @@ def test_in_a_total_moving_between_forms_cancels_out():
     assert p == {"making": 14.0, "initial count": 2.0}                            # not joining, nor loading
 
 
+def test_the_last_steps_machinery_counts_though_a_dividing_cell_left_it_unchecked(monkeypatch):
+    for r in RUNS.values():
+        monkeypatch.setattr(r, "n_unique_ticks", 3)                               # its last of 4 steps: "loading"
+    p = _parts(_compare({"per": "cell", "at": "division"}, "A[total]")["contrasts"][0])
+    assert p == {"making": 14.0, "initial count": 2.0}
+    for r in RUNS.values():                                                       # a check that failed earlier is heeded
+        monkeypatch.setattr(r, "n_unique_ticks", 2)
+    assert contributions.REST in _parts(_compare({"per": "cell", "at": "division"}, "A[total]")["contrasts"][0])
+
+
 def test_what_no_process_recorded_is_its_own_line():
     s = samples.settings({"per": "cell"})
     read = lambda x: samples.run_values(RUNS[x["run"]], s) | {"A[total]": 50.0 if x["run"] == "many" else 20.0}      # noqa: E731

@@ -57,7 +57,9 @@ def shares(run, s: dict, volume) -> dict:
     by = np.bincount(row[on] * W + run.writer[on], weights=run.delta[on] * later[run.tick[on]], minlength=S * W).reshape(S, W)
     unique = {}
     if getattr(run, "has_unique", False):
-        on = run.uniq_tick < min(n, run.n_unique_ticks)
+        # the recorder checks unique molecules after each tick, but a cell divides in its last one before that check: its
+        # changes are recorded, and taken here (were they wrong, the total compared would say so: ``REST``)
+        on = run.uniq_tick < (n if run.n_unique_ticks >= n - 1 else run.n_unique_ticks)
         d = (run.uniq_added[on] - run.uniq_removed[on]) * later[run.uniq_tick[on]]
         for t, name in enumerate(run.unique_types):
             m = run.uniq_type[on] == t
@@ -134,10 +136,10 @@ def explain(res: dict, species: str, read, value, reg: "dict | None" = None) -> 
         parts = {p: sum(v * means[g].get(p, 0.0) for g, v in w.items()) for p in set().union(*(means[g] for g in w))}
         rest = diff - sum(parts.values())
         big = max([abs(v) for v in parts.values()] + [abs(diff)])
-        if abs(rest) > 1e-5 * max([big] + [abs(at[g]) for g in w]):            # more than the sums' own rounding
+        if abs(rest) > max(1e-6, 1e-5 * max([big] + [abs(at[g]) for g in w])):  # more than the sums' own rounding
             parts[PROMOTERS if on_promoters else REST] = rest
         terms = [{"key": p, "label": labels.get(p, p), "value": v, "process": p in labels and p != INITIAL}
-                 for p, v in parts.items() if abs(v) > 1e-9 * max(big, 1e-9)]
+                 for p, v in parts.items() if abs(v) > max(1e-9, 1e-9 * big)]
         terms.sort(key=lambda t: -abs(t["value"]))
         pair = sorted(w, key=w.get) if len(w) == 2 and sorted(w.values()) == [-1, 1] else None
         out.append(dict(row, difference=diff, terms=terms, **({"from": {"name": pair[0], "value": at[pair[0]]},
