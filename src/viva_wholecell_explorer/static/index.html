@@ -15501,6 +15501,16 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
         if (n && !seen.has(id)) { seen.add(id); out.push({id, label: `Add to Plots (${n})`, plot: true}); }
         continue;
       }
+      if (r && r.kind === "parameter") {             // one of the model's parameters: its page, and each process at the setting it feeds
+        const d = r.data || {};
+        if (!seen.has(id)) {
+          seen.add(id);
+          out.push({id, label: `Parameter ${d.name || ""}`, title: "Open the parameter's page: its value, source and where it is used"});
+          for (const x of d.places || []) out.push({id, go: `id=${encodeURIComponent("process:" + x.path)}${x.setting ? `&at=${encodeURIComponent("settings:" + x.setting)}` : ""}`,
+            label: `${d.name} in ${x.label}`, title: x.setting ? `Open ${x.label} at its setting ${x.setting}` : `Open ${x.label}`});
+        }
+        continue;
+      }
       if (r && r.column && String(r.run || "").startsWith("pair:")) {         // two runs: the molecule's page, with Compare with
         const [a, b] = r.run.slice(5).split("|"), d = r.data || {};
         const label = `Contributions to ${d.name || r.column}${d.part ? ` (${d.part})` : ""} · ${a} vs ${b}`;
@@ -15528,9 +15538,9 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     return out.slice(0, 8);
   }
   const placesHTML = (ps) => ps && ps.length ? `<div class="askgo">Open in Explorer: ${ps.map((x) =>
-    `<button type="button" data-ref="${esc(x.id)}"${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ` title="${esc(x.title || "Open the source data (cited time window highlighted where plotted)")}"`}>${esc(x.label)}</button>`).join('<span class="sep" aria-hidden="true">·</span>')}</div>` : "";
+    `<button type="button" data-ref="${esc(x.id)}"${x.go ? ` data-go="${esc(x.go)}"` : ""}${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ` title="${esc(x.title || "Open the source data (cited time window highlighted where plotted)")}"`}>${esc(x.label)}</button>`).join('<span class="sep" aria-hidden="true">·</span>')}</div>` : "";
   function wirePlaces(el) {
-    el.querySelectorAll(".askgo button").forEach((b) => b.onclick = () => { location.hash = "ask-ref=" + b.dataset.ref; });
+    el.querySelectorAll(".askgo button").forEach((b) => b.onclick = () => { location.hash = b.dataset.go || "ask-ref=" + b.dataset.ref; });
   }
   function render() {
     if (!dock) return;
@@ -15835,6 +15845,12 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       say(!mol ? `Cited: comparison ${slug}.` : r.ref.kind === "contributions"
         ? `Cited: contributions to the difference of ${d.name || mol}${d.part ? `, ${d.part}` : ""}${d.contrast ? ` (${d.contrast})` : ""}, in comparison ${slug}.`
         : `Cited: ${d.name || mol} in comparison ${slug}.`);
+      return;
+    }
+    if (r.ref.kind === "parameter") {  // one of the model's own numbers: its page, whatever run is open (none is needed)
+      const d = r.ref.data || {};
+      location.hash = `param=${encodeURIComponent(`${d.sub}:${d.id}`)}`;
+      say(`Cited: the model's parameter ${d.name}.`);
       return;
     }
     // the model's own data, cited with no run: the molecule's page, whatever run is open (none is needed)

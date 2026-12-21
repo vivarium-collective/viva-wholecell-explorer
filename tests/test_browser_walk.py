@@ -772,6 +772,36 @@ def test_the_chat_reads_a_difference_split_by_process_and_its_buttons_open_it(pa
         p.pg.evaluate("""(name) => fetch("/api/comparison-delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name})})""", slug)
 
 
+def test_the_chat_reads_a_parameter_and_its_buttons_open_its_page_and_where_it_is_used(page, two_runs):
+    """The parameter tool on the model's own scalar parameters: a name gives the value, cited and checked, and the
+    processes it reaches; a vague one gives candidates; an unknown one is refused. Under an answer citing it: a button
+    for its page and one for each process, which opens at the setting it feeds."""
+    p = page(two_runs)
+    rows = json.load(urllib.request.urlopen(f"{two_runs}/api/catalog?kind=parameters&sub=scalars", timeout=FIRST_WAIT_MS / 1000))["rows"]
+    if not rows:
+        pytest.skip("this model has no scalar parameters")
+    used = next((r for r in rows if r.get("used")), rows[0])
+    got = _ask(two_runs, "parameter", parameter=used["name"])
+    assert (got["parameter"], got["value"]) == (f"scalars:{used['id']}", used["value"]), got
+    assert [u["path"] for u in got["used_by"]] == [u["path"] for u in used.get("used") or []][:len(got["used_by"])]
+    ref = got["cite"]["ref"]
+    chk = _ask(two_runs, "check_answer", text=f"It is {used['value']} {ref}. It is not 987654.25 {ref}.")
+    assert (chk["matched"], chk["mismatches"]) == (1, 1), chk
+    assert "refused" in _ask(two_runs, "parameter", parameter="no such parameter at all")
+    assert "refused" in _ask(two_runs, "parameter", parameter="")
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    _chat_says(p, f"It is {used['value']} {ref}.")
+    labels = p.pg.locator(".askgo button").all_inner_texts()
+    assert labels[0] == f"Parameter {got['name']}" and len(labels) == 1 + min(3, len(got["used_by"])), labels
+    p.pg.locator(".askgo button").nth(0).click()
+    p.pg.wait_for_function("(h) => decodeURIComponent(location.hash) === h", arg=f"#param=scalars:{used['id']}")
+    if got["used_by"]:
+        u = got["used_by"][0]
+        p.pg.locator(".askgo button").nth(1).click()
+        want = f"#id=process:{u['path']}" + (f"&at=settings:{u['settings'][0]}" if u["settings"] else "")
+        p.pg.wait_for_function("(h) => decodeURIComponent(location.hash) === h", arg=want)
+
+
 def test_the_chat_says_what_to_set_up_when_this_computer_has_no_ai_for_it(page, two_runs):
     """An Explorer on its own whose chat cannot answer says why and what to do, in the server's words, beside the
     other way in (an assistant connected to its tools); its box only checks a pasted answer."""

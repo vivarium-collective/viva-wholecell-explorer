@@ -981,6 +981,8 @@ class Handler(BaseHTTPRequestHandler):
         # the message instead of resetting the connection, so the UI can show
         # what went wrong. Without this the client just sees a dropped request.
         try:
+            if not mcp.own_host(self):     # a page whose own name was pointed here (DNS rebinding) reads nothing
+                return self._json({"error": "refused: this Explorer answers only to this computer's own address"}, 403)
             self._route()
         except BrokenPipeError:
             raise
@@ -997,6 +999,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             url = urlparse(self.path)
+            # a POST changes something (a recording, a replay, a saved comparison, a chat turn at the person's cost):
+            # only from this computer, and from a browser only the Explorer's own page. /mcp only reads: an assistant's
+            # page on this computer (another port) may use it, and mcp.handle refuses other sites
+            page_ok = not mcp.foreign_origin(self.headers.get("Origin")) if url.path == "/mcp" else mcp.own_page(self)
+            if not mcp.own_host(self) or not page_ok:
+                return self._json({"error": "refused: requests from other sites or other addresses are not accepted"}, 403)
             if url.path == "/mcp":                          # the read-only tools, for an assistant run on its own
                 return mcp.handle(self, self.rfile.read(int(self.headers.get("Content-Length") or 0)))
             if url.path == "/api/chat/turn":                # the chat of an Explorer without the workbench
@@ -4684,7 +4692,11 @@ def main(argv=None):
                         "where scripts/build_cache.py writes one")
     p.add_argument("--index-dir", default="out/browser", help="where the built name index is kept")
     p.add_argument("--flat-dir", default=None, help="the model's flat data files (default: installed package)")
-    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--host", default="127.0.0.1",
+                   help="the address to listen on; anything but this computer's own lets other computers use it, with no sign-in")
+    p.add_argument("--allow-host", action="append", default=[], metavar="NAME",
+                   help="another host name requests may be addressed to (repeatable): the name this computer is "
+                        "reached by when --host is not its own address")
     p.add_argument("--port", type=int, default=8334)
     p.add_argument("--open", action="store_true", help="open a browser tab")
     p.add_argument("--runs-dir", default="out/browser/runs",
@@ -4775,6 +4787,11 @@ def main(argv=None):
     # the cache checks take a second or two each; do them before the first page asks
     threading.Thread(target=lambda: [replay_jobs.cache_check(r.meta.get("cache_dir")) for r in list(runs.values())],
                      daemon=True).start()
+    mcp.EXTRA_HOSTS.update(x for x in [*a.allow_host, a.host] if x and x not in ("0.0.0.0", "::"))
+    if a.host not in mcp.LOCAL_HOSTS:
+        print(f"note: listening on {a.host}: other computers that can reach it can use this Explorer, with no sign-in "
+              "(read its runs, start recordings and replays). Requests must be addressed to "
+              f"{', '.join(sorted(mcp.LOCAL_HOSTS | mcp.EXTRA_HOSTS))}; add the name others use with --allow-host.", flush=True)
     srv = make_server(host=a.host, port=a.port, runs=runs, models=models, jobs=jobs)
     url = f"http://{a.host}:{a.port}/"
     print(f"Whole-Cell Explorer ({checkout_mod.model_name()}): {url}  ({index.meta['n_entries']:,} entries, "

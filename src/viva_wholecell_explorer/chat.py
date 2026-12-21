@@ -52,13 +52,13 @@ SYSTEM = ("You are the Whole-Cell Explorer's assistant, in the chat panel beside
 # --------------------------------------------------------------------------- #
 
 def allowed(h) -> bool:
-    """Only the Explorer's own page, on this machine: a browser request (it carries Origin) from a local page,
-    addressed to a local host name. A page on another site, one that renamed itself to this machine's address
-    (DNS rebinding: its Host is its own name), or another computer on the network is refused."""
-    origin, host = h.headers.get("Origin"), h.headers.get("Host") or ""
+    """Only the Explorer's own page, on this machine: a browser request (it carries Origin) from this Explorer's own
+    page (its port too: another program's page on this computer is another site), addressed to a local host name
+    (DNS rebinding: its Host is its own name), and not from another computer."""
+    origin = h.headers.get("Origin")
     if not origin or mcp.foreign_origin(origin):
         return False
-    return (urlparse(f"//{host}").hostname or "") in mcp.LOCAL_HOSTS
+    return mcp.own_host(h) and mcp.own_page(h)
 
 
 # --------------------------------------------------------------------------- #
