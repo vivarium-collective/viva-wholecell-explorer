@@ -15641,13 +15641,14 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     if (SOLO && !(AI_STATUS && AI_STATUS.available)) {   // "" is the workbench served at its root: hosted
       // on its own the Explorer has no chat of its own: the user's assistant connects to its tools over MCP
       // (viva_wholecell_explorer/mcp.py), and the box here checks the numbers in an answer pasted back
-      const mcpUrl = `${location.origin}/mcp`;
+      // why, and what to do, in the server's words (chat.py: nothing found, or Claude Code found but not signed in)
+      const mcpUrl = `${location.origin}/mcp`, why = (AI_STATUS && AI_STATUS.reason) || "", how = (AI_STATUS && AI_STATUS.how) || "";
       dock.innerHTML = `<header><h3>Chat</h3><button type="button" class="x askib" aria-label="Close" title="Close">${IC.x}</button></header>
-        <div class="askctx"></div><div class="asklog" aria-live="polite"><div class="askempty"><div class="askhello">${IC.bot}<div><b>Standalone mode: no built-in chat available</b><span>Connect an MCP client to the Explorer's read-only tools (same data, citations and verification as the workbench chat).</span></div></div>
+        <div class="askctx"></div><div class="asklog" aria-live="polite"><div class="askempty"><div class="askhello">${IC.bot}<div><b>${esc(why || "Standalone mode: no built-in chat available")}</b><span>${how ? `${esc(how)} Or connect` : "Connect"} an MCP client to the Explorer's read-only tools (same data, citations and verification as the workbench chat).</span></div></div>
         <div class="asksetup"><b>Claude Code</b><pre>claude mcp add --transport http wholecell-explorer ${esc(mcpUrl)}</pre>
         <b>Other MCP clients (Claude Desktop, …)</b><p>Add a server of type <b>http</b> at:</p><pre>${esc(mcpUrl)}</pre>
         <p>The client can read the current view. Paste a response below to verify its cited values.</p></div>
-        <p class="askvia">Built-in chat requires <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a> (signed in), or <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> or LM Studio running a model with tool use; reload this page after setup. Alternatively, open the Explorer from the workbench (sidebar, Extensions).</p></div></div>
+        <p class="askvia">${how ? "" : `Built-in chat requires <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a> (signed in), or <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> or LM Studio running a model with tool use; reload this page after setup. `}Alternatively, open the Explorer from the workbench (sidebar, Extensions).</p></div></div>
         <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="Response to verify" placeholder="Paste a response to verify its cited values…"></textarea>
         <div class="askbar"><span class="askmode" title="Verification only; no model is queried">${IC.ok}Check</span><span class="hint">Each cited value is re-read from the source data</span><button type="button" class="asksend" aria-label="Check" title="Check (Enter)">${IC.up}</button></div></div></div>`;
       const box = dock.querySelector("textarea");

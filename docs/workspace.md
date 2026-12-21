@@ -52,7 +52,9 @@ the model and those recorded columns; per-process changes to each molecule are n
 - **Chat without the workbench:** the Explorer's Chat panel answers on its own with an AI already on your
   computer, nothing to install and no key to enter: [Claude Code](https://claude.com/claude-code) with your own
   login, or a local model in [Ollama](https://ollama.com) or LM Studio (one that can use tools). It finds them
-  when the panel opens; pick one there. The AI gets only the Explorer's read-only tools (Claude Code's own
+  when the panel opens; pick one there. Claude Code means the one for the terminal, signed in (run `claude`
+  once): the Claude desktop app alone is not enough, and the panel says so when it finds none or finds it not
+  signed in. The AI gets only the Explorer's read-only tools (Claude Code's own
   tools, settings, hooks and plugins are left off), and every number in an answer is checked against what it
   cites. Only the Explorer's own page on your computer can start a chat. Inside the workbench, the panel uses
   the workbench's chat instead.

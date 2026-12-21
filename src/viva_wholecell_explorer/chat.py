@@ -6,7 +6,8 @@ and ``POST /api/chat/turn`` (one answer, streamed as the workbench streams it) -
 
 It uses an AI the person already has on their machine, and nothing else:
 
-* **Claude Code** (``claude`` on the PATH), with their own login: run with the Explorer's read-only tools attached
+* **Claude Code** (``claude`` on the PATH), with their own login (``signed_in`` asks it, so the panel says to sign in
+  before a question is sent, not after): run with the Explorer's read-only tools attached
   over MCP (``/mcp``) as its only tools -- its own (files, shell, web) turned off, their settings, hooks and
   plugins not loaded.
 * **A local model server** that speaks the OpenAI chat API: Ollama (port 11434) or LM Studio (port 1234). The
@@ -25,6 +26,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -71,12 +73,45 @@ def _get_json(url: str, timeout: float = PROBE_TIMEOUT_S):
         return None
 
 
+#: seconds Claude Code may take to say whether it is signed in, and how long a "yes" is taken as still true
+SIGNIN_TIMEOUT_S = 15
+SIGNED_IN_FOR_S = 600
+_SIGNED_IN: dict = {}                # the claude command -> when it last said it was signed in
+
+NOT_SIGNED_IN = "Claude Code is installed but not signed in"
+SIGN_IN = "In a terminal, run \"claude\" and sign in. Then reload this page."
+NOTHING_FOUND = "No language model found on this computer"
+SET_UP = ("Install Claude Code for the terminal and sign in (the Claude desktop app alone is not enough), or run a "
+          "model in Ollama or LM Studio. Then reload this page.")
+
+
+def signed_in(exe: str) -> "bool | None":
+    """Whether Claude Code is signed in, as it says itself (``claude auth status``: exit code 0 signed in, 1 not, with a
+    JSON answer). None when it does not say: an older Claude Code without that command, or no answer in time; a turn
+    then finds out. Only the exit code is used: what the answer says of the account is not read or kept."""
+    if time.time() - _SIGNED_IN.get(exe, 0.0) < SIGNED_IN_FOR_S:
+        return True
+    try:
+        r = subprocess.run([exe, "auth", "status"], capture_output=True, text=True, timeout=SIGNIN_TIMEOUT_S,
+                           cwd=tempfile.gettempdir(), stdin=subprocess.DEVNULL)
+        if not isinstance(json.loads(r.stdout), dict):       # not that command's answer: it cannot say
+            return None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode == 0:
+        _SIGNED_IN[exe] = time.time()
+        return True
+    return False if r.returncode == 1 else None
+
+
 def providers() -> list:
-    """What on this machine can answer: Claude Code if installed, and each local model server that answers, with
-    its models. Read each time (a server started later is found)."""
+    """What on this machine can answer: Claude Code if installed (``configured`` unless it says it is not signed in),
+    and each local model server that answers, with its models. Read each time (a server started later is found)."""
     out = []
-    if shutil.which("claude"):
-        out.append({"id": "claude-code", "name": "Claude Code", "configured": True, "models": []})
+    exe = shutil.which("claude")
+    if exe:
+        signed = signed_in(exe)
+        out.append({"id": "claude-code", "name": "Claude Code", "configured": signed is not False, "signed_in": signed, "models": []})
     for pid, name, base in LOCAL_SERVERS:
         got = _get_json(f"{base}/models")
         if got is None:
@@ -91,8 +126,10 @@ def status() -> dict:
     ``standalone`` and what to install when nothing is found."""
     ps = providers()
     first = next((p for p in ps if p["configured"]), None)
+    unsigned = any(p.get("signed_in") is False for p in ps)
     return {"standalone": True, "available": bool(first),
-            "reason": None if first else "no language model available on this computer",
+            "reason": None if first else NOT_SIGNED_IN if unsigned else NOTHING_FOUND,
+            "how": None if first else SIGN_IN if unsigned else SET_UP,
             "providers": ps,
             "selected": {"provider": first["id"], "model": (first["models"] or [None])[0]} if first else None}
 
@@ -108,6 +145,9 @@ def turn(h, body: dict):
     ps = {p["id"]: p for p in providers()}
     pid = body.get("provider") or next((p for p in ps if ps[p]["configured"]), None)
     p = ps.get(pid)
+    if pid in (None, "claude-code") and (ps.get("claude-code") or {}).get("signed_in") is False:
+        yield {"type": "error", "error": f"{NOT_SIGNED_IN}. {SIGN_IN}"}
+        return
     if p is None or not p["configured"]:
         yield {"type": "error", "error": "no language model available on this computer: requires Claude Code, or "
                                          "Ollama or LM Studio with a model loaded"}
@@ -184,8 +224,9 @@ def _claude_code(h, prompt: str, history: list, model: "str | None"):
         failed = err[-1] if err else f"Claude Code stopped ({proc.returncode})"
     if failed:
         signin = any(w in failed.lower() for w in ("log in", "login", "logged in", "authenticat", "sign in"))
-        yield {"type": "error", "error": f"{failed} (Claude Code not signed in: run `claude` once to authenticate)"
-               if signin else failed}
+        if signin:                           # its own words name a command the chat box cannot run: said in ours
+            _SIGNED_IN.clear()
+        yield {"type": "error", "error": f"{NOT_SIGNED_IN}. {SIGN_IN}" if signin else failed}
         return
     yield {"type": "done", "messages": [{"claude_session": new_session}] if new_session else []}
 
