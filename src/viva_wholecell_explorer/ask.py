@@ -242,10 +242,11 @@ def _run_record(run) -> dict:
 
 
 def cite(run, refs: Refs, column: "str | None" = None, window: "tuple | None" = None,
-         kind: "str | None" = None) -> dict:
+         kind: "str | None" = None, data: "dict | None" = None) -> dict:
+    """``data``: kept with the citation for the page (what its buttons open), never a number to check against."""
     rec = _run_record(run)
     t0, t1 = (window or (None, None))
-    rid = refs.make(rec["run"], column, t0, t1, kind or ("summary" if column else "run"))
+    rid = refs.make(rec["run"], column, t0, t1, kind or ("summary" if column else "run"), data=data)
     return dict(rec, field_path=column, window_s=[t0, t1] if window else None, ref=f"[ref:{rid}]")
 
 
@@ -557,6 +558,7 @@ def changed_by(run, refs: Refs, molecule: str, t0: "float | None" = None, t1: "f
         d = delta[sel & (writer == w)]
         made, used = int(d[d > 0].sum()), int(-d[d < 0].sum())
         rows.append({"process": run.writers[int(w)].get("label") or run.writers[int(w)]["path"],
+                     "path": run.writers[int(w)]["path"],
                      "made": made, "used": used, "net": made - used,
                      "active_ticks": int(np.unique(tick[sel & (writer == w)]).size)})
     rows.sort(key=lambda r: -(r["made"] + r["used"]))
@@ -569,7 +571,10 @@ def changed_by(run, refs: Refs, molecule: str, t0: "float | None" = None, t1: "f
                           "made - used. The nets add up to the change. This is what the simulation did, time step by "
                           "time step; say it as that, not as a claim about the cell outside the model.",
            "where_in_explorer": "the molecule's page, panel 'Production and consumption by process' (opened by this cite's link)",
-           "cite": cite(run, refs, f"bulk:{sp}", (t0, t1), kind="writers")}
+           "cite": cite(run, refs, f"bulk:{sp}", (t0, t1), kind="writers",
+                        # the processes the chat's buttons open: the three that changed it most, net
+                        data={"places": [{"label": r["process"], "path": r["path"]}
+                                         for r in sorted(rows, key=lambda r: -abs(r["net"]))[:3] if r["net"]]})}
     if rest:
         out["other_processes"] = {"n": len(rest), "made": sum(r["made"] for r in rest),
                                   "used": sum(r["used"] for r in rest), "net": sum(r["net"] for r in rest)}

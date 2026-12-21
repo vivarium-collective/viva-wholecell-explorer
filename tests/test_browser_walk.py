@@ -115,6 +115,8 @@ class Page:
         self.base = base
         self.errors: list = []
         self.pg = browser.new_page(viewport={"width": 1440, "height": 900})
+        # never a real chat turn (the AI on this computer, at its owner's cost): a test that wants an answer stands one in
+        self.pg.route(re.compile(r"/api/chat/turn(\?|$)"), lambda r: r.fulfill(status=403, json={"error": "no real chat turn in tests"}))
         where = lambda: urllib.parse.unquote(self.pg.url.split(base, 1)[-1])[:80]      # noqa: E731
         self.pg.on("pageerror", lambda e: self.errors.append(f"{where()}: {str(e)[:200]}"))
         self.pg.on("response", lambda r: r.status >= 500 and self.errors.append(
@@ -700,10 +702,10 @@ def _split_adds_up(c):
 def _chat_says(p, text):
     """The chat panel answering ``text``: the AI is stood in for, the Explorer checks and cites as it does."""
     line = lambda x: json.dumps(x) + "\n"                                  # noqa: E731
-    p.pg.route("**/api/ai/status", lambda r: r.fulfill(json={"standalone": True, "available": True,
+    p.pg.route(re.compile(r"/api/ai/status(\?|$)"), lambda r: r.fulfill(json={"standalone": True, "available": True,
                "selected": {"provider": "claude-code", "model": None},
                "providers": [{"id": "claude-code", "name": "Claude Code", "configured": True, "models": []}]}))
-    p.pg.route("**/api/chat/turn", lambda r: r.fulfill(content_type="application/x-ndjson",
+    p.pg.route(re.compile(r"/api/chat/turn(\?|$)"), lambda r: r.fulfill(content_type="application/x-ndjson",
                body=line({"type": "text-delta", "text": text}) + line({"type": "done", "messages": []})))
     if not p.pg.locator(".askcompose textarea").count():
         p.pg.locator("#asklink").click()
@@ -802,12 +804,35 @@ def test_the_chat_reads_a_parameter_and_its_buttons_open_its_page_and_where_it_i
         p.pg.wait_for_function("(h) => decodeURIComponent(location.hash) === h", arg=want)
 
 
+def test_an_answer_citing_which_processes_changed_a_molecule_opens_each_of_them(page, two_runs):
+    """changed_by on a recorded run: under an answer citing it, the button for the molecule's panel, then one for each of
+    the (up to three) processes that changed it most, which opens that process's page."""
+    p = page(two_runs)
+    _compared(p)
+    p.pg.locator(".gtable tr[data-i] td:last-child").first.click()
+    p.wait("#g-selp .gselh")
+    species = p.text("#g-selp .mono").removesuffix("[total]")
+    if not species.endswith("]"):
+        species += "[c]"
+    got = _ask(two_runs, "changed_by", run="longer", molecule=species)
+    assert "refused" not in got, got
+    top = sorted(got["processes"], key=lambda r: -abs(r["net"]))
+    want = [r for r in top if r["net"]][:3]
+    assert want and all(r["path"] for r in got["processes"]), got["processes"]
+    p.open("/?run=longer", ".bcard", timeout=FIRST_WAIT_MS)
+    _chat_says(p, f"It changed by {got['change']} {got['cite']['ref']}.")
+    labels = p.pg.locator(".askgo button").all_inner_texts()
+    assert labels[0].startswith("Production and consumption of") and labels[1:] == [r["process"] for r in want], labels
+    p.pg.locator(".askgo button").nth(1).click()
+    p.pg.wait_for_function("(h) => decodeURIComponent(location.hash) === h", arg=f"#id=process:{want[0]['path']}")
+
+
 def test_the_chat_says_what_to_set_up_when_this_computer_has_no_ai_for_it(page, two_runs):
     """An Explorer on its own whose chat cannot answer says why and what to do, in the server's words, beside the
     other way in (an assistant connected to its tools); its box only checks a pasted answer."""
     p = page(two_runs)
     why, how = "Claude Code is installed but not signed in", 'In a terminal, run "claude" and sign in. Then reload this page.'
-    p.pg.route("**/api/ai/status", lambda r: r.fulfill(json={"standalone": True, "available": False, "reason": why, "how": how,
+    p.pg.route(re.compile(r"/api/ai/status(\?|$)"), lambda r: r.fulfill(json={"standalone": True, "available": False, "reason": why, "how": how,
                "selected": None, "providers": [{"id": "claude-code", "name": "Claude Code", "configured": False, "signed_in": False, "models": []}]}))
     p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
     p.pg.locator("#asklink").click()

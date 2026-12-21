@@ -15534,6 +15534,9 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       const where = String(r.run || "").startsWith("model:") ? ""            // the model's own data: no run to name
         : (here && here.split(":").slice(0, -1).join(":") !== `recorded:${lin}` ? ` · ${lin}` : "") + (gen ? ` · gen ${gen}` : "");
       out.push({id, label: what + where});
+      // which processes made and used it: each of the three that changed it most, on its own page
+      if (r.kind === "writers") for (const x of (r.data || {}).places || [])
+        out.push({id, go: `id=${encodeURIComponent("process:" + x.path)}`, label: x.label, title: `Open ${x.label}: what it does and its settings`});
     }
     return out.slice(0, 8);
   }
