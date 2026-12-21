@@ -819,6 +819,58 @@ def test_the_chat_says_what_to_set_up_when_this_computer_has_no_ai_for_it(page, 
 
 
 # --------------------------------------------------------------------------- #
+# accessibility: every control named, every text readable
+# --------------------------------------------------------------------------- #
+
+#: on the page as drawn: the visible controls with no name a screen reader can read (aria-label, text, title, alt, a
+#: label), and the visible texts whose contrast with their background is under WCAG AA (4.5:1, 3:1 for large text).
+#: Decoration hidden from screen readers (aria-hidden) is left out.
+_A11Y = """() => {
+  const vis = (el) => { const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && !el.closest("[hidden],[aria-hidden=true]"); };
+  const name = (el) => (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") && document.getElementById(el.getAttribute("aria-labelledby"))?.innerText
+    || el.innerText || el.textContent || el.getAttribute("title") || el.getAttribute("alt") || el.value && el.type !== "text" && el.value
+    || (el.id && document.querySelector(`label[for="${el.id}"]`)?.innerText) || el.closest("label")?.innerText || el.getAttribute("placeholder") || "").trim();
+  const unnamed = [...document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [role=button]")]
+    .filter((el) => vis(el) && !name(el)).map((el) => el.outerHTML.slice(0, 120));
+  const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const bg = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.9)) return c; } return [255, 255, 255]; };
+  const low = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement; if (!el || el.closest("[aria-hidden=true]") || seen.has(el) || !n.textContent.trim() || !vis(el)) continue; seen.add(el);
+    const s = getComputedStyle(el), fg = rgb(s.color); if (fg[3] !== undefined && fg[3] < 0.9) continue;
+    const a = lum(fg), b = lum(bg(el)), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
+    if (ratio < (big ? 3 : 4.5)) low.push(`${ratio.toFixed(2)} ${s.color} on ${bg(el)} "${n.textContent.trim().slice(0, 40)}" <${el.tagName.toLowerCase()} class="${el.className}">`);
+  }
+  return {unnamed, low};
+}"""
+
+
+@pytest.mark.parametrize("where", ["front page", "a list", "a molecule", "Compare variants", "the cell player"])
+def test_every_control_has_a_name_and_every_text_enough_contrast(page, two_runs, where):
+    p = page(two_runs)
+    lists = lambda: next(href for href, _ in p.cards() if href.startswith("#browse="))      # noqa: E731
+    if where == "Compare variants":
+        _compared(p)
+    elif where == "the cell player":
+        p.open("/?run=longer#player", "#pl-range", timeout=FIRST_WAIT_MS)
+    else:
+        p.open("/?run=longer" if where == "a molecule" else "/", ".bcard", timeout=FIRST_WAIT_MS)
+        if where == "a list":
+            p.to(lists(), ".btab tbody tr")
+        elif where == "a molecule":
+            p.open_first_row(lists())
+    p.pg.wait_for_timeout(1500)
+    got = p.pg.evaluate(_A11Y)
+    assert not got["unnamed"], f"{where}: controls with no name: {got['unnamed'][:5]}"
+    assert not got["low"], f"{where}: text under the contrast minimum: {got['low'][:5]}"
+
+
+# --------------------------------------------------------------------------- #
 # the page pinched
 # --------------------------------------------------------------------------- #
 
