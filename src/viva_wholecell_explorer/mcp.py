@@ -31,7 +31,8 @@ _PARAM_DOC = dict(ask.PARAMS, run_a=ask.PARAMS["run"], run_b=ask.PARAMS["run"])
 
 INSTRUCTIONS = ("Read-only tools for the Whole-Cell Explorer's recorded simulation data. Find a run with runs, its "
                 "fields with signals, then summarize, compare, source or checks. Use focus for 'this' or 'here' "
-                "(what the Explorer page shows). " + ask.RULES)
+                "(what the Explorer page shows). Asked why a molecule differs between two runs, or between the "
+                "variants of a saved comparison (groups), use contributions. " + ask.RULES)
 
 
 def tools() -> list:
