@@ -7,7 +7,7 @@ follows it from its regulation to its reactions:
   order in which those processes act within each time step (*Process order within a time step*): which one runs first, and
   how many copies each adds or removes on average.
 
-<img src="img/molecule-page-changes.png" width="920" alt="What changed dihydrofolate reductase in a recorded v2ecoli run: polypeptide elongation made 355 copies and protein degradation removed 33. Beside it, the process order within a time step: of the processes that run each time step, protein degradation acts first and polypeptide elongation later, removing 0.013 and adding 0.14 copies per time step on average.">
+<img src="img/molecule-page-changes.png" width="920" alt="Production and consumption of dihydrofolate reductase by process in a recorded v2ecoli run: polypeptide elongation made 355 copies and protein degradation removed 33. Beside it, the process order within a time step: of the processes that run each time step, protein degradation acts first and polypeptide elongation later, removing 0.013 and adding 0.14 copies per time step on average.">
 
 - **From regulation to protein.** The transcription factors and ppGpp that control each transcription unit the
   gene is on, then the transcription unit, the mRNA and the protein, each with its rates and the file each rate
