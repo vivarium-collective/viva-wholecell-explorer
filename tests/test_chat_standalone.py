@@ -21,9 +21,9 @@ from test_browser_ask_causes import _explorer, _model   # noqa: E402 -- a real E
 from viva_wholecell_explorer import chat   # noqa: E402
 
 
-def _h(origin=None, host="127.0.0.1:8334"):
+def _h(origin=None, host="127.0.0.1:8334", port=8334):
     headers = {k: v for k, v in (("Origin", origin), ("Host", host)) if v is not None}
-    return SimpleNamespace(headers=headers)
+    return SimpleNamespace(headers=headers, server=SimpleNamespace(server_address=("127.0.0.1", port)))
 
 
 def test_only_the_explorers_own_page_on_this_computer_may_start_a_turn():
@@ -33,6 +33,7 @@ def test_only_the_explorers_own_page_on_this_computer_may_start_a_turn():
     assert not chat.allowed(_h("https://some-site.example"))               # a page on another site
     assert not chat.allowed(_h("http://127.0.0.1:8334", "rebound.example:8334"))   # a renamed address
     assert not chat.allowed(_h("http://192.168.1.20:8334", "192.168.1.20:8334"))   # another computer
+    assert not chat.allowed(_h("http://localhost:8888"))                   # another program's page on this computer
 
 
 def test_status_says_what_is_found_and_when_nothing_is(monkeypatch):

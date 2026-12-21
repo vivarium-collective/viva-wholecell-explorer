@@ -19,7 +19,8 @@
 |---|---|---|
 | `--model-repo` | the checkout the cache lies in, else the current folder's | the model: its checkout, or `package:<name>` for one installed in this environment (`package:<name>@<python>` for another environment's); also `VIVA_WHOLECELL_EXPLORER_MODEL_REPO` |
 | `--cache` | `out/cache` | the model build to read |
-| `--port`, `--host` | `8334`, `127.0.0.1` | where to serve |
+| `--port`, `--host` | `8334`, `127.0.0.1` | where to serve (see Safety below before changing `--host`) |
+| `--allow-host` | none | another name requests may be addressed to, when `--host` is not this computer's own address |
 | `--open` | off | open a browser tab |
 | `--lineages-dir` | `out` | folders of multigeneration runs for the Run menu (repeatable) |
 | `--workspace` | the model checkout | workspaces whose study runs to list (repeatable) |
@@ -27,3 +28,14 @@
 | `--run` | | an extra recorded run folder (repeatable) |
 | `--index-dir` | `out/browser` | where the built views are kept |
 | `--compare-with` | | another model to compare with: its checkout -- any model, or another branch of this one -- or `package:<name>[@<python>]`, and, optionally, its build (default: where the model keeps it; repeatable) |
+
+## Safety
+
+- **Only this computer, by default.** The Explorer listens on `127.0.0.1`, has no sign-in, and answers only requests
+  addressed to this computer. A web page on another site, or another program's page on this computer, cannot start
+  a recording, a replay, a chat turn or a saved comparison: only the Explorer's own page can.
+- **Another `--host` opens it to the network.** Anyone who can reach that address can read its runs and start
+  recordings and replays. Use it only on a network you trust, and name the address others use with `--allow-host`.
+- **Replaying a run runs its code.** A replay loads the run's saved states and, in exact mode, its own code and
+  settings. Replay only runs you or someone you trust made.
+

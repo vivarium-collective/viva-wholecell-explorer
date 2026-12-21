@@ -25,6 +25,28 @@ PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")     # newest firs
 # registered under an earlier name (v2ecoli-explorer) keeps working
 SERVER_INFO = {"name": "wholecell-explorer", "title": "Whole-Cell Explorer", "version": "1"}
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "[::1]"}
+#: host names this Explorer also answers to: the --host it was started on, and each --allow-host (server.main)
+EXTRA_HOSTS: set = set()
+
+
+def own_host(h) -> bool:
+    """Whether a request is addressed to this computer (its Host header names a local host, or one the Explorer was
+    told to answer to). A page whose own name was pointed at this computer (DNS rebinding) is addressed to that
+    name, so it is refused; the workbench's forwarder addresses 127.0.0.1."""
+    host = urlparse(f"//{h.headers.get('Host') or ''}").hostname or ""
+    return host in LOCAL_HOSTS or host in EXTRA_HOSTS
+
+
+def own_page(h) -> bool:
+    """Whether a POST may have come from the Explorer's own page. A browser always says which page sent a POST
+    (Origin): it must be this Explorer, on this port. A request with no Origin did not come from a browser page
+    (a script on this computer, an MCP client, the workbench's forwarder, which drops it)."""
+    origin = h.headers.get("Origin")
+    if not origin:
+        return True
+    o = urlparse(origin)
+    host = o.hostname or ""
+    return (host in LOCAL_HOSTS or host in EXTRA_HOSTS) and o.port == h.server.server_address[1]
 
 _TYPES = {"t0": "number", "t1": "number", "limit": "integer"}
 _PARAM_DOC = dict(ask.PARAMS, run_a=ask.PARAMS["run"], run_b=ask.PARAMS["run"])
