@@ -668,6 +668,22 @@ def test_a_process_opens_to_the_level_below_and_closes(page, two_runs):
     assert "on" in net and "\u2212900" in net and "+902" in net and len(p.pg.evaluate("asked")) == 2
 
 
+def test_the_chat_says_what_to_set_up_when_this_computer_has_no_ai_for_it(page, two_runs):
+    """An Explorer on its own whose chat cannot answer says why and what to do, in the server's words, beside the
+    other way in (an assistant connected to its tools); its box only checks a pasted answer."""
+    p = page(two_runs)
+    why, how = "Claude Code is installed but not signed in", 'In a terminal, run "claude" and sign in. Then reload this page.'
+    p.pg.route("**/api/ai/status", lambda r: r.fulfill(json={"standalone": True, "available": False, "reason": why, "how": how,
+               "selected": None, "providers": [{"id": "claude-code", "name": "Claude Code", "configured": False, "signed_in": False, "models": []}]}))
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    p.pg.locator("#asklink").click()
+    p.wait(".askempty .askhello b")
+    assert p.text(".askempty .askhello b") == why
+    said = p.text(".askempty")
+    assert how in said and "claude mcp add" in said and "Built-in chat requires" not in said, said      # said once
+    assert p.pg.locator(".askcompose textarea").get_attribute("placeholder").startswith("Paste a response")
+
+
 # --------------------------------------------------------------------------- #
 # the page pinched
 # --------------------------------------------------------------------------- #

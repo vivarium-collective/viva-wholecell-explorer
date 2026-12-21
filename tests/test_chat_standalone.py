@@ -9,6 +9,7 @@ import stat
 import sys
 import threading
 import urllib.request
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
@@ -38,7 +39,8 @@ def test_status_says_what_is_found_and_when_nothing_is(monkeypatch):
     monkeypatch.setattr(chat.shutil, "which", lambda name: None)
     monkeypatch.setattr(chat, "_get_json", lambda url, timeout=None: None)
     st = chat.status()
-    assert st["standalone"] and not st["available"] and st["reason"] and st["selected"] is None
+    assert st["standalone"] and not st["available"] and st["selected"] is None
+    assert st["reason"] == chat.NOTHING_FOUND and "desktop app alone is not enough" in st["how"]
     models = ["model-b", "model-a"]                                       # in the server's own order
     monkeypatch.setattr(chat, "_get_json", lambda url, timeout=None:
                         {"data": [{"id": m} for m in models]} if url.startswith(chat.LOCAL_SERVERS[0][2]) else None)
@@ -130,7 +132,13 @@ def test_a_turn_with_a_local_model_runs_the_explorers_tools_and_streams_the_answ
 
 
 FAKE_CLAUDE = r'''#!{python}
-import json, sys
+import json, os, sys
+if sys.argv[1:3] == ["auth", "status"]:              # asked whether it is signed in: as the file beside it says
+    said = open({log!r} + ".auth").read().strip() if os.path.exists({log!r} + ".auth") else "in"
+    if said == "old":
+        sys.exit("error: unknown command 'auth'")
+    print(json.dumps({{"authMethod": "claude.ai" if said == "in" else "none", "email": "someone@example.org"}}))
+    sys.exit(0 if said == "in" else 1)
 open({log!r}, "a").write(json.dumps(sys.argv[1:]) + "\n")
 say = lambda **o: print(json.dumps(o), flush=True)
 say(type="system", subtype="init", session_id="session-1")
@@ -170,3 +178,49 @@ def test_a_turn_with_claude_code_has_only_the_explorers_tools_and_resumes_its_se
         assert again[again.index("--resume") + 1] == "session-1"
     finally:
         srv.shutdown()
+
+
+def test_claude_code_not_signed_in_is_said_before_a_question_is_sent(tmp_path, monkeypatch):
+    """Claude Code is asked whether it is signed in: when it says no, the chat is not offered and says how to sign in;
+    when it cannot say (an older one), it is offered as before; a yes is remembered, a no is asked again."""
+    log, exe = tmp_path / "argv.jsonl", tmp_path / "claude"
+    exe.write_text(FAKE_CLAUDE.format(python=sys.executable, log=str(log)))
+    exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
+    auth = Path(str(log) + ".auth")
+    monkeypatch.setattr(chat.shutil, "which", lambda name: str(exe) if name == "claude" else None)
+    monkeypatch.setattr(chat, "_get_json", lambda url, timeout=None: None)        # no local server
+    monkeypatch.setattr(chat, "_SIGNED_IN", {})
+    auth.write_text("out")
+    st = chat.status()
+    assert not st["available"] and st["selected"] is None and st["reason"] == chat.NOT_SIGNED_IN and st["how"] == chat.SIGN_IN
+    assert st["providers"] == [{"id": "claude-code", "name": "Claude Code", "configured": False, "signed_in": False, "models": []}]
+    assert "someone@example.org" not in json.dumps(st)                    # nothing of the account is passed on
+    (frame,) = chat.turn(None, {"prompt": "anything"})                    # a question sent anyway: the same words, no run
+    assert frame == {"type": "error", "error": f"{chat.NOT_SIGNED_IN}. {chat.SIGN_IN}"} and not log.exists()
+    auth.write_text("in")                                                 # signed in since: found the next time
+    assert chat.status()["available"] and chat.providers()[0]["signed_in"] is True
+    auth.write_text("out")                                                # a yes is remembered for a while
+    assert chat.providers()[0]["signed_in"] is True
+    monkeypatch.setattr(chat, "_SIGNED_IN", {})
+    auth.write_text("old")                                                # it cannot say: offered, a turn finds out
+    st = chat.status()
+    assert st["available"] and st["providers"][0]["signed_in"] is None and st["providers"][0]["configured"]
+
+
+def test_a_turn_that_fails_for_want_of_a_sign_in_says_how_in_the_chats_own_words(tmp_path, monkeypatch):
+    exe = tmp_path / "claude"
+    exe.write_text(f"""#!{sys.executable}
+import json, sys
+if sys.argv[1:3] == ["auth", "status"]:
+    sys.exit("error: unknown command 'auth'")
+print(json.dumps({{"type": "result", "subtype": "success", "is_error": True, "result": "Not logged in · Please run /login"}}))
+sys.exit(1)
+""")
+    exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setattr(chat.shutil, "which", lambda name: str(exe) if name == "claude" else None)
+    monkeypatch.setattr(chat, "_get_json", lambda url, timeout=None: None)
+    monkeypatch.setattr(chat, "_SIGNED_IN", {})
+    h = SimpleNamespace(server=SimpleNamespace(server_address=("127.0.0.1", 1)))
+    (frame,) = chat.turn(h, {"prompt": "anything"})
+    assert frame["type"] == "error" and frame["error"] == f"{chat.NOT_SIGNED_IN}. {chat.SIGN_IN}"
+    assert "/login" not in frame["error"]                                 # a command the chat box cannot run
