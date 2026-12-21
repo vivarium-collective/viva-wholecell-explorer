@@ -61,6 +61,8 @@ PARAMS = {
               "field_path, bulk:<species> (a molecule's count), unique:<type> or reaction:<id> (its rate).",
     "comparison": "A saved comparison's name, exactly as groups lists it.",
     "compare_with": "A second run's name, with run in place of a comparison: the reference the run is compared with.",
+    "parameter": "A parameter's name or words from it (e.g. gtp_per_translation, or 'cell density'), or its exact id "
+                 "as a candidate lists it (scalars:<id> or growth_rate:<id>).",
     "contrast": "A contrast's name exactly as groups lists it. Needed with a process when there are several.",
     "process": "A part's process_key exactly as contributions returned it: the steps behind that part.",
     "molecule": "A molecule's exact id, compartment included (e.g. MONOMER0-160[c], as signals lists it, with or "
@@ -116,6 +118,11 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
                "and how each regulator's count changed: each fact cited as its own tool cites it, and what could "
                "not be found in notes. The facts for an 'Interpretation:' paragraph; nothing more.",
                ["run", "molecule"], ["run", "molecule"]),
+    "parameter": ("one of the model's own parameters: its value, source and where it is used",
+                  "No run needed. Its value and units, where the value comes from (file and line, how it was set), and "
+                  "the processes and settings it reaches in this cell. A name that matches several gives the "
+                  "candidates: ask which. The model's value, not what a run did with it.",
+                  ["parameter"], ["parameter"]),
     "plot": ("put fields and molecules on the Explorer's Plots page",
              "Checks each item against this run (a recorded field, a molecule's count, a unique molecule or a "
              "metabolic reaction's rate) and returns panels for the Plots page; the user adds them with a button "
@@ -808,6 +815,8 @@ def _allowed(summary: dict) -> list:
     if "plot_panels" in summary:                         # a plot result states no number of its own
         return []
     if "comparison" in summary:                          # a saved comparison of variants: every number it states
+        return _numbers(summary)
+    if "used_by" in summary:                             # a parameter: every number it states
         return _numbers(summary)
     if "processes" in summary or "units" in summary:     # changed_by / regulated_by: every number they state
         v = _numbers(summary)
