@@ -36,6 +36,18 @@
   a recording, a replay, a chat turn or a saved comparison: only the Explorer's own page can.
 - **Another `--host` opens it to the network.** Anyone who can reach that address can read its runs and start
   recordings and replays. Use it only on a network you trust, and name the address others use with `--allow-host`.
+- **From another device.** "This computer" is the one running the Explorer. To browse an Explorer that runs on
+  a lab server or an HPC node from your laptop, tunnel to it, which opens nothing to the network:
+
+  ```
+  ssh -L 8334:localhost:8334 <server>        # then open http://localhost:8334 on your laptop
+  ```
+
+  To open it by the server's own address instead (`http://<server>:8334`), start it with
+  `--host 0.0.0.0 --allow-host <server>`, naming the address you will type in the browser; without
+  `--allow-host` it refuses requests addressed to that name. Anyone who can reach the address can then use it.
+  Through a tunnel everything works as on the server, the chat included: it runs the server's AI, with the
+  server's sign-in. By the server's address the chat is refused, since a turn runs that AI at its owner's cost.
 - **Replaying a run runs its code.** A replay loads the run's saved states and, in exact mode, its own code and
   settings. Replay only runs you or someone you trust made.
 
