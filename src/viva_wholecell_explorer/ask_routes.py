@@ -540,8 +540,9 @@ def _below(steps: dict) -> dict:
     if steps.get("upstream"):
         out["upstream"] = {k: v[:MAX_BELOW] for k, v in steps["upstream"].items() if v}
     out["reading"] = {
-        "expression": "steps multiply to the part's change (ratio); 'dilution' is what one copy made adds to the value "
-                      "compared: how long it was there and, for a concentration, the cell's volume. 'few' (or 'most', where there "
+        "expression": "steps multiply to the part's change (ratio); 'weight of each copy' (key dilution) is how much one copy "
+                      "made counts in the value compared: how long it was there and, for a concentration, the cell's volume; "
+                      "higher means LESS dilution, so say it that way round. 'few' (or 'most', where there "
                       "are no rates): the initiations counted, given only when so few that the steps are mostly chance. upstream: what each step depends on, as recorded",
         "subunits": "how many complexes each protein subunit's copies are enough for; limits_from / limits_to mark one "
                     "that is used up, so it limits the complex",
@@ -606,9 +607,12 @@ def contributions(h, qs: dict) -> dict:
         if t.get("below"):
             out["steps_below"] = t["below"]
         if t.get("dilution"):
+            more = t["dilution"]["ratio"] > 1
             out["mostly_dilution"] = {"per_copy_ratio": t["dilution"]["ratio"], "copies_made_ratio": t["dilution"]["made"],
-                                      "note": "this part changed more by what each copy made adds to the concentration "
-                                              "(the cell's volume, how long the copy was there) than by how many were made"}
+                                      "says": "mostly less dilution" if more else "mostly more dilution",
+                                      "note": "this part changed more by how much each copy made counts toward the concentration "
+                                              "(the cell's volume, how long the copy was there) than by how many were made: each copy "
+                                              + ("counts more, so there was LESS dilution" if more else "counts less, so there was MORE dilution")}
         if t.get("parts"):
             out["made_of"] = [part(x) for x in t["parts"]]
         return out

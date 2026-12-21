@@ -599,6 +599,7 @@ def test_a_molecules_contributions_add_up_in_compare_variants_and_in_compare_wit
     where = p.pg.locator("#g-selp .gselh a").get_attribute("href")
     # the same two runs in Compare with: on the molecule's own page
     p.open(f"/?run=longer&compare=shorter{where}", "#contrib-panel .ctrrow.ctrtot", timeout=FIRST_WAIT_MS)
+    assert "Not tested: one run on each side" in p.text("#contrib-panel .ctrnt")              # one run each: said
     for el in p.pg.locator("#contrib-panel .ctr").element_handles():
         if el.query_selector(".ctrtot"):
             _adds_up(el.evaluate(_SPLIT))
@@ -616,7 +617,7 @@ def _expression(**other):
 BELOW = {
     "steps": (lambda: {"kind": "expression", **_expression(copies=4.0, made=300.0, share=90.0), "upstream": {
         "initiation": [{"key": "t", "label": "A factor bound per promoter", "unit": "", "id": "T0", "from": 0.25, "to": 0.5}]}},
-        ["gene copies", "initiations per gene copy", "dilution", "A factor bound per promoter", "all steps, multiplied", "\u00d70.300"]),
+        ["gene copies", "initiations per gene copy", "weight of each copy", "A factor bound per promoter", "all steps, multiplied", "\u00d70.300"]),
     "few initiations": (lambda: {"kind": "expression", **_expression(initiations=5.0)}, ["Only 5 initiations", "mostly chance"]),
     "nothing to divide by": (lambda: {"kind": "expression", **_expression(initiations=0.0)},
                              ["proteins made", "No initiation in other", "no rates to compare"]),
@@ -645,17 +646,30 @@ def test_each_answer_the_level_below_a_process_can_give_is_drawn(page, two_runs)
         assert not re.search(r"undefined|NaN|Infinity|\[object", html), f"{name}: {html}"
 
 
+def test_the_replicate_plot_shows_every_variants_name_in_full(page, two_runs):
+    p = page(two_runs)
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    names = ["wild type", "a variant with a long name", "succinate", "x"]
+    for room in (None, 298):                            # a whole panel's width, and the selected molecule's card
+        svg = p.pg.evaluate("""([names, room]) => { const x = document.createElement("div"); document.body.prepend(x);
+          x.innerHTML = gStrip({molecule: "M", contrasts: [], groups: names.map((n, j) => ({name: n, mean: 10 + j, samples: [{label: "s", value: 10 + j}]}))}, "counts", room);
+          const t = [...x.querySelectorAll("svg text")].map((e) => e.textContent); x.remove(); return t; }""", [names, room])
+        shown = " ".join(svg).replace(" ", "")
+        assert "\u2026" not in shown and all(n.replace(" ", "") in shown for n in names), (room, svg)
+
+
 def test_a_process_opens_to_the_level_below_and_closes(page, two_runs):
     p = page(two_runs)
     p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
     p.pg.evaluate("""(below) => { const x = document.createElement("div"); x.id = "t-ctr"; document.body.prepend(x); window.asked = [];
       const term = (key, value, below) => ({key, label: key, value, below});
       const c = (name, terms) => ({name, differs: true, from: {name: "a", value: 10}, to: {name: "b", value: 25}, difference: 15, terms, notes: []});
-      ctrDraw(x, {per: "cell", contrasts: [c("first", [{...term("making", 20, true), dilution: {ratio: 2.07, made: 0.94}}, term("using", -5, false)]), c("second", [term("joining", 15, true), {...term("moves", 2, undefined), parts: [term("on", -900), term("off", 902)]}])]},
+      ctrDraw(x, {per: "cell", contrasts: [c("first", [{...term("making", 20, true), dilution: {ratio: 2.07, made: 0.94}}, {...term("using", -5, false), dilution: {ratio: 0.5, made: 0.9}}]), c("second", [term("joining", 15, true), {...term("moves", 2, undefined), parts: [term("on", -900), term("off", 902)]}])]},
         async (process, contrast) => { asked.push([process, contrast]); return below; }); }""", _WHAT | BELOW["steps"][0]())
     assert p.pg.locator("#t-ctr .ctrtog").count() == 1                     # only where there is a level below
     toggle, box = p.pg.locator("#t-ctr .ctrtog"), p.pg.locator("#t-ctr .ctrbelow")
-    assert p.text("#t-ctr .ctrdil") == "mostly dilution (\u00d72.07)" and p.pg.locator("#t-ctr .ctrdil").count() == 1
+    assert p.pg.locator("#t-ctr .ctrdil").all_inner_texts() == ["mostly less dilution (each copy counts \u00d72.07)",
+                                                                 "mostly more dilution (each copy counts \u00d70.500)"]
     toggle.click()
     p.wait("#t-ctr .ctrbelow table")
     assert toggle.get_attribute("aria-expanded") == "true"
@@ -755,6 +769,9 @@ def test_the_chat_reads_a_difference_split_by_process_and_its_buttons_open_it(pa
         p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
         _chat_says(p, text)
         labels = p.pg.locator(".askgo button").all_inner_texts()
+        # each under the number its citation has in the text (1, 2, 3 in order of first use)
+        assert p.pg.locator(".askgoi .askgon").all_inner_texts() == ["1", "2", "3"]
+        assert [len(g.query_selector_all("button")) for g in p.pg.query_selector_all(".askgoi")] == [1, 1, 1]
         assert len(labels) == 3 and labels[0].startswith("Contributions to ") and labels[0].endswith("longer vs shorter"), labels
         assert labels[1].startswith("Contributions to ") and labels[1].endswith(slug) and labels[2].endswith(slug), labels
         p.pg.locator(".askgo button").nth(0).click()                        # the molecule's page, the two runs compared
@@ -822,6 +839,7 @@ def test_an_answer_citing_which_processes_changed_a_molecule_opens_each_of_them(
     p.open("/?run=longer", ".bcard", timeout=FIRST_WAIT_MS)
     _chat_says(p, f"It changed by {got['change']} {got['cite']['ref']}.")
     labels = p.pg.locator(".askgo button").all_inner_texts()
+    assert p.pg.locator(".askgoi .askgon").all_inner_texts() == ["1"]                  # one citation: its buttons together
     assert labels[0].startswith("Production and consumption of") and labels[1:] == [r["process"] for r in want], labels
     p.pg.locator(".askgo button").nth(1).click()
     p.pg.wait_for_function("(h) => decodeURIComponent(location.hash) === h", arg=f"#id=process:{want[0]['path']}")

@@ -118,7 +118,7 @@ def chain(x: dict) -> "list | None":
                 ("translation", "proteins made per mRNA", "per min", x["made"] / (x["mrna"] * t))]
     else:
         out += [("yield", "RNAs made per initiation", "", x["made"] / x["initiations"])]
-    return out + [("dilution", "dilution", "", x["share"] / x["made"])]
+    return out + [("dilution", "weight of each copy", "", x["share"] / x["made"])]       # higher: less dilution
 
 
 def _avg(xs: list) -> dict:
