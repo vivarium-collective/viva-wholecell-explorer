@@ -1164,6 +1164,15 @@ class ReplayJobs:
 
     def out_dir(self, lineage: Path, generation: int, workbench: "dict | None" = None,
                 workflow: "dict | None" = None, vecoli_name: "str | None" = None) -> Path:
+        """The replay's folder: always directly in the runs folder. Its name comes from what the run recorded (its
+        experiment, study, run id), so what would lead elsewhere (a "/" or "\\", a leading ".") is replaced; a name
+        that leads nowhere else is kept as it was, so a replay made earlier is still found."""
+        out = self._out_dir(lineage, generation, workbench, workflow, vecoli_name)
+        name = re.sub(r"[/\\\x00]", "_", out.name).lstrip(".") or f"replay_g{generation}"
+        return self.runs_dir / name
+
+    def _out_dir(self, lineage: Path, generation: int, workbench: "dict | None" = None,
+                 workflow: "dict | None" = None, vecoli_name: "str | None" = None) -> Path:
         if vecoli_name:                   # a vEcoli lineage: its experiment, variant and seed
             return self.runs_dir / f"{vecoli_name.replace('/', '_')}_g{generation}"
         # the script's own default name, so a replay made by hand is found too; a workbench run's
