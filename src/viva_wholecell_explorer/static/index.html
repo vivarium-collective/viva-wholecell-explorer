@@ -15524,13 +15524,16 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       const where = String(r.run || "").startsWith("model:") ? ""            // the model's own data: no run to name
         : (here && here.split(":").slice(0, -1).join(":") !== `recorded:${lin}` ? ` · ${lin}` : "") + (gen ? ` · gen ${gen}` : "");
       out.push({id, label: what + where});
+      // which processes made and used it: each of the three that changed it most, on its own page
+      if (r.kind === "writers") for (const x of (r.data || {}).places || [])
+        out.push({id, go: `id=${encodeURIComponent("process:" + x.path)}`, label: x.label, title: `Open ${x.label}: what it does and its settings`});
     }
     return out.slice(0, 8);
   }
   const placesHTML = (ps) => ps && ps.length ? `<div class="askgo">Open in Explorer: ${ps.map((x) =>
-    `<button type="button" data-ref="${esc(x.id)}"${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ` title="${esc(x.title || "Open the source data (cited time window highlighted where plotted)")}"`}>${esc(x.label)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
+    `<button type="button" data-ref="${esc(x.id)}"${x.go ? ` data-go="${esc(x.go)}"` : ""}${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ` title="${esc(x.title || "Open the source data (cited time window highlighted where plotted)")}"`}>${esc(x.label)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
   function wirePlaces(el) {
-    el.querySelectorAll(".askgo button").forEach((b) => b.onclick = () => { location.hash = "ask-ref=" + b.dataset.ref; });
+    el.querySelectorAll(".askgo button").forEach((b) => b.onclick = () => { location.hash = b.dataset.go || "ask-ref=" + b.dataset.ref; });
   }
   function render() {
     if (!dock) return;
