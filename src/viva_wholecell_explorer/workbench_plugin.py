@@ -155,6 +155,11 @@ def contributions(comparison: Optional[str] = Query(None, description=PARAMS["co
                                           "contrast": contrast, "process": process})
 
 
+@router.get("/explorer/parameter", **_doc("parameter"))
+def parameter(parameter: str = Query(..., description=PARAMS["parameter"]), ws: Path = Depends(get_workspace)) -> dict:
+    return _forward(ws, "parameter", {"parameter": parameter})
+
+
 @router.get("/explorer/plot", **_doc("plot"))
 def plot(run: str = RUN, panels: str = Query(..., description=PARAMS["panels"]), ws: Path = Depends(get_workspace)) -> dict:
     return _forward(ws, "plot", {"run": run, "panels": panels})
