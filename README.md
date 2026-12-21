@@ -11,7 +11,7 @@ Open it on a model to browse its molecules, genes, regulation, reactions, proces
 source data. Open a simulation to follow every molecule's count over time and the processes behind each change, and
 compare runs, variants or whole models.
 
-<img src="docs/img/molecule-page.png" width="920" alt="A molecule page in the Whole-Cell Explorer, for dihydrofolate reductase (folA) of the E. coli whole-cell model v2ecoli, with a recorded simulation of one generation (42 minutes, to division) open. The top bar names the model read on its badge. The left column gives the protein's identifiers, gene, initial count (398) and compartment. The main panel shows its count over the generation, rising in steps from 398 to 720; what changed it, with polypeptide elongation making 355 copies and protein degradation removing 33; and the order in which those two processes act within each time step.">
+<img src="docs/img/molecule-page.png" width="920" alt="A molecule page in the Whole-Cell Explorer, for dihydrofolate reductase (folA) of the E. coli whole-cell model v2ecoli, with a recorded simulation of one generation (42 minutes, to division) open. The top bar names the model read on its badge. The left column gives the protein's identifiers, gene, initial count (398) and compartment. The main panel shows its count over the generation, rising in steps from 398 to 720; its production and consumption by process, with polypeptide elongation making 355 copies and protein degradation removing 33; and the order in which those two processes act within each time step.">
 
 *An enzyme of the E. coli model over one recorded generation: its count, the processes that changed it, and
 the order in which they act within a time step.*
