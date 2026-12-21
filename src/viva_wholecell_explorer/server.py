@@ -982,7 +982,8 @@ class Handler(BaseHTTPRequestHandler):
         # what went wrong. Without this the client just sees a dropped request.
         try:
             if not mcp.own_host(self):     # a page whose own name was pointed here (DNS rebinding) reads nothing
-                return self._json({"error": "refused: this Explorer answers only to this computer's own address"}, 403)
+                return self._json({"error": "refused: this Explorer answers only to this computer's own address. From another device, "
+                                         "tunnel to it (ssh -L), or start it with --allow-host <this name>: see docs/running.md, Safety"}, 403)
             self._route()
         except BrokenPipeError:
             raise
