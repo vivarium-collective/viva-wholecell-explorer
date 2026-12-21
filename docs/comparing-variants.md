@@ -44,6 +44,10 @@ against wild type, a dose series, several variants with several seeds each.
 - **On the lists and in the chat.** A saved comparison adds a log2 fold change and q column per contrast to the
   lists of proteins, complexes, metabolites, transcription factors and units (and a filter for the molecules
   called). The chat's `groups` tool reads a saved comparison, cited, so its numbers are checked like any other.
+  Its `contributions` tool reads a molecule's Contributions to the difference, in a saved comparison or between two
+  runs as Compare with compares them, and the steps behind one process. Under an answer, a button for each place
+  cited opens it: Compare variants with the molecule selected, or the molecule's page with the two runs compared,
+  the cited process's steps open.
 
 Compare with and Multiseed run the same analysis on their two sides, with the same criteria, for molecules and for
 every measurement: what differs from the compared run or seeds is marked on its list or Measurements page, and

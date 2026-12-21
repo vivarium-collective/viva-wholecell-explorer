@@ -13,11 +13,13 @@ a browser: Playwright's Chromium (``playwright install chromium``), else the ins
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
 import tempfile
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -666,6 +668,108 @@ def test_a_process_opens_to_the_level_below_and_closes(page, two_runs):
     p.pg.locator("#t-ctr .ctrtog[data-net]").click()                        # a net part: its own parts, nothing asked
     net = p.pg.locator("#t-ctr .ctrbelow").last.inner_text()
     assert "on" in net and "\u2212900" in net and "+902" in net and len(p.pg.evaluate("asked")) == 2
+
+
+def test_a_cited_split_opens_at_its_contrast_with_its_process_open_and_marked(page, two_runs):
+    p = page(two_runs)
+    p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+    p.pg.evaluate("""(below) => { const x = document.createElement("div"); x.id = "t-cited"; document.body.prepend(x); window.asked = [];
+      const term = (key, value, below) => ({key, label: key, value, below});
+      const c = (name, terms) => ({name, differs: true, from: {name: "a", value: 10}, to: {name: "b", value: 25}, difference: 15, terms, notes: []});
+      ctrDraw(x, {per: "cell", contrasts: [c("first", [term("making", 20, true), term("using", -5, false)]), c("second", [term("joining", 12, true), term("making", 3, true)])]},
+        async (process, contrast) => { asked.push([process, contrast]); return below; }, {contrast: "second", process: "joining"}); }""", _WHAT | BELOW["steps"][0]())
+    p.wait("#t-cited .ctrbelow table")
+    assert p.pg.locator("#t-cited select").input_value() == "1"            # the contrast cited, not the first
+    assert p.pg.evaluate("asked") == [["joining", "second"]]
+    assert [x.strip() for x in p.pg.locator("#t-cited .ctrcited").all_inner_texts()][0].startswith("\u25b8joining")
+    assert p.pg.locator("#t-cited .ctrcited").count() == 1
+
+
+def _ask(base, name, **q):
+    with urllib.request.urlopen(f"{base}/api/ask/{name}?{urllib.parse.urlencode(q)}", timeout=FIRST_WAIT_MS / 1000) as r:
+        return json.load(r)
+
+
+def _split_adds_up(c):
+    size = max(abs(c["difference"]), *(abs(x["contribution"]) for x in c["parts"]))
+    assert c["parts"] and c["parts_not_listed"] is None and size > 0, c
+    assert abs(sum(x["contribution"] for x in c["parts"]) - c["difference"]) <= 1e-4 * size, c
+    assert abs(c["other"]["mean"] - c["reference"]["mean"] - c["difference"]) <= 1e-4 * max(size, abs(c["other"]["mean"])), c
+
+
+def _chat_says(p, text):
+    """The chat panel answering ``text``: the AI is stood in for, the Explorer checks and cites as it does."""
+    line = lambda x: json.dumps(x) + "\n"                                  # noqa: E731
+    p.pg.route("**/api/ai/status", lambda r: r.fulfill(json={"standalone": True, "available": True,
+               "selected": {"provider": "claude-code", "model": None},
+               "providers": [{"id": "claude-code", "name": "Claude Code", "configured": True, "models": []}]}))
+    p.pg.route("**/api/chat/turn", lambda r: r.fulfill(content_type="application/x-ndjson",
+               body=line({"type": "text-delta", "text": text}) + line({"type": "done", "messages": []})))
+    if not p.pg.locator(".askcompose textarea").count():
+        p.pg.locator("#asklink").click()
+    p.wait(".askcompose textarea")
+    p.pg.locator(".askcompose button:not([disabled])").first.wait_for(timeout=WAIT_MS)
+    p.pg.locator(".askcompose textarea").fill("why does it differ?")
+    p.pg.locator(".askcompose textarea").press("Enter")
+    p.wait(".askgo button")
+
+
+def test_the_chat_reads_a_difference_split_by_process_and_its_buttons_open_it(page, two_runs):
+    """The contributions tool, between two runs and in a saved comparison: its parts add up to the difference it
+    states, an answer's numbers are checked against it, and the button under the answer opens the split it cites."""
+    p = page(two_runs)
+    _compared(p)
+    p.pg.locator("#g-csm .csmrow").first.click()
+    p.pg.locator(".gtable tr[data-i] td:last-child").first.click()
+    p.wait("#g-selctr .ctrrow.ctrtot")
+    species = p.text("#g-selp .mono")
+    # two runs, as Compare with compares them
+    got = _ask(two_runs, "contributions", run="longer", compare_with="shorter", molecule=species)
+    (c,) = got["contrasts"]
+    _split_adds_up(c)
+    assert c["reference"]["variant"] == "shorter" and got["unit"] in ("counts/\u00b5m\u00b3", "counts per cell")
+    assert "not its cause" in got["how_to_use"] and "not what made" in got["meaning"]
+    ref = got["cite"]["ref"]
+    chk = _ask(two_runs, "check_answer", text=f"The difference is {c['difference']} {ref}. It is not 987654.25 {ref}.")
+    assert (chk["matched"], chk["mismatches"], chk["ok"]) == (1, 1, False), chk
+    # what cannot be answered is refused, with what can
+    assert "refused" in _ask(two_runs, "contributions", molecule=species)
+    assert _ask(two_runs, "contributions", run="longer", compare_with="longer", molecule=species)["refused"]
+    assert _ask(two_runs, "contributions", run="longer", compare_with="shorter", molecule="NOT-A-MOLECULE[c]")["refused"]
+    none = _ask(two_runs, "contributions", run="longer", compare_with="shorter", molecule=species, process="not-a-process")
+    assert "refused" in none and "not-a-process" in none["refused"]
+    # the same two runs as a saved comparison
+    slug = p.pg.evaluate("""async () => (await (await fetch("/api/comparison", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({save: true, spec: {name: "cited by the chat", groups: [{name: "short", samples: [{run: "shorter"}]}, {name: "long", samples: [{run: "longer"}]}]}})})).json()).slug""")
+    try:
+        saved = _ask(two_runs, "contributions", comparison=slug, molecule=species)
+        assert saved["comparison"] == slug and "refused" not in saved, saved
+        (k,) = saved["contrasts"]
+        _split_adds_up(k)
+        assert _ask(two_runs, "contributions", comparison=slug, molecule=species, contrast="no such")["candidates"] == [k["contrast"]]
+        one = _ask(two_runs, "groups", comparison=slug, molecule=species)
+        text = f"It differs by {c['difference']} {ref}. In the saved comparison by {k['difference']} {saved['cite']['ref']}; see {one['cite']['ref']}."
+        # the buttons under an answer: one for each place cited
+        p.open("/", ".bcard", timeout=FIRST_WAIT_MS)
+        _chat_says(p, text)
+        labels = p.pg.locator(".askgo button").all_inner_texts()
+        assert len(labels) == 3 and labels[0].startswith("Contributions to ") and labels[0].endswith("longer vs shorter"), labels
+        assert labels[1].startswith("Contributions to ") and labels[1].endswith(slug) and labels[2].endswith(slug), labels
+        p.pg.locator(".askgo button").nth(0).click()                        # the molecule's page, the two runs compared
+        p.wait("#contrib-panel .ctrrow.ctrtot", FIRST_WAIT_MS)
+        assert "run=longer" in p.pg.url and "compare=shorter" in p.pg.url
+        assert p.pg.locator(f'#contrib-panel .ctr[data-species="{species}"] .ctrtot').count() == 1
+        assert "Cited: contributions to the difference" in p.text("#runbanner")
+        p.pg.locator(".askgo button").nth(1).click()                        # Compare variants, the molecule selected
+        p.wait("#g-selctr .ctrrow.ctrtot", FIRST_WAIT_MS)
+        assert p.text("#g-selp .mono") == species and urllib.parse.unquote(p.pg.url).endswith(f"#groups={slug}&mol={species}")
+        assert species in p.text(".gtable tr.gsel")                         # and its row, on the page it is on
+        p.pg.locator("#g-unsel").click()
+        p.pg.locator(".askgo button").nth(2).click()                        # the same molecule cited again: selected again
+        p.wait("#g-selp .gselh")
+        assert p.text("#g-selp .mono") == species
+    finally:
+        p.pg.evaluate("""(name) => fetch("/api/comparison-delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name})})""", slug)
 
 
 # --------------------------------------------------------------------------- #

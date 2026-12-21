@@ -60,6 +60,9 @@ PARAMS = {
     "panels": "What to plot: panels separated by ';', items overlaid on one panel by ','. Each item an exact "
               "field_path, bulk:<species> (a molecule's count), unique:<type> or reaction:<id> (its rate).",
     "comparison": "A saved comparison's name, exactly as groups lists it.",
+    "compare_with": "A second run's name, with run in place of a comparison: the reference the run is compared with.",
+    "contrast": "A contrast's name exactly as groups lists it. Needed with a process when there are several.",
+    "process": "A part's process_key exactly as contributions returned it: the steps behind that part.",
     "molecule": "A molecule's exact id, compartment included (e.g. MONOMER0-160[c], as signals lists it, with or "
                 "without bulk:); for regulated_by also a gene's protein id or a transcription unit id.",
 }
@@ -123,6 +126,12 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
                "counts up and down, and the molecules with the smallest q; with a molecule too: its fold change, "
                "95% CI and q per contrast, and each sample's value. 'not tested' has no q: say so.",
                ["comparison", "molecule", "limit"], []),
+    "contributions": ("which processes a molecule's difference between variants arose in",
+                      "The molecule's mean in each variant of a saved comparison (or in run and compare_with, with "
+                      "no comparison), their difference, and that difference split into the initial count's part and "
+                      "each process's (they add up). With a process: the steps behind its part. Where the difference "
+                      "arose, not its cause. Needs runs that recorded changes by process.",
+                      ["comparison", "run", "compare_with", "molecule", "contrast", "process"], ["molecule"]),
     "checks": ("the run's failed data checks",
                "Checks that the run's data still means what the Explorer assumes. A failed check means numbers on "
                "the pages it affects may be wrong for this run: say so beside them.",
@@ -136,6 +145,10 @@ COUNT_MEANING = ("molecules of this species id in the run's bulk counts, one val
                  "bound into a complex are counted under the complex's own id, not here")
 LEDGER_MEANING = ("which process changed a count is accounting (who wrote the change), not why: "
                   "it does not say what caused it")
+
+SPLIT_MEANING = ("the difference between two variants' means, split into the initial count's part and each process's "
+                 "net change, weighted as the value compared is; the parts add up to the difference. A part says "
+                 "where the difference arose, not what made that process act differently")
 
 
 # --------------------------------------------------------------------------- #
@@ -231,6 +244,9 @@ def cite(run, refs: Refs, column: "str | None" = None, window: "tuple | None" = 
 
 #: a citation of a saved comparison of variants: its "run" is this prefix and the comparison's name
 COMPARISON_REF = "comparison:"
+
+#: a citation of two runs compared (Compare with): its "run" is this prefix and "<run>|<the reference run>"
+PAIR_REF = "pair:"
 
 #: a citation of a model, not a run: its "run" is this prefix and the model's key (``model_key``)
 MODEL_REF = "model:"

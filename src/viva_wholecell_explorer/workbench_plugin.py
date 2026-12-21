@@ -145,6 +145,16 @@ def groups(comparison: Optional[str] = Query(None, description=PARAMS["compariso
     return _forward(ws, "groups", {"comparison": comparison, "molecule": molecule, "limit": limit})
 
 
+@router.get("/explorer/contributions", **_doc("contributions"))
+def contributions(comparison: Optional[str] = Query(None, description=PARAMS["comparison"] + " Or give run and compare_with."),
+                  run: Optional[str] = Query(None, description=PARAMS["run"]),
+                  compare_with: Optional[str] = Query(None, description=PARAMS["compare_with"]), molecule: str = MOLECULE,
+                  contrast: Optional[str] = Query(None, description=PARAMS["contrast"]),
+                  process: Optional[str] = Query(None, description=PARAMS["process"]), ws: Path = Depends(get_workspace)) -> dict:
+    return _forward(ws, "contributions", {"comparison": comparison, "run": run, "compare_with": compare_with, "molecule": molecule,
+                                          "contrast": contrast, "process": process})
+
+
 @router.get("/explorer/plot", **_doc("plot"))
 def plot(run: str = RUN, panels: str = Query(..., description=PARAMS["panels"]), ws: Path = Depends(get_workspace)) -> dict:
     return _forward(ws, "plot", {"run": run, "panels": panels})
