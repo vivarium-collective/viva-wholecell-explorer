@@ -11,7 +11,8 @@ GET  /api/comparison-molecule?name=&species=   one molecule: every sample's valu
 POST /api/comparison        {spec, save}       results of a comparison (kept when ``save``)
 POST /api/comparison-delete {name}             a saved comparison removed
 
-The POSTs are taken only from the Explorer's own page on this machine (``chat.allowed``).
+The POSTs are taken as every POST is (server.do_POST: this computer only, and from a browser only the
+Explorer's own page), so they also work inside the workbench, whose forwarder drops the page's Origin.
 """
 from __future__ import annotations
 
@@ -681,9 +682,9 @@ def get(h, path: str, qs: dict):
 
 
 def post(h, path: str, body: dict):
-    from viva_wholecell_explorer import chat
-    if not chat.allowed(h):
-        return h._json({"error": "only the Explorer's own page may do this"}, 403)
+    """Who may: the server's check on every POST (mcp.own_host, mcp.own_page): this computer only, and from a browser only
+    the Explorer's own page. A request with no Origin is accepted, as on the other POSTs: inside the workbench the page's
+    requests arrive through its forwarder, which does not pass Origin on."""
     try:
         if path == "/api/comparison":
             spec = cmp_mod.normalize(body.get("spec") or {})

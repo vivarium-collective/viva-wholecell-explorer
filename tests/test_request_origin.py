@@ -58,9 +58,9 @@ def test_a_post_from_another_page_is_refused_and_from_the_explorers_own_is_not(b
     for other in ("https://some-site.example", "http://localhost:8888", "http://127.0.0.1:1"):
         assert _call(url + path, "POST", {"Origin": other, "Content-Type": "text/plain"}, {}) == 403, other
     assert _call(url + path, "POST", {"Origin": f"http://127.0.0.1:{port}"}, {}) != 403
-    # a script on this computer (no Origin): accepted, except where the Explorer's own page is required (the chat, at the
-    # person's cost; the saved comparisons, as before)
-    assert (_call(url + path, "POST", {}, {}) == 403) == (path in ("/api/chat/turn", "/api/comparison-delete"))
+    # no Origin (a script on this computer, or the page inside the workbench, whose forwarder drops it): accepted, except a
+    # chat turn, which runs the AI of this computer at its owner's cost and so needs the Explorer's own page
+    assert (_call(url + path, "POST", {}, {}) == 403) == (path == "/api/chat/turn")
 
 
 def test_the_read_only_tools_take_an_assistants_page_on_this_computer_but_not_another_sites(base):
