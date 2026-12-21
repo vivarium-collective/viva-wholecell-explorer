@@ -287,10 +287,12 @@ def test_the_server_compares_saves_lists_exports_and_deletes(tmp_path, monkeypat
         with urllib.request.urlopen(f"{base}{path}?{urllib.parse.urlencode(q)}", timeout=60) as r:
             return r.read()
     try:
-        for origin in (None, "https://elsewhere.example"):              # only the Explorer's own page
+        for origin in ("https://elsewhere.example", "http://localhost:1"):   # another site, or another page here
             with pytest.raises(urllib.error.HTTPError) as e:
                 post("/api/comparison", {"spec": spec}, origin)
             assert e.value.code == 403
+        # no Origin: the page inside the workbench, whose forwarder does not pass it on
+        assert [g["n"] for g in post("/api/comparison", {"spec": spec}, None)["groups"]] == [3, 3]
         res = post("/api/comparison", {"spec": spec, "save": True})
         assert res["slug"] and [g["n"] for g in res["groups"]] == [3, 3]
         assert res["names"]["X[c]"]["name"] == "made-up X"
