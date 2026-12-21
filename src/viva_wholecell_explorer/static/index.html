@@ -1210,6 +1210,7 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .ctr .ctrsum { font-size: 12.5px; margin: 2px 0 6px; } .ctr .ctrrow { display: grid; grid-template-columns: minmax(84px, 1.1fr) minmax(0, 1.6fr) auto; gap: 8px; align-items: center; padding: 2px 0; font-size: 12.5px; }
 .ctr .ctrbar { position: relative; height: 12px; background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat; } .ctr .ctrbar i { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
 .ctr .ctrv { font-variant-numeric: tabular-nums; text-align: right; min-width: 56px; } .ctr .ctrtog { border: 0; background: none; padding: 0 2px 0 0; margin: 0; cursor: pointer; color: var(--muted); font-size: 11px; width: 14px; } .ctr .ctrtog[aria-expanded="true"] { transform: rotate(90deg); }
+.ctr .ctrrow.ctrcited { background: var(--accent-soft, color-mix(in srgb, var(--accent) 12%, transparent)); border-radius: 4px; }
 .ctr .ctrbelow { margin: 2px 0 8px 6px; padding: 6px 0 2px 12px; border-left: 2px solid var(--line); font-size: 12px; } .ctr .ctrbelow table { border-collapse: collapse; width: 100%; } .ctr .ctrbelow th { font-weight: 500; color: var(--muted); text-align: right; padding: 1px 0 3px 10px; } .ctr .ctrbelow th:first-child, .ctr .ctrbelow td:first-child { text-align: left; padding-left: 0; }
 .ctr .ctrbelow td { text-align: right; padding: 2px 0 2px 10px; font-variant-numeric: tabular-nums; vertical-align: top; } .ctr .ctrbelow tr.up td { color: var(--muted); font-size: 11.5px; } .ctr .ctrbelow tr.up td:first-child { padding-left: 14px; } .ctr .ctrbelow tr.most td { font-weight: 600; } .ctr .ctrbelow p { margin: 4px 0; }
 .csm { max-width: 760px; } .csm h4 { margin: 12px 0 4px; font-size: 13px; } .csm .csmrow { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 90px; gap: 10px; align-items: center; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; color: inherit; text-align: left; cursor: pointer; }
@@ -8356,6 +8357,14 @@ function gFilterBar(res) {
 
 function gRenderResult(res, el, slug) {
   if (GROUPS.fFor !== res.name) { GROUPS.f = gFilter0(); GROUPS.fFor = res.name; GROUPS.sel = null; GROUPS.zoom = {}; }
+  // an address that names a molecule (the button under a chat answer that cites it): selected once, and its split
+  // opened at the contrast and process named
+  const hp = hashParams(), at = hp.get("mol") ? location.hash : "";
+  if (at && GROUPS.wantAt !== at) {
+    GROUPS.wantAt = at;
+    const i = res.molecules.indexOf(hp.get("mol"));
+    if (i >= 0) { GROUPS.sel = i; GROUPS.want = {i, contrast: hp.get("contrast"), process: hp.get("process")}; }
+  }
   const K = res.contrasts.length;
   const g = res.groups, tested = res.contrasts.some((c) => c.tested);
   el.innerHTML = `<div class="runhead"><h2>${esc(slug ? res.name : "Results")}</h2>
@@ -8492,7 +8501,9 @@ function gInteract(res, el, slug, vols, table) {
     const m = res.molecules[i];
     pan.innerHTML = `<div class="gselh"><a href="#id=${encodeURIComponent(gEntity(res, m).id)}" title="Open its page">${esc(gLabel(res, m))} →</a><button class="gx" id="g-unsel" aria-label="Clear the selection" title="Clear the selection (Esc)">×</button></div>
       <div class="cat mono" style="font-size:11px;margin-bottom:6px">${esc(m)}</div>${gFigures(res, i)}<div id="g-selplot" class="cat" style="margin-top:8px">Loading replicate data…</div><div id="g-selctr"></div>`;
-    ctrFetch(res, slug, m).then((x) => { if (GROUPS.sel === i) ctrDraw($("#g-selctr"), x, (p, c) => ctrFetch(res, slug, m, p, c)); });
+    ctrFetch(res, slug, m).then((x) => { if (GROUPS.sel !== i) return;
+      const want = GROUPS.want && GROUPS.want.i === i ? GROUPS.want : null; GROUPS.want = null;
+      ctrDraw($("#g-selctr"), x, (p, c) => ctrFetch(res, slug, m, p, c), want); });
     $("#g-unsel").addEventListener("click", () => select(null));
     const d = await gFetchMolecule(res, slug, m, false);
     if (GROUPS.sel !== i || !document.body.contains(pan)) return;           // another was selected meanwhile
@@ -8633,23 +8644,38 @@ function ctrWire(host, per, fetchBelow, terms) {
     box.innerHTML = ctrBelow(await fetchBelow(b.dataset.proc).catch((e) => ({error: String(e)})), per);
   }));
 }
-function ctrDraw(host, d, fetchBelow) {
+// want: {contrast, process} to show first (a citation's), the process's steps open and its row marked
+function ctrDraw(host, d, fetchBelow, want = null) {
   if (!host) return;
   if (!d || d.error || !(d.contrasts || []).length) { host.innerHTML = d && d.error ? `<span class="gerr">${esc(d.error)}</span>` : ""; return; }
   let k = Math.max(0, d.contrasts.findIndex((c) => c.differs && !c.missing)); if (d.contrasts[k].missing) k = Math.max(0, d.contrasts.findIndex((c) => !c.missing));
+  if (want && want.contrast && d.contrasts.some((c) => c.name === want.contrast)) k = d.contrasts.findIndex((c) => c.name === want.contrast);
   const pick = d.contrasts.length > 1 ? `<select aria-label="Contrast">${d.contrasts.map((c, j) => `<option value="${j}"${j === k ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : "";
   host.innerHTML = `<div class="ctr"><h4><span class="term" title="${esc(CTR_TIP)}">Contributions to the difference</span>${pick}</h4><div class="ctrb">${ctrBody(d, k)}</div></div>`;
   const wire = () => ctrWire(host, d.per, (p) => fetchBelow(p, d.contrasts[k].name), d.contrasts[k].terms); wire();
   host.querySelector("select")?.addEventListener("change", (e) => { k = +e.target.value; host.querySelector(".ctrb").innerHTML = ctrBody(d, k); wire(); });
+  const cited = want && want.process ? [...host.querySelectorAll(".ctrtog[data-proc]")].find((b) => b.dataset.proc === want.process) : null;
+  if (cited) { cited.closest(".ctrrow").classList.add("ctrcited"); cited.click(); }
 }
 const ctrFetch = (res, slug, sp, process = null, contrast = null) => (slug ? fetch(`/api/comparison-contributions?name=${encodeURIComponent(slug)}&species=${encodeURIComponent(sp)}${process ? `&process=${encodeURIComponent(process)}&contrast=${encodeURIComponent(contrast)}` : ""}`)
   : fetch("/api/comparison-contributions", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({spec: res.spec, species: sp, ...(process ? {process, contrast} : {})})}))
   .then((r) => r.json()).catch((e) => ({error: String(e)}));
 // on a molecule's page, with a run or variant in Compare with: near the top, for each of its species compared
 let CTR_AT = "";
+// a citation's split to show on this page (set by the button under a chat answer): its process's steps opened, its row marked
+let CTR_WANT = null;
+function ctrMark() {
+  const w = CTR_WANT, el = w && [...document.querySelectorAll("#contrib .ctr[data-species]")].find((x) => x.dataset.species === w.species);
+  if (!el) return;
+  CTR_WANT = null;
+  const b = w.process ? [...el.querySelectorAll(".ctrtog[data-proc]")].find((x) => x.dataset.proc === w.process) : null;
+  if (!b) return;
+  b.closest(".ctrrow").classList.add("ctrcited");
+  if (b.getAttribute("aria-expanded") !== "true") b.click();
+}
 async function ctrPage(e) {
   const host = $("#contrib"), bq = e && runState.run && !comparingModel() ? cmpBq() : "", key = `${e && e.id}|${runState.run}|${bq}`;
-  if (!host || (key === CTR_AT && host.dataset.key === key)) return;
+  if (!host || (key === CTR_AT && host.dataset.key === key)) return ctrMark();
   CTR_AT = host.dataset.key = key; host.innerHTML = "";
   if (!bq) return;
   const ask = () => fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}`).then((r) => r.ok ? r.json() : null).catch(() => null);
@@ -8660,8 +8686,9 @@ async function ctrPage(e) {
   // a compartment it is in on neither side has nothing to split
   const there = d.species.filter((x) => { const c = x.contrasts[0]; return c.missing || c.terms.length; }); if (!there.length) return;
   host.innerHTML = `<section class="panel" id="contrib-panel" style="margin-bottom:20px"><div class="phead"><div><h2 class="ptitle"><span class="term" title="${esc(CTR_TIP)}">Contributions to the difference</span></h2></div></div>
-    ${there.map((x) => `<div class="ctr">${there.length > 1 || x.total ? `<div class="cat">${x.total ? "Total copies (free, in complexes, in active machinery, on promoters)" : `<span class="mono">${esc(x.species)}</span>`}</div>` : ""}${ctrBody(x, 0)}</div>`).join("")}</section>`;
+    ${there.map((x) => `<div class="ctr" data-species="${esc(x.species)}">${there.length > 1 || x.total ? `<div class="cat">${x.total ? "Total copies (free, in complexes, in active machinery, on promoters)" : `<span class="mono">${esc(x.species)}</span>`}</div>` : ""}${ctrBody(x, 0)}</div>`).join("")}</section>`;
   host.querySelectorAll(".ctr").forEach((el, j) => ctrWire(el, there[j].per, (p) => fetch(`/api/contributions?${bq}&id=${encodeURIComponent(e.id)}&species=${encodeURIComponent(there[j].species)}&process=${encodeURIComponent(p)}`).then((r) => r.json()), there[j].contrasts[0].terms));
+  ctrMark();
 }
 
 async function gMolecule(btn, slug, res) {
@@ -15474,6 +15501,18 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
         if (n && !seen.has(id)) { seen.add(id); out.push({id, label: `Add to Plots (${n})`, plot: true}); }
         continue;
       }
+      if (r && r.column && String(r.run || "").startsWith("pair:")) {         // two runs: the molecule's page, with Compare with
+        const [a, b] = r.run.slice(5).split("|"), d = r.data || {};
+        const label = `Contributions to ${d.name || r.column}${d.part ? ` (${d.part})` : ""} · ${a} vs ${b}`;
+        if (!seen.has(label)) { seen.add(label); out.push({id, label, title: "Open the molecule's page with these two runs compared and its contributions shown"}); }
+        continue;
+      }
+      if (r && r.column && String(r.run || "").startsWith("comparison:")) {   // a saved comparison: Compare variants, at the molecule cited
+        const slug = r.run.slice(11), d = r.data || {}, mol = r.column === "summary" ? "" : d.name || r.column;
+        const label = r.kind === "contributions" ? `Contributions to ${mol}${d.part ? ` (${d.part})` : ""} · ${slug}` : mol ? `${mol} · ${slug}` : `Comparison ${slug}`;
+        if (!seen.has(label)) { seen.add(label); out.push({id, label, title: r.kind === "contributions" ? "Open Compare variants with this molecule selected and its contributions shown" : mol ? "Open Compare variants with this molecule selected" : "Open this comparison in Compare variants"}); }
+        continue;
+      }
       if (!r || !r.column || (r.kind && !["summary", "writers", "regulation"].includes(r.kind))) continue;   // the page itself, data checks, listings: no place to go
       const key = `${r.kind} ${r.run} ${r.column} ${r.t0} ${r.t1}`;
       if (seen.has(key)) continue;
@@ -15489,7 +15528,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     return out.slice(0, 8);
   }
   const placesHTML = (ps) => ps && ps.length ? `<div class="askgo">Open in Explorer: ${ps.map((x) =>
-    `<button type="button" data-ref="${esc(x.id)}"${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ' title="Open the source data (cited time window highlighted where plotted)"'}>${esc(x.label)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
+    `<button type="button" data-ref="${esc(x.id)}"${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ` title="${esc(x.title || "Open the source data (cited time window highlighted where plotted)")}"`}>${esc(x.label)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
   function wirePlaces(el) {
     el.querySelectorAll(".askgo button").forEach((b) => b.onclick = () => { location.hash = "ask-ref=" + b.dataset.ref; });
   }
@@ -15774,6 +15813,27 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     if (r.ref.kind === "screen") {     // read off the page, not from the data: say which page, and when
       const d = r.ref.data || {};
       say(`Cited: read from the Explorer page${d.title ? ` "${d.title}"` : ""}${d.page && d.page !== "#" ? ` (${d.page})` : ""} as it was shown at ${d.at || "an earlier time"}.`);
+      return;
+    }
+    if (String(r.ref.run || "").startsWith("pair:")) {         // two runs compared: the molecule's page, with Compare with set
+      const [a, b] = r.ref.run.slice(5).split("|"), d = r.ref.data || {}, m = /^(.*?)(?:\[(?:([a-z]{1,3})|total)\])?$/.exec(r.ref.column || "");
+      await switchRun(a, false);
+      if (runState.run !== a) { say(`The cited run ${a} cannot be opened here.`); return; }
+      if (runState.compare !== b) await setCompare(b);
+      CTR_WANT = {species: r.ref.column, contrast: d.contrast, process: d.process};
+      location.hash = `id=${encodeURIComponent(m[1])}${m[2] ? `&c=${m[2]}` : ""}`;
+      bringTo(() => document.getElementById("contrib-panel"));
+      say(`Cited: contributions to the difference of ${d.name || r.ref.column}${d.part ? `, ${d.part}` : ""}, ${a} compared with ${b}.`);
+      return;
+    }
+    if (String(r.ref.run || "").startsWith("comparison:")) {   // a saved comparison: Compare variants, the cited molecule selected
+      const slug = r.ref.run.slice(11), d = r.ref.data || {}, mol = r.ref.column && r.ref.column !== "summary" ? r.ref.column : "";
+      GROUPS.wantAt = null;                // the same citation opened again selects it again
+      location.hash = `groups=${encodeURIComponent(slug)}` + (mol ? `&mol=${encodeURIComponent(mol)}` : "")
+        + (d.contrast ? `&contrast=${encodeURIComponent(d.contrast)}` : "") + (d.process ? `&process=${encodeURIComponent(d.process)}` : "");
+      say(!mol ? `Cited: comparison ${slug}.` : r.ref.kind === "contributions"
+        ? `Cited: contributions to the difference of ${d.name || mol}${d.part ? `, ${d.part}` : ""}${d.contrast ? ` (${d.contrast})` : ""}, in comparison ${slug}.`
+        : `Cited: ${d.name || mol} in comparison ${slug}.`);
       return;
     }
     // the model's own data, cited with no run: the molecule's page, whatever run is open (none is needed)

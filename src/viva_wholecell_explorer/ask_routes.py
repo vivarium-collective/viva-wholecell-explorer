@@ -10,6 +10,9 @@ GET  /api/ask/summarize?run=&field=&t0=&t1=   one field over a window, as a few 
 GET  /api/ask/compare?run_a=&run_b=&field=&t0=&t1=
 GET  /api/ask/source?run=&field=              where a field comes from
 GET  /api/ask/checks?run=                     the run's failed data checks
+GET  /api/ask/groups?comparison=&molecule=    a saved comparison of variants, or one molecule in it
+GET  /api/ask/contributions?comparison=&molecule=&contrast=&process=   that molecule's difference, split by process
+     (or ?run=&compare_with=&molecule=: between two runs, as Compare with compares them)
 GET  /api/ask/focus                           what the Explorer page is showing (set by the page)
 GET  /api/ask/ref?id=                         what a [ref:…] cites
 POST /api/ask/focus  {run, fields, window_s, page, screen}
@@ -17,6 +20,7 @@ POST /api/ask/check  {text}
 """
 from __future__ import annotations
 
+import math
 import re
 import threading
 import time
@@ -235,6 +239,8 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
                                _float(qs, "t0"), _float(qs, "t1"), fa, fb), 200
         if name == "groups":                                    # a saved comparison of variants: no run needed
             return groups(h, qs), 200
+        if name == "contributions":                             # one molecule's difference in it, split by process
+            return contributions(h, qs), 200
         if name == "regulated_by" and not qs.get("run"):         # about the model: no run needed
             return _regulated_by_model(h, h.models.default, qs.get("molecule", "")), 200
         run, refusal = _open(h, qs.get("run", ""))
@@ -381,11 +387,19 @@ def check(h, text: str) -> dict:
         key = rec["run"]
         if str(key).startswith(ask.COMPARISON_REF):  # a saved comparison: read its samples again, as cited
             q = {"comparison": key[len(ask.COMPARISON_REF):]}
+            if rec.get("kind") == "contributions":   # the split, read again for the same contrast and process
+                d = rec.get("data") or {}
+                return contributions(h, dict(q, molecule=rec["column"], **{k: d[k] for k in ("contrast", "process") if d.get(k)}))
             if rec.get("column") and rec["column"] != "summary":
                 q["molecule"] = rec["column"]
             if rec.get("t0") is not None:
                 q["limit"] = str(int(rec["t0"]))
             return groups(h, q)
+        if str(key).startswith(ask.PAIR_REF):      # two runs as Compare with compares them: the split, read again
+            a, _, b = key[len(ask.PAIR_REF):].partition("|")
+            d = rec.get("data") or {}
+            return contributions(h, {"run": a, "compare_with": b, "molecule": rec["column"],
+                                     **{k: d[k] for k in ("contrast", "process") if d.get(k)}})
         if str(key).startswith(ask.MODEL_REF):     # a model's own data, cited with no run: re-read that model
             m = _model_by_key(h, key[len(ask.MODEL_REF):])
             if m is None:
@@ -450,7 +464,7 @@ def groups(h, qs: dict) -> dict:
             hits = [m for m in res["molecules"] if m.split("[")[0] == mol.split("[")[0]]
             return {"refused": f"{mol!r} is not in this comparison", "candidates": hits[:10] or None}
         i = res["molecules"].index(mol)
-        rid = REFS.make(ask.COMPARISON_REF + slug, mol, None, None, kind="comparison")
+        rid = REFS.make(ask.COMPARISON_REF + slug, mol, None, None, kind="comparison", data=_shown_as(h, res, mol))
         values = {}
         read = comparison_routes._reader(h, res["spec"]["value"])
         for g in res["spec"]["groups"]:
@@ -478,3 +492,157 @@ def groups(h, qs: dict) -> dict:
                     "smallest_q": [dict(figures(k, i), molecule=res["molecules"][i]) for i in idx[:limit]]})
     return dict(base, contrasts=top, cite={"ref": f"[ref:{rid}]"})
 
+
+
+def _shown_as(h, res: dict, species: str) -> "dict | None":
+    """{"name": a molecule's name as Compare variants shows it}, kept with a citation for its button; None without one."""
+    from viva_wholecell_explorer import comparison_routes
+    try:
+        n = comparison_routes._names(h, res).get(species) or {}
+    except Exception:                          # noqa: BLE001 -- no index: the button shows the id
+        return None
+    name = n.get("name") or n.get("gene")
+    return {"name": name + (" (free)" if n.get("form") == "free" else "")} if name else None
+
+
+def _sig(o, n: int = 6):
+    """Every number in an answer to ``n`` significant figures (a number that is not finite: None)."""
+    if isinstance(o, bool) or not isinstance(o, (float, dict, list, tuple)):
+        return o
+    if isinstance(o, float):
+        return float(f"{o:.{n}g}") if math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _sig(v, n) for k, v in o.items()}
+    return [_sig(v, n) for v in o]
+
+
+#: the most rows of a level below given (Compare variants shows as many)
+MAX_BELOW = 8
+
+
+def _below(steps: dict) -> dict:
+    """The level below one process's part (comparison_routes._steps), as the panel shows it: its first rows, and how
+    many more there are."""
+    if steps.get("none"):
+        return {"refused": "no steps are recorded below this part"}
+    if steps.get("why"):
+        return {"not_split_further": steps["why"]}
+    out = {k: steps[k] for k in ("kind", "steps", "ratio", "few", "counts", "lacks", "most", "itself", "rna", "target") if steps.get(k) is not None}
+    if steps.get("rows") is not None:
+        out["rows"], more = steps["rows"][:MAX_BELOW], len(steps["rows"]) - MAX_BELOW
+        if more > 0:
+            out["rows_not_listed"] = more
+    if steps.get("upstream"):
+        out["upstream"] = {k: v[:MAX_BELOW] for k, v in steps["upstream"].items() if v}
+    out["reading"] = {
+        "expression": "steps multiply to the part's change (ratio); 'dilution' is what one copy made adds to the value "
+                      "compared: how long it was there and, for a concentration, the cell's volume. 'few' (or 'most', where there "
+                      "are no rates): the initiations counted, given only when so few that the steps are mostly chance. upstream: what each step depends on, as recorded",
+        "subunits": "how many complexes each protein subunit's copies are enough for; limits_from / limits_to mark one "
+                    "that is used up, so it limits the complex",
+        "reactions": "net made (+) or used (-) by each reaction in each variant, weighted as the process is; target: the "
+                     "concentration the model holds, when it has one"}.get(steps.get("kind"))
+    return out
+
+
+def contributions(h, qs: dict) -> dict:
+    """The ``contributions`` tool: one molecule's difference between the variants of a saved comparison, or between two
+    runs as Compare with compares them, split by process (contributions.py) as the Explorer shows it; with a process,
+    the level below it (contribution_steps.py)."""
+    from viva_wholecell_explorer import comparison_routes
+    from viva_wholecell_explorer import comparisons as cmp_mod
+    store = comparison_routes.store()
+    name = (qs.get("comparison") or "").strip()
+    mol = (qs.get("molecule") or "").strip().removeprefix("bulk:")
+    if not mol or not (name or qs.get("run")):
+        return {"refused": "a molecule is needed, and either a saved comparison or two runs (run and compare_with)",
+                "what_to_do": "list the saved comparisons with the groups tool, or the runs with the runs tool"}
+    if name:
+        try:
+            res = comparison_routes.results(h, store.get(name))
+        except FileNotFoundError:
+            return {"refused": f"no saved comparison {name!r}", "candidates": [x.get("slug") or x["name"] for x in store.list()]}
+        slug = cmp_mod.slug(name)
+        key, where, of = ask.COMPARISON_REF + slug, "Compare variants", {"comparison": slug}
+    else:                                        # two runs, as Compare with compares them: the second is the reference
+        run, refusal = _open(h, qs.get("run", ""))
+        if run is None:
+            return dict(refusal, which="run")
+        other = (qs.get("compare_with") or "").strip()
+        if not other or other == run.name:
+            return {"refused": "a second, different run is needed in compare_with", "what_to_do": "list the runs with the runs tool"}
+        if _open(h, other)[0] is None:
+            return dict(_open(h, other)[1], which="compare_with")
+        h._use(h.models.for_run(run))
+        sides = h._compare_sides({"run": run.name, "cmp": other})
+        if sides is None:
+            return {"refused": "these two runs cannot be compared"}
+        res = comparison_routes.results(h, comparison_routes.side_spec(h, sides))
+        key, where, of = f"{ask.PAIR_REF}{run.name}|{other}", "the molecule's page, with Compare with", \
+            {"comparison": None, "run": run.name, "compare_with": other}
+    if mol not in res["molecules"]:
+        hits = [m for m in res["molecules"] if m.split("[")[0] == mol.split("[")[0]]
+        return {"refused": f"{mol!r} is not in this comparison", "candidates": hits[:10] or None}
+    names = [c["name"] for c in res["contrasts"]]
+    contrast, process = (qs.get("contrast") or "").strip() or None, (qs.get("process") or "").strip() or None
+    if contrast and contrast not in names:
+        return {"refused": f"no contrast {contrast!r} in this comparison", "candidates": names}
+    split = comparison_routes._contributions(h, res, mol)
+    unit = "counts/µm³" if split["per"] == "um3" else "counts per cell"
+    shown = _shown_as(h, res, mol)
+    ver = res.get("versions") or {}
+    base = {**of, "molecule": mol, **(shown or {}), "methods": res["methods"],
+            **({"warning": ver["warning"]} if ver.get("warning") else {})}
+
+    def part(t):
+        out = {"part": t["label"], "contribution": t["value"]}
+        if t.get("process"):
+            out["process_key"] = t["key"]
+        if t.get("below"):
+            out["steps_below"] = t["below"]
+        if t.get("dilution"):
+            out["mostly_dilution"] = {"per_copy_ratio": t["dilution"]["ratio"], "copies_made_ratio": t["dilution"]["made"],
+                                      "note": "this part changed more by what each copy made adds to the concentration "
+                                              "(the cell's volume, how long the copy was there) than by how many were made"}
+        if t.get("parts"):
+            out["made_of"] = [part(x) for x in t["parts"]]
+        return out
+
+    def one(c):
+        if "missing" in c:
+            return {"contrast": c["name"], "not_split": [f"{m['label']} {m['why']}" for m in c["missing"]][:ask.MAX_ITEMS]
+                    or ["needs runs that recorded changes by process"]}
+        ends = {"reference": {"variant": c["from"]["name"], "mean": c["from"]["value"]},
+                "other": {"variant": c["to"]["name"], "mean": c["to"]["value"]}} if c.get("from") else \
+            {"note": "a slope over the variants' order, not a difference between two"}
+        st = res["status"][names.index(c["name"])][res["molecules"].index(mol)]
+        return {"contrast": c["name"], "test": st, **({"called_different": c["differs"]} if st == "tested" else {}),
+                **ends, "difference": c["difference"],
+                "parts": [part(t) for t in c["terms"][:ask.MAX_ITEMS]], "parts_not_listed": max(0, len(c["terms"]) - ask.MAX_ITEMS) or None}
+
+    if process:
+        if contrast is None and len(names) > 1:
+            return {"refused": "this comparison has several contrasts: give the contrast with the process", "candidates": names}
+        c = next(x for x in split["contrasts"] if contrast in (None, x["name"]))
+        every = [x for t in c.get("terms") or [] for x in [t, *(t.get("parts") or [])]]
+        t = next((x for x in every if x["key"] == process), None)
+        if t is None or not t.get("below"):
+            return {"refused": f"{process!r} has no steps below it for this molecule and contrast" if t else
+                    f"no part {process!r} in this split", "candidates": [x["key"] for x in every if x.get("below")] or None}
+        got = _below(comparison_routes._steps(h, res, mol, c["name"], process))
+        if "refused" in got:
+            return got
+        rid = REFS.make(key, mol, None, None, kind="contributions",
+                        data=dict(shown or {}, contrast=c["name"], process=process, part=t["label"]))
+        return _sig(dict(base, contrast=c["name"], reference=c["from"]["name"], other=c["to"]["name"], unit=unit,
+                         process=t["label"], process_key=process, contribution=t["value"], below=got,
+                         meaning=ask.SPLIT_MEANING, cite={"ref": f"[ref:{rid}]", "what": f"the steps behind {t['label']}, on {where}"}))
+    rows = [one(c) for c in split["contrasts"] if contrast in (None, c["name"])]
+    rid = REFS.make(key, mol, None, None, kind="contributions",
+                    data=dict(shown or {}, **({"contrast": contrast} if contrast else {})) or None)
+    return _sig(dict(base, unit=unit, value_at=split["at"], contrasts=rows, meaning=ask.SPLIT_MEANING,
+                     how_to_use="give the two means, the difference and its largest parts with this ref (the chat then shows a "
+                                "button that opens this split in the Explorer). Say a part is where the difference arose, "
+                                "not its cause. For a part with steps_below, ask again with its process_key. Showing a cause "
+                                "takes a new run with one thing changed: the Explorer only reads runs. Repeat any warning.",
+                     cite={"ref": f"[ref:{rid}]", "what": f"contributions to the difference, on {where}"}))
