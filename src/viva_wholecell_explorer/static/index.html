@@ -25,7 +25,7 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s-other: #8f8d86;
   --f1: #0f766e; --f2: #7c3aed; --f3: #c0267a;   /* the Cell player's followed molecules: apart from the series colours */
-  --made: #c0392b; --used: #2563eb; --bad: #e34948; --grid: #eceef1;   /* made and increased (--up) are red, used and decreased (--down) blue, on every page; --bad: errors, collisions */
+  --made: #c0392b; --used: #2563eb; --bad: #c62828; --grid: #eceef1;   /* made and increased (--up) are red, used and decreased (--down) blue, on every page; --bad: errors, collisions */
   /* this run (slate indigo) and the compared run (aqua): nothing else uses them. Every bright hue already
      means something (made, used, series 1-4, recorded, differentially abundant); slate indigo is the hue
      furthest from all of them (dataviz validator: dE >= 9 to each, normal and colour-blind vision). Dark mode
@@ -14932,7 +14932,7 @@ async function renderExamples(list) {
   const have = await Promise.all(list.map(([, id]) => exampleOpens(id)));
   const shown = list.filter((_, i) => have[i]);
   const el = $("#examples");
-  if (el) el.innerHTML = shown.length ? `<b>Examples:</b>` + shown.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep">·</i>`) : "";
+  if (el) el.innerHTML = shown.length ? `<b>Examples:</b>` + shown.map(([label, id]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join(`<i class="sep" aria-hidden="true">·</i>`) : "";
 }
 $("#examples").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-id]");
@@ -15541,7 +15541,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     return out.slice(0, 8);
   }
   const placesHTML = (ps) => ps && ps.length ? `<div class="askgo">Open in Explorer: ${ps.map((x) =>
-    `<button type="button" data-ref="${esc(x.id)}"${x.go ? ` data-go="${esc(x.go)}"` : ""}${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ` title="${esc(x.title || "Open the source data (cited time window highlighted where plotted)")}"`}>${esc(x.label)}</button>`).join('<span class="sep">·</span>')}</div>` : "";
+    `<button type="button" data-ref="${esc(x.id)}"${x.go ? ` data-go="${esc(x.go)}"` : ""}${x.plot ? ' class="addplots" title="Add these panels to the Plots page and open it"' : ` title="${esc(x.title || "Open the source data (cited time window highlighted where plotted)")}"`}>${esc(x.label)}</button>`).join('<span class="sep" aria-hidden="true">·</span>')}</div>` : "";
   function wirePlaces(el) {
     el.querySelectorAll(".askgo button").forEach((b) => b.onclick = () => { location.hash = b.dataset.go || "ask-ref=" + b.dataset.ref; });
   }
