@@ -13,6 +13,7 @@ GET  /api/ask/checks?run=                     the run's failed data checks
 GET  /api/ask/groups?comparison=&molecule=    a saved comparison of variants, or one molecule in it
 GET  /api/ask/contributions?comparison=&molecule=&contrast=&process=   that molecule's difference, split by process
      (or ?run=&compare_with=&molecule=: between two runs, as Compare with compares them)
+GET  /api/ask/parameter?parameter=            one of the model's own parameters, and where it is used
 GET  /api/ask/focus                           what the Explorer page is showing (set by the page)
 GET  /api/ask/ref?id=                         what a [ref:…] cites
 POST /api/ask/focus  {run, fields, window_s, page, screen}
@@ -241,6 +242,8 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
             return groups(h, qs), 200
         if name == "contributions":                             # one molecule's difference in it, split by process
             return contributions(h, qs), 200
+        if name == "parameter":                                  # one of the model's own numbers: no run needed
+            return parameter(h, h.models.default, qs.get("parameter", "")), 200
         if name == "regulated_by" and not qs.get("run"):         # about the model: no run needed
             return _regulated_by_model(h, h.models.default, qs.get("molecule", "")), 200
         run, refusal = _open(h, qs.get("run", ""))
@@ -406,6 +409,8 @@ def check(h, text: str) -> dict:
                 return {"refused": "the model this cites is not open in this Explorer now"}
             if rec.get("kind") == "regulation":
                 return _regulated_by_model(h, m, rec["column"].removeprefix("regulation:"))
+            if rec.get("kind") == "parameter":
+                return parameter(h, m, rec["column"].removeprefix("param:"))
             return {"refused": "this citation is a listing, not a value"}
         if key not in opened:
             run, refusal = _open(h, key)
@@ -646,3 +651,59 @@ def contributions(h, qs: dict) -> dict:
                                 "not its cause. For a part with steps_below, ask again with its process_key. Showing a cause "
                                 "takes a new run with one thing changed: the Explorer only reads runs. Repeat any warning.",
                      cite={"ref": f"[ref:{rid}]", "what": f"contributions to the difference, on {where}"}))
+
+
+#: the parameter lists the tool reads: one number each, with a page of its own
+PARAM_LISTS = ("scalars", "growth_rate")
+
+
+def parameter(h, model, asked: str) -> dict:
+    """The ``parameter`` tool: one of ``model``'s own numbers (the Parameters lists), cited by the model: its value,
+    where it comes from, and the processes and settings of this cell it reaches (server._parameter)."""
+    asked = (asked or "").strip()
+    if not asked:
+        return {"refused": "no parameter given", "what_to_do": "give its name, or words from it"}
+    h._use(model)
+    rows = {sub: h._catalog_rows("parameters", {"sub": sub})[0][1] for sub in PARAM_LISTS}
+    sub, _, rid = asked.partition(":")
+    hit = next(((sub, r) for r in rows.get(sub) or [] if r["id"] == rid), None) if rid else None
+    if hit is None:
+        words = ask._tokens(asked)
+        exact = [(s, r) for s, rs in rows.items() for r in rs if r["name"].lower() == asked.lower() or r["id"].lower() == asked.lower()]
+        found = exact or [(s, r) for s, rs in rows.items() for r in rs if words and all(w in " ".join(ask._tokens(f"{r['name']} {r['id']}")) for w in words)]
+        names = {(s, r["name"]) for s, r in found}
+        if not found:
+            return {"refused": f"no parameter named {asked!r} in the model's scalar parameters or growth-rate table",
+                    "what_to_do": "try other words; the Parameters page lists every one, with the per-molecule lists"}
+        if len(names) > 1:
+            return {"candidates": [{"parameter": f"{s}:{r['id']}", "name": r["name"], "value": r.get("value"), "units": r.get("units") or None}
+                                   for s, r in found][:ask.MAX_ITEMS], "note": "several match: ask which"}
+        hit = found[0]
+    sub, r = hit
+    got, code = h._parameter({"id": f"{sub}:{r['id']}"})
+    if code != 200:
+        return {"refused": got.get("error") or "unknown parameter"}
+    flow = got.get("flow") or {}
+    used = [{"process": x["label"], "path": x["path"], "settings": x.get("settings") or [],
+             **({"through_parca": True} if x.get("via") else {}), **({"only_when": x["when"]} if x.get("when") else {})}
+            for x in flow.get("processes") or []][:ask.MAX_ITEMS]
+    places = [{"label": u["process"], "path": u["path"], "setting": (u["settings"] or [None])[0]} for u in used[:3]]
+    key = f"param:{sub}:{r['id']}"
+    rid = REFS.make(ask.MODEL_REF + ask.model_key(model), key, None, None, kind="parameter",
+                    data={"name": got["name"], "sub": sub, "id": r["id"], "places": places})
+    out = {"parameter": f"{sub}:{r['id']}", "name": got["name"], "list": got.get("list"), "value": got.get("value"),
+           "units": got.get("units") or None, "how_set": got.get("status"), "source": got.get("note"),
+           "file": got.get("src"),
+           **({"at_doubling_times": [{"doubling_time_min": c["doubling"], "value": c["value"]} for c in got["course"]]} if got.get("course") else {}),
+           "used_by": used,
+           **({"also_read_by": flow["read_by"][:10]} if flow.get("read_by") else {}),
+           **({"in_processes_this_cell_does_not_run": flow["elsewhere"][:10]} if flow.get("elsewhere") else {}),
+           **({"note": {"ParCa only": "read only while the model is built (ParCa), by no process of the cell",
+                        "not traced": "named in the model's code, but not traced to a process",
+                        "nothing": "not read anywhere in the model's code"}[flow["says"]]}
+              if flow.get("says") in ("ParCa only", "not traced", "nothing") and not used else {}),
+           "how_to_use": "give the value with its units and this ref, then where it comes from and the processes that use "
+                         "it (the chat then shows buttons that open the parameter's page and each process at the setting). "
+                         "It is the model's value: what a run did with it needs a run's tools.",
+           "cite": {"ref": f"[ref:{rid}]", "what": f"the parameter {got['name']} on the Parameters page"}}
+    return {k: v for k, v in out.items() if v is not None}
