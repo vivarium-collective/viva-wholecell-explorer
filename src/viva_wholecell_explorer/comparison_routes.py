@@ -569,6 +569,27 @@ def prepare(h, spec: dict) -> tuple:
     return dict(value, skip=sorted(same)), [["Shared generations", f"{_gens_word(same).capitalize()} excluded: the same simulation in two or more replicates"]]
 
 
+def _single_runs(h, spec: dict) -> list:
+    """Where lineages and single runs are compared: a methods row naming, per variant, the single runs' generations, since
+    the generations window applies to lineages only (a run is the one generation it recorded). Empty otherwise."""
+    every = [x for g in spec["groups"] for x in g["samples"]]
+    if not (any(x.get("lineage") for x in every) and any(x.get("run") for x in every)):
+        return []
+    said = []
+    for g in spec["groups"]:
+        gens = []
+        for x in g["samples"]:
+            if x.get("run"):
+                run = h._run({"run": x["run"]})
+                gen = (getattr(run, "meta", {}) or {}).get("generation") if run is not None else None
+                gens.append("not recorded" if gen is None else str(gen))
+        if gens:
+            n = len(gens)
+            said.append(f"{g['name']}: {'one run' if n == 1 else f'{n} runs'}, generation "
+                        + (gens[0] if len(set(gens)) == 1 else ", ".join(gens)))
+    return [["Single runs", "; ".join(said) + ". The generations window applies to lineages only"]] if said else []
+
+
 def _said(h, ids: list) -> str:
     """Proteins by gene symbol, the first few."""
     entries = h.index.entries if getattr(h, "index", None) is not None else {}
@@ -585,6 +606,7 @@ def results(h, spec: dict) -> dict:
     if hit is not None:
         return hit
     value, notes = prepare(h, spec)
+    notes = notes + _single_runs(h, spec)
     ver = model_versions(h, spec)
     if ver["row"]:
         notes = [["Model version", ver["row"]]] + notes

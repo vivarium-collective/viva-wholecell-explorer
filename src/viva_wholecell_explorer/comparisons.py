@@ -344,7 +344,8 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                               "on_off_untested": int(np.sum(r.on_off[:, k] & (st == stats.NO_VARIANCE))), "too_rare": int(np.sum(st == stats.TOO_RARE)),
                               "not_tested": int(np.sum(st == stats.NO_VARIANCE)), "missing": int(np.sum(st == stats.MISSING))})
     runs = not any(x.get("lineage") for x in used)
-    value = samples_mod.describe(spec["value"], runs)
+    mixed = not runs and any(x.get("run") for x in used)      # the generations window applies to the lineages only
+    value = samples_mod.describe(spec["value"], runs, mixed)
     which = ("every molecule recorded" if spec["molecules"] is None
              else "only " + ", ".join(KINDS[k] for k in spec["molecules"]))
     design = spec["design"]
@@ -369,7 +370,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         ["Replicates", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
         ["Molecules", ("All recorded molecules" if spec["molecules"] is None
                        else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],
-        ["Value per replicate", samples_mod.describe_brief(spec["value"], runs)],
+        ["Value per replicate", samples_mod.describe_brief(spec["value"], runs, mixed)],
         *([list(n) for n in notes]),
         *([["Generations", "All recorded, including incomplete" if spec["value"]["incomplete"] else
             "Complete only (division recorded)" + (f"; {left} incomplete excluded" if left else "")]]
