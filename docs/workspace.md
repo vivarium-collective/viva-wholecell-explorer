@@ -47,7 +47,8 @@ the model and those recorded columns; per-process changes to each molecule are n
 
 - **Workbench:** the Explorer opens as a viewer alongside a simulation (above).
 - **Chat assistants:** the read-only tools are served over MCP at `/mcp`. An assistant can look up
-  molecules, summarise and plot a simulation's recorded variables, and run its data checks. Every
+  molecules, summarise and plot a simulation's recorded variables, look up one of the model's parameters (its
+  value, source and the process settings it feeds), and run its data checks. Every
   answer is cited, and the values in an answer can be verified against the cited data.
 - **Chat without the workbench:** the Explorer's Chat panel answers on its own with an AI already on your
   computer, nothing to install and no key to enter: [Claude Code](https://claude.com/claude-code) with your own
