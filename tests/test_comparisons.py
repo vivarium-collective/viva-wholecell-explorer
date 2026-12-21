@@ -464,3 +464,38 @@ def test_the_minimum_abundance_is_2_unless_the_comparison_says_otherwise():
     assert cmp_mod.normalize({**spec, "stats": {"min_mean": 10}})["stats"]["min_mean"] == 10
     with pytest.raises(ValueError, match="min_mean"):
         cmp_mod.normalize({**spec, "stats": {"min_mean": 0}})
+
+
+def test_the_methods_say_a_single_run_is_its_one_generation_when_lineages_are_compared_with_runs():
+    """A generations window applies to lineages: a single run is the one generation it recorded. Where the two are compared,
+    the methods say so; where only one kind is, they say nothing extra."""
+    lin = [{"lineage": f"/wt{i}"} for i in range(3)]
+    vals = {f"/wt{i}": _values("wt", i) for i in range(3)} | {"run:one": _values("ko", 9), "run:two": _values("wt", 9)}
+    read = lambda x: vals[x["lineage"]] if x.get("lineage") else vals[f"run:{x['run']}"]      # noqa: E731
+    value = {"first_gen": 2}
+    mixed = cmp_mod.compute({"name": "t", "value": value, "groups": [{"name": "wt", "samples": lin},
+                                                                      {"name": "ko", "samples": [{"run": "one"}]}]}, read)
+    assert "generations 2–last" in mixed["methods"] and "a single run is its one generation" in mixed["methods"]
+    row = dict(mixed["methods_rows"])["Value per replicate"]
+    assert row.endswith("single runs: their one generation")
+    alone = cmp_mod.compute({"name": "t", "value": value, "groups": [{"name": "wt", "samples": lin[:2]},
+                                                                      {"name": "ko", "samples": [lin[2]]}]}, read)
+    assert "single run" not in alone["methods"] and "single runs" not in dict(alone["methods_rows"])["Value per replicate"]
+    runs = cmp_mod.compute({"name": "t", "value": value, "groups": [{"name": "wt", "samples": [{"run": "two"}]},
+                                                                     {"name": "ko", "samples": [{"run": "one"}]}]}, read)
+    assert "single run is its one generation" not in runs["methods"] and "over the run" in runs["methods"]
+
+
+def test_the_methods_name_each_single_runs_generation_beside_lineages():
+    from types import SimpleNamespace
+    from viva_wholecell_explorer import comparison_routes
+    runs = {"a1": SimpleNamespace(meta={"generation": 1}), "b": SimpleNamespace(meta={"generation": 3}), "c": SimpleNamespace(meta={})}
+    h = SimpleNamespace(_run=lambda q: runs.get(q["run"]))
+    spec = {"groups": [{"name": "glucose", "samples": [{"lineage": "/g0"}, {"lineage": "/g1"}]},
+                       {"name": "acetate", "samples": [{"run": "a1"}]},
+                       {"name": "mixed", "samples": [{"run": "b"}, {"run": "c"}]}]}
+    (row,) = comparison_routes._single_runs(h, spec)
+    assert row == ["Single runs", "acetate: one run, generation 1; mixed: 2 runs, generation 3, not recorded. "
+                                  "The generations window applies to lineages only"]
+    assert comparison_routes._single_runs(h, {"groups": [spec["groups"][1], spec["groups"][2]]}) == []     # runs only
+    assert comparison_routes._single_runs(h, {"groups": [spec["groups"][0]]}) == []                         # lineages only

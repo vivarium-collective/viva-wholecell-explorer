@@ -48,8 +48,9 @@ def settings(d: "dict | None") -> dict:
     return s
 
 
-def describe(s: dict, runs: bool = False) -> str:
-    """The settings in words, for a methods line; ``runs``: every sample is a single run, so one generation each."""
+def describe(s: dict, runs: bool = False, mixed: bool = False) -> str:
+    """The settings in words, for a methods line; ``runs``: every sample is a single run, so one generation each;
+    ``mixed``: lineages and single runs both, so the generations said are the lineages' (a run is its one generation)."""
     what = {"mean": "mean count over each generation", "birth": "count at birth (first recorded time point)",
             "division": "count at division (last recorded time point)"}[s["at"]]
     if s["per"] == "um3":
@@ -60,11 +61,12 @@ def describe(s: dict, runs: bool = False) -> str:
     gens = (f"all {whole}generations" if s["first_gen"] is None and s["last_gen"] is None else
             f"{whole}generations {s['first_gen'] if s['first_gen'] is not None else 'first'}"
             f"–{s['last_gen'] if s['last_gen'] is not None else 'last'}")
-    return f"{what}, then averaged over {gens}, each weighing the same"
+    return f"{what}, then averaged over {gens}, each weighing the same" + (
+        " (lineages; a single run is its one generation, whatever the window)" if mixed else "")
 
 
-def describe_brief(s: dict, runs: bool = False) -> str:
-    """The settings in a few words, for a methods table."""
+def describe_brief(s: dict, runs: bool = False, mixed: bool = False) -> str:
+    """The settings in a few words, for a methods table (``mixed``: as ``describe``)."""
     what = {"mean": "Mean count per generation", "birth": "Count at birth", "division": "Count at division"}[s["at"]]
     if s["per"] == "um3":
         what = {"mean": "Mean concentration per generation", "birth": "Concentration at birth",
@@ -77,7 +79,7 @@ def describe_brief(s: dict, runs: bool = False) -> str:
             f"–{s['last_gen'] if s['last_gen'] is not None else 'last'}")
     if s.get("skip"):                           # the ones replicates share (comparison_routes.prepare)
         gens += f" except {', '.join(map(str, s['skip']))}"
-    return f"{what}, averaged over {gens} (equal weight)"
+    return f"{what}, averaged over {gens} (equal weight)" + ("; single runs: their one generation" if mixed else "")
 
 
 def volume_column(spec: "dict | None") -> "tuple | None":
