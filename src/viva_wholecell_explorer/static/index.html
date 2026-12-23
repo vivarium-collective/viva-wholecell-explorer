@@ -1372,6 +1372,10 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plkeypop { position: absolute; z-index: 20; left: 12px; right: 12px; top: 44px; max-height: 70%; overflow: auto;
   background: var(--panel, #fff); border: 1px solid var(--border, #ddd); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
 .plcounts { font-size: 12px; color: var(--muted); margin: -4px 0 4px; } .plcounts b { color: var(--text); }
+/* the player's changing numbers: digits all one width, each number as wide as the widest it has been (plSteady), so the
+   words beside it and the items after it stay put as it changes */
+.plcounts b, .plleg b, .pln, #pl-time { font-variant-numeric: tabular-nums; }
+.plsteady { display: inline-block; text-align: right; }
 .plaboutpop { font-size: 12.5px; line-height: 1.45; } .plaboutpop p { margin: 0 0 6px; } .plaboutbtn { padding: 0 7px; }
 #pl-cellcounts .plkm { flex-wrap: nowrap; white-space: nowrap; gap: 0 10px; overflow: hidden; padding: 1px 0; }
 #pl-cellcounts .plkm + .plkm { border-top: 0; padding-top: 1px; }
@@ -9301,7 +9305,7 @@ function plSeek(i) {
   const m = PLAYER.meta, n = m.time.length;
   PLAYER.i = Math.max(0, Math.min(n - 1, i));
   const r = $("#pl-range"); if (r && +r.value !== PLAYER.i) r.value = PLAYER.i;
-  if ($("#pl-time")) { const tt = tickTime(m.time, PLAYER.i, m.start_s, PLAYER.lin); $("#pl-time").textContent = tt.say; $("#pl-time").title = tt.title; }
+  if ($("#pl-time")) { const tt = tickTime(m.time, PLAYER.i, m.start_s, PLAYER.lin); $("#pl-time").textContent = tt.say; $("#pl-time").title = tt.title; plSteadyText($("#pl-time")); }
   plFetch(PLAYER.i); plMolFetch(PLAYER.i);
   plDrawChrom(); plCell(); plCursor();
 }
@@ -9886,7 +9890,7 @@ function plDrawChrom(off = null) {
     plExactFrame() && FXs.length ? "Locus detail (per-molecule output recorded): which RNA polymerases transcribe a followed gene is recorded, not inferred from position. Dot in the gene's colour: transcribing it; grey: on its unit, upstream of the gene; blue: transcribing another unit. Click one (pauses playback) for its nascent-transcript length and bound ribosomes." : "",
   ]);
   if (off) return;
-  $("#pl-chleg").innerHTML = leg.join("");
+  $("#pl-chleg").innerHTML = leg.join(""); plSteady($("#pl-chleg"));
   plGene(f, spots, FXs);
   // two whole chromosomes: drawn again off the page, apart, for the cell view to give each daughter its own
   if (PLAYER.chromApart) {
@@ -10080,6 +10084,20 @@ function plGeneOne(f, spots, FX) {
 }
 
 // the cell's size, its machinery and what its dry mass is made of, at this tick, against the run's range
+// a key's numbers keep their place as they change: each (the k-th number in it) as wide as the widest it has been in
+// this run, digits all one width, so neither the words beside it nor the items after it move. The clock likewise
+const PL_STEADY = new Map();
+function plSteady(el, id = el && el.id) {
+  if (!el) return;
+  el.querySelectorAll("b, .pln").forEach((b, k) => { const key = `${PLAYER.run}|${id}|${k}`, n = b.textContent.length;
+    const w = PL_STEADY.has(key) ? Math.max(n, PL_STEADY.get(key)) : n; PL_STEADY.set(key, w);
+    b.classList.add("plsteady"); b.style.minWidth = `${w}ch`; });
+}
+function plSteadyText(el) {
+  if (!el) return;
+  const key = `${PLAYER.run}|${el.id}`, n = el.textContent.length, w = PL_STEADY.has(key) ? Math.max(n, PL_STEADY.get(key)) : n;
+  PL_STEADY.set(key, w); el.style.display = "inline-block"; el.style.minWidth = `${w}ch`;
+}
 function plCell() {
   const el = $("#pl-cell"); if (!el) return;
   const m = PLAYER.meta, cell = m.cell || {}, i = PLAYER.i, S = m.series, lab = (k) => m.labels[k] || k, un = (k) => m.units[k] || "";
@@ -10100,9 +10118,9 @@ function plCell() {
       lk.querySelectorAll("[data-look]").forEach((b) => { b.onclick = () => { try { localStorage.setItem("pl.look", b.dataset.look); } catch (e) { /* not kept */ } plCell(); }; }); } }
   const drawn = plCellDraw(FX0);
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
-  $("#pl-cellleg").innerHTML = drawn.key;
+  $("#pl-cellleg").innerHTML = drawn.key; plSteady($("#pl-cellleg"));
   const cc = $("#pl-cellcounts");
-  if (cc) { cc.innerHTML = drawn.counts;
+  if (cc) { cc.innerHTML = drawn.counts; plSteady(cc);
     // one line for each one followed: its side notes and its full name on hover over the line
     cc.querySelectorAll(".plkm").forEach((r) => { const n = r.querySelector(".plkn");
       r.title = [n ? n.textContent : "", ...[...r.querySelectorAll(".plaside")].map((x) => x.textContent.replace(/^\(|\)$/g, ""))].filter(Boolean).join(" · "); }); }
@@ -10757,7 +10775,7 @@ function plCellDraw(FX) {
     const glyph = (look) => svg(12, look === "ribosome" ? `<circle cx="5" cy="7" r="4" fill="${css("--sl-rib")}"/><circle cx="8" cy="4.5" r="2.6" fill="${css("--sl-rib2")}"/>`
       : look === "polymerase" ? `<path d="M6 6 q2 -3 4 -1 t2 2" fill="none" stroke="${css("--sl-rna")}" stroke-width="1.2"/><circle cx="5" cy="6" r="3.2" fill="${css("--sl-pol")}"/>`
       : `<circle cx="6" cy="6" r="2.4" fill="${css("--sl-tf")}"/>`);
-    const row = (look, name, x, n) => key.push(`<span class="plk">${glyph(look)}${esc(name)} <b>${fmt(Math.round(x))}</b> <span class="cat">(${fmt(n)} in the slice)</span></span>`);
+    const row = (look, name, x, n) => key.push(`<span class="plk">${glyph(look)}${esc(name)} <b>${fmt(Math.round(x))}</b> <span class="cat">(<span class="pln">${fmt(n)}</span> in the slice)</span></span>`);
     const sizes = [];
     (SL.cytoplasm || []).forEach((d, g) => { const x = v(d.key), name = lab(d.key);
       if (x == null) { key.push(`<span class="cat">${esc(name)}: not recorded at this time point</span>`); return; }
@@ -11133,7 +11151,8 @@ function plCursor() {
   content.querySelectorAll("[data-cv]").forEach((el) => {
     const S = plSrc(el.dataset.src);
     el.innerHTML = el.dataset.cv.split(",").map((k, q) => { const v = S.v(k), x = v ? v[PLAYER.i] : null;
-      return `<span><i style="background:${S.col ? S.col(k) : `var(${PL_COLS[q % 8]})`}"></i>${esc(S.lab(k))} ${x == null ? "—" : gNum(x)}</span>`; }).join("");
+      return `<span><i style="background:${S.col ? S.col(k) : `var(${PL_COLS[q % 8]})`}"></i>${esc(S.lab(k))} <span class="pln">${x == null ? "—" : gNum(x)}</span></span>`; }).join("");
+    plSteady(el, el.dataset.cv);
   });
 }
 window.addEventListener("resize", () => { if (/^#player\b/.test(location.hash) && PLAYER.meta) { plDrawChrom(); plCell(); } });
