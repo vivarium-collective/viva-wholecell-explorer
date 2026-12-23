@@ -14,6 +14,7 @@ a browser: Playwright's Chromium (``playwright install chromium``), else the ins
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -396,6 +397,53 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.wait_for_timeout(2000)
     assert p.pg.evaluate("PLAYER.i") > n // 2, "playing did not move the timeline on"
     p.pg.evaluate("plStop()")
+
+
+def test_the_cell_player_draws_a_slice_of_the_cell_to_scale(page, with_run):
+    """Where the model declares a slice, the cell is drawn as one, through its middle: each thing in it is its recorded
+    count × the slice's share of the cell's volume, rounded, and exactly that many are drawn. The schematic, once
+    chosen, draws one mark for many instead, and is remembered."""
+    p = page(with_run)
+    p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)
+    m = p.pg.evaluate("PLAYER.meta")
+    cell = m["cell"] or {}
+    sl = cell.get("slice")
+    if not sl or not p.pg.evaluate("plSliceCan(PLAYER.meta)"):
+        pytest.skip("the model declares no slice of its cell")
+    p.pg.evaluate("localStorage.removeItem('pl.look'); plSeek(Math.floor(PLAYER.meta.time.length / 2))")
+    p.pg.wait_for_function("PLAYER.frames.has(PLAYER.i)", timeout=WAIT_MS)
+    p.pg.evaluate("plCell()")
+    i = p.pg.evaluate("PLAYER.i")
+    S, w = m["series"], cell["shape"]["width_um"]
+    vol = S[cell["volume"]][i]
+    assert vol, "no volume recorded at the middle of the run"
+    length = max(w, (vol - math.pi * w ** 3 / 6) / (math.pi * w * w / 4) + w)
+    share = ((length - w) * w + math.pi * w * w / 4) * sl["thickness_nm"] / 1000 / vol
+    hits = p.pg.evaluate("PL_HITS['pl-cellcv'].map((h) => h[3])")
+    frame = p.pg.evaluate("PLAYER.frames.get(PLAYER.i)")
+    nucleoids = S.get(sl.get("nucleoids"), [None] * (i + 1))[i]
+    checked = 0
+    for d in sl.get("cytoplasm", []) + sl.get("on_dna", []):
+        if d.get("key"):
+            x, name = S[d["key"]][i], m["labels"].get(d["key"], d["key"])
+        else:
+            layer = (frame.get("layers") or {}).get(d["layer"])
+            x = len(layer["c"]) if layer and layer.get("c") is not None else None
+            name = next((x2["label"] for x2 in m["chromosome"]["layers"] if x2["key"] == d["layer"]), d["layer"])
+        if x is None or (d in sl.get("on_dna", []) and not nucleoids):
+            continue
+        want = math.floor(x * share + 0.5)
+        got = sum(1 for t in hits if t.startswith(f"{name} · the slice holds {want:,} of the run's {round(x):,} "))
+        assert got == want, f"{name}: {got} drawn, the slice holds {want} ({x} × {share:.4f})"
+        checked += 1
+    assert checked, "nothing the slice declares was recorded at the middle of the run"
+    assert "in the slice" in p.text("#pl-cellcounts")
+    p.pg.click("#pl-look [data-look=schematic]")
+    p.pg.wait_for_timeout(300)
+    assert "in the slice" not in p.text("#pl-cellcounts"), "the schematic, chosen, still draws the slice"
+    p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)
+    assert p.pg.get_attribute("#pl-look [data-look=schematic]", "aria-pressed") == "true", "the choice of the schematic is not remembered"
+    p.pg.evaluate("localStorage.removeItem('pl.look')")
 
 
 #: notes the outline the cell is drawn with, as the canvas is told to draw it (the envelope's widest line is along it)

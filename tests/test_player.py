@@ -348,3 +348,34 @@ def test_a_models_cell_shape_is_a_rod_of_a_positive_width_where_it_declares_one(
     if shape is None:
         return
     assert shape.get("kind") == "rod" and shape.get("width_um", 0) > 0, shape
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_a_models_slice_names_its_own_quantities_and_layers_with_sizes(family):
+    """What a model declares for the Cell player's slice: a thickness above zero, only with a rod's shape (the slice's
+    share of the volume needs its width); each thing drawn in it one of its declared quantities, or one of its
+    chromosome's layers, with a look the player draws and a size across above zero; its nucleoids and forks counted
+    by declared quantities."""
+    spec = whole_cell(family)
+    cell = spec.get("cell") or {}
+    sl = cell.get("slice")
+    if sl is None:
+        return
+    assert sl.get("thickness_nm", 0) > 0, sl
+    assert (cell.get("shape") or {}).get("kind") == "rod", f"{family}: a slice declared without a rod's shape"
+    keys = {x["key"] for p in spec["panels"] for x in p["series"]} | {x["key"] for x in spec.get("extra") or []}
+    layers = {x["key"] for x in (spec.get("chromosome") or {}).get("layers") or []}
+    for k in ("nucleoids", "forks"):
+        if sl.get(k):
+            assert sl[k] in keys, f"{family}: the slice's {k} ({sl[k]!r}) is not one of its declared quantities"
+    things = (sl.get("cytoplasm") or []) + (sl.get("on_dna") or [])
+    assert things, f"{family}: a slice with nothing drawn in it"
+    for d in things:
+        assert d.get("look") in {"ribosome", "polymerase", "factor"}, d
+        assert d.get("nm", 0) > 0, d
+        assert d.get("key") or d.get("layer"), f"{family}: each thing is counted by a quantity or a layer: {d}"
+        if d.get("key"):
+            assert d["key"] in keys, f"{family}: the slice's {d['key']!r} is not one of its declared quantities"
+        if d.get("layer"):
+            assert d in (sl.get("on_dna") or []), f"{family}: a chromosome layer drawn off the DNA: {d}"
+            assert d["layer"] in layers, f"{family}: the slice's layer {d['layer']!r} is not one of its chromosome's"

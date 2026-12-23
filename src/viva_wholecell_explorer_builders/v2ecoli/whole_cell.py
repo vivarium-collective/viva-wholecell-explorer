@@ -101,6 +101,18 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
         # its shape, for the Cell player: a rod of fixed width that grows by lengthening, as v2ecoli's own cell geometry
         # has it (cell_shape.py: a capsule, width 1.0 µm by default)
         "shape": {"kind": "rod", "width_um": 1.0},
+        # the Cell player's "Slice" look: a slice through the middle of the cell, one ribosome thick, drawn to scale. Each
+        # thing in it is its recorded count × the slice's share of the cell's volume. "cytoplasm": quantities drawn in
+        # the cytoplasm, clear of the nucleoids; "on_dna": on the nucleoids' DNA, counted by a quantity ("key") or by
+        # how many a chromosome layer above lists ("layer"), each at its recorded place where its layer lists them;
+        # "nucleoids": one per this count; "forks": replisomes (markers, not to scale), at the forks' recorded places.
+        # Sizes across: the E. coli 70S ribosome 21 nm (210 Å; BioNumbers BNID 102320), so the slice is 21 nm thick;
+        # RNA polymerase holoenzyme about 100 × 100 × 160 Å (Darst, Kubalek & Kornberg 1989, Nature 340:730), drawn
+        # 15 nm across; a bound transcription factor drawn at 5 nm, the size of a small protein, not measured for each
+        "slice": {"thickness_nm": 21, "nucleoids": "chromosomes", "forks": "replisomes",
+                  "cytoplasm": [{"key": "active_ribosomes", "look": "ribosome", "nm": 21}],
+                  "on_dna": [{"key": "active_rnap", "layer": "rnap", "look": "polymerase", "nm": 15},
+                             {"layer": "tf", "look": "factor", "nm": 5}]},
         # it records no constriction: the player draws the septum over the stretch from the end of replication (the
         # last rise in whole chromosomes) to division, and says so
         "septum_from": "chromosomes",
