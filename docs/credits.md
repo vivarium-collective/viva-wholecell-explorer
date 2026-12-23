@@ -24,7 +24,9 @@ the cell, crowded with its large molecules drawn to scale, each kind in its own 
 own, made from the run's counts and the model's declared sizes; no artwork of his is included. Goodsell DS (1991).
 Inside a living cell. *Trends Biochem Sci* 16: 203–206. Goodsell DS (2009). *The Machinery of Life*, 2nd ed. Springer.
 
-The slice's sizes, as v2ecoli declares them: the 70S ribosome ≈ 25 nm across (Frank J et al. (1995). A model of
-protein synthesis based on cryo-electron microscopy of the E. coli ribosome. *Nature* 376: 441–444); RNA polymerase
-holoenzyme ≈ 15 nm (Darst SA, Kubalek EW, Kornberg RD (1989). Three-dimensional structure of Escherichia coli RNA
-polymerase holoenzyme determined by electron crystallography. *Nature* 340: 730–732).
+The slice's sizes, as v2ecoli declares them: the 70S ribosome 21 nm across, and so the slice's thickness
+([BioNumbers BNID 102320](https://bionumbers.hms.harvard.edu/bionumber.aspx?id=102320); Milo R, Jorgensen P, Moran U,
+Weber G, Springer M (2010). BioNumbers—the database of key numbers in molecular and cell biology. *Nucleic Acids Res*
+38: D750–D753); RNA polymerase holoenzyme about 100 × 100 × 160 Å, drawn 15 nm across (Darst SA, Kubalek EW,
+Kornberg RD (1989). Three-dimensional structure of Escherichia coli RNA polymerase holoenzyme determined by electron
+crystallography. *Nature* 340: 730–732).

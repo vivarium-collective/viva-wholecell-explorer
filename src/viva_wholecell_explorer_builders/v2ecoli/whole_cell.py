@@ -105,11 +105,12 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
         # thing in it is its recorded count × the slice's share of the cell's volume. "cytoplasm": quantities drawn in
         # the cytoplasm, clear of the nucleoids; "on_dna": on the nucleoids' DNA, counted by a quantity ("key") or by
         # how many a chromosome layer above lists ("layer"), each at its recorded place where its layer lists them;
-        # "nucleoids": one per this count; "forks": replisomes (markers, not to scale), at the forks' recorded places. Sizes across: the 70S ribosome ≈ 25 nm (≈ 250 Å; Frank et al. 1995, Nature 376:441);
-        # RNA polymerase holoenzyme ≈ 15 nm (≈ 100 × 100 × 160 Å; Darst et al. 1989, Nature 340:730); a bound
-        # transcription factor drawn at 5 nm, the size of a small protein, not measured for each
-        "slice": {"thickness_nm": 25, "nucleoids": "chromosomes", "forks": "replisomes",
-                  "cytoplasm": [{"key": "active_ribosomes", "look": "ribosome", "nm": 25}],
+        # "nucleoids": one per this count; "forks": replisomes (markers, not to scale), at the forks' recorded places.
+        # Sizes across: the E. coli 70S ribosome 21 nm (210 Å; BioNumbers BNID 102320), so the slice is 21 nm thick;
+        # RNA polymerase holoenzyme about 100 × 100 × 160 Å (Darst, Kubalek & Kornberg 1989, Nature 340:730), drawn
+        # 15 nm across; a bound transcription factor drawn at 5 nm, the size of a small protein, not measured for each
+        "slice": {"thickness_nm": 21, "nucleoids": "chromosomes", "forks": "replisomes",
+                  "cytoplasm": [{"key": "active_ribosomes", "look": "ribosome", "nm": 21}],
                   "on_dna": [{"key": "active_rnap", "layer": "rnap", "look": "polymerase", "nm": 15},
                              {"layer": "tf", "look": "factor", "nm": 5}]},
         # it records no constriction: the player draws the septum over the stretch from the end of replication (the
