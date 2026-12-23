@@ -10090,7 +10090,8 @@ const PL_STEADY = new Map();
 function plSteady(el, id = el && el.id) {
   if (!el) return;
   el.querySelectorAll("b, .pln").forEach((b, k) => { const key = `${PLAYER.run}|${id}|${k}`, n = b.textContent.length;
-    const w = PL_STEADY.has(key) ? Math.max(n, PL_STEADY.get(key)) : n; PL_STEADY.set(key, w);
+    const at = b.dataset.w ? +b.dataset.w : 0;                     // as wide as it will get in the run, where said
+    const w = Math.max(n, at, PL_STEADY.has(key) ? PL_STEADY.get(key) : n); PL_STEADY.set(key, w);
     b.classList.add("plsteady"); b.style.minWidth = `${w}ch`; });
 }
 function plSteadyText(el) {
@@ -10129,20 +10130,23 @@ function plCell() {
   if (FX) {
     const all = plFocusAll();
     const tabs = all.length > 1 ? `<div class="pltabs">${all.map((X) => `<button class="pbtn${X.idx === FX.idx ? " on" : ""}" data-tab="${X.idx}" style="border-color:var(${X.colorVar})">${esc(X.F.name)}</button>`).join("")}</div>` : "";
-    rest.innerHTML = html + tabs + plFlow(FX); plAbout("#pl-cellabout", [...drawn.about, ...plFlowAbout(FX)]); return;
+    rest.innerHTML = html + tabs + plFlow(FX); plSteady(rest, `pl-cellrest-${FX.idx}`); plAbout("#pl-cellabout", [...drawn.about, ...plFlowAbout(FX)]); return;
   }
   if ((cell.mass_parts || []).length) {
     // only the parts recorded at this tick (one not recorded is left out of the bar, and said in the key)
     const parts = cell.mass_parts.filter((k) => S[k]), tot = cell.mass_total && v(cell.mass_total);
     const sum = parts.filter((k) => v(k) != null).reduce((s, k) => s + v(k), 0), cols = ["--s1", "--s2", "--s3", "--s4"];
-    if (parts.length && sum > 0) html += `<div class="plmass"><div class="plmh">${esc(cell.mass_total ? lab(cell.mass_total) : "mass")}: <b>${num(tot)}</b> ${esc(un(cell.mass_total || parts[0]))}</div>
+    // each number as wide as it gets over the run (these are written to a few significant figures, so their length
+    // changes often): worked out once per run
+    const widest = (k) => { const W = m._widest || (m._widest = {}); if (!(k in W)) W[k] = Math.max(1, ...(S[k] || []).filter((x) => x != null).map((x) => String(num(x)).length)); return W[k]; };
+    if (parts.length && sum > 0) html += `<div class="plmass"><div class="plmh">${esc(cell.mass_total ? lab(cell.mass_total) : "mass")}: <b${cell.mass_total ? ` data-w="${widest(cell.mass_total)}"` : ""}>${num(tot)}</b> ${esc(un(cell.mass_total || parts[0]))}</div>
       <div class="plbarm">${parts.map((k, j) => v(k) == null ? "" : `<span style="width:${100 * v(k) / sum}%;background:var(${cols[j % 4]})" title="${esc(lab(k))}: ${num(v(k))} ${esc(un(k))}"></span>`).join("")}</div>
-      <div class="plleg">${parts.map((k, j) => `<span><i style="background:var(${cols[j % 4]})"></i>${esc(lab(k))} ${num(v(k))} ${esc(un(k))}</span>`).join("")}</div></div>`;
+      <div class="plleg">${parts.map((k, j) => `<span><i style="background:var(${cols[j % 4]})"></i>${esc(lab(k))} <span class="pln" data-w="${widest(k)}">${num(v(k))}</span> ${esc(un(k))}</span>`).join("")}</div></div>`;
   }
   if ((cell.machinery || []).length) html += `<table class="gtable plmach"><tbody>${cell.machinery.filter((k) => S[k]).map((k) => {
       const x = v(k), top = mx(k);
       return `<tr><td>${esc(lab(k))}</td><td class="num"><b>${num(x)}</b></td><td style="width:45%">${x == null || !top ? "" : `<div class="plgauge" title="value ÷ maximum in this run"><span style="width:${100 * x / top}%"></span></div>`}</td></tr>`; }).join("")}</tbody></table>`;
-  rest.innerHTML = html;
+  rest.innerHTML = html; plSteady(rest, "pl-cellrest");
   plAbout("#pl-cellabout", [...drawn.about, (cell.machinery || []).length ? "Bars beside the machinery: value ÷ its maximum in this run." : ""]);
 }
 
