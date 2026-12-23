@@ -10134,18 +10134,20 @@ async function plProcLoad() {
       PL_PROC.dataFor = `${run}|${key}|${id}`;
     }
   } finally { PL_PROC.asking = false; }
-  plProc();
+  plProc(); plCell();
 }
 // the card's controls: which process, and which complex (a search over all of them, those formed most often first)
 function plProcCtl() {
   const el = $("#pl-procctl"), L = PL_PROC.list; if (!el) return;
-  const sig = `${PL_PROC.listFor}|${PL_PROC.id}`; if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+  const sig = `${PL_PROC.listFor}|${PL_PROC.id}|${plLensOn()}`; if (el.dataset.sig === sig) return; el.dataset.sig = sig;
   const ps = PLAYER.meta.processes || [], rs = (L && L.reactions) || [];
   const label = (r) => `${r.made} (${fmt(r.formed)} formed)`;
   const cur = rs.find((r) => r.id === PL_PROC.id);
   el.innerHTML = `${ps.length > 1 ? `<select id="pl-procsel" aria-label="Process">${ps.map((p) => `<option value="${esc(p.key)}"${p.key === plProcKey() ? " selected" : ""}>${esc(p.label)}</option>`).join("")}</select>` : `<span class="cat">${esc((ps[0] || {}).label || "")}</span>`}
     ${rs.length ? `<input id="pl-procpick" list="pl-proclist" aria-label="Which complex" placeholder="find a complex…" value="${esc(cur ? cur.made : "")}" title="Pick a complex: those the run formed most often come first">
-    <datalist id="pl-proclist">${rs.map((r) => `<option value="${esc(r.made)}" label="${esc(label(r))}"></option>`).join("")}</datalist>` : ""}`;
+    <datalist id="pl-proclist">${rs.map((r) => `<option value="${esc(r.made)}" label="${esc(label(r))}"></option>`).join("")}</datalist>
+    <span class="seg pllook"><button type="button" id="pl-lens" aria-pressed="${plLensOn()}" title="Draw this complex and its subunits in the cell, every copy, over the faded cell">Show in cell</button></span>` : ""}`;
+  const lens = $("#pl-lens"); if (lens) lens.onclick = () => { try { localStorage.setItem("pl.lens", plLensOn() ? "off" : "on"); } catch (e) { /* not kept */ } plProcCtl(); plCell(); };
   const sel = $("#pl-procsel"); if (sel) sel.onchange = () => { PL_PROC.key = sel.value; PL_PROC.listFor = null; plProcLoad(); };
   const pick = $("#pl-procpick");
   if (pick) pick.onchange = () => { const r = rs.find((x) => x.made === pick.value) || rs.find((x) => x.made.toLowerCase().includes(pick.value.toLowerCase()));
@@ -10222,6 +10224,21 @@ function plProcStrip(D) {
     <p class="plprocnote" style="margin-top:2px">copies formed at each time step over the run · most <b>${fmt(top)}</b> · click to go there</p>`;
   el.firstElementChild.onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - r.left) / r.width * (n - 1))); };
 }
+// following a process in the cell: on (remembered), and the complex picked, read for this run
+function plLensOn() { try { return localStorage.getItem("pl.lens") !== "off"; } catch (e) { return true; } }
+function plProcLens() { const D = PL_PROC.data;
+  return plLensOn() && D && !D.error && D.parts && PL_PROC.dataFor === `${PLAYER.run}|${plProcKey()}|${PL_PROC.id}` ? D : null; }
+// what stays the same over the run while following: the scales (1 hexagon, 1 dot = how many copies: about 130
+// hexagons and 330 dots at the most in the run) and the subunits named (the three scarcest for their share, on average)
+function plLensFixed(D) {
+  if (D._lens) return D._lens;
+  const used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
+  const mx = (a) => a ? Math.max(0, ...a.filter((x) => x != null)) : 0;
+  const n = D.events.length, free = Array.from({length: n}, (_, t) => used.reduce((s2, p) => s2 + (p.count && p.count[t] != null ? p.count[t] : 0), 0));
+  const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
+  const named = used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, Math.min(3, used.length));
+  return (D._lens = {perC: Math.max(1, Math.ceil(mx(made && made.count) / 130)), perS: Math.max(1, Math.ceil(Math.max(0, ...free) / 330)), named});
+}
 function plShortName(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
 function plCell() {
   const el = $("#pl-cell"); if (!el) return;
@@ -10243,9 +10260,10 @@ function plCell() {
       lk.querySelectorAll("[data-look]").forEach((b) => { b.onclick = () => { try { localStorage.setItem("pl.look", b.dataset.look); } catch (e) { /* not kept */ } plCell(); }; }); } }
   const drawn = plCellDraw(FX0);
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
-  $("#pl-cellleg").innerHTML = drawn.key; plSteady($("#pl-cellleg"));
+  const lensOf = plProcLens() && !FX0 ? `|lens|${PL_PROC.id}` : "";          // the lens's key holds its own widths
+  $("#pl-cellleg").innerHTML = drawn.key; plSteady($("#pl-cellleg"), `pl-cellleg${lensOf}`);
   const cc = $("#pl-cellcounts");
-  if (cc) { cc.innerHTML = drawn.counts; plSteady(cc);
+  if (cc) { cc.innerHTML = drawn.counts; plSteady(cc, `pl-cellcounts${lensOf}`);
     // one line for each one followed: its side notes and its full name on hover over the line
     cc.querySelectorAll(".plkm").forEach((r) => { const n = r.querySelector(".plkn");
       r.title = [n ? n.textContent : "", ...[...r.querySelectorAll(".plaside")].map((x) => x.textContent.replace(/^\(|\)$/g, ""))].filter(Boolean).join(" · "); }); }
@@ -10345,6 +10363,8 @@ function plCellDraw(FX) {
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
   // the slice (the model's whole_cell CELL["slice"]; nothing followed): everything in it to scale, its width too
   const SL = !FX && plLook() === "slice" && plSliceCan(m) && scale && vol != null ? cell.slice : null;
+  // following a process (the Process card, "Show in cell"): its complex and subunits drawn over the faded cell
+  const LENS = !FX ? plProcLens() : null;
   // else its width drawn larger than to scale, to fill the card's height (a stubbier rod; its length stays its volume's),
   // 5 px kept each side for what is drawn just outside it
   const h = scale ? (SL ? Math.min(H - 10, shp.width_um * scale) : Math.max(shp.width_um * scale, H - 10)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
@@ -10994,6 +11014,36 @@ function plCellDraw(FX) {
       key.push(`<span class="plk">${G.dot(css(cols[g % 4]))}${esc(lab(k))} <b>${fmt(x)}</b></span>`); });
     if (pops.length) { key.push(`<span class="cat">1 mark = ${fmt(k1)}</span>`);
       about.push(`Macromolecular machinery with more than 50 molecules: 1 mark = ${fmt(k1)} molecules; low-copy ones (forks, origins) are on the chromosome. Following a protein or complex shows its mRNAs, ribosomes and molecules instead.`); }
+  }
+  if (LENS) {
+    // following a process: the rest of the cell faded behind a veil and without hover, and on it the followed complex
+    // and its subunits, every copy in the cell (not a slice), at scales fixed over the run, each in the compartment the
+    // model puts it in. Each copy formed: a ring where it formed, brightest at the time step it formed, fading over the
+    // next five; places illustrative, counts and the time steps copies formed at the run's
+    capsule(); c.globalAlpha = 0.8; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
+    PL_HITS[cv.id] = []; key.length = 0;
+    const D = LENS, used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
+    const L = plLensFixed(D), cHex = css("--f1"), cRing = css("--s4"), NAMED = ["--s1", "--s2", "--s3"];
+    const at = (p) => p.count ? p.count[i] : null;
+    const where = (p, g, k) => { const e = envOf.get(p.compartment); return (e && envPlace(e, g, k)) || place(g, k); };
+    used.forEach((p, k) => { const x = at(p); if (x == null) return; const j = L.named.indexOf(k), col = j < 0 ? css("--muted") : css(NAMED[j]);
+      for (let q = 0; q < Math.round(x / L.perS); q++) dot(where(p, 50 + k, q), col, 2.8, true, `${esc(p.name)}: ${fmt(x)} free · 1 dot = ${fmt(L.perS)} ${L.perS === 1 ? "copy" : "copies"}`); });
+    const mc = made ? at(made) : null;
+    if (mc != null) for (let q = 0; q < Math.round(mc / L.perC); q++) hexAt(where(made, 40, q), 4.6, cHex, false, `${esc(made.name)}: ${fmt(mc)} copies · 1 hexagon = ${fmt(L.perC)} copies`);
+    for (let a = i; a >= Math.max(0, i - 5); a--) { const e = D.events[a], age = i - a; if (!e) continue;
+      for (let q = 0; q < Math.min(40, e); q++) { const pp = where(made || {}, 41, (a % 8) * 40 + q);      // a ring lives 6 time steps: places of its own, reused after 8
+        c.globalAlpha = 1 - age / 6; hexAt(pp, 4.6, cHex, false);
+        c.strokeStyle = cRing; c.lineWidth = 2.2; c.beginPath(); c.arc(pp.x, pp.y, 8 + age * 1.3, 0, 6.3); c.stroke(); c.globalAlpha = 1;
+        hit(pp.x, pp.y, 9, `${esc(made ? made.name : "")}: a copy formed ${age ? `${age} time step${age > 1 ? "s" : ""} ago` : "at this time step"}`); } }
+    const ringG = svg(16, `<circle cx="8" cy="6" r="5.4" fill="none" stroke="${cRing}" stroke-width="1.8"/>`);
+    const ev = D.events[i];
+    const mName = made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " (complex)" : "") : "";
+    key.push(`<span class="plk">${G.hex(cHex)}${esc(mName)} <b>${mc == null ? "–" : fmt(mc)}</b> <span class="cat">(1 hexagon = <span class="pln">${fmt(L.perC)}</span>)</span></span>`,
+      `<span class="plk">${ringG}formed <b>${ev == null ? "–" : fmt(ev)}</b> <span class="cat">at this step: a ring each, fading over the next 5</span></span>`,
+      ...L.named.map((k, j) => { const p = used[k], x = at(p); return `<span class="plk">${G.dot(css(NAMED[j]), true)}${esc(p.short || p.name)} <b>${x == null ? "–" : fmt(x)}</b> <span class="cat">free</span></span>`; }),
+      used.length > L.named.length ? `<span class="plk">${G.dot(css("--muted"), true)}<span class="cat">its other ${used.length - L.named.length} subunits, free</span></span>` : "",
+      `<span class="cat">1 dot = <span class="pln">${fmt(L.perS)}</span> ${L.perS === 1 ? "copy" : "copies"} · all copies, in one plane</span>`);
+    about.unshift(`Following ${esc(D.label.toLowerCase())}: ${esc(made ? made.name : "")} and its subunits. Every copy in the cell is drawn, in one plane (not a slice): the complex as filled hexagons, 1 = ${fmt(L.perC)} copies; its free subunits as open dots, 1 = ${fmt(L.perS)} copies (both fixed over the run, so marks come and go only as counts change). ${L.named.length < used.length ? "The three subunits scarcest for their share over the run are named, each in its colour; the others are grey." : "Each subunit in its colour."} Each copy formed is a ring where it formed (at most 40 a time step drawn), brightest at the time step it formed and fading over the next five: how many formed is the run's count of the reaction's events. Places are illustrative, except that each is in the compartment the model puts it in. The rest of the cell is faded behind them. Turn it off with "Show in cell" on the Process card.`);
   }
   c.restore();
   capsule(); c.strokeStyle = wallCol; c.lineWidth = SL ? 3 : 2; c.stroke();
