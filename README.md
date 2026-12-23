@@ -27,7 +27,7 @@ It reads [v2ecoli](https://github.com/vivarium-collective/v2ecoli), the Covert l
 |---|---|
 | **Browse the model** | Search by name, gene or identifier. Every molecule, gene, reaction, process and parameter has a page, with its values and the file each comes from. [A molecule's page](docs/molecule-page.md) |
 | **Inspect a simulation** | Each molecule's count over time and the processes that changed it; whole-cell time courses; the process map; lineages across generations and seeds. |
-| **Play a run** | The Cell player steps through a run: the chromosome as it replicates, the cell and its contents, and one protein followed from gene to copies. |
+| **Play a run** | The Cell player steps through a run: the chromosome as it replicates, the cell and its contents (as a slice through it, to scale, where the model declares one), and one protein followed from gene to copies. |
 | **Metabolism** | A run's reaction fluxes on the network of all reactions and, where the model has them, on Escher maps. |
 | **Compare variants** | Any number of variants, each a set of replicates, tested molecule by molecule with false-discovery-rate control; volcano plots, heatmaps, methods. [Comparing variants](docs/comparing-variants.md) |
 | **Find where a difference comes from** | A molecule's difference between two variants split by process, then by the steps behind each process. |

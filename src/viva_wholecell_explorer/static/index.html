@@ -25,6 +25,11 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s-other: #8f8d86;
   --f1: #0f766e; --f2: #7c3aed; --f3: #c0267a;   /* the Cell player's followed molecules: apart from the series colours */
+  /* the Cell player's slice (in the manner of D. Goodsell's cell paintings): cytoplasm, envelope, DNA, ribosomes,
+     polymerases with their RNA, transcription factors, replication forks. Used by the slice only */
+  --sl-cyto1: #eceefb; --sl-cyto2: #d6d9ef; --sl-om: #8fb35c; --sl-peri: #eef4dc; --sl-im: #b2cf83;
+  --sl-nuc: rgba(250, 226, 160, .55); --sl-dna: rgba(190, 134, 30, .85); --sl-rib: #a84d93; --sl-rib2: #cf7dbb;
+  --sl-pol: #dc6a20; --sl-rna: #7656c4; --sl-tf: #13907d; --sl-fork: #5e3410;
   --made: #c0392b; --used: #2563eb; --bad: #c62828; --grid: #eceef1;   /* made and increased (--up) are red, used and decreased (--down) blue, on every page; --bad: errors, collisions */
   /* this run (slate indigo) and the compared run (aqua): nothing else uses them. Every bright hue already
      means something (made, used, series 1-4, recorded, differentially abundant); slate indigo is the hue
@@ -46,6 +51,9 @@
     --card-shadow: 0 1px 2px rgba(0, 0, 0, .35); --card-shadow-hover: 0 8px 22px rgba(0, 0, 0, .5);
     --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s-other: #77756e;
     --f1: #4fd1c5; --f2: #a78bfa; --f3: #f472b6;
+    --sl-cyto1: #262a40; --sl-cyto2: #1d2034; --sl-om: #7fa456; --sl-peri: #2f3a26; --sl-im: #93b866;
+    --sl-nuc: rgba(150, 118, 48, .42); --sl-dna: rgba(236, 194, 98, .82); --sl-rib: #d27abf; --sl-rib2: #eaa8db;
+    --sl-pol: #f08c48; --sl-rna: #a88ff2; --sl-tf: #3cc8ae; --sl-fork: #f0c890;
     --made: #ef7564; --used: #6ea3f5; --bad: #e66767; --grid: #222731;
     --run-a: #d5d9e0; --run-b: #199e70;
     color-scheme: dark;
@@ -1356,6 +1364,9 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plleft .plcellcv { max-width: 100%; height: var(--plhk, 30vh); }   /* the card's whole width, the column's fitted height */
 .plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; }
 .plchrom, .plcell { position: relative; }
+.pllook { margin-left: 8px; vertical-align: middle; font-weight: 400; }
+.pllook button { padding: 2px 9px; }
+.pllook button:disabled { cursor: default; opacity: .55; }
 .plkeybtn { font-size: 11px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
 .plkeybtn[aria-expanded="true"] { background: var(--accent-soft, #e6f0ef); }
 .plkeypop { position: absolute; z-index: 20; left: 12px; right: 12px; top: 44px; max-height: 70%; overflow: auto;
@@ -9014,7 +9025,7 @@ function plRender() {
         <p id="pl-chcap" class="plcap" hidden></p></section>
       <div class="plsplit" role="separator" aria-orientation="horizontal" title="Drag to share the height between the chromosome and the cell · double-click for the fitted sizes"></div>`
         : `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><p class="cat">No chromosome data declared by ${esc(labelOf(m.run))}'s model.</p></section>`}
-      <section class="panel plcell"><h3 class="gh">Cell ${keyBtn("pl-cellkey")} ${aboutBtn("pl-cellaboutpop", "cell")}</h3><div id="pl-cellcounts" class="plcounts plleg"></div>
+      <section class="panel plcell"><h3 class="gh">Cell ${keyBtn("pl-cellkey")} ${aboutBtn("pl-cellaboutpop", "cell")}<span id="pl-look"></span></h3><div id="pl-cellcounts" class="plcounts plleg"></div>
         <div id="pl-cellkey" class="plkeypop" hidden><div id="pl-cellleg" class="plleg"></div></div>
         <div id="pl-cellaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-cellabout"></div></div><div id="pl-cell"></div></section>
     </div>
@@ -10078,7 +10089,16 @@ function plCell() {
   // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this time point: its chromosome and contents"></canvas>
     <p class="plcap plcap1"><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are schematic: the run records counts, not locations.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model assigns it." : ""} Details: ⓘ on the card.">ⓘ Positions schematic${(cell.envelope || []).length ? "; compartments from the model" : ""}</span></p>`;
-  const FX0 = plFocus(), drawn = plCellDraw(FX0);
+  const FX0 = plFocus();
+  // how the cell is drawn: a slice through it, to scale (where the model declares one), or the schematic; following a
+  // protein draws the schematic. Remembered between visits
+  const lk = $("#pl-look");
+  if (lk) { const can = plSliceCan(m), now = FX0 ? "schematic" : plLook(), sig = `${can}|${now}|${!!FX0}`;
+    if (lk.dataset.sig !== sig) { lk.dataset.sig = sig;
+      lk.innerHTML = !can ? "" : `<span class="seg pllook" role="group" aria-label="How the cell is drawn">${[["slice", "Slice", "a slice through the cell, one ribosome thick, drawn to scale"], ["schematic", "Schematic", "the cell's large populations, one mark for many"]]
+        .map(([k, t, say]) => `<button type="button" data-look="${k}" aria-pressed="${now === k}"${FX0 && k === "slice" ? ` disabled title="Following a protein draws the schematic"` : ` title="${say}"`}>${t}</button>`).join("")}</span>`;
+      lk.querySelectorAll("[data-look]").forEach((b) => { b.onclick = () => { try { localStorage.setItem("pl.look", b.dataset.look); } catch (e) { /* not kept */ } plCell(); }; }); } }
+  const drawn = plCellDraw(FX0);
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
   $("#pl-cellleg").innerHTML = drawn.key;
   const cc = $("#pl-cellcounts");
@@ -10130,6 +10150,30 @@ function plSeptum(m, i) {
   const f = Math.min(1, (m.time[i] - z.from_s) / (z.to_s - z.from_s));
   return {p: f ** 3, ...z};
 }
+// the cell drawn as a slice: chosen (remembered), and possible where the model declares one and its cell is a rod of known
+// width with its volume in fL (so that the slice's share of the volume, and its things' sizes, can be drawn to scale)
+function plLook() { try { return localStorage.getItem("pl.look") === "schematic" ? "schematic" : "slice"; } catch (e) { return "slice"; } }
+function plSliceCan(m) { const c = (m && m.cell) || {};
+  return !!(c.slice && c.slice.thickness_nm > 0 && c.shape && c.shape.kind === "rod" && c.shape.width_um > 0 && ["fL", "µm³", "um3"].includes((m.units || {})[c.volume] || "")); }
+// the share of the cell's volume in a slice t nm thick through its middle: the middle section's area × t ÷ the volume
+// (a rod w µm wide and L µm long: (L − w)·w + π·w²/4)
+function plSliceShare(V, w, L, tNm) { return V > 0 ? ((L - w) * w + Math.PI * w * w / 4) * tNm / 1000 / V : null; }
+// a nucleoid's DNA, the same at every time step: the j-th nucleoid's looped walk in a unit disc, drawn stretched to its
+// place (its folding is not recorded: drawn for illustration)
+const PL_DNA = [];
+function plDnaPath(j) {
+  if (PL_DNA[j]) return PL_DNA[j];
+  let t = 2654435761 * (j + 1) >>> 0;
+  const rnd = () => { t = (t + 0x6D2B79F5) >>> 0; let z = Math.imul(t ^ (t >>> 15), t | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+  const pts = []; let a = rnd() * 6.283, x = 0, y = 0;
+  for (let k = 0; pts.length < 1400 && k < 6000; k++) {
+    a += (rnd() - 0.5) * 1.1;
+    const nx = x + Math.cos(a) * 0.055, ny = y + Math.sin(a) * 0.055;
+    if (nx * nx + ny * ny > 1) { a += Math.PI * (0.6 + rnd() * 0.5); continue; }
+    pts.push([nx, ny]); x = nx; y = ny;
+  }
+  return (PL_DNA[j] = pts);
+}
 function plCellDraw(FX) {
   const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
   const m = PLAYER.meta, cell = m.cell || {}, S = m.series, i = PLAYER.i, lab = (k) => m.labels[k] || k;
@@ -10153,9 +10197,11 @@ function plCellDraw(FX) {
   const rodL = (V) => Math.max(shp.width_um, (V - Math.PI * shp.width_um ** 3 / 6) / (Math.PI * shp.width_um ** 2 / 4) + shp.width_um);
   const scale = shp && vmax ? Math.min((W - 16) / rodL(vmax), (H - 12) / shp.width_um) : null;     // px per µm
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
-  // its width drawn larger than to scale, to fill the card's height (a stubbier rod; its length stays its volume's),
+  // the slice (the model's whole_cell CELL["slice"]; nothing followed): everything in it to scale, its width too
+  const SL = !FX && plLook() === "slice" && plSliceCan(m) && scale && vol != null ? cell.slice : null;
+  // else its width drawn larger than to scale, to fill the card's height (a stubbier rod; its length stays its volume's),
   // 5 px kept each side for what is drawn just outside it
-  const h = scale ? Math.max(shp.width_um * scale, H - 10) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
+  const h = scale ? (SL ? Math.min(H - 10, shp.width_um * scale) : Math.max(shp.width_um * scale, H - 10)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
   // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching); for a model
   // that records no constriction, the septum drawn over the recorded stretch from the end of replication to division
   const sept = cell.division ? null : plSeptum(m, i);
@@ -10192,15 +10238,19 @@ function plCellDraw(FX) {
   const ENV = cell.envelope || [], envOf = new Map(ENV.map((e) => [e.tag, e]));
   const ED = ENV.some((e) => e.at === "inner") ? Math.max(5, Math.min(9, r * 0.16)) : 0;
   const said = (at) => ENV.filter((e) => e.at === at).map((e) => e.label);
-  capsule(); c.fillStyle = css("--accent-soft"); c.fill(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
+  // the slice: the cytoplasm a soft gel, darker toward the wall (no molecules drawn that the run does not count)
+  const wallCol = SL ? css("--sl-om") : acc;
+  if (SL) { const gr = c.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, css("--sl-cyto2")); gr.addColorStop(0.5, css("--sl-cyto1")); gr.addColorStop(1, css("--sl-cyto2")); c.fillStyle = gr; }
+  else c.fillStyle = css("--accent-soft");
+  capsule(); c.fill(); c.strokeStyle = wallCol; c.lineWidth = 2; c.stroke();
   { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${gNum(shp.width_um)} µm wide (model's value), ${gNum(rodL(vol))} µm long from its volume (${gNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width drawn wider` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
   if (ED) {
     c.lineJoin = "round";                          // as deep at the furrow's tip as along the sides, not a spike into the cell
-    capsule(); c.strokeStyle = acc; c.lineWidth = 2 * ED + 1.4; c.stroke();
-    capsule(); c.strokeStyle = css("--panel"); c.lineWidth = 2 * ED - 1.4; c.stroke();
+    capsule(); c.strokeStyle = SL ? css("--sl-im") : acc; c.lineWidth = 2 * ED + (SL ? 3 : 1.4); c.stroke();
+    capsule(); c.strokeStyle = SL ? css("--sl-peri") : css("--panel"); c.lineWidth = 2 * ED - (SL ? 1 : 1.4); c.stroke();
     c.lineJoin = "miter";
     // named on hover all the way round (the sides and the round ends), as the model names them
     const tb = said("between").length && `${esc(said("between").join(", "))}, between the outer and inner membranes (not to scale)`;
@@ -10223,7 +10273,30 @@ function plCellDraw(FX) {
   const segK = (m.chromosome || {}).segregated_fraction;
   const seg = !PLAYER.chromApart ? null : segK ? (PLAYER.chromShape === "two" ? v(segK) : null) : sept && sept.p > 0 ? sept.p : null;
   const card = PLAYER.chromCrop;
-  if (AP && src.width && AP.rootsAt && card) {
+  // the slice: a nucleoid for each of the model's CELL["slice"]["nucleoids"] (whole chromosomes), its DNA a looped tangle
+  // (its folding drawn for illustration). Two move apart toward the middles of the halves the cell divides into, as far
+  // as the run says they have segregated, else on the drawn septum's timing (as the chromosome view does)
+  let lobes = [];
+  if (SL) {
+    const nn = SL.nucleoids && v(SL.nucleoids) != null ? Math.max(1, Math.round(v(SL.nucleoids))) : 0;
+    if (nn) {
+      const apart = segK ? v(segK) : sept && sept.p > 0 ? sept.p : null;      // not recorded: drawn side by side
+      const f = apart == null ? 0 : Math.max(0, Math.min(1, apart));
+      const rx = Math.min(len * 0.3 / nn, len * 0.22), ry = Math.max(4, (r - ED) * 0.62), gap = rx * 1.08;
+      const xs = nn === 1 ? [mid] : nn === 2 ? [mid - gap + f * (x0 + len / 4 - (mid - gap)), mid + gap + f * (x0 + 3 * len / 4 - (mid + gap))]
+        : Array.from({length: nn}, (_, j) => x0 + len * (j + 0.5) / nn);
+      lobes = xs.map((x, j) => ({j, cx: sx(x), cy: y0 + r, rx, ry}));
+      nuc = {keep: lobes.map((L) => ({cx: L.cx, cy: L.cy, rx: L.rx + 3, ry: L.ry + 3}))};   // the cytoplasm's marks keep off
+      c.lineJoin = "round"; c.lineCap = "round";
+      lobes.forEach((L) => {
+        c.fillStyle = css("--sl-nuc"); c.beginPath(); c.ellipse(L.cx, L.cy, L.rx * 1.06, L.ry * 1.1, 0, 0, 6.3); c.fill();
+        c.strokeStyle = css("--sl-dna"); c.lineWidth = 1.2; c.beginPath();
+        plDnaPath(L.j).forEach(([u, w], k) => { const x = L.cx + u * L.rx, y = L.cy + w * L.ry; if (k) c.lineTo(x, y); else c.moveTo(x, y); });
+        c.stroke();
+        hit(L.cx, L.cy, Math.min(L.rx, L.ry), `DNA: ${nn > 1 ? `chromosome ${L.j + 1} of ${nn}` : "the chromosome"}, a nucleoid · how it is folded is drawn for illustration · where its genes, forks and polymerases are: the Chromosome panel`); });
+      c.lineCap = "butt"; c.lineJoin = "miter";
+    }
+  } else if (AP && src.width && AP.rootsAt && card) {
     // each whole chromosome on its own, at the card's size: side by side as the card has them, moving to the middles
     // of the two halves as they part (each its own picture, so neither is cut where they reach toward each other)
     const k = Math.min(len * 0.5, (h - 16) * card.w / card.h) / card.w;        // px in the cell per px of the drawing
@@ -10661,7 +10734,58 @@ function plCellDraw(FX) {
   if (FX) sym("ring", G.ring(), `transcription initiation, on the gene copy it was on (beside the gene's name: copy not known); full opacity at that time step, fading over the next ${PL_GLOW - 1}`);
   if (FX) about.push(exact ? "" : "Nascent transcripts are drawn from their own RNA polymerase, at its recorded position and chromosome copy, as long as it has transcribed (1 px per 120 nt, 8–70 px). The run does not record which unit each polymerase is on: it is determined from where and when each started. They can be a few more than the per-gene count, which leaves out transcripts already marked for degradation. Those whose polymerase is not known (there since birth) are shared out over the gene's copies at equal length (schematic).");
   if (several) about.push("Several followed: each one's mRNAs, nascent transcripts and molecules are in its colour (molecules as dots, open = free, filled = not free; mRNAs as wavy lines); ribosomes share one colour. At most 80 full-length mRNAs are drawn in total.");
-  if (!FX) {
+  let sliceSay = "";
+  if (SL) {
+    // the slice: each thing the model names for it, as many as the slice holds of its recorded count (count × the slice's
+    // share of the cell's volume, rounded), drawn its size across to scale, at places of its own that it keeps from time
+    // step to time step (in the cytoplasm clear of the nucleoids, or on their DNA)
+    const tNm = SL.thickness_nm, share = plSliceShare(vol, shp.width_um, rodL(vol), tNm), pct = (100 * share).toFixed(1), pxNm = scale / 1000;
+    const inSlice = (x) => Math.round(x * share);
+    const say1 = (what, x, n) => `${what} · the slice holds ${fmt(n)} of the run's ${fmt(Math.round(x))} (${pct} % of the cell's volume) · where each is drawn is illustrative`;
+    const mark = (look, x, y, rr, j) => {
+      if (look === "ribosome") {                        // its large subunit, and its small one turned its own way
+        const a = 6.283 * hsh(7 * j + 3);
+        c.fillStyle = css("--sl-rib"); c.beginPath(); c.arc(x, y, rr, 0, 6.3); c.fill();
+        c.fillStyle = css("--sl-rib2"); c.beginPath(); c.arc(x + Math.cos(a) * rr * 0.72, y + Math.sin(a) * rr * 0.72, rr * 0.62, 0, 6.3); c.fill();
+      } else if (look === "polymerase") {               // with the RNA it is making, a short wavy tail
+        let a = 6.283 * hsh(11 * j + 5), px = x, py = y;
+        c.strokeStyle = css("--sl-rna"); c.lineWidth = 1.2; c.beginPath(); c.moveTo(px, py);
+        for (let s2 = 0; s2 < 5; s2++) { a += (hsh(13 * j + s2) - 0.5) * 1.6; px += Math.cos(a) * rr * 0.9; py += Math.sin(a) * rr * 0.9; c.lineTo(px, py); }
+        c.stroke(); c.fillStyle = css("--sl-pol"); c.beginPath(); c.arc(x, y, rr, 0, 6.3); c.fill();
+      } else { c.fillStyle = css("--sl-tf"); c.beginPath(); c.arc(x, y, rr, 0, 6.3); c.fill(); }
+    };
+    const glyph = (look) => svg(12, look === "ribosome" ? `<circle cx="5" cy="7" r="4" fill="${css("--sl-rib")}"/><circle cx="8" cy="4.5" r="2.6" fill="${css("--sl-rib2")}"/>`
+      : look === "polymerase" ? `<path d="M6 6 q2 -3 4 -1 t2 2" fill="none" stroke="${css("--sl-rna")}" stroke-width="1.2"/><circle cx="5" cy="6" r="3.2" fill="${css("--sl-pol")}"/>`
+      : `<circle cx="6" cy="6" r="2.4" fill="${css("--sl-tf")}"/>`);
+    const row = (look, name, x, n) => key.push(`<span class="plk">${glyph(look)}${esc(name)} <b>${fmt(Math.round(x))}</b> <span class="cat">(${fmt(n)} in the slice)</span></span>`);
+    const sizes = [];
+    (SL.cytoplasm || []).forEach((d, g) => { const x = v(d.key), name = lab(d.key);
+      if (x == null) { key.push(`<span class="cat">${esc(name)}: not recorded at this time point</span>`); return; }
+      const n = inSlice(x), rr = Math.max(1.5, d.nm * pxNm / 2), say = say1(name, x, n);
+      for (let j = 0; j < n; j++) { const q = place(20 + g, j); mark(d.look, q.x, q.y, rr, j); hit(q.x, q.y, rr + 1, say); }
+      row(d.look, name, x, n); sizes.push(`${name} ${d.nm} nm`); });
+    const fr = PLAYER.frames.get(i), layerName = (k) => ((m.chromosome.layers || []).find((l) => l.key === k) || {}).label || k;
+    (SL.on_dna || []).forEach((d, g) => {
+      const x = d.key ? v(d.key) : fr && fr.layers && fr.layers[d.layer] && fr.layers[d.layer].c ? fr.layers[d.layer].c.length : null;
+      const name = d.key ? lab(d.key) : layerName(d.layer);
+      if (x == null || !lobes.length) { key.push(`<span class="cat">${esc(name)}: ${x == null ? "not recorded at this time point" : "no nucleoid to draw them on"}</span>`); return; }
+      const n = inSlice(x), rr = Math.max(1.5, d.nm * pxNm / 2), say = say1(name, x, n);
+      for (let j = 0; j < n; j++) { const L = lobes[j % lobes.length], P = plDnaPath(L.j), q = P[Math.floor(hsh(7919 * j + 31 * g + 5) * P.length)];
+        const qx = L.cx + q[0] * L.rx, qy = L.cy + q[1] * L.ry; mark(d.look, qx, qy, rr, j); hit(qx, qy, rr + 1.5, say); }
+      row(d.look, name, x, n); sizes.push(`${name} ${d.nm} nm`); });
+    // the replication forks: each one a replisome on its chromosome, marked (not to scale): all the run records
+    const nf = SL.forks && v(SL.forks) != null ? Math.round(v(SL.forks)) : null;
+    if (nf && lobes.length) {
+      for (let j = 0; j < nf; j++) { const L = lobes[Math.min(lobes.length - 1, Math.floor(j * lobes.length / nf))], a = 6.283 * hsh(97 * j + 1);
+        const qx = L.cx + Math.cos(a) * L.rx * 0.25, qy = L.cy + Math.sin(a) * L.ry * 0.25;
+        c.fillStyle = css("--sl-fork"); c.beginPath(); c.arc(qx, qy, 4.5, 0, 6.3); c.fill(); c.strokeStyle = css("--panel"); c.lineWidth = 1.2; c.stroke();
+        hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale) · where on the chromosome: the Chromosome panel`); }
+      key.push(`<span class="plk">${svg(12, `<circle cx="6" cy="6" r="3.6" fill="${css("--sl-fork")}"/>`)}${esc(lab(SL.forks))} <b>${fmt(nf)}</b></span>`);
+    }
+    key.push(`<span class="cat">slice ${tNm} nm thick · ${pct} % of the cell's volume</span>`);
+    sliceSay = ` · a slice ${tNm} nm thick through the cell (${pct} % of its volume)`;
+    about.push(`Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included. It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. Where each thing sits, and how the DNA is folded, are drawn for illustration: the run records counts, not places. Each keeps its place from time step to time step, so things come and go as their counts do.`);
+  } else if (!FX) {
     // no protein followed: the cell's large populations (more than a few dozen copies), one mark per many
     const pops = (cell.machinery || []).filter((k) => S[k] && mx(k) > 50), cols = ["--s1", "--s4", "--s3", "--s2"];
     const tot = pops.reduce((a, k) => a + (v(k) == null ? 0 : v(k)), 0), k1 = per(tot, 700);
@@ -10672,7 +10796,7 @@ function plCellDraw(FX) {
       about.push(`Macromolecular machinery with more than 50 molecules: 1 mark = ${fmt(k1)} molecules; low-copy ones (forks, origins) are on the chromosome. Following a protein or complex shows its mRNAs, ribosomes and molecules instead.`); }
   }
   c.restore();
-  capsule(); c.strokeStyle = acc; c.lineWidth = 2; c.stroke();
+  capsule(); c.strokeStyle = wallCol; c.lineWidth = SL ? 3 : 2; c.stroke();
   late = true; later.forEach((f) => f());
   // each one followed that the model puts in the envelope or outside the cell: said where, and that where along it is drawn
   if (FX) plFocusAll().forEach((X) => { const e = layerOf(X.F), w = (X.F.where || [])[0];
@@ -10683,8 +10807,8 @@ function plCellDraw(FX) {
   const septSay = sept && sept.p > 0 ? ` · septum closure and chromosome segregation schematic, from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))}) to division: the run records both events, not their kinetics` : "";
   const foot = sp != null ? "dividing · septation schematic: the run records the division event, not its mechanics"
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this time point`
-    : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}${septSay}`;
-  about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${gNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale with the run's largest cell (${gNum(rodL(vmax))} µm); width drawn wider than to scale. Centre: the Chromosome panel's drawing, scaled down.`
+    : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}${sliceSay}${septSay}`;
+  about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${gNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale with the run's largest cell (${gNum(rodL(vmax))} µm); ${SL ? "width to scale too. Centre: a nucleoid for each whole chromosome." : "width drawn wider than to scale. Centre: the Chromosome panel's drawing, scaled down."}`
     : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
     "Positions in the cell are schematic: the run records counts, not locations. Each mark keeps its position across time steps, so marks appear and disappear as counts change.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
