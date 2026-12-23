@@ -18,3 +18,13 @@ Becker and Rojas: a loop of reactions drawn as a circle, the rest in layers (`ne
 (1994). Automated drawing of metabolic pathways. *Proceedings of the Third International Conference on
 Bioinformatics and Genome Research*. Becker MY, Rojas I (2001). A graph layout algorithm for drawing metabolic
 pathways. *Bioinformatics* 17(5): 461–467. Its lines and metabolites are drawn the way Escher draws them (above).
+
+The Cell player's slice is drawn in the manner of David S. Goodsell's paintings of the inside of cells: a slice through
+the cell, crowded with its large molecules drawn to scale, each kind in its own colour. The drawing is the Explorer's
+own, made from the run's counts and the model's declared sizes; no artwork of his is included. Goodsell DS (1991).
+Inside a living cell. *Trends Biochem Sci* 16: 203–206. Goodsell DS (2009). *The Machinery of Life*, 2nd ed. Springer.
+
+The slice's sizes, as v2ecoli declares them: the 70S ribosome ≈ 25 nm across (Frank J et al. (1995). A model of
+protein synthesis based on cryo-electron microscopy of the E. coli ribosome. *Nature* 376: 441–444); RNA polymerase
+holoenzyme ≈ 15 nm (Darst SA, Kubalek EW, Kornberg RD (1989). Three-dimensional structure of Escherichia coli RNA
+polymerase holoenzyme determined by electron crystallography. *Nature* 340: 730–732).
