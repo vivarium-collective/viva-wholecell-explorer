@@ -373,9 +373,9 @@ def test_a_models_slice_names_its_own_quantities_and_layers_with_sizes(family):
     for d in things:
         assert d.get("look") in {"ribosome", "polymerase", "factor"}, d
         assert d.get("nm", 0) > 0, d
-        assert bool(d.get("key")) != bool(d.get("layer")), f"{family}: each thing is a quantity or a layer: {d}"
+        assert d.get("key") or d.get("layer"), f"{family}: each thing is counted by a quantity or a layer: {d}"
         if d.get("key"):
             assert d["key"] in keys, f"{family}: the slice's {d['key']!r} is not one of its declared quantities"
-        else:
+        if d.get("layer"):
             assert d in (sl.get("on_dna") or []), f"{family}: a chromosome layer drawn off the DNA: {d}"
             assert d["layer"] in layers, f"{family}: the slice's layer {d['layer']!r} is not one of its chromosome's"

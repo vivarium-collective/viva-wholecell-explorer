@@ -10765,26 +10765,54 @@ function plCellDraw(FX) {
       for (let j = 0; j < n; j++) { const q = place(20 + g, j); mark(d.look, q.x, q.y, rr, j); hit(q.x, q.y, rr + 1, say); }
       row(d.look, name, x, n); sizes.push(`${name} ${d.nm} nm`); });
     const fr = PLAYER.frames.get(i), layerName = (k) => ((m.chromosome.layers || []).find((l) => l.key === k) || {}).label || k;
+    // where on its nucleoid's DNA a recorded place on the chromosome is: the copy (domain) it is on belongs to the whole
+    // chromosome it was made from (the copies' family tree, child to parent); along the DNA, oriC at its middle and each
+    // replichore out to one end, as far along as its position in bp says. The DNA's shape is illustrative; the order of
+    // things along it, and how they move, are the run's
+    const T = (fr && fr.tree) || {}, rp = m.replichores;
+    const topOf = (dom) => { let k = dom; for (let n = 0; n < 20 && T[String(k)] != null && T[String(T[String(k)])] != null; n++) k = T[String(k)]; return k; };
+    const doms = [...((fr && fr.forks && fr.forks.d) || []), ...Object.values((fr && fr.layers) || {}).flatMap((L) => L.d || [])];
+    const tops = [...new Set(doms.filter((x) => x != null).map(topOf))].sort((a, b2) => a - b2);
+    const lobeOf = (dom) => lobes.length < 2 || dom == null ? lobes[0] : lobes[Math.max(0, tops.indexOf(topOf(dom))) % lobes.length];
+    const along = (L, coord) => { const P = plDnaPath(L.j), half = (P.length - 1) / 2;
+      const f = rp && rp[0] > 0 && rp[1] > 0 ? (coord >= 0 ? coord / rp[0] : coord / rp[1]) : 0;
+      const q = P[Math.max(0, Math.min(P.length - 1, Math.round(half + Math.max(-1, Math.min(1, f)) * half)))];
+      return [L.cx + q[0] * L.rx, L.cy + q[1] * L.ry]; };
     (SL.on_dna || []).forEach((d, g) => {
-      const x = d.key ? v(d.key) : fr && fr.layers && fr.layers[d.layer] && fr.layers[d.layer].c ? fr.layers[d.layer].c.length : null;
+      const Ly = d.layer && fr && fr.layers ? fr.layers[d.layer] : null, listed = Ly && Ly.c ? Ly.c.length : null;
+      const x = d.key ? v(d.key) : listed;
       const name = d.key ? lab(d.key) : layerName(d.layer);
       if (x == null || !lobes.length) { key.push(`<span class="cat">${esc(name)}: ${x == null ? "not recorded at this time point" : "no nucleoid to draw them on"}</span>`); return; }
       const n = inSlice(x), rr = Math.max(1.5, d.nm * pxNm / 2), say = say1(name, x, n);
-      for (let j = 0; j < n; j++) { const L = lobes[j % lobes.length], P = plDnaPath(L.j), q = P[Math.floor(hsh(7919 * j + 31 * g + 5) * P.length)];
+      // which of those listed the slice shows: a fixed choice by what each is on (its unit and copy), so those shown stay
+      // the same ones as they move; each at its recorded place. Where the run lists none, each at a place of its own
+      if (listed) {
+        // each one by what it is on and its place in order there (the k-th along its unit), so that a busy unit's are
+        // chosen one by one, as many as any other's share, not all or none
+        const grp = (k) => ["u", "d", "w"].map((f) => Ly[f] && Ly[f][k] != null ? String(Ly[f][k]) : "-").join("|");   // "-": not recorded
+        const nth = new Map(), seen = new Map();
+        Ly.c.map((_, k) => k).sort((a, b2) => Ly.c[a] - Ly.c[b2]).forEach((k) => { const gk = grp(k), n0 = seen.has(gk) ? seen.get(gk) : 0; seen.set(gk, n0 + 1); nth.set(k, `${gk}|${n0}`); });
+        const what = (k) => { const t = nth.get(k); let z = 0; for (let q = 0; q < t.length; q++) z = Math.imul(z ^ t.charCodeAt(q), 16777619); return hsh(z); };
+        const rank = Ly.c.map((_, k) => what(k)), order = Ly.c.map((_, k) => k).sort((a, b2) => (rank[a] - rank[b2]) || Ly.c[a] - Ly.c[b2]);
+        order.slice(0, Math.min(n, listed)).forEach((k, j) => { const [qx, qy] = along(lobeOf((Ly.d || [])[k]), Ly.c[k]);
+          mark(d.look, qx, qy, rr, j); hit(qx, qy, rr + 1.5, `${say} · this one ${fmt(Math.round(Ly.c[k]))} bp from ${esc(m.chromosome.origin || "the origin")}`); });
+      } else for (let j = 0; j < n; j++) { const L = lobes[j % lobes.length], P = plDnaPath(L.j), q = P[Math.floor(hsh(7919 * j + 31 * g + 5) * P.length)];
         const qx = L.cx + q[0] * L.rx, qy = L.cy + q[1] * L.ry; mark(d.look, qx, qy, rr, j); hit(qx, qy, rr + 1.5, say); }
       row(d.look, name, x, n); sizes.push(`${name} ${d.nm} nm`); });
-    // the replication forks: each one a replisome on its chromosome, marked (not to scale): all the run records
-    const nf = SL.forks && v(SL.forks) != null ? Math.round(v(SL.forks)) : null;
+    // the replication forks: each one a replisome (a marker, not to scale), all the run records; where the run says
+    // where each is, there along its chromosome's DNA, moving as it copies; else near its nucleoid's middle
+    const nf = SL.forks && v(SL.forks) != null ? Math.round(v(SL.forks)) : null, FK = fr && fr.forks;
     if (nf && lobes.length) {
+      const at = FK && FK.c && FK.c.length === nf ? FK.c.map((cc, j) => along(lobeOf((FK.d || [])[j]), cc)) : null;
       for (let j = 0; j < nf; j++) { const L = lobes[Math.min(lobes.length - 1, Math.floor(j * lobes.length / nf))], a = 6.283 * hsh(97 * j + 1);
-        const qx = L.cx + Math.cos(a) * L.rx * 0.25, qy = L.cy + Math.sin(a) * L.ry * 0.25;
+        const [qx, qy] = at ? at[j] : [L.cx + Math.cos(a) * L.rx * 0.25, L.cy + Math.sin(a) * L.ry * 0.25];
         c.fillStyle = css("--sl-fork"); c.beginPath(); c.arc(qx, qy, 4.5, 0, 6.3); c.fill(); c.strokeStyle = css("--panel"); c.lineWidth = 1.2; c.stroke();
-        hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale) · where on the chromosome: the Chromosome panel`); }
+        hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale)${at ? ` · this one ${fmt(Math.round(FK.c[j]))} bp from ${esc(m.chromosome.origin || "the origin")}, along its chromosome's DNA` : " · where on the chromosome: the Chromosome panel"}`); }
       key.push(`<span class="plk">${svg(12, `<circle cx="6" cy="6" r="3.6" fill="${css("--sl-fork")}"/>`)}${esc(lab(SL.forks))} <b>${fmt(nf)}</b></span>`);
     }
     key.push(`<span class="cat">slice ${tNm} nm thick · ${pct} % of the cell's volume</span>`);
     sliceSay = ` · a slice ${tNm} nm thick through the cell (${pct} % of its volume)`;
-    about.push(`Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included. It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. Where each thing sits, and how the DNA is folded, are drawn for illustration: the run records counts, not places. Each keeps its place from time step to time step, so things come and go as their counts do.`);
+    about.push(`Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included. It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. How the DNA is folded, and where each thing in the cytoplasm sits, are drawn for illustration: the run records counts, not places. On the DNA, each fork, RNA polymerase and bound factor is at its recorded position on its chromosome (oriC at the DNA's middle, each replichore out to one end), so they move as the run says. Each keeps its place from time step to time step, so things come and go as their counts do.`);
   } else if (!FX) {
     // no protein followed: the cell's large populations (more than a few dozen copies), one mark per many
     const pops = (cell.machinery || []).filter((k) => S[k] && mx(k) > 50), cols = ["--s1", "--s4", "--s3", "--s2"];
