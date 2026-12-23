@@ -29,7 +29,7 @@
      polymerases with their RNA, transcription factors, replication forks. Used by the slice only */
   --sl-cyto1: #eceefb; --sl-cyto2: #d6d9ef; --sl-om: #8fb35c; --sl-peri: #eef4dc; --sl-im: #b2cf83;
   --sl-nuc: rgba(250, 226, 160, .55); --sl-dna: rgba(190, 134, 30, .85); --sl-rib: #a84d93; --sl-rib2: #cf7dbb;
-  --sl-pol: #dc6a20; --sl-rna: #7656c4; --sl-tf: #13907d; --sl-fork: #5e3410;
+  --sl-pol: #5b3fb0; --sl-rna: #9a83e0; --sl-tf: #13907d; --sl-fork: #5e3410;
   --made: #c0392b; --used: #2563eb; --bad: #c62828; --grid: #eceef1;   /* made and increased (--up) are red, used and decreased (--down) blue, on every page; --bad: errors, collisions */
   /* this run (slate indigo) and the compared run (aqua): nothing else uses them. Every bright hue already
      means something (made, used, series 1-4, recorded, differentially abundant); slate indigo is the hue
@@ -53,7 +53,7 @@
     --f1: #4fd1c5; --f2: #a78bfa; --f3: #f472b6;
     --sl-cyto1: #262a40; --sl-cyto2: #1d2034; --sl-om: #7fa456; --sl-peri: #2f3a26; --sl-im: #93b866;
     --sl-nuc: rgba(150, 118, 48, .42); --sl-dna: rgba(236, 194, 98, .82); --sl-rib: #d27abf; --sl-rib2: #eaa8db;
-    --sl-pol: #f08c48; --sl-rna: #a88ff2; --sl-tf: #3cc8ae; --sl-fork: #f0c890;
+    --sl-pol: #a48cf5; --sl-rna: #d2c4ff; --sl-tf: #3cc8ae; --sl-fork: #f0c890;
     --made: #ef7564; --used: #6ea3f5; --bad: #e66767; --grid: #222731;
     --run-a: #d5d9e0; --run-b: #199e70;
     color-scheme: dark;
@@ -10778,6 +10778,32 @@ function plCellDraw(FX) {
       const f = rp && rp[0] > 0 && rp[1] > 0 ? (coord >= 0 ? coord / rp[0] : coord / rp[1]) : 0;
       const q = P[Math.max(0, Math.min(P.length - 1, Math.round(half + Math.max(-1, Math.min(1, f)) * half)))];
       return [L.cx + q[0] * L.rx, L.cy + q[1] * L.ry]; };
+    // what replication has copied so far, on each chromosome: from oriC out to its forks on either side, drawn as a
+    // second strand beside the parental DNA, in the Chromosome panel's colour for new DNA (the copied stretch is the
+    // run's, from where its forks are; the strands' shape is the DNA's illustrative one)
+    const FK = fr && fr.forks, newCol = css("--s2");
+    let copied = 0;
+    if (FK && FK.c && FK.c.length && lobes.length && rp && rp[0] > 0 && rp[1] > 0) {
+      const span = new Map();          // lobe -> [furthest copied counter-clockwise (bp, at most 0), furthest clockwise (at least 0)]
+      FK.c.forEach((cc, j) => { const L = lobeOf((FK.d || [])[j]); if (!L) return; const sp = span.has(L) ? span.get(L) : [0, 0];
+        if (cc < 0) sp[0] = Math.min(sp[0], cc); else sp[1] = Math.max(sp[1], cc); span.set(L, sp); });
+      c.strokeStyle = newCol; c.lineWidth = 1.3; c.lineJoin = "round"; c.lineCap = "round";
+      span.forEach(([lo, hi], L) => {
+        const P = plDnaPath(L.j), half = (P.length - 1) / 2, a0 = Math.round(half + (lo / rp[1]) * half), a1 = Math.round(half + (hi / rp[0]) * half);
+        if (a1 <= a0) return;
+        c.beginPath();
+        for (let k = a0; k <= a1; k++) {               // beside the parental strand: 2.2 px to its side
+          const p0 = P[Math.max(0, k - 1)], p1 = P[Math.min(P.length - 1, k + 1)];
+          const dx = (p1[0] - p0[0]) * L.rx, dy = (p1[1] - p0[1]) * L.ry, dl = Math.hypot(dx, dy) || 1;
+          const x = L.cx + P[k][0] * L.rx - dy / dl * 2.2, y = L.cy + P[k][1] * L.ry + dx / dl * 2.2;
+          if (k === a0) c.moveTo(x, y); else c.lineTo(x, y);
+          if ((k - a0) % 40 === 20) hit(x, y, 3, `DNA copied so far: from ${esc(m.chromosome.origin || "the origin")} out to the forks (${fmt(Math.round(-lo))} bp one way, ${fmt(Math.round(hi))} bp the other), drawn as a second strand beside the parental one`);
+        }
+        c.stroke(); copied += (hi - lo);
+      });
+      c.lineCap = "butt"; c.lineJoin = "miter";
+    }
+    if (copied) key.push(`<span class="plk">${svg(22, `<path d="M1 5 q5 -3 10 0 t10 0" fill="none" stroke="${css("--sl-dna")}" stroke-width="1.4"/><path d="M1 8 q5 -3 10 0 t10 0" fill="none" stroke="${newCol}" stroke-width="1.4"/>`)}DNA copied so far <b>${gNum(copied / 1e6)}</b> Mb</span>`);
     (SL.on_dna || []).forEach((d, g) => {
       const Ly = d.layer && fr && fr.layers ? fr.layers[d.layer] : null, listed = Ly && Ly.c ? Ly.c.length : null;
       const x = d.key ? v(d.key) : listed;
@@ -10801,7 +10827,7 @@ function plCellDraw(FX) {
       row(d.look, name, x, n); sizes.push(`${name} ${d.nm} nm`); });
     // the replication forks: each one a replisome (a marker, not to scale), all the run records; where the run says
     // where each is, there along its chromosome's DNA, moving as it copies; else near its nucleoid's middle
-    const nf = SL.forks && v(SL.forks) != null ? Math.round(v(SL.forks)) : null, FK = fr && fr.forks;
+    const nf = SL.forks && v(SL.forks) != null ? Math.round(v(SL.forks)) : null;
     if (nf && lobes.length) {
       const at = FK && FK.c && FK.c.length === nf ? FK.c.map((cc, j) => along(lobeOf((FK.d || [])[j]), cc)) : null;
       for (let j = 0; j < nf; j++) { const L = lobes[Math.min(lobes.length - 1, Math.floor(j * lobes.length / nf))], a = 6.283 * hsh(97 * j + 1);
@@ -10812,7 +10838,7 @@ function plCellDraw(FX) {
     }
     key.push(`<span class="cat">slice ${tNm} nm thick · ${pct} % of the cell's volume</span>`);
     sliceSay = ` · a slice ${tNm} nm thick through the cell (${pct} % of its volume)`;
-    about.push(`Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included. It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. How the DNA is folded, and where each thing in the cytoplasm sits, are drawn for illustration: the run records counts, not places. On the DNA, each fork, RNA polymerase and bound factor is at its recorded position on its chromosome (oriC at the DNA's middle, each replichore out to one end), so they move as the run says. Each keeps its place from time step to time step, so things come and go as their counts do.`);
+    about.push(`Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included. It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. How the DNA is folded, and where each thing in the cytoplasm sits, are drawn for illustration: the run records counts, not places. On the DNA, each fork, RNA polymerase and bound factor is at its recorded position on its chromosome (oriC at the DNA's middle, each replichore out to one end), so they move as the run says. What replication has copied so far (on each chromosome, from oriC out to its forks) is drawn as a second strand beside the parental DNA, in the Chromosome panel's colour for new DNA. Each keeps its place from time step to time step, so things come and go as their counts do.`);
   } else if (!FX) {
     // no protein followed: the cell's large populations (more than a few dozen copies), one mark per many
     const pops = (cell.machinery || []).filter((k) => S[k] && mx(k) > 50), cols = ["--s1", "--s4", "--s3", "--s2"];
