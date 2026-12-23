@@ -1369,6 +1369,8 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plprocmenu { font: 13px var(--font); margin-right: 8px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
 .plproc .gh select, .plproc .gh input { font: 12.5px var(--font); margin-left: 6px; vertical-align: middle; }
 .plproc .gh input { width: min(320px, 60%); }
+.plprocfind input { width: 300px; } .plprocfind .plotres { max-height: 360px; overflow-y: auto; font-weight: 400; font-size: 13px; }
+.plprocfind .plotres button[aria-current] { background: var(--hover); }
 .plasm { width: 100%; height: auto; display: block; }
 .plasm text { font: 11.5px var(--font); fill: var(--text); }
 .plasm .m { fill: var(--muted); }
@@ -10152,13 +10154,23 @@ function plProcCtl() {
   const ps = PLAYER.meta.processes || [], rs = (L && L.reactions) || [];
   const label = (r) => `${r.made} (${fmt(r.formed)} formed)`;
   const cur = rs.find((r) => r.id === PL_PROC.id);
-  el.innerHTML = `${rs.length ? `<input id="pl-procpick" list="pl-proclist" aria-label="Which complex" placeholder="find a complex…" value="${esc(cur ? cur.made : "")}" title="Pick a complex: those the run formed most often come first">
-    <datalist id="pl-proclist">${rs.map((r) => `<option value="${esc(r.made)}" label="${esc(label(r))}"></option>`).join("")}</datalist>
+  el.innerHTML = `${rs.length ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which complex" placeholder="${esc(cur ? cur.made : "find a complex…")}" title="Pick a complex: click to list them, those the run formed most often first; type to narrow">
+    <div id="pl-procres" class="plotres" hidden></div></span>
     <span class="seg pllook"><button type="button" id="pl-lens" aria-pressed="${plLensOn()}" title="Draw this complex and its subunits in the cell, every copy, over the faded cell">Show in cell</button></span>` : ""}`;
   const lens = $("#pl-lens"); if (lens) lens.onclick = () => { try { localStorage.setItem("pl.lens", plLensOn() ? "off" : "on"); } catch (e) { /* not kept */ } plProcCtl(); plCell(); };
-  const pick = $("#pl-procpick");
-  if (pick) pick.onchange = () => { const r = rs.find((x) => x.made === pick.value) || rs.find((x) => x.made.toLowerCase().includes(pick.value.toLowerCase()));
-    if (!r) return; PL_PROC.id = r.id; try { localStorage.setItem(`pl.proc.${plProcKey()}`, r.id); } catch (e) { /* not kept */ } plProcLoad(); };
+  // the list under the box: every complex, those formed most often first, narrowed by what is typed (its name or id)
+  const pick = $("#pl-procpick"), res = $("#pl-procres");
+  const choose = (r) => { res.hidden = true; pick.value = ""; PL_PROC.id = r.id; try { localStorage.setItem(`pl.proc.${plProcKey()}`, r.id); } catch (e) { /* not kept */ } plProcLoad(); };
+  const show = () => { const q = pick.value.trim().toLowerCase();
+    const hits = rs.filter((r) => !q || r.made.toLowerCase().includes(q) || String(r.made_id || r.id).toLowerCase().includes(q)).slice(0, 60);
+    res.innerHTML = hits.length ? hits.map((r) => `<button type="button" data-rid="${esc(r.id)}"${r.id === PL_PROC.id ? ` aria-current="true"` : ""}>${esc(r.made)} <span class="cat">${fmt(r.formed)} formed</span></button>`).join("")
+      + (rs.length > hits.length && !q ? `<p class="cat" style="margin:4px 8px">${fmt(rs.length - hits.length)} more: type to find them</p>` : "")
+      : `<p class="cat" style="margin:4px 8px">No complex matches.</p>`;
+    res.hidden = false;
+    res.querySelectorAll("[data-rid]").forEach((b) => { b.onmousedown = (e) => { e.preventDefault(); choose(rs.find((r) => r.id === b.dataset.rid)); }; }); };
+  if (pick) { pick.onfocus = show; pick.oninput = show; pick.onblur = () => { res.hidden = true; };
+    pick.onkeydown = (e) => { if (e.key === "Escape") { res.hidden = true; pick.blur(); }
+      if (e.key === "Enter") { const b = res.querySelector("[data-rid]"); if (b) choose(rs.find((r) => r.id === b.dataset.rid)); } }; }
 }
 // the picture at this time step: the complex's subunits (each with how many one copy takes, and its count) joined into
 // it, how many copies formed at this time step (the run's own count of the reaction), the complex's count and what
