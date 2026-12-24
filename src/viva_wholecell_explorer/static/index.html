@@ -1371,10 +1371,9 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plproc .gh input { width: min(320px, 60%); }
 .plprocfind input { width: 300px; } .plprocfind .plotres { max-height: 360px; overflow-y: auto; font-weight: 400; font-size: 13px; }
 .plprocfind .plotres button[aria-current] { background: var(--hover); }
-.plasm { width: 100%; height: auto; display: block; }
-.plasm text { font: 11.5px var(--font); fill: var(--text); }
-.plasm .m { fill: var(--muted); }
-.plasm .n { font-variant-numeric: tabular-nums; }
+.plproceq { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+.plproccharts { grid-template-columns: 1fr; gap: 10px; }
+.plprocsubs { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .plprocnote b { color: var(--text); font-variant-numeric: tabular-nums; }
 .pllook button { padding: 2px 9px; }
@@ -10182,76 +10181,78 @@ function plProc() {
   const host = $("#pl-proc"); if (!host) return;
   const key = plProcKey(), run = PLAYER.run;
   if (PL_PROC.listFor !== `${run}|${key}` || (PL_PROC.id && PL_PROC.dataFor !== `${run}|${key}|${PL_PROC.id}`)) {
-    if (!host.dataset.loading) { host.dataset.loading = "1"; host.innerHTML = `<p class="cat">loading…</p>`; }
+    if (!host.dataset.loading) { host.dataset.loading = "1"; delete host.dataset.sig; host.innerHTML = `<p class="cat">loading…</p>`; }
     plProcLoad(); return;
   }
   delete host.dataset.loading; plProcCtl();
   const L = PL_PROC.list, D = PL_PROC.data;
+  if ((L && L.error) || !D || D.error) delete host.dataset.sig;
   if (L && L.error) { host.innerHTML = `<p class="cat">${esc(L.error)}</p>`; return; }
   if (!D) { host.innerHTML = `<p class="cat">The model lists no reactions for this process.</p>`; return; }
   if (D.error) { host.innerHTML = `<p class="cat">${esc(D.error)}</p>`; return; }
   const i = PLAYER.i, ev = D.events[i], used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
-  const at = (p) => p.count ? p.count[i] : null, nr = "not recorded";
+  const at = (p) => p.count ? p.count[i] : null;
   // how many copies the free subunits could still make: the scarcest, for its share (its count ÷ how many one copy takes)
   const room = used.map((p) => at(p) == null ? null : Math.floor(at(p) / p.coeff));
   const least = room.every((x) => x != null) && room.length ? Math.min(...room) : null;
-  const W = 560, rowH = 22, n = used.length, H = Math.max(110, 40 + n * rowH), mx = 300, cy = H / 2 + 6;
-  const up = css("--made"), down = css("--used"), line = css("--line"), ink = css("--text"), muted = css("--muted"), acc = css("--accent");
-  const rows = used.map((p, k) => { const y = 34 + k * rowH + (H - 40 - n * rowH) / 2, x = at(p), scarce = n > 1 && least != null && room[k] === least;
-    return `<g><title>${esc(p.name)}: ${x == null ? nr : `${fmt(x)} copies`}; one ${esc(made ? made.name : "complex")} takes ${fmt(p.coeff)}${scarce ? "; the scarcest for its share: it sets how many more its free subunits could make" : ""}</title>
-      <text x="4" y="${y + 4}" class="${scarce ? "" : "m"}" style="${scarce ? "font-weight:600" : ""}">${esc(plShortName(p.short || p.name, 30))}</text>
-      <text x="236" y="${y + 4}" text-anchor="end" class="n" style="${scarce ? "font-weight:600" : ""}">${x == null ? "–" : fmt(x)}</text>
-      <text x="244" y="${y + 4}" class="m n">×${fmt(p.coeff)}</text>
-      <path d="M268 ${y} C ${mx - 20} ${y}, ${mx - 30} ${cy}, ${mx} ${cy}" fill="none" stroke="${ev ? acc : line}" stroke-width="${ev ? 1.8 : 1.2}"/></g>`; }).join("");
-  const mc = made ? at(made) : null;
-  // the complex's name on up to two lines in its box
-  const nm = made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " (complex)" : "") : "";
-  const lines = (() => { const w = nm.split(" "), out = [""]; w.forEach((t) => { const l = out.length - 1; if ((out[l] + " " + t).trim().length > 24 && out[l] && out.length < 2) out.push(t); else out[l] = (out[l] + " " + t).trim(); });
-    return out.map((l, k) => k === 1 ? plShortName(l, 24) : l); })();
-  const bh = 26 + 15 * lines.length;
-  const svg = `<svg class="plasm" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(made ? made.name : "")} assembled from its subunits at this time step">
-    <text x="4" y="12" class="m" style="font-size:10.5px">subunit</text><text x="236" y="12" text-anchor="end" class="m" style="font-size:10.5px">free copies</text><text x="244" y="12" class="m" style="font-size:10.5px">per copy</text>
-    ${rows}
-    <circle cx="${mx}" cy="${cy}" r="5" fill="${ev ? acc : line}"/>
-    <text x="${mx + 33}" y="${cy - 8}" text-anchor="middle" class="n">${ev == null ? nr : `${fmt(ev)} formed`}</text>
-    <path d="M${mx + 6} ${cy} H ${mx + 60}" stroke="${ev ? acc : line}" stroke-width="2" marker-end="url(#plasmhead)"/>
-    <defs><marker id="plasmhead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="${ev ? acc : line}"/></marker></defs>
-    <g><title>${esc(made ? made.name : "")}: ${mc == null ? nr : `${fmt(mc)} copies after this time step`}</title>
-      <rect x="${mx + 66}" y="${cy - bh / 2}" width="${W - mx - 70}" height="${bh}" rx="8" fill="none" stroke="${ink}" stroke-width="1.2"/>
-      ${lines.map((l, k) => `<text x="${mx + 76}" y="${cy - bh / 2 + 17 + 15 * k}">${esc(l)}</text>`).join("")}
-      <text x="${mx + 76}" y="${cy + bh / 2 - 9}" class="n">${mc == null ? "–" : fmt(mc)} <tspan class="m">copies</tspan></text></g></svg>`;
+  // the charts are drawn once for the complex; a time step moves only their cursor and readouts (plCursor) and the line below
+  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; host.innerHTML = plProcCharts(D);
+    host.querySelectorAll("svg").forEach((svg) => svg.addEventListener("click", (e) => {
+      const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (PLAYER.meta.time.length - 1))); }));
+    plCursor(); }
+  const up = css("--made"), down = css("--used"), ink = css("--text");
   // what changed its count at this step: this reaction, the process's other reactions that use or make it, and the
   // other processes (red: increased it, blue: decreased it)
   const sgn = (x) => x == null ? `<b>–</b>` : `<b style="color:${x > 0 ? up : x < 0 ? down : ink}">${x > 0 ? "+" : ""}${fmt(x)}</b>`;
   const chg = [`this reaction ${sgn(ev == null || !made ? null : ev * made.coeff)}`];
   if (D.rest) chg.push(`<span title="${esc(D.rest_of.map((r) => `${r.made} (${r.coeff > 0 ? "+" : ""}${fmt(r.coeff)} each)`).join("; "))}">${esc(D.label.toLowerCase())}'s other ${D.rest_of.length === 1 ? "reaction" : `${D.rest_of.length} reactions`} ${sgn(D.rest[i])}</span>`);
   D.others.forEach((o) => chg.push(`${esc(o.writer)} ${sgn(o.change[i])}`));
-  // the check: the reaction counts × stoichiometry against the run's own record of what this process changed, molecule by molecule
+  const now = $("#pl-procnow");
+  if (now) { now.innerHTML = `change in ${esc(made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " (complex)" : "") : "the complex")} at this time step: ${chg.join(" · ")}${least != null ? ` · its free subunits could make <b>${fmt(least)}</b> more${used.length > 1 ? ` (scarcest for its share: <b>${esc(used[room.indexOf(least)].short || used[room.indexOf(least)].name)}</b>)` : ""}` : ""}`;
+    plSteady(now, `pl-procnow-${PL_PROC.id}`); }
+}
+// the Process card's charts, for one complex: its reaction as an equation; copies of the complex and reaction events
+// per time step over the run; its free subunits' copies, a small chart each on its own y-scale (at most eight: the
+// scarcest for their share over the run); the check. Each chart's title carries its unit; the time axis is the run's
+function plProcCharts(D) {
+  const used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
+  const T = PLAYER.meta.time, n = T.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1), min = (s) => +(s / 60).toPrecision(3);
+  const L = plLensFixed(D), clash = made && used.some((p) => (p.short || p.name) === (made.short || made.name));
+  const nm = (p) => (p.short || p.name) + (p === made && clash ? " (complex)" : "");
+  const colOf = (k) => { const q = L.named.indexOf(k); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; };
+  // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
+  const chart = ({title, v, col, bars, key, small}) => {
+    const ok = v.filter((x) => x != null), H = small ? 40 : 60;
+    const lo = bars ? 0 : ok.length ? Math.min(...ok) : 0, hi = ok.length ? Math.max(...ok) : 0, Y = (x) => (H - 2 - (H - 4) * (hi > lo ? (x - lo) / (hi - lo) : 0.5)).toFixed(1);
+    let d = "", on = false;
+    if (bars) v.forEach((x, k) => { if (x) d += `M${X(k)},${H}V${Y(x)}`; });
+    else v.forEach((x, k) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(k)},${Y(x)}`; on = true; });
+    return `<div class="plchart"><div class="cat" title="${esc(title)}">${esc(title)}</div>
+      <div class="plplot"><span class="plax" aria-hidden="true">${ok.length ? `<span>${plTick(hi)}</span><span>${hi > lo ? plTick(lo) : ""}</span>` : ""}</span>
+      <svg viewBox="0 0 300 ${H}" preserveAspectRatio="none" style="height:${H}px;cursor:pointer" role="img" aria-label="${esc(title)} over the run">
+      <line x1="0" x2="300" y1="${H}" y2="${H}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
+      <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
+      <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>
+      ${small ? "" : `<div class="plprocnote" style="display:flex;justify-content:space-between;margin:1px 0 0 36px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div>`}
+      <div class="plval" data-cv="${key}" data-src="p"></div></div>`; };
+  // the subunits shown: all, or the eight scarcest for their share over the run, in the reaction's order
+  const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
+  const shown = used.length <= 8 ? used.map((_, k) => k) : used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, 8).sort((a, b) => a - b);
+  const eq = `${used.map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")} → ${made && made.coeff !== 1 ? `${fmt(made.coeff)} ` : ""}${esc(made ? nm(made) : "")}`;
   const ok = D.check && D.check.agree === D.check.ticks;
   const chk = D.check ? `${ok ? "✓" : "⚠"} Reaction counts match the run's recorded change in each molecule at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps` : "";
   const none = !D.events.some((x) => x) ? `<p class="plprocnote">No copies formed in this run${D.counted && !D.check ? `, and ${esc(D.label.toLowerCase())} recorded no change to it: nothing to check` : ""}.</p>` : "";
-  host.innerHTML = svg + `<p class="plprocnote">changes this step: ${chg.join(" · ")}${least != null ? ` · its free subunits could make <b>${fmt(least)}</b> more${n > 1 ? ` (scarcest: <b>${esc(used[room.indexOf(least)].short || used[room.indexOf(least)].name)}</b>, in bold above)` : ""}` : ""}</p>
-    ${none}<div id="pl-procstrip"></div>${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: how many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}`;
-  plSteady(host, `pl-proc-${PL_PROC.id}`);
-  plProcStrip(D);
-}
-// how many formed at each time step over the run (the bars), this one marked; a click goes there
-function plProcStrip(D) {
-  const el = $("#pl-procstrip"); if (!el) return;
-  const E = D.events, n = E.length, top = Math.max(1, ...E.filter((x) => x != null)), W = 300, H = 34, x = (k) => W * k / Math.max(1, n - 1);
-  if (!D._bars) { let d = ""; E.forEach((v, k) => { if (v) d += `M${x(k).toFixed(1)} ${H} V ${(H - H * v / top).toFixed(1)}`; }); D._bars = d; }
-  const T = PLAYER.meta.time, made = D.parts.find((p) => p.role === "made"), min = (s) => +(s / 60).toPrecision(3);
-  // a chart with its title and both axes: reaction events (copies formed) per time step against the run's time
-  el.innerHTML = `<div class="cat" style="margin-bottom:2px">${esc(made ? made.name : "complex")} formation <span title="reaction events: copies formed">(reaction events per time step)</span></div>
-    <div class="plplot"><span class="plax" aria-hidden="true"><span>${plTick(top)}</span><span>0</span></span>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:44px;display:block;cursor:pointer" role="img" aria-label="reaction events per time step over the run, most ${fmt(top)}">
-    <title>reaction events (copies formed) per time step; most in one time step: ${fmt(top)}. Click to go to that time step</title>
-    <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="${css("--line")}" vector-effect="non-scaling-stroke"/>
-    <path d="${D._bars}" stroke="${css("--accent")}" stroke-width="${Math.max(0.6, W / n)}" vector-effect="non-scaling-stroke"/>
-    <line x1="${x(PLAYER.i)}" x2="${x(PLAYER.i)}" y1="0" y2="${H}" stroke="${css("--text")}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div>
-    <div class="plprocnote" style="display:flex;justify-content:space-between;margin:2px 0 0 36px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[T.length - 1])}</span></div>
-    <p class="plprocnote" style="margin:2px 0 0 36px">vertical line: current time step; click to go there</p>`;
-  el.querySelector("svg").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - r.left) / r.width * (n - 1))); };
+  return `<p class="plproceq" title="the reaction, with how many of each subunit one copy takes">${eq}</p>${none}
+    <div class="plcharts plproccharts">
+      ${made && made.count ? chart({title: `${nm(made)} (copies)`, v: made.count, col: "var(--f1)", key: "made"}) : ""}
+      ${chart({title: `${nm(made || {name: "complex"})} formation (reaction events per time step)`, v: D.events.map((x) => x != null && x < 0 ? null : x), col: "var(--accent)", bars: true, key: "events"})}
+    </div>
+    <div class="cat" style="margin:8px 0 2px" title="each chart on its own y-scale, over the same time as above (${min(T[0])}–${min(T[n - 1])} min)">Free subunits (copies; own y-scales)${shown.length < used.length ? `: the ${shown.length} scarcest for their share, of ${used.length}` : ""}</div>
+    <div class="plcharts plstripcharts plprocsubs">${shown.map((k) => { const p = used[k];
+      return p.count ? chart({title: `${nm(p)}${p.coeff !== 1 ? ` (×${fmt(p.coeff)} per copy)` : ""}`, v: p.count, col: colOf(k), key: `u${k}`, small: true}) : `<div class="plchart"><div class="cat">${esc(nm(p))}</div><p class="cat">not recorded</p></div>`; }).join("")}</div>
+    <p class="plprocnote" id="pl-procnow"></p>
+    ${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: how many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}
+    <p class="plprocnote">vertical line: current time step; click a chart to go there</p>`;
 }
 // following a process in the cell: on (remembered), and the complex picked, read for this run
 function plProcLens() { const D = PL_PROC.data;
@@ -11244,6 +11245,13 @@ function plSrc(src) {
     return {v: (k) => { const [X, what] = one(k); return X ? plSideSeries(X, what) : null; },
       lab: (k) => one(k)[0].F.name, col: (k) => `var(${one(k)[0].colorVar})`};
   }
+  if (src === "p") {                              // the Process card: the complex, its reaction's events, its subunits "u<k>"
+    const D = PL_PROC.data, used = D && D.parts ? D.parts.filter((p) => p.role === "used") : [], made = D && D.parts ? D.parts.find((p) => p.role === "made") : null;
+    const one = (k) => k === "made" ? made : k[0] === "u" ? used[+k.slice(1)] : null;
+    return {v: (k) => !D || !D.parts ? null : k === "events" ? D.events.map((x) => x != null && x < 0 ? null : x) : one(k) ? one(k).count : null,
+      lab: (k) => k === "events" ? "this time step" : k === "made" ? "copies" : "free copies", num: fmt,
+      col: (k) => k === "made" ? "var(--f1)" : k === "events" ? "var(--accent)" : (() => { const q = plLensFixed(D).named.indexOf(+k.slice(1)); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; })()};
+  }
   if (src === "f") { const FX = plFocus(); return {v: (k) => FX && FX.step[k] ? FX.step[k].v : null, lab: (k) => FX.step[k].label}; }
   const m = PLAYER.meta;
   return {v: (k) => m.series[k] || null, lab: (k) => m.labels[k] || k};
@@ -11358,7 +11366,7 @@ function plCursor() {
   content.querySelectorAll("[data-cv]").forEach((el) => {
     const S = plSrc(el.dataset.src);
     el.innerHTML = el.dataset.cv.split(",").map((k, q) => { const v = S.v(k), x = v ? v[PLAYER.i] : null;
-      return `<span><i style="background:${S.col ? S.col(k) : `var(${PL_COLS[q % 8]})`}"></i>${esc(S.lab(k))} <span class="pln">${x == null ? "—" : gNum(x)}</span></span>`; }).join("");
+      return `<span><i style="background:${S.col ? S.col(k) : `var(${PL_COLS[q % 8]})`}"></i>${esc(S.lab(k))} <span class="pln">${x == null ? "—" : (S.num || gNum)(x)}</span></span>`; }).join("");
     plSteady(el, el.dataset.cv);
   });
 }
