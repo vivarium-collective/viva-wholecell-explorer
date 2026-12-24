@@ -79,6 +79,8 @@ def meta(h, qs):
                        # how far the two copies have moved apart (0 to 1), where the model records it
                        "segregated_fraction": chrom.get("segregated_fraction"),
                        "origin": chrom.get("origin"), "terminus": chrom.get("terminus")},
+        # where the origin is on the genome, when the model says: a place is then given in the genome's own numbering too
+        "genome": h._model_facts(run).get("genome"),
         "replichores": h._replichores(run), "divided": bool(run.meta.get("divided")),
         # what the Process card can draw (the model's own list)
         "processes": [{"key": p["key"], "label": p["label"], "picture": p["picture"]} for p in spec.get("processes") or []]})

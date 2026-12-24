@@ -5,6 +5,7 @@ Each list a listener writes is indexed by one of the model's lists; the viewer n
 model's checkout, so the viewer never loads the model:
 
 * ``replichores``: the two replichore lengths (where the terminus is);
+* ``genome``: where on the genome the origin is, and the genome's length (``_genome``);
 * ``ids``: the order of growth_limits', rna_maturation's, complexation's, equilibrium's and
   fba_results' lists; ``trna_aa``: which amino acid each tRNA carries;
 * ``sizes``: how many of each entity the model has;
@@ -31,6 +32,14 @@ from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data
 
 def _base(x) -> str:
     return str(x).rsplit("[", 1)[0]
+
+
+def _genome(sd) -> dict:
+    """What turns a place as the model holds it (bp from the origin, negative counter-clockwise) into the genome's own
+    numbering (1 to ``length``): ``origin`` + place, and ``before`` more for a negative place. The model moves those one
+    closer to the origin when it makes them (``Replication._get_relative_coordinates``)."""
+    r = sd.process.replication
+    return {"origin": int(r.oric_coordinate), "length": int(r.genome_length), "before": -1}
 
 
 def _ids_and_sizes(sd) -> dict:
@@ -262,7 +271,7 @@ def _metabolism(sd) -> dict:
 def build(cache_dir, repo_root=None, ref="main") -> dict:
     sd = load_sim_data(Path(cache_dir) / "simData.cPickle")
     out: dict = {}
-    for key, part in (("facts", _ids_and_sizes), ("equilibrium", _equilibrium),
+    for key, part in (("facts", _ids_and_sizes), ("genome", _genome), ("equilibrium", _equilibrium),
                       ("two_component", _two_component), ("tf_binding", _tf_binding), ("rna_roles", _rna_roles),
                       ("metabolite_groups", _metabolite_groups), ("metabolism", _metabolism),
                       ("unique_pools", _unique_pools)):

@@ -307,9 +307,11 @@ def test_the_players_meta_gives_every_declared_quantitys_values_and_the_cells_bi
     monkeypatch.setattr(run_view.CellSeries, "available", staticmethod(lambda run: True))
     run = SimpleNamespace(name="r", meta={"start_time_s": start})
     h = SimpleNamespace(_run=lambda qs: run, _json=lambda body, code=200: body, _replichores=lambda run: None,
+                        _model_facts=lambda run: {"genome": {"origin": 7, "length": 9, "before": -1}},
                         _model_name=lambda: family)
     got = player_routes.meta(h, {})
     assert got["time"] == time and got["start_s"] == start
+    assert got["genome"] == {"origin": 7, "length": 9, "before": -1}
     assert got["series"] == vals, "a declared quantity's values are missing or changed"
 
 

@@ -30,7 +30,7 @@ Each builder writes one view, run with the model's own Python:
 | `name_index` | every molecule and reaction: names, kinds, compartments, starting counts, what catalyses what |
 | `process_catalog` | every process: its class, the stores its ports are wired to, its settings and source |
 | `regulation` | genes, their RNAs and proteins, transcription factors, complexes |
-| `model_facts` | the model's lists (amino acids, NTPs, exchanges ...) that pages group things by |
+| `model_facts` | the model's lists (amino acids, NTPs, exchanges ...) that pages group things by; where the origin is on the genome (`genome`: `origin`, `length`, and `before`, added to a place counter-clockwise of it), so the Cell player can give genome positions |
 
 Three more (`parca_sources`, `cache_check`, `workflow_branch`) describe a ParCa model build and the code
 it was made from.

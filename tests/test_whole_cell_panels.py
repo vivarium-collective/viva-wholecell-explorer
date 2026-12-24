@@ -55,6 +55,7 @@ def test_the_players_strip_leaves_out_the_panels_declared_for_the_run_page_only(
     monkeypatch.setattr(run_view.CellSeries, "available", staticmethod(lambda run: True))
     run = SimpleNamespace(name="r", meta={})
     h = SimpleNamespace(_run=lambda qs: run, _json=lambda body, code=200: body, _replichores=lambda run: None,
+                        _model_facts=lambda run: {},
                         _model_name=lambda: family)
     got = [p["title"] for p in player_routes.meta(h, {})["panels"]]
     assert got == [p["title"] for p in spec["panels"] if p.get("player", True)]
