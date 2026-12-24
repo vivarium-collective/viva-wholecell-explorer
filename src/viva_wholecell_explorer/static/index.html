@@ -10154,22 +10154,28 @@ function plProcCtl() {
   const ps = PLAYER.meta.processes || [], rs = (L && L.reactions) || [];
   const label = (r) => `${r.made} (${fmt(r.formed)} formed)`;
   const cur = rs.find((r) => r.id === PL_PROC.id);
-  el.innerHTML = `${rs.length ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which complex" placeholder="${esc(cur ? cur.made : "find a complex…")}" title="Pick a complex: click to list them, those the run formed most often first; type to narrow">
+  el.innerHTML = `${rs.length ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which complex" value="${esc(cur ? cur.made : "")}" placeholder="find a complex…" title="Pick a complex: click to list them, those the run formed most often first; type to narrow">
     <div id="pl-procres" class="plotres" hidden></div></span>
-    <span class="seg pllook"><button type="button" id="pl-lens" aria-pressed="${plLensOn()}" title="Draw this complex and its subunits in the cell, every copy, over the faded cell">Show in cell</button></span>` : ""}`;
-  const lens = $("#pl-lens"); if (lens) lens.onclick = () => { try { localStorage.setItem("pl.lens", plLensOn() ? "off" : "on"); } catch (e) { /* not kept */ } plProcCtl(); plCell(); };
+    <span class="seg pllook" id="pl-lens" role="group" aria-label="What the cell view draws">${[["off", "Whole cell", "the whole cell, as without a process"], ["on", "This complex", "this complex and its subunits, every copy, over the faded cell"]]
+      .map(([k, t, say]) => `<button type="button" data-lens="${k}" aria-pressed="${(k === "on") === plLensOn()}" title="Cell view: ${say}">${t}</button>`).join("")}</span>` : ""}`;
+  el.querySelectorAll("[data-lens]").forEach((b) => { b.onclick = () => { try { localStorage.setItem("pl.lens", b.dataset.lens); } catch (e) { /* not kept */ } plProcCtl(); plCell(); }; });
   // the list under the box: every complex, those formed most often first, narrowed by what is typed (its name or id)
   const pick = $("#pl-procpick"), res = $("#pl-procres");
-  const choose = (r) => { res.hidden = true; pick.value = ""; PL_PROC.id = r.id; try { localStorage.setItem(`pl.proc.${plProcKey()}`, r.id); } catch (e) { /* not kept */ } plProcLoad(); };
-  const show = () => { const q = pick.value.trim().toLowerCase();
+  let typed = false;                         // the box shows the chosen complex; the list narrows only once something is typed
+  const choose = (r) => { res.hidden = true; PL_PROC.id = r.id; pick.blur(); try { localStorage.setItem(`pl.proc.${plProcKey()}`, r.id); } catch (e) { /* not kept */ } plProcLoad(); };
+  const show = () => { const q = typed ? pick.value.trim().toLowerCase() : "";
     const hits = rs.filter((r) => !q || r.made.toLowerCase().includes(q) || String(r.made_id || r.id).toLowerCase().includes(q)).slice(0, 60);
     res.innerHTML = hits.length ? hits.map((r) => `<button type="button" data-rid="${esc(r.id)}"${r.id === PL_PROC.id ? ` aria-current="true"` : ""}>${esc(r.made)} <span class="cat">${fmt(r.formed)} formed</span></button>`).join("")
       + (rs.length > hits.length && !q ? `<p class="cat" style="margin:4px 8px">${fmt(rs.length - hits.length)} more: type to find them</p>` : "")
       : `<p class="cat" style="margin:4px 8px">No complex matches.</p>`;
     res.hidden = false;
     res.querySelectorAll("[data-rid]").forEach((b) => { b.onmousedown = (e) => { e.preventDefault(); choose(rs.find((r) => r.id === b.dataset.rid)); }; }); };
-  if (pick) { pick.onfocus = show; pick.oninput = show; pick.onblur = () => { res.hidden = true; };
-    pick.onkeydown = (e) => { if (e.key === "Escape") { res.hidden = true; pick.blur(); }
+  if (pick) { let fresh = false;
+    pick.onfocus = () => { typed = false; fresh = true; pick.select(); show(); };
+    pick.onmouseup = (e) => { if (fresh) { e.preventDefault(); fresh = false; } };   // WebKit: keep the name selected, so typing replaces it
+    pick.oninput = () => { typed = true; show(); };
+    pick.onblur = () => { res.hidden = true; typed = false; const c = rs.find((r) => r.id === PL_PROC.id); pick.value = c ? c.made : ""; };
+    pick.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); res.hidden = true; pick.blur(); }
       if (e.key === "Enter") { const b = res.querySelector("[data-rid]"); if (b) choose(rs.find((r) => r.id === b.dataset.rid)); } }; }
 }
 // the picture at this time step: the complex's subunits (each with how many one copy takes, and its count) joined into
@@ -10383,7 +10389,7 @@ function plCellDraw(FX) {
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
   // the slice (the model's whole_cell CELL["slice"]; nothing followed): everything in it to scale, its width too
   const SL = !FX && plLook() === "slice" && plSliceCan(m) && scale && vol != null ? cell.slice : null;
-  // following a process (the Process card, "Show in cell"): its complex and subunits drawn over the faded cell
+  // following a process (the Process card's "This complex"): its complex and subunits drawn over the faded cell
   const LENS = !FX ? plProcLens() : null;
   // else its width drawn larger than to scale, to fill the card's height (a stubbier rod; its length stays its volume's),
   // 5 px kept each side for what is drawn just outside it
@@ -11063,7 +11069,7 @@ function plCellDraw(FX) {
       ...L.named.map((k, j) => { const p = used[k], x = at(p); return `<span class="plk">${G.dot(css(NAMED[j]), true)}${esc(p.short || p.name)} <b>${x == null ? "–" : fmt(x)}</b> <span class="cat">free</span></span>`; }),
       used.length > L.named.length ? `<span class="plk">${G.dot(css("--muted"), true)}<span class="cat">its other ${used.length - L.named.length} subunits, free</span></span>` : "",
       `<span class="cat">1 dot = <span class="pln">${fmt(L.perS)}</span> ${L.perS === 1 ? "copy" : "copies"} · all copies, in one plane</span>`);
-    about.unshift(`Following ${esc(D.label.toLowerCase())}: ${esc(made ? made.name : "")} and its subunits. Every copy in the cell is drawn, in one plane (not a slice): the complex as filled hexagons, 1 = ${fmt(L.perC)} copies; its free subunits as open dots, 1 = ${fmt(L.perS)} copies (both fixed over the run, so marks come and go only as counts change). ${L.named.length < used.length ? "The three subunits scarcest for their share over the run are named, each in its colour; the others are grey." : "Each subunit in its colour."} Copies formed: rings where they formed, 1 ring = ${L.perR === 1 ? "1 copy" : `up to ${fmt(L.perR)} copies (fixed over the run: about 15 rings at the busiest time step; a time step's count rounded up, so that any formation shows)`}, at the time step they formed and fading over the next: how many formed is the run's count of the reaction's events. Places are illustrative, except that each is in the compartment the model puts it in. The rest of the cell is faded behind them. Turn it off with "Show in cell" on the Process card.`);
+    about.unshift(`Following ${esc(D.label.toLowerCase())}: ${esc(made ? made.name : "")} and its subunits. Every copy in the cell is drawn, in one plane (not a slice): the complex as filled hexagons, 1 = ${fmt(L.perC)} copies; its free subunits as open dots, 1 = ${fmt(L.perS)} copies (both fixed over the run, so marks come and go only as counts change). ${L.named.length < used.length ? "The three subunits scarcest for their share over the run are named, each in its colour; the others are grey." : "Each subunit in its colour."} Copies formed: rings where they formed, 1 ring = ${L.perR === 1 ? "1 copy" : `up to ${fmt(L.perR)} copies (fixed over the run: about 15 rings at the busiest time step; a time step's count rounded up, so that any formation shows)`}, at the time step they formed and fading over the next: how many formed is the run's count of the reaction's events. Places are illustrative, except that each is in the compartment the model puts it in. The rest of the cell is faded behind them. To see the whole cell again, choose "Whole cell" on the Process card.`);
   }
   c.restore();
   capsule(); c.strokeStyle = wallCol; c.lineWidth = SL ? 3 : 2; c.stroke();
