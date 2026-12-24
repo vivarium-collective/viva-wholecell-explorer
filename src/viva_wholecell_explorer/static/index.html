@@ -1385,6 +1385,8 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plrelay { margin-bottom: 4px; } .plrelay .plpool > div > span:first-child { white-space: normal; } .plrpass { text-align: center; margin: 0 0 4px; }
 .ploccunits { width: 100%; border-collapse: collapse; font-size: 12px; } .ploccunits th { text-align: left; font-weight: 400; color: var(--muted); font-size: 11px; padding: 0 6px 2px 0; }
 .ploccunits td { padding: 2px 6px 2px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plsites td:first-child { white-space: normal; } .plsites th:not(:first-child), .plsites td:not(:first-child) { text-align: right; padding-left: 6px; } .plsites th.plsitebar { text-align: left; } .plsites b { text-align: right; } .plsites th { white-space: nowrap; } .plsites .plsitebar { width: 18%; min-width: 50px; } .plsitebar svg { display: block; width: 100%; height: 10px; }
+.plorigins { display: grid; grid-template-columns: auto minmax(0, 330px) auto; gap: 3px 10px; align-items: center; justify-content: start; font-size: 12px; margin: 0 0 10px; } .plorigins b { font-variant-numeric: tabular-nums; } .plorigins svg { display: block; }
 .plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .plprocnote b { color: var(--text); font-variant-numeric: tabular-nums; }
 .pllook button { padding: 2px 9px; }
@@ -1430,7 +1432,9 @@ body.pldrag, body.pldrag * { user-select: none; }
 #pl-gene circle.plpol.on { stroke: var(--text); stroke-width: 2; }
 .pltip { position: fixed; z-index: 60; max-width: 320px; padding: 5px 9px; font-size: 12px; line-height: 1.35; color: var(--text);
   background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.14); pointer-events: none; }
+.plcwrap { position: relative; }
 #pl-chleg { min-height: 18px; }
+#pl-chscale { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 11px; line-height: 14px; pointer-events: none; }
 .plleg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .plleg svg.plg { vertical-align: middle; margin-right: 4px; }
 .plleg .plkm { display: flex; flex-wrap: wrap; gap: 4px 14px; width: 100%; }
@@ -9052,7 +9056,7 @@ function plRender() {
     <div class="plleft">
       ${hasChrom ? `<section class="panel plchrom"><h3 class="gh">Chromosome ${aboutBtn("pl-chaboutpop", "chromosome")}</h3><div id="pl-chleg" class="plleg plcounts plchline"></div>
         <div id="pl-chaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-chabout"></div></div>
-        <div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this time point"></canvas></div>
+        <div class="plcwrap"><canvas id="pl-chrom" role="img" aria-label="The chromosome at this time point"></canvas><div id="pl-chscale" class="cat"></div></div>
         <p id="pl-chcap" class="plcap" hidden></p></section>
       <div class="plsplit" role="separator" aria-orientation="horizontal" title="Drag to share the height between the chromosome and the cell · double-click for the fitted sizes"></div>`
         : `<section class="panel plchrom"><h3 class="gh">Chromosome</h3><p class="cat">No chromosome data declared by ${esc(labelOf(m.run))}'s model.</p></section>`}
@@ -9220,12 +9224,15 @@ function plFrameReady(i) { const m = PLAYER.meta; return !(m.chromosome.forks ||
 function plFetch(i) {
   const m = PLAYER.meta;
   if (!(m.chromosome.forks || m.chromosome.layers.length)) return;
+  // a "sites" process followed: its frames carry every binding site too, so those read without them are read again
+  const D = plProcLens(), also = D && D.picture === "sites" ? D.key : "";
+  if ((PLAYER.framesWith || "") !== also) { PLAYER.framesWith = also; if (also) PLAYER.frames = new Map(); PLAYER.asked = new Set([...PLAYER.asked].filter((k) => PLAYER.frames.has(k))); }   // a batch still on its way is dropped: asked for again
   for (const start of [Math.floor(i / PL_BATCH) * PL_BATCH, (Math.floor(i / PL_BATCH) + 1) * PL_BATCH]) {
     if (start >= m.time.length || PLAYER.asked.has(start)) continue;
     PLAYER.asked.add(start);
     const run = PLAYER.run;
-    fetch(`/api/player-frames?run=${encodeURIComponent(run)}&i=${start}&n=${PL_BATCH}`).then((r) => r.json()).then((d) => {
-      if (PLAYER.run !== run) return;
+    fetch(`/api/player-frames?run=${encodeURIComponent(run)}&i=${start}&n=${PL_BATCH}${also ? `&with=${encodeURIComponent(also)}` : ""}`).then((r) => r.json()).then((d) => {
+      if (PLAYER.run !== run || (PLAYER.framesWith || "") !== also) return;
       (d.frames || []).forEach((f) => PLAYER.frames.set(f.i, f));
       if (PLAYER.frames.size > 3000) for (const k of [...PLAYER.frames.keys()]) if (Math.abs(k - PLAYER.i) > 600) PLAYER.frames.delete(k);
       // the tick on screen arrived: the chromosome, and the cell (which shows it, and hangs transcripts from its genes)
@@ -9867,32 +9874,43 @@ function plDrawChrom(off = null) {
   });
   // polymerases as short ticks on the outside of their copy, factors as dots on the inside
   const colors = [css("--s1"), css("--s3"), css("--s4")];
+  // a process followed in the Process card: only what is its own is drawn, with the DNA and its forks. The factor picked
+  // (its bound copies), or a protein's sites (each at its place, coloured by the form on it); for the others nothing more
+  const PR = !FXs.length ? plProcLens() : null, SI = PR && PR.picture === "sites" ? PR : null;
   ch.layers.forEach((L, li) => {
+    if (PR && !(PR.picture === "occupancy" && PR.layer === L.key)) return;
     const x = f.layers[L.key];
     if (!x) { leg.push(`<span class="cat" title="${esc(L.label)}">${esc(L.short || L.label)}: not recorded${(f.unlisted || []).includes(L.key) ? " at this time point" : ""}</span>`); return; }
     const col = colors[li % 3], tick = li === 0;
-    // a factor picked in the Process card: its bound copies marked, the others faded
-    const OC = !FXs.length ? plProcLens() : null, mine = OC && OC.picture === "occupancy" && OC.layer === L.key && x.w ? (j) => x.w[j] === OC.index : null;
+    // a factor picked in the Process card: its bound copies only
+    const mine = PR && x.w ? (j) => x.w[j] === PR.index : null;
     c.strokeStyle = col; c.fillStyle = col; c.globalAlpha = .8; c.lineWidth = 1.2;
     let shown = 0;
     x.c.forEach((v, j) => {
-      if (!keep(L, x, j)) return;
+      if (!keep(L, x, j) || (mine && !mine(j))) return;
       shown++;
       const p = place(x.d ? x.d[j] : null, v);
       const who = !tick && x.w && FX && FX.F.factors && FX.F.factors[String(x.w[j])] ? plFactorName(FX.F.factors[String(x.w[j])]) : null;
       const say = `one of the ${esc(L.label)}${who ? `: ${esc(who)}` : ""} · ${plWhere(v, x.d ? x.d[j] : null)}`;
       if (tick) { const [a1x, a1y] = p.at(4), [a2x, a2y] = p.at(10); c.beginPath(); c.moveTo(a1x, a1y); c.lineTo(a2x, a2y); c.stroke(); hit(a2x, a2y, 6, say); }
-      else { const [px, py] = p.at(-6); c.beginPath(); if (mine) { c.globalAlpha = mine(j) ? 1 : 0.15; c.fillStyle = mine(j) ? css("--f1") : col; }
-        c.arc(px, py, mine && mine(j) ? 2.6 : 1.6, 0, 6.3); c.fill(); if (!mine || mine(j)) hit(px, py, 5, mine ? `${esc(OC.name)}, bound · ${plWhere(v, x.d ? x.d[j] : null)}` : say); }
+      else { const [px, py] = p.at(-6); c.beginPath(); if (mine) { c.globalAlpha = 1; c.fillStyle = css("--f1"); }
+        c.arc(px, py, mine ? 2.6 : 1.6, 0, 6.3); c.fill(); hit(px, py, 5, mine ? `${esc(PR.name)}, bound · ${plWhere(v, x.d ? x.d[j] : null)}` : say); }
     });
     c.globalAlpha = 1;
-    leg.push(item(`<i style="background:${col}"></i>`, fmt(shown), L.short || L.label, L.label, 5));       // room for 9,999: how many there will be is not known ahead
-    if (mine) leg.push(item(`<i style="background:${css("--f1")}"></i>`, fmt(x.w.filter((w) => w === OC.index).length), `${OC.name} bound`, `${OC.name} bound at promoters at the end of this time step (the other factors faded)`, plWide(OC.bound)));
+    if (!mine) leg.push(item(`<i style="background:${col}"></i>`, fmt(shown), L.short || L.label, L.label, 5));       // room for 9,999: how many there will be is not known ahead
+    else leg.push(item(`<i style="background:${css("--f1")}"></i>`, fmt(shown), `${PR.name} bound`, `${PR.name} bound at promoters at the end of this time step`, plWide(PR.bound)));
   });
+  if (SI) { const Q = f.sites, W = plSitesOf(SI);
+    if (Q) plSiteOrder(Q).forEach((j) => { const on = Q.form[j], [px, py] = place(Q.domain[j], Q.coordinate[j]).at(-6);
+      c.beginPath(); c.arc(px, py, on ? 2.3 : 1.8, 0, 6.3);
+      if (on) { c.fillStyle = css(W.col.get(on) || "--muted"); c.fill(); } else { c.strokeStyle = mute; c.lineWidth = 0.9; c.stroke(); }
+      hit(px, py, 4, plSiteSay(SI, Q, j)); });
+    SI.forms.forEach((F) => leg.push(item(`<i style="background:${css(W.col.get(F.value))}"></i>`, Q ? fmt(Q.form.filter((x) => x === F.value).length) : "–", F.label, `${SI.site[1]} holding ${F.label} at the end of this time step`, plWide(W.byForm.get(F.value)))));
+    leg.push(item(`<i style="background:none;border:1px solid ${mute};border-radius:50%"></i>`, Q ? fmt(Q.form.filter((x) => !x).length) : "–", `empty ${SI.site[1]}`, `${SI.site[1]} holding none at the end of this time step`, plWide(SI.total))); }
   if (ch.forks) leg.push(item(`<i style="background:${css("--warn")};border-radius:50%"></i>`, fmt(fc.length), ch.forks_short || ch.forks, ch.forks));
   // every key at every tick, so the legend does not jump while playing: an event that did not happen this tick says 0
   // (its list was recorded, empty); one whose list was not recorded at this tick says so
-  ch.events.forEach((E) => {
+  if (!PR) ch.events.forEach((E) => {
     const x0 = f.events[E.key];
     if (x0 === undefined) { leg.push(item(`<i class="plx" style="color:${css("--bad")}">✕</i>`, null, `${E.short || E.label}: not recorded`, `${E.label}: not recorded at this time point`)); return; }
     const x = FXs.length ? x0.filter((v) => FXs.some((X) => X.inSpan(v, 500))) : x0;
@@ -9920,12 +9938,16 @@ function plDrawChrom(off = null) {
      tree: `${roots.length === 2 ? "Two chromosomes, side by side, the second mirrored (its origin on the right). " : ""}Layout: one bubble per copy being replicated, between its forks; one daughter copy on the parent's line, the other spanning fork to fork. A daughter copy that is itself being replicated (multifork replication: a round initiated before the previous one terminated) has a smaller loop between its own forks. Parentage of each copy: from the run's own record where kept; otherwise inferred from initiation times and the model's numbering of new copies (numbered on from the highest, in pairs, in parent order; when two copies initiate at the same time step, the pairing is assumed from that rule). Positions on every copy: as recorded.`,
      bubbles: "Two chromosomes, both replicating (a round initiated on each before division): one bubble each, the second drawn mirrored, its origin on the right. Parentage of the new copies is not recorded; the drawing assumes the model numbers a round's new copies in pairs, in parent order, so the lower-numbered pair is drawn on the lower-numbered chromosome. Positions on them: as recorded."}[shape],
     shape === "bubble" || shape === "two" || shape === "bubbles" || shape === "tree" ? "Strand composition: each daughter is one parental and one newly synthesized strand (semiconservative replication; drawn by that rule, not recorded per position)." : "",
-    "At recorded positions, on the recorded copy: replication forks, RNA polymerases (marks outside the strand), bound factors (dots inside) and collisions (this time step only).",
-    ...ch.events.filter((E) => E.about).map((E) => `${esc(E.label)}: ${esc(E.about)}.`),
+    PR ? `Following ${esc(PR.label)}: only what belongs to it is drawn on the chromosome, with its replication forks, at recorded positions. RNA polymerases, ${PR.picture === "occupancy" ? "the other" : "bound"} factors and collisions are left out;${SI ? ` every one of the ${esc(SI.site[1])} is drawn at its place, but those closer together than a dot is wide cover each other, the bound ones on top, so they cannot be counted here: the Process card has the counts;` : ""} choose "No process" in the player's bar to see them.`
+      : "At recorded positions, on the recorded copy: replication forks, RNA polymerases (marks outside the strand), bound factors (dots inside) and collisions (this time step only).",
+    ...ch.events.filter((E) => !PR && E.about).map((E) => `${esc(E.label)}: ${esc(E.about)}.`),
     FXs.length ? `Following ${esc(FXs.map((X) => X.label).join(", "))}: only the transcription units of ${FXs.length > 1 ? "their" : "its"} genes are shown, each highlighted in its colour (units drawn wider than to scale). Each RNA polymerase's unit is determined from where and when it started (one there from birth, by its position alone); factors are assigned by the unit they are bound to. Locus detail (to scale, as on a unit's page): each unit once, an arrow from its promoter in the direction of transcription, and its genes beneath (followed genes coloured); then each copy of the region as a line, with its RNA polymerases (blue), factors bound at its promoters (green, named), and an arrow at a promoter when it initiated transcription, on the copy it did so on.` : "",
     plExactFrame() && FXs.length ? "Locus detail (per-molecule output recorded): which RNA polymerases transcribe a followed gene is recorded, not inferred from position. Dot in the gene's colour: transcribing it; grey: on its unit, upstream of the gene; blue: transcribing another unit. Click one (pauses playback) for its nascent-transcript length and bound ribosomes." : "",
   ]);
   if (off) return;
+  if (SI && f.sites) plSitesNow(SI);                              // the card's enlarged origins need this step's sites, which come with its frame
+  // the scale, in view: a dot is far wider than a site, so the drawing cannot show how many there are
+  $("#pl-chscale").textContent = SI ? `Dots are not to scale: each covers about ${+((rp[0] + rp[1]) / (2 * Math.PI * R) * 4.6 / 1000).toPrecision(2)} kb, so close ${SI.site[1]} overlap` : "";
   $("#pl-chleg").innerHTML = leg.join(""); plSteady($("#pl-chleg"));
   plGene(f, spots, FXs);
   // two whole chromosomes: drawn again off the page, apart, for the cell view to give each daughter its own
@@ -10152,7 +10174,8 @@ function plSteadyClock(el) {
 // whole_cell PROCESSES). "assembly": a complex formed from its subunits, the one picked. "binding": a reversible
 // reaction, the one picked; its events are net (forward − back), so below 0 where more came apart than formed.
 // "relay": a group passed along proteins, the system picked; each protein's net change of form, never a reaction's events.
-// "occupancy": a factor drawn anew onto its promoters each time step, the one picked
+// "occupancy": a factor drawn anew onto its promoters each time step, the one picked. "sites": one protein on its
+// binding sites along the chromosome, in groups: how many of each hold each of its forms
 const PL_PROC = {key: (() => { try { return localStorage.getItem("pl.process") || null; } catch (e) { return null; } })(),
   list: null, listFor: null, id: null, data: null, dataFor: null, asking: false};
 // the process followed: one the model declares, chosen in the player's bar (none until chosen; remembered)
@@ -10179,6 +10202,7 @@ async function plProcLoad() {
       PL_PROC.dataFor = `${run}|${key}|${id}`;
     }
   } finally { PL_PROC.asking = false; }
+  if (PLAYER.meta && PLAYER.run === run) { plFetch(PLAYER.i); if ($("#pl-chrom")) plDrawChrom(); }     // the chromosome shows only what is the process's
   plProc(); plCell();
 }
 // the card's controls: which process, and which complex (a search over all of them, those formed most often first)
@@ -10192,7 +10216,7 @@ function plProcCtl() {
   const twice = new Set(rs.map((r) => r.made).filter((x, k, a) => a.indexOf(x) !== k));
   const called = (r) => twice.has(r.made) && r.of ? `${r.made} (from ${r.of})` : r.made;
   const cur = rs.find((r) => r.id === PL_PROC.id);
-  el.innerHTML = `${rs.length ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which ${noun}" value="${esc(cur ? called(cur) : "")}" placeholder="find a ${noun}…" title="Pick a ${noun}: click to list them, ${occ ? "those bound to most promoters first (means over the run)" : relay ? `those that changed most over the run first (+ ${esc(L.group.gained)} / − ${esc(L.group.lost)}: the last protein's copies, the net of each time step added up)` : bind ? "those that changed most over the run first (+ formed / − dissociated, the net of each time step added up)" : "those the run formed most often first"}; type to narrow">
+  el.innerHTML = `${rs.length && L.picture !== "sites" ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which ${noun}" value="${esc(cur ? called(cur) : "")}" placeholder="find a ${noun}…" title="Pick a ${noun}: click to list them, ${occ ? "those bound to most promoters first (means over the run)" : relay ? `those that changed most over the run first (+ ${esc(L.group.gained)} / − ${esc(L.group.lost)}: the last protein's copies, the net of each time step added up)` : bind ? "those that changed most over the run first (+ formed / − dissociated, the net of each time step added up)" : "those the run formed most often first"}; type to narrow">
     <div id="pl-procres" class="plotres" hidden></div></span>` : ""}`;
   // the list under the box: every complex, those formed most often first, narrowed by what is typed (its name or id)
   const pick = $("#pl-procpick"), res = $("#pl-procres");
@@ -10230,12 +10254,13 @@ function plProc() {
   if (!D) { host.innerHTML = `<p class="cat">The model lists no reactions for this process.</p>`; return; }
   if (D.error) { host.innerHTML = `<p class="cat">${esc(D.error)}</p>`; return; }
   // the charts are drawn once for the one picked; a time step moves only their cursor and readouts (plCursor) and the line below
-  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; host.innerHTML = D.picture === "occupancy" ? plOccCharts(D) : D.picture === "relay" ? plRelayCharts(D) : plProcCharts(D);
+  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; host.innerHTML = D.picture === "sites" ? plSitesCharts(D) : D.picture === "occupancy" ? plOccCharts(D) : D.picture === "relay" ? plRelayCharts(D) : plProcCharts(D);
     host.querySelectorAll(".plplot svg").forEach((svg) => svg.addEventListener("click", (e) => {
       const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (PLAYER.meta.time.length - 1))); }));
     plCursor(); }
   if (D.picture === "relay") { plRelayNow(D); return; }
   if (D.picture === "occupancy") { plOccNow(D); return; }
+  if (D.picture === "sites") { plSitesNow(D); return; }
   const i = PLAYER.i, ev = D.events[i], used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
   const at = (p) => p.count ? p.count[i] : null;
   // how many copies the free subunits could still make: the scarcest, for its share (its count ÷ how many one copy takes)
@@ -10411,6 +10436,80 @@ function plOccNow(D) {
   now.innerHTML = `this time step: ${num(D.released)} released · ${num(D.bound)} bound${D.removed.map((r) => ` · ${num(r.count)} then taken off by ${esc(r.writer)}`).join("")}`;
   plSteady(now, `pl-procnow-${PL_PROC.id}`);
 }
+// the order sites are drawn in: the empty ones first, so where many crowd together (at an origin) the bound show
+const plSiteOrder = (Q) => Q.form.map((_, j) => j).sort((a, b) => (Q.form[a] > 0) - (Q.form[b] > 0) || a - b);
+// the stretch of an origin drawn enlarged in the card: the sites counted per origin, and any other within their own
+// length of them. The same for every origin and time step (a site does not move). null: none listed at this step
+function plSiteZoom(D, Q) {
+  if (D._zoom || !Q) return D._zoom || null;
+  const v = D.pools[plSitesOf(D).own].value, own = Q.coordinate.filter((_, j) => Q.pool[j] === v); if (!own.length) return null;
+  const lo = Math.min(...own), hi = Math.max(...own), len = Math.max(1, hi - lo), near = Q.coordinate.filter((x) => x >= lo - len && x <= hi + len);
+  const a = Math.min(...near), b = Math.max(...near), k = 300 / Math.max(1, b - a);
+  const bar = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 1e4, 1e5].filter((n) => n * k <= 110).pop() || 1;
+  return (D._zoom = {a, b, bar, k, x: (c) => 10 + (c - a) * k});
+}
+function plSiteSay(D, Q, j) {
+  const p = D.pools_by || (D.pools_by = new Map(D.pools.map((x) => [x.value, x]))), F = D.forms.find((x) => x.value === Q.form[j]);
+  return `${esc(D.site[0])} (${esc((p.get(Q.pool[j]) || {}).label || "group not declared")}): ${F ? `holds ${esc(F.label)}` : "empty"} · ${plWhere(Q.coordinate[j], Q.domain[j])}`;
+}
+// "sites": a protein's forms, a colour each; what is bound in each group over the run, and at the fullest origin
+const PL_FORM_COLS = ["--f1", "--f2", "--f3"];
+function plSitesOf(D) {
+  if (D._sites) return D._sites;
+  const T = PLAYER.meta.time, col = new Map(D.forms.map((f, k) => [f.value, PL_FORM_COLS[k % 3]])), sum = (vs) => T.map((_, t) => vs.some((v) => v[t] == null) ? null : vs.reduce((a, v) => a + v[t], 0));
+  const pools = D.pools.map((p) => { const on = sum(Object.values(p.bound)); return {on, empty: T.map((_, t) => on[t] == null ? null : p.sites[t] - on[t])}; });
+  const k = D.pools.findIndex((p) => p.origins), O = k < 0 ? null : D.pools[k].origins;
+  const free = sum(D.forms.map((f) => f.free));
+  return (D._sites = {col, pools, own: k, rows: O ? Math.max(0, ...O.map((x) => x ? x.length : 0)) : 0, per: O ? Math.max(0, ...O.flatMap((x) => (x || []).map((q) => q[2]))) : 0,
+    fullest: O ? O.map((x) => x && x.length ? Math.max(...x.map((q) => q[1])) : null) : null,
+    byForm: new Map(D.forms.map((f) => [f.value, sum(D.pools.map((p) => p.bound[f.value]))])),
+    one: Math.max(1, Math.ceil(Math.max(0, ...free.filter((x) => x != null)) / 330))});
+}
+// the protein's card: its free copies; each group's sites, how many hold each form; the group counted per origin, a row
+// for each; over the run what is bound, the fullest origin and the free copies, with when origins were replicated
+function plSitesCharts(D) {
+  const R = plSitesOf(D), T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), what = esc(D.what), [one, many] = D.site.map(esc), C = D.check;
+  const ori = esc(PLAYER.meta.chromosome.origin || "origin"), sw = (v) => `<i class="plsw" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(${R.col.get(v)})"></i>`;
+  const own = R.own < 0 ? null : D.pools[R.own], when = D.free_at === "binding" ? "at the moment it binds in this time step" : "at the end of this time step";
+  return `<div class="plpool" id="pl-sitefree" style="margin-bottom:10px" title="Copies of ${what} not bound, ${when}"><div class="cat">free ${what} (copies, ${D.free_at === "binding" ? "just before binding" : "after binding"})</div>
+      ${D.forms.map((f, k) => `<div title="${esc(f.name || f.label)}"><span>${sw(f.value)}${esc(f.label)}</span><b data-free="${k}"></b></div>`).join("")}</div>
+    <table class="ploccunits plsites" id="pl-sites" style="margin-bottom:10px"><thead><tr><th>${many}</th>${D.forms.map((f) => `<th title="${many} holding ${esc(f.label)} at the end of this time step">${sw(f.value)}${esc(f.label)}</th>`).join("")}<th title="${many} holding none">empty</th><th>all</th><th class="plsitebar"><span class="cat">share</span></th></tr></thead><tbody>
+      ${D.pools.map((p, q) => `<tr data-pool="${q}"><td>${esc(p.label)}</td>${D.forms.map((f) => `<td>${p.forms.includes(f.value) ? `<b data-on="${f.value}"></b>` : `<span class="cat" title="in the model these ${many} do not bind ${esc(f.label)}">n/a</span>`}</td>`).join("")}<td><b data-empty></b></td><td><b data-all></b></td><td class="plsitebar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"></svg></td></tr>`).join("")}</tbody></table>
+    ${own ? `<div class="cat" style="margin:0 0 4px" title="Every one at its recorded position. Which of them are bound is drawn again at each time step, so follow the number, not one circle">Each origin, zoomed in (${esc(own.label)}: circles, counted on the right; others: squares)</div>
+      <div class="plorigins" id="pl-origins"><span></span><svg width="100%" viewBox="0 0 320 24" id="pl-orikey" aria-hidden="true"></svg><span></span>${Array.from({length: R.rows}, (_, k) => `<span class="cat" data-ow="${k}"></span><svg width="100%" viewBox="0 0 320 16" data-os="${k}" role="img" aria-label="${esc(many)} of one origin, enlarged"></svg><span><b data-on="${k}"></b> <span class="cat" data-of="${k}"></span></span>`).join("")}</div>` : ""}
+    <div class="plproccharts">
+      ${own ? plProcChart({title: `${own.label}: bound at the fullest origin (of ${R.per})`, v: R.fullest, col: `var(${R.col.get(own.forms[0])})`, key: "fullest", marks: D.starts}) : ""}
+      ${D.forms.map((f, k) => plProcChart({title: `${f.label} bound, all ${D.site[1]}`, v: R.byForm.get(f.value), col: `var(${R.col.get(f.value)})`, key: `b${k}`, small: true, marks: D.starts})).join("")}
+      ${D.forms.map((f, k) => plProcChart({title: `${f.label} free (copies)`, v: f.free, col: `var(${R.col.get(f.value)})`, key: `f${k}`, small: true, marks: D.starts})).join("")}
+      ${plProcChart({title: `All ${D.site[1]}`, v: D.total, col: "var(--muted)", key: "total", small: true, marks: D.starts})}
+    <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
+    <p class="plprocnote">${D.starts.length ? `<i aria-hidden="true" style="display:inline-block;height:11px;border-left:2px dashed var(--warn);margin:0 5px 0 2px;vertical-align:-1px"></i>an ${ori} was replicated (${D.starts.map((k) => min(T[k])).join(", ")} min)` : `No ${ori} was replicated in this run`}. A fork that passes a ${one} leaves two, both empty.</p>
+    ${C && C.ticks ? `<p class="plprocnote"${C.agree === C.ticks ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: the ${many} listed as bound, and the free copies the model's processes took or gave back.">${C.agree === C.ticks ? "✓" : "⚠"} The change in bound ${what} equals the free copies taken at ${fmt(C.agree)} of ${fmt(C.ticks)} time steps${C.agree === C.ticks ? "" : ` (over the run, ${fmt(Math.abs(C.net))} ${C.net < 0 ? "fewer" : "more"} bound than taken)`}</p>` : ""}
+    <p class="plprocnote">Every time step the model works out how many ${many} of each group are bound, then draws which ones at random. So the numbers are the model's, but a copy staying on one ${one} is not something it has · vertical line: current time step; click a chart to go there</p>`;
+}
+// what the card says at this time step
+function plSitesNow(D) {
+  const R = plSitesOf(D), i = PLAYER.i, host = $("#pl-sites"); if (!host) return;
+  const put = (b, v) => { b.textContent = !v || v[i] == null ? "–" : fmt(v[i]); b.dataset.w = plWide(v); };
+  document.querySelectorAll("#pl-sitefree [data-free]").forEach((b) => put(b, D.forms[+b.dataset.free].free)); plSteady($("#pl-sitefree"));
+  host.querySelectorAll("[data-pool]").forEach((tr) => { const q = +tr.dataset.pool, p = D.pools[q], all = p.sites[i];
+    tr.querySelectorAll("[data-on]").forEach((b) => put(b, p.bound[b.dataset.on])); put(tr.querySelector("[data-empty]"), R.pools[q].empty); put(tr.querySelector("[data-all]"), p.sites);
+    let x = 0;
+    tr.querySelector("svg").innerHTML = `${all ? D.forms.map((f) => { const w = 100 * p.bound[f.value][i] / all, r = `<rect x="${x.toFixed(2)}" y="0" width="${w.toFixed(2)}" height="10" fill="${css(R.col.get(f.value))}"/>`; x += w; return r; }).join("") : ""}<rect x="0.5" y="0.5" width="99" height="9" fill="none" stroke="${css("--line")}" vector-effect="non-scaling-stroke"/>`; });
+  plSteady(host);
+  const el = $("#pl-origins"); if (!el) return;
+  const O = D.pools[R.own].origins[i] || [], ori = PLAYER.meta.chromosome.origin || "origin";
+  const fr = PLAYER.frames.get(i), Q = fr && fr.sites, Z = plSiteZoom(D, Q), mine = D.pools[R.own].value;
+  // a row for as many origins as the run ever has, so nothing below moves when one is replicated
+  for (let k = 0; k < R.rows; k++) { const o = O[k], w = el.querySelector(`[data-ow="${k}"]`), g = el.querySelector(`[data-os="${k}"]`), b = el.querySelector(`[data-on="${k}"]`), of = el.querySelector(`[data-of="${k}"]`);
+    [w, g, b.parentNode].forEach((e) => { e.style.visibility = o ? "" : "hidden"; });
+    w.textContent = `${ori} on copy ${o ? o[0] : "–"}`; b.textContent = o ? o[1] : "–"; of.textContent = `of ${o ? o[2] : R.per}`;
+    g.innerHTML = o && Q && Z ? `<line x1="2" x2="318" y1="8" y2="8" stroke="${css("--line")}" stroke-width="1.5"/>` + Q.form.map((_, j) => j).filter((j) => Q.domain[j] === o[0] && Q.coordinate[j] >= Z.a && Q.coordinate[j] <= Z.b).map((j) => {
+      const c = Q.form[j] ? css(R.col.get(Q.form[j]) || "--muted") : null, x = Z.x(Q.coordinate[j]), at = `fill="${c || css("--panel")}" stroke="${c || css("--muted")}" stroke-width="1.2"`;
+      return `<g>${Q.pool[j] === mine ? `<circle cx="${x.toFixed(1)}" cy="8" r="5" ${at}/>` : `<rect x="${(x - 4.5).toFixed(1)}" y="3.5" width="9" height="9" ${at}/>`}<title>${plSiteSay(D, Q, j)}</title></g>`; }).join("") : ""; }
+  $("#pl-orikey").innerHTML = Z ? `<path d="M10 3v6M10 6H${(10 + Z.bar * Z.k).toFixed(1)}M${(10 + Z.bar * Z.k).toFixed(1)} 3v6" stroke="${css("--muted")}" fill="none"/><text x="10" y="20" font-size="10.5" fill="${css("--muted")}">${fmt(Z.bar)} bp</text>` : "";
+  plSteady(el);
+}
 // a scale for net events that a few time steps would swamp: the range of all but at most 1 in 100 of the time steps, where
 // the whole range is over three times that (null: the whole range is used)
 function plOffScale(v) {
@@ -10421,7 +10520,7 @@ function plOffScale(v) {
   return {lo, hi, max, min, n: v.filter((x) => x > hi || x < lo).length};
 }
 // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
-function plProcChart({title, v, col, bars, key, small, net}) {
+function plProcChart({title, v, col, bars, key, small, net, marks}) {
   const n = v.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1);
   const ok = v.filter((x) => x != null), H = small ? 30 : 50;
   // a net change can be far larger at a few time steps (a run starts away from balance): the scale then covers the
@@ -10438,6 +10537,7 @@ function plProcChart({title, v, col, bars, key, small, net}) {
     <line x1="0" x2="300" y1="${base}" y2="${base}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
     <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
     ${neg ? `<path d="${neg}" fill="none" stroke="var(--used)" stroke-width="${Math.max(0.6, 300 / n)}" vector-effect="non-scaling-stroke"/>` : ""}
+    ${(marks || []).map((k) => `<line x1="${X(k)}" x2="${X(k)}" y1="0" y2="${H}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join("")}
     <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>${cut ? `<p class="plprocnote" style="margin:0 0 0 36px;font-size:10.5px">${fmt(cut.n)} time step${cut.n === 1 ? " goes" : "s go"} past this scale (${[cut.max > hi ? `up to +${fmt(cut.max)}` : "", cut.min < lo ? `down to −${fmt(-cut.min)}` : ""].filter(Boolean).join(", ")}${cut.n === 1 && ok[0] === (cut.max > hi ? cut.max : cut.min) ? ", the first" : ""}), cut at its edge</p>` : ""}</div>`;
 }
 // the Process card's charts, for one complex: its reaction as an equation; copies of the complex and reaction events
@@ -10474,7 +10574,7 @@ function plProcCharts(D) {
 }
 // following a process in the cell: on (remembered), and the complex picked, read for this run
 function plProcLens() { const D = PL_PROC.data;
-  return D && !D.error && (D.parts || D.proteins || D.places) && PL_PROC.dataFor === `${PLAYER.run}|${plProcKey()}|${PL_PROC.id}` ? D : null; }
+  return D && !D.error && (D.parts || D.proteins || D.places || D.pools) && PL_PROC.dataFor === `${PLAYER.run}|${plProcKey()}|${PL_PROC.id}` ? D : null; }
 // what stays the same over the run while following: the scales (1 hexagon, 1 dot = how many copies: about 130
 // hexagons and 330 dots at the most in the run) and the subunits named (the three scarcest for their share, on average)
 function plLensFixed(D) {
@@ -10517,7 +10617,7 @@ function plCell() {
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
   { const nt = el.querySelector(".plnote"), said = plProcLens() && !FX0;           // following a process: what its marks are not
     if (nt) { if (!nt.dataset.own) nt.dataset.own = nt.textContent;
-      nt.textContent = said && plProcLens().picture === "occupancy" ? "ⓘ On the chromosome: recorded positions. Free copies: counts only, positions not tracked" : said ? "ⓘ Shows counts only: individual molecules and their positions are not tracked" : nt.dataset.own; } }
+      nt.textContent = said && ["occupancy", "sites"].includes(plProcLens().picture) ? "ⓘ On the chromosome: recorded positions. Free copies: counts only, positions not tracked" : said ? "ⓘ Shows counts only: individual molecules and their positions are not tracked" : nt.dataset.own; } }
   const lensOf = plProcLens() && !FX0 ? `|lens|${PL_PROC.id}` : "";          // the lens's key holds its own widths
   $("#pl-cellleg").innerHTML = drawn.key; plSteady($("#pl-cellleg"), `pl-cellleg${lensOf}`);
   const cc = $("#pl-cellcounts");
@@ -11302,6 +11402,27 @@ function plCellDraw(FX) {
       `<span class="plk">${G.dot(sOn, true)}active, not bound <b data-w="${plWide(R.free)}">${free == null ? "–" : fmt(free)}</b></span>`,
       D.inactive ? `<span class="plk">${G.dot(sOff, true)}inactive <b data-w="${plWide(D.inactive.count)}">${off == null ? "–" : fmt(off)}</b></span>` : "", `<span class="cat">free copies: 1 mark = <span class="pln">${fmt(R.per)}</span></span>`);
     about.unshift(`Following ${esc(D.label.toLowerCase())}: ${esc(D.name)}. Every promoter it can bind is drawn at its place on each copy of the chromosome that has it: a filled hexagon where ${esc(D.name)} is bound at the end of this time step (the run lists which), a ring where it is not. Units that start at the same place are drawn on top of each other. The model releases every bound copy at each time step and draws the promoters again at random, so which are filled changes from step to step. Copies not on the chromosome are open circles, active in blue and inactive in grey, counted at the moment the factor binds; where they are in the cell is not recorded. To see the whole cell again, choose "No process" in the player's bar.`);
+  } else if (LENS && LENS.picture === "sites") {
+    // following a protein on its sites: the chromosome kept, every site at its place on every copy of it, coloured by the
+    // form on it (as the run lists it), and the free copies about the cell
+    capsule(); c.globalAlpha = 0.72; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
+    PL_HITS[cv.id] = []; key.length = 0;
+    const D = LENS, R = plSitesOf(D), fr = PLAYER.frames.get(i), Q = fr && fr.sites, spotsAt = AP ? AP.spotsAt : PLAYER.spotsAt;
+    const same = (a, b) => a && b && Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01;
+    // copies of one place on the same stretch of the slice's DNA: side by side
+    const aside = (d, x) => { if (!spotsAt) return 0; const own = onDna(d, x); return Math.max(0, spotsAt(x).map((q) => q.d).filter((e) => same(onDna(e, x), own)).sort((a, b) => a - b).indexOf(d)); };
+    const at = onDna ? (d, x) => onDna(d, x, aside(d, x)) : toCell && chromAt ? (d, x) => toCell(chromAt(d, x, 0)) : null;
+    if (Q && at) plSiteOrder(Q).forEach((j) => { const q = at(Q.domain[j], Q.coordinate[j]), on = Q.form[j]; if (!q) return;
+      if (on) hexAt({x: q[0], y: q[1]}, 3, css(R.col.get(on) || "--muted"), false, plSiteSay(D, Q, j));
+      else { c.beginPath(); c.arc(q[0], q[1], 1.8, 0, 6.3); c.fillStyle = css("--panel"); c.fill(); c.strokeStyle = css("--muted"); c.lineWidth = 0.9; c.stroke(); hit(q[0], q[1], 3.5, plSiteSay(D, Q, j)); } });
+    // the free copies, every form on one set of places, so a change of form is a mark changing colour where it is
+    let k = 0;
+    D.forms.forEach((F) => { const nF = F.free[i], to = k + (nF == null ? 0 : Math.round(nF / R.one));
+      for (; k < to; k++) dot(place(61, k), css(R.col.get(F.value)), 2.6, true, `${esc(F.label)}, free: ${fmt(nF)} copies · 1 mark = ${fmt(R.one)} ${R.one === 1 ? "copy" : "copies"}`); });
+    const nOf = (x) => Q ? fmt(Q.form.filter((y) => y === x).length) : "–";
+    D.forms.forEach((F) => { const col = css(R.col.get(F.value)); key.push(`<span class="plk">${G.hex(col)}${esc(F.label)} <span class="cat">bound</span> <b data-w="${plWide(R.byForm.get(F.value))}">${nOf(F.value)}</b> ${G.dot(col, true)}<span class="cat">free</span> <b data-w="${plWide(F.free)}">${F.free[i] == null ? "–" : fmt(F.free[i])}</b></span>`); });
+    key.push(`<span class="plk">${G.dot(css("--muted"), true)}<span class="cat">empty ${esc(D.site[0])}</span> <b data-w="${plWide(D.total)}">${nOf(0)}</b></span>`, `<span class="cat">free copies: 1 mark = <span class="pln">${fmt(R.one)}</span></span>`);
+    about.unshift(`Following ${esc(D.label)}. Every ${esc(D.site[0])} is drawn at its place on each copy of the chromosome that has it: a filled hexagon, in the colour of the form it holds, or a small ring where it is empty, at the end of this time step. The model works out how many are bound in each group and draws which ones at random at every time step, so only the numbers carry over from one step to the next. Free copies are open circles, counted ${D.free_at === "binding" ? "just before binding" : "at the end of the time step"}; where they are in the cell is not recorded. To see the whole cell again, choose "No process" in the player's bar.`);
   } else if (LENS && LENS.picture === "relay") {
     // following a relay: each protein of the system in its colour, filled hexagons with the group and open circles
     // without. Both forms on one set of places where the model has them in one compartment, so a net change is a mark
@@ -11529,6 +11650,12 @@ function plSrc(src) {
       const D = PL_PROC.data, of = {bound: [D.bound, "promoters", "var(--f1)"], chance: [plOccOf(D).pct, "%", "var(--accent)"], sites: [D.sites, "promoters", "var(--muted)"],
         active: [D.active.count, "copies", "var(--s1)"], inactive: [D.inactive && D.inactive.count, "copies", "var(--muted)"]};
       return {v: (k) => of[k] ? of[k][0] : null, lab: (k) => of[k][1], num: fmt, col: (k) => of[k][2]};
+    }
+    if (PL_PROC.data && PL_PROC.data.picture === "sites") {      // "fullest", "total", "b<k>" bound and "f<k>" free, by form
+      const D = PL_PROC.data, R = plSitesOf(D), f = (k) => D.forms[+k.slice(1)];
+      return {v: (k) => k === "fullest" ? R.fullest : k === "total" ? D.total : k[0] === "b" ? R.byForm.get(f(k).value) : f(k).free,
+        lab: (k) => k === "fullest" ? "bound" : k === "total" || k[0] === "b" ? D.site[1] : "copies", num: fmt,
+        col: (k) => k === "total" ? "var(--muted)" : `var(${R.col.get(k === "fullest" ? D.pools[R.own].forms[0] : f(k).value)})`};
     }
     const D = PL_PROC.data, used = D && D.parts ? [...D.parts.filter((p) => p.role === "used"), ...D.parts.filter((p) => p.role === "also")] : [], made = D && D.parts ? D.parts.find((p) => p.role === "made") : null;
     const one = (k) => k === "made" ? made : k[0] === "u" ? used[+k.slice(1)] : null;

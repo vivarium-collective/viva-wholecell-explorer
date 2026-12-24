@@ -74,6 +74,20 @@ The number bound is read from the run's own record of the process's changes, and
 The card states the chance as active ÷ (active + inactive) copies and checks that too: a model with another rule needs
 its own words there.
 
+A "sites" is one protein on its binding sites along the chromosome, in groups (DnaA on its boxes), for a model that lists
+every site at each step and draws at random which of a group are filled. The card shows how many sites of each group hold
+each form of the protein, a row for each origin in a group counted per origin, and the free copies; the chromosome shows
+every site at its place. It names:
+- the listener columns with one entry per site (`columns`: its `coordinate`, `domain`, `pool` and `form`, 0 for an empty
+  one) and the column of how many there are (`total`), which a step's lists must match to be drawn;
+- the protein's `forms` (the number in the `form` column, and its molecule) and the `pools` (the number in the `pool`
+  column, the forms that bind it, and `per_origin`);
+- the processes that release bound copies besides the binding one (`releases`): the change in bound copies is checked
+  against the free ones these took and gave back. Where the protein also binds other sites the same processes free it
+  from, `elsewhere` names what puts it there and what releases it at the next step, and those copies are left out;
+- the whole-cell quantity that rises when an origin is replicated (`origins`);
+- what to say for a run in which nothing is ever bound (`unbound`).
+
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.
 

@@ -390,7 +390,7 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
     keys = [p["key"] for p in procs]
     assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
     for p in procs:
-        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy"}, p
+        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites"}, p
         assert p.get("writer"), p
         if p["picture"] == "occupancy":          # factors on their sites: listener columns, one value per factor
             assert p.get("factors") and p.get("release"), p
@@ -398,6 +398,14 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
                 assert str(p.get(k)).startswith("listeners__"), f"{family}: {p['key']}'s {k} is not a listener column"
             layers = {x["key"]: x for x in (whole_cell(family).get("chromosome") or {}).get("layers") or []}
             assert {"unit", "which"} <= set(layers[p["layer"]]), f"{family}: {p['key']}'s layer does not say which is where"
+            continue
+        if p["picture"] == "sites":              # a protein on its sites: listener columns, one entry per site
+            assert set(p["columns"]) == {"coordinate", "domain", "pool", "form"} and p.get("unbound") and len(p["site"]) == 2, p
+            assert all(str(c).startswith("listeners__") for c in [*p["columns"].values(), p["total"]]), p
+            forms = [f["value"] for f in p["forms"]]
+            assert 0 not in forms and len(set(forms)) == len(forms), f"{family}: 0 is an empty site"
+            assert all(set(q["forms"]) <= set(forms) for q in p["pools"]) and sum(bool(q.get("per_origin")) for q in p["pools"]) <= 1
+            assert p["origins"] in {x["key"] for q in whole_cell(family)["panels"] for x in q["series"]}, p
             continue
         assert p.get("reactions"), p
         if p["picture"] == "relay":              # no listener: read from the run's record, its systems from the model facts
@@ -683,3 +691,112 @@ def test_factors_are_listed_by_how_many_promoters_they_were_bound_to_and_a_run_w
     assert a["bound"] == round(sum(_OCC_BOUND) / len(_OCC_BOUND), 3) and a["sites"] == sum(_OCC_SITES) / len(_OCC_SITES)
     status, D = _occ_reply(record=False)
     assert status == 404 and "no record" in D["error"] and "reactions" not in D
+
+
+# sites: a protein with two forms on two groups of sites, the second counted at each origin. Four ticks; at the third a
+# fork passes a filled site of the first group (two empty ones in its place) and the origin is replicated
+_SI = {"key": "s", "label": "Sites", "picture": "sites", "writer": "binder", "releases": ["fork"], "what": "Pro", "site": ["box", "boxes"],
+       "columns": {"coordinate": "x", "domain": "d", "pool": "p", "form": "f"}, "total": "n", "origins": "ori",
+       "forms": [{"value": 1, "species": "T", "label": "Pro-T"}, {"value": 2, "species": "D", "label": "Pro-D"}],
+       "pools": [{"value": 0, "label": "far", "forms": [1, 2]}, {"value": 1, "label": "near", "forms": [1], "per_origin": True}],
+       "unbound": "the steps were off"}
+_SI_ROWS = [  # (coordinate, domain, pool, form) of every site at each tick
+    [(50, 0, 0, 0), (90, 0, 0, 2), (1, 0, 1, 0), (2, 0, 1, 0)],
+    [(50, 0, 0, 1), (90, 0, 0, 2), (1, 0, 1, 1), (2, 0, 1, 0)],
+    [(50, 1, 0, 0), (50, 2, 0, 0), (90, 0, 0, 2), (1, 1, 1, 1), (2, 1, 1, 1), (1, 2, 1, 0), (2, 2, 1, 0)],
+    [(50, 1, 0, 0), (50, 2, 0, 2), (90, 0, 0, 2), (1, 1, 1, 0), (2, 1, 1, 0), (1, 2, 1, 1), (2, 2, 1, 0)]]
+_SI_FREE = {"T": [9, 7, 7, 8], "D": [5, 5, 5, 4]}                              # after each tick
+_SI_TOOK = {"binder": {"T": [0, -2, -1, 1], "D": [0, 0, 0, -1]}, "fork": {"T": [0, 0, 1, 0]}}
+
+
+def _sites_run(name, rows=None, record=True, drop=(), total=None):
+    import numpy as np
+    import pyarrow as pa
+    from types import SimpleNamespace
+    rows = rows or _SI_ROWS
+    t = pa.table({"global_time": [float(k) for k in range(len(rows))], "n": total or [r and len(r) for r in rows],
+                  **{c: [r and [s[j] for s in r] for r in rows] for j, c in enumerate("xdpf")}})
+    change = {w: {sp: np.array(v, dtype=float) for sp, v in d.items()} for w, d in _SI_TOOK.items()}
+    return SimpleNamespace(name=name, times=[float(k) for k in range(len(rows))],
+                           writers=[{"path": f"cell/{w}"} for w in change] if record else [],
+                           read_history=lambda columns: t.select([c for c in columns if c in t.column_names and c not in drop]),
+                           writer_delta=lambda sp, w: change[w].get(sp) if record else None,
+                           bulk_counts=lambda sp: np.array(_SI_FREE[sp]))
+
+
+def _sites_reply(run, **qs):
+    import numpy as np
+    from types import SimpleNamespace
+    from unittest import mock
+    cs = SimpleNamespace(time=[*run.times, 9.0], series={"ori": np.array([1.0, 1.0, 2.0, 2.0, np.nan])})     # 9.0: not kept
+    h = SimpleNamespace(index=SimpleNamespace(_participant=lambda sp: {"species": sp, "name": f"full {sp}"}),
+                        _json=lambda body, status=200: (status, body))
+    with mock.patch.object(player_routes, "_spec", lambda h: {}), mock.patch.object(player_routes, "_series", lambda *a: cs):
+        return player_routes._sites(h, run, _SI, qs)
+
+
+def test_each_group_of_sites_says_how_many_hold_each_form_and_each_origin_its_own():
+    status, D = _sites_reply(_sites_run("si-a"), id="s")
+    assert status == 200 and [f["label"] for f in D["forms"]] == ["Pro-T", "Pro-D"]
+    count = lambda pool, *forms: [sum(1 for s in r if s[2] == pool and s[3] in forms) for r in _SI_ROWS] + [None]    # noqa: E731
+    for q, p in enumerate(D["pools"]):
+        assert p["sites"] == count(q, 0, 1, 2)
+        assert p["bound"] == {"1": count(q, 1), "2": count(q, 2)}, p["label"]
+    assert "origins" not in D["pools"][0]
+    for r, got in zip(_SI_ROWS, D["pools"][1]["origins"]):
+        assert got == [[d, sum(1 for s in r if s[1] == d and s[2] == 1 and s[3]), sum(1 for s in r if s[1] == d and s[2] == 1)]
+                       for d in sorted({s[1] for s in r if s[2] == 1})]
+    assert D["pools"][1]["origins"][-1] is None and D["total"] == [*map(len, _SI_ROWS), None]
+    assert D["starts"] == [2]
+
+
+def test_free_copies_are_those_the_process_found_and_the_change_in_bound_ones_is_checked_against_them():
+    import copy
+    _, D = _sites_reply(_sites_run("si-b"), id="s")
+    # before the process and all that ran after it: the count after the tick, less what they changed
+    after = lambda sp: [c - sum(d.get(sp, [0] * 4)[k] for d in _SI_TOOK.values()) for k, c in enumerate(_SI_FREE[sp])]    # noqa: E731
+    assert [f["free"] for f in D["forms"]] == [[*after("T"), None], [*after("D"), None]] and D["free_at"] == "binding"
+    assert D["check"] == {"ticks": 3, "agree": 3, "net": 0}
+    rows = copy.deepcopy(_SI_ROWS)
+    rows[3][0] = (50, 1, 0, 1)                         # one more bound at the last tick than was taken
+    _, D = _sites_reply(_sites_run("si-c", rows), id="s")
+    assert D["check"] == {"ticks": 3, "agree": 2, "net": 1}
+
+
+def test_copies_freed_from_other_sites_are_not_counted_as_leaving_these():
+    """The protein also sits elsewhere (a factor on promoters): put there each tick, released at the next one's start.
+    A fork that frees one of those gives a free copy that came off none of these sites."""
+    from unittest import mock
+    changes = {**_SI_TOOK, "put": {"T": [-3, -3, -3, -3]}, "lift": {"T": [0, 3, 2, 3]},      # one fewer lifted after tick 1
+               "fork": {"T": [0, 1, 1, 0]}}                                                  # freed by the fork in tick 1
+    with mock.patch.dict(globals(), _SI_TOOK=changes):
+        _, D = _sites_reply(_sites_run("si-j"), id="s")
+        assert D["check"]["agree"] == D["check"]["ticks"] - 1                                # not told apart: a miss
+        with mock.patch.dict(_SI, elsewhere={"writer": "put", "release": "lift"}):
+            _, D = _sites_reply(_sites_run("si-k"), id="s")
+    assert D["check"]["agree"] == D["check"]["ticks"] == 2 and D["check"]["net"] == 0        # the last tick has no next one
+
+
+def test_a_run_whose_sites_never_bind_or_were_not_kept_says_which_and_gives_no_numbers():
+    empty = [[(*s[:3], 0) for s in r] for r in _SI_ROWS]
+    status, D = _sites_reply(_sites_run("si-d", empty, record=False))
+    assert status == 404 and D["error"] == _SI["unbound"] and "reactions" not in D
+    # the process ran and bound nothing: a measurement, drawn
+    assert _sites_reply(_sites_run("si-e", empty))[0] == 200
+    status, D = _sites_reply(_sites_run("si-f", drop=("f",)))
+    assert status == 404 and "did not keep" in D["error"]
+
+
+def test_a_tick_whose_list_of_sites_is_not_whole_is_not_recorded_rather_than_drawn():
+    n = [len(r) for r in _SI_ROWS]
+    _, D = _sites_reply(_sites_run("si-g", total=[n[0], n[1] + 1, *n[2:]]), id="s")
+    assert D["total"] == [n[0], None, *n[2:], None] and D["pools"][1]["origins"][1] is None
+    assert D["check"]["ticks"] == 1                    # neither the change into that tick nor the one out of it
+    _, E = _sites_reply(_sites_run("si-i", [_SI_ROWS[0], None, *_SI_ROWS[2:]]), id="s")      # no list at all: the same
+    assert E["total"] == D["total"] and E["pools"] == D["pools"] and E["check"] == D["check"]
+
+
+def test_a_run_without_a_record_of_its_processes_gives_free_copies_after_the_tick_and_says_so():
+    _, D = _sites_reply(_sites_run("si-h", record=False), id="s")
+    assert D["free_at"] == "end" and D["check"] is None
+    assert [f["free"] for f in D["forms"]] == [[*_SI_FREE["T"], None], [*_SI_FREE["D"], None]]

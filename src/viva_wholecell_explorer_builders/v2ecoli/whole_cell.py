@@ -163,7 +163,36 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
               "chance": "listeners__rna_synth_prob__p_promoter_bound",
               "sites": "listeners__rna_synth_prob__n_available_promoters",
               "bound": "listeners__rna_synth_prob__n_promoter_bound",
-              "site_copies": "listeners__rna_synth_prob__promoter_copy_number"}]
+              "site_copies": "listeners__rna_synth_prob__promoter_copy_number"},
+             # DnaA on its boxes (steps/dnaa_box_binding.py), where a run's settings switch those steps on
+             # (V2ECOLI_DNAA_WIRING, on the DnaA branches; main's step order leaves them out). Every step it works out how
+             # many boxes of each group hold DnaA-ATP and DnaA-ADP, then draws which ones at random
+             # (random_state.choice within the group; the low-affinity sites within each origin's own)
+             {"key": "dnaa_boxes", "label": "DnaA box binding", "picture": "sites", "writer": "dnaa-box-binding",
+              "what": "DnaA", "site": ["box", "boxes"],
+              # what frees a bound copy besides: a fork passing its box (chromosome_structure.py)
+              "releases": ["ecoli-chromosome-structure"],
+              # DnaA-ATP is a transcription factor too, and a fork frees those on promoters as well: drawn onto promoters
+              # by the one, and all that are still there released by the other at the next step
+              "elsewhere": {"writer": "ecoli-tf-binding", "release": "ecoli-tf-unbinding"},
+              # one entry per box at the end of each step (derivers/replication_data.py)
+              "columns": {"coordinate": "listeners__replication_data__dnaa_box_coordinates",
+                          "domain": "listeners__replication_data__dnaa_box_domain_index",
+                          "pool": "listeners__replication_data__dnaa_box_pool_label",
+                          "form": "listeners__replication_data__dnaa_box_bound_form"},
+              "total": "listeners__replication_data__total_DnaA_boxes",
+              # dnaa_box_binding.py: DNAA_ATP_ID, DNAA_ADP_ID and its bound-form numbers (0: empty)
+              "forms": [{"value": 1, "species": "MONOMER0-160[c]", "label": "DnaA-ATP"},
+                        {"value": 2, "species": "MONOMER0-4565[c]", "label": "DnaA-ADP"}],
+              # initial_conditions.py's pool_label; "forms": those that bind it; "per_origin": counted at each origin
+              "pools": [{"value": 0, "label": "chromosome, high affinity", "forms": [1, 2]},
+                        {"value": 1, "label": "oriC, high affinity", "forms": [1, 2]},
+                        {"value": 2, "label": "oriC, low affinity", "forms": [1], "per_origin": True},
+                        {"value": 3, "label": "dnaA promoter, high affinity", "forms": [1, 2]}],
+              "origins": "n_oric",              # the quantity above that rises when an origin is replicated
+              "unbound": "No DnaA box is bound in this run: the model's box-binding steps were off, as they are on "
+                         "v2ecoli's main branch, where replication starts at a critical cell mass per origin. (DnaA-ATP "
+                         "still binds promoters as a transcription factor: see Transcription factor binding.)"}]
 
 #: every copy of each protein, in every form: the listener that records it, one number per monomer in the model's own
 #: order; and the parts its cross-check needs beside the bulk counts: each kind of active machinery, and each TF's
