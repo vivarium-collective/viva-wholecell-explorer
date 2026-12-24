@@ -10226,11 +10226,12 @@ function plProc() {
   const chg = [`this reaction ${sgn(ev == null || !made ? null : ev * made.coeff)}`];
   if (D.rest) chg.push(`<span title="${esc(D.rest_of.map((r) => `${r.made} (${r.coeff > 0 ? "+" : ""}${fmt(r.coeff)} each)`).join("; "))}">${esc(D.label.toLowerCase())}'s other ${D.rest_of.length === 1 ? "reaction" : `${D.rest_of.length} reactions`} ${sgn(D.rest[i])}</span>`);
   D.others.forEach((o) => chg.push(`${esc(o.writer)} ${sgn(o.change[i])}`));
-  const chk = D.check ? `events × stoichiometry ${D.check.agree === D.check.ticks ? "equal" : "agree with"} ${esc(D.label.toLowerCase())}'s recorded change to it at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps`
-    : "";
+  // the check: the reaction counts × stoichiometry against the run's own record of what this process changed, molecule by molecule
+  const ok = D.check && D.check.agree === D.check.ticks;
+  const chk = D.check ? `${ok ? "✓" : "⚠"} Reaction counts match the run's recorded change in each molecule at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps` : "";
   const none = !D.events.some((x) => x) ? `<p class="plprocnote">No copies formed in this run${D.counted && !D.check ? `, and ${esc(D.label.toLowerCase())} recorded no change to it: nothing to check` : ""}.</p>` : "";
   host.innerHTML = svg + `<p class="plprocnote">changes this step: ${chg.join(" · ")}${least != null ? ` · its free subunits could make <b>${fmt(least)}</b> more${n > 1 ? ` (scarcest: <b>${esc(used[room.indexOf(least)].short || used[room.indexOf(least)].name)}</b>, in bold above)` : ""}` : ""}</p>
-    ${none}<div id="pl-procstrip"></div>${chk ? `<p class="plprocnote" title="the run's listener counts each reaction; the run's own record counts each molecule's changes by process: they are checked against each other">✓ ${chk}</p>` : ""}`;
+    ${none}<div id="pl-procstrip"></div>${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: how many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}`;
   plSteady(host, `pl-proc-${PL_PROC.id}`);
   plProcStrip(D);
 }
