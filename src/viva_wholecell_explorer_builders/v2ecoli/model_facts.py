@@ -10,6 +10,8 @@ model's checkout, so the viewer never loads the model:
 * ``sizes``: how many of each entity the model has;
 * ``equilibrium``: each reaction's product, its place in equilibrium_listener.reaction_rates, and
   the reactions sharing that product;
+* ``two_component``: the two-component systems, each its response regulator and the sensor kinases
+  that pass it their phosphate, with the two forms the model keeps of each protein;
 * ``rna_roles``: each transcription unit's type and the mature RNAs made from it; each gene's
   place, length, direction and kind;
 * ``metabolite_groups``: amino acids, nucleotides, polyamines, lipids, homeostatic, exchanged;
@@ -89,6 +91,63 @@ def _equilibrium(sd) -> dict:
         out[rid] = {"product": names[p], "listener_index": int(np.flatnonzero(rows == p)[0]),
                     "shared_with": [rxns[i] for i in np.flatnonzero(S[p]) if i != j]}
     return {"n_listener": int(len(rows)), "reactions": out}
+
+
+def _two_component(sd) -> dict:
+    """The model's two-component systems, one per response regulator. ``proteins``, in the order the phosphate goes: each
+    sensor kinase whose reactions make the regulator's phosphorylated form (with its ligand bound or not: the model keeps
+    them apart), then the regulator; each with its two forms (``off``, ``on``: the model's own pairing,
+    independent_to_dependent_molecules) and, for a ligand-bound sensor, the ligand (what the model's equilibrium reaction
+    binds to it). ``name``: the protein's, from its gene's symbol (arcB: ArcB), None where it has not one gene.
+    ``reactions``: the system's own, in the order the phosphate goes: each sensor's, then the regulator's alone. ``idle``: a sensor's ligand-bound form
+    where no two-component reaction takes it (ArcB with oxygen, PhoQ with calcium, PhoR with phosphate): switched off."""
+    t, eq = sd.process.two_component_system, sd.process.equilibrium
+    S, names = np.asarray(t.stoich_matrix()), [str(x) for x in t.molecule_names]
+    kind = dict(zip(names, (str(x) for x in t.molecule_types)))
+    on_of = {str(a): str(b) for a, b in t.independent_to_dependent_molecules.items()}
+    rxns = [str(x) for x in t.rxn_ids]
+    has = {r: {names[i] for i in np.flatnonzero(S[:, j])} for j, r in enumerate(rxns)}
+    symbol = {str(c): str(s) for c, s in zip(sd.process.replication.gene_data["cistron_id"],
+                                             sd.process.replication.gene_data["symbol"])}
+    mono = sd.process.translation.monomer_data
+    gene = {str(m): symbol.get(str(c)) for m, c in zip(mono["id"], mono["cistron_id"])}
+    S_eq, eq_names = np.asarray(eq.stoich_matrix()), [str(x) for x in eq.molecule_names]
+
+    def bound(form):
+        """What a ligand-bound sensor is made of: (the sensor, the ligand), from the equilibrium reaction making it."""
+        for j in np.flatnonzero(S_eq[eq_names.index(form)] > 0) if form in eq_names else []:
+            used = [eq_names[i] for i in np.flatnonzero(S_eq[:, j] < 0)]
+            hk = [m for m in used if kind.get(m) == "HK"]
+            if len(hk) == 1 and len(used) == 2:
+                return hk[0], next(m for m in used if m != hk[0])
+        return form, None
+
+    def called(form):
+        parts = [form] if form in gene else [str(x) for x in sd.process.complexation.get_monomers(form)["subunitIds"]]
+        s = {gene.get(m) for m in parts}
+        s = s.pop() if len(s) == 1 else None
+        return s[0].upper() + s[1:] if s else None
+
+    out = []
+    for rr in (m for m in on_of if kind[m] == "RR"):
+        passes = [r for r in rxns if {rr, on_of[rr]} <= has[r] and any(kind[m] in ("HK", "HK-LIGAND") for m in has[r])]
+        hks = [m for m in on_of if kind[m] in ("HK", "HK-LIGAND") and any({m, on_of[m]} <= has[r] for r in passes)]
+        proteins = []
+        for m in hks:
+            hk, ligand = bound(m) if kind[m] == "HK-LIGAND" else (m, None)
+            proteins.append({"role": "sensor", "name": called(hk), "off": m, "on": on_of[m], "ligand": ligand})
+        proteins.append({"role": "regulator", "name": called(rr), "off": rr, "on": on_of[rr], "ligand": None})
+        idle = []
+        for p in proteins:
+            if kind[p["off"]] == "HK" and p["off"] in eq_names:
+                for j in np.flatnonzero(S_eq[eq_names.index(p["off"])] < 0):
+                    made = [eq_names[i] for i in np.flatnonzero(S_eq[:, j] > 0)]
+                    lig = [eq_names[i] for i in np.flatnonzero(S_eq[:, j] < 0) if eq_names[i] != p["off"]]
+                    if len(made) == 1 and len(lig) == 1 and made[0] not in kind:
+                        idle.append({"of": p["off"], "name": p["name"], "off": made[0], "ligand": lig[0]})
+        steps = [r for p in proteins for r in rxns if {p["off"], p["on"]} <= has[r]]
+        out.append({"id": rr, "proteins": proteins, "idle": idle, "reactions": list(dict.fromkeys(steps))})
+    return {"systems": out}
 
 
 def _rna_roles(sd) -> dict:
@@ -187,7 +246,8 @@ def _metabolism(sd) -> dict:
 def build(cache_dir, repo_root=None, ref="main") -> dict:
     sd = load_sim_data(Path(cache_dir) / "simData.cPickle")
     out: dict = {}
-    for key, part in (("facts", _ids_and_sizes), ("equilibrium", _equilibrium), ("rna_roles", _rna_roles),
+    for key, part in (("facts", _ids_and_sizes), ("equilibrium", _equilibrium),
+                      ("two_component", _two_component), ("rna_roles", _rna_roles),
                       ("metabolite_groups", _metabolite_groups), ("metabolism", _metabolism),
                       ("unique_pools", _unique_pools)):
         try:

@@ -390,8 +390,12 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
     keys = [p["key"] for p in procs]
     assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
     for p in procs:
-        assert p.get("label") and p.get("picture") in {"assembly", "binding"}, p
+        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay"}, p
         assert p.get("reactions") and p.get("writer"), p
+        if p["picture"] == "relay":              # no listener: read from the run's record, its systems from the model facts
+            assert p.get("systems"), f"{family}: {p['key']} does not say which facts list its systems"
+            assert {"name", "mark", "with", "without", "gained", "lost"} <= set(p.get("group") or {}), p
+            continue
         col = p.get("events" if p["picture"] == "assembly" else "rates")
         assert str(col).startswith("listeners__"), f"{family}: {p['key']}'s events are not a listener column"
         assert p["picture"] != "binding" or p.get("rates_of"), f"{family}: {p['key']} does not say what its rates are of"
@@ -496,3 +500,84 @@ def test_a_reaction_is_named_by_what_it_makes_that_is_not_a_small_molecule():
     assert player_routes._main_product(h, [{"id": "pi"}, {"id": "X"}])["id"] == "X"
     assert player_routes._main_product(h, [{"id": "pi"}])["id"] == "pi"
     assert player_routes._main_product(h, []) is None
+
+
+# a relay: a sensor in two states (its ligand bound or not) and a regulator, each with a form with the group and one without
+_RELAY = {"key": "r", "label": "Relays", "picture": "relay", "writer": "relayer", "systems": "relays",
+          "group": {"name": "phosphate", "mark": "~P"}}
+_RELAY_SYS = [{"id": "R", "reactions": ["pass"], "idle": [{"of": "S", "name": "Sen", "off": "SX", "ligand": "X"}], "proteins": [
+    {"role": "sensor", "name": "Sen", "off": "SL", "on": "SLp", "ligand": "L"},
+    {"role": "sensor", "name": "Sen", "off": "S", "on": "Sp", "ligand": None},
+    {"role": "regulator", "name": None, "off": "R", "on": "Rp", "ligand": None}]},
+    {"id": "Q", "reactions": [], "proteins": [{"role": "sensor", "name": "Qen", "off": "T", "on": "Tp", "ligand": None},
+                                              {"role": "regulator", "name": "Q", "off": "Q", "on": "Qp", "ligand": None}]}]
+_RELAY_ON = {"SLp": [2, 0, -1, 0], "Sp": [0, 0, 0, 0], "Rp": [5, -3, 0, 4], "Tp": [0, 0, 0, 0], "Qp": [0, 0, 1, 0]}
+
+
+def _relay_reply(record=True, spoil=None, **qs):
+    """The route's reply for a run of those systems: what the process did to one form, the opposite to the other."""
+    import numpy as np
+    from types import SimpleNamespace
+    change = {"relayer": {sp: np.array(v, dtype=float) for sp, v in _RELAY_ON.items()}, "maker": {"R": np.array([0, 7, 0, 0.0])}}
+    change["relayer"].update({sp[:-1]: -v for sp, v in list(change["relayer"].items())})
+    if spoil:
+        change["relayer"][spoil[0]][spoil[1]] += 1
+    n = len(_RELAY_ON["Rp"])
+    run = SimpleNamespace(
+        name="relay", times=list(range(n)),
+        writers=[{"path": "cell/relayer", "label": "relayer"}, {"path": "cell/maker", "label": "maker"}] if record else [],
+        writer_delta=lambda sp, w: change[w].get(sp),
+        bulk_counts=lambda sp: 100 + np.cumsum(sum(c.get(sp, np.zeros(n)) for c in change.values())))
+    h = SimpleNamespace(
+        index=SimpleNamespace(reactions={}, _participant=lambda sp: {"species": sp, "short": sp.lower(), "name": f"full {sp}"}),
+        _model_of=lambda r: SimpleNamespace(facts=lambda: {"relays": {"systems": _RELAY_SYS}}), _model_name=lambda: "m",
+        _cell_cache={"relay": SimpleNamespace(time=[float(t) for t in range(n)] + [float(n)])}, _family=lambda: "v2ecoli",
+        _json=lambda body, status=200: (status, body))
+    return player_routes._relay(h, run, _RELAY, qs)
+
+
+def test_a_relays_net_changes_are_each_proteins_own_and_an_unrecorded_tick_is_null():
+    status, D = _relay_reply(id="R")
+    assert status == 200
+    for p in D["proteins"]:
+        assert p["events"] == [*_RELAY_ON[p["on"]["species"]], None]            # the player's last tick: not in the record
+        assert p["on"]["count"][-1] is None and p["off"]["count"][-1] is None
+    assert D["check"] == {"ticks": len(_RELAY_ON["Rp"]), "agree": len(_RELAY_ON["Rp"])}
+    reg = D["proteins"][-1]
+    assert reg["role"] == "regulator" and [o["writer"] for o in reg["others"]] == ["maker"]      # not the process itself
+    # a count's change from tick to tick is this process's and the others', together
+    for f, sign in (("on", 1), ("off", -1)):
+        c = reg[f]["count"]
+        for t in range(1, len(c) - 1):
+            assert c[t] - c[t - 1] == sign * reg["events"][t] + sum((o[f] or [0] * len(c))[t] for o in reg["others"])
+
+
+def test_a_relays_proteins_are_named_with_their_ligand_and_by_the_index_where_the_model_gives_no_name():
+    _, D = _relay_reply(id="R")
+    assert [p["name"] for p in D["proteins"]] == ["l-bound Sen", "Sen", "r"]
+
+
+def test_a_relay_whose_two_forms_do_not_mirror_each_other_says_at_how_many_ticks():
+    _, D = _relay_reply(spoil=("Rp", 1), id="R")
+    assert D["check"]["ticks"] - D["check"]["agree"] == 1
+
+
+def test_relays_are_listed_by_how_much_they_changed_with_the_regulators_gains_and_losses():
+    _, L = _relay_reply()
+    assert [r["id"] for r in L["reactions"]] == ["R", "Q"]
+    r = L["reactions"][0]
+    assert r["made"] == "Sen → r"                                               # one sensor, though it has two states
+    assert r["formed"] == sum(x for x in _RELAY_ON["Rp"] if x > 0) and r["back"] == -sum(x for x in _RELAY_ON["Rp"] if x < 0)
+
+
+def test_a_run_without_a_record_of_each_processs_changes_says_so_for_a_relay():
+    status, D = _relay_reply(record=False, id="R")
+    assert status == 404 and "no record" in D["error"] and "proteins" not in D
+
+
+def test_a_relays_switched_off_sensor_is_given_with_its_count_and_the_sensor_it_is_a_form_of():
+    _, D = _relay_reply(id="R")
+    (d,) = D["idle"]
+    assert d["name"] == "x-bound Sen" and D["proteins"][d["of"]]["off"]["species"] == "S"
+    assert len(d["count"]) == len(D["events"]) and d["count"][-1] is None
+    assert _relay_reply(id="Q")[1]["idle"] == []

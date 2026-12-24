@@ -141,11 +141,20 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
 #: times each reaction happened (v2ecoli/processes/equilibrium.py: Δx = S·ν, the net fluxes ν not written). "rates": the
 #: listener column with each product molecule's change ÷ the time step (its ``reaction_rates``), in the order of the
 #: model facts' ids "rates_of"; read only for a run without its own record of the process's changes
+#: "relay": a group passed along proteins, one system picked at a time ("systems": the model facts that list them, each
+#: protein with its two forms). The process solves its reactions together and records only the change in each molecule
+#: (v2ecoli/processes/two_component_system.py: the change between the start and the end of the time step), and a system's
+#: three reactions leave two changes, so how often each happened cannot be known: the card shows each protein's net
+#: change of form. "group": what is passed, and the words for having it, gaining it and losing it
 PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assembly", "reactions": "complexation",
               "writer": "ecoli-complexation", "events": "listeners__complexation_listener__complexation_events"},
              {"key": "equilibrium", "label": "Ligand binding", "picture": "binding", "reactions": "equilibrium",
               "writer": "ecoli-equilibrium", "rates": "listeners__equilibrium_listener__reaction_rates",
-              "rates_of": "equilibrium product molecule"}]
+              "rates_of": "equilibrium product molecule"},
+             {"key": "two_component", "label": "Two-component systems", "picture": "relay", "reactions": "two_component",
+              "writer": "ecoli-two-component-system", "systems": "two_component",
+              "group": {"name": "phosphate", "mark": "~P", "with": "phosphorylated", "without": "unphosphorylated",
+                        "gained": "phosphorylated", "lost": "dephosphorylated"}}]
 
 #: every copy of each protein, in every form: the listener that records it, one number per monomer in the model's own
 #: order; and the parts its cross-check needs beside the bulk counts: each kind of active machinery, and each TF's

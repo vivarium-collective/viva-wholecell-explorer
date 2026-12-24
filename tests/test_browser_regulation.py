@@ -1134,3 +1134,31 @@ def test_a_units_ticks_add_up_to_its_bins(reg, run):
     assert sum(ticks["started"]) == binned["initiations_total"]
     if "finished" in ticks:
         assert sum(x or 0 for x in ticks["finished"]) == binned["finished_total"]
+
+
+def test_two_component_systems_hold_every_protein_pair_and_reaction_of_the_model_once(sim_data):
+    """model_facts' two-component systems against the model's own lists: each protein's two forms are the model's pair,
+    each in one system; each reaction in one system; a system's forms are what its reactions make and use."""
+    from viva_wholecell_explorer_builders.v2ecoli.model_facts import _two_component
+    t = sim_data.process.two_component_system
+    systems = _two_component(sim_data)["systems"]
+    pairs = [(p["off"], p["on"]) for s in systems for p in s["proteins"]]
+    assert sorted(pairs) == sorted((str(a), str(b)) for a, b in t.independent_to_dependent_molecules.items())
+    assert sorted(r for s in systems for r in s["reactions"]) == sorted(map(str, t.rxn_ids))
+    kind = dict(zip(map(str, t.molecule_names), map(str, t.molecule_types)))
+    S, names, rxns = np.asarray(t.stoich_matrix()), list(map(str, t.molecule_names)), list(map(str, t.rxn_ids))
+    shared = {"ATP", "ADP", "Pi", "WATER", "PROTON"}
+    for s in systems:
+        assert [p["role"] for p in s["proteins"]].count("regulator") == 1 and s["proteins"][-1]["role"] == "regulator"
+        forms = {x for p in s["proteins"] for x in (p["off"], p["on"])}
+        used = {names[i] for r in s["reactions"] for i in np.flatnonzero(S[:, rxns.index(r)])}
+        assert {m for m in used if kind[m] not in shared} == forms, s["id"]
+        for p in s["proteins"]:
+            assert (p["ligand"] is not None) == (kind[p["off"]] == "HK-LIGAND"), p
+        # a switched-off form: made by an equilibrium reaction from this system's sensor, in no two-component reaction
+        eq = sim_data.process.equilibrium
+        E, eqn = np.asarray(eq.stoich_matrix()), list(map(str, eq.molecule_names))
+        off = {p["off"] for p in s["proteins"] if p["role"] == "sensor"}
+        want = {eqn[i] for m in off if m in eqn for j in np.flatnonzero(E[eqn.index(m)] < 0)
+                for i in np.flatnonzero(E[:, j] > 0) if eqn[i] not in names}
+        assert {d["off"] for d in s["idle"]} == want and all(d["of"] in off for d in s["idle"]), s["id"]
