@@ -4,6 +4,7 @@ GET /api/player?run=                 the run's verified ticks, the whole-cell qu
                                      (as the whole-cell page reads them), what its chromosome records, its geometry
 GET /api/player-frames?run=&i=&n=    the chromosome at ticks i .. i+n-1: where each fork and each listed thing
                                      (RNA polymerases, bound factors ...) sits, and the events of that tick
+                      [&with=key]    and every binding site of that process, with what is on it (a "sites" picture)
 GET /api/player-focus?run=&id=       one protein followed through the run: its gene's units on the chromosome,
                                      and at every tick each step from gene to protein that the run recorded
 
@@ -200,6 +201,8 @@ def frames(h, qs):
     row_of, arrays, missing = _table(run, chrom)
     found = polymerases.of_run(h, run, chrom)
     f = chrom.get("forks") or {}
+    P = _process(h, qs.get("with", ""))
+    S = _site_lists(run, P) if P and P["picture"] == "sites" else None
     out = []
     for i in range(i0, min(i0 + n, len(cs.time))):
         t = float(cs.time[i])
@@ -241,6 +244,10 @@ def frames(h, qs):
             c = _at(arrays, x.get("coordinate"), r)
             if c is not None:
                 fr["events"][x["key"]] = c
+        k = S["row_of"].get(t) if S else None
+        if k is not None and S["listed"][k]:
+            a, b = S["off"][k], S["off"][k + 1]
+            fr["sites"] = {q: S[q][a:b].tolist() for q in ("coordinate", "domain", "pool", "form")}
         out.append(fr)
     return h._json({"run": run.name, "frames": out, "not_recorded": missing})
 
@@ -1094,6 +1101,123 @@ def _occupancy(h, run, P, qs):
                   "chance_ticks": int(priced.sum()), "chance_agree": int((priced & (np.abs(chance - share) < 1e-6)).sum())}})
 
 
+_SITES: dict = {}               # (run name, process) -> every site at every tick; the last two read are kept
+
+
+def _site_lists(run, P) -> "dict | None":
+    """Every binding site of a "sites" process at every tick, as the run's listener lists them: the four columns end to
+    end, with ``off`` (row r is off[r]:off[r+1]), ``row_of`` (time -> row) and ``listed`` (whether the row's lists are
+    whole: of one length, and as many as the total the listener gives). None where the run did not keep them."""
+    key = (run.name, P["key"])
+    with _LOCK:
+        if key in _SITES:
+            return _SITES[key]
+    cols = P["columns"]
+    try:
+        t = run_view.history_table(run, ["global_time", *cols.values(), P["total"]])
+    except Exception:                            # noqa: BLE001 -- a run without the columns: not recorded
+        t = None
+    hit = None
+    if t is not None and all(c in t.column_names for c in cols.values()):
+        import pyarrow as pa
+        n = {q: t[c].combine_chunks() for q, c in cols.items()}
+        size = {q: a.value_lengths().to_numpy(zero_copy_only=False).astype(float) for q, a in n.items()}
+        first = size["form"]                     # NaN where a tick has no list: not equal to anything, so not listed
+        listed = (first > 0) & np.all([size[q] == first for q in size], axis=0)
+        if P["total"] in t.column_names:
+            total = t[P["total"]].to_numpy(zero_copy_only=False).astype(float)
+            listed &= ~np.isfinite(total) | (total == first)
+        keep = pa.array(listed)
+        hit = {"row_of": {float(x): r for r, x in enumerate(t["global_time"].to_numpy())}, "listed": listed,
+               "off": np.concatenate([[0], np.cumsum(np.where(listed, first, 0)).astype(int)]),
+               **{q: a.filter(keep).flatten().to_numpy(zero_copy_only=False).astype(np.int32) for q, a in n.items()}}
+    with _LOCK:
+        while len(_SITES) > 1:
+            _SITES.pop(next(iter(_SITES)))
+        _SITES[key] = hit
+    return hit
+
+
+def _sites(h, run, P, qs):
+    """The Process card's "sites": one protein on its binding sites along the chromosome, in groups (whole_cell PROCESSES).
+    There is one thing to follow, so without id the reply only names it (or says why this run has no such picture).
+
+    With id, at each tick: each group's sites and how many hold each form of the protein, at the end of the tick; the
+    same at each origin, for a group counted per origin; the free copies of each form when the process ran (``free_at``
+    "binding"), or after the tick where the run has no record of its processes ("end"); the ticks at which the number of
+    origins rose. ``check``: at how many ticks the change in bound copies is what the process, and what releases them,
+    took from the free ones. Which site of a group is filled is the model's random draw, so only numbers are given here."""
+    head = {"key": P["key"], "label": P["label"], "picture": P["picture"], "what": P["what"], "site": P["site"]}
+    S = _site_lists(run, P)
+    if S is None or not S["listed"].any():
+        return h._json({**head, "error": f"this run did not keep what is on each {P['what']} {P['site'][0]} (a distilled "
+                                         "run keeps only summary numbers), so it cannot be drawn"}, 404)
+    ran = any(w["path"].rsplit("/", 1)[-1] == P["writer"] for w in getattr(run, "writers", None) or [])
+    if not ran and not S["form"].any():
+        return h._json({**head, "error": P["unbound"]}, 404)
+    if not qs.get("id"):
+        return h._json({**head, "reactions": [{"id": P["key"], "made": P["what"]}]})
+    cs = _series(h, run, _spec(h))
+    times, n = cs.time, len(cs.time)
+    rows = [S["row_of"].get(float(t)) for t in times]
+    rows = [r if r is not None and S["listed"][r] else None for r in rows]
+    tick = np.repeat(np.arange(len(S["listed"])), np.diff(S["off"]))
+
+    def tally(mask):
+        c = np.bincount(tick[mask], minlength=len(S["listed"]))
+        return [None if r is None else int(c[r]) for r in rows]
+
+    pools = []
+    for p in P["pools"]:
+        here = S["pool"] == p["value"]
+        q = {"value": p["value"], "label": p["label"], "forms": p["forms"], "sites": tally(here),
+             "bound": {str(f["value"]): tally(here & (S["form"] == f["value"])) for f in P["forms"]}}
+        if p.get("per_origin"):
+            q["origins"] = []
+            for r in rows:
+                if r is None:
+                    q["origins"].append(None)
+                    continue
+                a, b = S["off"][r], S["off"][r + 1]
+                d, on = S["domain"][a:b][here[a:b]], S["form"][a:b][here[a:b]] > 0
+                q["origins"].append([[int(x), int(on[d == x].sum()), int((d == x).sum())] for x in np.unique(d)])
+        pools.append(q)
+    idx = {float(x): k for k, x in enumerate(run.times)}
+    at = [idx.get(float(t)) for t in times]
+
+    def ticks(a):
+        return [None if a is None or j is None or j >= len(a) or not np.isfinite(a[j]) else int(round(float(a[j]))) for j in at]
+
+    forms = [{**f, **h.index._participant(f["species"]), "label": f["label"],
+              "free": ticks(_counts_when(run, f["species"], P["writer"]) if ran else run.bulk_counts(f["species"]))}
+             for f in P["forms"]]
+    # the change in bound copies, against the free ones taken and given back
+    check = None
+    if ran:
+        def did(sp, w):
+            out, d = np.zeros(len(run.times)), run.writer_delta(sp, w)
+            if d is not None:
+                out[:len(d)] = np.asarray(d[:len(out)], dtype=float)
+            return out
+
+        took, E = np.zeros(len(run.times)), P.get("elsewhere")
+        for f in P["forms"]:
+            took -= sum(did(f["species"], w) for w in (P["writer"], *P["releases"]))
+            if E:                                # of those freed, the ones that were not on these sites: put elsewhere
+                put, back = -did(f["species"], E["writer"]), did(f["species"], E["release"])       # this tick, and
+                took[:-1] += put[:-1] - back[1:]                                # no longer there at the next one's start
+                took[-1] = np.nan                # the last tick has no next one to say
+        bound = tally(S["form"] > 0)
+        both = [i for i in range(1, n) if bound[i] is not None and bound[i - 1] is not None and at[i] is not None
+                and at[i - 1] == at[i] - 1 and np.isfinite(took[at[i]])]
+        off = [bound[i] - bound[i - 1] - took[at[i]] for i in both]
+        check = {"ticks": len(both), "agree": sum(1 for x in off if abs(x) < 0.5), "net": int(round(sum(off)))}
+    o = cs.series.get(P["origins"])
+    starts = [i for i in range(1, n) if o is not None and np.isfinite(o[i]) and np.isfinite(o[i - 1]) and o[i] > o[i - 1]]
+    return h._json({**head, "id": P["key"], "forms": forms, "free_at": "binding" if ran else "end", "pools": pools,
+                    "total": tally(S["pool"] == S["pool"]), "starts": starts, "check": check})
+
+
 def process(h, qs):
     """GET /api/player-process?run=&key=[&id=]: one process drawn as its own picture, for the Cell player.
 
@@ -1112,11 +1236,13 @@ def process(h, qs):
     P = _process(h, qs.get("key", ""))
     if P is None:
         return h._json({"error": f"{h._model_name()}: no picture declared for process {qs.get('key', '')!r}"}, 404)
-    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy"):
+    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites"):
         return h._json({"error": f"picture {P.get('picture')!r} is not one the player draws"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
         return h._json({"error": "no listener time series recorded for this run (requires Parquet output)"}, 404)
+    if P["picture"] == "sites":                  # nothing in it is read by its place in the model's lists: any build's run
+        return _sites(h, run, P, qs)
     if not h._same_layout(run):
         return h._json({"error": "recorded with a model build whose layout is not this one's: its reactions cannot be "
                                  "matched to this model's, so they are not read"}, 409)

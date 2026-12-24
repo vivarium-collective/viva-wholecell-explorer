@@ -1193,3 +1193,22 @@ def test_a_factor_is_said_to_be_switched_on_or_off_by_its_ligand_as_the_binding_
         on = str(r.active_to_bound[t["id"]]) == t["id"]
         assert t["type_label"] == ("active when bound to its ligand" if on else "active when not bound to its ligand"), t["id"]
     assert len({t["type_label"] for t in one}) == 2          # the model has both kinds
+
+
+def test_the_dnaa_box_groups_and_forms_are_the_ones_the_models_binding_step_uses(sim_data):
+    """whole_cell's DnaA boxes against v2ecoli's own binding step: the same group numbers, forms and molecules, and the
+    low-affinity group taking DnaA-ATP only."""
+    from v2ecoli.steps import dnaa_box_binding as b
+    from viva_wholecell_explorer_builders.v2ecoli.model_facts import _unique_pools
+    from viva_wholecell_explorer_builders.v2ecoli.whole_cell import PROCESSES
+    P = next(p for p in PROCESSES if p["key"] == "dnaa_boxes")
+    assert P["writer"] == b.NAME
+    assert {f["value"]: f["species"] for f in P["forms"]} == {b.FORM_BOUND_ATP: b.DNAA_ATP_ID, b.FORM_BOUND_ADP: b.DNAA_ADP_ID}
+    pools = {p["value"]: p for p in P["pools"]}
+    assert set(pools) == {b.POOL_CHROMOSOMAL_HIGH, b.POOL_ORIC_HIGH, b.POOL_ORIC_LOW, b.POOL_PROMOTER_HIGH}
+    assert [v for v, p in pools.items() if p["forms"] == [b.FORM_BOUND_ATP]] == [b.POOL_ORIC_LOW]
+    # the groups as the model facts name them, in the order of their numbers
+    said = _unique_pools(sim_data)["DnaA_box"]
+    assert said["column"] == P["columns"]["pool"] and len(said["pools"]) == len(pools)
+    for k, name in enumerate(said["pools"]):
+        assert all(w in pools[k]["label"] for w in name.replace(",", "").split()), (name, pools[k]["label"])
