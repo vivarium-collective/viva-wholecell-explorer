@@ -10239,12 +10239,18 @@ function plProcStrip(D) {
   const el = $("#pl-procstrip"); if (!el) return;
   const E = D.events, n = E.length, top = Math.max(1, ...E.filter((x) => x != null)), W = 300, H = 34, x = (k) => W * k / Math.max(1, n - 1);
   if (!D._bars) { let d = ""; E.forEach((v, k) => { if (v) d += `M${x(k).toFixed(1)} ${H} V ${(H - H * v / top).toFixed(1)}`; }); D._bars = d; }
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:36px;display:block;cursor:pointer" role="img" aria-label="copies formed at each time step over the run">
-    <title>copies formed at each time step (most: ${fmt(top)}); click to go there</title>
+  const T = PLAYER.meta.time, made = D.parts.find((p) => p.role === "made"), min = (s) => +(s / 60).toPrecision(3);
+  // a chart with its title and both axes: reaction events (copies formed) per time step against the run's time
+  el.innerHTML = `<div class="cat" style="margin-bottom:2px">${esc(made ? made.name : "complex")} formation <span title="reaction events: copies formed">(reaction events per time step)</span></div>
+    <div class="plplot"><span class="plax" aria-hidden="true"><span>${plTick(top)}</span><span>0</span></span>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:44px;display:block;cursor:pointer" role="img" aria-label="reaction events per time step over the run, most ${fmt(top)}">
+    <title>reaction events (copies formed) per time step; most in one time step: ${fmt(top)}. Click to go to that time step</title>
+    <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="${css("--line")}" vector-effect="non-scaling-stroke"/>
     <path d="${D._bars}" stroke="${css("--accent")}" stroke-width="${Math.max(0.6, W / n)}" vector-effect="non-scaling-stroke"/>
-    <line x1="${x(PLAYER.i)}" x2="${x(PLAYER.i)}" y1="0" y2="${H}" stroke="${css("--text")}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
-    <p class="plprocnote" style="margin-top:2px">copies formed at each time step over the run · most <b>${fmt(top)}</b> · click to go there</p>`;
-  el.firstElementChild.onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - r.left) / r.width * (n - 1))); };
+    <line x1="${x(PLAYER.i)}" x2="${x(PLAYER.i)}" y1="0" y2="${H}" stroke="${css("--text")}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div>
+    <div class="plprocnote" style="display:flex;justify-content:space-between;margin:2px 0 0 36px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[T.length - 1])}</span></div>
+    <p class="plprocnote" style="margin:2px 0 0 36px">vertical line: current time step; click to go there</p>`;
+  el.querySelector("svg").onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - r.left) / r.width * (n - 1))); };
 }
 // following a process in the cell: on (remembered), and the complex picked, read for this run
 function plProcLens() { const D = PL_PROC.data;
