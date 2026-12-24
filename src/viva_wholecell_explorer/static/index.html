@@ -9469,6 +9469,8 @@ function plWhere(v, copy) {
 // coordinate lookup on itself, and writes nothing to the page (no key, notes, hover or close-up)
 // how far a theta's hanging copy sags from the line between its forks, in radii, at a copied fraction u of the way round
 const PL_SAG = (u) => 0.94 * u + 1.06 * u * u * u;
+// where each followed name was last put on the chromosome (nameSpot)
+const PL_NAME_AT = new Map();
 function plDrawChrom(off = null) {
   const cv = off ? off.cv : $("#pl-chrom"); if (!cv) return;
   const m = PLAYER.meta, ch = m.chromosome;
@@ -9497,11 +9499,19 @@ function plDrawChrom(off = null) {
   // a: 0 at the origin (left), clockwise; mirrored (origin on the right) for the second copy once it is apart
   const pt = (ox, oy, r, a) => [ox - r * Math.cos(a), oy - r * Math.sin(a)];
   const ptm = (ox, oy, r, a) => [ox + r * Math.cos(a), oy - r * Math.sin(a)];
+  const FX = plFocus(), FXs = plFocusAll();
+  const PR = !FXs.length ? plProcLens() : null, SI = PR && PR.picture === "sites" ? PR : null, TR = PR && PR.picture === "track" ? PR : null;
+  const DRAWN = TR ? [plTrackFx(TR)] : FXs;             // a unit followed in the Process card: marked the way a followed gene's units are
+  // a followed unit beside the origin or the terminus: that label stands further off, clear of the unit's arrow (outside the
+  // strand) or of what is being made on it (inside)
+  const beside = (far) => DRAWN.some((X) => X.spans.some((sp) => [sp.lo, sp.prom, sp.hi].some((x) => Math.abs(ang(x) - (x < 0 ? -far : far)) * R < 26)));
+  const oriOff = beside(0) ? 14 : 0, terOff = TR && TR.makes && beside(Math.PI) ? 34 : 0;
+  const boxes = [];                                              // the labels drawn, [left, top, right, bottom]: a followed name keeps clear of them
   const label = (text, x, y, align) => { c.fillStyle = mute; c.textAlign = align; c.fillText(text, x, y); c.textAlign = "center";
-    const w = c.measureText(text).width, mx = align === "right" ? x - w / 2 : align === "left" ? x + w / 2 : x;
+    const w = c.measureText(text).width, mx = align === "right" ? x - w / 2 : align === "left" ? x + w / 2 : x; boxes.push([mx - w / 2, y - 10, mx + w / 2, y + 3]);
     hit(mx, y - 4, Math.max(14, w / 2 + 4), text === (ch.terminus || "terminus") ? `${esc(text)}: replication terminus (where the forks converge)` : `${esc(text)}: origin of replication (initiation site)`); };
   let terClash = false, lift = 0;                                // the hanging copy's origin is passing the terminus: one label there
-  const oriLabels = () => { label(ch.origin || "origin", cx - R - 10, cy + 4, "right"); if (!terClash) label(ch.terminus || "terminus", cx + R - 10, cy + 4, "right"); };
+  const oriLabels = () => { label(ch.origin || "origin", cx - R - 10 - oriOff, cy + 4, "right"); if (!terClash) label(ch.terminus || "terminus", cx + R - 10 - terOff, cy + 4, "right"); };
   c.font = fontS; c.textAlign = "center";
   const leg = [];                                                 // the card's one-line key: colour, number, short name
   const item = (sw, n, short, full, w = 0) => `<span title="${esc(full)}">${sw}${n != null ? `<b${w ? ` data-w="${w}"` : ""}>${n}</b> ` : ""}${esc(short)}</span>`;
@@ -9661,7 +9671,7 @@ function plDrawChrom(off = null) {
     path((q) => hang(q, 1.8), old, () => 2);
     path((q) => hang(q, -1.8), fresh, () => 2);
     for (let k = 0; k <= 40; k++) { const [hx, hy] = hang(k / 40, 0); hit(hx, hy, 5, `daughter duplex 2 of the replicated region (chromosome copy index ${esc(String(Ds[1] ?? "—"))}): one parental and one newly synthesized strand, spanning fork to fork`); }
-    c.fillStyle = mute; { const [lx, ly] = hang(0.5, 18); c.fillText(ch.origin || "origin", lx, ly + 4); terClash = Math.hypot(lx - (ox + R - 40), ly - oy) < 70;
+    c.fillStyle = mute; { const [lx, ly] = hang(0.5, 18 + oriOff); c.fillText(ch.origin || "origin", lx, ly + 4); { const w = c.measureText(ch.origin || "origin").width / 2; boxes.push([lx - w, ly - 6, lx + w, ly + 7]); } terClash = Math.hypot(lx - (ox + R - 40), ly - oy) < 70;
       hit(lx, ly, 16, `${esc(ch.origin || "origin")} on daughter duplex 2: origin of replication`); }
     const place = (d, x) => {
       const a = ang(x);
@@ -9735,7 +9745,7 @@ function plDrawChrom(off = null) {
       }
       nest(rt, g);
     });
-    if (roots.length === 2) { label(ch.origin || "origin", cx - R - 10, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10, cy + 4, "left"); }
+    if (roots.length === 2) { label(ch.origin || "origin", cx - R - 10 - oriOff, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10 + oriOff, cy + 4, "left"); }
     place = (d, x) => (placeOf[d] || placeOf[roots[0]])(x);
     // the places a coordinate has on every copy: inside a copy's forks, on each of its two new copies instead
     // the line a copy is drawn along: a copy's first new copy keeps to its parent's line, its second starts its own
@@ -9758,13 +9768,13 @@ function plDrawChrom(off = null) {
     const which = (d) => (d === ps[1] || ds.indexOf(d) >= 2) ? 1 : 0;
     place = (d, x) => B[which(d)].place(d, x);
     spots = (x) => [...B[0].spots(x).map((q) => Object.assign(q, {g: 0})), ...B[1].spots(x).map((q) => Object.assign(q, {g: 1}))];
-    label(ch.origin || "origin", cx - R - 10, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10, cy + 4, "left");
+    label(ch.origin || "origin", cx - R - 10 - oriOff, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10 + oriOff, cy + 4, "left");
   } else if (!fc.length && doms.length === 2) {                               // the forks have met: two chromosomes
     shape = "two";
     // where the bubble left them: the first copy in place, the second beside it, its origin on the far side
     const centre = (k) => [k ? cx + 2 * R + gap : cx, cy];
     doms.forEach((d, k) => { const [ox, oy] = centre(k); duplex(ox, oy, () => R, 0, 2 * Math.PI, old, fresh); });
-    label(ch.origin || "origin", cx - R - 10, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10, cy + 4, "left");
+    label(ch.origin || "origin", cx - R - 10 - oriOff, cy + 4, "right"); label(ch.origin || "origin", cx + 3 * R + gap + 10 + oriOff, cy + 4, "left");
     place = (d, x) => { const k = Math.max(0, doms.indexOf(d)), [ox, oy] = centre(k); return ring(ox, oy, R, ang(x), k === 1); };
     spots = (x) => doms.map((d, k) => { const [ox, oy] = centre(k); return Object.assign(ring(ox, oy, R, ang(x), k === 1), {d}); });
   } else if (!fc.length && doms.length <= 1) {                                 // not replicating: one chromosome
@@ -9793,15 +9803,51 @@ function plDrawChrom(off = null) {
   if (shape !== "two" && shape !== "bubbles" && !(shape === "tree" && roots.length === 2)) oriLabels();
   // a protein followed: its gene's units marked on every copy that has them (drawn at least a few px long: a gene
   // is a few thousandths of the chromosome), and only what is on them shown
-  const FX = plFocus(), FXs = plFocusAll();
-  const PR = !FXs.length ? plProcLens() : null, SI = PR && PR.picture === "sites" ? PR : null, TR = PR && PR.picture === "track" ? PR : null;
-  const DRAWN = TR ? [plTrackFx(TR)] : FXs;             // a unit followed in the Process card: marked the way a followed gene's units are
   const keep = (L, x, j) => !FXs.length ? true : FXs.some((X) => x.u && x.u[j] != null ? X.units.has(x.u[j]) : X.inSpan(x.c[j]));   // a polymerase whose unit is not known: by where it is
-  // names already on the drawing, which a gene's name keeps clear of: the origin's and the terminus's
-  const labelled = new Set(), placed = [[cx - R - 26, cy], [cx + R - 34, cy]], nameAt = new Map(), ringed = new Set();
+  const labelled = new Set(), nameAt = new Map(), ringed = new Set();
   // who follows each unit: a unit two followed things share is drawn once, in a stripe of each one's colour
   const onUnit = new Map();
   DRAWN.forEach((X) => X.spans.forEach((sp) => { if (!onUnit.has(sp.index)) onUnit.set(sp.index, []); onUnit.get(sp.index).push(X); }));
+  // a promoter's arrow on the copy at q: up from the strand, then a little the way the unit is transcribed. a, b, e: its foot,
+  // its corner and its tip; t and u: the two directions
+  const bent = (sp, q) => { const step = (sp.forward ? 1 : -1) * 4 * rp[0] / (Math.PI * R), ahead = spots(sp.prom + step).find((z) => z.d === q.d) || q;
+    const a = q.at(6), b = q.at(17), z = ahead.at(17), ux = (b[0] - a[0]) / 11, uy = (b[1] - a[1]) / 11;
+    let tx = z[0] - b[0], ty = z[1] - b[1]; const tl = Math.hypot(tx, ty); if (tl > 0.01) { tx /= tl; ty /= tl; } else { tx = -uy; ty = ux; }
+    return {a, b, e: [b[0] + 9 * tx, b[1] + 9 * ty], tx, ty, ux, uy}; };
+  // what a followed name keeps clear of, besides the labels: every copy's strand, each followed promoter's arrow (lit or not,
+  // so a name does not move when one starts) and what is being made on a unit
+  const strandAt = [];
+  if (DRAWN.length) {
+    for (let k = 0; k < 180; k++) spots(-rp[1] + (rp[0] + rp[1]) * k / 180).forEach((q) => strandAt.push(q.at(0)));
+    DRAWN.forEach((X) => X.spans.forEach((sp) => spots(sp.prom).forEach((q) => { const {a, b, e} = bent(sp, q), x = [a[0], b[0], e[0]], y = [a[1], b[1], e[1]];
+      boxes.push([Math.min(...x) - 4, Math.min(...y) - 4, Math.max(...x) + 4, Math.max(...y) + 4]);
+      if (TR && TR.makes) { const [ix, iy] = q.at(-24); boxes.push([ix - 22, iy - 22, ix + 22, iy + 22]); } })));
+  }
+  // where a name goes (its middle, and its lines), by its unit's first copy: a short one just outside the strand, or a line or
+  // two above or below that; else the place in the clear nearest the unit, outside or inside the strand, on one line or
+  // broken at its hyphens and commas; with none in the clear, the one that touches least. Once placed it stays while its
+  // place is clear, so it does not hop about as the forks move. left: room for the arrow of a start whose copy is not known
+  const nameSpot = (name, q) => {
+    const wide = (t) => c.measureText(t).width, left = 14, LH = 14, [zx, zy] = q.at(0), [ox, oy] = q.at(1), nx = ox - zx, ny = oy - zy;
+    const wrap = (most) => name.split(/(?<=[-,])/).reduce((L, t) => { const z = L[L.length - 1]; if (z && wide(z + t) <= most) L[L.length - 1] = z + t; else L.push(t.trimStart()); return L; }, []);
+    const at = (key, lines, [x0, y0]) => {
+      const hw = Math.max(...lines.map(wide)) / 2, hh = lines.length * LH / 2, x = Math.max(hw + left + 4, Math.min(W - hw - 4, x0)), y = Math.max(hh + 7, Math.min(H - hh - 1, y0)), b = [x - hw - 3, y - hh, x + hw + 3, y + hh];
+      const n = boxes.filter((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]).length * 5 + strandAt.filter(([px, py]) => px > b[0] - 7 && px < b[2] + 7 && py > b[1] - 7 && py < b[3] + 7).length;
+      return {key, n, x, y0: y - hh + LH / 2, LH, lines, b, far: Math.hypot(Math.max(b[0] - zx, 0, zx - b[2]), Math.max(b[1] - zy, 0, zy - b[3])) + 6 * (lines.length - 1)}; };
+    const all = [];
+    if (wide(name) <= 80) { const p = q.at(44); [0, -16, 16, -32, 32].forEach((dy) => all.push(["near" + dy, [name], [p[0], p[1] + dy]])); }
+    [[name], ...(wide(name) > 80 ? [150, 110, 80].map(wrap) : [])].forEach((lines, m) => {
+      const hw = Math.max(...lines.map(wide)) / 2, reach = Math.abs(nx) * hw + Math.abs(ny) * lines.length * LH / 2;
+      [22, 34, -20, -46, -60].forEach((o) => [0, 1, -1, 2, -2, 3, -3, 4, -4].forEach((k) => {   // out (or in) from the strand, then along it
+        const p = q.at(o + Math.sign(o) * reach); all.push([`${m}|${o}|${k}`, lines, [p[0] - ny * 16 * k, p[1] + nx * 16 * k]]); })); });
+    const kept = all.find((t) => t[0] === PL_NAME_AT.get(name)), was = kept && at(...kept);
+    let best = was && !was.n ? was : null;
+    for (const t of best ? [] : all) { const z = at(...t);
+      if (!best || z.n < best.n || (z.n === best.n && z.far < best.far)) best = z;
+      if (!z.n && z.key.startsWith("near")) break; }
+    PL_NAME_AT.set(name, best.key);
+    return best;
+  };
   DRAWN.forEach((FXi) => {
     const bpPerPx = rp[0] / (Math.PI * R), acc = FXi.color;
     FXi.spans.forEach((sp) => {
@@ -9836,22 +9882,18 @@ function plDrawChrom(off = null) {
       c.globalAlpha = 1; c.lineCap = "butt";
       // its name, off the first copy; and a ring beside the name when its gene started a transcript this tick
       OUT.genePx.push(...spots(sp.prom).map((q) => Object.assign(q.at(0), {genes: sp.genes, idx: FXi.idx})));
-      // each gene named once, off the first copy, moved further out when another name is already there
+      // each gene named once
       const name = sp.genes.filter((g) => !labelled.has(g)).join(", ");
       if (name) {
         sp.genes.forEach((g) => labelled.add(g));
-        // off the first copy; if another name is there, just above or below it; kept wholly on the canvas, the ring
-        // that goes beside it included (by the name's own width, and the 12 px font's height)
         c.font = `600 12px ${css("--font")}`;
-        const half = c.measureText(name).width / 2, lft = half + 18, top = 14;
-        const fit = ([x, y]) => [Math.max(lft, Math.min(W - half - 4, x)), Math.max(top, Math.min(H - 8, y))];
-        const base = spots(mid)[0].at(44), clear = ([lx, ly]) => !placed.some(([x, y]) => Math.abs(x - lx) < Math.max(44, half + 24) && Math.abs(y - ly) < 14);
-        let lab = [0, -16, 16, -32, 32, -48, 48].map((dy) => fit([base[0], base[1] + dy])).find(clear) || fit(base);
-        placed.push(lab);
-        // a long name can reach over the strand: kept readable by a halo in the panel's colour
-        if (half > 40) { c.strokeStyle = css("--panel"); c.lineWidth = 4; c.lineJoin = "round"; c.strokeText(name, lab[0], lab[1] + 4); }
-        c.fillStyle = acc; c.fillText(name, lab[0], lab[1] + 4);
-        const at = {x: lab[0] - c.measureText(name).width / 2 - 9, y: lab[1]}; c.font = fontS;
+        const P = nameSpot(name, spots(mid)[0]);
+        boxes.push(P.b);
+        P.lines.forEach((t, k) => { const y = P.y0 + k * P.LH + 4;
+          // where there was no room in the clear: kept readable over what it crosses by a halo in the panel's colour
+          if (P.n) { c.strokeStyle = css("--panel"); c.lineWidth = 4; c.lineJoin = "round"; c.strokeText(t, P.x, y); }
+          c.fillStyle = acc; c.fillText(t, P.x, y); });
+        const at = {x: P.x - c.measureText(P.lines[0]).width / 2 - 9, y: P.y0}; c.font = fontS;
         sp.genes.forEach((g) => nameAt.set(g, at));
       }
       // the promoter arrow: at the promoter, on each copy that fired; by the gene's name, on no copy, for starts whose
@@ -9861,10 +9903,7 @@ function plDrawChrom(off = null) {
       ((st && st.on) || []).forEach(([d, n]) => {
         const dn = plCopyNow(d, here.map((q) => q.d), f.tree), q = here.find((q) => q.d === dn); if (!q) return;
         told += n;
-        const step = (sp.forward ? 1 : -1) * 4 * bpPerPx, ahead = spots(sp.prom + step).find((z) => z.d === dn) || q;
-        const a = q.at(6), b = q.at(17), z = ahead.at(17), ux = (b[0] - a[0]) / 11, uy = (b[1] - a[1]) / 11;
-        let tx = z[0] - b[0], ty = z[1] - b[1]; const tl = Math.hypot(tx, ty); if (tl > 0.01) { tx /= tl; ty /= tl; } else { tx = -uy; ty = ux; }
-        const e = [b[0] + 9 * tx, b[1] + 9 * ty];
+        const {a, b, e, tx, ty, ux, uy} = bent(sp, q);
         c.save(); c.globalAlpha = plGlowAlpha(st.ago); c.strokeStyle = acc; c.lineWidth = 2; c.lineCap = "round"; c.lineJoin = "round";
         c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(e[0], e[1]);
         c.moveTo(e[0] - 4 * tx + 3.2 * ux, e[1] - 4 * ty + 3.2 * uy); c.lineTo(e[0], e[1]); c.lineTo(e[0] - 4 * tx - 3.2 * ux, e[1] - 4 * ty - 3.2 * uy); c.stroke(); c.restore();
