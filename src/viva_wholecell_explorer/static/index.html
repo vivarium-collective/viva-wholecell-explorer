@@ -1372,8 +1372,8 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plprocfind input { width: 300px; } .plprocfind .plotres { max-height: 360px; overflow-y: auto; font-weight: 400; font-size: 13px; }
 .plprocfind .plotres button[aria-current] { background: var(--hover); }
 .plproceq { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
-.plproccharts { grid-template-columns: 1fr; gap: 10px; }
-.plprocsubs { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.plproccharts { display: flex; flex-direction: column; gap: 6px; }
+.plprochead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .plprochead .plval { margin: 0; flex-wrap: nowrap; white-space: nowrap; }
 .plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .plprocnote b { color: var(--text); font-variant-numeric: tabular-nums; }
 .pllook button { padding: 2px 9px; }
@@ -10208,7 +10208,7 @@ function plProc() {
   if (D.rest) chg.push(`<span title="${esc(D.rest_of.map((r) => `${r.made} (${r.coeff > 0 ? "+" : ""}${fmt(r.coeff)} each)`).join("; "))}">${esc(D.label.toLowerCase())}'s other ${D.rest_of.length === 1 ? "reaction" : `${D.rest_of.length} reactions`} ${sgn(D.rest[i])}</span>`);
   D.others.forEach((o) => chg.push(`${esc(o.writer)} ${sgn(o.change[i])}`));
   const now = $("#pl-procnow");
-  if (now) { now.innerHTML = `change in ${esc(made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " (complex)" : "") : "the complex")} at this time step: ${chg.join(" · ")}${least != null ? ` · its free subunits could make <b>${fmt(least)}</b> more${used.length > 1 ? ` (scarcest for its share: <b>${esc(used[room.indexOf(least)].short || used[room.indexOf(least)].name)}</b>)` : ""}` : ""}`;
+  if (now) { now.innerHTML = `change in ${esc(made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " complex" : "") : "the complex")} at this time step: ${chg.join(" · ")}${least != null ? ` · its free subunits could make <b>${fmt(least)}</b> more${used.length > 1 ? ` (scarcest for its share: <b>${esc(used[room.indexOf(least)].short || used[room.indexOf(least)].name)}</b>)` : ""}` : ""}`;
     plSteady(now, `pl-procnow-${PL_PROC.id}`); }
 }
 // the Process card's charts, for one complex: its reaction as an equation; copies of the complex and reaction events
@@ -10218,23 +10218,21 @@ function plProcCharts(D) {
   const used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
   const T = PLAYER.meta.time, n = T.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1), min = (s) => +(s / 60).toPrecision(3);
   const L = plLensFixed(D), clash = made && used.some((p) => (p.short || p.name) === (made.short || made.name));
-  const nm = (p) => (p.short || p.name) + (p === made && clash ? " (complex)" : "");
+  const nm = (p) => (p.short || p.name) + (p === made && clash ? " complex" : "");
   const colOf = (k) => { const q = L.named.indexOf(k); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; };
   // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
   const chart = ({title, v, col, bars, key, small}) => {
-    const ok = v.filter((x) => x != null), H = small ? 40 : 60;
+    const ok = v.filter((x) => x != null), H = small ? 30 : 50;
     const lo = bars ? 0 : ok.length ? Math.min(...ok) : 0, hi = ok.length ? Math.max(...ok) : 0, Y = (x) => (H - 2 - (H - 4) * (hi > lo ? (x - lo) / (hi - lo) : 0.5)).toFixed(1);
     let d = "", on = false;
     if (bars) v.forEach((x, k) => { if (x) d += `M${X(k)},${H}V${Y(x)}`; });
     else v.forEach((x, k) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(k)},${Y(x)}`; on = true; });
-    return `<div class="plchart"><div class="cat" title="${esc(title)}">${esc(title)}</div>
+    return `<div class="plchart"><div class="plprochead"><span class="cat" title="${esc(title)}">${esc(title)}</span><span class="plval" data-cv="${key}" data-src="p"></span></div>
       <div class="plplot"><span class="plax" aria-hidden="true">${ok.length ? `<span>${plTick(hi)}</span><span>${hi > lo ? plTick(lo) : ""}</span>` : ""}</span>
       <svg viewBox="0 0 300 ${H}" preserveAspectRatio="none" style="height:${H}px;cursor:pointer" role="img" aria-label="${esc(title)} over the run">
       <line x1="0" x2="300" y1="${H}" y2="${H}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
       <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
-      <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>
-      ${small ? "" : `<div class="plprocnote" style="display:flex;justify-content:space-between;margin:1px 0 0 36px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div>`}
-      <div class="plval" data-cv="${key}" data-src="p"></div></div>`; };
+      <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div></div>`; };
   // the subunits shown: all, or the eight scarcest for their share over the run, in the reaction's order
   const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
   const shown = used.length <= 8 ? used.map((_, k) => k) : used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, 8).sort((a, b) => a - b);
@@ -10243,13 +10241,13 @@ function plProcCharts(D) {
   const chk = D.check ? `${ok ? "✓" : "⚠"} Reaction counts match the run's recorded change in each molecule at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps` : "";
   const none = !D.events.some((x) => x) ? `<p class="plprocnote">No copies formed in this run${D.counted && !D.check ? `, and ${esc(D.label.toLowerCase())} recorded no change to it: nothing to check` : ""}.</p>` : "";
   return `<p class="plproceq" title="the reaction, with how many of each subunit one copy takes">${eq}</p>${none}
-    <div class="plcharts plproccharts">
+    <div class="plproccharts">
       ${made && made.count ? chart({title: `${nm(made)} (copies)`, v: made.count, col: "var(--f1)", key: "made"}) : ""}
       ${chart({title: `${nm(made || {name: "complex"})} formation (reaction events per time step)`, v: D.events.map((x) => x != null && x < 0 ? null : x), col: "var(--accent)", bars: true, key: "events"})}
-    </div>
-    <div class="cat" style="margin:8px 0 2px" title="each chart on its own y-scale, over the same time as above (${min(T[0])}–${min(T[n - 1])} min)">Free subunits (copies; own y-scales)${shown.length < used.length ? `: the ${shown.length} scarcest for their share, of ${used.length}` : ""}</div>
-    <div class="plcharts plstripcharts plprocsubs">${shown.map((k) => { const p = used[k];
-      return p.count ? chart({title: `${nm(p)}${p.coeff !== 1 ? ` (×${fmt(p.coeff)} per copy)` : ""}`, v: p.count, col: colOf(k), key: `u${k}`, small: true}) : `<div class="plchart"><div class="cat">${esc(nm(p))}</div><p class="cat">not recorded</p></div>`; }).join("")}</div>
+    <div class="cat" style="margin:4px 0 0" title="each chart on its own y-scale; the time axis is under the last">Free subunits (copies; own y-scales)${shown.length < used.length ? `: the ${shown.length} scarcest for their share, of ${used.length}` : ""}</div>
+    ${shown.map((k) => { const p = used[k];
+      return p.count ? chart({title: `${nm(p)}${p.coeff !== 1 ? ` (×${fmt(p.coeff)} per copy)` : ""}`, v: p.count, col: colOf(k), key: `u${k}`, small: true}) : `<div class="plchart"><div class="cat">${esc(nm(p))}</div><p class="cat">not recorded</p></div>`; }).join("")}
+    <div class="plprocnote" style="display:flex;justify-content:space-between;margin:1px 0 0 36px" title="one time axis for every chart above"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
     <p class="plprocnote" id="pl-procnow"></p>
     ${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: how many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}
     <p class="plprocnote">vertical line: current time step; click a chart to go there</p>`;
