@@ -1372,6 +1372,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plprocfind input { width: 300px; } .plprocfind .plotres { max-height: 360px; overflow-y: auto; font-weight: 400; font-size: 13px; }
 .plprocfind .plotres button[aria-current] { background: var(--hover); }
 .plproceq { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+.plxax { display: flex; justify-content: space-between; margin: 1px 0 0 36px; font-size: 10.5px; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
 .plproccharts { display: flex; flex-direction: column; gap: 6px; }
 .plprochead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .plprochead .plval { margin: 0; flex-wrap: nowrap; white-space: nowrap; }
 .plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
@@ -1403,7 +1404,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plright .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .plright .plstripcharts .plchart svg { height: clamp(56px, 7vh, 120px); }   /* taller on a taller window */
 @media (max-width: 1100px) { .pllayout { grid-template-columns: 1fr; } .plgrip, .plsplit { display: none; } .plleft { position: static; max-height: none; overflow: visible; } }
-.plstrip { padding: 8px 12px; margin-bottom: 14px; } .plstriphead { font-size: 12px; margin-bottom: 4px; }
+.plstrip { padding: 8px 12px; margin-bottom: 14px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
 .plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }   /* the whole title on hover */
 .plleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
@@ -9050,13 +9051,13 @@ function plRender() {
     <div class="plright">
     ${plProcKey() ? `<section class="panel plproc"><h3 class="gh">${esc(((PLAYER.meta.processes || []).find((p) => p.key === plProcKey()) || {}).label || "Process")} <span id="pl-procctl"></span></h3><div id="pl-proc"></div></section>` : ""}
     ${hasChrom && upFirst ? upClose : ""}
-    <section class="panel plstrip"><div class="cat plstriphead">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `Cell ${plOver()}`} · vertical line: current time point; click a chart to seek</div><div class="plcharts plstripcharts" id="pl-strip"></div></section>
+    <section class="panel plstrip"><h3 class="gh">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `Cell ${plOver()}`} <span class="cat">— vertical line: current time step; click a chart to go there</span></h3><div class="plcharts plstripcharts" id="pl-strip"></div></section>
 
 
       <section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? (plFocusAll().length > 1 ? "Gene expression" : `Gene expression: ${esc(PLAYER.focus.name)}`) : "Cell state summary"}</h3><div id="pl-cellrest"></div></section>
 
     
-    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">Whole-cell quantities ${plOver()} <span class="cat">— vertical line: current time point; click a chart to seek</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
+    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">Whole-cell quantities ${plOver()} <span class="cat">— vertical line: current time step; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
     </div></div>`;
   if (!window.PL_KEY_CLOSE) {
     window.PL_KEY_CLOSE = (e) => { if (e.type === "keydown" && e.key !== "Escape") return;
@@ -10247,7 +10248,7 @@ function plProcCharts(D) {
     <div class="cat" style="margin:4px 0 0" title="each chart on its own y-scale; the time axis is under the last">Free subunits (copies; own y-scales)${shown.length < used.length ? `: the ${shown.length} scarcest for their share, of ${used.length}` : ""}</div>
     ${shown.map((k) => { const p = used[k];
       return p.count ? chart({title: `${nm(p)}${p.coeff !== 1 ? ` (×${fmt(p.coeff)} per copy)` : ""}`, v: p.count, col: colOf(k), key: `u${k}`, small: true}) : `<div class="plchart"><div class="cat">${esc(nm(p))}</div><p class="cat">not recorded</p></div>`; }).join("")}
-    <div class="plprocnote" style="display:flex;justify-content:space-between;margin:1px 0 0 36px" title="one time axis for every chart above"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
+    <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
     <p class="plprocnote" id="pl-procnow"></p>
     ${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: how many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}
     <p class="plprocnote">vertical line: current time step; click a chart to go there</p>`;
@@ -11288,6 +11289,7 @@ function plDrawCharts(host, panels, src, max = Infinity) {
     return `<div class="plchart"><div class="cat" title="${esc(p.about || p.title)}${own ? (p.events ? ": separate lanes; one mark per time step with events" : ": independent y-scales, each min–max") : p.events ? ": events per time step" : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "separate lanes" : "independent y-scales"})</span>` : ""}</div>
       <div class="plplot"><span class="plax" aria-hidden="true">${own || !vals.length ? "" : `<span>${plTick(hi)}</span><span>${hi > lo ? plTick(lo) : ""}</span>`}</span><svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
       <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>
+      <div class="plxax" aria-hidden="true"><span>${plTick(+(PLAYER.meta.time[0] / 60).toPrecision(3))}</span><span>time (min)</span><span>${plTick(+(PLAYER.meta.time[n - 1] / 60).toPrecision(3))}</span></div>
       <div class="plval" data-cv="${esc(p.keys.join(","))}" data-src="${src}"></div></div>`;
   }).join("");
   host.querySelectorAll("svg").forEach((svg) => svg.addEventListener("click", (e) => {
