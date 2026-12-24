@@ -53,6 +53,13 @@ that no other reaction of the process makes or uses, never from a fit; a reactio
 reactions' type and its name in the run's record, it names the listener column of its rates (`rates`, one per molecule,
 per second) and the model facts' ids that give the column's order (`rates_of`), for runs without that record.
 
+A "relay" is a group passed along proteins (a two-component system: a sensor passes its phosphate to its regulator), for
+a process that solves its reactions together and records only the change in each molecule. How often each reaction
+happened cannot be known from that, so the card shows, for each protein, the net number of copies that went from the form
+without the group to the form with it. It names the model facts that list its systems (`systems`: each its proteins in the
+order the group goes, with their two forms) and the words for the group (`group`). It needs a run with its own record of
+each process's changes.
+
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.
 

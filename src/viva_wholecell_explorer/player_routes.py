@@ -696,6 +696,11 @@ def _process(h, key):
     return next((p for p in spec.get("processes") or [] if p.get("key") == key), None)
 
 
+def _declared_moves(h) -> "dict | None":
+    """What moves regulators on and off promoters, as the model declares it (whole_cell PROMOTER_MOVES)."""
+    return (_spec(h) or {}).get("promoter_moves")
+
+
 def _reactions_of(h, P) -> list:
     """The model's reactions of the process's type, in the order its events are recorded in (the name index keeps them
     in the model's own order)."""
@@ -842,6 +847,95 @@ def _binding(h, E, rids, j, eq) -> dict:
             "kd_M": b.get("K") if single and b.get("is_kd") else None}
 
 
+def _net_forms(run, P, proteins, times):
+    """For each protein of a relay: how many of its copies went, net, from the form without the group to the form with
+    it at each of the player's ticks (the process's recorded change to the form with it), and at how many ticks the
+    process's change to the other form is the opposite: ([one list per protein], {ticks, agree})."""
+    idx = {float(x): j for j, x in enumerate(run.times)}
+    at = [idx.get(float(t)) for t in times]
+    ok, same, out = np.ones(len(times), dtype=bool), np.ones(len(times), dtype=bool), []
+    for p in proteins:
+        got = []
+        for form in ("on", "off"):
+            d = run.writer_delta(p[form], P["writer"])
+            got.append(np.array([np.nan if d is None or a is None or a >= len(d) else d[a] for a in at], dtype=float))
+        on, off = got
+        known = np.isfinite(on) & np.isfinite(off)
+        ok &= known
+        same &= np.abs(np.where(known, on + off, 0)) < 0.5
+        n, whole = _whole(on, 1)
+        out.append([int(x) if w else None for x, w in zip(n, whole)])
+    return out, {"ticks": int(ok.sum()), "agree": int((ok & same).sum())}
+
+
+def _relay(h, run, P, qs):
+    """The Process card's "relay": a group passed along proteins (whole_cell PROCESSES). The process records what it did
+    to each molecule, not how many times each reaction happened, and a group taken and passed on within one tick leaves
+    no change in the protein that passed it: so each protein's net change of form is given, never a reaction's events.
+
+    Without id: each system, its proteins, and its regulator's net changes over the run. With id: each protein's two
+    forms (their counts, the net change between them at each tick, what else changed each), and the check: at each tick
+    what one form gained the other lost."""
+    head = {"key": P["key"], "label": P["label"], "picture": P["picture"], "group": P["group"]}
+    systems = ((h._model_of(run).facts() or {}).get(P["systems"]) or {}).get("systems")
+    if not systems:
+        return h._json({**head, "error": f"{h._model_name()}'s facts do not list its {P['label'].lower()}"}, 404)
+    if not any(w["path"].rsplit("/", 1)[-1] == P["writer"] for w in getattr(run, "writers", None) or []):
+        return h._json({**head, "error": "this run has no record of what each process changed, so how many copies this "
+                                         "process converted is not known"}, 404)
+    times = _series(h, run, _spec(h)).time
+
+    def named(p):
+        q, lig = h.index._participant(p["off"]), h.index._participant(p["ligand"]) if p.get("ligand") else None
+        base = p.get("name") or q["short"]
+        return {"role": p.get("role"), "name": (f"{lig['short']}-bound " if lig else "") + base, "base": base, "full": q["name"]}
+
+    rid = qs.get("id")
+    if not rid:
+        out = []
+        for s in systems:
+            who = [named(p) for p in s["proteins"]]
+            net, _ = _net_forms(run, P, s["proteins"], times)
+            up = [sum(x for x in v if x is not None and x > 0) for v in net]
+            down = [-sum(x for x in v if x is not None and x < 0) for v in net]
+            reg = len(who) - 1
+            some = any(x is not None for x in net[reg])
+            sensors = list(dict.fromkeys(w["base"] for w in who[:reg]))
+            out.append({"id": s["id"], "made": f"{', '.join(sensors)} → {who[reg]['name']}", "made_id": who[reg]["full"],
+                        "formed": up[reg] if some else None, "back": down[reg] if some else None,
+                        "changed": int(sum(up) + sum(down))})
+        out.sort(key=lambda x: -x["changed"])
+        return h._json({**head, "ticks": len(times), "reactions": out})
+    s = next((x for x in systems if x["id"] == rid), None)
+    if s is None:
+        return h._json({"error": f"{rid!r} is not one of the model's {P['label'].lower()}"}, 404)
+    idx = {float(x): k for k, x in enumerate(run.times)}
+    at = [idx.get(float(t)) for t in times]
+    net, check = _net_forms(run, P, s["proteins"], times)
+    moves = set((_declared_moves(h) or {}).get("processes") or [])
+    proteins, on_dna = [], False
+    for p, ev in zip(s["proteins"], net):
+        q = {**named(p), "events": ev, "others": []}
+        for form in ("off", "on"):
+            q[form] = {**h.index._participant(p[form]), "count": _per_tick(run.bulk_counts(p[form]), at)}
+        for w in run.writers:
+            name = w["path"].rsplit("/", 1)[-1]
+            if name == P["writer"]:
+                continue
+            d = {form: run.writer_delta(p[form], name) for form in ("off", "on")}
+            if any(x is not None and np.any(x) for x in d.values()):
+                q["others"].append({"writer": w.get("label") or name, **{f: _per_tick(x, at) for f, x in d.items()}})
+                on_dna = on_dna or name in moves
+        q["others"].sort(key=lambda o: -sum(abs(x) for f in ("off", "on") for x in o[f] or [] if x is not None))
+        proteins.append(q)
+    # a sensor's form that none of these reactions takes (its ligand switches it off): how many copies are in it
+    idle = [{"name": named(p)["name"], "of": next(k for k, x in enumerate(s["proteins"]) if x["off"] == p["of"]),
+             **{k: v for k, v in h.index._participant(p["off"]).items() if k in ("species", "compartment")},
+             "count": _per_tick(run.bulk_counts(p["off"]), at)} for p in s.get("idle") or []]
+    return h._json({**head, "id": rid, "proteins": proteins, "idle": idle, "events": net[-1], "check": check, "counted": True,
+                    "on_dna": on_dna, "equations": [h.index.reaction(r) for r in s["reactions"] if r in h.index.reactions]})
+
+
 def process(h, qs):
     """GET /api/player-process?run=&key=[&id=]: one process drawn as its own picture, for the Cell player.
 
@@ -860,7 +954,7 @@ def process(h, qs):
     P = _process(h, qs.get("key", ""))
     if P is None:
         return h._json({"error": f"{h._model_name()}: no picture declared for process {qs.get('key', '')!r}"}, 404)
-    if P.get("picture") not in ("assembly", "binding"):
+    if P.get("picture") not in ("assembly", "binding", "relay"):
         return h._json({"error": f"picture {P.get('picture')!r} is not one the player draws"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
@@ -868,6 +962,8 @@ def process(h, qs):
     if not h._same_layout(run):
         return h._json({"error": "recorded with a model build whose layout is not this one's: its reactions cannot be "
                                  "matched to this model's, so they are not read"}, 409)
+    if P["picture"] == "relay":
+        return _relay(h, run, P, qs)
     times = _series(h, run, spec).time
     rids = _reactions_of(h, P)
     net = P["picture"] == "binding"
