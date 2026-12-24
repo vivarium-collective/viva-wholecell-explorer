@@ -150,6 +150,22 @@ def _two_component(sd) -> dict:
     return {"systems": out}
 
 
+def _tf_binding(sd) -> dict:
+    """The model's transcription factors, in its own order (the order of its per-factor listeners): ``active``, the form
+    that binds promoters, and ``inactive``, the form its chance of binding is worked out against (as tf_binding.py picks
+    it: a one-component factor's other form, a response regulator without its phosphate), None for one always active."""
+    r, out = sd.process.transcription_regulation, []
+    for tf in (str(x) for x in r.tf_ids):
+        kind, active, inactive = r.tf_to_tf_type[tf], f"{tf}[c]", None
+        if kind == "1CS":
+            bound = str(r.active_to_bound[tf])
+            inactive = str(sd.process.equilibrium.get_unbound(active)) if bound == tf else f"{bound}[c]"
+        elif kind == "2CS":
+            inactive = str(sd.process.two_component_system.active_to_inactive_tf[active])
+        out.append({"id": tf, "active": active, "inactive": inactive})
+    return {"factors": out}
+
+
 def _rna_roles(sd) -> dict:
     tx = sd.process.transcription
     r = tx.rna_data
@@ -247,7 +263,7 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
     sd = load_sim_data(Path(cache_dir) / "simData.cPickle")
     out: dict = {}
     for key, part in (("facts", _ids_and_sizes), ("equilibrium", _equilibrium),
-                      ("two_component", _two_component), ("rna_roles", _rna_roles),
+                      ("two_component", _two_component), ("tf_binding", _tf_binding), ("rna_roles", _rna_roles),
                       ("metabolite_groups", _metabolite_groups), ("metabolism", _metabolism),
                       ("unique_pools", _unique_pools)):
         try:

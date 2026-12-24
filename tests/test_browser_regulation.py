@@ -1162,3 +1162,34 @@ def test_two_component_systems_hold_every_protein_pair_and_reaction_of_the_model
         want = {eqn[i] for m in off if m in eqn for j in np.flatnonzero(E[eqn.index(m)] < 0)
                 for i in np.flatnonzero(E[:, j] > 0) if eqn[i] not in names}
         assert {d["off"] for d in s["idle"]} == want and all(d["of"] in off for d in s["idle"]), s["id"]
+
+
+def test_each_transcription_factors_two_forms_are_the_ones_the_binding_process_weighs(sim_data):
+    """model_facts' transcription factors against v2ecoli's own binding process, set up from the same model: the same
+    factors in the same order, and for each the active and inactive molecules its chance of binding is worked out from."""
+    import inspect
+    from v2ecoli.processes.tf_binding import TfBinding
+    from viva_wholecell_explorer_builders.v2ecoli.model_facts import _tf_binding
+    factors = _tf_binding(sim_data)["factors"]
+    r = sim_data.process.transcription_regulation
+    assert [f["id"] for f in factors] == [str(x) for x in r.tf_ids]
+    species = {str(x) for x in sim_data.internal_state.bulk_molecules.bulk_data["id"]}
+    for f in factors:
+        assert f["active"] in species, f
+        assert (f["inactive"] is None) == (r.tf_to_tf_type[f["id"]] == "0CS"), f
+        assert f["inactive"] is None or (f["inactive"] in species and f["inactive"] != f["active"]), f
+    # what the card says of the chance: the active share of the copies; and 1 for a factor with no inactive form
+    for a, b in ((1, 3), (7, 7), (5, 0)):
+        assert r.p_promoter_bound_tf(a, b) == a / (a + b)
+    assert 'self.tf_to_tf_type[tf_id] == "0CS"' in inspect.getsource(TfBinding.update)
+
+
+def test_a_factor_is_said_to_be_switched_on_or_off_by_its_ligand_as_the_binding_process_has_it(sim_data, reg):
+    """Each one-component factor's label against its forms: active with its ligand where the model's ligand-bound form is
+    the one that binds promoters, else active without it."""
+    r = sim_data.process.transcription_regulation
+    one = [t for t in reg["tfs"] if t["type"] == "1CS"]
+    for t in one:
+        on = str(r.active_to_bound[t["id"]]) == t["id"]
+        assert t["type_label"] == ("active when bound to its ligand" if on else "active when not bound to its ligand"), t["id"]
+    assert len({t["type_label"] for t in one}) == 2          # the model has both kinds

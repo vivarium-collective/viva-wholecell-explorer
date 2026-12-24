@@ -60,6 +60,20 @@ without the group to the form with it. It names the model facts that list its sy
 order the group goes, with their two forms) and the words for the group (`group`). It needs a run with its own record of
 each process's changes.
 
+An "occupancy" is a set of factors drawn anew onto their sites at each step (transcription factors on promoters). The card
+shows a factor's active and inactive copies when the process ran, the chance each promoter is bound, and how many were;
+the cell shows every promoter it can bind, filled where it is bound. It names:
+- the model facts that list the factors, each with its active and inactive molecule (`factors`), in the order of the
+  regulation view's `tfs`;
+- the listener columns, one value per factor, of the chance (`chance`), the promoters it could bind (`sites`) and those it
+  bound (`bound`), and the column of each unit's promoter copies (`site_copies`);
+- the chromosome layer that lists what is bound where (`layer`, with its `unit` and `which` columns);
+- the process that releases them (`release`).
+
+The number bound is read from the run's own record of the process's changes, and the listener's is checked against it.
+The card states the chance as active ÷ (active + inactive) copies and checks that too: a model with another rule needs
+its own words there.
+
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.
 

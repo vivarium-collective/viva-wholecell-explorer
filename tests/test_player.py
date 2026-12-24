@@ -390,8 +390,16 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
     keys = [p["key"] for p in procs]
     assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
     for p in procs:
-        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay"}, p
-        assert p.get("reactions") and p.get("writer"), p
+        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy"}, p
+        assert p.get("writer"), p
+        if p["picture"] == "occupancy":          # factors on their sites: listener columns, one value per factor
+            assert p.get("factors") and p.get("release"), p
+            for k in ("chance", "sites", "bound", "site_copies"):
+                assert str(p.get(k)).startswith("listeners__"), f"{family}: {p['key']}'s {k} is not a listener column"
+            layers = {x["key"]: x for x in (whole_cell(family).get("chromosome") or {}).get("layers") or []}
+            assert {"unit", "which"} <= set(layers[p["layer"]]), f"{family}: {p['key']}'s layer does not say which is where"
+            continue
+        assert p.get("reactions"), p
         if p["picture"] == "relay":              # no listener: read from the run's record, its systems from the model facts
             assert p.get("systems"), f"{family}: {p['key']} does not say which facts list its systems"
             assert {"name", "mark", "with", "without", "gained", "lost"} <= set(p.get("group") or {}), p
@@ -581,3 +589,97 @@ def test_a_relays_switched_off_sensor_is_given_with_its_count_and_the_sensor_it_
     assert d["name"] == "x-bound Sen" and D["proteins"][d["of"]]["off"]["species"] == "S"
     assert len(d["count"]) == len(D["events"]) and d["count"][-1] is None
     assert _relay_reply(id="Q")[1]["idle"] == []
+
+
+# an occupancy: two factors over five ticks. A has an inactive form and two units; B is always active, with one unit.
+# The run's record: each tick the bound copies are released, the process binds anew, and a fork may take one off
+_OCC = {"key": "o", "label": "Occupancy", "picture": "occupancy", "writer": "binder", "release": "releaser", "factors": "occ",
+        "layer": "tf", "chance": "chance", "sites": "sites", "bound": "bound", "site_copies": "copies"}
+_OCC_ACTIVE, _OCC_INACTIVE = [6, 6, 3, 0], [2, 6, 9, 9]                       # when the process runs
+_OCC_BOUND, _OCC_FORK, _OCC_SITES = [3, 2, 1, 0], [0, 1, 0, 0], [4, 4, 5, 5]
+
+
+def _occ_reply(record=True, said=None, chance=None, **qs):
+    """The route's reply: the listener's columns (their first row empty: the process had not run) and the run's record."""
+    import numpy as np
+    import pyarrow as pa
+    from types import SimpleNamespace
+    left = [b - f for b, f in zip(_OCC_BOUND, _OCC_FORK)]                      # bound at the end of each tick
+    share = [a / (a + i) if a else 0.0 for a, i in zip(_OCC_ACTIVE, _OCC_INACTIVE)]
+    t = pa.table({
+        "global_time": [0.0, 1.0, 2.0, 3.0, 4.0],
+        "chance": [[]] + [[c, 1.0] for c in chance or share], "sites": [[]] + [[n, 2] for n in _OCC_SITES],
+        "bound": [[]] + [[b, 2] for b in said or _OCC_BOUND], "copies": [[]] + [[2, 2, 1]] * 4,
+        "u": [[]] + [[0] * n + [2, 2] for n in left], "w": [[]] + [[0] * n + [1, 1] for n in left],
+        "c": [[]] + [[10] * n + [30, 30] for n in left]})
+    d = lambda v: np.array([0, *v], dtype=float)                               # noqa: E731
+    change = {"releaser": {"A": d([0, *left[:-1]])}, "binder": {"A": -d(_OCC_BOUND), "B": -d([2] * 4)},
+              "fork": {"A": d(_OCC_FORK)}}
+    after = {"A": d(np.subtract(_OCC_ACTIVE, left)), "A0": d(_OCC_INACTIVE), "B": d([5] * 4)}
+    paths = ["cell/releaser", "cell/binder", "cell/fork"] if record else []
+    name = f"occ-{record}-{said}-{chance}"
+    run = SimpleNamespace(name=name, times=[0.0, 1.0, 2.0, 3.0, 4.0], writers=[{"path": x, "label": x[5:]} for x in paths],
+                          read_history=lambda columns: t.select([c for c in columns if c in t.column_names]),
+                          writer_delta=lambda sp, w: change[w].get(sp), bulk_counts=lambda sp: after.get(sp))
+    unit = lambda i, b: {"id": f"U{i}[c]", "coordinate": 10 * (i + 1), "basal_prob": b}                       # noqa: E731
+    reg = {"tus": [unit(0, 0.5), unit(1, 0.0), unit(2, 0.1)], "tfs": [
+        {"id": "A", "gene": "abcD", "targets": [{"tu": 0, "delta": -0.1, "fold_bound": 0.8}, {"tu": 1, "delta": 0.2, "fold_bound": 1.2}]},
+        {"id": "B", "gene": None, "targets": [{"tu": 2, "delta": 0.0, "fold_bound": 1.0}]}]}
+    facts = {"occ": {"factors": [{"id": "A", "active": "A", "inactive": "A0"}, {"id": "B", "active": "B", "inactive": None}]}}
+    h = SimpleNamespace(
+        index=SimpleNamespace(entries={"U0": {"short": "unit zero"}}, _participant=lambda sp: {"species": sp, "short": sp, "name": sp}),
+        _model_of=lambda r: SimpleNamespace(facts=lambda: facts, regulation=lambda: reg), _model_name=lambda: "m",
+        _cell_cache={name: SimpleNamespace(time=[0.0, 1.0, 2.0, 3.0, 4.0, 5.0])}, _family=lambda: "v2ecoli",
+        _json=lambda body, status=200: (status, body))
+    spec = {"chromosome": {"layers": [{"key": "tf", "coordinate": "c", "unit": "u", "which": "w"}]},
+            "promoter_moves": {"processes": ["binder", "releaser", "fork"]}}
+    from unittest import mock
+    with mock.patch.object(player_routes, "_spec", lambda h: spec), \
+            mock.patch.object(player_routes, "_series", lambda h, run, spec: h._cell_cache[run.name]):
+        return player_routes._occupancy(h, run, _OCC, qs)
+
+
+def test_a_factors_copies_chance_and_sites_are_those_at_the_moment_it_binds_and_unrecorded_ticks_null():
+    status, D = _occ_reply(id="A")
+    assert status == 200 and D["name"] == "AbcD"
+    pad = lambda v: [None, *v, None]                 # noqa: E731 -- before the process first ran; after the record ends
+    assert D["active"]["count"] == pad(_OCC_ACTIVE) and D["inactive"]["count"] == pad(_OCC_INACTIVE)
+    assert D["bound"] == pad(_OCC_BOUND) and D["sites"] == pad(_OCC_SITES)
+    assert [x["writer"] for x in D["removed"]] == ["fork"] and D["removed"][0]["count"] == pad(_OCC_FORK)
+    n = len(_OCC_BOUND)
+    assert D["check"] == {"ticks": n, "agree": n, "chance_ticks": n, "chance_agree": n}
+    # what is released at a tick is what was still bound at the end of the one before
+    assert D["released"][2:-1] == [b - f for b, f in zip(_OCC_BOUND, _OCC_FORK)][:-1]
+
+
+def test_a_factors_units_say_how_many_copies_are_bound_and_what_binding_does_the_largest_change_first():
+    _, D = _occ_reply(id="A")
+    by = {u["id"]: u for u in D["units"]}
+    assert list(by) == ["U0", "U1"]                  # the largest change first, whichever way
+    assert by["U1"]["fold"] == 1.2 and by["U0"]["fold"] == 0.8 and by["U0"]["name"] == "unit zero"
+    assert by["U0"]["bound"] == [None, *(b - f for b, f in zip(_OCC_BOUND, _OCC_FORK)), None]
+    assert by["U1"]["bound"] == [None, 0, 0, 0, 0, None] and by["U1"]["copies"] == [None, 2, 2, 2, 2, None]
+    assert (D["raises"], D["lowers"], D["n_units"]) == (1, 1, 2)
+    assert [p[:2] for p in D["places"]] == [[0, 10], [1, 20]]
+
+
+def test_a_factor_always_active_has_no_inactive_form_and_its_chance_still_checks():
+    _, D = _occ_reply(id="B")
+    assert D["inactive"] is None and D["name"] == "B" and D["raises"] == D["lowers"] == 0
+    assert D["check"]["chance_ticks"] == D["check"]["chance_agree"] > 0
+
+
+def test_a_listener_that_disagrees_with_the_record_or_a_chance_that_is_not_the_active_share_is_counted():
+    _, D = _occ_reply(said=[_OCC_BOUND[0] + 1, *_OCC_BOUND[1:]], id="A")
+    assert D["check"]["ticks"] - D["check"]["agree"] == 1 and D["bound"][1] == _OCC_BOUND[0]    # the record's number is shown
+    _, D = _occ_reply(chance=[0.123, *(a / (a + i) if a else 0.0 for a, i in zip(_OCC_ACTIVE[1:], _OCC_INACTIVE[1:]))], id="A")
+    assert D["check"]["chance_ticks"] - D["check"]["chance_agree"] == 1
+
+
+def test_factors_are_listed_by_how_many_promoters_they_were_bound_to_and_a_run_without_a_record_says_so():
+    _, L = _occ_reply()
+    assert [r["id"] for r in L["reactions"]] == ["B", "A"]
+    a = L["reactions"][1]
+    assert a["bound"] == round(sum(_OCC_BOUND) / len(_OCC_BOUND), 3) and a["sites"] == sum(_OCC_SITES) / len(_OCC_SITES)
+    status, D = _occ_reply(record=False)
+    assert status == 404 and "no record" in D["error"] and "reactions" not in D
