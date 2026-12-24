@@ -616,7 +616,7 @@ def regulated_by(run, refs: Refs, reg: "dict | None", molecule: str, resolve, se
                 "tf": tfs[x["tf"]]["id"], "gene": tfs[x["tf"]].get("gene"),
                 "fold_when_bound": x["fold_bound"],
                 "effect": "activates" if x["fold_bound"] > 1 else "represses" if x["fold_bound"] < 1 else "no change",
-                "tf_active": TF_EFFECT.get(tfs[x["tf"]].get("type"), tfs[x["tf"]].get("type"))}
+                "tf_active": tfs[x["tf"]].get("type_label") or TF_EFFECT.get(tfs[x["tf"]].get("type"), tfs[x["tf"]].get("type"))}
                 for x in acting[:MAX_ITEMS]],
             **({"autoregulation": t["autoreg"]["label"]} if t.get("autoreg") else {})})
     return {"molecule": eid, "units": units,

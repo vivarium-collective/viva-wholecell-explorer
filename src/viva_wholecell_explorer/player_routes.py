@@ -936,6 +936,164 @@ def _relay(h, run, P, qs):
                     "on_dna": on_dna, "equations": [h.index.reaction(r) for r in s["reactions"] if r in h.index.reactions]})
 
 
+def _counts_when(run, species, writer):
+    """How many copies of a species there were when a process ran, at each verified tick: its count after the tick less
+    what that process and those after it in the tick changed (the run's record, whose writers are in the order they ran).
+    None where the run has no record of the species."""
+    c = run.bulk_counts(species)
+    if c is None:
+        return None
+    names = [w["path"].rsplit("/", 1)[-1] for w in run.writers]
+    out = np.asarray(c, dtype=float).copy()
+    for name in dict.fromkeys(names[names.index(writer):]):
+        d = run.writer_delta(species, name)
+        if d is not None:
+            n = min(len(d), len(out))
+            out[:n] -= np.asarray(d[:n], dtype=float)
+    return out
+
+
+def _per_factor(run, col, times, n) -> np.ndarray:
+    """A listener column with one value per factor, at each of the player's ticks (ticks x factors; NaN where the run
+    did not record it, or wrote a list of another length)."""
+    out = np.full((len(times), n), np.nan)
+    try:
+        t = run_view.history_table(run, ["global_time", col])
+    except Exception:                            # noqa: BLE001 -- a run without the column: not recorded
+        return out
+    if col not in t.column_names:
+        return out
+    row_of, rows = {float(x): j for j, x in enumerate(t["global_time"].to_numpy())}, t[col].to_pylist()
+    for i, tm in enumerate(times):
+        j = row_of.get(float(tm))
+        if j is not None and rows[j] is not None and len(rows[j]) == n:
+            out[i] = rows[j]
+    return out
+
+
+def _bound_on(run, chrom, layer, times, which: int, units: list, copies_col) -> list:
+    """For each of some units, at each of the player's ticks: on how many of its promoter copies the factor was bound at
+    the end of the tick (the chromosome layer's lists), and how many copies there were. None where not recorded."""
+    L = next((x for x in chrom.get("layers") or [] if x["key"] == layer), None) or {}
+    bound, copies = [[None] * len(times) for _ in units], [[None] * len(times) for _ in units]
+    row_of, arrays, _ = _table(run, chrom)
+    try:
+        t = run_view.history_table(run, ["global_time", copies_col])
+        c_row, c_all = {float(x): j for j, x in enumerate(t["global_time"].to_numpy())}, t[copies_col]
+    except Exception:                            # noqa: BLE001 -- no such column in this run
+        c_row, c_all = {}, None
+    for i, tm in enumerate(times):
+        r = row_of.get(float(tm))
+        u, w = (_at(arrays, L.get(k), r) if r is not None else None for k in ("unit", "which"))
+        j = c_row.get(float(tm))
+        c = c_all[j].values if c_all is not None and j is not None else None
+        c = None if c is None or not len(c) else c
+        # an empty list with no promoter copies beside it: the listener had not run yet, not "none bound"
+        if u is not None and w is not None and len(u) == len(w) and (len(u) or c is not None):
+            on = [a for a, b in zip(u, w) if b == which]
+            for k, x in enumerate(units):
+                bound[k][i] = on.count(x)
+        for k, x in enumerate(units):
+            if c is not None and x < len(c):
+                copies[k][i] = int(c[x].as_py())
+    return [{"bound": b, "copies": c} for b, c in zip(bound, copies)]
+
+
+#: how many of a factor's units the card lists: those whose synthesis binding changes most, for its rate without it
+OCCUPANCY_UNITS = 8
+
+
+def _occupancy(h, run, P, qs):
+    """The Process card's "occupancy": factors drawn anew onto their promoters each tick (whole_cell PROCESSES). Without
+    id: each factor, with how many promoters it was bound to and could bind, on average over the run. With id: at each
+    tick, its active and inactive copies when the process ran, each promoter's chance of being bound, the promoters it
+    could bind and those it bound; what released and removed bound copies; its units, with what binding does to each.
+
+    The bound number is what the process took from the factor's free copies (the run's record). ``check``: at how many
+    ticks the listener's own number is the same, and at how many the chance is the active share of the copies."""
+    head = {"key": P["key"], "label": P["label"], "picture": P["picture"]}
+    M = h._model_of(run)
+    factors = ((M.facts() or {}).get(P["factors"]) or {}).get("factors")
+    reg = M.regulation()
+    if not factors or not reg or [str(t["id"]) for t in reg.get("tfs") or []] != [f["id"] for f in factors]:
+        return h._json({**head, "error": f"{h._model_name()}'s facts do not list its transcription factors"}, 404)
+    if not any(w["path"].rsplit("/", 1)[-1] == P["writer"] for w in getattr(run, "writers", None) or []):
+        return h._json({**head, "error": "this run has no record of what each process changed, so how many copies this "
+                                         "process bound is not known"}, 404)
+    times = _series(h, run, _spec(h)).time
+    idx = {float(x): k for k, x in enumerate(run.times)}
+    at = [idx.get(float(t)) for t in times]
+    n = len(factors)
+    said, sites = _per_factor(run, P["bound"], times, n), _per_factor(run, P["sites"], times, n)
+    ran = np.isfinite(sites).any(axis=1)         # a tick the listener has no row for: the process had not run, or not kept
+
+    def ticks(a, sign=1):
+        """One value after each verified tick, at the player's ticks at which the process ran."""
+        return np.array([np.nan if a is None or j is None or j >= len(a) or not ran[i] else sign * a[j]
+                         for i, j in enumerate(at)], dtype=float)
+
+    def bound_of(f):
+        d = run.writer_delta(f["active"], P["writer"])
+        if d is None and run.bulk_counts(f["active"]) is not None:
+            d = np.zeros(len(run.times))         # in the record, and never changed by this process: bound none
+        return ticks(d, -1) + 0.0
+
+    def name(k):
+        g = str(reg["tfs"][k].get("gene") or "")
+        return g[:1].upper() + g[1:] if g else factors[k]["id"]
+
+    mean = lambda a: round(float(np.nanmean(a)), 3) if np.isfinite(a).any() else None        # noqa: E731
+    whole = lambda a: [int(round(x)) if np.isfinite(x) else None for x in a]                 # noqa: E731
+    fid = qs.get("id")
+    if not fid:
+        out = [{"id": f["id"], "made": name(k), "made_id": f["active"], "bound": mean(bound_of(f)), "sites": mean(sites[:, k])}
+               for k, f in enumerate(factors)]
+        out.sort(key=lambda x: (x["bound"] is None, -(x["bound"] or 0), -(x["sites"] or 0)))
+        return h._json({**head, "ticks": len(times), "reactions": out})
+    k = next((j for j, f in enumerate(factors) if f["id"] == fid), None)
+    if k is None:
+        return h._json({"error": f"{fid!r} is not one of the model's transcription factors"}, 404)
+    f, bound, site = factors[k], bound_of(factors[k]), sites[:, k]
+    chance = _per_factor(run, P["chance"], times, n)[:, k]
+    active = ticks(_counts_when(run, f["active"], P["writer"]))
+    inactive = ticks(_counts_when(run, f["inactive"], P["writer"])) if f["inactive"] else None
+    total = active + (inactive if inactive is not None else 0)
+    share = np.where(active > 0, active / np.where(total > 0, total, 1), 0.0)
+    known = np.isfinite(bound) & np.isfinite(said[:, k])
+    priced = np.isfinite(chance) & np.isfinite(total)
+    moves = [w for w in (_declared_moves(h) or {}).get("processes") or [] if w not in (P["writer"], P["release"])]
+    lost = [(w.get("label") or w["path"].rsplit("/", 1)[-1], run.writer_delta(f["active"], w["path"].rsplit("/", 1)[-1]))
+            for w in run.writers if w["path"].rsplit("/", 1)[-1] in moves]
+    released = run.writer_delta(f["active"], P["release"])
+    targets = sorted(reg["tfs"][k]["targets"], key=lambda x: -abs(np.log(max(x["fold_bound"], 1e-3))))
+    top = targets[:OCCUPANCY_UNITS]
+    seen = _bound_on(run, (_spec(h).get("chromosome") or {}), P["layer"], times, k, [x["tu"] for x in top], P["site_copies"])
+    from viva_wholecell_explorer.regulation import base_of
+
+    def called(tu):
+        e = base_of(reg["tus"][tu]["id"])
+        return (h.index.entries.get(e) or {}).get("short") or (h.index.entries.get(e) or {}).get("name") or e
+
+    def unit(x):
+        u = reg["tus"][x["tu"]]
+        return {"id": base_of(u["id"]), "name": called(x["tu"]), "fold": x["fold_bound"]}
+    return h._json({
+        **head, "id": fid, "name": name(k), "index": k, "layer": P["layer"],
+        "active": {**h.index._participant(f["active"]), "count": whole(active)},
+        "inactive": {**h.index._participant(f["inactive"]), "count": whole(inactive)} if inactive is not None else None,
+        "chance": [round(float(x), 6) if np.isfinite(x) else None for x in chance],
+        "sites": whole(site), "bound": whole(bound),
+        "released": whole(ticks(released if released is not None else np.zeros(len(run.times)))),
+        "removed": [{"writer": lab, "count": whole(ticks(d))} for lab, d in lost if d is not None and np.any(d)],
+        "all_bound": int(np.sum((bound == active) & (bound < site) & (active > 0))),
+        "units": [{**unit(x), **s} for x, s in zip(top, seen)], "n_units": len(targets),
+        "raises": sum(1 for x in targets if x["fold_bound"] > 1), "lowers": sum(1 for x in targets if x["fold_bound"] < 1),
+        # where each promoter it can bind starts: the unit's index in the model, its coordinate and its name
+        "places": [[x["tu"], reg["tus"][x["tu"]]["coordinate"], called(x["tu"])] for x in targets],
+        "check": {"ticks": int(known.sum()), "agree": int((known & (np.abs(bound - said[:, k]) < 0.5)).sum()),
+                  "chance_ticks": int(priced.sum()), "chance_agree": int((priced & (np.abs(chance - share) < 1e-6)).sum())}})
+
+
 def process(h, qs):
     """GET /api/player-process?run=&key=[&id=]: one process drawn as its own picture, for the Cell player.
 
@@ -954,7 +1112,7 @@ def process(h, qs):
     P = _process(h, qs.get("key", ""))
     if P is None:
         return h._json({"error": f"{h._model_name()}: no picture declared for process {qs.get('key', '')!r}"}, 404)
-    if P.get("picture") not in ("assembly", "binding", "relay"):
+    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy"):
         return h._json({"error": f"picture {P.get('picture')!r} is not one the player draws"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
@@ -964,6 +1122,8 @@ def process(h, qs):
                                  "matched to this model's, so they are not read"}, 409)
     if P["picture"] == "relay":
         return _relay(h, run, P, qs)
+    if P["picture"] == "occupancy":
+        return _occupancy(h, run, P, qs)
     times = _series(h, run, spec).time
     rids = _reactions_of(h, P)
     net = P["picture"] == "binding"

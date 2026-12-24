@@ -154,7 +154,16 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
              {"key": "two_component", "label": "Two-component systems", "picture": "relay", "reactions": "two_component",
               "writer": "ecoli-two-component-system", "systems": "two_component",
               "group": {"name": "phosphate", "mark": "~P", "with": "phosphorylated", "without": "unphosphorylated",
-                        "gained": "phosphorylated", "lost": "dephosphorylated"}}]
+                        "gained": "phosphorylated", "lost": "dephosphorylated"}},
+             # every step all bound factors are released (ecoli-tf-unbinding), then each promoter is drawn anew: bound
+             # with the chance active ÷ (active + inactive) copies (transcription_regulation.p_promoter_bound_tf; 1 for a
+             # factor with no inactive form), while active copies last (tf_binding.py)
+             {"key": "tf_binding", "label": "Transcription factor binding", "picture": "occupancy",
+              "writer": "ecoli-tf-binding", "release": "ecoli-tf-unbinding", "factors": "tf_binding", "layer": "tf",
+              "chance": "listeners__rna_synth_prob__p_promoter_bound",
+              "sites": "listeners__rna_synth_prob__n_available_promoters",
+              "bound": "listeners__rna_synth_prob__n_promoter_bound",
+              "site_copies": "listeners__rna_synth_prob__promoter_copy_number"}]
 
 #: every copy of each protein, in every form: the listener that records it, one number per monomer in the model's own
 #: order; and the parts its cross-check needs beside the bulk counts: each kind of active machinery, and each TF's

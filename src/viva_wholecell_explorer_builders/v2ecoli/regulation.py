@@ -38,6 +38,7 @@ TF_TYPE_LABEL = {
     "1CS": "active when bound to its ligand",
     "2CS": "active when phosphorylated (two-component system)",
 }
+TF_OFF_BY_LIGAND = "active when not bound to its ligand"
 # Only DnaaBoxBinding writes process_state/dnaa_hydrolysis/promoter_fraction
 # (the input of the dnaA autoregulation factor in TranscriptInitiation). In a
 # composite without it the factor is 1.
@@ -180,6 +181,9 @@ def build_regulation(sim_data) -> dict:
     tfs = []
     for j, tf in enumerate(tf_ids):
         bound = reg.active_to_bound.get(tf, tf)
+        kind = reg.tf_to_tf_type.get(tf)
+        # a one-component factor whose ligand-bound form is not its active one is switched off by its ligand (ArgP, CytR, PutA)
+        label = TF_OFF_BY_LIGAND if kind == "1CS" and str(bound) != tf else TF_TYPE_LABEL.get(kind, kind)
         targets = [(i, d, r) for i, jj, d, r in zip(dI.tolist(), dJ.tolist(), dV.tolist(), rel.tolist())
                    if jj == j]
         fitted = {tus[i]["id"] for i, _, _ in targets}
@@ -190,7 +194,7 @@ def build_regulation(sim_data) -> dict:
             "bound_id": str(bound),
             "gene": reg.tf_to_gene_id.get(tf),
             "type": reg.tf_to_tf_type.get(tf),
-            "type_label": TF_TYPE_LABEL.get(reg.tf_to_tf_type.get(tf), reg.tf_to_tf_type.get(tf)),
+            "type_label": label,
             "targets": [{"tu": i, "delta": d, "fold_bound": max(0.0, 1.0 + r)} for i, d, r in targets],
             "listed_unfitted": [rna_index[t] for t in unfitted],
         })
