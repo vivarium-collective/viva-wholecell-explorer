@@ -9823,29 +9823,35 @@ function plDrawChrom(off = null) {
       boxes.push([Math.min(...x) - 4, Math.min(...y) - 4, Math.max(...x) + 4, Math.max(...y) + 4]);
       if (TR && TR.makes) { const [ix, iy] = q.at(-24); boxes.push([ix - 22, iy - 22, ix + 22, iy + 22]); } })));
   }
-  // where a name goes (its middle, and its lines), by its unit's first copy: a short one just outside the strand, or a line or
-  // two above or below that; else the place in the clear nearest the unit, outside or inside the strand, on one line or
-  // broken at its hyphens and commas; with none in the clear, the one that touches least. Once placed it stays while its
-  // place is clear, so it does not hop about as the forks move. left: room for the arrow of a start whose copy is not known
+  // where a name goes (its middle, and its lines), always outside the chromosome: a short one just off its unit's first copy,
+  // or a line or two above or below that; else the place in the clear nearest the unit, on one line or broken at its hyphens
+  // and commas (a line then joins the two if they are apart); with none in the clear, the one that touches least. Once
+  // placed it stays while its place is clear, so it does not hop about as the forks move. left: room for the arrow of a
+  // start whose copy is not known
+  // outside: some way straight to an edge of the drawing crosses no strand
+  const outside = (x, y) => { const cut = [0, 0, 0, 0]; strandAt.forEach(([px, py]) => { if (Math.abs(px - x) < 6) cut[py < y ? 0 : 1] = 1; if (Math.abs(py - y) < 6) cut[px < x ? 2 : 3] = 1; }); return cut.includes(0); };
   const nameSpot = (name, q) => {
     const wide = (t) => c.measureText(t).width, left = 14, LH = 14, [zx, zy] = q.at(0), [ox, oy] = q.at(1), nx = ox - zx, ny = oy - zy;
     const wrap = (most) => name.split(/(?<=[-,])/).reduce((L, t) => { const z = L[L.length - 1]; if (z && wide(z + t) <= most) L[L.length - 1] = z + t; else L.push(t.trimStart()); return L; }, []);
     const at = (key, lines, [x0, y0]) => {
       const hw = Math.max(...lines.map(wide)) / 2, hh = lines.length * LH / 2, x = Math.max(hw + left + 4, Math.min(W - hw - 4, x0)), y = Math.max(hh + 7, Math.min(H - hh - 1, y0)), b = [x - hw - 3, y - hh, x + hw + 3, y + hh];
       const n = boxes.filter((z) => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]).length * 5 + strandAt.filter(([px, py]) => px > b[0] - 7 && px < b[2] + 7 && py > b[1] - 7 && py < b[3] + 7).length;
-      return {key, n, x, y0: y - hh + LH / 2, LH, lines, b, far: Math.hypot(Math.max(b[0] - zx, 0, zx - b[2]), Math.max(b[1] - zy, 0, zy - b[3])) + 6 * (lines.length - 1)}; };
+      return {key, n: n || outside(x, y) ? n : 1000, x, y0: y - hh + LH / 2, LH, lines, b, far: Math.hypot(Math.max(b[0] - zx, 0, zx - b[2]), Math.max(b[1] - zy, 0, zy - b[3])) + 6 * (lines.length - 1)}; };
     const all = [];
     if (wide(name) <= 80) { const p = q.at(44); [0, -16, 16, -32, 32].forEach((dy) => all.push(["near" + dy, [name], [p[0], p[1] + dy]])); }
     [[name], ...(wide(name) > 80 ? [150, 110, 80].map(wrap) : [])].forEach((lines, m) => {
       const hw = Math.max(...lines.map(wide)) / 2, reach = Math.abs(nx) * hw + Math.abs(ny) * lines.length * LH / 2;
-      [22, 34, -20, -46, -60].forEach((o) => [0, 1, -1, 2, -2, 3, -3, 4, -4].forEach((k) => {   // out (or in) from the strand, then along it
-        const p = q.at(o + Math.sign(o) * reach); all.push([`${m}|${o}|${k}`, lines, [p[0] - ny * 16 * k, p[1] + nx * 16 * k]]); })); });
-    const kept = all.find((t) => t[0] === PL_NAME_AT.get(name)), was = kept && at(...kept);
+      [22, 34].forEach((o) => [0, 1, -1, 2, -2, 3, -3, 4, -4].forEach((k) => {   // out from the strand, then along it
+        const p = q.at(o + reach); all.push([`${m}|${o}|${k}`, lines, [p[0] - ny * 16 * k, p[1] + nx * 16 * k]]); })); });
+    const mine = `${off ? "off " : ""}${name}`, last = PL_NAME_AT.get(mine), kept = last && (all.find((t) => t[0] === last[0]) || (last[0].startsWith("free") ? last : null)), was = kept && at(...kept);
     let best = was && !was.n ? was : null;
     for (const t of best ? [] : all) { const z = at(...t);
       if (!best || z.n < best.n || (z.n === best.n && z.far < best.far)) best = z;
       if (!z.n && z.key.startsWith("near")) break; }
-    PL_NAME_AT.set(name, best.key);
+    // nowhere beside it: anywhere on the drawing
+    if (best.n) [[name], ...(wide(name) > 80 ? [150, 80].map(wrap) : [])].forEach((lines, m) => {
+      for (let x = 20; x < W; x += 14) for (let y = 14; y < H; y += 10) { const z = at(`free${m}|${x}|${y}`, lines, [x, y]); z.xy = [x, y]; if (z.n < best.n || (z.n === best.n && z.far < best.far)) best = z; } });
+    PL_NAME_AT.set(mine, [best.key, best.lines, best.xy || kept && best === was && kept[2]]);
     return best;
   };
   DRAWN.forEach((FXi) => {
@@ -9889,6 +9895,8 @@ function plDrawChrom(off = null) {
         c.font = `600 12px ${css("--font")}`;
         const P = nameSpot(name, spots(mid)[0]);
         boxes.push(P.b);
+        if (P.far > 34) { const [ux, uy] = spots(mid)[0].at(8); c.save(); c.globalAlpha = 0.6; c.strokeStyle = acc; c.lineWidth = 1; c.beginPath(); c.moveTo(ux, uy);
+          c.lineTo(Math.max(P.b[0], Math.min(P.b[2], ux)), Math.max(P.b[1], Math.min(P.b[3], uy))); c.stroke(); c.restore(); }
         P.lines.forEach((t, k) => { const y = P.y0 + k * P.LH + 4;
           // where there was no room in the clear: kept readable over what it crosses by a halo in the panel's colour
           if (P.n) { c.strokeStyle = css("--panel"); c.lineWidth = 4; c.lineJoin = "round"; c.strokeText(t, P.x, y); }
