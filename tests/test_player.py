@@ -390,7 +390,7 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
     keys = [p["key"] for p in procs]
     assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
     for p in procs:
-        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites"}, p
+        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites", "track"}, p
         assert p.get("writer"), p
         if p["picture"] == "occupancy":          # factors on their sites: listener columns, one value per factor
             assert p.get("factors") and p.get("release"), p
@@ -406,6 +406,12 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
             assert 0 not in forms and len(set(forms)) == len(forms), f"{family}: 0 is an empty site"
             assert all(set(q["forms"]) <= set(forms) for q in p["pools"]) and sum(bool(q.get("per_origin")) for q in p["pools"]) <= 1
             assert p["origins"] in {x["key"] for q in whole_cell(family)["panels"] for x in q["series"]}, p
+            continue
+        if p["picture"] == "track":              # polymerases on a unit: a chromosome layer that can say which unit each is on
+            assert "makes" not in p or len(p["makes"]) == 2, p
+            assert len(p["what"]) == 2 and all(c["column"].startswith("listeners__") and c["label"] for c in p["cell"]), p
+            layers = {x["key"]: x for x in (whole_cell(family).get("chromosome") or {}).get("layers") or []}
+            assert {"id", "initiations", "count"} <= set(layers[p["layer"]]), f"{family}: {p['key']}'s layer does not say what is where"
             continue
         assert p.get("reactions"), p
         if p["picture"] == "relay":              # no listener: read from the run's record, its systems from the model facts
@@ -800,3 +806,102 @@ def test_a_run_without_a_record_of_its_processes_gives_free_copies_after_the_tic
     _, D = _sites_reply(_sites_run("si-h", record=False), id="s")
     assert D["free_at"] == "end" and D["check"] is None
     assert [f["free"] for f in D["forms"]] == [[*_SI_FREE["T"], None], [*_SI_FREE["D"], None]]
+
+
+# track: polymerases on two units that overlap, unit 1 the one followed (from 100, going down, 60 long). One is there from
+# birth (unit not known) and leaves its stretch after the second tick; one is cut short and one finishes at the last tick
+_TK = {"key": "t", "label": "Track", "picture": "track", "what": ["pol", "pols"], "layer": "pol", "free": "F", "stop_chance": "chance",
+       "cell": [{"column": "all", "label": "started"}, {"column": "gone", "label": "never kept"}]}
+_TK_TUS = [{"id": "A[c]", "coordinate": 0, "forward": True, "length": 90, "attenuation_pos": None},
+           {"id": "B[c]", "coordinate": 100, "forward": False, "length": 60, "attenuation_pos": 0}]
+_TK_LISTS = [[(80, -1)], [(60, -1), (95, 1)], [(20, -1), (70, 1), (99, 1), (30, 0)], [(45, 1), (75, 1), (97, 1), (55, 0)], [(60, 1), (80, 0)]]
+_TK_SERIES = {"init": [[0, 0, 1, 0, 0], [0, 1, 1, 1, 0]], "finished": [[0] * 5, [0, 0, 0, 0, 1]], "cut_short": [[0] * 5, [0, 0, 0, 0, 1]],
+              "atten": [[0] * 5], "target_synth": [[.5] * 5, [.25, .25, .5, .5, .5]], "actual_synth": [[.5] * 5, [.25, .25, .4, .5, .5]],
+              "overcrowded": [[0] * 5, [0, 0, 1, 0, 0]], "copies": [[1] * 5, [1, 1, 1, 2, 2]]}
+
+
+def _track_reply(name, series=None, lists=None, listed=None, chance=0.0, follow=True, drop=(), **qs):
+    import numpy as np
+    import pyarrow as pa
+    from types import SimpleNamespace
+    from unittest import mock
+    lists, n = lists or _TK_LISTS, len(_TK_LISTS)
+    a = {k: np.array(v, dtype=float) for k, v in (series or _TK_SERIES).items() if k not in drop}
+    have = {k: np.array([k != "init" or t > 0 for t in range(n)]) for k in a}             # initiation has no row at the first tick
+    S = SimpleNamespace(a=a, valid=have, rows=np.arange(n), _series=lambda k, i: (a[k][i], have[k]))
+    run = SimpleNamespace(name=name, times=[float(t) for t in range(n)], bulk_counts=lambda sp: np.arange(n) + 5.0)
+    cs = SimpleNamespace(time=[*run.times, 9.0], series={"npol": np.array([*(listed or map(len, lists)), np.nan])})      # 9.0: not kept
+    off = np.concatenate([[0], np.cumsum([len(x) for x in lists])])
+    found = {"rows": {float(t): (int(off[t]), int(off[t + 1])) for t in range(n)}, "unit": np.array([u for x in lists for _, u in x]),
+             "starts": {0: {2.0: {0: 1}}, 1: {1.0: {0: 1}, 3.0: {1: 2, 0: 1}}}}
+    table = ({float(t): t for t in range(n)}, {"x": pa.array([[c for c, _ in x] for x in lists])}, [])
+    history = pa.table({"global_time": run.times, "all": [3, 4, 5, 6, 7], "chance": [[chance]] * n})
+    h = SimpleNamespace(regulation=lambda: {"tus": _TK_TUS, "tu_index": {"A": 0, "B": 1}}, _series_of=lambda r: S if series != {} else None,
+                        index=SimpleNamespace(entries={"B": {"short": "bee"}}), _json=lambda body, status=200: (status, body))
+    spec = {"chromosome": {"layers": [{"key": "pol", "coordinate": "x", "count": "npol"}]}}
+    with mock.patch.multiple(player_routes, _spec=lambda h: spec, _series=lambda *a: cs, _table=lambda *a: table), \
+            mock.patch.object(player_routes.polymerases, "of_run", lambda *a: found if follow else None), \
+            mock.patch.object(player_routes.run_view, "history_table", lambda r, cols: history.select([c for c in cols if c in history.column_names])):
+        return player_routes._track(h, run, _TK, qs)
+
+
+def test_a_units_starts_say_which_copy_they_were_on_where_the_run_tells():
+    assert _track_reply("tk-o", id="B")[1]["starts_on"] == {"1": [[0, 1]], "3": [[0, 1], [1, 2]]}
+    assert _track_reply("tk-p", follow=False, id="B")[1]["starts_on"] is None
+
+
+def test_what_is_made_on_a_unit_is_named_only_where_the_model_names_it():
+    from unittest import mock
+    assert _track_reply("tk-m", id="B")[1]["makes"] is None
+    with mock.patch.dict(_TK, makes=["thread", "threads"]):
+        assert _track_reply("tk-n", id="B")[1]["makes"] == ["thread", "threads"]
+
+
+def test_units_are_listed_by_how_many_started_on_them():
+    status, D = _track_reply("tk-a")
+    assert status == 200 and [(r["id"], r["made"], r["started"]) for r in D["reactions"]] == [
+        ("B", "bee", sum(_TK_SERIES["init"][1])), ("A", "A", sum(_TK_SERIES["init"][0]))]
+
+
+def test_what_is_on_a_unit_is_counted_apart_from_what_only_may_be():
+    _, D = _track_reply("tk-b", id="B")
+    lo, hi = 40, 100
+    assert D["on"] == [sum(u == 1 for _, u in x) for x in _TK_LISTS] + [None]              # never those of the unit it overlaps
+    assert D["unknown"] == [sum(u < 0 and lo <= c <= hi for c, u in x) for x in _TK_LISTS] + [None]
+    assert D["started"] == [None, *_TK_SERIES["init"][1][1:], None]                        # a tick without a row: not recorded, not 0
+    assert D["given"][2] < D["wanted"][2] and D["crowded"][2] == 1
+    assert [c["v"] for c in D["cell"]] == [[3, 4, 5, 6, 7, None], None] and D["free"][:5] == [5, 6, 7, 8, 9]
+
+
+def test_the_change_in_what_is_on_a_unit_is_checked_against_its_starts_and_ends():
+    import copy
+    _, D = _track_reply("tk-c", id="B")
+    sure = [i for i in range(1, 5) if not D["unknown"][i] and not D["unknown"][i - 1]]
+    assert D["check"] == {"ticks": len(sure), "agree": len(sure)} and sure
+    more = copy.deepcopy(_TK_SERIES)
+    more["finished"][1][4] += 1                          # one more said to have finished than left
+    assert _track_reply("tk-d", series=more, id="B")[1]["check"] == {"ticks": len(sure), "agree": len(sure) - 1}
+
+
+def test_a_tick_that_did_not_list_every_polymerase_has_no_number_on_the_unit():
+    n = [len(x) for x in _TK_LISTS]
+    _, D = _track_reply("tk-e", listed=[*n[:3], n[3] + 1, n[4]], id="B")
+    assert D["on"][3] is None and D["unknown"][3] is None and D["on"][4] is not None and D["check"]["ticks"] == 0
+
+
+def test_a_run_that_cannot_say_which_unit_a_polymerase_is_on_gives_starts_and_ends_only():
+    _, D = _track_reply("tk-f", follow=False, id="B")
+    assert D["on"] is None and D["unknown"] is None and D["check"] is None and sum(x or 0 for x in D["started"]) == 3
+
+
+def test_stopping_early_is_named_only_for_units_that_can_and_said_to_be_off_only_when_its_chance_was_always_0():
+    ends = lambda **k: {e["key"]: e for e in _track_reply(**k)[1]["ends"]}                 # noqa: E731
+    assert "stopped" not in ends(name="tk-g", id="A")
+    assert ends(name="tk-h", id="B")["stopped"]["off"] and not ends(name="tk-i", id="B", chance=0.2)["stopped"]["off"]
+    assert ends(name="tk-j", id="B", drop=("cut_short",))["cut_short"]["v"] is None        # not recorded, not none
+
+
+def test_a_run_without_the_per_unit_records_says_so():
+    status, D = _track_reply("tk-k", series={})
+    assert status == 404 and "did not record" in D["error"] and "reactions" not in D
+    assert _track_reply("tk-l", id="Z")[0] == 404

@@ -1218,6 +1218,141 @@ def _sites(h, run, P, qs):
                     "total": tally(S["pool"] == S["pool"]), "starts": starts, "check": check})
 
 
+_TRACKS: dict = {}              # (run name, process) -> how many polymerases are on each unit; the last two read are kept
+
+
+def _on_units(h, run, P) -> "dict | None":
+    """Which listed molecules (RNA polymerases) are on each unit at every tick of a "track" process: "at" (time -> row),
+    "unit" and "row" of every listed one (unit -1: not known), "place" its position. A unit is known from where and when
+    each started (``polymerases``); None for a run whose records do not tell."""
+    key = (run.name, P["key"])
+    with _LOCK:
+        if key in _TRACKS:
+            return _TRACKS[key]
+    chrom = (_spec(h) or {}).get("chromosome") or {}
+    x = next((x for x in chrom.get("layers") or [] if x["key"] == P["layer"]), None)
+    found, hit = polymerases.of_run(h, run, chrom), None
+    if found is not None and x is not None:
+        row_of, arrays, _ = _table(run, chrom)
+        n = len(found["unit"])
+        row, place = np.full(n, -1, np.int32), np.zeros(n, np.int64)
+        for t, (a, b) in found["rows"].items():
+            c = _at(arrays, x["coordinate"], row_of[t]) if t in row_of else None
+            if c is not None and len(c) == b - a:
+                row[a:b], place[a:b] = row_of[t], c
+        hit = {"at": row_of, "row": row, "unit": found["unit"], "place": place}
+    with _LOCK:
+        while len(_TRACKS) > 1:
+            _TRACKS.pop(next(iter(_TRACKS)))
+        _TRACKS[key] = hit
+    return hit
+
+
+def _on_unit(h, run, P, u, t, times, n_listed) -> tuple:
+    """(how many are on unit ``u`` after each of the player's ticks, how many more there are within it whose unit is not
+    known). Those from birth started in the mother cell: until the last of them has left the unit, the first number is a
+    least one. None at a tick that did not list them all (``n_listed``: how many it should have)."""
+    S = _on_units(h, run, P)
+    if S is None:
+        return None, None
+    size = max(S["at"].values(), default=-1) + 1
+    lo, hi = sorted((t["coordinate"], t["coordinate"] + (1 if t["forward"] else -1) * t["length"]))
+    ok = S["row"] >= 0
+    count = lambda m: np.bincount(S["row"][ok & m], minlength=size)        # noqa: E731
+    on, near = count(S["unit"] == u), count((S["unit"] < 0) & (S["place"] >= lo) & (S["place"] <= hi))
+    listed = count(ok)
+    rows = [S["at"].get(float(x)) for x in times]
+    whole = [r is not None and n is not None and np.isfinite(n) and int(n) == int(listed[r]) for r, n in zip(rows, n_listed)]
+    return ([int(on[r]) if w else None for r, w in zip(rows, whole)], [int(near[r]) if w else None for r, w in zip(rows, whole)])
+
+
+def _track(h, run, P, qs):
+    """The Process card's "track": molecules that start on a stretch of the chromosome, move along it and leave at its end
+    (RNA polymerases on a transcription unit; whole_cell PROCESSES). Without id: each unit, with how many started on it
+    over the run, most first. With id, at each tick: the unit's share of all starts, wanted and given (after the crowding
+    cap), whether it was crowded, its copies; how many started, and how many left, each way there is to leave; how many are
+    on it at the end of the tick, and how many more may be (``unknown``: there since birth, their unit not recorded); the
+    free ones; and the whole cell's numbers the model declares.
+
+    ``check``: at how many ticks the change in how many are on it is those that started less those that left. The first
+    comes from the positions the run lists, the others from its counts of events."""
+    head = {"key": P["key"], "label": P["label"], "picture": P["picture"], "what": P["what"], "makes": P.get("makes")}
+    reg = h.regulation() if h.regulation else None
+    series = h._series_of(run)
+    if reg is None or series is None or not {"init", "finished"} <= set(series.a):
+        return h._json({**head, "error": f"this run did not record how many {P['what'][1]} started and finished on each "
+                                         "transcription unit"}, 404)
+    from viva_wholecell_explorer.regulation import base_of
+    cs = _series(h, run, _spec(h))
+    times = cs.time
+    pos = {float(t): k for k, t in enumerate(run.times)}
+    idx = np.array([pos.get(float(t), -1) for t in times], dtype=int)
+
+    def called(u):
+        e = base_of(reg["tus"][u]["id"])
+        x = h.index.entries.get(e) or {}
+        return x.get("short") or x.get("name") or e
+
+    uid = qs.get("id")
+    if not uid:
+        rows = series.rows[idx[idx >= 0]]
+        rows = rows[rows >= 0]
+        started = np.asarray(series.a["init"][:, rows[series.valid["init"][rows]]]).sum(axis=1)
+        out = [{"id": base_of(t["id"]), "made": called(u), "started": int(started[u])} for u, t in enumerate(reg["tus"])]
+        out.sort(key=lambda x: -x["started"])
+        return h._json({**head, "ticks": len(times), "reactions": out})
+    u = reg["tu_index"].get(base_of(uid))
+    if u is None:
+        return h._json({"error": f"{uid!r} is not one of the model's transcription units"}, 404)
+    t = reg["tus"][u]
+
+    def ticks(key, i=u, whole=True):
+        if key not in series.a:
+            return None
+        s, have = series._series(key, i)
+        return [None if k < 0 or not have[k] else int(s[k]) if whole else float(s[k]) for k in idx]
+
+    # the ways to leave: at the end, and before it, where the run counted them
+    ends = [{"key": "finished", "label": "finished", "v": ticks("finished")}, {"key": "cut_short", "label": "cut short by a fork", "v": ticks("cut_short")}]
+    scalars = {}
+    want = [c["column"] for c in P.get("cell") or []] + ([P["stop_chance"]] if P.get("stop_chance") else [])
+    try:
+        got = run_view.history_table(run, ["global_time", *want])
+        row_of = {float(x): r for r, x in enumerate(got["global_time"].to_numpy())}
+        scalars = {c: [got[c][row_of[float(x)]].as_py() if float(x) in row_of else None for x in times]
+                   for c in want if c in got.column_names}
+    except Exception:                            # noqa: BLE001 -- a run without the columns: not recorded
+        pass
+    if t.get("attenuation_pos") is not None:     # one of the units whose transcripts can stop early
+        chance = [x for x in scalars.get(P.get("stop_chance")) or [] if x]
+        ends.append({"key": "stopped", "label": "stopped early", "v": ticks("atten", t["attenuation_pos"]),
+                     "off": bool(chance) and not any(any(x) for x in chance)})
+    layer = next((x for x in ((_spec(h) or {}).get("chromosome") or {}).get("layers") or [] if x["key"] == P["layer"]), {})
+    n_listed = cs.series.get(layer.get("count"))
+    on, unknown = _on_unit(h, run, P, u, t, times, n_listed if n_listed is not None else [None] * len(times))
+    started, check = ticks("init"), None
+    if on is not None:
+        ok = same = 0
+        for i in range(1, len(times)):
+            v = [on[i], on[i - 1], started[i], *(e["v"][i] if e["v"] else 0 for e in ends)]
+            if None in v or unknown[i] or unknown[i - 1] or idx[i] != idx[i - 1] + 1:
+                continue
+            ok, same = ok + 1, same + (v[0] - v[1] == v[2] - sum(v[3:]))
+        check = {"ticks": ok, "agree": same}
+    at = [int(k) if k >= 0 else None for k in idx]
+    free = run.bulk_counts(P["free"]) if getattr(run, "bulk_counts", None) and P.get("free") else None
+    return h._json({
+        **head, "id": base_of(t["id"]), "name": called(u), "index": u, "layer": P["layer"],
+        "unit": {"start": t["coordinate"], "forward": t["forward"], "length": t["length"]},
+        "wanted": ticks("target_synth", whole=False), "given": ticks("actual_synth", whole=False), "crowded": ticks("overcrowded"),
+        "copies": ticks("copies"), "started": started,
+        # on which chromosome copy each of them started, where the run's records tell, as for a followed gene's units
+        "starts_on": polymerases.starts_of(_found(h, run), u, [float(x) for x in times]), "ends": ends, "on": on, "unknown": unknown,
+        "free": _per_tick(free, at) if free is not None else None,
+        "listed": None if n_listed is None else [int(x) if np.isfinite(x) else None for x in n_listed],
+        "cell": [{"label": c["label"], "about": c.get("about"), "v": scalars.get(c["column"])} for c in P.get("cell") or []], "check": check})
+
+
 def process(h, qs):
     """GET /api/player-process?run=&key=[&id=]: one process drawn as its own picture, for the Cell player.
 
@@ -1236,7 +1371,7 @@ def process(h, qs):
     P = _process(h, qs.get("key", ""))
     if P is None:
         return h._json({"error": f"{h._model_name()}: no picture declared for process {qs.get('key', '')!r}"}, 404)
-    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites"):
+    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites", "track"):
         return h._json({"error": f"picture {P.get('picture')!r} is not one the player draws"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
@@ -1250,6 +1385,8 @@ def process(h, qs):
         return _relay(h, run, P, qs)
     if P["picture"] == "occupancy":
         return _occupancy(h, run, P, qs)
+    if P["picture"] == "track":
+        return _track(h, run, P, qs)
     times = _series(h, run, spec).time
     rids = _reactions_of(h, P)
     net = P["picture"] == "binding"

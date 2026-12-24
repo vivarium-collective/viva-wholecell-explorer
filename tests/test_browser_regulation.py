@@ -1212,3 +1212,9 @@ def test_the_dnaa_box_groups_and_forms_are_the_ones_the_models_binding_step_uses
     assert said["column"] == P["columns"]["pool"] and len(said["pools"]) == len(pools)
     for k, name in enumerate(said["pools"]):
         assert all(w in pools[k]["label"] for w in name.replace(",", "").split()), (name, pools[k]["label"])
+
+
+def test_the_free_polymerase_of_the_transcription_card_is_the_one_the_model_draws_from(sim_data):
+    from viva_wholecell_explorer_builders.v2ecoli.whole_cell import PROCESSES
+    P = next(p for p in PROCESSES if p["key"] == "transcription")
+    assert P["free"] == sim_data.molecule_ids.full_RNAP

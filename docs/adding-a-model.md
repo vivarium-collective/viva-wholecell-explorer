@@ -88,6 +88,19 @@ every site at its place. It names:
 - the whole-cell quantity that rises when an origin is replicated (`origins`);
 - what to say for a run in which nothing is ever bound (`unbound`).
 
+A "track" is molecules that start on a transcription unit, move along it and leave at its end (RNA polymerases), one unit
+picked at a time. The card shows the unit's share of all starts before and after the crowding limit, how many started, are
+on it and left (finished, cut short by a replication fork, stopped early), and the unit to scale with each one at its
+recorded place on each copy (played slowly, each glides from one recorded place to the next). How many are on it is
+checked against those that started less those that left. The starts and ends are read from the run's per-unit records (`regulation.ExpressionSeries`). It names:
+- what moves, in the singular and the plural (`what`), and the free ones' molecule (`free`);
+- what each makes on its way, in the singular and the plural (`makes`), only where its length is the distance the maker has
+  come from the unit's start: it is then drawn growing from each one. Leave it out otherwise;
+- the chromosome layer that lists them (`layer`), with its `id`, `initiations` and `count`: which unit each is on is worked
+  out from these (`polymerases.py`), and one there since birth is said to be unknown;
+- the column of the chance of stopping early (`stop_chance`), all 0 in a run where the model has it switched off;
+- the whole cell's numbers to show beside the unit's (`cell`: `column`, `label`, and `about` where the label needs more).
+
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.
 

@@ -146,6 +146,7 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
 #: (v2ecoli/processes/two_component_system.py: the change between the start and the end of the time step), and a system's
 #: three reactions leave two changes, so how often each happened cannot be known: the card shows each protein's net
 #: change of form. "group": what is passed, and the words for having it, gaining it and losing it
+#: "track": molecules that start on a transcription unit, move along it and leave at its end; one unit picked at a time.
 PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assembly", "reactions": "complexation",
               "writer": "ecoli-complexation", "events": "listeners__complexation_listener__complexation_events"},
              {"key": "equilibrium", "label": "Ligand binding", "picture": "binding", "reactions": "equilibrium",
@@ -164,6 +165,27 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
               "sites": "listeners__rna_synth_prob__n_available_promoters",
               "bound": "listeners__rna_synth_prob__n_promoter_bound",
               "site_copies": "listeners__rna_synth_prob__promoter_copy_number"},
+             # initiation and elongation together: a polymerase starts on a unit in the one (transcript_initiation.py) and
+             # moves and leaves in the other (transcript_elongation.py), or is taken off by a fork
+             # (chromosome_structure.py), all within the time step. Which unit each is on: polymerases.py
+             {"key": "transcription", "label": "Transcription", "picture": "track", "writer": "ecoli-transcript-elongation",
+              "what": ["RNA polymerase", "RNA polymerases"], "layer": "rnap",
+              # what each makes as it goes, as long as the way it has come from the unit's start: transcript_elongation.py
+              # adds the same number of nucleotides to the transcript's length and to the polymerase's coordinate
+              "makes": ["RNA", "RNAs"],
+              "free": "APORNAP-CPLX[c]",          # sim_data.molecule_ids.full_RNAP: the inactive ones, drawn from and given back to
+              # the chance each unit that can stop early (tRNA attenuation) does: all 0 where the feature is off
+              "stop_chance": "listeners__transcript_elongation_listener__attenuation_probability",
+              # the whole cell's numbers, not recorded per unit. did_stall: polymerases that added fewer nucleotides than
+              # their rate allows in the time step, because nucleotides ran short or because they came to the end of
+              # their unit (polymerize.py: sequences_limited_elongation does not tell the two apart)
+              "cell": [{"column": "listeners__rnap_data__did_initialize", "label": "started"},
+                       {"column": "listeners__rnap_data__did_terminate", "label": "finished"},
+                       {"column": "listeners__rnap_data__n_total_collisions", "label": "cut short by a fork"},
+                       {"column": "listeners__rnap_data__actual_elongations", "label": "nucleotides added"},
+                       {"column": "listeners__rnap_data__did_stall", "label": "did not go at full rate",
+                        "about": "added fewer nucleotides than their rate allows: nucleotides ran short, or they came to "
+                                 "the end of their unit (the model does not tell the two apart)"}]},
              # DnaA on its boxes (steps/dnaa_box_binding.py), where a run's settings switch those steps on
              # (V2ECOLI_DNAA_WIRING, on the DnaA branches; main's step order leaves them out). Every step it works out how
              # many boxes of each group hold DnaA-ATP and DnaA-ADP, then draws which ones at random
