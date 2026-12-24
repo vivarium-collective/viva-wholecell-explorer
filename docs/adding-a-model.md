@@ -41,6 +41,11 @@ Its `CELL` says what the Cell player draws of the cell: its size, machinery and,
 known width), envelope and a `slice`. The slice draws the cell as a slice through its middle, to scale: its thickness,
 what is drawn in the cytoplasm and on the DNA, and each thing's size across, with its source. Each thing drawn is its
 recorded count × the slice's share of the cell's volume. v2ecoli's `whole_cell.py` is the example.
+Its `PROCESSES` says which processes the Cell player's Process card can draw, and how. An "assembly" is a complex
+formed from its subunits, one picked at a time. Each process names:
+- the listener column with how many times each of its reactions happened at each step;
+- the type of its reactions in the name index, whose order is the column's;
+- its own name in the run's record, which the events × stoichiometry are checked against.
 
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.

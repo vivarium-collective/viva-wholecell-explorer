@@ -379,3 +379,48 @@ def test_a_models_slice_names_its_own_quantities_and_layers_with_sizes(family):
         if d.get("layer"):
             assert d in (sl.get("on_dna") or []), f"{family}: a chromosome layer drawn off the DNA: {d}"
             assert d["layer"] in layers, f"{family}: the slice's layer {d['layer']!r} is not one of its chromosome's"
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_picture(family):
+    """What a model declares for the Cell player's Process card: each process once, with a label, a picture the player
+    draws, the type of its reactions, the listener column of their events, and the process's name in the run's record."""
+    procs = whole_cell(family).get("processes") or []
+    keys = [p["key"] for p in procs]
+    assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
+    for p in procs:
+        assert p.get("label") and p.get("picture") in {"assembly"}, p
+        assert p.get("reactions") and p.get("writer"), p
+        assert str(p.get("events", "")).startswith("listeners__"), f"{family}: {p['key']}'s events are not a listener column"
+
+
+def test_a_processs_events_are_read_at_each_of_the_players_ticks_and_unrecorded_ones_said():
+    """The events of each reaction, as the run's listener wrote them, at each of the player's ticks, matched by time; a
+    tick whose row is missing (or of another length) is -1, not 0."""
+    import pyarrow as pa
+
+    class Run:
+        name = "fake-events"
+
+        def read_history(self, columns):
+            return pa.table({"global_time": [0.0, 1.0, 3.0],
+                             "listeners__x__events": [[1, 0], [2, 5], [0, 1, 9]]})
+
+    P = {"key": "k", "events": "listeners__x__events"}
+    player_routes._EVENTS.pop(("fake-events", "k"), None)
+    E = player_routes._events(None, Run(), P, 4, [0.0, 1.0, 2.0, 3.0])
+    assert E["ev"].tolist() == [[1, 0], [2, 5], [-1, -1], [-1, -1]]
+
+
+def test_what_the_events_say_a_process_did_to_a_species_sums_each_reaction_by_its_stoichiometry():
+    """A complex that one reaction makes and another uses (a larger complex built from it): the events say the process
+    changed it by (made × its coefficient) + (used × its coefficient there); a tick not recorded counts nothing."""
+    import numpy as np
+    reactions = {"make": {"stoich": {"A": -2, "AA": 1}}, "use": {"stoich": {"AA": -1, "B": -1, "AAB": 1}},
+                 "other": {"stoich": {"C": -1, "CC": 1}}}
+    rids = ["make", "use", "other"]
+    ev = np.array([[3, 1, 7], [0, 2, 1], [-1, -1, -1]])
+    rec = ev >= 0
+    assert player_routes._by_events(ev, rec, rids, reactions, "AA").tolist() == [2.0, -2.0, 0.0]
+    assert player_routes._by_events(ev, rec, rids, reactions, "AA", but="make").tolist() == [-1.0, -2.0, 0.0]
+    assert player_routes._by_events(ev, rec, rids, reactions, "A").tolist() == [-6.0, 0.0, 0.0]

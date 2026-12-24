@@ -75,7 +75,9 @@ def whole_cell(family: "str | None") -> "dict | None":
                     "metabolism_map": (dict(m.METABOLISM_MAP, dir=str(Path(m.__file__).parent))
                                        if getattr(m, "METABOLISM_MAP", None) else None),
                     # the Metabolic network page's cofactors and how its reactions can be grouped (None: none)
-                    "metabolic_network": getattr(m, "METABOLIC_NETWORK", None)}
+                    "metabolic_network": getattr(m, "METABOLIC_NETWORK", None),
+                    # what the Cell player's Process card can draw, each process and its picture ([] where none)
+                    "processes": list(getattr(m, "PROCESSES", []))}
     return None
 
 

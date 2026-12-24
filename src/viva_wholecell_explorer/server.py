@@ -1508,6 +1508,8 @@ class Handler(BaseHTTPRequestHandler):
             player_routes.frames(self, qs)
         elif url.path == "/api/player-focus":                 # ... and one protein followed through it
             player_routes.focus(self, qs)
+        elif url.path == "/api/player-process":               # ... and one process drawn as its own picture
+            player_routes.process(self, qs)
         elif url.path == "/api/metabolism-map":               # the Metabolism page: a run's fluxes on a map
             metabolism_routes.get(self, qs)
         elif url.path == "/api/metabolic-network":            # the Metabolic network page: the model's own network

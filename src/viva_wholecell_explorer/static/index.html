@@ -1365,6 +1365,18 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; }
 .plchrom, .plcell { position: relative; }
 .pllook { margin-left: 8px; vertical-align: middle; font-weight: 400; }
+/* the Process card: a process drawn as its own picture */
+.plprocmenu { font: 13px var(--font); margin-right: 8px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+.plproc .gh select, .plproc .gh input { font: 12.5px var(--font); margin-left: 6px; vertical-align: middle; }
+.plproc .gh input { width: min(320px, 60%); }
+.plprocfind input { width: 300px; } .plprocfind .plotres { max-height: 360px; overflow-y: auto; font-weight: 400; font-size: 13px; }
+.plprocfind .plotres button[aria-current] { background: var(--hover); }
+.plproceq { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
+.plxax { display: flex; justify-content: space-between; margin: 1px 0 0 36px; font-size: 10.5px; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plproccharts { display: flex; flex-direction: column; gap: 6px; }
+.plprochead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .plprochead .plval { margin: 0; flex-wrap: nowrap; white-space: nowrap; }
+.plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+.plprocnote b { color: var(--text); font-variant-numeric: tabular-nums; }
 .pllook button { padding: 2px 9px; }
 .pllook button:disabled { cursor: default; opacity: .55; }
 .plkeybtn { font-size: 11px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
@@ -1392,7 +1404,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plright .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .plright .plstripcharts .plchart svg { height: clamp(56px, 7vh, 120px); }   /* taller on a taller window */
 @media (max-width: 1100px) { .pllayout { grid-template-columns: 1fr; } .plgrip, .plsplit { display: none; } .plleft { position: static; max-height: none; overflow: visible; } }
-.plstrip { padding: 8px 12px; margin-bottom: 14px; } .plstriphead { font-size: 12px; margin-bottom: 4px; }
+.plstrip { padding: 8px 12px; margin-bottom: 14px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
 .plstripcharts .plchart svg { height: 44px; } .plstripcharts .plchart > .cat { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }   /* the whole title on hover */
 .plleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
@@ -8288,6 +8300,8 @@ function gTraj(d) {
     <p class="cat gcap" style="max-width:${W}px">${T.per === "um3" ? "Concentration (counts/µm³)" : "Count per cell"} in ${B} equal cell-cycle-phase bins (birth to division), averaged over generations per replicate. Thick line: variant mean; thin lines: individual replicates; band: range across replicates.${missing.length ? ` Not drawn: ${missing.map((s) => `${esc(s.label)} (${esc(s.why)})`).join(", ")}.` : ""}</p></div>`;
 }
 
+// the Cell player's numbers: counts of 10,000 and more in full (12,632, not 1.26e+4); smaller ones as gNum
+function plNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 ? fmt(Math.round(v)) : gNum(v); }
 function gNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-2) ? v.toExponential(2) : +v.toPrecision(4); }
 
 function gProps(res) {
@@ -9012,6 +9026,8 @@ function plRender() {
         return `<span class="plchip${i === PLAYER.primary && PLAYER.followIds.length > 1 ? " on" : ""}" style="border-color:var(--f${i + 1})"><i style="background:var(--f${i + 1})"></i>
           <button class="plchipname" data-prim="${i}" title="${esc(full)}${PLAYER.followIds.length > 1 ? " · click to show details" : ""}">${esc(short)}</button>
           <button class="pbtn" data-unf="${i}" title="Stop following ${esc(ok ? F.name : id)}">×</button></span>`; }).join("")}
+      ${(PLAYER.meta.processes || []).length ? `<select id="pl-procmenu" class="plprocmenu" aria-label="Follow a process" title="Follow a process: its own picture (first on the right) and, in the cell, its molecules">
+        <option value="">${plProcKey() ? "No process" : "Follow a process…"}</option>${PLAYER.meta.processes.map((p) => `<option value="${esc(p.key)}"${p.key === plProcKey() ? " selected" : ""}>${esc(p.label)}</option>`).join("")}</select>` : ""}
       <span class="plfind"><input id="pl-follow" type="search" placeholder="${PLAYER.followIds.length ? "+ follow another" : "+ follow a protein, complex or RNA"}" title="${PLAYER.followIds.length >= 3 ? "At most three: following another removes the earliest" : "Follow a protein, complex or RNA (at most three)"}" autocomplete="off" aria-label="Follow a protein, complex or RNA">
         <div id="pl-followres" class="plotres" hidden></div>
         ${(() => { const msg = [...PLAYER.focuses.filter((F) => F && F.error).map((F) => `<span class="gerr">Cannot display this molecule: ${esc(F.error)}</span>`),
@@ -9035,13 +9051,15 @@ function plRender() {
     </div>
     <div class="plgrip" role="separator" aria-orientation="vertical" title="Drag to make the drawings wider or narrower · double-click for the fitted width"></div>
     <div class="plright">
+    ${plProcKey() ? `<section class="panel plproc"><h3 class="gh">${esc(((PLAYER.meta.processes || []).find((p) => p.key === plProcKey()) || {}).label || "Process")} <span id="pl-procctl"></span></h3><div id="pl-proc"></div></section>` : ""}
     ${hasChrom && upFirst ? upClose : ""}
-    <section class="panel plstrip"><div class="cat plstriphead">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `Cell ${plOver()}`} · vertical line: current time point; click a chart to seek</div><div class="plcharts plstripcharts" id="pl-strip"></div></section>
+    <section class="panel plstrip"><h3 class="gh">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `Cell ${plOver()}`} <span class="cat">— vertical line: current time step; click a chart to go there</span></h3><div class="plcharts plstripcharts" id="pl-strip"></div></section>
 
 
       <section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? (plFocusAll().length > 1 ? "Gene expression" : `Gene expression: ${esc(PLAYER.focus.name)}`) : "Cell state summary"}</h3><div id="pl-cellrest"></div></section>
+
     
-    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">Whole-cell quantities ${plOver()} <span class="cat">— vertical line: current time point; click a chart to seek</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
+    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">Whole-cell quantities ${plOver()} <span class="cat">— vertical line: current time step; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
     </div></div>`;
   if (!window.PL_KEY_CLOSE) {
     window.PL_KEY_CLOSE = (e) => { if (e.type === "keydown" && e.key !== "Escape") return;
@@ -9085,6 +9103,7 @@ function plRender() {
     const a = e.target.closest("a[href^='#']");
     if (a) { e.preventDefault(); location.hash = a.getAttribute("href").slice(1); }
   });
+  const pm = $("#pl-procmenu"); if (pm) pm.onchange = () => plProcChoose(pm.value);
   const fq = $("#pl-follow"), fres = $("#pl-followres");
   let fseq = 0, ftimer = null;
   fq.addEventListener("input", () => { clearTimeout(ftimer); ftimer = setTimeout(async () => {
@@ -9307,7 +9326,7 @@ function plSeek(i) {
   const r = $("#pl-range"); if (r && +r.value !== PLAYER.i) r.value = PLAYER.i;
   if ($("#pl-time")) { const tt = tickTime(m.time, PLAYER.i, m.start_s, PLAYER.lin); $("#pl-time").textContent = tt.say; $("#pl-time").title = tt.title; plSteadyText($("#pl-time")); }
   plFetch(PLAYER.i); plMolFetch(PLAYER.i);
-  plDrawChrom(); plCell(); plCursor();
+  plDrawChrom(); plCell(); plCursor(); plProc();
 }
 
 // the chromosome canvas's width to height: room across for both copies once apart, and up and down for one circle
@@ -10089,7 +10108,8 @@ function plGeneOne(f, spots, FX) {
 const PL_STEADY = new Map();
 function plSteady(el, id = el && el.id) {
   if (!el) return;
-  el.querySelectorAll("b, .pln").forEach((b, k) => { const key = `${PLAYER.run}|${id}|${k}`, n = b.textContent.length;
+  // numbers only (a name in bold keeps its own width); each counted in its place among them
+  [...el.querySelectorAll("b, .pln")].filter((b) => b.dataset.w || /^[−+\-]?[\d.,\s%–—]*$/.test(b.textContent.trim())).forEach((b, k) => { const key = `${PLAYER.run}|${id}|${k}`, n = b.textContent.length;
     const at = b.dataset.w ? +b.dataset.w : 0;                     // as wide as it will get in the run, where said
     const w = Math.max(n, at, PL_STEADY.has(key) ? PL_STEADY.get(key) : n); PL_STEADY.set(key, w);
     b.classList.add("plsteady"); b.style.minWidth = `${w}ch`; });
@@ -10099,11 +10119,163 @@ function plSteadyText(el) {
   const key = `${PLAYER.run}|${el.id}`, n = el.textContent.length, w = PL_STEADY.has(key) ? Math.max(n, PL_STEADY.get(key)) : n;
   PL_STEADY.set(key, w); el.style.display = "inline-block"; el.style.minWidth = `${w}ch`;
 }
+// ---- the Process card: one process drawn as its own picture (player_routes.process; what the model declares, its
+// whole_cell PROCESSES). "assembly": a complex formed from its subunits, the one picked
+const PL_PROC = {key: (() => { try { return localStorage.getItem("pl.process") || null; } catch (e) { return null; } })(),
+  list: null, listFor: null, id: null, data: null, dataFor: null, asking: false};
+// the process followed: one the model declares, chosen in the player's bar (none until chosen; remembered)
+function plProcKey() { const ps = (PLAYER.meta && PLAYER.meta.processes) || []; return ps.some((p) => p.key === PL_PROC.key) ? PL_PROC.key : null; }
+function plProcChoose(key) { PL_PROC.key = key || null; PL_PROC.listFor = null; PL_PROC.data = null; PL_PROC.dataFor = null;
+  try { if (key) localStorage.setItem("pl.process", key); else localStorage.removeItem("pl.process"); } catch (e) { /* not kept */ }
+  plRender(); }
+async function plProcLoad() {
+  const run = PLAYER.run, key = plProcKey(); if (!key || PL_PROC.asking) return;
+  const q = `/api/player-process?run=${encodeURIComponent(run)}&key=${encodeURIComponent(key)}`;
+  PL_PROC.asking = true;
+  try {
+    if (PL_PROC.listFor !== `${run}|${key}`) {
+      const L = await fetch(q).then((r) => r.json()).catch((e) => ({error: String(e)}));
+      PL_PROC.list = L; PL_PROC.listFor = `${run}|${key}`; PL_PROC.data = null; PL_PROC.dataFor = null;
+      // the complex picked before, where the run has it, else the one formed most often
+      let keep = null; try { keep = localStorage.getItem(`pl.proc.${key}`); } catch (e) { /* not kept */ }
+      const rs = L.reactions || [];
+      PL_PROC.id = rs.some((r) => r.id === keep) ? keep : rs.length ? rs[0].id : null;
+    }
+    const id = PL_PROC.id;
+    if (id && PL_PROC.dataFor !== `${run}|${key}|${id}`) {
+      PL_PROC.data = await fetch(`${q}&id=${encodeURIComponent(id)}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+      PL_PROC.dataFor = `${run}|${key}|${id}`;
+    }
+  } finally { PL_PROC.asking = false; }
+  plProc(); plCell();
+}
+// the card's controls: which process, and which complex (a search over all of them, those formed most often first)
+function plProcCtl() {
+  const el = $("#pl-procctl"), L = PL_PROC.list; if (!el) return;
+  const sig = `${PL_PROC.listFor}|${PL_PROC.id}`; if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+  const ps = PLAYER.meta.processes || [], rs = (L && L.reactions) || [];
+  const label = (r) => `${r.made} (${fmt(r.formed)} formed)`;
+  const cur = rs.find((r) => r.id === PL_PROC.id);
+  el.innerHTML = `${rs.length ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which complex" value="${esc(cur ? cur.made : "")}" placeholder="find a complex…" title="Pick a complex: click to list them, those the run formed most often first; type to narrow">
+    <div id="pl-procres" class="plotres" hidden></div></span>` : ""}`;
+  // the list under the box: every complex, those formed most often first, narrowed by what is typed (its name or id)
+  const pick = $("#pl-procpick"), res = $("#pl-procres");
+  let typed = false;                         // the box shows the chosen complex; the list narrows only once something is typed
+  const choose = (r) => { res.hidden = true; PL_PROC.id = r.id; pick.blur(); try { localStorage.setItem(`pl.proc.${plProcKey()}`, r.id); } catch (e) { /* not kept */ } plProcLoad(); };
+  const show = () => { const q = typed ? pick.value.trim().toLowerCase() : "";
+    const hits = rs.filter((r) => !q || r.made.toLowerCase().includes(q) || String(r.made_id || r.id).toLowerCase().includes(q)).slice(0, 60);
+    res.innerHTML = hits.length ? hits.map((r) => `<button type="button" data-rid="${esc(r.id)}"${r.id === PL_PROC.id ? ` aria-current="true"` : ""}>${esc(r.made)} <span class="cat">${fmt(r.formed)} formed</span></button>`).join("")
+      + (rs.length > hits.length && !q ? `<p class="cat" style="margin:4px 8px">${fmt(rs.length - hits.length)} more: type to find them</p>` : "")
+      : `<p class="cat" style="margin:4px 8px">No complex matches.</p>`;
+    res.hidden = false;
+    res.querySelectorAll("[data-rid]").forEach((b) => { b.onmousedown = (e) => { e.preventDefault(); choose(rs.find((r) => r.id === b.dataset.rid)); }; }); };
+  if (pick) { let fresh = false;
+    pick.onfocus = () => { typed = false; fresh = true; pick.select(); show(); };
+    pick.onmouseup = (e) => { if (fresh) { e.preventDefault(); fresh = false; } };   // WebKit: keep the name selected, so typing replaces it
+    pick.oninput = () => { typed = true; show(); };
+    pick.onblur = () => { res.hidden = true; typed = false; const c = rs.find((r) => r.id === PL_PROC.id); pick.value = c ? c.made : ""; };
+    pick.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); res.hidden = true; pick.blur(); }
+      if (e.key === "Enter") { const b = res.querySelector("[data-rid]"); if (b) choose(rs.find((r) => r.id === b.dataset.rid)); } }; }
+}
+// the picture at this time step: the complex's subunits (each with how many one copy takes, and its count) joined into
+// it, how many copies formed at this time step (the run's own count of the reaction), the complex's count and what
+// changed it; under it, how many formed at each time step over the run, this one marked
+function plProc() {
+  const host = $("#pl-proc"); if (!host) return;
+  const key = plProcKey(), run = PLAYER.run;
+  if (PL_PROC.listFor !== `${run}|${key}` || (PL_PROC.id && PL_PROC.dataFor !== `${run}|${key}|${PL_PROC.id}`)) {
+    if (!host.dataset.loading) { host.dataset.loading = "1"; delete host.dataset.sig; host.innerHTML = `<p class="cat">loading…</p>`; }
+    plProcLoad(); return;
+  }
+  delete host.dataset.loading; plProcCtl();
+  const L = PL_PROC.list, D = PL_PROC.data;
+  if ((L && L.error) || !D || D.error) delete host.dataset.sig;
+  if (L && L.error) { host.innerHTML = `<p class="cat">${esc(L.error)}</p>`; return; }
+  if (!D) { host.innerHTML = `<p class="cat">The model lists no reactions for this process.</p>`; return; }
+  if (D.error) { host.innerHTML = `<p class="cat">${esc(D.error)}</p>`; return; }
+  const i = PLAYER.i, ev = D.events[i], used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
+  const at = (p) => p.count ? p.count[i] : null;
+  // how many copies the free subunits could still make: the scarcest, for its share (its count ÷ how many one copy takes)
+  const room = used.map((p) => at(p) == null ? null : Math.floor(at(p) / p.coeff));
+  const least = room.every((x) => x != null) && room.length ? Math.min(...room) : null;
+  // the charts are drawn once for the complex; a time step moves only their cursor and readouts (plCursor) and the line below
+  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; host.innerHTML = plProcCharts(D);
+    host.querySelectorAll("svg").forEach((svg) => svg.addEventListener("click", (e) => {
+      const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (PLAYER.meta.time.length - 1))); }));
+    plCursor(); }
+  const up = css("--made"), down = css("--used"), ink = css("--text");
+  // what changed its count at this step: this reaction, the process's other reactions that use or make it, and the
+  // other processes (red: increased it, blue: decreased it)
+  const sgn = (x) => x == null ? `<b>–</b>` : `<b style="color:${x > 0 ? up : x < 0 ? down : ink}">${x > 0 ? "+" : ""}${fmt(x)}</b>`;
+  const chg = [`this reaction ${sgn(ev == null || !made ? null : ev * made.coeff)}`];
+  if (D.rest) chg.push(`<span title="${esc(D.rest_of.map((r) => `${r.made} (${r.coeff > 0 ? "+" : ""}${fmt(r.coeff)} each)`).join("; "))}">${esc(D.label.toLowerCase())}'s other ${D.rest_of.length === 1 ? "reaction" : `${D.rest_of.length} reactions`} ${sgn(D.rest[i])}</span>`);
+  D.others.forEach((o) => chg.push(`${esc(o.writer)} ${sgn(o.change[i])}`));
+  const now = $("#pl-procnow");
+  if (now) { now.innerHTML = `change in ${esc(made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " complex" : "") : "the complex")} at this time step: ${chg.join(" · ")}${least != null ? ` · its free subunits could make <b>${fmt(least)}</b> more${used.length > 1 ? ` (scarcest for its share: <b>${esc(used[room.indexOf(least)].short || used[room.indexOf(least)].name)}</b>)` : ""}` : ""}`;
+    plSteady(now, `pl-procnow-${PL_PROC.id}`); }
+}
+// the Process card's charts, for one complex: its reaction as an equation; copies of the complex and reaction events
+// per time step over the run; its free subunits' copies, a small chart each on its own y-scale (at most eight: the
+// scarcest for their share over the run); the check. Each chart's title carries its unit; the time axis is the run's
+function plProcCharts(D) {
+  const used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
+  const T = PLAYER.meta.time, n = T.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1), min = (s) => +(s / 60).toPrecision(3);
+  const L = plLensFixed(D), clash = made && used.some((p) => (p.short || p.name) === (made.short || made.name));
+  const nm = (p) => (p.short || p.name) + (p === made && clash ? " complex" : "");
+  const colOf = (k) => { const q = L.named.indexOf(k); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; };
+  // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
+  const chart = ({title, v, col, bars, key, small}) => {
+    const ok = v.filter((x) => x != null), H = small ? 30 : 50;
+    const lo = bars ? 0 : ok.length ? Math.min(...ok) : 0, hi = ok.length ? Math.max(...ok) : 0, Y = (x) => (H - 2 - (H - 4) * (hi > lo ? (x - lo) / (hi - lo) : 0.5)).toFixed(1);
+    let d = "", on = false;
+    if (bars) v.forEach((x, k) => { if (x) d += `M${X(k)},${H}V${Y(x)}`; });
+    else v.forEach((x, k) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(k)},${Y(x)}`; on = true; });
+    return `<div class="plchart"><div class="plprochead"><span class="cat" title="${esc(title)}">${esc(title)}</span><span class="plval" data-cv="${key}" data-src="p"></span></div>
+      <div class="plplot"><span class="plax" aria-hidden="true">${ok.length ? `<span>${plTick(hi)}</span><span>${hi > lo ? plTick(lo) : ""}</span>` : ""}</span>
+      <svg viewBox="0 0 300 ${H}" preserveAspectRatio="none" style="height:${H}px;cursor:pointer" role="img" aria-label="${esc(title)} over the run">
+      <line x1="0" x2="300" y1="${H}" y2="${H}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
+      <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
+      <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div></div>`; };
+  // the subunits shown: all, or the eight scarcest for their share over the run, in the reaction's order
+  const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
+  const shown = used.length <= 8 ? used.map((_, k) => k) : used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, 8).sort((a, b) => a - b);
+  const eq = `${used.map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")} → ${made && made.coeff !== 1 ? `${fmt(made.coeff)} ` : ""}${esc(made ? nm(made) : "")}`;
+  const ok = D.check && D.check.agree === D.check.ticks;
+  const chk = D.check ? `${ok ? "✓" : "⚠"} Reaction counts match the run's recorded change in each molecule at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps` : "";
+  const none = !D.events.some((x) => x) ? `<p class="plprocnote">No copies formed in this run${D.counted && !D.check ? `, and ${esc(D.label.toLowerCase())} recorded no change to it: nothing to check` : ""}.</p>` : "";
+  return `<p class="plproceq" title="the reaction, with how many of each subunit one copy takes">${eq}</p>${none}
+    <div class="plproccharts">
+      ${made && made.count ? chart({title: `${nm(made)} (copies)`, v: made.count, col: "var(--f1)", key: "made"}) : ""}
+      ${chart({title: `${nm(made || {name: "complex"})} formation (reaction events per time step)`, v: D.events.map((x) => x != null && x < 0 ? null : x), col: "var(--accent)", bars: true, key: "events"})}
+    <div class="cat" style="margin:4px 0 0" title="each chart on its own y-scale; the time axis is under the last">Free subunits (copies; own y-scales)${shown.length < used.length ? `: the ${shown.length} scarcest for their share, of ${used.length}` : ""}</div>
+    ${shown.map((k) => { const p = used[k];
+      return p.count ? chart({title: `${nm(p)}${p.coeff !== 1 ? ` (×${fmt(p.coeff)} per copy)` : ""}`, v: p.count, col: colOf(k), key: `u${k}`, small: true}) : `<div class="plchart"><div class="cat">${esc(nm(p))}</div><p class="cat">not recorded</p></div>`; }).join("")}
+    <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
+    <p class="plprocnote" id="pl-procnow"></p>
+    ${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: how many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}
+    <p class="plprocnote">vertical line: current time step; click a chart to go there</p>`;
+}
+// following a process in the cell: on (remembered), and the complex picked, read for this run
+function plProcLens() { const D = PL_PROC.data;
+  return D && !D.error && D.parts && PL_PROC.dataFor === `${PLAYER.run}|${plProcKey()}|${PL_PROC.id}` ? D : null; }
+// what stays the same over the run while following: the scales (1 hexagon, 1 dot = how many copies: about 130
+// hexagons and 330 dots at the most in the run) and the subunits named (the three scarcest for their share, on average)
+function plLensFixed(D) {
+  if (D._lens) return D._lens;
+  const used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
+  const mx = (a) => a ? Math.max(0, ...a.filter((x) => x != null)) : 0;
+  const n = D.events.length, free = Array.from({length: n}, (_, t) => used.reduce((s2, p) => s2 + (p.count && p.count[t] != null ? p.count[t] : 0), 0));
+  const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
+  const named = used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, Math.min(3, used.length));
+  return (D._lens = {perC: Math.max(1, Math.ceil(mx(made && made.count) / 130)), perS: Math.max(1, Math.ceil(Math.max(0, ...free) / 330)),
+    perR: Math.max(1, Math.ceil(mx(D.events) / 15)), named});
+}
+function plShortName(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
 function plCell() {
   const el = $("#pl-cell"); if (!el) return;
   const m = PLAYER.meta, cell = m.cell || {}, i = PLAYER.i, S = m.series, lab = (k) => m.labels[k] || k, un = (k) => m.units[k] || "";
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
-  const num = (x) => x == null ? "not recorded" : gNum(x);
+  const num = (x) => x == null ? "not recorded" : plNum(x);
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
   // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this time point: its chromosome and contents"></canvas>
@@ -10119,9 +10291,10 @@ function plCell() {
       lk.querySelectorAll("[data-look]").forEach((b) => { b.onclick = () => { try { localStorage.setItem("pl.look", b.dataset.look); } catch (e) { /* not kept */ } plCell(); }; }); } }
   const drawn = plCellDraw(FX0);
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
-  $("#pl-cellleg").innerHTML = drawn.key; plSteady($("#pl-cellleg"));
+  const lensOf = plProcLens() && !FX0 ? `|lens|${PL_PROC.id}` : "";          // the lens's key holds its own widths
+  $("#pl-cellleg").innerHTML = drawn.key; plSteady($("#pl-cellleg"), `pl-cellleg${lensOf}`);
   const cc = $("#pl-cellcounts");
-  if (cc) { cc.innerHTML = drawn.counts; plSteady(cc);
+  if (cc) { cc.innerHTML = drawn.counts; plSteady(cc, `pl-cellcounts${lensOf}`);
     // one line for each one followed: its side notes and its full name on hover over the line
     cc.querySelectorAll(".plkm").forEach((r) => { const n = r.querySelector(".plkn");
       r.title = [n ? n.textContent : "", ...[...r.querySelectorAll(".plaside")].map((x) => x.textContent.replace(/^\(|\)$/g, ""))].filter(Boolean).join(" · "); }); }
@@ -10221,6 +10394,8 @@ function plCellDraw(FX) {
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
   // the slice (the model's whole_cell CELL["slice"]; nothing followed): everything in it to scale, its width too
   const SL = !FX && plLook() === "slice" && plSliceCan(m) && scale && vol != null ? cell.slice : null;
+  // following a process (a process chosen in the player's bar): its complex and subunits drawn over the faded cell
+  const LENS = !FX ? plProcLens() : null;
   // else its width drawn larger than to scale, to fill the card's height (a stubbier rod; its length stays its volume's),
   // 5 px kept each side for what is drawn just outside it
   const h = scale ? (SL ? Math.min(H - 10, shp.width_um * scale) : Math.max(shp.width_um * scale, H - 10)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
@@ -10265,7 +10440,7 @@ function plCellDraw(FX) {
   if (SL) { const gr = c.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, css("--sl-cyto2")); gr.addColorStop(0.5, css("--sl-cyto1")); gr.addColorStop(1, css("--sl-cyto2")); c.fillStyle = gr; }
   else c.fillStyle = css("--accent-soft");
   capsule(); c.fill(); c.strokeStyle = wallCol; c.lineWidth = 2; c.stroke();
-  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${gNum(shp.width_um)} µm wide (model's value), ${gNum(rodL(vol))} µm long from its volume (${gNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width drawn wider` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${gNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
+  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width drawn wider` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
@@ -10825,7 +11000,7 @@ function plCellDraw(FX) {
       });
       c.lineCap = "butt"; c.lineJoin = "miter";
     }
-    if (copied) key.push(`<span class="plk">${svg(22, `<path d="M1 5 q5 -3 10 0 t10 0" fill="none" stroke="${css("--sl-dna")}" stroke-width="1.4"/><path d="M1 8 q5 -3 10 0 t10 0" fill="none" stroke="${newCol}" stroke-width="1.4"/>`)}DNA copied so far <b>${gNum(copied / 1e6)}</b> Mb</span>`);
+    if (copied) key.push(`<span class="plk">${svg(22, `<path d="M1 5 q5 -3 10 0 t10 0" fill="none" stroke="${css("--sl-dna")}" stroke-width="1.4"/><path d="M1 8 q5 -3 10 0 t10 0" fill="none" stroke="${newCol}" stroke-width="1.4"/>`)}DNA copied so far <b>${plNum(copied / 1e6)}</b> Mb</span>`);
     (SL.on_dna || []).forEach((d, g) => {
       const Ly = d.layer && fr && fr.layers ? fr.layers[d.layer] : null, listed = Ly && Ly.c ? Ly.c.length : null;
       const x = d.key ? v(d.key) : listed;
@@ -10871,6 +11046,36 @@ function plCellDraw(FX) {
     if (pops.length) { key.push(`<span class="cat">1 mark = ${fmt(k1)}</span>`);
       about.push(`Macromolecular machinery with more than 50 molecules: 1 mark = ${fmt(k1)} molecules; low-copy ones (forks, origins) are on the chromosome. Following a protein or complex shows its mRNAs, ribosomes and molecules instead.`); }
   }
+  if (LENS) {
+    // following a process: the rest of the cell faded behind a veil and without hover, and on it the followed complex
+    // and its subunits, every copy in the cell (not a slice), at scales fixed over the run, each in the compartment the
+    // model puts it in. Each copy formed: a ring where it formed, brightest at the time step it formed, fading over the
+    // next five; places illustrative, counts and the time steps copies formed at the run's
+    capsule(); c.globalAlpha = 0.8; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
+    PL_HITS[cv.id] = []; key.length = 0;
+    const D = LENS, used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
+    const L = plLensFixed(D), cHex = css("--f1"), cRing = css("--s4"), NAMED = ["--s1", "--s2", "--s3"];
+    const at = (p) => p.count ? p.count[i] : null;
+    const where = (p, g, k) => { const e = envOf.get(p.compartment); return (e && envPlace(e, g, k)) || place(g, k); };
+    used.forEach((p, k) => { const x = at(p); if (x == null) return; const j = L.named.indexOf(k), col = j < 0 ? css("--muted") : css(NAMED[j]);
+      for (let q = 0; q < Math.round(x / L.perS); q++) dot(where(p, 50 + k, q), col, 2.8, true, `${esc(p.name)}: ${fmt(x)} free · 1 dot = ${fmt(L.perS)} ${L.perS === 1 ? "copy" : "copies"}`); });
+    const mc = made ? at(made) : null;
+    if (mc != null) for (let q = 0; q < Math.round(mc / L.perC); q++) hexAt(where(made, 40, q), 4.6, cHex, false, `${esc(made.name)}: ${fmt(mc)} copies · 1 hexagon = ${fmt(L.perC)} copies`);
+    for (let a = i; a >= Math.max(0, i - 1); a--) { const e = D.events[a], age = i - a; if (!e) continue;
+      for (let q = 0; q < Math.ceil(e / L.perR); q++) { const pp = where(made || {}, 41, (a % 4) * 40 + q);      // a ring lives 2 time steps: places of its own, reused after 4
+        c.globalAlpha = age ? 0.4 : 1; hexAt(pp, 4.6, cHex, false);
+        c.strokeStyle = cRing; c.lineWidth = 1.8; c.beginPath(); c.arc(pp.x, pp.y, 7.5 + age * 1.5, 0, 6.3); c.stroke(); c.globalAlpha = 1;
+        hit(pp.x, pp.y, 9, `${esc(made ? made.name : "")}: ${L.perR === 1 ? "a copy" : `up to ${fmt(L.perR)} copies`} formed ${age ? "a time step ago" : "at this time step"}`); } }
+    const ringG = svg(16, `<circle cx="8" cy="6" r="5.4" fill="none" stroke="${cRing}" stroke-width="1.8"/>`);
+    const ev = D.events[i];
+    const mName = made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " (complex)" : "") : "";
+    key.push(`<span class="plk">${G.hex(cHex)}${esc(mName)} <b>${mc == null ? "–" : fmt(mc)}</b> <span class="cat">(1 hexagon = <span class="pln">${fmt(L.perC)}</span>)</span></span>`,
+      `<span class="plk">${ringG}formed <b>${ev == null ? "–" : fmt(ev)}</b> <span class="cat">at this step (1 ring = ${L.perR === 1 ? "1 copy" : `up to <span class="pln">${fmt(L.perR)}</span> copies`}, fading over the next step)</span></span>`,
+      ...L.named.map((k, j) => { const p = used[k], x = at(p); return `<span class="plk">${G.dot(css(NAMED[j]), true)}${esc(p.short || p.name)} <b>${x == null ? "–" : fmt(x)}</b> <span class="cat">free</span></span>`; }),
+      used.length > L.named.length ? `<span class="plk">${G.dot(css("--muted"), true)}<span class="cat">its other ${used.length - L.named.length} subunits, free</span></span>` : "",
+      `<span class="cat">1 dot = <span class="pln">${fmt(L.perS)}</span> ${L.perS === 1 ? "copy" : "copies"} · all copies, in one plane</span>`);
+    about.unshift(`Following ${esc(D.label.toLowerCase())}: ${esc(made ? made.name : "")} and its subunits. Every copy in the cell is drawn, in one plane (not a slice): the complex as filled hexagons, 1 = ${fmt(L.perC)} copies; its free subunits as open dots, 1 = ${fmt(L.perS)} copies (both fixed over the run, so marks come and go only as counts change). ${L.named.length < used.length ? "The three subunits scarcest for their share over the run are named, each in its colour; the others are grey." : "Each subunit in its colour."} Copies formed: rings where they formed, 1 ring = ${L.perR === 1 ? "1 copy" : `up to ${fmt(L.perR)} copies (fixed over the run: about 15 rings at the busiest time step; a time step's count rounded up, so that any formation shows)`}, at the time step they formed and fading over the next: how many formed is the run's count of the reaction's events. Places are illustrative, except that each is in the compartment the model puts it in. The rest of the cell is faded behind them. To see the whole cell again, choose "No process" in the player's bar.`);
+  }
   c.restore();
   capsule(); c.strokeStyle = wallCol; c.lineWidth = SL ? 3 : 2; c.stroke();
   late = true; later.forEach((f) => f());
@@ -10883,9 +11088,9 @@ function plCellDraw(FX) {
   const septSay = sept && sept.p > 0 ? ` · septum closure and chromosome segregation schematic, from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))}) to division: the run records both events, not their kinetics` : "";
   const foot = sp != null ? "dividing · septation schematic: the run records the division event, not its mechanics"
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this time point`
-    : `${lab(cell.volume)} ${gNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${gNum(v(cell.division))}` : ""}${sliceSay}${septSay}`;
-  about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${gNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale with the run's largest cell (${gNum(rodL(vmax))} µm); ${SL ? "width to scale too. Centre: a nucleoid for each whole chromosome." : "width drawn wider than to scale. Centre: the Chromosome panel's drawing, scaled down."}`
-    : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : gNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
+    : `${lab(cell.volume)} ${plNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${plNum(v(cell.division))}` : ""}${sliceSay}${septSay}`;
+  about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${plNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale with the run's largest cell (${plNum(rodL(vmax))} µm); ${SL ? "width to scale too. Centre: a nucleoid for each whole chromosome." : "width drawn wider than to scale. Centre: the Chromosome panel's drawing, scaled down."}`
+    : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : plNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
     "Positions in the cell are schematic: the run records counts, not locations. Each mark keeps its position across time steps, so marks appear and disappear as counts change.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
   const whereOf = (X) => { const w = (X.F.where || []).map((x) => x.label); return w.length && ENV.length ? `<span class="plk plkwhere" title="compartment the model assigns ${esc(X.F.name)} to">compartment <b>${esc(w.join(", "))}</b></span>` : ""; };
@@ -11041,6 +11246,13 @@ function plSrc(src) {
     return {v: (k) => { const [X, what] = one(k); return X ? plSideSeries(X, what) : null; },
       lab: (k) => one(k)[0].F.name, col: (k) => `var(${one(k)[0].colorVar})`};
   }
+  if (src === "p") {                              // the Process card: the complex, its reaction's events, its subunits "u<k>"
+    const D = PL_PROC.data, used = D && D.parts ? D.parts.filter((p) => p.role === "used") : [], made = D && D.parts ? D.parts.find((p) => p.role === "made") : null;
+    const one = (k) => k === "made" ? made : k[0] === "u" ? used[+k.slice(1)] : null;
+    return {v: (k) => !D || !D.parts ? null : k === "events" ? D.events.map((x) => x != null && x < 0 ? null : x) : one(k) ? one(k).count : null,
+      lab: (k) => k === "events" ? "this time step" : k === "made" ? "copies" : "free copies", num: fmt,
+      col: (k) => k === "made" ? "var(--f1)" : k === "events" ? "var(--accent)" : (() => { const q = plLensFixed(D).named.indexOf(+k.slice(1)); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; })()};
+  }
   if (src === "f") { const FX = plFocus(); return {v: (k) => FX && FX.step[k] ? FX.step[k].v : null, lab: (k) => FX.step[k].label}; }
   const m = PLAYER.meta;
   return {v: (k) => m.series[k] || null, lab: (k) => m.labels[k] || k};
@@ -11079,6 +11291,7 @@ function plDrawCharts(host, panels, src, max = Infinity) {
     return `<div class="plchart"><div class="cat" title="${esc(p.about || p.title)}${own ? (p.events ? ": separate lanes; one mark per time step with events" : ": independent y-scales, each min–max") : p.events ? ": events per time step" : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "separate lanes" : "independent y-scales"})</span>` : ""}</div>
       <div class="plplot"><span class="plax" aria-hidden="true">${own || !vals.length ? "" : `<span>${plTick(hi)}</span><span>${hi > lo ? plTick(lo) : ""}</span>`}</span><svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
       <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>
+      <div class="plxax" aria-hidden="true"><span>${plTick(+(PLAYER.meta.time[0] / 60).toPrecision(3))}</span><span>time (min)</span><span>${plTick(+(PLAYER.meta.time[n - 1] / 60).toPrecision(3))}</span></div>
       <div class="plval" data-cv="${esc(p.keys.join(","))}" data-src="${src}"></div></div>`;
   }).join("");
   host.querySelectorAll("svg").forEach((svg) => svg.addEventListener("click", (e) => {
@@ -11155,7 +11368,7 @@ function plCursor() {
   content.querySelectorAll("[data-cv]").forEach((el) => {
     const S = plSrc(el.dataset.src);
     el.innerHTML = el.dataset.cv.split(",").map((k, q) => { const v = S.v(k), x = v ? v[PLAYER.i] : null;
-      return `<span><i style="background:${S.col ? S.col(k) : `var(${PL_COLS[q % 8]})`}"></i>${esc(S.lab(k))} <span class="pln">${x == null ? "—" : gNum(x)}</span></span>`; }).join("");
+      return `<span><i style="background:${S.col ? S.col(k) : `var(${PL_COLS[q % 8]})`}"></i>${esc(S.lab(k))} <span class="pln">${x == null ? "—" : (S.num || plNum)(x)}</span></span>`; }).join("");
     plSteady(el, el.dataset.cv);
   });
 }

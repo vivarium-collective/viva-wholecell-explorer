@@ -131,6 +131,15 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
             {"tag": "e", "at": "outside", "label": "extracellular"}]}
 
 
+#: what the Cell player's Process card can draw: each process, and its picture. "assembly": complexes formed from their
+#: subunits, one picked at a time. "events": the listener column with how many times each reaction happened in each
+#: tick, one number per reaction, in the order of the model's reactions of type "reactions" in its name index
+#: (complexation: sim_data.process.complexation.ids_reactions, the order the process is configured with,
+#: sim_data.get_complexation_config, and the order the name index reads them in). "writer": the process's name in the
+#: run's own record, whose recorded changes the events × stoichiometry are checked against
+PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assembly", "reactions": "complexation",
+              "writer": "ecoli-complexation", "events": "listeners__complexation_listener__complexation_events"}]
+
 #: every copy of each protein, in every form: the listener that records it, one number per monomer in the model's own
 #: order; and the parts its cross-check needs beside the bulk counts: each kind of active machinery, and each TF's
 #: copies bound to promoters, in the order of the model's TFs, from any of these, the first that agrees with the totals
