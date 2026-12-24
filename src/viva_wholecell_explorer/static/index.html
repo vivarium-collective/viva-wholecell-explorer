@@ -1375,6 +1375,13 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plxax { display: flex; justify-content: space-between; margin: 1px 0 0 36px; font-size: 10.5px; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; }
 .plproccharts { display: flex; flex-direction: column; gap: 6px; }
 .plprochead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .plprochead .plval { margin: 0; flex-wrap: nowrap; white-space: nowrap; }
+/* the reaction as two pools and what passed between them: groups, not single molecules or places */
+.plprocflow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 1.2fr) minmax(0, 1fr); gap: 8px; align-items: center; margin: 0 0 10px; }
+.plpool { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; min-width: 0; font-size: 12px; }
+.plpool > div { display: flex; justify-content: space-between; gap: 8px; } .plpool > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plpool b { font-variant-numeric: tabular-nums; } .plpool .cat { font-size: 11px; }
+.plflowmid { text-align: center; font-size: 12px; min-width: 0; } .plflowmid b { font-variant-numeric: tabular-nums; }
+.pltrack { position: relative; height: 22px; overflow: hidden; } .pltrack svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .plprocnote b { color: var(--text); font-variant-numeric: tabular-nums; }
 .pllook button { padding: 2px 9px; }
@@ -10120,7 +10127,8 @@ function plSteadyText(el) {
   PL_STEADY.set(key, w); el.style.display = "inline-block"; el.style.minWidth = `${w}ch`;
 }
 // ---- the Process card: one process drawn as its own picture (player_routes.process; what the model declares, its
-// whole_cell PROCESSES). "assembly": a complex formed from its subunits, the one picked
+// whole_cell PROCESSES). "assembly": a complex formed from its subunits, the one picked. "binding": a reversible
+// reaction, the one picked; its events are net (forward − back), so below 0 where more came apart than formed
 const PL_PROC = {key: (() => { try { return localStorage.getItem("pl.process") || null; } catch (e) { return null; } })(),
   list: null, listFor: null, id: null, data: null, dataFor: null, asking: false};
 // the process followed: one the model declares, chosen in the player's bar (none until chosen; remembered)
@@ -10154,9 +10162,13 @@ function plProcCtl() {
   const el = $("#pl-procctl"), L = PL_PROC.list; if (!el) return;
   const sig = `${PL_PROC.listFor}|${PL_PROC.id}`; if (el.dataset.sig === sig) return; el.dataset.sig = sig;
   const ps = PLAYER.meta.processes || [], rs = (L && L.reactions) || [];
-  const label = (r) => `${r.made} (${fmt(r.formed)} formed)`;
+  const bind = L && L.picture === "binding", noun = bind ? "bound form" : "complex";
+  const tally = (r) => r.formed == null ? "not recorded separately" : bind ? `+${fmt(r.formed)} / −${fmt(r.back)}` : `${fmt(r.formed)} formed`;
+  // two reactions can make the same thing (from different molecules): each then says what from
+  const twice = new Set(rs.map((r) => r.made).filter((x, k, a) => a.indexOf(x) !== k));
+  const called = (r) => twice.has(r.made) && r.of ? `${r.made} (from ${r.of})` : r.made;
   const cur = rs.find((r) => r.id === PL_PROC.id);
-  el.innerHTML = `${rs.length ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which complex" value="${esc(cur ? cur.made : "")}" placeholder="find a complex…" title="Pick a complex: click to list them, those the run formed most often first; type to narrow">
+  el.innerHTML = `${rs.length ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which ${noun}" value="${esc(cur ? called(cur) : "")}" placeholder="find a ${noun}…" title="Pick a ${noun}: click to list them, ${bind ? "those that changed most over the run first (+ formed / − dissociated, the net of each time step added up)" : "those the run formed most often first"}; type to narrow">
     <div id="pl-procres" class="plotres" hidden></div></span>` : ""}`;
   // the list under the box: every complex, those formed most often first, narrowed by what is typed (its name or id)
   const pick = $("#pl-procpick"), res = $("#pl-procres");
@@ -10164,16 +10176,16 @@ function plProcCtl() {
   const choose = (r) => { res.hidden = true; PL_PROC.id = r.id; pick.blur(); try { localStorage.setItem(`pl.proc.${plProcKey()}`, r.id); } catch (e) { /* not kept */ } plProcLoad(); };
   const show = () => { const q = typed ? pick.value.trim().toLowerCase() : "";
     const hits = rs.filter((r) => !q || r.made.toLowerCase().includes(q) || String(r.made_id || r.id).toLowerCase().includes(q)).slice(0, 60);
-    res.innerHTML = hits.length ? hits.map((r) => `<button type="button" data-rid="${esc(r.id)}"${r.id === PL_PROC.id ? ` aria-current="true"` : ""}>${esc(r.made)} <span class="cat">${fmt(r.formed)} formed</span></button>`).join("")
+    res.innerHTML = hits.length ? hits.map((r) => `<button type="button" data-rid="${esc(r.id)}"${r.id === PL_PROC.id ? ` aria-current="true"` : ""}>${esc(called(r))} <span class="cat">${tally(r)}</span></button>`).join("")
       + (rs.length > hits.length && !q ? `<p class="cat" style="margin:4px 8px">${fmt(rs.length - hits.length)} more: type to find them</p>` : "")
-      : `<p class="cat" style="margin:4px 8px">No complex matches.</p>`;
+      : `<p class="cat" style="margin:4px 8px">No ${noun} matches.</p>`;
     res.hidden = false;
     res.querySelectorAll("[data-rid]").forEach((b) => { b.onmousedown = (e) => { e.preventDefault(); choose(rs.find((r) => r.id === b.dataset.rid)); }; }); };
   if (pick) { let fresh = false;
     pick.onfocus = () => { typed = false; fresh = true; pick.select(); show(); };
     pick.onmouseup = (e) => { if (fresh) { e.preventDefault(); fresh = false; } };   // WebKit: keep the name selected, so typing replaces it
     pick.oninput = () => { typed = true; show(); };
-    pick.onblur = () => { res.hidden = true; typed = false; const c = rs.find((r) => r.id === PL_PROC.id); pick.value = c ? c.made : ""; };
+    pick.onblur = () => { res.hidden = true; typed = false; const c = rs.find((r) => r.id === PL_PROC.id); pick.value = c ? called(c) : ""; };
     pick.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); res.hidden = true; pick.blur(); }
       if (e.key === "Enter") { const b = res.querySelector("[data-rid]"); if (b) choose(rs.find((r) => r.id === b.dataset.rid)); } }; }
 }
@@ -10210,9 +10222,57 @@ function plProc() {
   const chg = [`this reaction ${sgn(ev == null || !made ? null : ev * made.coeff)}`];
   if (D.rest) chg.push(`<span title="${esc(D.rest_of.map((r) => `${r.made} (${r.coeff > 0 ? "+" : ""}${fmt(r.coeff)} each)`).join("; "))}">${esc(D.label.toLowerCase())}'s other ${D.rest_of.length === 1 ? "reaction" : `${D.rest_of.length} reactions`} ${sgn(D.rest[i])}</span>`);
   D.others.forEach((o) => chg.push(`${esc(o.writer)} ${sgn(o.change[i])}`));
+  plProcFlow(D);
   const now = $("#pl-procnow");
-  if (now) { now.innerHTML = `change in ${esc(made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " complex" : "") : "the complex")} at this time step: ${chg.join(" · ")}${least != null ? ` · its free subunits could make <b>${fmt(least)}</b> more${used.length > 1 ? ` (scarcest for its share: <b>${esc(used[room.indexOf(least)].short || used[room.indexOf(least)].name)}</b>)` : ""}` : ""}`;
+  if (now) { now.innerHTML = `change in ${esc(made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " complex" : "") : "the complex")} at this time step: ${chg.join(" · ")}${least != null && D.picture !== "binding" ? ` · its free subunits could make <b>${fmt(least)}</b> more${used.length > 1 ? ` (scarcest for its share: <b>${esc(used[room.indexOf(least)].short || used[room.indexOf(least)].name)}</b>)` : ""}` : ""}`;
     plSteady(now, `pl-procnow-${PL_PROC.id}`); }
+}
+// the reaction as two pools, free and formed, with what passed between them over the last minute of the run (above the
+// charts): a still arrow as wide as that total, for one time step's events are few and change from step to step
+function plTurnover(D) { return D.picture === "binding" && D.parts.some((p) => p.role === "also"); }
+function plProcFlowBox(D) {
+  const bind = D.picture === "binding", used = D.parts.filter((p) => p.role === "used" && !(bind && p.small)), made = D.parts.find((p) => p.role === "made");
+  if (!made) return "";
+  const L = plLensFixed(D), show = used.length <= 3 ? used.map((_, k) => k) : L.named, nm = (p) => esc(p.short || p.name);
+  // a turnover (it makes other things too) is not a binding: named by what it makes; a binding's bound form, by its protein
+  const turn = plTurnover(D);
+  const row = (p, at, as) => `<div title="${esc(p.name)}"><span>${as || nm(p)}</span><b data-at="${at}"></b></div>`;
+  return `<div class="plprocflow" id="pl-procflow" title="${bind ? "How many copies there are of each, and the net number that went from one to the other over the last minute of the run. The arrow's width follows that number, against the run's largest for this reaction." : "How many free subunits and complexes there are, and how many complexes formed over the last minute of the run. The arrow's width follows that number, against the run's busiest minute for this complex."} Groups, not single molecules: the run records how many, not which.">
+    <div class="plpool"><div class="cat">${turn ? "before" : "free"}</div>${show.map((k) => row(used[k], D.parts.indexOf(used[k]))).join("")}${used.length > show.length ? `<div class="cat">and ${used.length - show.length} other subunits</div>` : ""}</div>
+    <div class="plflowmid"><div id="pl-flowsay"></div><div class="pltrack" id="pl-track"><svg viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="cat" id="pl-flowkey"></div></div>
+    <div class="plpool"><div class="cat">${turn ? "after" : bind ? "bound" : "complex"}</div>${row(made, D.parts.indexOf(made), bind && !turn && used.length === 1 ? nm(used[0]) : null)}</div></div>`;
+}
+// the net events of the minute up to each time step: {sum (null where one of its time steps was not recorded), s: how long}
+function plLastMinute(D) {
+  if (D._min) return D._min;
+  const T = PLAYER.meta.time, out = []; let a = 0, sum = 0, gaps = 0;
+  D.events.forEach((e, k) => { if (e == null) gaps++; else sum += e;
+    while (T[k] - T[a] >= 60) { if (D.events[a] == null) gaps--; else sum -= D.events[a]; a++; }
+    out.push({sum: gaps ? null : sum, n: k - a + 1, whole: a > 0}); });
+  const whole = out.some((x) => x.whole), v = out.filter((x) => (x.whole || !whole) && x.sum != null).map((x) => Math.abs(x.sum));
+  return (D._min = {at: out, top: Math.max(1, ...v)});
+}
+function plProcFlow(D) {
+  const el = $("#pl-procflow"); if (!el) return;
+  const i = PLAYER.i, bind = D.picture === "binding", say = $("#pl-flowsay"), key = $("#pl-flowkey"), track = $("#pl-track"), svg = track.querySelector("svg");
+  el.querySelectorAll("[data-at]").forEach((b) => { const c = D.parts[+b.dataset.at].count; b.textContent = !c || c[i] == null ? "–" : fmt(c[i]); });
+  const arrow = (w, col, back) => { const h = Math.max(w / 2 + 3, 5), sh = `M0,${11 - w / 2}H90V${11 - h}L100,11L90,${11 + h}V${11 + w / 2}H0Z`;
+    svg.innerHTML = `<path d="${sh}" fill="${col}"${back ? ` transform="translate(100 0) scale(-1 1)"` : ""}/>`; };
+  const M = plLastMinute(D), m = M.at[i], x = m.sum;
+  say.innerHTML = x == null ? "not recorded" : !bind ? `<b>${fmt(x)}</b> formed`
+    : `net <b style="color:${x > 0 ? css("--made") : x < 0 ? css("--used") : css("--text")}">${x > 0 ? "+" : x < 0 ? "−" : ""}${fmt(Math.abs(x))}</b> ${plTurnover(D) ? (x < 0 ? "converted back" : "converted") : x < 0 ? "dissociated" : "bound"}`;
+  key.textContent = m.whole ? "over the last minute" : `since the run began (${fmt(m.n)} time step${m.n === 1 ? "" : "s"})`;
+  if (x) arrow(1.5 + 12.5 * Math.min(1, Math.abs(x) / M.top), !bind ? css("--f1") : x > 0 ? css("--made") : css("--used"), x < 0);
+  else svg.innerHTML = `<path d="M0,11H100" stroke="${css("--line")}" stroke-width="1.5"/>`;
+}
+// a scale for net events that a few time steps would swamp: the range of all but at most 1 in 100 of the time steps, where
+// the whole range is over three times that (null: the whole range is used)
+function plOffScale(v) {
+  if (v.length < 100) return null;
+  const by = [...v].sort((a, b) => Math.abs(a) - Math.abs(b)), most = Math.abs(by[Math.floor(0.99 * (by.length - 1))]) || 1;
+  const max = Math.max(...v), min = Math.min(...v); if (Math.max(max, -min) <= 3 * most) return null;
+  const hi = Math.max(0, Math.min(max, most)), lo = Math.min(0, Math.max(min, -most));
+  return {lo, hi, max, min, n: v.filter((x) => x > hi || x < lo).length};
 }
 // the Process card's charts, for one complex: its reaction as an equation; copies of the complex and reaction events
 // per time step over the run; its free subunits' copies, a small chart each on its own y-scale (at most eight: the
@@ -10222,38 +10282,47 @@ function plProcCharts(D) {
   const T = PLAYER.meta.time, n = T.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1), min = (s) => +(s / 60).toPrecision(3);
   const L = plLensFixed(D), clash = made && used.some((p) => (p.short || p.name) === (made.short || made.name));
   const nm = (p) => (p.short || p.name) + (p === made && clash ? " complex" : "");
+  const bind = D.picture === "binding", also = D.parts.filter((p) => p.role === "also"), side = [...used, ...also];
   const colOf = (k) => { const q = L.named.indexOf(k); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; };
   // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
   const chart = ({title, v, col, bars, key, small}) => {
     const ok = v.filter((x) => x != null), H = small ? 30 : 50;
-    const lo = bars ? 0 : ok.length ? Math.min(...ok) : 0, hi = ok.length ? Math.max(...ok) : 0, Y = (x) => (H - 2 - (H - 4) * (hi > lo ? (x - lo) / (hi - lo) : 0.5)).toFixed(1);
-    let d = "", on = false;
-    if (bars) v.forEach((x, k) => { if (x) d += `M${X(k)},${H}V${Y(x)}`; });
+    // a net change can be far larger at a few time steps (a run starts away from balance): the scale then covers the
+    // others, the few are cut at its edge, and the chart says how many and how far they go
+    const cut = bars && bind ? plOffScale(ok) : null;
+    const lo = cut ? cut.lo : bars ? Math.min(0, ...ok) : ok.length ? Math.min(...ok) : 0, hi = cut ? cut.hi : bars ? Math.max(0, ...ok) : ok.length ? Math.max(...ok) : 0, Y = (x) => (H - 2 - (H - 4) * (hi > lo ? (x - lo) / (hi - lo) : 0.5)).toFixed(1);
+    let d = "", neg = "", on = false;                    // bars from 0: up where more formed, down where more came apart
+    const base = bars && lo < 0 ? Y(0) : H;
+    if (bars) v.forEach((x, k) => { if (x > 0) d += `M${X(k)},${base}V${Y(Math.min(x, hi))}`; else if (x < 0) neg += `M${X(k)},${base}V${Y(Math.max(x, lo))}`; });
     else v.forEach((x, k) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(k)},${Y(x)}`; on = true; });
     return `<div class="plchart"><div class="plprochead"><span class="cat" title="${esc(title)}">${esc(title)}</span><span class="plval" data-cv="${key}" data-src="p"></span></div>
       <div class="plplot"><span class="plax" aria-hidden="true">${ok.length ? `<span>${plTick(hi)}</span><span>${hi > lo ? plTick(lo) : ""}</span>` : ""}</span>
       <svg viewBox="0 0 300 ${H}" preserveAspectRatio="none" style="height:${H}px;cursor:pointer" role="img" aria-label="${esc(title)} over the run">
-      <line x1="0" x2="300" y1="${H}" y2="${H}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
+      <line x1="0" x2="300" y1="${base}" y2="${base}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
       <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
-      <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div></div>`; };
+      ${neg ? `<path d="${neg}" fill="none" stroke="var(--used)" stroke-width="${Math.max(0.6, 300 / n)}" vector-effect="non-scaling-stroke"/>` : ""}
+      <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>${cut ? `<p class="plprocnote" style="margin:0 0 0 36px;font-size:10.5px">${fmt(cut.n)} time step${cut.n === 1 ? " goes" : "s go"} past this scale (${[cut.max > hi ? `up to +${fmt(cut.max)}` : "", cut.min < lo ? `down to −${fmt(-cut.min)}` : ""].filter(Boolean).join(", ")}${cut.n === 1 && ok[0] === (cut.max > hi ? cut.max : cut.min) ? ", the first" : ""}), cut at its edge</p>` : ""}</div>`; };
   // the subunits shown: all, or the eight scarcest for their share over the run, in the reaction's order
   const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
-  const shown = used.length <= 8 ? used.map((_, k) => k) : used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, 8).sort((a, b) => a - b);
-  const eq = `${used.map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")} → ${made && made.coeff !== 1 ? `${fmt(made.coeff)} ` : ""}${esc(made ? nm(made) : "")}`;
+  const shown = bind ? side.map((_, k) => k) : used.length <= 8 ? used.map((_, k) => k) : used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, 8).sort((a, b) => a - b);
+  const eq = `${used.map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")} ${bind ? "⇌" : "→"} ${[made, ...also].filter(Boolean).map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")}${D.kd_M ? ` <span class="cat" style="white-space:nowrap" title="the model's dissociation constant (k_rev ÷ k_fwd): the free ligand concentration at which half the protein is bound">K<sub>d</sub> ${kdTxt(D.kd_M)}</span>` : ""}`;
   const ok = D.check && D.check.agree === D.check.ticks;
   const chk = D.check ? `${ok ? "✓" : "⚠"} Reaction counts match the run's recorded change in each molecule at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps` : "";
-  const none = !D.events.some((x) => x) ? `<p class="plprocnote">No copies formed in this run${D.counted && !D.check ? `, and ${esc(D.label.toLowerCase())} recorded no change to it: nothing to check` : ""}.</p>` : "";
-  return `<p class="plproceq" title="the reaction, with how many of each subunit one copy takes">${eq}</p>${none}
+  const blank = D.events.every((x) => x == null);
+  const none = bind ? (blank ? `<p class="plprocnote">This run does not record this reaction's events separately: it has no record of ${esc(D.label.toLowerCase())}'s own changes, and the rates it lists are shared with other reactions.</p>`
+    : !D.events.some((x) => x) ? `<p class="plprocnote">No net change at any time step of this run.</p>` : "") : !D.events.some((x) => x) ? `<p class="plprocnote">No copies formed in this run${D.counted && !D.check ? `, and ${esc(D.label.toLowerCase())} recorded no change to it: nothing to check` : ""}.</p>` : "";
+  return `<p class="plproceq" title="${bind ? "the reaction, in both directions" : "the reaction, with how many of each subunit one copy takes"}">${eq}</p>${none}
+    ${blank ? "" : plProcFlowBox(D)}
     <div class="plproccharts">
       ${made && made.count ? chart({title: `${nm(made)} (copies)`, v: made.count, col: "var(--f1)", key: "made"}) : ""}
-      ${chart({title: `${nm(made || {name: "complex"})} formation (reaction events per time step)`, v: D.events.map((x) => x != null && x < 0 ? null : x), col: "var(--accent)", bars: true, key: "events"})}
-    <div class="cat" style="margin:4px 0 0" title="each chart on its own y-scale; the time axis is under the last">Free subunits (copies; own y-scales)${shown.length < used.length ? `: the ${shown.length} scarcest for their share, of ${used.length}` : ""}</div>
-    ${shown.map((k) => { const p = used[k];
+      ${blank ? "" : chart({title: bind ? "Net events per time step (+ formed, − dissociated)" : `${nm(made || {name: "complex"})} formation (reaction events per time step)`, v: D.events, col: bind ? "var(--made)" : "var(--accent)", bars: true, key: "events"})}
+    <div class="cat" style="margin:4px 0 0" title="each chart on its own y-scale; the time axis is under the last">${bind ? "The reaction's other molecules, free" : "Free subunits"} (copies; own y-scales)${shown.length < used.length ? `: the ${shown.length} scarcest for their share, of ${used.length}` : ""}</div>
+    ${shown.map((k) => { const p = side[k];
       return p.count ? chart({title: `${nm(p)}${p.coeff !== 1 ? ` (×${fmt(p.coeff)} per copy)` : ""}`, v: p.count, col: colOf(k), key: `u${k}`, small: true}) : `<div class="plchart"><div class="cat">${esc(nm(p))}</div><p class="cat">not recorded</p></div>`; }).join("")}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
     <p class="plprocnote" id="pl-procnow"></p>
-    ${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: how many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}
-    <p class="plprocnote">vertical line: current time step; click a chart to go there</p>`;
+    ${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="${bind ? `The model works out a balance at each time step and records what it did to each molecule, not how many times each reaction happened. The net events are read from ${esc(D.read_from ? D.read_from.short || D.read_from.name : "")}, which no other reaction of this process makes or uses. ` : "Two records in the run, checked against each other: "}${bind ? "Checked on every molecule of the reaction: how" : "how"} many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}
+    <p class="plprocnote">${bind && !blank ? "net: the model solves for the balance at each time step, so binding and release within one are not recorded apart · " : ""}vertical line: current time step; click a chart to go there</p>`;
 }
 // following a process in the cell: on (remembered), and the complex picked, read for this run
 function plProcLens() { const D = PL_PROC.data;
@@ -10264,11 +10333,18 @@ function plLensFixed(D) {
   if (D._lens) return D._lens;
   const used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
   const mx = (a) => a ? Math.max(0, ...a.filter((x) => x != null)) : 0;
-  const n = D.events.length, free = Array.from({length: n}, (_, t) => used.reduce((s2, p) => s2 + (p.count && p.count[t] != null ? p.count[t] : 0), 0));
+  // a binding's small molecules (up to millions of copies beside a few hundred of the protein) are not drawn as dots
+  const drawn = used.filter((p) => !(D.picture === "binding" && p.small));
+  const n = D.events.length, free = Array.from({length: n}, (_, t) => drawn.reduce((s2, p) => s2 + (p.count && p.count[t] != null ? p.count[t] : 0), 0));
   const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
   const named = used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, Math.min(3, used.length));
-  return (D._lens = {perC: Math.max(1, Math.ceil(mx(made && made.count) / 130)), perS: Math.max(1, Math.ceil(Math.max(0, ...free) / 330)),
-    perR: Math.max(1, Math.ceil(mx(D.events) / 15)), named});
+  // a binding of one free copy into one bound copy in the same compartment: both on one set of places, so a net event is
+  // a mark changing where it is; any other keeps places of its own for each form
+  const inPlace = D.picture === "binding" && !!made && drawn.length === 1 && drawn[0].coeff === made.coeff && drawn[0].compartment === made.compartment;
+  // a binding: one scale for both, so that bound and free can be compared by eye (about 330 marks at the most, together)
+  if (D.picture === "binding") { const per = Math.max(1, Math.ceil(Math.max(0, ...free.map((x, t) => x + (made && made.count && made.count[t] != null ? made.count[t] : 0))) / 330));
+    return (D._lens = {perC: per, perS: per, named, inPlace}); }
+  return (D._lens = {perC: Math.max(1, Math.ceil(mx(made && made.count) / 130)), perS: Math.max(1, Math.ceil(Math.max(0, ...free) / 330)), named});
 }
 function plShortName(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
 function plCell() {
@@ -10291,6 +10367,9 @@ function plCell() {
       lk.querySelectorAll("[data-look]").forEach((b) => { b.onclick = () => { try { localStorage.setItem("pl.look", b.dataset.look); } catch (e) { /* not kept */ } plCell(); }; }); } }
   const drawn = plCellDraw(FX0);
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
+  { const nt = el.querySelector(".plnote"), said = plProcLens() && !FX0;           // following a process: what its marks are not
+    if (nt) { if (!nt.dataset.own) nt.dataset.own = nt.textContent;
+      nt.textContent = said ? "ⓘ Shows counts only: individual molecules and their positions are not tracked" : nt.dataset.own; } }
   const lensOf = plProcLens() && !FX0 ? `|lens|${PL_PROC.id}` : "";          // the lens's key holds its own widths
   $("#pl-cellleg").innerHTML = drawn.key; plSteady($("#pl-cellleg"), `pl-cellleg${lensOf}`);
   const cc = $("#pl-cellcounts");
@@ -11049,32 +11128,27 @@ function plCellDraw(FX) {
   if (LENS) {
     // following a process: the rest of the cell faded behind a veil and without hover, and on it the followed complex
     // and its subunits, every copy in the cell (not a slice), at scales fixed over the run, each in the compartment the
-    // model puts it in. Each copy formed: a ring where it formed, brightest at the time step it formed, fading over the
-    // next five; places illustrative, counts and the time steps copies formed at the run's
+    // model puts it in. Counts only, so marks come and go as the counts change and nothing marks one
+    // molecule's binding or leaving: the run records how many there are, not which (the events are in the card's chart)
     capsule(); c.globalAlpha = 0.8; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
     PL_HITS[cv.id] = []; key.length = 0;
     const D = LENS, used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
-    const L = plLensFixed(D), cHex = css("--f1"), cRing = css("--s4"), NAMED = ["--s1", "--s2", "--s3"];
-    const at = (p) => p.count ? p.count[i] : null;
+    const L = plLensFixed(D), cHex = css("--f1"), NAMED = ["--s1", "--s2", "--s3"];
+    const at = (p) => p.count ? p.count[i] : null, bind = D.picture === "binding", undrawn = (p) => bind && p.small;
     const where = (p, g, k) => { const e = envOf.get(p.compartment); return (e && envPlace(e, g, k)) || place(g, k); };
-    used.forEach((p, k) => { const x = at(p); if (x == null) return; const j = L.named.indexOf(k), col = j < 0 ? css("--muted") : css(NAMED[j]);
-      for (let q = 0; q < Math.round(x / L.perS); q++) dot(where(p, 50 + k, q), col, 2.8, true, `${esc(p.name)}: ${fmt(x)} free · 1 dot = ${fmt(L.perS)} ${L.perS === 1 ? "copy" : "copies"}`); });
-    const mc = made ? at(made) : null;
-    if (mc != null) for (let q = 0; q < Math.round(mc / L.perC); q++) hexAt(where(made, 40, q), 4.6, cHex, false, `${esc(made.name)}: ${fmt(mc)} copies · 1 hexagon = ${fmt(L.perC)} copies`);
-    for (let a = i; a >= Math.max(0, i - 1); a--) { const e = D.events[a], age = i - a; if (!e) continue;
-      for (let q = 0; q < Math.ceil(e / L.perR); q++) { const pp = where(made || {}, 41, (a % 4) * 40 + q);      // a ring lives 2 time steps: places of its own, reused after 4
-        c.globalAlpha = age ? 0.4 : 1; hexAt(pp, 4.6, cHex, false);
-        c.strokeStyle = cRing; c.lineWidth = 1.8; c.beginPath(); c.arc(pp.x, pp.y, 7.5 + age * 1.5, 0, 6.3); c.stroke(); c.globalAlpha = 1;
-        hit(pp.x, pp.y, 9, `${esc(made ? made.name : "")}: ${L.perR === 1 ? "a copy" : `up to ${fmt(L.perR)} copies`} formed ${age ? "a time step ago" : "at this time step"}`); } }
-    const ringG = svg(16, `<circle cx="8" cy="6" r="5.4" fill="none" stroke="${cRing}" stroke-width="1.8"/>`);
-    const ev = D.events[i];
+    // changing in place: the bound take the first of the shared places and the free the ones after them, so what is shown
+    // turning is the net change; a mark comes or goes only at the end, when the total of the two changes
+    const mc = made ? at(made) : null, nMade = mc == null ? 0 : Math.round(mc / L.perC), shared = L.inPlace && mc != null;
+    used.forEach((p, k) => { const x = at(p); if (x == null || undrawn(p)) return; const from = shared ? nMade : 0, to = shared ? Math.round((mc + x) / L.perS) : Math.round(x / L.perS), j = L.named.indexOf(k), col = j < 0 ? css("--muted") : css(NAMED[j]);
+      for (let q = from; q < to; q++) dot(where(p, shared ? 40 : 50 + k, q), col, 2.8, true, `${esc(p.name)}: ${fmt(x)} free · 1 dot = ${fmt(L.perS)} ${L.perS === 1 ? "copy" : "copies"}`); });
+    for (let q = 0; q < nMade; q++) hexAt(where(made, 40, q), 4.6, cHex, false, `${esc(made.name)}: ${fmt(mc)} copies · 1 hexagon = ${fmt(L.perC)} copies`);
     const mName = made ? (made.short || made.name) + (used.some((p) => (p.short || p.name) === (made.short || made.name)) ? " (complex)" : "") : "";
-    key.push(`<span class="plk">${G.hex(cHex)}${esc(mName)} <b>${mc == null ? "–" : fmt(mc)}</b> <span class="cat">(1 hexagon = <span class="pln">${fmt(L.perC)}</span>)</span></span>`,
-      `<span class="plk">${ringG}formed <b>${ev == null ? "–" : fmt(ev)}</b> <span class="cat">at this step (1 ring = ${L.perR === 1 ? "1 copy" : `up to <span class="pln">${fmt(L.perR)}</span> copies`}, fading over the next step)</span></span>`,
-      ...L.named.map((k, j) => { const p = used[k], x = at(p); return `<span class="plk">${G.dot(css(NAMED[j]), true)}${esc(p.short || p.name)} <b>${x == null ? "–" : fmt(x)}</b> <span class="cat">free</span></span>`; }),
+    key.push(`<span class="plk">${G.hex(cHex)}${esc(mName)} <b>${mc == null ? "–" : fmt(mc)}</b> <span class="cat">${bind ? "bound" : `(1 hexagon = <span class="pln">${fmt(L.perC)}</span>)`}</span></span>`,
+      ...L.named.map((k, j) => { const p = used[k], x = at(p); return `<span class="plk">${undrawn(p) ? "" : G.dot(css(NAMED[j]), true)}${esc(p.short || p.name)} <b>${x == null ? "–" : fmt(x)}</b> <span class="cat">free${undrawn(p) ? " (not drawn)" : ""}</span></span>`; }),
       used.length > L.named.length ? `<span class="plk">${G.dot(css("--muted"), true)}<span class="cat">its other ${used.length - L.named.length} subunits, free</span></span>` : "",
-      `<span class="cat">1 dot = <span class="pln">${fmt(L.perS)}</span> ${L.perS === 1 ? "copy" : "copies"} · all copies, in one plane</span>`);
-    about.unshift(`Following ${esc(D.label.toLowerCase())}: ${esc(made ? made.name : "")} and its subunits. Every copy in the cell is drawn, in one plane (not a slice): the complex as filled hexagons, 1 = ${fmt(L.perC)} copies; its free subunits as open dots, 1 = ${fmt(L.perS)} copies (both fixed over the run, so marks come and go only as counts change). ${L.named.length < used.length ? "The three subunits scarcest for their share over the run are named, each in its colour; the others are grey." : "Each subunit in its colour."} Copies formed: rings where they formed, 1 ring = ${L.perR === 1 ? "1 copy" : `up to ${fmt(L.perR)} copies (fixed over the run: about 15 rings at the busiest time step; a time step's count rounded up, so that any formation shows)`}, at the time step they formed and fading over the next: how many formed is the run's count of the reaction's events. Places are illustrative, except that each is in the compartment the model puts it in. The rest of the cell is faded behind them. To see the whole cell again, choose "No process" in the player's bar.`);
+      `<span class="cat">${bind ? "1 hexagon or circle" : "1 dot"} = <span class="pln">${fmt(L.perS)}</span> ${L.perS === 1 ? "copy" : "copies"} · all copies, in one plane</span>`);
+    if (bind) about.unshift(`Following ${esc(D.label.toLowerCase())}: ${esc(made ? made.name : "")}. How many copies are bound (filled hexagons) and free (open circles), 1 mark = ${fmt(L.perS)} ${L.perS === 1 ? "copy" : "copies"} for both, fixed over the run, so the two can be compared by eye. ${L.inPlace ? "A circle turning into a hexagon in its place shows net binding, a hexagon turning back net unbinding, and a mark comes or goes when the total of the two changes: a change in the counts, not one molecule followed. " : ""}Copies held elsewhere (on the chromosome, in other complexes) are in neither count. The small molecule is counted, not drawn: there can be millions of copies. The run records how many there are, not which molecule bound or where: places are illustrative, except that each is in the compartment the model puts it in, and the net events at each time step are in the card's chart.`);
+    else about.unshift(`Following ${esc(D.label.toLowerCase())}: ${esc(made ? made.name : "")} and its subunits. Every copy in the cell is drawn, in one plane (not a slice): the complex as filled hexagons, 1 = ${fmt(L.perC)} copies; its free subunits as open dots, 1 = ${fmt(L.perS)} copies (both fixed over the run, so marks come and go only as counts change). ${L.named.length < used.length ? "The three subunits scarcest for their share over the run are named, each in its colour; the others are grey." : "Each subunit in its colour."} The run records how many there are, not which molecules joined: how many formed at each time step is in the card's chart. Places are illustrative, except that each is in the compartment the model puts it in. The rest of the cell is faded behind them. To see the whole cell again, choose "No process" in the player's bar.`);
   }
   c.restore();
   capsule(); c.strokeStyle = wallCol; c.lineWidth = SL ? 3 : 2; c.stroke();
@@ -11088,7 +11162,8 @@ function plCellDraw(FX) {
   const septSay = sept && sept.p > 0 ? ` · septum closure and chromosome segregation schematic, from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))}) to division: the run records both events, not their kinetics` : "";
   const foot = sp != null ? "dividing · septation schematic: the run records the division event, not its mechanics"
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this time point`
-    : `${lab(cell.volume)} ${plNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${plNum(v(cell.division))}` : ""}${sliceSay}${septSay}`;
+    : `${lab(cell.volume)} ${plNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${plNum(v(cell.division))}` : ""}${LENS ? "" : sliceSay + septSay}`;
+  if (LENS && septSay) about.push(septSay.replace(/^ · /, "").replace(/^s/, "S") + ".");          // following a process: every copy, not a slice
   about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${plNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale with the run's largest cell (${plNum(rodL(vmax))} µm); ${SL ? "width to scale too. Centre: a nucleoid for each whole chromosome." : "width drawn wider than to scale. Centre: the Chromosome panel's drawing, scaled down."}`
     : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : plNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
     "Positions in the cell are schematic: the run records counts, not locations. Each mark keeps its position across time steps, so marks appear and disappear as counts change.");
@@ -11247,11 +11322,11 @@ function plSrc(src) {
       lab: (k) => one(k)[0].F.name, col: (k) => `var(${one(k)[0].colorVar})`};
   }
   if (src === "p") {                              // the Process card: the complex, its reaction's events, its subunits "u<k>"
-    const D = PL_PROC.data, used = D && D.parts ? D.parts.filter((p) => p.role === "used") : [], made = D && D.parts ? D.parts.find((p) => p.role === "made") : null;
+    const D = PL_PROC.data, used = D && D.parts ? [...D.parts.filter((p) => p.role === "used"), ...D.parts.filter((p) => p.role === "also")] : [], made = D && D.parts ? D.parts.find((p) => p.role === "made") : null;
     const one = (k) => k === "made" ? made : k[0] === "u" ? used[+k.slice(1)] : null;
-    return {v: (k) => !D || !D.parts ? null : k === "events" ? D.events.map((x) => x != null && x < 0 ? null : x) : one(k) ? one(k).count : null,
+    return {v: (k) => !D || !D.parts ? null : k === "events" ? D.events : one(k) ? one(k).count : null,
       lab: (k) => k === "events" ? "this time step" : k === "made" ? "copies" : "free copies", num: fmt,
-      col: (k) => k === "made" ? "var(--f1)" : k === "events" ? "var(--accent)" : (() => { const q = plLensFixed(D).named.indexOf(+k.slice(1)); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; })()};
+      col: (k) => k === "made" ? "var(--f1)" : k === "events" ? (D.picture === "binding" ? (D.events[PLAYER.i] < 0 ? "var(--used)" : "var(--made)") : "var(--accent)") : (() => { const q = plLensFixed(D).named.indexOf(+k.slice(1)); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; })()};
   }
   if (src === "f") { const FX = plFocus(); return {v: (k) => FX && FX.step[k] ? FX.step[k].v : null, lab: (k) => FX.step[k].label}; }
   const m = PLAYER.meta;
@@ -11261,7 +11336,7 @@ const PL_COLS = ["--s1", "--s2", "--s3", "--s4", "--s-other", "--s-other", "--s-
 // charts over the run into host, a panel each ({title, unit, keys, events}), one scale per chart over every series it
 // draws; counts as lines (a gap where a tick was not recorded), events as a mark at each tick with any; a cursor at
 // this tick; click to go there. max: at most that many panels (the strip)
-const plTick = (v) => { const a = Math.abs(v); return a >= 1e6 ? `${+(v / 1e6).toPrecision(3)}M` : a >= 1e4 ? `${+(v / 1e3).toPrecision(3)}k` : a && a < 1e-3 ? v.toExponential(0) : String(+v.toPrecision(3)); };
+const plTick = (v) => { const a = Math.abs(v); return a >= 1e9 ? `${+(v / 1e9).toPrecision(3)}B` : a >= 1e6 ? `${+(v / 1e6).toPrecision(3)}M` : a >= 1e4 ? `${+(v / 1e3).toPrecision(3)}k` : a && a < 1e-3 ? v.toExponential(0) : String(+v.toPrecision(3)); };
 function plDrawCharts(host, panels, src, max = Infinity) {
   if (!host) return;
   const n = PLAYER.meta.time.length, X = (i) => (300 * i / Math.max(1, n - 1)).toFixed(1), S = plSrc(src);

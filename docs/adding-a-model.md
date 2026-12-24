@@ -47,6 +47,12 @@ formed from its subunits, one picked at a time. Each process names:
 - the type of its reactions in the name index, whose order is the column's;
 - its own name in the run's record, which the events × stoichiometry are checked against.
 
+A "binding" is a reversible reaction, for a process that records what it did to molecules rather than how many times
+each reaction happened. The card reads a reaction's net events (forward − back) from the recorded change of a molecule
+that no other reaction of the process makes or uses, never from a fit; a reaction without one says so. Besides its
+reactions' type and its name in the run's record, it names the listener column of its rates (`rates`, one per molecule,
+per second) and the model facts' ids that give the column's order (`rates_of`), for runs without that record.
+
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.
 

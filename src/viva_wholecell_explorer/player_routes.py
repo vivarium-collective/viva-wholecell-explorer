@@ -704,7 +704,7 @@ def _reactions_of(h, P) -> list:
 
 def _events(h, run, P, n_ticks: int, times) -> dict:
     """How many times each reaction happened at each of the player's ticks, as the run's listener recorded it
-    (ticks x reactions; -1 where the tick's row was not recorded), or why there is none."""
+    (``ev``, ticks x reactions, and ``rec``, whether it was recorded), or why there is none (``why``)."""
     k = (run.name, P["key"])
     with _LOCK:
         hit = _EVENTS.get(k)
@@ -724,15 +724,94 @@ def _events(h, run, P, n_ticks: int, times) -> dict:
         import collections
         lens = collections.Counter(len(v) for v in rows if v)
         n = lens.most_common(1)[0][0] if lens else 0
-        ev = np.full((n_ticks, n), -1, dtype=np.int64)
+        ev = np.zeros((n_ticks, n), dtype=np.int64)
+        rec = np.zeros((n_ticks, n), dtype=bool)
         for i, tm in enumerate(times):
             j = row_of.get(float(tm))
             if j is not None and rows[j] is not None and len(rows[j]) == n:
-                ev[i] = rows[j]
-        hit = {"ev": ev}
+                ev[i], rec[i] = rows[j], True
+        hit = {"ev": ev, "rec": rec}
     with _LOCK:
         _EVENTS[k] = hit
     return hit
+
+
+def _own_species(reactions, rids) -> list:
+    """For each reaction, the species it alone makes or uses among the process's reactions, those it makes first: the
+    process's change to any of them ÷ its coefficient is how many times that reaction happened, net."""
+    import collections
+    n = collections.Counter(sp for r in rids for sp, c in reactions[r]["stoich"].items() if c)
+    return [sorted((sp for sp, c in reactions[r]["stoich"].items() if c and n[sp] == 1),
+                   key=lambda sp: reactions[r]["stoich"][sp] < 0) for r in rids]
+
+
+def _whole(change, coeff):
+    """Changes ÷ a coefficient as whole numbers, and where they are (not a whole number: not recorded, never rounded)."""
+    x = np.asarray(change, dtype=float) / coeff
+    ok = np.isfinite(x)
+    r = np.rint(np.where(ok, x, 0))
+    return r.astype(np.int64), ok & (np.abs(np.where(ok, x, 0) - r) < 1e-3)
+
+
+def _net_events(h, run, P, rids, times) -> dict:
+    """How many times each reversible reaction happened, net (forward − back), at each of the player's ticks, for a
+    process whose run records what it did to molecules rather than to each reaction: from the change of a species only
+    that reaction makes or uses (``_own_species``). Read from the run's own record of the process's changes; where it
+    has none, from the listener's rates (one per species it lists, per second × the time step). ``basis``: the species
+    each reaction was read from, None where the run records none that is the reaction's alone."""
+    k = (run.name, P["key"])
+    with _LOCK:
+        hit = _EVENTS.get(k)
+    if hit is not None:
+        return hit
+    reactions, n = h.index.reactions, len(times)
+    ev, rec = np.zeros((n, len(rids)), dtype=np.int64), np.zeros((n, len(rids)), dtype=bool)
+    own, basis = _own_species(reactions, rids), [None] * len(rids)
+    change = {}                                  # species -> its change by the process at each of the player's ticks
+    if any(w["path"].rsplit("/", 1)[-1] == P["writer"] for w in getattr(run, "writers", None) or []):
+        source, idx = "record", {float(x): j for j, x in enumerate(run.times)}
+        at = [idx.get(float(t)) for t in times]
+        for sp in {s for o in own for s in o}:
+            d = run.writer_delta(sp, P["writer"])
+            if d is not None:
+                change[sp] = np.array([np.nan if a is None or a >= len(d) else d[a] for a in at], dtype=float)
+    else:
+        source, col = "listener", P["rates"]
+        said = col.split("__")[1] if "__" in col else col
+        ids = (h._model_facts(run).get("ids") or {}).get(P["rates_of"]) or []
+        try:
+            t = run_view.history_table(run, ["global_time", col])
+        except Exception:                        # noqa: BLE001 -- a run without the column says so, not a 500
+            t = None
+        if t is None or col not in t.column_names:
+            return {"why": f"the run recorded neither this process's changes nor {said}"}
+        tt, rows = t["global_time"].to_numpy(), t[col].to_pylist()
+        steps = np.diff(tt)
+        if not len(steps) or np.ptp(steps) > 1e-6:
+            return {"why": f"the run's time steps are not all the same length, so {said}'s rates (per second) cannot be "
+                           "turned into numbers of events"}
+        row_of = {float(x): j for j, x in enumerate(tt)}
+        A = np.full((n, len(ids)), np.nan)
+        for i, tm in enumerate(times):
+            j = row_of.get(float(tm))
+            if j is not None and rows[j] is not None and len(rows[j]) == len(ids):
+                A[i] = rows[j]
+        change = {sp: A[:, j] * steps[0] for j, sp in enumerate(ids)}
+    for j, r in enumerate(rids):
+        sp = next((s for s in own[j] if s in change), None)
+        if sp is not None:
+            basis[j] = sp
+            ev[:, j], rec[:, j] = _whole(change[sp], reactions[r]["stoich"][sp])
+    hit = {"ev": ev, "rec": rec, "basis": basis, "source": source}
+    with _LOCK:
+        _EVENTS[k] = hit
+    return hit
+
+
+def _main_product(h, right) -> "dict | None":
+    """What a reaction is named by: the first thing it makes that is not a small molecule, else the first."""
+    kind = lambda p: (h.index.entries.get(p["id"]) or {}).get("kind")        # noqa: E731
+    return next((p for p in right if kind(p) != "metabolite"), right[0] if right else None)
 
 
 def _by_events(ev, rec, rids, reactions, species, but=None):
@@ -753,6 +832,16 @@ def _per_tick(a, at) -> list:
     return [None if j is None or j >= len(a) else int(round(float(a[j]))) for j in at]
 
 
+def _binding(h, E, rids, j, eq) -> dict:
+    """What a binding's card says besides its counts: the molecule its events were read from and where, and the model's
+    dissociation constant, where the model gives one (one of each partner, one product)."""
+    b = (((h.regulation() if h.regulation else {}) or {}).get("sources") or {}).get("binding", {}).get(rids[j]) or {}
+    single = len(eq["left"]) == 2 and len(eq["right"]) == 1 and all(p["coeff"] == 1 for p in eq["left"] + eq["right"])
+    sp = E["basis"][j]
+    return {"read_from": h.index._participant(sp) if sp else None, "source": E["source"],
+            "kd_M": b.get("K") if single and b.get("is_kd") else None}
+
+
 def process(h, qs):
     """GET /api/player-process?run=&key=[&id=]: one process drawn as its own picture, for the Cell player.
 
@@ -760,14 +849,18 @@ def process(h, qs):
     first. With id (a reaction): at each of the player's ticks, how many times it happened (the run's listener), the
     count of each of its reactants and of what it makes (the run's own record), the other processes' changes to what it
     makes, and a check: the process's recorded change to what the reaction makes equals the events × stoichiometry of
-    all the process's reactions that make or use it. A tick not recorded is None."""
+    all the process's reactions that make or use it. A tick not recorded is None.
+
+    A "binding" is a reversible reaction: its events are net (forward − back, so they can be negative), read from what
+    the process did to a molecule that is this reaction's alone (``_net_events``), and checked against what the process
+    did to every molecule of the reaction."""
     run = h._run(qs)
     if run is None:
         return h._json(*h._no_run(qs))
     P = _process(h, qs.get("key", ""))
     if P is None:
         return h._json({"error": f"{h._model_name()}: no picture declared for process {qs.get('key', '')!r}"}, 404)
-    if P.get("picture") != "assembly":
+    if P.get("picture") not in ("assembly", "binding"):
         return h._json({"error": f"picture {P.get('picture')!r} is not one the player draws"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
@@ -777,41 +870,46 @@ def process(h, qs):
                                  "matched to this model's, so they are not read"}, 409)
     times = _series(h, run, spec).time
     rids = _reactions_of(h, P)
-    E = _events(h, run, P, len(times), times)
+    net = P["picture"] == "binding"
+    E = _net_events(h, run, P, rids, times) if net else _events(h, run, P, len(times), times)
     if "why" in E:
         return h._json({"key": P["key"], "label": P["label"], "error": E["why"]}, 404)
-    ev = E["ev"]
+    ev, rec = E["ev"], E["rec"]
     if ev.shape[1] != len(rids):
         return h._json({"key": P["key"], "label": P["label"],
                         "error": f"the run recorded {ev.shape[1]:,} reactions' events, the model has {len(rids):,} "
                                  f"{P['reactions']} reactions: they cannot be matched"}, 409)
-    rec = ev >= 0
     rid = qs.get("id")
     if not rid:
-        tot = np.where(rec, ev, 0).sum(axis=0)
+        up, back = np.where(rec, ev, 0).clip(0).sum(axis=0), -np.where(rec, ev, 0).clip(None, 0).sum(axis=0)
+        some = rec.any(axis=0)
         out = []
         for j, r in enumerate(rids):
             eq = h.index.reaction(r) or {}
-            made = (eq.get("right") or [{}])[0]
-            out.append({"id": r, "made": made.get("name") or r, "made_id": made.get("id"), "formed": int(tot[j])})
-        out.sort(key=lambda x: -x["formed"])
+            made = _main_product(h, eq.get("right") or []) or {}
+            out.append({"id": r, "made": made.get("name") or r, "made_id": made.get("id"),
+                        "of": " + ".join(p.get("short") or p["name"] for p in eq.get("left") or []),
+                        "formed": int(up[j]) if some[j] else None, **({"back": int(back[j]) if some[j] else None} if net else {})})
+        out.sort(key=lambda x: (x["formed"] is None, -((x["formed"] or 0) + (x.get("back") or 0))))
         return h._json({"key": P["key"], "label": P["label"], "picture": P["picture"],
-                        "ticks_recorded": int(rec.all(axis=1).sum()), "ticks": len(times), "reactions": out})
+                        "ticks_recorded": int(rec[:, some].all(axis=1).sum()) if some.any() else 0, "ticks": len(times), "reactions": out})
     if rid not in rids:
         return h._json({"error": f"{rid!r} is not one of the {P['reactions']} reactions"}, 404)
     j = rids.index(rid)
     eq = h.index.reaction(rid)
-    events = [None if x < 0 else int(x) for x in ev[:, j]]
+    events = [int(x) if ok else None for x, ok in zip(ev[:, j], rec[:, j])]
     # the run's own record: counts after each verified tick, at the player's ticks
     ledger = getattr(run, "bulk_counts", None) is not None and getattr(run, "times", None) is not None
     at = None
     if ledger:
         idx = {float(x): k for k, x in enumerate(run.times)}
         at = [idx.get(float(t)) for t in times]
-    parts = [dict(p, role="used") for p in eq["left"]] + [dict(p, role="made") for p in eq["right"]]
+    main = _main_product(h, eq["right"])
+    parts = [dict(p, role="used") for p in eq["left"]] + [dict(p, role="made" if p is main else "also") for p in eq["right"]]
     for p in parts:
         p["count"] = _per_tick(run.bulk_counts(p["species"]), at) if ledger else None
-    made = eq["right"][0]["species"] if eq["right"] else None
+        p["small"] = (h.index.entries.get(p["id"]) or {}).get("kind") == "metabolite"
+    made = main["species"] if main else None
     # the process's other reactions that make or use what this one makes (a larger complex built from it): at each tick
     # their events × its stoichiometry in them, together, and each of those reactions, by what they make
     rest, rest_of = None, []
@@ -823,7 +921,8 @@ def process(h, qs):
             for _, r2, c in others_r:
                 e2 = h.index.reaction(r2) or {}
                 rest_of.append({"id": r2, "made": ((e2.get("right") or [{}])[0]).get("name") or r2, "coeff": c})
-            rest = [None if not rec[i].all() else int(round(x)) for i, x in enumerate(tot)]
+            known = rec[:, [k2 for k2, _, _ in others_r]].all(axis=1)
+            rest = [int(round(x)) if ok else None for x, ok in zip(tot, known)]
     others, check = [], None
     if ledger and made:
         for w in run.writers:
@@ -831,6 +930,8 @@ def process(h, qs):
             d = run.writer_delta(made, name)
             if d is None or not np.any(d):
                 continue
+            if name == P.get("writer") and net:
+                continue                         # checked below, molecule by molecule
             if name == P.get("writer"):
                 # what the events say the process did to it: each of its reactions that makes or uses it, × its stoichiometry
                 want = _by_events(ev, rec, rids, h.index.reactions, made)
@@ -840,6 +941,16 @@ def process(h, qs):
                          "reactions": int(sum(1 for r2 in rids if h.index.reactions[r2]["stoich"].get(made)))}
                 continue
             others.append({"writer": w.get("label") or name, "change": _per_tick(d, at)})
+    if net and E["source"] == "record" and E["basis"][j]:
+        ok, same = np.ones(len(times), dtype=bool), np.ones(len(times), dtype=bool)
+        for p in parts:
+            d = run.writer_delta(p["species"], P["writer"])
+            got = np.array([np.nan if d is None or a is None or a >= len(d) else d[a] for a in at], dtype=float)
+            ks = [k2 for k2, r2 in enumerate(rids) if h.index.reactions[r2]["stoich"].get(p["species"])]
+            ok &= np.isfinite(got) & rec[:, ks].all(axis=1)
+            same &= np.abs(np.where(np.isfinite(got), got, 0) - _by_events(ev, rec, rids, h.index.reactions, p["species"])) < 0.5
+        check = {"ticks": int(ok.sum()), "agree": int((ok & same).sum()), "molecules": len(parts)}
     others.sort(key=lambda o: -sum(abs(x) for x in o["change"] if x is not None))
     return h._json({"key": P["key"], "label": P["label"], "id": rid, "equation": eq, "parts": parts,
-                    "events": events, "rest": rest, "rest_of": rest_of, "others": others, "check": check, "counted": ledger})
+                    "events": events, "rest": rest, "rest_of": rest_of, "others": others, "check": check, "counted": ledger,
+                    "picture": P["picture"], **(_binding(h, E, rids, j, eq) if net else {})})

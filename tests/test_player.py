@@ -384,19 +384,22 @@ def test_a_models_slice_names_its_own_quantities_and_layers_with_sizes(family):
 @pytest.mark.parametrize("family", FAMILIES)
 def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_picture(family):
     """What a model declares for the Cell player's Process card: each process once, with a label, a picture the player
-    draws, the type of its reactions, the listener column of their events, and the process's name in the run's record."""
+    draws, the type of its reactions, the listener column of their events (a binding: of its molecules' rates, and what
+    lists those molecules), and the process's name in the run's record."""
     procs = whole_cell(family).get("processes") or []
     keys = [p["key"] for p in procs]
     assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
     for p in procs:
-        assert p.get("label") and p.get("picture") in {"assembly"}, p
+        assert p.get("label") and p.get("picture") in {"assembly", "binding"}, p
         assert p.get("reactions") and p.get("writer"), p
-        assert str(p.get("events", "")).startswith("listeners__"), f"{family}: {p['key']}'s events are not a listener column"
+        col = p.get("events" if p["picture"] == "assembly" else "rates")
+        assert str(col).startswith("listeners__"), f"{family}: {p['key']}'s events are not a listener column"
+        assert p["picture"] != "binding" or p.get("rates_of"), f"{family}: {p['key']} does not say what its rates are of"
 
 
 def test_a_processs_events_are_read_at_each_of_the_players_ticks_and_unrecorded_ones_said():
     """The events of each reaction, as the run's listener wrote them, at each of the player's ticks, matched by time; a
-    tick whose row is missing (or of another length) is -1, not 0."""
+    tick whose row is missing (or of another length) is said not recorded, not 0."""
     import pyarrow as pa
 
     class Run:
@@ -409,7 +412,8 @@ def test_a_processs_events_are_read_at_each_of_the_players_ticks_and_unrecorded_
     P = {"key": "k", "events": "listeners__x__events"}
     player_routes._EVENTS.pop(("fake-events", "k"), None)
     E = player_routes._events(None, Run(), P, 4, [0.0, 1.0, 2.0, 3.0])
-    assert E["ev"].tolist() == [[1, 0], [2, 5], [-1, -1], [-1, -1]]
+    assert E["rec"].tolist() == [[True, True], [True, True], [False, False], [False, False]]
+    assert E["ev"][:2].tolist() == [[1, 0], [2, 5]]
 
 
 def test_what_the_events_say_a_process_did_to_a_species_sums_each_reaction_by_its_stoichiometry():
@@ -424,3 +428,71 @@ def test_what_the_events_say_a_process_did_to_a_species_sums_each_reaction_by_it
     assert player_routes._by_events(ev, rec, rids, reactions, "AA").tolist() == [2.0, -2.0, 0.0]
     assert player_routes._by_events(ev, rec, rids, reactions, "AA", but="make").tolist() == [-1.0, -2.0, 0.0]
     assert player_routes._by_events(ev, rec, rids, reactions, "A").tolist() == [-6.0, 0.0, 0.0]
+
+
+# a binding network with each case: P binds L (PL is that reaction's alone); D binds two ligands, and the form with the
+# first is also used up by a third reaction, so what is each one's alone differs
+_BIND = {"bind": {"stoich": {"P": -1, "L": -2, "PL": 1}}, "with_t": {"stoich": {"D": -1, "T": -1, "DT": 1}},
+         "with_u": {"stoich": {"D": -1, "U": -2, "DU": 1}}, "turn": {"stoich": {"DT": -1, "DU": 1, "H": 1}}}
+_BIND_P = {"key": "b", "picture": "binding", "writer": "binder", "rates": "listeners__b__rates", "rates_of": "made"}
+_BIND_NET = [[3, 2, 0, 1], [-2, 0, -1, 0], [0, -4, 5, 2], [1, 1, 1, 0]]      # ticks x reactions, forward − back
+
+
+def _bind_run(name, record, step=1.0, times=None, spoil=None):
+    """A run of that network: its own record of each molecule's change, or only the listener's rates."""
+    import numpy as np
+    import pyarrow as pa
+    from types import SimpleNamespace
+    net, made = np.array(_BIND_NET, dtype=float), ["PL", "DT", "DU", "H"]
+    times = times or [step * i for i in range(len(net))]
+    change = {sp: sum(net[:, j] * r["stoich"].get(sp, 0) for j, r in enumerate(_BIND.values()))
+              for sp in {s for r in _BIND.values() for s in r["stoich"]}}
+    if spoil:
+        change[spoil[0]][spoil[1]] = spoil[2]
+    rates = [[change[sp][i] / step for sp in made] for i in range(len(net))]
+    run = SimpleNamespace(name=name, times=times, writers=[{"path": "cell/binder"}] if record else [],
+                          writer_delta=lambda sp, w: change.get(sp),
+                          read_history=lambda cols: pa.table({"global_time": times, "listeners__b__rates": rates}))
+    h = SimpleNamespace(index=SimpleNamespace(reactions=_BIND), _model_facts=lambda r: {"ids": {"made": made}})
+    player_routes._EVENTS.pop((name, "b"), None)
+    return player_routes._net_events(h, run, _BIND_P, list(_BIND), times)
+
+
+def test_net_events_are_read_from_a_molecule_that_is_the_reactions_alone():
+    """Forward and back, each reaction's own count: never from a molecule another reaction also changes."""
+    E = _bind_run("bind-record", record=True)
+    assert E["source"] == "record" and E["rec"].all()
+    assert E["ev"].tolist() == _BIND_NET
+    for r, sp in zip(_BIND, E["basis"]):
+        assert [q for q in _BIND if sp in _BIND[q]["stoich"]] == [r]
+
+
+@pytest.mark.parametrize("step", [1.0, 2.0])
+def test_net_events_from_the_listeners_rates_agree_and_the_inseparable_ones_are_not_recorded(step):
+    """Without the run's own record: rate × time step, for the reactions with a listed molecule of their own; the others
+    (every listed molecule shared) are not recorded, never split between reactions."""
+    E = _bind_run(f"bind-listener-{step}", record=False, step=step)
+    assert E["source"] == "listener"
+    assert E["basis"] == ["PL", None, None, "H"]
+    for j, sp in enumerate(E["basis"]):
+        assert E["rec"][:, j].all() == (sp is not None) and E["rec"][:, j].any() == (sp is not None)
+        if sp:
+            assert E["ev"][:, j].tolist() == [row[j] for row in _BIND_NET]
+
+
+def test_a_change_that_is_not_a_whole_number_of_events_is_not_recorded_rather_than_rounded():
+    E = _bind_run("bind-half", record=True, spoil=("PL", 1, 0.5))
+    assert E["rec"][:, 0].tolist() == [True, False, True, True] and E["rec"][:, 1:].all()
+
+
+def test_rates_over_time_steps_of_different_lengths_are_not_turned_into_events():
+    E = _bind_run("bind-uneven", record=False, times=[0.0, 1.0, 3.0, 4.0])
+    assert "not all the same length" in E["why"]
+
+
+def test_a_reaction_is_named_by_what_it_makes_that_is_not_a_small_molecule():
+    from types import SimpleNamespace
+    h = SimpleNamespace(index=SimpleNamespace(entries={"pi": {"kind": "metabolite"}, "X": {"kind": "protein"}}))
+    assert player_routes._main_product(h, [{"id": "pi"}, {"id": "X"}])["id"] == "X"
+    assert player_routes._main_product(h, [{"id": "pi"}])["id"] == "pi"
+    assert player_routes._main_product(h, []) is None
