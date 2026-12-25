@@ -1369,7 +1369,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plprocmenu { font: 13px var(--font); margin-right: 8px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
 .plproc { position: relative; }
 .plproc .gh select, .plproc .gh input { font: 12.5px var(--font); margin-left: 6px; vertical-align: middle; }
-.plproc .gh input { width: min(320px, 60%); }
+.plproc .gh input { width: min(320px, 50%); }
 .plprocfind input { width: 300px; } .plprocfind .plotres { max-height: 360px; overflow-y: auto; font-weight: 400; font-size: 13px; }
 .plprocfind .plotres button[aria-current] { background: var(--hover); }
 .plproceq { margin: 0 0 8px; font-size: 13px; line-height: 1.5; }
@@ -9070,7 +9070,7 @@ function plRender() {
     </div>
     <div class="plgrip" role="separator" aria-orientation="vertical" title="Drag to make the drawings wider or narrower · double-click for the fitted width"></div>
     <div class="plright">
-    ${plProcKey() ? `<section class="panel plproc"><h3 class="gh">${esc(proc.label || "Process")} ${proc.picture === "track" ? aboutBtn("pl-procaboutpop", "process") : ""}<span id="pl-procctl"></span></h3>${proc.picture === "track" ? `<div id="pl-procaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-procabout"></div></div>` : ""}<div id="pl-proc"></div></section>` : ""}
+    ${plProcKey() ? `<section class="panel plproc"><h3 class="gh">${esc(proc.label || "Process")} ${aboutBtn("pl-procaboutpop", "process")}<span id="pl-procctl"></span></h3><div id="pl-procaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-procabout"><p>${PL_PROC_LINE}</p></div></div><div id="pl-proc"></div></section>` : ""}
     ${hasChrom && upFirst ? upClose : ""}
     <section class="panel plstrip"><h3 class="gh">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `Cell ${plOver()}`} <span class="cat">— vertical line: current time step; click a chart to go there</span></h3><div class="plcharts plstripcharts" id="pl-strip"></div></section>
 
@@ -10347,7 +10347,7 @@ function plProc() {
   if (!D) { host.innerHTML = `<p class="cat">The model lists no reactions for this process.</p>`; return; }
   if (D.error) { host.innerHTML = `<p class="cat">${esc(D.error)}</p>`; return; }
   // the charts are drawn once for the one picked; a time step moves only their cursor and readouts (plCursor) and the line below
-  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; if (D.picture === "track") plAbout("#pl-procabout", plTrackAbout(D)); host.innerHTML = D.picture === "track" ? plTrackCharts(D) : D.picture === "sites" ? plSitesCharts(D) : D.picture === "occupancy" ? plOccCharts(D) : D.picture === "relay" ? plRelayCharts(D) : plProcCharts(D);
+  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; plAbout("#pl-procabout", plProcAbout(D)); host.innerHTML = D.picture === "track" ? plTrackCharts(D) : D.picture === "sites" ? plSitesCharts(D) : D.picture === "occupancy" ? plOccCharts(D) : D.picture === "relay" ? plRelayCharts(D) : plProcCharts(D);
     host.querySelectorAll(".plplot svg").forEach((svg) => svg.addEventListener("click", (e) => {
       const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (PLAYER.meta.time.length - 1))); }));
     plCursor(); }
@@ -10458,9 +10458,7 @@ function plRelayCharts(D) {
       ${line(reg, "off", true)}${sens.map((q) => line(q, "on", true) + line(q, "off", true) + R.idleOf(q.k).map((x) => plProcChart({title: `${x.d.name}, switched off (copies)`, v: x.d.count, col: "var(--muted)", key: `i${x.j}`, small: true})).join("")).join("")}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
     <p class="plprocnote" id="pl-procnow"></p>
-    ${D.on_dna ? `<p class="plprocnote">Copies bound to promoters are not in these counts.</p>` : ""}
-    <p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="At each time step, what ${esc(D.label.toLowerCase())} added to one form of each protein of this system should equal what it took from the other, as the run records them.">${ok ? "✓" : "⚠"} What one form gained the other lost at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps</p>
-    <p class="plprocnote">net: the model solves these reactions together and the run records only each protein's change, not how often each reaction happened. A protein that takes a ${esc(g.name)} and passes it on within one time step shows no change · vertical line: current time step; click a chart to go there</p>`;
+    <p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="At each time step, what ${esc(D.label.toLowerCase())} added to one form of each protein of this system should equal what it took from the other, as the run records them.">${ok ? "✓" : "⚠"} What one form gained the other lost at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps</p>`;
 }
 // what the relay's strips and its line say at this time step
 function plRelayNow(D) {
@@ -10514,8 +10512,7 @@ function plOccCharts(D) {
       ${D.units.map((u, k) => `<tr data-ou="${k}"><td><a class="plink" href="#id=${encodeURIComponent(u.id)}" title="${esc(u.name)}">${esc(plShortName(u.name, 34))}</a></td><td>${plOccFold(u)}</td><td><b data-ob></b> of <b data-oc></b></td></tr>`).join("")}</tbody></table>
     <p class="plprocnote" id="pl-procnow"></p>
     ${chk(C.agree, C.ticks, "The number bound equals the copies this process took", "Two records in the run, checked against each other: the number of promoters the process says it bound, and how many copies it took from the factor's free ones.")}
-    ${D.inactive ? chk(C.chance_agree, C.chance_ticks, "The chance equals active ÷ (active + inactive)", "The chance the run recorded, against the copies counted at the moment the process ran.") : ""}
-    <p class="plprocnote">Every time step the model releases all bound copies and draws each promoter again, at random. So which promoters are bound changes from step to step, and a copy staying on one is not something the model has · vertical line: current time step; click a chart to go there</p>`;
+    ${D.inactive ? chk(C.chance_agree, C.chance_ticks, "The chance equals active ÷ (active + inactive)", "The chance the run recorded, against the copies counted at the moment the process ran.") : ""}`;
 }
 // what the factor's strip, its units and its line say at this time step
 function plOccNow(D) {
@@ -10577,9 +10574,8 @@ function plSitesCharts(D) {
       ${D.forms.map((f, k) => plProcChart({title: `${f.label} free (copies)`, v: f.free, col: `var(${R.col.get(f.value)})`, key: `f${k}`, small: true, marks: D.starts})).join("")}
       ${plProcChart({title: `All ${D.site[1]}`, v: D.total, col: "var(--muted)", key: "total", small: true, marks: D.starts})}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
-    <p class="plprocnote">${D.starts.length ? `<i aria-hidden="true" style="display:inline-block;height:11px;border-left:2px dashed var(--warn);margin:0 5px 0 2px;vertical-align:-1px"></i>an ${ori} was replicated (${D.starts.map((k) => min(T[k])).join(", ")} min)` : `No ${ori} was replicated in this run`}. A fork that passes a ${one} leaves two, both empty.</p>
-    ${C && C.ticks ? `<p class="plprocnote"${C.agree === C.ticks ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: the ${many} listed as bound, and the free copies the model's processes took or gave back.">${C.agree === C.ticks ? "✓" : "⚠"} The change in bound ${what} equals the free copies taken at ${fmt(C.agree)} of ${fmt(C.ticks)} time steps${C.agree === C.ticks ? "" : ` (over the run, ${fmt(Math.abs(C.net))} ${C.net < 0 ? "fewer" : "more"} bound than taken)`}</p>` : ""}
-    <p class="plprocnote">Every time step the model works out how many ${many} of each group are bound, then draws which ones at random. So the numbers are the model's, but a copy staying on one ${one} is not something it has · vertical line: current time step; click a chart to go there</p>`;
+    <p class="plprocnote">${D.starts.length ? `<i aria-hidden="true" style="display:inline-block;height:11px;border-left:2px dashed var(--warn);margin:0 5px 0 2px;vertical-align:-1px"></i>an ${ori} was replicated (${D.starts.map((k) => min(T[k])).join(", ")} min)` : `No ${ori} was replicated in this run`}</p>
+    ${C && C.ticks ? `<p class="plprocnote"${C.agree === C.ticks ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: the ${many} listed as bound, and the free copies the model's processes took or gave back.">${C.agree === C.ticks ? "✓" : "⚠"} The change in bound ${what} equals the free copies taken at ${fmt(C.agree)} of ${fmt(C.ticks)} time steps${C.agree === C.ticks ? "" : ` (over the run, ${fmt(Math.abs(C.net))} ${C.net < 0 ? "fewer" : "more"} bound than taken)`}</p>` : ""}`;
 }
 // what the card says at this time step
 function plSitesNow(D) {
@@ -10670,7 +10666,20 @@ function plTrackAbout(D) {
     off.length ? `In the model its transcripts can stop early (attenuation); that is switched off in this run.` : "",
     none.length ? `Not recorded in this run: ${none.map((e) => esc(e.label)).join(", ")}.` : "",
     birth >= 0 ? `Until ${min(T[birth])} min some ${many} on this stretch had been there since birth. Which unit they are on is not known, so the number on it is at least the one shown.` : "",
-    "Vertical line on the charts: the current time step. Click a chart to go there."];
+  ];
+}
+// how to read a process's card, whatever its picture: behind the button in its heading. Results, checks and what is
+// missing from a run stay on the card
+const PL_PROC_LINE = "Vertical line on the charts: the current time step. Click a chart to go there.";
+function plProcAbout(D) {
+  const notes = {track: plTrackAbout,
+    relay: () => [`Net: the model solves these reactions together and the run records only each protein's change, not how often each reaction happened. A protein that takes a ${esc(D.group.name)} and passes it on within one time step shows no change.`,
+      D.on_dna ? "Copies bound to promoters are not in these counts." : ""],
+    occupancy: () => ["Every time step the model releases all bound copies and draws each promoter again, at random. So which promoters are bound changes from step to step, and a copy staying on one is not something the model has."],
+    sites: () => [`Every time step the model works out how many ${esc(D.site[1])} of each group are bound, then draws which ones at random. So the numbers are the model's, but a copy staying on one ${esc(D.site[0])} is not something it has.`,
+      `A fork that passes a ${esc(D.site[0])} leaves two, both empty.`],
+    binding: () => [D.events.every((x) => x == null) ? "" : "Net: the model solves for the balance at each time step, so binding and release within one are not recorded apart."]}[D.picture];
+  return [...(notes ? notes(D) : []), PL_PROC_LINE];
 }
 // from the time step before to this one, on each copy: where each one now on the unit was (0 for one that has just started),
 // and those that have left at its end. The run lists places, not which is which, so they are paired in their order along
@@ -10822,8 +10831,7 @@ function plProcCharts(D) {
       return p.count ? plProcChart({title: `${nm(p)}${p.coeff !== 1 ? ` (×${fmt(p.coeff)} per copy)` : ""}`, v: p.count, col: colOf(k), key: `u${k}`, small: true}) : `<div class="plchart"><div class="cat">${esc(nm(p))}</div><p class="cat">not recorded</p></div>`; }).join("")}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
     <p class="plprocnote" id="pl-procnow"></p>
-    ${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="${bind ? `The model works out a balance at each time step and records what it did to each molecule, not how many times each reaction happened. The net events are read from ${esc(D.read_from ? D.read_from.short || D.read_from.name : "")}, which no other reaction of this process makes or uses. ` : "Two records in the run, checked against each other: "}${bind ? "Checked on every molecule of the reaction: how" : "how"} many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}
-    <p class="plprocnote">${bind && !blank ? "net: the model solves for the balance at each time step, so binding and release within one are not recorded apart · " : ""}vertical line: current time step; click a chart to go there</p>`;
+    ${chk ? `<p class="plprocnote"${ok ? "" : ` style="color:var(--warn)"`} title="${bind ? `The model works out a balance at each time step and records what it did to each molecule, not how many times each reaction happened. The net events are read from ${esc(D.read_from ? D.read_from.short || D.read_from.name : "")}, which no other reaction of this process makes or uses. ` : "Two records in the run, checked against each other: "}${bind ? "Checked on every molecule of the reaction: how" : "how"} many times each reaction happened at each time step, times the molecules each takes and makes, should equal how much ${esc(D.label.toLowerCase())} changed each of those molecules, as the run records it. ${ok ? "They match at every time step, so the counts drawn here agree with the run's molecule counts." : "Where they differ, the counts drawn here and the run's molecule counts disagree."}">${chk}</p>` : ""}`;
 }
 // following a process in the cell: on (remembered), and the complex picked, read for this run
 function plProcLens() { const D = PL_PROC.data;
