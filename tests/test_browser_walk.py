@@ -560,6 +560,52 @@ def test_the_metabolic_network_shows_the_runs_fluxes(page, with_run):
     assert ("All fluxes are constant over this run" in side) == bool(d["steady"]), "the unchanging-fluxes note does not match the run"
 
 
+def test_one_box_follows_a_process_or_molecules_and_each_replaces_the_other(page, with_run):
+    """One box finds everything that can be followed. What is picked is what is named in the bar: a molecule takes a process's
+    place and a process the molecules', also when a page is opened on a molecule with a process remembered."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    pid = next((r["id"] for r in cat["rows"] if r.get("end")), None)
+    if not pid:
+        pytest.skip("the run recorded no protein copies")
+    p.open(f"/?run={RUN}#player", "#pl-follow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("PLAYER.meta && plFrameReady(PLAYER.i)", timeout=WAIT_MS)
+    # two processes by name, whichever model this is: the box needs their names only
+    p.pg.evaluate("() => { PLAYER.meta.processes = [{key: 'test-a', label: 'Alpha making'}, {key: 'test-b', label: 'Beta binding'}]; plRender(); }")
+    state = lambda: p.pg.evaluate("({ids: PLAYER.followIds, proc: plProcKey(), chips: document.querySelectorAll('.plfollow .plchip').length, hash: location.hash})")
+    box, options = p.pg.locator("#pl-follow"), p.pg.locator("#pl-followres [role=option]")
+    assert p.pg.locator(".plfollow select").count() == 0, "a second control to follow with"
+    box.click()
+    assert options.all_inner_texts() == ["Alpha making", "Beta binding"]
+    p.pg.keyboard.press("Enter")
+    assert state()["proc"] is None, "Enter picked a process nobody pointed at"
+    box.fill("beta")
+    p.pg.keyboard.press("Enter")
+    p.pg.wait_for_function("plProcKey() === 'test-b'", timeout=WAIT_MS)
+    assert (state()["ids"], state()["chips"]) == ([], 1)
+    box.fill(pid)
+    mine = p.pg.locator(f'#pl-followres [data-id="{pid}"]')
+    mine.wait_for(timeout=WAIT_MS)
+    assert "instead of Beta binding" in p.text("#pl-followres")
+    mine.click()
+    p.pg.wait_for_function("PLAYER.focuses.length === 1 && document.querySelector('.plfollow [data-unf]')", timeout=WAIT_MS)
+    s = state()
+    assert (s["ids"], s["proc"], s["chips"]) == ([pid], None, 1), s
+    box.click()
+    options.first.click()
+    p.pg.wait_for_function("plProcKey() === 'test-a' && document.querySelector('.plfollow [data-unproc]')", timeout=WAIT_MS)
+    s = state()
+    assert (s["ids"], s["chips"], s["hash"]) == ([], 1, "#player"), s
+    # a molecule still being read when a process is picked does not come back
+    p.pg.evaluate("async (id) => { PLAYER.focusCache.clear(); const a = plFollow(id), b = plProcChoose('test-b'); await Promise.all([a, b]); }", pid)
+    s = state()
+    assert (s["ids"], s["proc"], s["chips"], p.pg.evaluate("PLAYER.focuses.length")) == ([], "test-b", 1, 0), s
+    p.pg.evaluate("(id) => { location.hash = `#player/${encodeURIComponent(id)}`; }", pid)
+    p.pg.wait_for_function("PLAYER.followIds.length === 1 && PLAYER.focuses.length === 1", timeout=WAIT_MS)
+    assert p.pg.evaluate("[PL_PROC.key, localStorage.getItem('pl.process')]") == [None, None]
+
+
 @pytest.mark.parametrize("kind", ["proteins", "complexes", "rnas"])
 def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, kind):
     """Following a protein (or a complex, through its subunits, or an RNA a gene makes) the run recorded: the player shows its gene-to-
