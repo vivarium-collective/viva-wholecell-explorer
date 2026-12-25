@@ -168,11 +168,15 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
              # initiation and elongation together: a polymerase starts on a unit in the one (transcript_initiation.py) and
              # moves and leaves in the other (transcript_elongation.py), or is taken off by a fork
              # (chromosome_structure.py), all within the time step. Which unit each is on: polymerases.py
-             {"key": "transcription", "label": "Transcription", "picture": "track", "writer": "ecoli-transcript-elongation",
+             {"key": "transcription", "label": "Transcription and RNA degradation", "picture": "track", "writer": "ecoli-transcript-elongation",
               "what": ["RNA polymerase", "RNA polymerases"], "layer": "rnap",
               # what each makes as it goes, as long as the way it has come from the unit's start: transcript_elongation.py
               # adds the same number of nucleotides to the transcript's length and to the polymerase's coordinate
               "makes": ["RNA", "RNAs"],
+              # what then becomes of them: rna_degradation.py. An endoRNase cuts an mRNA, still being made or not, which can
+              # then not be translated (can_translate False); the step after one is both cut and full length it is removed.
+              # A free tRNA or rRNA is removed in the step it is cut
+              "fate": "ecoli-rna-degradation_evolver",
               "free": "APORNAP-CPLX[c]",          # sim_data.molecule_ids.full_RNAP: the inactive ones, drawn from and given back to
               # the chance each unit that can stop early (tRNA attenuation) does: all 0 where the feature is off
               "stop_chance": "listeners__transcript_elongation_listener__attenuation_probability",

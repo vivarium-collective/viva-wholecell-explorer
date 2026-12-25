@@ -96,6 +96,12 @@ checked against those that started less those that left. The starts and ends are
 - what moves, in the singular and the plural (`what`), and the free ones' molecule (`free`);
 - what each makes on its way, in the singular and the plural (`makes`), only where its length is the distance the maker has
   come from the unit's start: it is then drawn growing from each one. Leave it out otherwise;
+- the process that then takes those RNAs apart (`fate`), as the run's record names it: an mRNA unit's card goes on to its
+  copies in the cell, how many were cut and removed at each time step, and its half-life in the model beside the one its
+  copies had. These are worked out from the run's per-unit counts and checked against its count of RNAs degraded for each
+  gene. It assumes that a cut mRNA leaves the translatable count at once and is removed in the step after it is both cut and
+  full length: leave it out where that is not so. For a unit of other RNAs, how many of each were degraded
+  at each time step;
 - the chromosome layer that lists them (`layer`), with its `id`, `initiations` and `count`: which unit each is on is worked
   out from these (`polymerases.py`), and one there since birth is said to be unknown;
 - the column of the chance of stopping early (`stop_chance`), all 0 in a run where the model has it switched off;

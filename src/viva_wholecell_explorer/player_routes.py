@@ -1268,6 +1268,105 @@ def _on_unit(h, run, P, u, t, times, n_listed) -> tuple:
     return ([int(on[r]) if w else None for r, w in zip(rows, whole)], [int(near[r]) if w else None for r, w in zip(rows, whole)])
 
 
+#: fewer events than this say too little for a half-life of their own
+DECAY_FEW = 10
+
+
+def _unit_decay(reg, series, idx, us) -> "dict | None":
+    """mRNA units (us) at the player's ticks, one row each (NaN: not known). A run counts the copies that can be translated,
+    whole ("full") and being made ("nascent"), so one that is cut leaves that count: "cut" is those before + started - those
+    after. "waiting", cut and whole: whole ones before + finished - whole ones after. The model removes these in the next
+    step: "removed". "held", cut while being made and not whole yet, adds up those cut less those that got whole, from the
+    first tick on. A polymerase taken off by a fork takes its RNA with it, cut or not: how many were cut is not known then."""
+    a = series.a
+    if not {"mrna_tu_full", "mrna_tu_partial", "init", "finished"} <= set(a) or not len(us):
+        return None
+    us = np.asarray(us)
+    rows = np.where(idx >= 0, np.asarray(series.rows)[idx], -1)
+
+    def of(key, which):
+        ok = rows >= 0
+        ok[ok] = np.asarray(series.valid[key])[rows[ok]]
+        out = np.full((len(us), len(idx)), np.nan)
+        out[:, ok] = np.asarray(a[key][:, rows[ok]], dtype=float)[which]
+        return out
+    pos = np.array([reg["tus"][u]["mrna_pos"] for u in us])
+    full, nascent, init, done = of("mrna_tu_full", pos), of("mrna_tu_partial", pos), of("init", us), of("finished", us)
+    lost = of("cut_short", us) if "cut_short" in a else np.full(full.shape, np.nan)
+    for k, u in enumerate(us):                   # one that can stop early leaves that way too
+        if reg["tus"][u].get("attenuation_pos") is not None and "atten" in a:
+            lost[k] += of("atten", np.full(len(us), reg["tus"][u]["attenuation_pos"]))[k]
+    nan = np.full((len(us), 1), np.nan)
+    before = lambda x: np.where(np.concatenate([[False], idx[1:] == idx[:-1] + 1]), np.concatenate([nan, x[:, :-1]], axis=1), np.nan)   # noqa: E731
+    live = full + nascent
+    cut = before(live) + init - lost - live
+    waiting = before(full) + done - full
+    held = np.concatenate([np.zeros((len(us), 1)), np.cumsum((cut - waiting)[:, 1:], axis=1)], axis=1)
+    held -= np.minimum(0, np.nanmin(held, axis=1, keepdims=True))        # some were cut before the first tick
+    return {"full": full, "nascent": nascent, "started": init, "finished": done, "cut": np.where(lost == 0, cut, np.nan),
+            "waiting": waiting, "removed": before(waiting), "held": held}
+
+
+def _ints(a) -> list:
+    return [int(round(x)) if np.isfinite(x) else None for x in np.asarray(a, dtype=float)]
+
+
+def _seen_half_life(pool, gone, times) -> dict:
+    """The half-life (min) that this many copies and this many lost would have: ln 2 x copies x time / lost. None where
+    fewer than ``DECAY_FEW`` were lost."""
+    pool, gone, dt = np.asarray(pool, dtype=float)[:-1], np.asarray(gone, dtype=float)[1:], np.diff(np.asarray(times, dtype=float))
+    ok = np.isfinite(pool) & np.isfinite(gone)
+    n = float(gone[ok].sum())
+    return {"lost": int(n), "min": float(np.log(2) * (pool * dt)[ok].sum() / n / 60) if n >= DECAY_FEW else None}
+
+
+def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
+    """What becomes of a unit's finished RNA (P["fate"]). An mRNA's: at each tick its copies in each state, how many were cut
+    and removed (``_unit_decay``), the half-life the model gives it and the one its copies had. ``check``: the removals of
+    every unit with one of its genes, added up, against the run's own count for each gene. Another RNA is counted by gene
+    and not by unit: how many copies of each one the unit makes there are (in complexes and ribosomes too) and how many were
+    removed at each tick, the latter checked against what the process did to its copies in the run's record. None where the
+    model does not declare it or the run did not record it."""
+    if not P.get("fate") or "c_degraded" not in series.a:
+        return None
+    from viva_wholecell_explorer.regulation import base_of
+    tus, genes, t = reg["tus"], reg["cistrons"], reg["tus"][u]
+
+    def recorded(c):
+        out = np.full(len(idx), np.nan)
+        out[idx >= 0] = [np.nan if x is None else x for x in _ticks_of(series, idx[idx >= 0], "c_degraded", c)]
+        return out
+    if t.get("is_mRNA") and t.get("mrna_pos", -1) >= 0:
+        mine = [c for c in t["cistrons"] if genes[c]["is_mRNA"] and all(tus[x].get("mrna_pos", -1) >= 0 for x in genes[c]["tus"])]
+        us = sorted({u, *(x for c in mine for x in genes[c]["tus"])})
+        U = _unit_decay(reg, series, idx, us)
+        if U is None:
+            return None
+        k = us.index(u)
+        ok, same = np.ones(len(idx), bool), np.ones(len(idx), bool)
+        for c in mine:
+            got, rec = U["removed"][[us.index(x) for x in genes[c]["tus"]]].sum(axis=0), recorded(c)
+            ok, same = ok & np.isfinite(got) & np.isfinite(rec), same & (got == rec)
+        return {**{q: _ints(U[q][k]) for q in ("full", "held", "waiting", "cut", "removed")},
+                "half_life": {"model": t.get("half_life_min"), **_seen_half_life(U["full"][k] + U["nascent"][k], U["cut"][k], times)},
+                "check": {"genes": len(mine), "ticks": int(ok.sum()), "agree": int((ok & same).sum())} if mine else None}
+    at, out = [int(k) if k >= 0 else None for k in idx], []
+    for c in t["cistrons"]:
+        g, gone = genes[c], recorded(c)
+        if g["is_mRNA"]:
+            continue
+        x = h.index.entries.get(g["id"]) or {}
+        own = [s for s, n in (reg.get("rna_membership") or {}).get(g["id"]) or [] if n and base_of(s) == g["id"]]
+        did = [d for d in (run.writer_delta(s, P["fate"]) for s in own) if d is not None] if getattr(run, "writer_delta", None) else []
+        rec = np.array([np.nan if j is None or j >= len(did[0]) else sum(d[j] for d in did) for j in at], dtype=float) if did else np.full(len(at), np.nan)
+        ok, tot = np.isfinite(gone) & np.isfinite(rec), series.rna_total(g["id"])
+        out.append({"id": g["id"], "name": x.get("short") or x.get("name") or g["id"],
+                    "removed": _ints(gone),
+                    "copies": _ints([np.nan if j is None or j >= len(tot[0]) else tot[0][j] for j in at]) if tot is not None and len(tot[0]) else None,
+                    "units": len(g["tus"]), "check": {"ticks": int(ok.sum()), "agree": int((-rec[ok] == gone[ok]).sum())}})
+    return {"rnas": out} if out else None
+
+
 def _track(h, run, P, qs):
     """The Process card's "track": molecules that start on a stretch of the chromosome, move along it and leave at its end
     (RNA polymerases on a transcription unit; whole_cell PROCESSES). Without id: each unit, with how many started on it
@@ -1277,7 +1376,8 @@ def _track(h, run, P, qs):
     free ones; and the whole cell's numbers the model declares.
 
     ``check``: at how many ticks the change in how many are on it is those that started less those that left. The first
-    comes from the positions the run lists, the others from its counts of events."""
+    comes from the positions the run lists, the others from its counts of events. ``fate``: what then becomes of what was
+    made (``_fate``)."""
     head = {"key": P["key"], "label": P["label"], "picture": P["picture"], "what": P["what"], "makes": P.get("makes")}
     reg = h.regulation() if h.regulation else None
     series = h._series_of(run)
@@ -1352,7 +1452,8 @@ def _track(h, run, P, qs):
         "starts_on": polymerases.starts_of(_found(h, run), u, [float(x) for x in times]), "ends": ends, "on": on, "unknown": unknown,
         "free": _per_tick(free, at) if free is not None else None,
         "listed": None if n_listed is None else [int(x) if np.isfinite(x) else None for x in n_listed],
-        "cell": [{"label": c["label"], "about": c.get("about"), "v": scalars.get(c["column"])} for c in P.get("cell") or []], "check": check})
+        "cell": [{"label": c["label"], "about": c.get("about"), "v": scalars.get(c["column"])} for c in P.get("cell") or []], "check": check,
+        "fate": _fate(h, run, P, reg, series, idx, times, u)})
 
 
 def process(h, qs):

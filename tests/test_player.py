@@ -907,3 +907,118 @@ def test_a_run_without_the_per_unit_records_says_so():
     status, D = _track_reply("tk-k", series={})
     assert status == 404 and "did not record" in D["error"] and "reactions" not in D
     assert _track_reply("tk-l", id="Z")[0] == 404
+
+
+# what becomes of the RNAs (_fate): two mRNA units with gene g on both and h on the first only, and a tRNA t. A synthetic cell is stepped by the
+# model's rule (a cut copy leaves the translatable count at once; one cut and full length is gone the step after), and
+# keeps the truth the card has to work out from the counts
+
+def _decay_cell(n=60, seed=3, fork=()):
+    import numpy as np
+    rng, out = np.random.default_rng(seed), {k: np.zeros((2, n)) for k in ("full", "nascent", "init", "finished", "cut_short", "cut", "waiting", "removed", "held")}
+    for u in range(2):
+        rna = []                                       # [steps left to be made, cut]
+        for t in range(n):
+            out["removed"][u, t] = sum(1 for m, c in rna if c and m <= 0)
+            rna = [x for x in rna if not (x[1] and x[0] <= 0)]
+            started = int(rng.integers(0, 4))
+            rna += [[int(rng.integers(2, 6)), False] for _ in range(started)]
+            out["init"][u, t] = started
+            if t in fork and any(m > 0 for m, _ in rna):
+                rna.remove(next(x for x in rna if x[0] > 0))
+                out["cut_short"][u, t] = 1
+            for x in rna:
+                if not x[1] and rng.random() < 0.15:
+                    x[1] = True
+                    out["cut"][u, t] += 1
+                if x[0] > 0:
+                    x[0] -= 1
+                    # the listener counts every finished transcript, cut or not
+                    out["finished"][u, t] += x[0] == 0
+            for k, want in (("full", (False, False)), ("nascent", (True, False)), ("waiting", (False, True)), ("held", (True, True))):
+                out[k][u, t] = sum(1 for m, c in rna if (m > 0, c) == want)
+    return out
+
+
+def _fate_of(cell, u, drop=(), wrong=0, delta=None, declared=True):
+    import numpy as np
+    from types import SimpleNamespace
+    n = cell["full"].shape[1]
+    tus = [{"id": "A[c]", "is_mRNA": True, "mrna_pos": 1, "cistrons": [0, 1], "coordinate": 5, "forward": True, "length": 90, "half_life_min": 2.0},
+           {"id": "B[c]", "is_mRNA": True, "mrna_pos": 0, "cistrons": [0], "coordinate": 9, "forward": True, "length": 50, "half_life_min": 3.0},
+           {"id": "C[c]", "is_mRNA": False, "is_tRNA": True, "mrna_pos": -1, "cistrons": [2, 3], "coordinate": 0, "forward": True, "length": 9}]
+    genes = [{"id": "g", "is_mRNA": True, "tus": [0, 1]}, {"id": "h", "is_mRNA": True, "tus": [0]},
+             {"id": "t", "is_mRNA": False, "tus": [2], "mature_pos": 0, "half_life_min": 60.0}, {"id": "s", "is_mRNA": False, "tus": [2], "mature_pos": 1}]
+    lost_t = np.arange(n) % 3
+    gene = np.array([cell["removed"].sum(axis=0), cell["removed"][0], lost_t, np.zeros(n)])
+    gene[0, n // 2] += wrong
+    a = {"mrna_tu_full": cell["full"][::-1], "mrna_tu_partial": cell["nascent"][::-1], "init": np.vstack([cell["init"], np.zeros(n)]),
+         "finished": np.vstack([cell["finished"], np.zeros(n)]), "cut_short": np.vstack([cell["cut_short"], np.zeros(n)]),
+         "c_degraded": gene, "matured": np.full((1, n), 4.0)}
+    a = {k: v for k, v in a.items() if k not in drop}
+    have = {k: np.ones(n, bool) for k in a}
+    S = SimpleNamespace(a=a, valid=have, rows=np.arange(n), _series=lambda k, i: (a[k][i], have[k]),
+                        rna_total=lambda c: (100 + np.arange(n), []) if c == "t" else None)
+    changes = {("t[c]", "decay"): -lost_t.astype(float) if delta is None else delta, ("s[c]", "decay"): np.zeros(n)}
+    run = SimpleNamespace(writer_delta=lambda s, w: changes.get((s, w)))
+    reg = {"tus": tus, "cistrons": genes, "rna_membership": {"t": [["t[c]", 1], ["ct[c]", 1]], "s": [["s[c]", 1]]}}
+    h = SimpleNamespace(index=SimpleNamespace(entries={"t": {"short": "tee"}}))
+    return player_routes._fate(h, run, {"fate": "decay"} if declared else {}, reg, S, np.arange(n), [float(x) for x in range(n)], u)
+
+
+def _matches(got, want):
+    """Equal wherever a number is given; and how many are."""
+    known = [(g, w) for g, w in zip(got, want) if g is not None]
+    assert all(g == w for g, w in known)
+    return len(known)
+
+
+def test_an_mrnas_cuts_and_removals_worked_out_from_its_counts_are_those_that_happened():
+    cell = _decay_cell()
+    n = cell["full"].shape[1]
+    F = _fate_of(cell, 0)
+    assert _matches(F["cut"], cell["cut"][0]) == n - 1 and _matches(F["removed"], cell["removed"][0]) == n - 2
+    assert _matches(F["waiting"], cell["waiting"][0]) == n - 1 and F["full"] == cell["full"][0].tolist()
+    # those cut at the first tick are not known, so at least as many are held as it says, and exactly once they are gone
+    assert all(a <= b for a, b in zip(F["held"], cell["held"][0])) and F["held"][10:] == cell["held"][0][10:].tolist()
+    assert F["cut"][0] is None and F["removed"][:2] == [None, None]                    # nothing before the first tick: not 0
+    assert F["check"] == {"genes": 2, "ticks": n - 2, "agree": n - 2}
+
+
+def test_an_mrnas_removals_that_disagree_with_the_runs_count_for_a_gene_are_said_to():
+    C = _fate_of(_decay_cell(), 0, wrong=1)["check"]
+    assert C["agree"] == C["ticks"] - 1
+
+
+def test_how_many_were_cut_is_not_known_where_a_fork_took_a_transcript():
+    cell = _decay_cell(fork=(20, 31))
+    F = _fate_of(cell, 0)
+    lost = [t for t, x in enumerate(cell["cut_short"][0]) if x]
+    assert lost and [t for t, x in enumerate(F["cut"]) if x is None] == [0, *lost]
+    assert F["check"]["agree"] == F["check"]["ticks"] and None not in F["removed"][2:]
+
+
+def test_the_half_life_seen_is_from_the_copies_and_how_many_were_lost_and_not_from_a_few():
+    import math
+    cell = _decay_cell()
+    H = _fate_of(cell, 0)["half_life"]
+    live, cut = (cell["full"] + cell["nascent"])[0], cell["cut"][0][1:].sum()
+    assert H["model"] == 2.0 and H["lost"] == cut and math.isclose(H["min"], math.log(2) * live[:-1].sum() / cut / 60)
+    assert player_routes._seen_half_life([5] * 4, [None, 1, 1, 1], range(4)) == {"lost": 3, "min": None}
+
+
+def test_the_other_rnas_a_unit_makes_say_how_many_were_degraded_checked_against_the_runs_record():
+    import numpy as np
+    cell = _decay_cell()
+    n = cell["full"].shape[1]
+    lost = [t % 3 for t in range(n)]
+    whole = {"ticks": n, "agree": n}
+    assert _fate_of(cell, 2)["rnas"] == [{"id": "t", "name": "tee", "removed": lost, "copies": [100 + t for t in range(n)], "units": 1, "check": whole},
+                                         {"id": "s", "name": "s", "removed": [0] * n, "copies": None, "units": 1, "check": whole}]
+    assert _fate_of(cell, 2, delta=np.zeros(n))["rnas"][0]["check"]["agree"] == lost.count(0)
+
+
+def test_what_becomes_of_the_rnas_is_left_out_where_not_declared_or_not_recorded():
+    cell = _decay_cell()
+    assert _fate_of(cell, 0, declared=False) is None and _fate_of(cell, 0, drop=("c_degraded",)) is None
+    assert _fate_of(cell, 0, drop=("mrna_tu_full",)) is None and _fate_of(cell, 2, drop=("mrna_tu_full",)) is not None
