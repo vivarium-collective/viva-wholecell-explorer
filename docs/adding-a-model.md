@@ -30,7 +30,7 @@ Each builder writes one view, run with the model's own Python:
 | `name_index` | every molecule and reaction: names, kinds, compartments, starting counts, what catalyses what |
 | `process_catalog` | every process: its class, the stores its ports are wired to, its settings and source |
 | `regulation` | genes, their RNAs and proteins, transcription factors, complexes |
-| `model_facts` | the model's lists (amino acids, NTPs, exchanges ...) that pages group things by |
+| `model_facts` | the model's lists (amino acids, NTPs, exchanges ...) that pages group things by; where the origin is on the genome (`genome`: `origin`, `length`, and `before`, added to a place counter-clockwise of it), so the Cell player can give genome positions |
 
 Three more (`parca_sources`, `cache_check`, `workflow_branch`) describe a ParCa model build and the code
 it was made from.
@@ -87,6 +87,19 @@ every site at its place. It names:
   from, `elsewhere` names what puts it there and what releases it at the next step, and those copies are left out;
 - the whole-cell quantity that rises when an origin is replicated (`origins`);
 - what to say for a run in which nothing is ever bound (`unbound`).
+
+A "track" is molecules that start on a transcription unit, move along it and leave at its end (RNA polymerases), one unit
+picked at a time. The card shows the unit's share of all starts before and after the crowding limit, how many started, are
+on it and left (finished, cut short by a replication fork, stopped early), and the unit to scale with each one at its
+recorded place on each copy (played slowly, each glides from one recorded place to the next). How many are on it is
+checked against those that started less those that left. The starts and ends are read from the run's per-unit records (`regulation.ExpressionSeries`). It names:
+- what moves, in the singular and the plural (`what`), and the free ones' molecule (`free`);
+- what each makes on its way, in the singular and the plural (`makes`), only where its length is the distance the maker has
+  come from the unit's start: it is then drawn growing from each one. Leave it out otherwise;
+- the chromosome layer that lists them (`layer`), with its `id`, `initiations` and `count`: which unit each is on is worked
+  out from these (`polymerases.py`), and one there since birth is said to be unknown;
+- the column of the chance of stopping early (`stop_chance`), all 0 in a run where the model has it switched off;
+- the whole cell's numbers to show beside the unit's (`cell`: `column`, `label`, and `about` where the label needs more).
 
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.

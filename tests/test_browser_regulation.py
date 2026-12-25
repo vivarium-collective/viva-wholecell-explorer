@@ -1136,6 +1136,25 @@ def test_a_units_ticks_add_up_to_its_bins(reg, run):
         assert sum(x or 0 for x in ticks["finished"]) == binned["finished_total"]
 
 
+def test_genome_positions_are_the_ones_in_the_models_input_files(sim_data):
+    """model_facts' genome facts turn each gene's place (bp from the origin) back into the position its input file gives."""
+    import csv
+    import json
+    src = pytest.importorskip("ecoli_sources")
+    from viva_wholecell_explorer_builders.v2ecoli.model_facts import _genome
+    G = _genome(sim_data)
+    rows = csv.DictReader((x for x in (Path(src.__path__[0]) / "data/flat/genes.tsv").read_text().splitlines()
+                           if not x.startswith("#")), delimiter="\t")
+    want = {json.loads(r["rna_ids"])[0]: int(float(r["left_end_pos" if "+" in r["direction"] else "right_end_pos"]))
+            for r in rows if r["left_end_pos"] not in ("", "null") and r["right_end_pos"] not in ("", "null")}
+    c = sim_data.process.transcription.cistron_data
+    at = {str(i): (G["origin"] + int(x) + (G["before"] if x < 0 else 0) - 1) % G["length"] + 1
+          for i, x in zip(c["id"], c["replication_coordinate"])}
+    both = at.keys() & want.keys()
+    assert len(both) > 4000 and min(c["replication_coordinate"]) < 0 < max(c["replication_coordinate"])
+    assert {i: at[i] for i in both} == {i: want[i] for i in both}
+
+
 def test_two_component_systems_hold_every_protein_pair_and_reaction_of_the_model_once(sim_data):
     """model_facts' two-component systems against the model's own lists: each protein's two forms are the model's pair,
     each in one system; each reaction in one system; a system's forms are what its reactions make and use."""
@@ -1212,3 +1231,9 @@ def test_the_dnaa_box_groups_and_forms_are_the_ones_the_models_binding_step_uses
     assert said["column"] == P["columns"]["pool"] and len(said["pools"]) == len(pools)
     for k, name in enumerate(said["pools"]):
         assert all(w in pools[k]["label"] for w in name.replace(",", "").split()), (name, pools[k]["label"])
+
+
+def test_the_free_polymerase_of_the_transcription_card_is_the_one_the_model_draws_from(sim_data):
+    from viva_wholecell_explorer_builders.v2ecoli.whole_cell import PROCESSES
+    P = next(p for p in PROCESSES if p["key"] == "transcription")
+    assert P["free"] == sim_data.molecule_ids.full_RNAP
