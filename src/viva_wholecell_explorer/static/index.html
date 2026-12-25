@@ -1387,7 +1387,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .ploccunits td { padding: 2px 6px 2px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .plsites td:first-child { white-space: normal; } .plsites th:not(:first-child), .plsites td:not(:first-child) { text-align: right; padding-left: 6px; } .plsites th.plsitebar { text-align: left; } .plsites b { text-align: right; } .plsites th { white-space: nowrap; } .plsites .plsitebar { width: 18%; min-width: 50px; } .plsitebar svg { display: block; width: 100%; height: 10px; }
 .plorigins { display: grid; grid-template-columns: auto minmax(0, 330px) auto; gap: 3px 10px; align-items: center; justify-content: start; font-size: 12px; margin: 0 0 10px; } .plorigins b { font-variant-numeric: tabular-nums; } .plorigins svg { display: block; }
-.plgpos { font-size: 11.5px; line-height: 1.45; font-variant-numeric: tabular-nums; } .plgpos b { font-weight: 600; }
+.plgpos { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pltrk { margin: 0 0 10px; } .pltrk svg { display: block; max-width: 640px; }
 .plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .plprocnote b { color: var(--text); font-variant-numeric: tabular-nums; }
@@ -9465,10 +9465,9 @@ function plHover(cv) {
 function plGenomeAt(x) { const g = PLAYER.meta && PLAYER.meta.genome; return g ? ((g.origin + x + (x < 0 ? g.before : 0) - 1) % g.length + g.length) % g.length + 1 : null; }
 function plGenomeSpan(start, forward, length) { const a = plGenomeAt(start); if (a == null) return null;
   const n = PLAYER.meta.genome.length; return [a, ((a + (forward ? 1 : -1) * (length - 1) - 1) % n + n) % n + 1]; }
-// said: "3,708,695 → 3,708,410 bp · 217,165 bp counter-clockwise from the origin" (the second alone, where the
-// first is not known). brief: the first alone, the second on hover
-function plGenomeSay(start, forward, length, brief) { const s = plGenomeSpan(start, forward, length), from = `starts ${plWhere(start)}`;
-  return `${s ? `<span title="${brief ? `${from[0].toUpperCase()}${from.slice(1)}. ` : ""}Position on the genome, from the first base transcribed to the last. The origin is at ${fmt(PLAYER.meta.genome.origin)} of ${fmt(PLAYER.meta.genome.length)} bp.">genome position <b>${fmt(s[0])} → ${fmt(s[1])}</b> bp</span>${brief ? "" : " · "}` : ""}${s && brief ? "" : from}`; }
+// said in a few words, "3,708,694 → 3,708,409", what it is on hover; "" where not known
+function plGenomeSay(start, forward, length) { const s = plGenomeSpan(start, forward, length), g = s && PLAYER.meta.genome;
+  return s ? `<span class="plgpos" title="Position on the genome (bp), from the first base transcribed to the last. Starts ${plWhere(start)}, which is at ${fmt(g.origin)} of ${fmt(g.length)} bp.">${fmt(s[0])} → ${fmt(s[1])}</span>` : ""; }
 function plWhere(v, copy) {
   const o = esc((PLAYER.meta.chromosome || {}).origin || "the origin");
   return `${fmt(Math.abs(v))} bp ${v >= 0 ? "clockwise" : "counter-clockwise"} from ${o}${copy != null ? ` · chromosome copy index ${esc(String(copy))} (model's numbering)` : ""}`;
@@ -10140,7 +10139,7 @@ function plGeneOne(f, spots, FX) {
       const n0 = FX.startsOn(sp), st = FX.lastStart(sp), from = sp.forward ? a : b;
       // its own length and genes (in the order transcribed, from its page once read), and the first of them
       const tu = plTu(sp.id), ug = tu && tu.genes ? [...tu.genes].sort((p, q) => (sp.forward ? 1 : -1) * (Math.min(p.from, p.to) - Math.min(q.from, q.to))).map((x) => x.symbol) : null;
-      const says = `${esc(sp.id)}: ${fmt(sp.hi - sp.lo)} bp${ug && ug.length ? ` from its promoter upstream of ${esc(ug[0])} · genes ${esc(ug.join(", "))}` : ` · ${esc(sp.genes.join(", "))}`}, transcribed ${sp.forward ? "rightward" : "leftward"}`;
+      const gp = plGenomeSpan(sp.prom, sp.forward, sp.hi - sp.lo), says = `${esc(sp.id)}: ${fmt(sp.hi - sp.lo)} bp${ug && ug.length ? ` from its promoter upstream of ${esc(ug[0])} · genes ${esc(ug.join(", "))}` : ` · ${esc(sp.genes.join(", "))}`}, transcribed ${sp.forward ? "rightward" : "leftward"}${gp ? ` · genome position ${fmt(gp[0])} → ${fmt(gp[1])} bp` : ""}`;
       svg += `<g><title>${says}${n0 > 0 ? ` · ${fmt(n0)} transcription initiation${n0 > 1 ? "s" : ""} this time step${st && st.on ? "" : " (chromosome copy not recorded)"}` : ""}</title>
         ${plUnitArrow(a, b, y, sp.forward)}
         ${st ? `<g opacity="${plGlowAlpha(st.ago).toFixed(2)}"><title>${plStartSay(st, esc(sp.id))}</title>${plStartArrow(from, y, sp.forward, FX.color)}${plStartCount(from, y, sp.forward, FX.color, st.n)}</g>` : ""}</g>`;
@@ -10220,10 +10219,13 @@ function plGeneOne(f, spots, FX) {
         tops += `<text x="${b.x}" y="${cy + 13}" text-anchor="${b.anchor}" font-size="10.5" fill="${ink}" stroke="var(--panel)" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(b.text)}</text>`; });
     });
     const H = y + 6 + copies.length * rowH;
+    // where that is on the genome: left to right as drawn, or from its start for units all transcribed leftward. A unit's
+    // first base is at its promoter, so one transcribed leftward covers the base after its lower end, not that end
+    const back = g.spans.every((sp) => !sp.forward), low = Math.min(...g.spans.map((sp) => sp.lo + (sp.forward ? 0 : 1))), high = Math.max(...g.spans.map((sp) => sp.hi - (sp.forward ? 1 : 0)));
+    const where = plGenomeAt(low) == null ? "" : ` · <span class="plgpos" title="Position on the genome (bp) of the region drawn${back ? ", from the first base transcribed to the last" : ", left to right"}. Each unit's own: hover over the number of units or a unit's arrow">${fmt(plGenomeAt(back ? high : low))} → ${fmt(plGenomeAt(back ? low : high))}</span>`;
     // the stretch drawn: from the first unit's start to the last one's end (not the units' lengths added up; each
     // unit's own on hover over its arrow)
-    html += `<div class="cat" style="margin:6px 0 2px"><b>${esc(genes.join(", "))}</b> · <span title="${g.spans.map((sp) => `${esc(sp.id)}: ${fmt(sp.hi - sp.lo)} bp`).join(" · ")}">${g.spans.length} transcription unit${g.spans.length > 1 ? "s" : ""}</span> · <span title="region drawn: from the start of the first unit to the end of the last">${fmt(len)} bp shown</span></div>
-      ${g.spans.map((sp) => `<div class="cat plgpos"><span title="transcription unit ${esc(sp.id)}">${esc((plTu(sp.id) || {}).name || sp.id)}</span>: ${plGenomeSay(sp.prom, sp.forward, sp.hi - sp.lo, true)}</div>`).join("")}
+    html += `<div class="cat" style="margin:6px 0 2px"><b>${esc(genes.join(", "))}</b> · <span title="${g.spans.map((sp) => { const s = plGenomeSpan(sp.prom, sp.forward, sp.hi - sp.lo); return `${esc((plTu(sp.id) || {}).name || sp.id)}: ${fmt(sp.hi - sp.lo)} bp${s ? `, genome position ${fmt(s[0])} → ${fmt(s[1])}` : ""}`; }).join(" · ")}">${g.spans.length} transcription unit${g.spans.length > 1 ? "s" : ""}</span> · <span title="region drawn: from the start of the first unit to the end of the last">${fmt(len)} bp shown</span>${where}</div>
       <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
   });
   return html + (groups.length > shown.length ? `<div class="cat">+${fmt(groups.length - shown.length)} more region${groups.length - shown.length > 1 ? "s" : ""} (follow a subunit to show its own)</div>` : "");
@@ -10639,8 +10641,7 @@ function plTrackCharts(D) {
   // on the side of the drawing below where the unit starts, and where it ends
   const begin = `<div class="plpool"><div class="cat">start</div><div title="Of all ${many} that start in this time step, the share the model gives this unit, all its copies together"><span>% of all starts</span><b data-trk="given"></b></div><div title="Copies of its promoter at the end of this time step"><span>promoters</span><b data-trk="copies"></b></div><div><span>started</span><b data-trk="s"></b></div></div>`;
   const finish = `<div class="plpool"><div class="cat">end</div>${D.ends.map((e, k) => `<div><span>${esc(e.label)}</span>${e.off ? `<span class="cat" title="The chance of stopping early was 0 at every time step of this run">off</span>` : e.v ? `<b data-trk="e${k}"></b>` : `<span class="cat">not recorded</span>`}</div>`).join("")}</div>`;
-  return `<p class="plproceq"><a class="plink" href="#id=${encodeURIComponent(D.id)}">${esc(D.name)}</a>, transcription unit: ${fmt(U.length)} bp, ${fmt(R.total(D.started))} ${many} started over the run</p>
-    <p class="plprocnote">${plGenomeSay(U.start, U.forward, U.length)}</p>
+  return `<p class="plproceq"><a class="plink" href="#id=${encodeURIComponent(D.id)}">${esc(D.name)}</a> <span title="${fmt(R.total(D.started))} ${many} started on it over the run. Starts ${plWhere(U.start)}">· transcription unit · ${fmt(U.length)} bp</span>${plGenomeAt(U.start) == null ? "" : ` · ${plGenomeSay(U.start, U.forward, U.length)}`}</p>
     <div class="plprocflow" id="pl-trk">
       ${U.forward ? begin : finish}
       <div class="plflowmid"><div><b data-trk="on"></b> on it now</div><div class="cat" data-trk-more></div><div class="cat" data-trk-min></div></div>
