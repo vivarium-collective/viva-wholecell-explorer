@@ -9482,7 +9482,7 @@ function plAbout(id, items) {
 // (chromosome domain) it recorded
 // what is under the mouse on a drawing: as a drawing draws, it notes where each of its things is and what it is
 // (plHit); moving over the drawing shows the nearest one's note. Rebuilt with every drawing.
-const PL_HITS = {};
+const PL_HITS = {}, PL_HITS_BACK = {};       // back: what is faded behind the thing followed, said only where nothing of it is
 function plHit(id, x, y, r, text) { (PL_HITS[id] || (PL_HITS[id] = [])).push([x, y, r, text]); }
 function plHover(cv) {
   if (!cv || cv.dataset.hover) return;
@@ -9491,9 +9491,10 @@ function plHover(cv) {
   if (!tip) { tip = document.createElement("div"); tip.id = "pl-tip"; tip.className = "pltip"; tip.hidden = true; document.body.appendChild(tip); }
   const under = (e) => {
     const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
-    let best = null, bd = Infinity;
-    for (const [hx, hy, r, t] of PL_HITS[cv.id] || []) { const d = Math.hypot(hx - x, hy - y) / r; if (d <= 1 && d < bd) { bd = d; best = t; } }
-    return best;
+    const near = (hits) => { let best = null, bd = Infinity;
+      for (const [hx, hy, r, t] of hits || []) { const d = Math.hypot(hx - x, hy - y) / r; if (d <= 1 && d < bd) { bd = d; best = t; } }
+      return best; };
+    return near(PL_HITS[cv.id]) || near(PL_HITS_BACK[cv.id]);
   };
   cv.addEventListener("click", (e) => { const best = under(e); if (!best) return;
     e.stopPropagation(); plPin((box) => { box.innerHTML = best; }, e.clientX, e.clientY - 6, e.clientY + 6); });
@@ -11137,8 +11138,13 @@ function plCellDraw(FX) {
   const H = cv.closest(".plleft") && cv.clientHeight > 40 ? Math.round(cv.clientHeight) : Math.round(W * 0.42);
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
-  PL_HITS[cv.id] = []; plHover(cv);
+  PL_HITS[cv.id] = []; PL_HITS_BACK[cv.id] = []; plHover(cv);
   const hit = (x, y, r, text) => plHit(cv.id, x, y, r, text);
+  // following: what is drawn so far fades behind a veil and leaves the key; it still says what it is, and that it is the
+  // background (the wall and envelope, not faded, say only what they are)
+  const fade = (alpha) => { capsule(); c.globalAlpha = alpha; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
+    PL_HITS_BACK[cv.id] = PL_HITS[cv.id].map(([x, y, r, t], k) => [x, y, r, k < nWall ? t : `${t} · <i>faded: ${SL ? "the slice" : "the cell"} behind what is followed</i>`]);
+    PL_HITS[cv.id] = []; key.length = 0; };
   const key = [], about = [], acc = css("--accent"), font = css("--font");
   // the capsule
   const vol = cell.volume ? v(cell.volume) : null, vmax = cell.volume ? mx(cell.volume) : null;
@@ -11695,8 +11701,7 @@ function plCellDraw(FX) {
   if (FX && SL) {
     // following over the slice: it fades, and on its DNA each followed unit is ringed, on every copy of the chromosome that
     // has it (copies drawn against each other share a ring), with the arrow of a start by the copy it was on
-    capsule(); c.globalAlpha = 0.72; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
-    PL_HITS[cv.id].length = nWall; key.length = 0;
+    fade(0.72);
     sliceSay = " · followed molecules: every copy, not only the slice's";
     sliceAbout = `Following over the slice: every copy of what is followed in the whole cell is drawn, in one plane and larger than to scale, not the slice's share of them (${plNum(100 * plSliceShare(vol, shp.width_um, rodL(vol), SL.thickness_nm))} %, at which most would not be seen). The slice, to scale, is faded behind. A ring marks where each followed unit starts on the DNA, on each copy of the chromosome that has it; copies drawn against each other share one, and the name says how many (×2). ${sliceAbout}`;
     const tree = (PLAYER.frames.get(i) || {}).tree, groups = plByGenes(plFocusAll()), boxes = [], tags = [];
@@ -11837,8 +11842,7 @@ function plCellDraw(FX) {
   if (LENS && LENS.picture === "occupancy") {
     // following a factor: the chromosome kept, every promoter it can bind at its own place on every copy (a ring; filled
     // where it is bound at the end of this time step, as the run lists it), and its free copies about the cell
-    capsule(); c.globalAlpha = 0.72; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
-    PL_HITS[cv.id] = []; key.length = 0;
+    fade(0.72);
     const D = LENS, R = plOccOf(D), hot = css("--f1"), sOn = css("--s1"), sOff = css("--muted"), fr = PLAYER.frames.get(i), Ly = fr && fr.layers && fr.layers[D.layer];
     const tuName = new Map(D.places.map(([u, , t]) => [u, t]));
     const mine = Ly && Ly.w ? Ly.c.map((x, j) => ({x, d: Ly.d ? Ly.d[j] : null, u: Ly.u ? Ly.u[j] : null, w: Ly.w[j]})).filter((o) => o.w === D.index) : null;
@@ -11863,8 +11867,7 @@ function plCellDraw(FX) {
   } else if (LENS && LENS.picture === "sites") {
     // following a protein on its sites: the chromosome kept, every site at its place on every copy of it, coloured by the
     // form on it (as the run lists it), and the free copies about the cell
-    capsule(); c.globalAlpha = 0.72; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
-    PL_HITS[cv.id] = []; key.length = 0;
+    fade(0.72);
     const D = LENS, R = plSitesOf(D), fr = PLAYER.frames.get(i), Q = fr && fr.sites;
     const at = onDna || (toCell && chromAt) ? dnaAt : null;
     if (Q && at) plSiteOrder(Q).forEach((j) => { const q = at(Q.domain[j], Q.coordinate[j]), on = Q.form[j]; if (!q) return;
@@ -11881,8 +11884,7 @@ function plCellDraw(FX) {
   } else if (LENS && LENS.picture === "track") {
     // following a unit: the chromosome kept, the unit's start on every copy of it (a ring), what is on it at its recorded
     // places, and what it has made about the cell
-    capsule(); c.globalAlpha = 0.72; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
-    PL_HITS[cv.id] = []; key.length = 0;
+    fade(0.72);
     const D = LENS, hot = css("--f1"), sOff = css("--muted"), fr = PLAYER.frames.get(i), on = plTrackOn(D, fr), many = esc(D.what[1]);
     const at = onDna || (toCell && chromAt) ? dnaAt : null;
     // a ring for each place it has: copies drawn on or against each other share one, around them all
@@ -11937,8 +11939,7 @@ function plCellDraw(FX) {
     // following a relay: each protein of the system in its colour, filled hexagons with the group and open circles
     // without. Both forms on one set of places where the model has them in one compartment, so a net change is a mark
     // changing where it is; counts only, as below
-    capsule(); c.globalAlpha = 0.8; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
-    PL_HITS[cv.id] = []; key.length = 0;
+    fade(0.8);
     const D = LENS, R = plRelayOf(D), g = D.group;
     const where = (m2, q, k) => { const e = envOf.get(m2.compartment); return (e && envPlace(e, q, k)) || place(q, k); };
     R.here.forEach(({p, k, reg}) => { const on = p.on.count && p.on.count[i], off = p.off.count && p.off.count[i], per1 = reg ? R.perR : R.perS, col = css(R.col.get(k));
@@ -11953,12 +11954,11 @@ function plCellDraw(FX) {
     key.push(`<span class="cat">all copies, in one plane</span>`);
     about.unshift(`Following ${esc(D.label.toLowerCase())}: ${R.here.map((q) => esc(q.p.name)).join(", ")}. Each protein in its colour: filled hexagons are ${esc(g.with)} copies, open circles ${esc(g.without)}. The sensors and the regulator each have a scale, fixed over the run (in the key). Where the model keeps both forms in one compartment, a circle turning into a hexagon in its place shows the net change: a change in the counts, not one molecule followed. The run records how many there are, not which or where: places are illustrative, except that each form is in the compartment the model puts it in. ${D.on_dna ? "Copies bound to promoters are in neither count. " : ""}To see the whole cell again, click × beside the process in the player's bar.`);
   } else if (LENS) {
-    // following a process: the rest of the cell faded behind a veil and without hover, and on it the followed complex
+    // following a process: the rest of the cell faded behind a veil, and on it the followed complex
     // and its subunits, every copy in the cell (not a slice), at scales fixed over the run, each in the compartment the
     // model puts it in. Counts only, so marks come and go as the counts change and nothing marks one
     // molecule's binding or leaving: the run records how many there are, not which (the events are in the card's chart)
-    capsule(); c.globalAlpha = 0.8; c.fillStyle = css("--panel"); c.fill(); c.globalAlpha = 1;
-    PL_HITS[cv.id] = []; key.length = 0;
+    fade(0.8);
     const D = LENS, used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
     const L = plLensFixed(D), cHex = css("--f1"), NAMED = ["--s1", "--s2", "--s3"];
     const at = (p) => p.count ? p.count[i] : null, bind = D.picture === "binding", undrawn = (p) => bind && p.small;
