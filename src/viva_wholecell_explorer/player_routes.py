@@ -1350,7 +1350,7 @@ def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
         return {**{q: _ints(U[q][k]) for q in ("full", "held", "waiting", "cut", "removed")},
                 "half_life": {"model": t.get("half_life_min"), **_seen_half_life(U["full"][k] + U["nascent"][k], U["cut"][k], times)},
                 "check": {"genes": len(mine), "ticks": int(ok.sum()), "agree": int((ok & same).sum())} if mine else None}
-    at, out = [int(k) if k >= 0 else None for k in idx], []
+    at, out, gene_of = [int(k) if k >= 0 else None for k in idx], [], []
     for c in t["cistrons"]:
         g, gone = genes[c], recorded(c)
         if g["is_mRNA"]:
@@ -1360,10 +1360,16 @@ def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
         did = [d for d in (run.writer_delta(s, P["fate"]) for s in own) if d is not None] if getattr(run, "writer_delta", None) else []
         rec = np.array([np.nan if j is None or j >= len(did[0]) else sum(d[j] for d in did) for j in at], dtype=float) if did else np.full(len(at), np.nan)
         ok, tot = np.isfinite(gone) & np.isfinite(rec), series.rna_total(g["id"])
+        gene_of.append((x.get("gene") or {}).get("symbol") or g.get("gene_id") or g["id"])
         out.append({"id": g["id"], "name": x.get("short") or x.get("name") or g["id"],
                     "removed": _ints(gone),
                     "copies": _ints([np.nan if j is None or j >= len(tot[0]) else tot[0][j] for j in at]) if tot is not None and len(tot[0]) else None,
                     "units": len(g["tus"]), "check": {"ticks": int(ok.sum()), "agree": int((-rec[ok] == gone[ok]).sum())}})
+    # two genes on the unit whose RNAs the model gives one name (two copies of a gene): told apart by the gene
+    names = [x["name"] for x in out]
+    for x, gene in zip(out, gene_of):
+        if names.count(x["name"]) > 1:
+            x["name"] = f'{x["name"]} ({gene})'
     return {"rnas": out} if out else None
 
 
