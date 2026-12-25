@@ -4469,6 +4469,12 @@ def _shared_stores(cat: dict, path: str) -> dict:
     return {"channels": channels, "common": common}
 
 
+class Server(ThreadingHTTPServer):
+    # connections that may wait to be accepted: a page opens many at once, and with Python's default (5) the
+    # system resets the rest, so a panel's request fails and the page shows less than the run has
+    request_queue_size = 128
+
+
 def make_server(index: NameIndex | None = None, host="127.0.0.1", port=8334, runs=None, catalog=None,
                 regulation=None, models: "Models | None" = None,
                 jobs: "replay_jobs.ReplayJobs | None" = None) -> ThreadingHTTPServer:
@@ -4485,7 +4491,7 @@ def make_server(index: NameIndex | None = None, host="127.0.0.1", port=8334, run
         import pyarrow.parquet  # noqa: F401
     except ImportError:
         pass                                             # a model's environment without it
-    return ThreadingHTTPServer((host, port), partial(Handler, models=models, runs=runs, jobs=jobs))
+    return Server((host, port), partial(Handler, models=models, runs=runs, jobs=jobs))
 
 
 def _fast_yaml() -> bool:
