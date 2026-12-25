@@ -940,7 +940,7 @@ def _decay_cell(n=60, seed=3, fork=()):
     return out
 
 
-def _fate_of(cell, u, drop=(), wrong=0, delta=None, declared=True):
+def _fate_of(cell, u, drop=(), wrong=0, delta=None, declared=True, entries=None):
     import numpy as np
     from types import SimpleNamespace
     n = cell["full"].shape[1]
@@ -962,7 +962,7 @@ def _fate_of(cell, u, drop=(), wrong=0, delta=None, declared=True):
     changes = {("t[c]", "decay"): -lost_t.astype(float) if delta is None else delta, ("s[c]", "decay"): np.zeros(n)}
     run = SimpleNamespace(writer_delta=lambda s, w: changes.get((s, w)))
     reg = {"tus": tus, "cistrons": genes, "rna_membership": {"t": [["t[c]", 1], ["ct[c]", 1]], "s": [["s[c]", 1]]}}
-    h = SimpleNamespace(index=SimpleNamespace(entries={"t": {"short": "tee"}}))
+    h = SimpleNamespace(index=SimpleNamespace(entries=entries or {"t": {"short": "tee"}}))
     return player_routes._fate(h, run, {"fate": "decay"} if declared else {}, reg, S, np.arange(n), [float(x) for x in range(n)], u)
 
 
@@ -1016,6 +1016,13 @@ def test_the_other_rnas_a_unit_makes_say_how_many_were_degraded_checked_against_
     assert _fate_of(cell, 2)["rnas"] == [{"id": "t", "name": "tee", "removed": lost, "copies": [100 + t for t in range(n)], "units": 1, "check": whole},
                                          {"id": "s", "name": "s", "removed": [0] * n, "copies": None, "units": 1, "check": whole}]
     assert _fate_of(cell, 2, delta=np.zeros(n))["rnas"][0]["check"]["agree"] == lost.count(0)
+
+
+def test_two_rnas_of_a_unit_with_one_name_are_told_apart_by_their_genes():
+    same = {"t": {"short": "tee", "gene": {"symbol": "tA"}}, "s": {"name": "tee"}}
+    assert [x["name"] for x in _fate_of(_decay_cell(), 2, entries=same)["rnas"]] == ["tee (tA)", "tee (s)"]      # s: no gene named, so its id
+    other = {**same, "s": {"name": "ess", "gene": {"symbol": "sA"}}}
+    assert [x["name"] for x in _fate_of(_decay_cell(), 2, entries=other)["rnas"]] == ["tee", "ess"]
 
 
 def test_what_becomes_of_the_rnas_is_left_out_where_not_declared_or_not_recorded():

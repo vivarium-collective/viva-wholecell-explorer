@@ -446,6 +446,60 @@ def test_the_cell_player_draws_a_slice_of_the_cell_to_scale(page, with_run):
     p.pg.evaluate("localStorage.removeItem('pl.look')")
 
 
+def test_the_slices_copies_of_a_place_part_as_the_forks_advance(page, with_run):
+    """The slice's DNA on a synthetic chromosome of uneven replichores: a place not yet copied is one place whichever copy it
+    is asked for on; copied, its two copies part further as the forks go on, without a jump from one step to the next, from the
+    step the round begins (both forks at the origin) to the two nucleoids drawn once it is done; a round begun on a copy too."""
+    p = page(with_run)
+    p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)
+    d = p.pg.evaluate("""() => {
+      const R0 = 1000, R1 = 800, m = {replichores: [R0, R1]}, tree = {1: 0, 2: 0, 3: 1, 4: 1}, L = {j: 0, cx: 0, cy: 0, rx: 220, ry: 60}, ends = {rx: 150, gap: 1.08};
+      const one = (c, d) => plSliceDna(m, {tree, forks: {c, d}, layers: {}}, [L], ends), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const N = 400, x = 10, apart = [], hop = []; let last = null;
+      for (let k = 0; k <= N; k++) { const D = one([R0 * k / N, -R1 * k / N], [0, 0]), at = [D.at(1, x), D.at(2, x)]; apart.push(far(...at)); if (last) hop.push(Math.max(far(at[0], last[0]), far(at[1], last[1]))); last = at; }
+      const two = plSliceDna(m, {tree, forks: {c: [], d: [1, 2]}, layers: {}}, [-1, 1].map((s, j) => ({j, cx: 162 * s, cy: 0, rx: 150, ry: 60})), null);
+      const half = one([500, -400], [0, 0]), nest = one([500, -400, 100, -80], [0, 0, 1, 1]);
+      return {apart, hop: Math.max(...hop), ends: [far(last[0], two.at(1, x)), far(last[1], two.at(2, x))],
+        ahead: far(half.at(1, 700), half.at(2, 700)), fork: far(half.at(1, 500), half.at(2, 500)), nested: far(nest.at(3, x), nest.at(4, x)), unnested: far(nest.at(3, 300), nest.at(4, 300)),
+        rounds: nest.rounds.length, strands: nest.strands.length, finite: nest.strands.every((z) => z.pts.every((q) => q.every(isFinite)))}; }""")
+    apart = d["apart"]
+    assert apart[0] < 0.01 and apart[-1] > apart[len(apart) // 2] > apart[len(apart) // 20] > 0, apart[::40]
+    assert d["hop"] < apart[-1] / 20, d["hop"]
+    assert max(d["ends"]) < 0.01, "the copies are not where the two chromosomes are drawn once replication is done"
+    assert d["ahead"] < 0.01 and d["fork"] < 0.01 and d["unnested"] < 0.01 < d["nested"], {k: d[k] for k in ("ahead", "fork", "nested", "unnested")}
+    # two arms not yet copied; on one copy, a round of its own: its two arms and its two copies; the other copy whole
+    assert (d["rounds"], d["strands"], d["finite"]) == (2, 7, True), d
+
+
+def test_following_a_protein_in_the_slice_draws_every_copy(page, with_run):
+    """Following keeps the slice, where the cell can be drawn as one: every recorded copy is drawn (one mark for as many as
+    each mark says), not the slice's share, its gene is ringed on the DNA, and nothing is drawn at an unknown place."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    copies = [r for r in cat["rows"] if r.get("end")]
+    if not copies:
+        pytest.skip("the run recorded no protein copies")
+    pid = max(copies, key=lambda r: r["end"])["id"]
+    p.open(f"/?run={RUN}#player/{urllib.parse.quote(pid)}", ".plfollow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("typeof PLAYER !== 'undefined' && PLAYER.focus && PLAYER.focus.id", timeout=WAIT_MS)
+    if not p.pg.evaluate("plSliceCan(PLAYER.meta)"):
+        pytest.skip("the model declares no slice of its cell")
+    p.pg.evaluate("localStorage.removeItem('pl.look'); plSeek(Math.floor(PLAYER.meta.time.length / 2))")
+    p.pg.wait_for_function("PLAYER.frames.has(PLAYER.i)", timeout=WAIT_MS)
+    p.pg.evaluate("plCell()")
+    assert p.pg.get_attribute("#pl-look [data-look=slice]", "aria-pressed") == "true"
+    assert p.pg.locator("#pl-look [data-look=slice]").is_enabled()
+    d = p.pg.evaluate("""() => { const X = plFocus(), H = PL_HITS["pl-cellcv"], mine = H.filter((h) => /: one molecule, /.test(h[3]));
+      const per = mine.length ? (mine[0][3].match(/1 mark = ([\\d,]+)/) || [0, "1"])[1].replace(/,/g, "") : null;
+      return {recorded: X.at("protein"), marks: mine.length, per: per && +per, rings: H.filter((h) => /\\(followed: /.test(h[3])).length,
+              units: X.spans.length, lost: H.filter((h) => !isFinite(h[0]) || !isFinite(h[1])).length}; }""")
+    assert d["recorded"] and d["marks"] == math.floor(d["recorded"] / d["per"] + 0.5), d
+    assert d["lost"] == 0, d
+    assert d["units"] == 0 or d["rings"] > 0, d
+    assert "every copy" in p.text("#pl-cellfoot")
+
+
 #: notes the outline the cell is drawn with, as the canvas is told to draw it (the envelope's widest line is along it)
 _NOTE_OUTLINE = """() => { const P = CanvasRenderingContext2D.prototype, cell = (c) => c.canvas.id === "pl-cellcv";
   for (const m of ["beginPath", "moveTo", "lineTo", "bezierCurveTo", "arc", "closePath"]) { const o = P[m];
