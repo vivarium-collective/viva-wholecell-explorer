@@ -1367,6 +1367,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .pllook { margin-left: 8px; vertical-align: middle; font-weight: 400; }
 /* the Process card: a process drawn as its own picture */
 .plprocmenu { font: 13px var(--font); margin-right: 8px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+.plproc { position: relative; }
 .plproc .gh select, .plproc .gh input { font: 12.5px var(--font); margin-left: 6px; vertical-align: middle; }
 .plproc .gh input { width: min(320px, 60%); }
 .plprocfind input { width: 300px; } .plprocfind .plotres { max-height: 360px; overflow-y: auto; font-weight: 400; font-size: 13px; }
@@ -9020,6 +9021,7 @@ function plRender() {
   const upFirst = !!(PLAYER.focus && !PLAYER.focus.error && (ch.forks || ch.layers.length));
   const keyBtn = (id) => `<button class="pbtn plkeybtn" data-keyfor="${id}" aria-expanded="false" title="Legend (hover a symbol for details)">Legend</button>`;
   // how a drawing is drawn: on the drawing's own card, opened over it (a click; the notes are too long for a hover)
+  const proc = (PLAYER.meta.processes || []).find((p) => p.key === plProcKey()) || {};
   const aboutBtn = (id, what) => `<button class="pbtn plkeybtn plaboutbtn" data-keyfor="${id}" aria-expanded="false" title="How the ${what} is drawn: recorded data vs schematic elements">ⓘ</button>`;
   const upClose = `<section class="panel${upFirst ? " plupclose" : ""}"><h3 class="gh">Locus detail</h3><div id="pl-gene" class="plgene"></div></section>`;
   content.innerHTML = `<div class="plhead"><h1 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded time steps${m.divided ? " · divided" : ""}. All panels show the same recorded time point; nothing is drawn between recorded time steps.">Cell player</h1>
@@ -9068,7 +9070,7 @@ function plRender() {
     </div>
     <div class="plgrip" role="separator" aria-orientation="vertical" title="Drag to make the drawings wider or narrower · double-click for the fitted width"></div>
     <div class="plright">
-    ${plProcKey() ? `<section class="panel plproc"><h3 class="gh">${esc(((PLAYER.meta.processes || []).find((p) => p.key === plProcKey()) || {}).label || "Process")} <span id="pl-procctl"></span></h3><div id="pl-proc"></div></section>` : ""}
+    ${plProcKey() ? `<section class="panel plproc"><h3 class="gh">${esc(proc.label || "Process")} ${proc.picture === "track" ? aboutBtn("pl-procaboutpop", "process") : ""}<span id="pl-procctl"></span></h3>${proc.picture === "track" ? `<div id="pl-procaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-procabout"></div></div>` : ""}<div id="pl-proc"></div></section>` : ""}
     ${hasChrom && upFirst ? upClose : ""}
     <section class="panel plstrip"><h3 class="gh">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `Cell ${plOver()}`} <span class="cat">— vertical line: current time step; click a chart to go there</span></h3><div class="plcharts plstripcharts" id="pl-strip"></div></section>
 
@@ -10345,7 +10347,7 @@ function plProc() {
   if (!D) { host.innerHTML = `<p class="cat">The model lists no reactions for this process.</p>`; return; }
   if (D.error) { host.innerHTML = `<p class="cat">${esc(D.error)}</p>`; return; }
   // the charts are drawn once for the one picked; a time step moves only their cursor and readouts (plCursor) and the line below
-  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; host.innerHTML = D.picture === "track" ? plTrackCharts(D) : D.picture === "sites" ? plSitesCharts(D) : D.picture === "occupancy" ? plOccCharts(D) : D.picture === "relay" ? plRelayCharts(D) : plProcCharts(D);
+  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; if (D.picture === "track") plAbout("#pl-procabout", plTrackAbout(D)); host.innerHTML = D.picture === "track" ? plTrackCharts(D) : D.picture === "sites" ? plSitesCharts(D) : D.picture === "occupancy" ? plOccCharts(D) : D.picture === "relay" ? plRelayCharts(D) : plProcCharts(D);
     host.querySelectorAll(".plplot svg").forEach((svg) => svg.addEventListener("click", (e) => {
       const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (PLAYER.meta.time.length - 1))); }));
     plCursor(); }
@@ -10635,8 +10637,7 @@ function plTrackQuick(D) {
 // how many were on it, started and left; the check; the whole cell's numbers
 function plTrackCharts(D) {
   const R = plTrackOf(D), T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), many = esc(D.what[1]), C = D.check, U = D.unit;
-  const birth = D.unknown ? D.unknown.reduce((a, x, k) => x ? k : a, -1) : -1, early = D.ends.slice(1).filter((e) => e.v && !e.off && R.total(e.v));
-  const never = D.ends.slice(1).filter((e) => e.v && !e.off && !R.total(e.v)), off = D.ends.filter((e) => e.off), none = D.ends.filter((e) => !e.v);
+  const early = D.ends.slice(1).filter((e) => e.v && !e.off && R.total(e.v));
   const cell = D.cell.filter((c) => c.v);
   // on the side of the drawing below where the unit starts, and where it ends
   const begin = `<div class="plpool"><div class="cat">start</div><div title="Of all ${many} that start in this time step, the share the model gives this unit, all its copies together"><span>% of all starts</span><b data-trk="given"></b></div><div title="Copies of its promoter at the end of this time step"><span>promoters</span><b data-trk="copies"></b></div><div><span>started</span><b data-trk="s"></b></div></div>`;
@@ -10654,15 +10655,22 @@ function plTrackCharts(D) {
       ${R.given ? plProcChart({title: `Share of all starts${R.crowded ? ", after the crowding limit" : ""} (%)`, v: R.given, col: "var(--accent)", key: "given", small: true}) : ""}
       ${R.crowded && R.wanted ? plProcChart({title: "Share it would have without the limit (%)", v: R.wanted, col: "var(--muted)", key: "wanted", small: true}) : ""}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
-    ${D.makes ? `<p class="plprocnote">Hanging from each of the ${many}: the ${esc(D.makes[0])} it has made so far, its length to scale (a whole one is the longest). The arrow at the start lights up when one starts and fades over the next ${PL_GLOW - 1} time steps.${plTrackQuick(D)}</p>` : ""}
-    ${D.starts_on ? `<p class="plprocnote">Faded dot at the end: one that finished in this time step. Played at up to ${PL_GLIDE_MAX} time steps/s, each glides between its recorded places; the places in between are not recorded.</p>` : ""}
-    ${D.crowded ? `<p class="plprocnote">${R.crowded ? `Its promoter was too crowded to take its full share at ${fmt(R.crowded)} of ${fmt(R.ran)} time steps.` : "Its promoter was never too crowded to take its full share."}${never.length ? ` None ${never.map((e) => esc(e.label)).join(" or ")} in this run.` : ""}</p>` : ""}
-    ${off.length ? `<p class="plprocnote">In the model its transcripts can stop early (attenuation); that is switched off in this run.</p>` : ""}
-    ${none.length ? `<p class="plprocnote">Not recorded in this run: ${none.map((e) => esc(e.label)).join(", ")}.</p>` : ""}
-    ${birth >= 0 ? `<p class="plprocnote">Until ${min(T[birth])} min some ${many} on this stretch had been there since birth. Which unit they are on is not known, so the number on it is at least the one shown.</p>` : ""}
     ${C && C.ticks ? `<p class="plprocnote"${C.agree === C.ticks ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: the positions of the ${many}, and the counts of those that started and left. Time steps with any whose unit is not known are left out.">${C.agree === C.ticks ? "✓" : "⚠"} The change in how many are on it equals started − ended at ${fmt(C.agree)} of ${fmt(C.ticks)} time steps</p>` : ""}
-    ${cell.length ? `<p class="plprocnote" id="pl-procnow"></p>` : ""}
-    <p class="plprocnote">vertical line: current time step; click a chart to go there</p>`;
+    ${cell.length ? `<p class="plprocnote" id="pl-procnow"></p>` : ""}`;
+}
+// how to read it, behind the heading's button
+function plTrackAbout(D) {
+  const R = plTrackOf(D), T = PLAYER.meta.time, min = (s) => +(s / 60).toPrecision(3), many = esc(D.what[1]);
+  const birth = D.unknown ? D.unknown.reduce((a, x, k) => x ? k : a, -1) : -1, off = D.ends.filter((e) => e.off), none = D.ends.filter((e) => !e.v);
+  const never = D.ends.slice(1).filter((e) => e.v && !e.off && !R.total(e.v));
+  return [
+    D.makes ? `Hanging from each of the ${many}: the ${esc(D.makes[0])} it has made so far, its length to scale (a whole one is the longest). The arrow at the start lights up when one starts and fades over the next ${PL_GLOW - 1} time steps.${plTrackQuick(D)}` : "",
+    D.starts_on ? `Faded dot at the end: one that finished in this time step. Played at up to ${PL_GLIDE_MAX} time steps/s, each glides between its recorded places; the places in between are not recorded.` : "",
+    D.crowded ? `${R.crowded ? `Its promoter was too crowded to take its full share at ${fmt(R.crowded)} of ${fmt(R.ran)} time steps.` : "Its promoter was never too crowded to take its full share."}${never.length ? ` None ${never.map((e) => esc(e.label)).join(" or ")} in this run.` : ""}` : "",
+    off.length ? `In the model its transcripts can stop early (attenuation); that is switched off in this run.` : "",
+    none.length ? `Not recorded in this run: ${none.map((e) => esc(e.label)).join(", ")}.` : "",
+    birth >= 0 ? `Until ${min(T[birth])} min some ${many} on this stretch had been there since birth. Which unit they are on is not known, so the number on it is at least the one shown.` : "",
+    "Vertical line on the charts: the current time step. Click a chart to go there."];
 }
 // from the time step before to this one, on each copy: where each one now on the unit was (0 for one that has just started),
 // and those that have left at its end. The run lists places, not which is which, so they are paired in their order along
