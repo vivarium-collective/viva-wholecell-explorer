@@ -500,6 +500,18 @@ def test_following_a_protein_in_the_slice_draws_every_copy(page, with_run):
     assert "every copy" in p.text("#pl-cellfoot")
 
 
+
+def test_what_is_faded_behind_the_followed_still_says_what_it_is(page, with_run):
+    """Hovering the cell while something is followed: what is followed answers wherever it is, and what is faded behind it
+    answers elsewhere, saying that it is the background."""
+    p = page(with_run)
+    p.open(f"/?run={RUN}#player", "#pl-cellcv", timeout=FIRST_WAIT_MS)
+    d = p.pg.evaluate("""() => { const cv = document.getElementById("pl-cellcv"), b = cv.getBoundingClientRect(), tip = document.getElementById("pl-tip");
+      PLAYER.playing && plStop(); PL_HITS[cv.id] = [[50, 50, 6, "followed"]]; PL_HITS_BACK[cv.id] = [[52, 50, 20, "behind"]];
+      const at = (x, y) => { cv.dispatchEvent(new MouseEvent("mousemove", {clientX: b.left + x, clientY: b.top + y, bubbles: true})); return tip.hidden ? null : tip.textContent; };
+      return [at(52, 50), at(62, 50), at(90, 50)]; }""")
+    assert d == ["followed", "behind", None], d
+
 #: notes the outline the cell is drawn with, as the canvas is told to draw it (the envelope's widest line is along it)
 _NOTE_OUTLINE = """() => { const P = CanvasRenderingContext2D.prototype, cell = (c) => c.canvas.id === "pl-cellcv";
   for (const m of ["beginPath", "moveTo", "lineTo", "bezierCurveTo", "arc", "closePath"]) { const o = P[m];
