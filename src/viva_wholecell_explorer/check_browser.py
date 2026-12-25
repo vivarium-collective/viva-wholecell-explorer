@@ -363,12 +363,12 @@ def main(argv=None) -> int:
                     return True
                 except Exception:                 # noqa: BLE001 -- reported by the check that follows
                     return False
-            # a tRNA operon: processed into mature RNAs (rna_maturation); its genes made by maturation
+            # an rRNA operon: processed into mature RNAs (rna_maturation); its genes produced by maturation
             # and degraded (rna_degradation)
             find("#id=TU0-1181", "#run .txline")
-            check("a tRNA operon: processed into mature RNAs", "processed into mature RNAs" in text(pg.locator("#run .txline")))
-            body = text(pg.locator("body"))
-            check("  its genes: made by maturation, and degraded", "made by maturation" in body and "degraded" in body)
+            check("an rRNA operon: processed into mature RNAs", "processed into mature RNAs" in text(pg.locator("#run .txline")))
+            labels = set(pg.locator("dt").all_inner_texts())
+            check("  its genes: produced by RNA maturation, and degraded", {"produced by RNA maturation", "degraded"} <= labels)
             # a complex's formation reaction: how often it ran (complexation_events)
             find("#id=APORNAP-CPLX", ".rxk")
             check("a complexation reaction says how often it ran",
@@ -670,7 +670,7 @@ def main(argv=None) -> int:
                             pj.wait_for_selector("#lin-plan li", timeout=60000)
                             check("    it lists what an exact replay checks", pj.locator("#lin-plan li").count() >= 4,
                                   text(pj.locator("#lin-plan"))[:120])
-                            exact = "Runs as the run did" in text(pj.locator("#lin-plan"))
+                            exact = text(pj.locator("#lin-plan .rp-h")).startswith("Exact reproduction:")
                             check("    other code is offered only when the run's own can't be used",
                                   (not rt.is_visible()) if exact else
                                   (rt.is_visible() and "not this run's code" in text(rt)), text(rt)[:90])

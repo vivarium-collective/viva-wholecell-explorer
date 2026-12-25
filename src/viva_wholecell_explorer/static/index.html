@@ -16154,6 +16154,9 @@ body.askopen .topbar { padding-right: 16px; overflow-x: clip; }   /* never drawn
 .topbar.tight { gap: 12px; }
 .topbar.tight .nltxt { display: none; }
 .topbar.tight .search { min-width: 160px; }
+/* a phone: the search box takes what is left, and the logo stands for the name beside it (Home) */
+@media (max-width: 560px) { .topbar.tight { gap: 4px; } .topbar.tight .navlink { padding: 6px 7px; }
+  .topbar.tight .search { min-width: 0; margin: 0 4px; } .topbar:has(.search) .brand b { display: none; } }
 body.askopen .topbar.tight { gap: 10px; }
 body.askopen .topbar.tight .nltxt, body.askopen .topbar.tight .mchip .mk, body.askopen .topbar.tight .mchip .mcond { display: none; }
 body.askopen .topbar.tight .search { min-width: 120px; }
@@ -16960,7 +16963,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       await switchRun(r.ref.run, false);
       const d = r.ref.data || {}, n = PLOTS.addPanels(d.plot_panels, d.labels);
       location.hash = "plots";
-      say(n ? `Added ${n === 1 ? "1 panel" : `${n} panels`} to Plots.` : "Panels already on Plots.", true);
+      say(n ? `Added ${n === 1 ? "1 item" : `${n} items`} to Plots.` : "Items already on Plots.", true);   // a panel can hold several
       return;
     }
     if (r.ref.kind === "screen") {     // read off the page, not from the data: say which page, and when
