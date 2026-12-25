@@ -1305,10 +1305,13 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 /* what is followed, in the play bar: after a divider; wraps to a line of its own on a narrow window */
 .plfollow { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 10px; margin-left: 4px; border-left: 1px solid var(--line); }
 .plchip { font-size: 12.5px; } .plchipname { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plfollow .plfind input.plfirst { width: 300px; }
+.plfhead { font-weight: 600; font-size: 11.5px !important; } .plfhead .cat { font-weight: 400; } .plfollow .plotres button[aria-selected="true"] { background: var(--accent-soft); }
 .plfollow .plfind input { width: 150px; }   /* the same size in use, so the play bar stays one line (its results open wider, under it) */
 .plfollowmsg { position: absolute; z-index: 21; right: 0; top: calc(100% + 4px); width: 340px; font-size: 12px; background: var(--panel, var(--bg));
   border: 1px solid var(--line); border-radius: 8px; padding: 8px 28px 8px 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 .plfollow .plfind .plotres { left: auto; right: 0; }
+.plfollow .plotres:not([hidden]) ~ .plfollowmsg { display: none; }   /* the open list is not covered by the note on what was not recorded */
 .plfollowmsg > span { display: block; } .plfollowmsg [data-msgx] { position: absolute; right: 4px; top: 4px; padding: 0 6px; }
 .plchip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-soft); }
 .plchip .pbtn { padding: 0 7px; } .plchip > i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
@@ -1366,8 +1369,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plchrom, .plcell { position: relative; }
 .pllook { margin-left: 8px; vertical-align: middle; font-weight: 400; }
 /* the Process card: a process drawn as its own picture */
-.plprocmenu { font: 13px var(--font); margin-right: 8px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
-.plprocchip { padding-left: 8px; gap: 2px; } .plprocchip .plprocmenu, .plprocchip .plprocmenu:hover { font-size: 12.5px; margin: 0; padding: 0; border: 0; background-color: transparent; field-sizing: content; }
+.plprocchip { padding-left: 8px; gap: 2px; } .plprocchip .plchipname { max-width: none; margin: 0 4px; }
 .plproc { position: relative; }
 .plproc .gh select, .plproc .gh input { font: 12.5px var(--font); margin-left: 6px; vertical-align: middle; }
 .plproc .gh input { width: min(320px, 50%); }
@@ -8876,7 +8878,7 @@ async function showPlayer() {
   const fm = location.hash.match(/^#player\/(.+)$/);
   const ids = fm ? fm[1].split(",").map(decodeURIComponent).filter(Boolean).slice(0, 3) : [];
   if (ids.join(",") !== PLAYER.followIds.join(",")) PLAYER.primary = 0;
-  PLAYER.followIds = ids;
+  PLAYER.followIds = ids; if (ids.length) plProcDrop();
   if (!run) { content.innerHTML = `<section class="panel"><h2>Cell player</h2><p>No run open. Select a run above to play its recorded time course.</p></section>`; return; }
   if (PLAYER.carry && $("#pl-time")) $("#pl-time").textContent = `Cell division: loading the next generation…`;
   else content.innerHTML = `<section class="panel"><p class="cat">Loading ${esc(run)}… The first load of a run can take up to a minute (its whole-cell quantities are then cached).</p></section>`;
@@ -8916,20 +8918,23 @@ async function plMeta(run) {
 // what the run recorded of each followed molecule, from gene to product (or why there is nothing to follow); the one
 // shown in detail is PLAYER.focus
 async function plLoadFocus() {
-  const run = PLAYER.run;
-  PLAYER.focuses = await Promise.all(PLAYER.followIds.map(async (id) => {
+  const run = PLAYER.run, ids = PLAYER.followIds;
+  const got = await Promise.all(ids.map(async (id) => {
     const key = `${run}|${id}`;
     if (!PLAYER.focusCache.has(key)) PLAYER.focusCache.set(key, await fetch(`/api/player-focus?run=${encodeURIComponent(run)}&id=${encodeURIComponent(id)}`)
       .then((r) => r.json()).catch((e) => ({error: String(e)})));
     return Object.assign({id, run}, PLAYER.focusCache.get(key));
   }));
+  if (PLAYER.followIds !== ids || PLAYER.run !== run) return;        // something else was picked meanwhile: its own load tells
+  PLAYER.focuses = got;
   PLAYER.primary = Math.max(0, Math.min(PLAYER.primary, PLAYER.followIds.length - 1));
   PLAYER.followId = PLAYER.followIds[PLAYER.primary] || null;
   PLAYER.focus = PLAYER.focuses[PLAYER.primary] || null;
 }
-// follow these (at most three), the given one in detail
+// follow these (at most three), the given one in detail; instead of a process, if one was followed: what is named in the
+// player's bar is what the chromosome and the cell draw
 async function plFollowAll(ids, primary = 0) {
-  PLAYER.followIds = ids.slice(0, 3); PLAYER.primary = primary;
+  PLAYER.followIds = ids.slice(0, 3); PLAYER.primary = primary; if (ids.length) plProcDrop();
   history.replaceState(null, "", location.pathname + location.search + (PLAYER.followIds.length ? `#player/${PLAYER.followIds.map(encodeURIComponent).join(",")}` : "#player"));
   await plLoadFocus();
   plRender();
@@ -9047,13 +9052,13 @@ function plRender() {
         return `<span class="plchip${i === PLAYER.primary && PLAYER.followIds.length > 1 ? " on" : ""}" style="border-color:var(--f${i + 1})"><i style="background:var(--f${i + 1})"></i>
           <button class="plchipname" data-prim="${i}" title="${esc(full)}${PLAYER.followIds.length > 1 ? " · click to show details" : ""}">${esc(short)}</button>
           <button class="pbtn" data-unf="${i}" title="Stop following ${esc(ok ? F.name : id)}">×</button></span>`; }).join("")}
-      ${(() => { const ps = PLAYER.meta.processes || [], on = ps.find((p) => p.key === plProcKey()); if (!ps.length) return "";
-        const menu = `<select id="pl-procmenu" class="plprocmenu" aria-label="${on ? "Process followed" : "Follow a process"}" title="${on ? "The process followed: choose another here" : "Follow a process: its own picture (first on the right) and, in the cell, its molecules"}">
-        ${on ? "" : `<option value="">Follow a process…</option>`}${ps.map((p) => `<option value="${esc(p.key)}"${p === on ? " selected" : ""}>${esc(p.label)}</option>`).join("")}</select>`;
-        // followed: in a chip with its ×, as a followed molecule is
-        return on ? `<span class="plchip plprocchip">${menu}<button class="pbtn" data-unproc title="Stop following ${esc(on.label)}" aria-label="Stop following ${esc(on.label)}">×</button></span>` : menu; })()}
-      <span class="plfind"><input id="pl-follow" type="search" placeholder="${PLAYER.followIds.length ? "+ follow another" : "+ follow a protein, complex or RNA"}" title="${PLAYER.followIds.length >= 3 ? "At most three: following another removes the earliest" : "Follow a protein, complex or RNA (at most three)"}" autocomplete="off" aria-label="Follow a protein, complex or RNA">
-        <div id="pl-followres" class="plotres" hidden></div>
+      ${(() => { const on = (PLAYER.meta.processes || []).find((p) => p.key === plProcKey());
+        // a process: a chip with its ×, as a molecule's; its name opens the list, to follow another
+        return !on ? "" : `<span class="plchip plprocchip"><i style="background:var(--accent)"></i><button class="plchipname" data-refollow title="The process followed · click to follow another">${esc(on.label)}</button><button class="pbtn" data-unproc title="Stop following ${esc(on.label)}" aria-label="Stop following ${esc(on.label)}">×</button></span>`; })()}
+      <span class="plfind"><input id="pl-follow" class="${PLAYER.followIds.length || plProcKey() ? "" : "plfirst"}" type="search" role="combobox" aria-expanded="false" aria-controls="pl-followres" aria-autocomplete="list" autocomplete="off" ${(() => {
+        const kinds = `${(PLAYER.meta.processes || []).length ? "process, " : ""}protein, complex or RNA`, n = PLAYER.followIds.length;
+        return `placeholder="${n ? "+ follow another" : plProcKey() ? "Follow another…" : `Follow a ${kinds}…`}" aria-label="Follow a ${kinds}" title="${n >= 3 ? "At most three molecules: following another removes the earliest" : `Follow a ${kinds}. Up to three molecules together, or one process`}"`; })()}>
+        <div id="pl-followres" class="plotres" role="listbox" aria-label="What can be followed" hidden></div>
         ${(() => { const msg = [...PLAYER.focuses.filter((F) => F && F.error).map((F) => `<span class="gerr">Cannot display this molecule: ${esc(F.error)}</span>`),
             PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.other_build
               ? `<span class="cat">Gene-level data for ${esc(PLAYER.focus.name)} (${esc(PLAYER.focus.not_recorded.join(", "))}) not shown: the run was recorded with an earlier model build, whose gene and transcription-unit indices may differ. Record the run again to show them.</span>`
@@ -9116,8 +9121,8 @@ function plRender() {
     plFollowAll(ids, PLAYER.primary > k ? PLAYER.primary - 1 : PLAYER.primary === k ? 0 : PLAYER.primary); }));
   // one shown in detail: from its chip, or its tab above the steps below
   const prim = (k) => { if (k !== PLAYER.primary) plFollowAll(PLAYER.followIds, k); };
-  content.querySelectorAll("[data-unproc]").forEach((b) => b.addEventListener("click", () => { plProcChoose(""); const m = $("#pl-procmenu"); if (m) m.focus(); }));
-  content.querySelectorAll(".plchipname").forEach((b) => b.addEventListener("click", () => prim(+b.dataset.prim)));
+  content.querySelectorAll("[data-unproc]").forEach((b) => b.addEventListener("click", async () => { await plProcChoose(null); $("#pl-follow")?.focus(); }));
+  content.querySelectorAll(".plchipname[data-prim]").forEach((b) => b.addEventListener("click", () => prim(+b.dataset.prim)));
   content.querySelectorAll("[data-msgx]").forEach((b) => b.addEventListener("click", () => b.parentElement.remove()));
   // on the press, not the click: while playing the card is rewritten each tick, and a click only fires when the press
   // and the release land on the same element, so a tab or a link in it rarely answered then
@@ -9128,22 +9133,56 @@ function plRender() {
     const a = e.target.closest("a[href^='#']");
     if (a) { e.preventDefault(); location.hash = a.getAttribute("href").slice(1); }
   });
-  const pm = $("#pl-procmenu"); if (pm) pm.onchange = () => plProcChoose(pm.value);
-  const fq = $("#pl-follow"), fres = $("#pl-followres");
-  let fseq = 0, ftimer = null;
-  fq.addEventListener("input", () => { clearTimeout(ftimer); ftimer = setTimeout(async () => {
-    const q = fq.value.trim(), my = ++fseq;
-    if (q.length < 2) { fres.hidden = true; return; }
-    const d = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=25`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
-    if (my !== fseq) return;
-    const hits = (d.results || []).filter((x) => ["protein", "complex", "rRNA", "tRNA", "RNA", "charged tRNA"].includes(x.kind) && x.in_model).slice(0, 8);
-    fres.innerHTML = hits.length ? hits.map((x) => `<button data-id="${esc(x.id)}">${esc(x.name)} <span class="cat mono">${esc(x.id)}</span></button>`).join("")
-      : `<p class="cat">No matching protein, complex or RNA in the model.</p>`;
-    fres.hidden = false;
-    fres.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => plFollow(b.dataset.id)));
-  }, 200); });
+  plFollowBox();
   plCharts(); plStrip();
   plSeek(PLAYER.i);
+}
+
+// the one box to follow anything: a click lists the model's processes, typing narrows them and searches the model's
+// proteins, complexes and RNAs, each kind under its heading. A heading says when a pick replaces what is followed now
+function plFollowBox() {
+  const box = $("#pl-follow"), res = $("#pl-followres"); if (!box || !res) return;
+  const ps = PLAYER.meta.processes || [], on = ps.find((p) => p.key === plProcKey()), ids = PLAYER.followIds;
+  const KINDS = [["Proteins", ["protein"]], ["Complexes", ["complex"]], ["RNAs", ["RNA", "rRNA", "tRNA", "charged tRNA"]]];
+  const PROC_WORDS = ["process", "processes"];                     // typed: every process
+  let found = null, failed = false, at = -1, seq = 0, timer = null;            // found: null while not searched
+  const text = () => box.value.trim(), opts = () => [...res.querySelectorAll("[role=option]")];
+  const close = () => { res.hidden = true; at = -1; box.setAttribute("aria-expanded", "false"); box.removeAttribute("aria-activedescendant"); };
+  const mark = (k) => { const os = opts(); at = os.length ? (k + os.length) % os.length : -1;
+    os.forEach((o, j) => o.setAttribute("aria-selected", String(j === at)));
+    if (at < 0) box.removeAttribute("aria-activedescendant"); else { box.setAttribute("aria-activedescendant", os[at].id); os[at].scrollIntoView({block: "nearest"}); } };
+  const pick = (o) => { clearTimeout(timer); seq++; close(); if (o.dataset.proc) plProcChoose(o.dataset.proc); else plFollow(o.dataset.id); };
+  const show = () => {
+    const q = text().toLowerCase(), now = ids.map((id, k) => { const F = PLAYER.focuses[k]; return F && !F.error ? F.name : id; });
+    const procs = ps.filter((p) => !q || PROC_WORDS.includes(q) || p.label.toLowerCase().includes(q)); let n = 0;
+    const head = (t, instead) => `<p class="plfhead" role="presentation">${t}${instead ? ` <span class="cat">instead of ${esc(instead)}</span>` : ""}</p>`;
+    const opt = (attr, name, side, cur) => `<button type="button" role="option" tabindex="-1" id="pl-fo${n++}" ${attr} aria-selected="false"${cur ? ` aria-current="true"` : ""}><span>${esc(name)}</span>${side ? ` <span class="cat mono">${esc(side)}</span>` : ""}${cur ? ` <span class="cat">followed</span>` : ""}</button>`;
+    let h = procs.length ? head("Processes", now.join(", ")) + procs.map((p) => opt(`data-proc="${esc(p.key)}"`, p.label, "", p === on)).join("") : "";
+    KINDS.forEach(([t, ks]) => { const xs = (found || []).filter((x) => ks.includes(x.kind)).slice(0, 6);
+      if (xs.length) h += head(t, on ? on.label : "") + xs.map((x) => opt(`data-id="${esc(x.id)}"`, x.name, x.id, ids.includes(x.id))).join(""); });
+    const say = q.length < 2 ? (procs.length && !q ? "Type to find a protein, complex or RNA" : "Type two letters or more to find a protein, complex or RNA")
+      : failed ? "The search did not answer: type again to retry" : !found ? "Searching…" : !h ? "Nothing in the model matches" : "";
+    res.innerHTML = h + (say ? `<p class="cat">${say}</p>` : "");
+    res.hidden = false; box.setAttribute("aria-expanded", "true");
+    if (q) mark(0); else { at = -1; box.removeAttribute("aria-activedescendant"); }      // nothing typed: Enter picks nothing until an arrow does
+    // on the press: the box keeps the focus, so the list is not closed before the pick
+    opts().forEach((o) => { o.onmousedown = (e) => { e.preventDefault(); if (e.button === 0) pick(o); }; });
+  };
+  box.addEventListener("input", () => { clearTimeout(timer); const q = text(), my = ++seq; found = null; failed = false; show();
+    if (q.length < 2) return;
+    timer = setTimeout(async () => {
+      const d = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=40`).then((r) => r.ok ? r.json() : null).catch(() => null);
+      if (my !== seq || !box.isConnected) return;
+      failed = !d; found = d ? (d.results || []).filter((x) => x.in_model) : null;
+      if (document.activeElement === box) show(); }, 200); });
+  box.addEventListener("click", () => { if (res.hidden) show(); });
+  box.addEventListener("blur", close);
+  res.addEventListener("mousedown", (e) => e.preventDefault());              // its headings and scroll bar do not close it
+  box.addEventListener("keydown", (e) => { if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (res.hidden) show(); mark(e.key === "ArrowDown" ? at + 1 : at < 0 ? -1 : at - 1); }
+    else if (e.key === "Enter" && !res.hidden && opts()[at]) { e.preventDefault(); pick(opts()[at]); }
+    else if (e.key === "Escape" && !res.hidden) { e.preventDefault(); close(); } });
+  const again = content.querySelector("[data-refollow]"); if (again) again.addEventListener("click", () => { box.focus(); show(); });
 }
 
 function plAct(a) {
@@ -10297,9 +10336,11 @@ const PL_PROC = {key: (() => { try { return localStorage.getItem("pl.process") |
   list: null, listFor: null, id: null, data: null, dataFor: null, asking: false};
 // the process followed: one the model declares, chosen in the player's bar (none until chosen; remembered)
 function plProcKey() { const ps = (PLAYER.meta && PLAYER.meta.processes) || []; return ps.some((p) => p.key === PL_PROC.key) ? PL_PROC.key : null; }
-function plProcChoose(key) { PL_PROC.key = key || null; PL_PROC.listFor = null; PL_PROC.data = null; PL_PROC.dataFor = null;
-  try { if (key) localStorage.setItem("pl.process", key); else localStorage.removeItem("pl.process"); } catch (e) { /* not kept */ }
-  plRender(); }
+function plProcSet(key) { PL_PROC.key = key || null; PL_PROC.listFor = null; PL_PROC.data = null; PL_PROC.dataFor = null;
+  try { if (key) localStorage.setItem("pl.process", key); else localStorage.removeItem("pl.process"); } catch (e) { /* not kept */ } }
+function plProcDrop() { if (PL_PROC.key) plProcSet(null); }
+// follow a process, instead of any molecules (null: stop); it opens on the complex, factor or unit last picked in it
+function plProcChoose(key) { plProcSet(key); return plFollowAll([]); }
 async function plProcLoad() {
   const run = PLAYER.run, key = plProcKey(); if (!key || PL_PROC.asking) return;
   const q = `/api/player-process?run=${encodeURIComponent(run)}&key=${encodeURIComponent(key)}`;
