@@ -118,6 +118,20 @@ the run's record. Those lost are worked out from these. It names:
 - what a reader should know of how the model does it, shown behind the card's button (`notes`);
 - the whole cell's numbers, as for a "track" (`cell`).
 
+A "rounds" is rounds of chromosome replication. The card shows what starts a round and how near it is, where each round's
+forks are over the run, and how much each has copied; the chromosome and the cell show the forks in their round's colour. The
+forks are those of the `chromosome` view (`forks`): the ones that appear together, on every copy that has them, are one
+round. It names:
+- the whole-cell quantity that counts the origins (`origins`);
+- what starts a round (`starts`). The first whose settings the run was made with (`where`: a setting and the values that
+  turn it on) is used, so the last one has none. Each start in the run is checked against it, and the card says when they do not agree:
+  - by a "share": the column of the amount for each origin ÷ what is needed (`share`), the column of what is needed
+    (`needed`), and what it is (`what`, `unit`);
+  - by "sites": an origin starts once its own sites are all filled. The "sites" process (`process`), its group counted per origin
+    (`pool`), the form that counts (`form`), what to call them (`called`), and the names of the settings that hold how long they
+    must be filled (`hold`) and the wait after that (`delay`), in seconds. A setting the run did not record is left out, not
+    assumed.
+
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.
 

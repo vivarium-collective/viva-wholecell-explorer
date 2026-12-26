@@ -147,6 +147,7 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
 #: three reactions leave two changes, so how often each happened cannot be known: the card shows each protein's net
 #: change of form. "group": what is passed, and the words for having it, gaining it and losing it
 #: "track": molecules that start on a transcription unit, move along it and leave at its end; one unit picked at a time.
+#: "rounds": rounds of replication, each from the origin to the terminus, with what starts one.
 #: "template": molecules that start at a gene on an mRNA, read along it and leave with a finished protein; one protein
 #: picked at a time.
 PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assembly", "reactions": "complexation",
@@ -209,6 +210,20 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
                        {"column": "listeners__rnap_data__n_removed_ribosomes", "label": "lost with their mRNA"},
                        {"column": "listeners__ribosome_data__effective_elongation_rate", "label": "amino acids/s per ribosome",
                         "about": "the mean over all active ribosomes"}]},
+             # a round starts on every origin at once in the time step in which the cell's mass for each origin reaches the
+             # critical mass (chromosome_replication.py). On the DnaA branches a run's settings can have each origin start on
+             # its own instead: once its low-affinity boxes have all held DnaA-ATP for a time, and after a delay
+             {"key": "replication", "label": "Chromosome replication", "picture": "rounds",
+              "writer": "ecoli-chromosome-replication", "origins": "n_oric",
+              "starts": [{"by": "sites", "where": {"V2ECOLI_SATURATION_TRIGGERED_INIT": ["1", "true", "True"]},
+                          # the group's own at each origin, all of them; the settings' names, in seconds
+                          "process": "dnaa_boxes", "pool": 2, "form": 1, "called": "low-affinity DnaA boxes",
+                          "hold": "V2ECOLI_SATURATION_SUSTAINED_S", "delay": "V2ECOLI_INIT_ASSEMBLY_DELAY_S"},
+                         # critical_mass_per_oriC is a share: the cell's mass ÷ its origins ÷ the critical mass, from the mass and
+                         # the origins at the start of the time step
+                         {"by": "share", "share": "listeners__replication_data__critical_mass_per_oriC",
+                          "needed": "listeners__replication_data__critical_initiation_mass", "unit": "fg",
+                          "what": "cell mass"}]},
              # DnaA on its boxes (steps/dnaa_box_binding.py), where a run's settings switch those steps on
              # (V2ECOLI_DNAA_WIRING, on the DnaA branches; main's step order leaves them out). Every step it works out how
              # many boxes of each group hold DnaA-ATP and DnaA-ADP, then draws which ones at random
