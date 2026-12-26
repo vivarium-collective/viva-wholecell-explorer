@@ -449,17 +449,18 @@ def test_the_cell_player_draws_a_slice_of_the_cell_to_scale(page, with_run):
 def test_the_slices_copies_of_a_place_part_as_the_forks_advance(page, with_run):
     """The slice's DNA on a synthetic chromosome of uneven replichores: a place not yet copied is one place whichever copy it
     is asked for on; copied, its two copies part further as the forks go on, without a jump from one step to the next, from the
-    step the round begins (both forks at the origin) to the two nucleoids drawn once it is done; a round begun on a copy too."""
+    step the round begins (both forks at the origin) to the two nucleoids drawn once it is done; a round begun on a copy too.
+    As on the Chromosome panel, the origins end up further apart than the places near the terminus, and those do not fly apart."""
     p = page(with_run)
     p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)
     d = p.pg.evaluate("""() => {
-      const R0 = 1000, R1 = 800, m = {replichores: [R0, R1]}, tree = {1: 0, 2: 0, 3: 1, 4: 1}, L = {j: 0, cx: 0, cy: 0, rx: 220, ry: 60}, ends = {rx: 150, gap: 1.08};
+      const R0 = 1000, R1 = 800, m = {replichores: [R0, R1]}, tree = {1: 0, 2: 0, 3: 1, 4: 1}, L = {j: 0, cx: 0, cy: 0, rx: 220, ry: 60}, ends = {rx: 150, gap: 1.08, on: 0};
       const one = (c, d) => plSliceDna(m, {tree, forks: {c, d}, layers: {}}, [L], ends), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const N = 400, x = 10, apart = [], hop = []; let last = null;
-      for (let k = 0; k <= N; k++) { const D = one([R0 * k / N, -R1 * k / N], [0, 0]), at = [D.at(1, x), D.at(2, x)]; apart.push(far(...at)); if (last) hop.push(Math.max(far(at[0], last[0]), far(at[1], last[1]))); last = at; }
+      const N = 400, x = 10, late = 940, apart = [], hop = [], lates = []; let last = null;
+      for (let k = 0; k <= N; k++) { const D = one([R0 * k / N, -R1 * k / N], [0, 0]), at = [D.at(1, x), D.at(2, x)]; apart.push(far(...at)); lates.push(far(D.at(1, late), D.at(2, late))); if (last) hop.push(Math.max(far(at[0], last[0]), far(at[1], last[1]))); last = at; }
       const two = plSliceDna(m, {tree, forks: {c: [], d: [1, 2]}, layers: {}}, [-1, 1].map((s, j) => ({j, cx: 162 * s, cy: 0, rx: 150, ry: 60})), null);
       const half = one([500, -400], [0, 0]), nest = one([500, -400, 100, -80], [0, 0, 1, 1]);
-      return {apart, hop: Math.max(...hop), ends: [far(last[0], two.at(1, x)), far(last[1], two.at(2, x))],
+      return {apart, lates, unknown: plSliceDna(m, null, [L], ends).strands.length, hop: Math.max(...hop), ends: [far(last[0], two.at(1, x)), far(last[1], two.at(2, x))],
         ahead: far(half.at(1, 700), half.at(2, 700)), fork: far(half.at(1, 500), half.at(2, 500)), nested: far(nest.at(3, x), nest.at(4, x)), unnested: far(nest.at(3, 300), nest.at(4, 300)),
         rounds: nest.rounds.length, strands: nest.strands.length, finite: nest.strands.every((z) => z.pts.every((q) => q.every(isFinite)))}; }""")
     apart = d["apart"]
@@ -467,6 +468,10 @@ def test_the_slices_copies_of_a_place_part_as_the_forks_advance(page, with_run):
     assert d["hop"] < apart[-1] / 20, d["hop"]
     assert max(d["ends"]) < 0.01, "the copies are not where the two chromosomes are drawn once replication is done"
     assert d["ahead"] < 0.01 and d["fork"] < 0.01 and d["unnested"] < 0.01 < d["nested"], {k: d[k] for k in ("ahead", "fork", "nested", "unnested")}
+    lates = d["lates"]
+    assert lates[370] < 0.01 < lates[-1] < apart[-1] / 2, "places near the terminus are further apart than the origins"
+    assert max(b - a for a, b in zip(lates, lates[1:])) < apart[-1] / 20, "the copies of a place near the terminus fly apart"
+    assert d["unknown"] == 1, "the nucleoid is not drawn at a time step whose places are not known"
     # two arms not yet copied; on one copy, a round of its own: its two arms and its two copies; the other copy whole
     assert (d["rounds"], d["strands"], d["finite"]) == (2, 7, True), d
 
