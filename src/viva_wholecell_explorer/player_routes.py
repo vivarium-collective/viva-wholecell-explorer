@@ -1373,6 +1373,17 @@ def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
     return {"rnas": out} if out else None
 
 
+def _read_from(h, reg, u) -> "dict | None":
+    """The proteins made from a unit's RNA, and the process whose card shows them being made ("template"); None where the
+    model declares none."""
+    key = next((p["key"] for p in (_spec(h) or {}).get("processes") or [] if p["picture"] == "template"), None)
+    if key is None:
+        return None
+    here = set(reg["tus"][u]["cistrons"])
+    mine = sorted((m["cistron"], mid) for mid, m in reg["monomers"].items() if m["cistron"] in here)
+    return {"key": key, "of": [{"id": mid, "name": (h.index.entries.get(mid) or {}).get("short") or mid} for _, mid in mine]}
+
+
 def _track(h, run, P, qs):
     """The Process card's "track": molecules that start on a stretch of the chromosome, move along it and leave at its end
     (RNA polymerases on a transcription unit; whole_cell PROCESSES). Without id: each unit, with how many started on it
@@ -1459,7 +1470,143 @@ def _track(h, run, P, qs):
         "free": _per_tick(free, at) if free is not None else None,
         "listed": None if n_listed is None else [int(x) if np.isfinite(x) else None for x in n_listed],
         "cell": [{"label": c["label"], "about": c.get("about"), "v": scalars.get(c["column"])} for c in P.get("cell") or []], "check": check,
-        "fate": _fate(h, run, P, reg, series, idx, times, u)})
+        "proteins": _read_from(h, reg, u), "fate": _fate(h, run, P, reg, series, idx, times, u)})
+
+
+def _reading_lost(run, series, reg, P, idx, removed) -> "dict | None":
+    """At how many of the player's ticks those lost with their template, worked out for each protein and added up over all of
+    them, are the run's own count of them (``removed``). None where the run has not all it takes."""
+    if removed is None or not {"p_init", "p_ribo"} <= set(series.a) or not getattr(run, "writer_delta", None):
+        return None
+    done = np.zeros(len(run.times))
+    some = False
+    for m in reg["monomers"].values():
+        d = run.writer_delta(m["id"], P["writer"])
+        if d is not None:
+            done[:len(d)] += d
+            some = True
+    if not some:
+        return None
+    rows = np.where(idx >= 0, np.asarray(series.rows)[idx], -1)
+
+    def total(key):
+        ok = rows >= 0
+        ok[ok] = np.asarray(series.valid[key])[rows[ok]]
+        out = np.full(len(idx), np.nan)
+        out[ok] = np.asarray(series.a[key][:, rows[ok]], dtype=float).sum(axis=0)
+        return out
+    began, on = total("p_init"), total("p_ribo")
+    ticks = agree = 0
+    for i in range(1, len(idx)):
+        if idx[i] < 0 or idx[i] != idx[i - 1] + 1 or removed[i] is None:
+            continue
+        lost = on[i - 1] + began[i] - done[idx[i]] - on[i]
+        if np.isfinite(lost):
+            ticks, agree = ticks + 1, agree + int(lost == removed[i])
+    return {"ticks": ticks, "agree": agree}
+
+
+_READING: dict = {}             # (run name, process) -> the check over all proteins
+
+
+def _reading(h, run, P, qs):
+    """The Process card's "template": molecules (ribosomes) that start on an mRNA at a gene, read along it and leave at the
+    gene's end with a finished protein (whole_cell PROCESSES). Without id: each protein, with how many started making it over
+    the run, most first. With id, at each tick: how many started, how many are making it (and how many of those on an mRNA
+    still being made), how many finished (what the process added to the protein, in the run's record), and how many were lost
+    with their mRNA. The last is worked out: those there before + started - finished - those there after. The protein's
+    copies; the units that carry its gene; and how many mRNAs of these there are, finished and still being made.
+
+    ``check``: the lost ones of all proteins, added up, against the run's own count of them."""
+    head = {"key": P["key"], "label": P["label"], "picture": P["picture"], "what": P["what"]}
+    reg = h.regulation() if h.regulation else None
+    series = h._series_of(run)
+    if reg is None or series is None or "p_init" not in series.a:
+        return h._json({**head, "error": f"this run did not record how many {P['what'][1]} started making each protein"}, 404)
+    from viva_wholecell_explorer.regulation import base_of
+    times = _series(h, run, _spec(h)).time
+    pos = {float(t): k for k, t in enumerate(run.times)}
+    idx = np.array([pos.get(float(t), -1) for t in times], dtype=int)
+
+    def called(mid):
+        x = h.index.entries.get(mid) or {}
+        gene = (x.get("gene") or {}).get("symbol") or reg["cistrons"][reg["monomers"][mid]["cistron"]].get("gene_id")
+        return x.get("short") or x.get("name") or mid, gene
+
+    eid = qs.get("id")
+    if not eid:
+        rows = series.rows[idx[idx >= 0]]
+        rows = rows[rows >= 0]
+        began = np.asarray(series.a["p_init"][:, rows[series.valid["p_init"][rows]]]).sum(axis=1)
+        out = [{"id": mid, "made": called(mid)[0], "gene": called(mid)[1], "started": int(began[m["index"]])}
+               for mid, m in reg["monomers"].items()]
+        out.sort(key=lambda x: -x["started"])
+        return h._json({**head, "ticks": len(times), "reactions": out})
+    m = reg["monomers"].get(base_of(eid))
+    if m is None:
+        return h._json({"error": f"{eid!r} is not one of the model's proteins"}, 404)
+    mid, j = base_of(m["id"]), m["index"]
+    name, gene = called(mid)
+
+    def ticks(key, i=j):
+        if key not in series.a:
+            return None
+        s, have = series._series(key, i)
+        return [None if k < 0 or not have[k] else int(s[k]) for k in idx]
+
+    def at_ticks(v):
+        return None if v is None else [None if k < 0 or k >= len(v) or not np.isfinite(v[k]) else int(round(v[k])) for k in idx]
+    started, on, nascent = ticks("p_init"), ticks("p_ribo"), ticks("p_ribo_partial")
+    finished = at_ticks(run.writer_delta(m["id"], P["writer"]) if getattr(run, "writer_delta", None) else None)
+    lost = None
+    if on and finished:
+        lost = [None]
+        for i in range(1, len(idx)):
+            v = [on[i - 1], started[i], finished[i], on[i]]
+            lost.append(None if None in v or idx[i] < 0 or idx[i] != idx[i - 1] + 1 else v[0] + v[1] - v[2] - v[3])
+
+    scalars, want = {}, list(dict.fromkeys([c["column"] for c in P.get("cell") or []] + ([P["lost"]] if P.get("lost") else [])))
+    try:
+        got = run_view.history_table(run, ["global_time", *want])
+        row_of = {float(x): r for r, x in enumerate(got["global_time"].to_numpy())}
+        scalars = {c: [got[c][row_of[float(x)]].as_py() if float(x) in row_of else None for x in times]
+                   for c in want if c in got.column_names}
+    except Exception:                            # noqa: BLE001 -- a run without the columns: not recorded
+        pass
+    key = (run.name, P["key"])
+    with _LOCK:
+        check = _READING.get(key, False)
+    if check is False:
+        check = _reading_lost(run, series, reg, P, idx, scalars.get(P.get("lost")))
+        with _LOCK:
+            _READING[key] = check
+
+    # the units that carry its gene (those with any mRNA in this run, where it counts them, else all), and how many mRNAs of
+    # them there are, finished and still being made: those that can be translated, as the run counts them
+    units, mrnas = [], {"mrna_tu_full": [], "mrna_tu_partial": []}
+    for u in reg["cistrons"][m["cistron"]]["tus"]:
+        t = reg["tus"][u]
+        n = [ticks(k, t["mrna_pos"]) if t.get("mrna_pos", -1) >= 0 else None for k in mrnas]
+        for v, k in zip(n, mrnas):
+            mrnas[k].append(v)
+        x = h.index.entries.get(base_of(t["id"])) or {}
+        units.append({"index": u, "id": base_of(t["id"]), "name": x.get("short") or x.get("name") or base_of(t["id"]),
+                      "used": None in n or any(any(v) for v in n)})
+    if any(x["used"] for x in units):
+        units = [x for x in units if x["used"]]
+
+    def summed(vs):
+        return None if not vs or None in vs else [None if None in x else sum(x) for x in zip(*vs)]
+    copies, _ = series.protein_total(mid)
+    return h._json({
+        **head, "id": mid, "name": name, "gene": gene, "index": j, "length": m.get("length"), "where": _where(h, mid),
+        "started": started, "on": on, "nascent": nascent, "finished": finished, "lost": lost, "copies": at_ticks(copies) if len(copies) else None,
+        "templates": [{k: x[k] for k in ("index", "id", "name")} for x in units],
+        "mrnas": {"full": summed(mrnas["mrna_tu_full"]), "nascent": summed(mrnas["mrna_tu_partial"])},
+        # the process whose card shows these units being transcribed, where the model declares one
+        "made_by": next((p["key"] for p in (_spec(h) or {}).get("processes") or [] if p["picture"] == "track"), None),
+        "notes": P.get("notes") or [],
+        "cell": [{"label": c["label"], "about": c.get("about"), "v": scalars.get(c["column"])} for c in P.get("cell") or []], "check": check})
 
 
 def process(h, qs):
@@ -1480,7 +1627,7 @@ def process(h, qs):
     P = _process(h, qs.get("key", ""))
     if P is None:
         return h._json({"error": f"{h._model_name()}: no picture declared for process {qs.get('key', '')!r}"}, 404)
-    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites", "track"):
+    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites", "track", "template"):
         return h._json({"error": f"picture {P.get('picture')!r} is not one the player draws"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
@@ -1496,6 +1643,8 @@ def process(h, qs):
         return _occupancy(h, run, P, qs)
     if P["picture"] == "track":
         return _track(h, run, P, qs)
+    if P["picture"] == "template":
+        return _reading(h, run, P, qs)
     times = _series(h, run, spec).time
     rids = _reactions_of(h, P)
     net = P["picture"] == "binding"
