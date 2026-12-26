@@ -118,6 +118,15 @@ the run's record. Those lost are worked out from these. It names:
 - what a reader should know of how the model does it, shown behind the card's button (`notes`);
 - the whole cell's numbers, as for a "track" (`cell`).
 
+A "pieces" is RNAs that are cut into the mature RNAs on them, one RNA picked at a time. The card shows the RNA to scale with
+the mature RNAs on it and what is trimmed off, how many are finished and not cut yet, were cut in this time step and in the last
+minute, and the enzymes it needs. The chromosome and the cell show it being made, as the "track" that makes it does. How many
+were cut comes from the run's per-unit records (`regulation.ExpressionSeries`), and what is on each RNA, and which enzymes it
+needs, from the `model_facts` view (`rna_roles`: `makes`, `cistrons`, `cut_by`). Two checks run over all the RNAs: that those waiting at the end of
+a time step are the ones cut in the next, and that the nucleotides trimmed are the run's own count. It names:
+- the column of how many of each enzyme there are (`enzymes`), and the `model_facts` list that gives its order (`enzymes_of`);
+- the column of the nucleotides trimmed off all the RNAs cut (`trimmed`).
+
 A "rounds" is rounds of chromosome replication. The card shows what starts a round and how near it is, where each round's
 forks are over the run, and how much each has copied; the chromosome and the cell show the forks in their round's colour. The
 forks are those of the `chromosome` view (`forks`): the ones that appear together, on every copy that has them, are one

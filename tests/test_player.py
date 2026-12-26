@@ -392,7 +392,7 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
     keys = [p["key"] for p in procs]
     assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
     for p in procs:
-        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites", "track", "template", "rounds"}, p
+        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites", "track", "template", "rounds", "pieces"}, p
         assert p.get("writer"), p
         if p["picture"] == "occupancy":          # factors on their sites: listener columns, one value per factor
             assert p.get("factors") and p.get("release"), p
@@ -427,6 +427,9 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
                 else:
                     assert x["by"] == "share" and x["what"] and x["unit"], x
                     assert all(str(x[k]).startswith("listeners__") for k in ("share", "needed")), x
+            continue
+        if p["picture"] == "pieces":             # RNAs cut into mature ones: two listener columns, and the enzymes' order
+            assert all(str(p[k]).startswith("listeners__") for k in ("enzymes", "trimmed")) and p["enzymes_of"], p
             continue
         if p["picture"] == "template":           # ribosomes on mRNAs: listener columns, and what to know of how the model does it
             assert len(p["what"]) == 2 and str(p["lost"]).startswith("listeners__"), p
@@ -855,6 +858,76 @@ def test_without_fork_places_the_rounds_say_so_and_without_an_id_only_name_what_
     assert [r["id"] for r in D["reactions"]] == ["r"] and "rounds" not in D
 
 
+# pieces: five ticks. A (100 nt, the way coordinates rise) holds two RNAs of 30 and 20 nt and needs both enzymes; B (40 nt, the
+# other way, across the terminus of a chromosome of 1,000 bp) holds one of 40 and needs none; C is not cut
+_PC = {"key": "p", "label": "Cutting", "picture": "pieces", "writer": "w", "enzymes": "e", "enzymes_of": "enz", "trimmed": "trim"}
+_PC_ROLES = {"tu": {"A": {"makes": ["m2", "m1"]}, "B": {"makes": ["m3"]}}, "cut_by": {"A": ["E1[c]", "E2[m]"], "B": []},
+             "cistrons": {"m1": {"start": 110, "length": 30, "kind": "16S rRNA"}, "m2": {"start": 160, "length": 20, "kind": "tRNA"},
+                          "m3": {"start": 490, "length": 40, "kind": "tRNA"}}}
+
+
+def _pieces_reply(name, cut=((0, 1, 2, 0, 1), (0, 0, 1, 1, 0)), left=((1, 2, 0, 1, 0), (0, 1, 1, 0, 3)), trim=(0, 50, 100, 0, 50),
+                  roles=None, drop=(), **qs):
+    import numpy as np
+    import pyarrow as pa
+    from types import SimpleNamespace
+    from unittest import mock
+    a = {k: v for k, v in {"processed": np.array(cut, dtype=float), "copies": np.array([[0] * 5, [1, 1, 2, 2, 2], [1] * 5])}.items() if k not in drop}
+    have = np.array([t > 0 for t in range(5)])                       # no row of the process at the first tick
+    S = SimpleNamespace(a=a, valid={k: have for k in a}, rows=np.arange(5), _series=lambda k, i: (a[k][i], have))
+    run = SimpleNamespace(name=name, times=[float(t) for t in range(5)], bulk_counts=lambda sp: np.array(left["AB".index(sp[0])], dtype=float))
+    # 9.0: a tick not kept
+    cs = SimpleNamespace(time=[*run.times, 9.0], series={})
+    history = pa.table({"global_time": run.times, "e": [[3, 0], [3, 1], [3, 1], [3, 1], [3, 1]], "trim": list(trim)})
+    reg = {"tus": [{"id": "C[c]", "unproc_pos": -1, "coordinate": 0, "forward": True, "length": 9},
+                   {"id": "A[c]", "unproc_pos": 0, "coordinate": 100, "forward": True, "length": 100},
+                   {"id": "B[c]", "unproc_pos": 1, "coordinate": -510, "forward": False, "length": 40}], "tu_index": {"C": 0, "A": 1, "B": 2},
+           "cistrons": [{"id": "m1", "gene_id": "g1", "folded_into": "m9"}, {"id": "m2", "gene_id": "g2"}, {"id": "m3"}, {"id": "m9", "gene_id": "g9"}]}
+    h = SimpleNamespace(regulation=lambda: reg, _series_of=lambda r: S, _rna_roles=lambda: _PC_ROLES if roles is None else roles,
+                        _model_facts=lambda r: {"replichores": [500, 500], "ids": {"enz": ["E1[c]", "E2[m]"]}},
+                        index=SimpleNamespace(entries={"A": {"short": "ay"}, "E2": {"name": "cutter"}}), _json=lambda body, status=200: (status, body))
+    with mock.patch.multiple(player_routes, _spec=lambda h: {"processes": [{"key": "made", "picture": "track"}, _PC]}, _series=lambda *a: cs), \
+            mock.patch.object(player_routes.run_view, "history_table", lambda r, cols: history.select([c for c in cols if c not in drop])):
+        return player_routes._pieces(h, run, _PC, qs)
+
+
+def test_the_rnas_that_are_cut_are_listed_by_how_many_were():
+    status, D = _pieces_reply("pc-a")
+    assert status == 200 and [(r["id"], r["made"], r["cut"]) for r in D["reactions"]] == [("A", "ay", 4), ("B", "B", 2)]
+    assert _pieces_reply("pc-b", id="C")[0] == 404                       # a unit that is not cut
+    status, D = _pieces_reply("pc-c", drop=("processed",))
+    assert status == 404 and "did not record" in D["error"]
+
+
+def test_an_rna_says_where_each_mature_one_is_on_it_and_what_is_trimmed_off():
+    _, D = _pieces_reply("pc-d", id="A")
+    assert [(p["id"], p["gene"], p["at"], p["length"], p["counted_as"]) for p in D["pieces"]] == [("m1", "g1", 10, 30, "g9"), ("m2", "g2", 60, 20, None)]
+    assert (D["length"], D["trimmed"], D["made_by"]) == (100, 50, "made")
+    # a tick without a row of the process, or not kept: not recorded, not 0
+    assert D["cut"] == [None, 1, 2, 0, 1, None] and D["all"] == [None, 1, 3, 1, 1, None] and D["waiting"] == [1, 2, 0, 1, 0, None]
+    assert D["copies"] == [None, 1, 2, 2, 2, None]
+    # the other way, across the terminus: it begins at its unit's start all the same
+    _, D = _pieces_reply("pc-e", id="B")
+    assert [(p["id"], p["at"]) for p in D["pieces"]] == [("m3", 0)] and D["trimmed"] == 0
+
+
+def test_each_enzyme_an_rna_needs_has_its_own_count_and_none_is_not_the_same_as_not_known():
+    _, D = _pieces_reply("pc-f", id="A")
+    assert [(e["id"], e["name"], e["count"]) for e in D["enzymes"]] == [("E1", "E1", [3] * 5 + [None]), ("E2", "cutter", [0, 1, 1, 1, 1, None])]
+    assert _pieces_reply("pc-g", id="B")[1]["enzymes"] == []
+    assert _pieces_reply("pc-h", roles={k: v for k, v in _PC_ROLES.items() if k != "cut_by"}, id="A")[1]["enzymes"] is None
+    assert [e["count"] for e in _pieces_reply("pc-i", drop=("e",), id="A")[1]["enzymes"]] == [None, None]
+
+
+def test_cutting_is_checked_against_those_waiting_and_against_the_nucleotides_trimmed():
+    _, D = _pieces_reply("pc-j", id="A")
+    assert D["next"] == {"ticks": 4, "agree": 4} and D["checked"] == {"ticks": 4, "agree": 4} and D["kinds"] == 2
+    # one left uncut (of the RNA not picked), and one tick's trimmed not what the pieces leave
+    _, D = _pieces_reply("pc-k", left=((1, 2, 0, 1, 0), (0, 2, 1, 0, 3)), trim=(0, 50, 101, 0, 50), id="A")
+    assert D["next"] == {"ticks": 4, "agree": 3} and D["checked"] == {"ticks": 4, "agree": 3}
+    assert _pieces_reply("pc-l", drop=("trim",), id="A")[1]["checked"] == {"ticks": 0, "agree": 0}
+
+
 def test_each_group_of_sites_says_how_many_hold_each_form_and_each_origin_its_own():
     status, D = _sites_reply(_sites_run("si-a"), id="s")
     assert status == 200 and [f["label"] for f in D["forms"]] == ["Pro-T", "Pro-D"]
@@ -1125,8 +1198,8 @@ def test_the_other_rnas_a_unit_makes_say_how_many_were_degraded_checked_against_
     n = cell["full"].shape[1]
     lost = [t % 3 for t in range(n)]
     whole = {"ticks": n, "agree": n}
-    assert _fate_of(cell, 2)["rnas"] == [{"id": "t", "name": "tee", "removed": lost, "copies": [100 + t for t in range(n)], "units": 1, "check": whole},
-                                         {"id": "s", "name": "s", "removed": [0] * n, "copies": None, "units": 1, "check": whole}]
+    assert _fate_of(cell, 2)["rnas"] == [{"id": "t", "name": "tee", "removed": lost, "copies": [100 + t for t in range(n)], "counted_as": None, "units": 1, "check": whole},
+                                         {"id": "s", "name": "s", "removed": [0] * n, "copies": None, "counted_as": None, "units": 1, "check": whole}]
     assert _fate_of(cell, 2, delta=np.zeros(n))["rnas"][0]["check"]["agree"] == lost.count(0)
 
 

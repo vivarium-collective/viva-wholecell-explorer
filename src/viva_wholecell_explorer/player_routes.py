@@ -1447,6 +1447,15 @@ def _seen_half_life(pool, gone, times) -> dict:
     return {"lost": int(n), "min": float(np.log(2) * (pool * dt)[ok].sum() / n / 60) if n >= DECAY_FEW else None}
 
 
+def _standard_of(h, reg, g) -> "str | None":
+    """The gene whose RNA the model counts this gene's as once it is cut, where several make the same one (None: its own)."""
+    e = g.get("folded_into")
+    if not e:
+        return None
+    return ((h.index.entries.get(e) or {}).get("gene") or {}).get("symbol") \
+        or next((c.get("gene_id") for c in reg["cistrons"] if c["id"] == e), None) or e
+
+
 def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
     """What becomes of a unit's finished RNA (P["fate"]). An mRNA's: at each tick its copies in each state, how many were cut
     and removed (``_unit_decay``), the half-life the model gives it and the one its copies had. ``check``: the removals of
@@ -1491,7 +1500,7 @@ def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
         out.append({"id": g["id"], "name": x.get("short") or x.get("name") or g["id"],
                     "removed": _ints(gone),
                     "copies": _ints([np.nan if j is None or j >= len(tot[0]) else tot[0][j] for j in at]) if tot is not None and len(tot[0]) else None,
-                    "units": len(g["tus"]), "check": {"ticks": int(ok.sum()), "agree": int((-rec[ok] == gone[ok]).sum())}})
+                    "counted_as": _standard_of(h, reg, g), "units": len(g["tus"]), "check": {"ticks": int(ok.sum()), "agree": int((-rec[ok] == gone[ok]).sum())}})
     # two genes on the unit whose RNAs the model gives one name (two copies of a gene): told apart by the gene
     names = [x["name"] for x in out]
     for x, gene in zip(out, gene_of):
@@ -1597,6 +1606,9 @@ def _track(h, run, P, qs):
         "free": _per_tick(free, at) if free is not None else None,
         "listed": None if n_listed is None else [int(x) if np.isfinite(x) else None for x in n_listed],
         "cell": [{"label": c["label"], "about": c.get("about"), "v": scalars.get(c["column"])} for c in P.get("cell") or []], "check": check,
+        # the process whose card shows this unit's RNA being cut, where it is and the model declares one
+        "cut_in": next((p["key"] for p in (_spec(h) or {}).get("processes") or [] if p["picture"] == "pieces"), None)
+        if t.get("unproc_pos", -1) >= 0 else None,
         "proteins": _read_from(h, reg, u), "fate": _fate(h, run, P, reg, series, idx, times, u)})
 
 
@@ -1736,6 +1748,108 @@ def _reading(h, run, P, qs):
         "cell": [{"label": c["label"], "about": c.get("about"), "v": scalars.get(c["column"])} for c in P.get("cell") or []], "check": check})
 
 
+_CUTS: dict = {}                # (run name, process) -> the checks over all the RNAs that are cut
+
+
+def _pieces(h, run, P, qs):
+    """The Process card's "pieces": RNAs that are cut into the mature RNAs on them (whole_cell PROCESSES). Without id: each,
+    with how many were cut over the run, most first. With id, at each tick: how many were cut, and how many there were at
+    its end, finished and not cut yet (``waiting``); how many of all of them were cut (``all``); each enzyme it needs, with
+    how many there were. ``pieces``: the mature RNAs on it, in order, each with where on it it begins (nt from its start) and
+    its length; ``trimmed``: the nucleotides on it that are in none.
+
+    ``next``: at how many ticks every RNA of every kind waiting at the end of the one before was cut, and no other.
+    ``checked``: at how many the nucleotides trimmed, those of the RNAs cut added up, are the run's own count."""
+    head = {"key": P["key"], "label": P["label"], "picture": P["picture"]}
+    reg = h.regulation() if h.regulation else None
+    series = h._series_of(run)
+    if reg is None or series is None or "processed" not in series.a:
+        return h._json({**head, "error": "this run did not record how many of each RNA were cut"}, 404)
+    from viva_wholecell_explorer.regulation import base_of
+    times = _series(h, run, _spec(h)).time
+    pos = {float(t): k for k, t in enumerate(run.times)}
+    idx = np.array([pos.get(float(t), -1) for t in times], dtype=int)
+    tus, roles = reg["tus"], h._rna_roles()
+    mine = [u for u, t in enumerate(tus) if t.get("unproc_pos", -1) >= 0]
+
+    def called(e):
+        x = h.index.entries.get(base_of(e)) or {}
+        return x.get("short") or x.get("name") or base_of(e)
+
+    # ticks x RNAs, NaN where not recorded
+    rows = np.where(idx >= 0, np.asarray(series.rows)[idx], -1)
+    ok = rows >= 0
+    ok[ok] = np.asarray(series.valid["processed"])[rows[ok]]
+    cut = np.full((len(idx), len(mine)), np.nan)
+    cut[ok] = np.asarray(series.a["processed"], dtype=float)[[tus[u]["unproc_pos"] for u in mine]][:, rows[ok]].T
+    uid = qs.get("id")
+    if not uid:
+        n = np.nansum(cut, axis=0)
+        out = [{"id": base_of(tus[u]["id"]), "made": called(tus[u]["id"]), "cut": int(n[k])} for k, u in enumerate(mine)]
+        out.sort(key=lambda x: -x["cut"])
+        return h._json({**head, "ticks": len(times), "reactions": out})
+    u = reg["tu_index"].get(base_of(uid))
+    if u not in mine:
+        return h._json({"error": f"{uid!r} is not one of the RNAs the model cuts into mature ones"}, 404)
+    t, me = tus[u], base_of(tus[u]["id"])
+
+    def pieces(v):
+        """The mature RNAs on a unit, in order along it: [id, begins, length]."""
+        x, rp = tus[v], sum((h._model_facts(run) or {}).get("replichores") or (0, 0))
+        out = []
+        for m in (roles["tu"].get(base_of(x["id"])) or {}).get("makes") or []:
+            g = roles["cistrons"][m]
+            a = (g["start"] - x["coordinate"]) * (1 if x["forward"] else -1)
+            out.append((m, a + rp if a < 0 else a, g["length"]))         # across the terminus the numbering starts again
+        return sorted(out, key=lambda p: p[1])
+
+    def waits(v):
+        n = run.bulk_counts(tus[v]["id"]) if getattr(run, "bulk_counts", None) else None
+        return np.array([np.nan if n is None or k < 0 or k >= len(n) else n[k] for k in idx], dtype=float)
+    columns, want = {}, [P["enzymes"], P["trimmed"]]
+    try:
+        got = run_view.history_table(run, ["global_time", *want])
+        row_of = {float(x): r for r, x in enumerate(got["global_time"].to_numpy())}
+        columns = {c: [got[c][row_of[float(x)]].as_py() if float(x) in row_of else None for x in times]
+                   for c in want if c in got.column_names}
+    except Exception:                            # noqa: BLE001 -- a run without the columns: not recorded
+        pass
+    key = (run.name, P["key"])
+    with _LOCK:
+        checks = _CUTS.get(key)
+    if checks is None:
+        left = np.stack([waits(v) for v in mine], axis=1)
+        after = np.array([i for i in range(1, len(idx)) if idx[i] >= 0 and idx[i] == idx[i - 1] + 1], dtype=int)
+        after = after[np.isfinite(cut[after]).all(axis=1) & np.isfinite(left[after - 1]).all(axis=1)]
+        off = np.array([tus[v]["length"] - sum(p[2] for p in pieces(v)) for v in mine], dtype=float)
+        told = [i for i, x in enumerate(columns.get(P["trimmed"]) or []) if x is not None and np.isfinite(cut[i]).all()]
+        checks = {"kinds": len(mine), "next": {"ticks": len(after), "agree": int((cut[after] == left[after - 1]).all(axis=1).sum())},
+                  "checked": {"ticks": len(told), "agree": sum(int(cut[i] @ off) == columns[P["trimmed"]][i] for i in told)}}
+        with _LOCK:
+            _CUTS[key] = checks
+    names, counts = (h._model_facts(run).get("ids") or {}).get(P["enzymes_of"]) or [], columns.get(P["enzymes"])
+    needs = roles.get("cut_by")
+    on = pieces(u)
+    by_id = {c["id"]: c for c in reg["cistrons"]}
+    copies = None
+    if "copies" in series.a:
+        s, have = series._series("copies", u)
+        copies = [None if k < 0 or not have[k] else int(s[k]) for k in idx]
+    return h._json({
+        **head, "id": me, "name": called(me), "index": u, "length": t["length"], "copies": copies,
+        "cut": _ints(cut[:, mine.index(u)]), "waiting": _ints(waits(u)), "all": _ints(cut.sum(axis=1)),
+        "pieces": [{"id": m, "name": called(m), "gene": ((h.index.entries.get(m) or {}).get("gene") or {}).get("symbol")
+                    or (by_id.get(m) or {}).get("gene_id") or m, "kind": roles["cistrons"][m]["kind"], "at": a, "length": n,
+                    "counted_as": _standard_of(h, reg, by_id.get(m) or {})} for m, a, n in on],
+        "trimmed": t["length"] - sum(p[2] for p in on),
+        # None: the model build does not tell which it needs
+        "enzymes": None if needs is None else [
+            {"id": base_of(e), "name": called(e), "count": None if counts is None or e not in names else
+             [None if x is None else int(x[names.index(e)]) for x in counts]} for e in needs.get(me) or []],
+        # the process whose card shows this RNA being made, where the model declares one
+        "made_by": next((p["key"] for p in (_spec(h) or {}).get("processes") or [] if p["picture"] == "track"), None), **checks})
+
+
 def process(h, qs):
     """GET /api/player-process?run=&key=[&id=]: one process drawn as its own picture, for the Cell player.
 
@@ -1754,7 +1868,7 @@ def process(h, qs):
     P = _process(h, qs.get("key", ""))
     if P is None:
         return h._json({"error": f"{h._model_name()}: no picture declared for process {qs.get('key', '')!r}"}, 404)
-    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites", "track", "template", "rounds"):
+    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites", "track", "template", "rounds", "pieces"):
         return h._json({"error": f"picture {P.get('picture')!r} is not one the player draws"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
@@ -1774,6 +1888,8 @@ def process(h, qs):
         return _track(h, run, P, qs)
     if P["picture"] == "template":
         return _reading(h, run, P, qs)
+    if P["picture"] == "pieces":
+        return _pieces(h, run, P, qs)
     times = _series(h, run, spec).time
     rids = _reactions_of(h, P)
     net = P["picture"] == "binding"
