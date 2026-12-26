@@ -421,6 +421,28 @@ def main(argv=None) -> int:
                 find(h, "#side h1" if h else "#linbar")
                 w = pg.evaluate("document.documentElement.scrollWidth")
                 check(f"a phone (420 px): {h or 'the front page'} fits the width", w <= 420, f"{w} px wide")
+            # the Cell player: its bar, drawings and charts, with nothing followed and with each process followed
+            find("#player", "#pl-chrom")
+            pg.wait_for_function("PLAYER.meta && PLAYER.frames.get(PLAYER.i)", timeout=60000)
+            # a process this run has nothing of answers 404 with why, and its card says so. The browser logs each 404 as an error:
+            # those are not page errors, any other is
+            wide, unsaid, before, missing = {}, [], len(errors), []
+            pg.on("response", lambda r: r.status >= 400 and missing.append(r.url))
+            for k in [None, *pg.evaluate("(PLAYER.meta.processes || []).map((p) => p.key)")]:
+                pg.evaluate("(k) => plProcChoose(k)", k)
+                if k:
+                    pg.wait_for_function("(k) => PL_PROC.key === k && PL_PROC.list && !PL_PROC.asking", arg=k, timeout=60000)
+                pg.wait_for_timeout(300)
+                why = pg.evaluate("PL_PROC.key && PL_PROC.list && PL_PROC.list.error || ''")
+                if why and why not in text(pg.locator("#pl-proc")):
+                    unsaid.append(k)
+                w = pg.evaluate("document.documentElement.scrollWidth")
+                if w > 420:
+                    wide[k or "nothing followed"] = w
+            check("a phone (420 px): the Cell player fits the width, whatever is followed", not wide, f"wider: {wide}")
+            check("  a process this run has nothing of: its card says why", not unsaid, f"not said: {unsaid}")
+            if all("/api/player-process?" in u for u in missing):
+                errors[before:] = [e for e in errors[before:] if "status of 404" not in e]
             pg.close()
 
             print("\n4c. The side panel, Plots, and links from the chat's answers")
