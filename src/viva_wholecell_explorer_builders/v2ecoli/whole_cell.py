@@ -147,6 +147,7 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
 #: three reactions leave two changes, so how often each happened cannot be known: the card shows each protein's net
 #: change of form. "group": what is passed, and the words for having it, gaining it and losing it
 #: "track": molecules that start on a transcription unit, move along it and leave at its end; one unit picked at a time.
+#: "pieces": RNAs cut into the mature RNAs on them; one RNA picked at a time.
 #: "rounds": rounds of replication, each from the origin to the terminus, with what starts one.
 #: "template": molecules that start at a gene on an mRNA, read along it and leave with a finished protein; one protein
 #: picked at a time.
@@ -193,6 +194,12 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
                        {"column": "listeners__rnap_data__did_stall", "label": "did not go at full rate",
                         "about": "added fewer nucleotides than their rate allows: nucleotides ran short, or they came to "
                                  "the end of their unit (the model does not tell the two apart)"}]},
+             # every finished tRNA and rRNA transcript there is is cut in the next time step (rna_maturation.py), as long as there is
+             # at least one of each enzyme it needs: how many there are sets no pace
+             {"key": "maturation", "label": "RNA maturation", "picture": "pieces", "writer": "ecoli-rna-maturation",
+              "enzymes": "listeners__rna_maturation_listener__maturation_enzyme_counts", "enzymes_of": "RNA maturation enzyme",
+              # the nucleotides trimmed off all the RNAs cut in the time step
+              "trimmed": "listeners__rna_maturation_listener__total_degraded_ntps"},
              # initiation and elongation together: a ribosome starts on an mRNA in the one (polypeptide_initiation.py), and
              # moves and leaves with a finished protein in the other (polypeptide_elongation.py). One whose mRNA is gone (degraded,
              # or lost to a fork with the polymerase making it) is taken off by chromosome_structure.py

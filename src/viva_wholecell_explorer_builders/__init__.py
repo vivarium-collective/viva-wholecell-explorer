@@ -15,7 +15,7 @@ VIEWS = {
     "process_catalog": ("viva_wholecell_explorer_builders.v2ecoli.process_catalog", 7),
     "name_index": ("viva_wholecell_explorer_builders.v2ecoli.name_index", 5),     # 5: a metabolite's "formula"
     "regulation": ("viva_wholecell_explorer_builders.v2ecoli.regulation", 5),
-    "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 3),
+    "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 4),     # 4: "cut_by"
     "parca_sources": ("viva_wholecell_explorer_builders.v2ecoli.parca_sources", 1),
     "cache_check": ("viva_wholecell_explorer_builders.v2ecoli.cache_check", 1),
     "workflow_branch": ("viva_wholecell_explorer_builders.v2ecoli.workflow_branch", 1),

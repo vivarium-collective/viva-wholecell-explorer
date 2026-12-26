@@ -183,7 +183,7 @@ def _rna_roles(sd) -> dict:
     M = tx.rna_maturation_stoich_matrix
     M = M.toarray() if hasattr(M, "toarray") else np.asarray(M)
     unp = [i for i in range(len(ids)) if r["is_unprocessed"][i]]
-    out: dict = {"tu": {}, "made_from": {}, "cistrons": {}}
+    out: dict = {"tu": {}, "made_from": {}, "cistrons": {}, "cut_by": {}}
     for i, tid in enumerate(ids):
         kind = next((k for k, f in (("rRNA", "is_rRNA"), ("tRNA", "is_tRNA"), ("mRNA", "is_mRNA"),
                                     ("miscRNA", "is_miscRNA")) if r[f][i]), None)
@@ -202,6 +202,11 @@ def _rna_roles(sd) -> dict:
         for j in np.nonzero(M[:, k])[0]:
             out["tu"][ids[i]]["makes"].append(mids[j])
             out["made_from"].setdefault(mids[j], []).append(ids[i])
+    # the enzymes each unprocessed unit needs to be cut (none: it is always cut)
+    E = tx.rna_maturation_enzyme_matrix
+    E = E.toarray() if hasattr(E, "toarray") else np.asarray(E)
+    for k, i in enumerate(unp):
+        out["cut_by"][ids[i]] = [str(tx.rna_maturation_enzymes[j]) for j in np.nonzero(E[k])[0]]
     return out
 
 
