@@ -11129,74 +11129,92 @@ function plSliceCan(m) { const c = (m && m.cell) || {};
 // the share of the cell's volume in a slice t nm thick through its middle: the middle section's area × t ÷ the volume
 // (a rod w µm wide and L µm long: (L − w)·w + π·w²/4)
 function plSliceShare(V, w, L, tNm) { return V > 0 ? ((L - w) * w + Math.PI * w * w / 4) * tNm / 1000 / V : null; }
-// a nucleoid's DNA, the same at every time step: the j-th nucleoid's looped walk in a unit disc, drawn stretched to its
-// place (its folding is not recorded: drawn for illustration)
-const PL_DNA = [];
-// Its origin (the middle of the walk) is on the side the copy goes to (plDnaSide), as the two origins part in cells: the first
-// walk that has it well to one side, mirrored if it is the other
-const plDnaSide = (j) => { let n = 0; for (let k = j; k; k >>= 1) n += k & 1; return n % 2 ? 1 : -1; };   // -1 left, 1 right; a copy's sibling, the other
+// a nucleoid's DNA, the same at every time step: the j-th nucleoid's looped walk in a unit disc, from the terminus at its right edge
+// along one replichore to the origin at its left and back along the other, drawn stretched to its place. The walk is steered so that
+// its order is the Chromosome panel's and it fills the disc evenly; its folding is not recorded: drawn for illustration
+const PL_DNA = [], PL_DNA_N = 1400;
+const plEase = (t) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
+// where the line across a unit disc is that has the share q of its area on the origin's side (-1 to 1)
+function plDnaLine(q) {
+  let a = -1, b = 1;
+  for (let k = 0; k < 40; k++) { const x = (a + b) / 2; if ((Math.asin(x) + x * Math.sqrt(1 - x * x)) / Math.PI + 0.5 < q) a = x; else b = x; }
+  return q <= 0 ? -1 : q >= 1 ? 1 : (a + b) / 2;
+}
 function plDnaPath(j) {
   if (PL_DNA[j]) return PL_DNA[j];
-  for (let go = 0; go < 200; go++) {
-    let t = 2654435761 * (j + 1 + 1000 * go) >>> 0;
-    const rnd = () => { t = (t + 0x6D2B79F5) >>> 0; let z = Math.imul(t ^ (t >>> 15), t | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
-    const pts = []; let a = rnd() * 6.283, x = 0, y = 0;
-    for (let k = 0; pts.length < 1400 && k < 6000; k++) {
-      a += (rnd() - 0.5) * 1.1;
-      const nx = x + Math.cos(a) * 0.055, ny = y + Math.sin(a) * 0.055;
-      if (nx * nx + ny * ny > 1) { a += Math.PI * (0.6 + rnd() * 0.5); continue; }
-      pts.push([nx, ny]); x = nx; y = ny;
-    }
-    const near = pts.slice(Math.floor(pts.length * 0.48), Math.ceil(pts.length * 0.52)).map((q) => q[0]), mean = near.reduce((u, q) => u + q, 0) / near.length;
-    if (Math.abs(mean) < 0.5 && go < 199) continue;
-    const flip = mean * plDnaSide(j) < 0 ? -1 : 1;
-    return (PL_DNA[j] = pts.map(([u, w]) => [flip * u, w]));
+  let t = 2654435761 * (j + 11) >>> 0;
+  const rnd = () => { t = (t + 0x6D2B79F5) >>> 0; let z = Math.imul(t ^ (t >>> 15), t | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+  const N = PL_DNA_N, end = [0.95, 0], pts = [end]; let [x, y] = end, a = Math.PI;
+  for (let n = 0; pts.length < N && n < 40000; n++) {
+    const f = 2 * pts.length / (N - 1) - 1, tx = 0.93 * plDnaLine(Math.abs(f)), ty = Math.sign(f) * 0.25 * Math.sqrt(1 - tx * tx);
+    const dx = tx - x, dy = (ty - y) * 0.35, to = Math.atan2(dy, dx) - a, turn = Math.atan2(Math.sin(to), Math.cos(to));
+    a += (rnd() - 0.5) * 1.1 + turn * Math.min(0.6, 2 * (dx * dx + dy * dy));
+    const nx = x + Math.cos(a) * 0.055, ny = y + Math.sin(a) * 0.055;
+    if (nx * nx + ny * ny > 0.97) { a += Math.PI * (0.6 + rnd() * 0.5); continue; }
+    pts.push([nx, ny]); x = nx; y = ny;
   }
+  // its last stretch led to where it began: a chromosome is a circle
+  const M = pts.length, ex = end[0] - x, ey = end[1] - y;
+  for (let k = Math.max(0, M - 60); k < M; k++) { const s = plEase(1 - (M - 1 - k) / 60); const qx = pts[k][0] + ex * s, qy = pts[k][1] + ey * s, out = Math.max(1, Math.hypot(qx, qy) / 0.98); pts[k] = [qx / out, qy / out]; }
+  // near the terminus every nucleoid is folded alike, so that two copies there lie together until they part
+  if (j) { const P = plDnaPath(0); pts.forEach((q, k) => { const w = plEase((Math.abs(2 * k / (M - 1) - 1) - 0.6) / 0.25), o = P[Math.min(k, P.length - 1)]; pts[k] = [q[0] + (o[0] - q[0]) * w, q[1] + (o[1] - q[1]) * w]; }); }
+  return (PL_DNA[j] = pts);
 }
-// the slice's DNA: where each recorded place on each copy of the chromosome is drawn. A nucleoid (lobe) is one whole chromosome
-// folded as plDnaPath has it, oriC at its middle and each replichore out to one end. The stretch a round of replication has
-// copied (the run's: from oriC out to that copy's forks) is two copies, joined to the rest at the forks: each is on its way
-// from where the uncopied chromosome has it to a place of its own, further the further it is from a fork, and the two places
-// part as the copied share u grows, so that at u = 1 they are the two nucleoids drawn once there are two chromosomes. The same
-// again for a round begun on a copy. The order along the DNA and how far each round has gone are the run's; the folding and
-// how far apart the copies are, illustrative.
-// ends: the radius and the gap (in radii) of the two nucleoids a single one ends as. Returns the replication rounds under way,
+// the slice's DNA: where each recorded place on each copy of the chromosome is drawn, in the Chromosome panel's order. A nucleoid
+// (lobe) is one whole chromosome folded as plDnaPath has it: its origin on the outer side, its terminus toward the middle of the
+// cell. The stretch a round of replication has copied (the run's: from oriC out to that copy's forks) is two copies, joined to the
+// rest at the forks: one stays where the uncopied chromosome has it, the other is turned over at the line the forks have reached,
+// so that it opens as they go on: the origins part first and most, the terminus last, and once all is copied they are the two
+// nucleoids drawn for two chromosomes. The same again for a round begun on a copy. The order along the DNA and how far each round
+// has gone are the run's; the folding and how far apart the copies are, illustrative.
+// ends: the radius and the gap (in radii) of the two nucleoids a single one ends as, and how much further each has moved by then. Returns the replication rounds under way,
 // the discs the DNA fills, its strands to draw, at(copy, coordinate) and any(lobe, 0 to 1, pick) for a place whose copy is not known
 function plSliceDna(m, fr, lobes, ends) {
-  const T = (fr && fr.tree) || {}, FK = (fr && fr.forks) || {}, rp = m.replichores || [], ok = rp[0] > 0 && rp[1] > 0, NP = 1400;
+  const T = (fr && fr.tree) || {}, FK = (fr && fr.forks) || {}, rp = m.replichores || [], ok = rp[0] > 0 && rp[1] > 0, NP = PL_DNA_N;
   const up = (d) => T[String(d)] ?? null, kids = (d) => Object.keys(T).filter((k) => T[k] === d).map(Number).sort((a, b) => a - b);
-  const top = (d, one) => { let k = d; for (let n = 0; n < 20 && up(k) != null && (one || up(up(k)) != null); n++) k = up(k); return k; };
-  const doms = [...(FK.d || []), ...Object.values((fr && fr.layers) || {}).flatMap((L) => L.d || [])].filter((d) => d != null);
-  const tops = [...new Set(doms.map((d) => top(d, lobes.length < 2)))].sort((a, b) => a - b), frac = (x) => !ok ? 0 : Math.max(-1, Math.min(1, x >= 0 ? x / rp[0] : x / rp[1]));
+  const frac = (x) => !ok ? 0 : Math.max(-1, Math.min(1, x >= 0 ? x / rp[0] : x / rp[1]));
   // a copy's round: how far its forks have gone either way; a way with no fork left is done to the terminus
   const roundOf = (d) => { const cs = !ok || !FK.c ? [] : FK.c.filter((_, j) => (FK.d || [])[j] === d); if (!cs.length || kids(d).length !== 2) return null;
     const both = cs.length > 1, lo = both || cs[0] < 0 ? Math.min(...cs) : -rp[1], hi = both || cs[0] >= 0 ? Math.max(...cs) : rp[0];   // both at 0 as a round begins
     return {d, lo, hi, a: frac(lo), b: frac(hi), u: (hi - lo) / (rp[0] + rp[1])}; };
-  const rounds = [], discs = [], strands = [], nodes = new Map();
-  const grow = (d, geo, from, side, depth) => {
-    const N = {d, ...geo, from, side, round: d == null || depth > 6 ? null : roundOf(d), kids: []}; if (d != null) nodes.set(d, N);
-    if (N.round) { const {u} = N.round, rx1 = depth === 0 && ends ? ends.rx : N.rx * 0.68, gap = (depth === 0 && ends ? ends.gap : 0.65) * rx1 * u ** 0.7, rx = N.rx + (rx1 - N.rx) * u;
-      rounds.push(N.round);
-      N.kids = kids(d).map((k, s) => grow(k, {cx: N.cx + (s ? -gap : gap) * plDnaSide(N.path), cy: N.cy, rx, ry: N.ry, path: N.path + s * lobes.length * 2 ** depth}, N, s, depth + 1));
-      N.rx *= 1 - 0.5 * u; N.ry *= 1 - 0.5 * u; }                                  // what is left of the uncopied one draws in
-    else if (d != null && depth < 6) kids(d).filter((k) => FK.d && FK.d.some((e) => { let z = e; for (let n = 0; n < 20 && z != null; n++) { if (z === k) return true; z = up(z); } return false; }))
-      .forEach((k) => N.kids.push(grow(k, geo, from, side, depth + 1)));            // not itself under way, a copy made from it is
+  // the whole chromosomes: each recorded copy's furthest ancestor still being copied, or itself
+  const top = (d) => { let k = d; for (let n = 0; n < 20 && up(k) != null && roundOf(up(k)); n++) k = up(k); return k; };
+  const doms = [...(FK.d || []), ...Object.values((fr && fr.layers) || {}).flatMap((L) => L.d || [])].filter((d) => d != null);
+  const tops = [...new Set(doms.map(top))].sort((a, b) => a - b), nr = tops.length || lobes.length;      // none known (a time step not here yet): the nucleoids alone
+  const rounds = [], discs = [], strands = [], nodes = new Map(), GAP = ends ? ends.gap : 1.08, mid = lobes.reduce((t, L) => t + L.cx, 0) / lobes.length;
+  const grow = (d, geo, from, cap, depth) => {
+    const N = {d, ...geo, from, cap, round: d == null || depth > 6 ? null : roundOf(d), kids: []}; if (d != null) nodes.set(d, N);
+    if (N.round) { const {u} = N.round, x = plDnaLine(u); rounds.push(N.round);
+      // room for the second copy: a whole chromosome draws in and moves over as it opens
+      const lone = !from && nr === 1 && ends; if (lone) N.rx += (ends.rx - N.rx) * u; else if (!from) N.rx *= 1 - 0.35 * Math.max(0, x);
+      const half = x * (1 + (GAP - 1) * u) * N.rx + (lone ? ends.on * plEase(2 * u - 1) : 0); if (!from) N.cx -= N.side * Math.max(0, half);
+      const g = {cy: N.cy, rx: N.rx, ry: N.ry}, [k0, k1] = kids(d);
+      N.kids = [grow(k0, {...g, cx: N.cx, side: N.side, path: N.path}, N, null, depth + 1),
+        grow(k1, {...g, cx: N.cx + N.side * 2 * half, side: -N.side, path: N.path + nr * 2 ** depth}, N, x, depth + 1)]; }
     return N; };
-  const roots = lobes.map((L, j) => grow(tops[j] ?? null, {cx: L.cx, cy: L.cy, rx: L.rx, ry: L.ry, path: L.j}, null, 0, 0));
-  const own = (N, f) => { const P = plDnaPath(N.path), h = (P.length - 1) / 2, q = P[Math.max(0, Math.min(P.length - 1, Math.round(h + f * h)))]; return [N.cx + q[0] * N.rx, N.cy + q[1] * N.ry]; };
-  const pos = (N, f) => { if (!N.from) return own(N, f);
-    const {a, b, u} = N.from.round, far = Math.min(a <= -1 ? Infinity : f - a, b >= 1 ? Infinity : b - f), t = Math.max(0, Math.min(1, far / (0.004 + 0.15 * (1 - u)))), w = t * t * (3 - 2 * t);
+  const roots = Array.from({length: nr}, (_, j) => { const L = lobes[j], side = j % 2 ? -1 : 1;
+    if (nr === lobes.length) return grow(tops[j] ?? null, {cx: L.cx, cy: L.cy, rx: L.rx, ry: L.ry, side, path: j}, null, null, 0);
+    const rx = nr > 1 && ends ? ends.rx : lobes[0].rx;                            // the count and the copies a step apart: side by side
+    return grow(tops[j], {cx: mid + (2 * j - nr + 1) * GAP * rx, cy: lobes[0].cy, rx, ry: lobes[0].ry, side, path: j}, null, null, 0); });
+  const own = (N, f) => { const P = plDnaPath(N.path), h = (f + 1) / 2 * (P.length - 1), k = Math.max(0, Math.min(P.length - 2, Math.floor(h))), s = h - k;
+    return [N.cx + N.side * (P[k][0] + (P[k + 1][0] - P[k][0]) * s) * N.rx, N.cy + (P[k][1] + (P[k + 1][1] - P[k][1]) * s) * N.ry]; };
+  // the turned copy is joined to the other at the forks, over a stretch behind them
+  const pos = (N, f) => { if (!N.from) return own(N, f); if (N.cap == null) return pos(N.from, f);
+    const {a, b, u} = N.from.round, far = Math.min(a <= -1 ? Infinity : f - a, b >= 1 ? Infinity : b - f), w = plEase(far / (0.004 + 0.12 * Math.min(1, (1 - u) / 0.2)));
     if (w >= 1) return own(N, f); const p = pos(N.from, f); if (w <= 0) return p; const q = own(N, f); return [p[0] + (q[0] - p[0]) * w, p[1] + (q[1] - p[1]) * w]; };
   // a place given on a copy that has since been copied there: on one of the two made from it
-  const down = (N, f, pick) => { while (N.kids.length && (!N.round || (f > N.round.a && f < N.round.b))) { N = N.kids[pick % N.kids.length]; pick = pick >> 1; } return N; };
+  const down = (N, f, pick) => { while (N.round && f > N.round.a && f < N.round.b) { N = N.kids[pick % 2]; pick = pick >> 1; } return N; };
   const draw = (N, lo, hi) => { const cut = (a, b, first, last) => { const k0 = Math.ceil((a + 1) / 2 * (NP - 1) - 1e-9), k1 = Math.floor((b + 1) / 2 * (NP - 1) + 1e-9), pts = [];
       if (first) pts.push(pos(N, a)); for (let k = k0; k <= k1; k++) pts.push(pos(N, 2 * k / (NP - 1) - 1)); if (last) pts.push(pos(N, b));
       if (pts.length > 1) strands.push({d: N.d, round: N.from && N.from.round, pts}); };
-    if (N.round) { const {a, b} = N.round; if (a > lo) cut(lo, a, lo > -1, true); if (b < hi) cut(b, hi, true, hi < 1); N.kids.forEach((k) => draw(k, Math.max(lo, a), Math.min(hi, b))); discs.push(N); }
-    else if (N.kids.length) N.kids.forEach((k) => draw(k, lo, hi)); else { cut(lo, hi, lo > -1, hi < 1); discs.push(N); } };
+    if (N.round) { const {a, b} = N.round; if (a > lo) cut(lo, a, lo > -1, true); if (b < hi) cut(b, hi, true, hi < 1); N.kids.forEach((k) => draw(k, Math.max(lo, a), Math.min(hi, b))); }
+    else cut(lo, hi, lo > -1, hi < 1); };
   roots.forEach((N) => draw(N, -1, 1));
+  // the turned copy fills its disc from the origin's side as far as the forks' line
+  [...roots, ...nodes.values()].forEach((N) => { if (!N.from) { if (!discs.includes(N)) discs.push(N); } else if (N.cap != null) { const x = N.cap;
+    discs.push({cx: N.cx + N.side * (x - 1) / 2 * N.rx, cy: N.cy, rx: (1 + x) / 2 * N.rx, ry: (x > 0 ? 1 : Math.sqrt(1 - x * x)) * N.ry}); } });
   const nodeOf = (d) => { let z = d; for (let n = 0; n < 20 && z != null; n++) { if (nodes.has(z)) return nodes.get(z); z = up(z); } return roots[0]; };
-  return {rounds, discs, strands, at: (d, x) => { const f = frac(x); return pos(down(nodeOf(d), f, 0), f); }, any: (j, z, pick) => { const f = 2 * Math.min(1, z) - 1; return pos(down(roots[j], f, pick), f); }};
+  return {rounds, discs, strands, at: (d, x) => { const f = frac(x); return pos(down(nodeOf(d), f, 0), f); }, any: (j, z, pick) => { const f = 2 * Math.min(1, z) - 1; return pos(down(roots[j % nr], f, pick), f); }};
 }
 function plCellDraw(FX) {
   const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
@@ -11320,7 +11338,7 @@ function plCellDraw(FX) {
       const xs = nn === 1 ? [mid] : nn === 2 ? [mid - gap + f * (x0 + len / 4 - (mid - gap)), mid + gap + f * (x0 + 3 * len / 4 - (mid + gap))]
         : Array.from({length: nn}, (_, j) => x0 + len * (j + 0.5) / nn);
       lobes = xs.map((x, j) => ({j, cx: sx(x), cy: y0 + r, rx, ry}));
-      dna = plSliceDna(m, PLAYER.frames.get(i), lobes, nn === 1 ? {rx: Math.min(len * 0.15, len * 0.22), gap: 1.08} : null);
+      dna = plSliceDna(m, PLAYER.frames.get(i), lobes, nn === 1 ? {rx: len * 0.15, gap: 1.08, on: f * (len / 4 - len * 0.15 * 1.08)} : null);
       onDna = (dom, coord, k = 0) => { const [x, y] = dna.at(dom, coord); if (!k) return [x, y];
         const step = ((m.replichores || [])[0] || 1) / 400, [ax, ay] = dna.at(dom, coord - step), [bx, by] = dna.at(dom, coord + step), dl = Math.hypot(bx - ax, by - ay) || 1;
         return [x - (by - ay) / dl * 5 * k, y + (bx - ax) / dl * 5 * k]; };
