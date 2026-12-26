@@ -1394,6 +1394,13 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plgpos { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .plmore summary { cursor: pointer; font-size: 12px; color: var(--muted); } .plmore[open] summary { margin-bottom: 6px; }
 .pltrk { margin: 0 0 10px; } .pltrk svg { display: block; max-width: 640px; }
+.plrsub { font-size: 12.5px; font-weight: 600; margin: 0 0 4px; } .plrsum { font-size: 12.5px; } .plrsum b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.plrgauge { position: relative; height: 13px; margin: 20px 0 3px; border-radius: 4px; background: var(--line-2); } .plrgauge i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--s1); }
+.plrgauge u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--warn); } .plrgauge span { position: absolute; bottom: 17px; transform: translateX(-50%); font-size: 11px; line-height: 1.2; color: var(--warn); white-space: nowrap; }
+.plrsay { min-height: 19px; font-size: 12.5px; margin: 0 0 10px; } .plrsay.on, .plrwait { color: var(--warn); font-weight: 600; }
+.plrori { display: grid; grid-template-columns: auto auto auto 1fr; gap: 3px 10px; align-items: center; font-size: 12px; margin: 0 0 4px; } .plsegs { display: inline-flex; gap: 2px; } .plsegs i { width: 14px; height: 9px; border-radius: 2px; border: 1px solid var(--muted); } .plsegs i.on { background: var(--f1); border-color: var(--f1); }
+.plforkbox { position: relative; flex: 1; min-width: 0; } .plforkbox svg { width: 100%; } .plforks .plax { width: 32px; min-width: 0; } .plforks .plax span { white-space: nowrap; } #pl-rdots i { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; border: 1.5px solid var(--panel); pointer-events: none; }
+.plrows > div { display: flex; justify-content: space-between; gap: 2px 10px; font-size: 12px; min-height: 19px; } .plrows b { font-variant-numeric: tabular-nums; } .plrsw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .plprocnote b { color: var(--text); font-variant-numeric: tabular-nums; }
 .pllook button { padding: 2px 9px; }
@@ -1453,7 +1460,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plbarm { display: flex; height: 16px; border-radius: 4px; overflow: hidden; background: var(--line-2); } .plbarm span { display: block; height: 100%; }
 .plgauge { height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; } .plgauge span { display: block; height: 100%; background: var(--accent); }
 .plcharts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-.plplot { display: flex; gap: 4px; } .plplot svg { flex: 1; min-width: 0; } .plax { flex: 0 0 32px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-size: 10.5px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plplot { display: flex; gap: 4px; } .plplot svg { flex: 1; min-width: 0; cursor: pointer; touch-action: pan-y; } .plhov { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; } .plax { flex: 0 0 32px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-size: 10.5px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 .plchart svg { width: 100%; height: 70px; display: block; cursor: pointer; border-bottom: 1px solid var(--line); }
 .plval { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 .plval i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: middle; }
@@ -9086,13 +9093,13 @@ function plRender() {
     <div class="plright">
     ${plProcKey() ? `<section class="panel plproc"><h3 class="gh">${esc(proc.label || "Process")} ${aboutBtn("pl-procaboutpop", "process")}<span id="pl-procctl"></span></h3><div id="pl-procaboutpop" class="plkeypop plaboutpop" hidden><div id="pl-procabout"><p>${PL_PROC_LINE}</p></div></div><div id="pl-proc"></div></section>` : ""}
     ${hasChrom && upFirst ? upClose : ""}
-    <section class="panel plstrip"><h3 class="gh">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `Cell ${plOver()}`} <span class="cat">— vertical line: current time step; click a chart to go there</span></h3><div class="plcharts plstripcharts" id="pl-strip"></div></section>
+    <section class="panel plstrip"><h3 class="gh">${plFocusAll().length > 1 ? `${plFocusAll().map((X) => `<b style="color:var(${X.colorVar})">${esc(X.F.name)}</b>`).join(", ")} ${plOver()}, side by side` : PLAYER.focus && !PLAYER.focus.error ? `${esc(PLAYER.focus.name)} ${plOver()}${PLAYER.focus.kind === "complex" && PLAYER.focus.subunits.length > 8 ? ` (the first 8 of its ${PLAYER.focus.subunits.length} subunits)` : ""}` : `Cell ${plOver()}`} <span class="cat">— vertical line: current time step; point at a chart to read it, click or drag to go there</span></h3><div class="plcharts plstripcharts" id="pl-strip"></div></section>
 
 
       <section class="panel"><h3 class="gh">${PLAYER.focus && !PLAYER.focus.error ? (plFocusAll().length > 1 ? "Gene expression" : `Gene expression: ${esc(PLAYER.focus.name)}`) : "Cell state summary"}</h3><div id="pl-cellrest"></div></section>
 
     
-    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">Whole-cell quantities ${plOver()} <span class="cat">— vertical line: current time step; click a chart to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
+    ${plFocusAll().length ? `<section class="panel"><h3 class="gh">Whole-cell quantities ${plOver()} <span class="cat">— vertical line: current time step; point at a chart to read it, click or drag to go there</span></h3><div class="plcharts" id="pl-charts"></div></section>` : ""}
     </div></div>`;
   if (!window.PL_KEY_CLOSE) {
     window.PL_KEY_CLOSE = (e) => { if (e.type === "keydown" && e.key !== "Escape") return;
@@ -9562,6 +9569,7 @@ function plDrawChrom(off = null) {
   const ptm = (ox, oy, r, a) => [ox + r * Math.cos(a), oy - r * Math.sin(a)];
   const FX = plShownFirst(), FXs = plShown();
   const PR = !FXs.length ? plProcLens() : null, SI = PR && PR.picture === "sites" ? PR : null, TR = PR && PR.picture === "track" ? PR : null;
+  const forkCol = (d) => PR && PR.picture === "rounds" ? css(plRoundsOf(PR).col.get(d) || "--warn") : css("--warn");       // rounds followed: each its own colour
   const DRAWN = TR ? [plTrackFx(TR)] : FXs;             // a unit followed in the Process card: marked the way a followed gene's units are
   // a followed unit beside the origin or the terminus: that label stands further off, clear of the unit's arrow (outside the
   // strand) or of what is being made on it (inside)
@@ -9744,7 +9752,7 @@ function plDrawChrom(off = null) {
       if (!inBubble(a)) return [Object.assign(ring(ox, oy, R, a, mirror), {d: P})];
       const q = span > 0 ? (a - a0) / span : 0.5;
       return [Object.assign(ring(ox, oy, R, a, mirror), {d: Ds[0]}), {at: (o) => hang(q, o), d: Ds[1]}]; };
-    c.fillStyle = css("--warn");
+    c.fillStyle = forkCol(P);
     forks.forEach((x) => { const [px, py] = pt_(ox, oy, R, ang(x)); c.beginPath(); c.arc(px, py, 6, 0, 6.3); c.fill();
       hit(px, py, 8, `replication fork: ${plWhere(x, P)}`); });
     return {place, spots};
@@ -9789,7 +9797,7 @@ function plDrawChrom(off = null) {
           xs.forEach((x, k) => { const [px, py] = placeOf[kb](x).at(o); k ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke(); });
         xs.forEach((x, k) => { if (k % 4 === 0) { const [hx, hy] = placeOf[kb](x).at(0);
           hit(hx, hy, 4, `daughter copy (chromosome copy index ${esc(String(kb))}) of a copy still being replicated: multifork replication (a round initiated before the previous one terminated)`); } });
-        c.fillStyle = css("--warn");
+        c.fillStyle = forkCol(d);
         fs.forEach((x) => { const [px, py] = base(x).at(0); c.beginPath(); c.arc(px, py, 5, 0, 6.3); c.fill();
           hit(px, py, 7, `replication fork: ${plWhere(x, d)} (multifork replication)`); });
       }
@@ -9849,8 +9857,7 @@ function plDrawChrom(off = null) {
     doms.forEach((d, k) => duplex(cx, cy, () => R - k * lane, 0, 2 * Math.PI, old, old));
     place = (d, x) => ring(cx, cy, R - Math.max(0, doms.indexOf(d)) * lane, ang(x));
     spots = (x) => doms.map((d, k) => Object.assign(ring(cx, cy, R - k * lane, ang(x)), {d}));
-    c.fillStyle = css("--warn");
-    fc.forEach((x, j) => { const [px, py] = place(fd[j], x).at(0); c.beginPath(); c.arc(px, py, 6, 0, 6.3); c.fill();
+    fc.forEach((x, j) => { const [px, py] = place(fd[j], x).at(0); c.fillStyle = forkCol(fd[j]); c.beginPath(); c.arc(px, py, 6, 0, 6.3); c.fill();
       hit(px, py, 8, `replication fork: ${plWhere(x, fd[j])}`); });
   }
   // where a coordinate on one chromosome copy is drawn (o: that far out from its strand), for the cell's view of it
@@ -10033,7 +10040,7 @@ function plDrawChrom(off = null) {
       hit(px, py, 4, plSiteSay(SI, Q, j)); });
     SI.forms.forEach((F) => leg.push(item(`<i style="background:${css(W.col.get(F.value))}"></i>`, Q ? fmt(Q.form.filter((x) => x === F.value).length) : "–", F.label, `${SI.site[1]} holding ${F.label} at the end of this time step`, plWide(W.byForm.get(F.value)))));
     leg.push(item(`<i style="background:none;border:1px solid ${mute};border-radius:50%"></i>`, Q ? fmt(Q.form.filter((x) => !x).length) : "–", `empty ${SI.site[1]}`, `${SI.site[1]} holding none at the end of this time step`, plWide(SI.total))); }
-  if (ch.forks) leg.push(item(`<i style="background:${css("--warn")};border-radius:50%"></i>`, fmt(fc.length), ch.forks_short || ch.forks, ch.forks));
+  if (ch.forks) leg.push(item(`<i style="background:${PR && PR.picture === "rounds" ? "var(--muted)" : css("--warn")};border-radius:50%"></i>`, fmt(fc.length), ch.forks_short || ch.forks, PR && PR.picture === "rounds" ? `${ch.forks}: each round of replication in a colour of its own, as on the Process card` : ch.forks));
   // every key at every tick, so the legend does not jump while playing: an event that did not happen this tick says 0
   // (its list was recorded, empty); one whose list was not recorded at this tick says so
   if (!PR) ch.events.forEach((E) => {
@@ -10337,7 +10344,8 @@ function plSteadyClock(el) {
 // "occupancy": a factor drawn anew onto its promoters each time step, the one picked. "sites": one protein on its
 // binding sites along the chromosome, in groups: how many of each hold each of its forms. "track": molecules that start
 // on a transcription unit, move along it and leave at its end (RNA polymerases), the unit picked. "template": molecules that
-// start at a gene on an mRNA, read along it and leave with a finished protein (ribosomes), the protein picked
+// start at a gene on an mRNA, read along it and leave with a finished protein (ribosomes), the protein picked. "rounds":
+// rounds of replication, each from the origin to the terminus, and what starts one
 const PL_PROC = {key: (() => { try { return localStorage.getItem("pl.process") || null; } catch (e) { return null; } })(),
   list: null, listFor: null, id: null, data: null, dataFor: null, asking: false};
 // the process followed: one the model declares, chosen in the player's bar (none until chosen; remembered)
@@ -10381,7 +10389,7 @@ function plProcCtl() {
   const twice = new Set(rs.map((r) => r.made).filter((x, k, a) => a.indexOf(x) !== k));
   const called = (r) => trk && twice.has(r.made) ? `${r.made} (${r.id})` : twice.has(r.made) && r.of ? `${r.made} (from ${r.of})` : r.made;
   const cur = rs.find((r) => r.id === PL_PROC.id);
-  el.innerHTML = `${rs.length && L.picture !== "sites" ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which ${noun}" value="${esc(cur ? called(cur) : "")}" placeholder="find a ${noun}…" title="Pick a ${noun}: click to list them, ${tpl ? `those most ${esc(L.what[1])} started making first (over the run)` : trk ? `those on which most ${esc(L.what[1])} started first (over the run)` : occ ? "those bound to most promoters first (means over the run)" : relay ? `those that changed most over the run first (+ ${esc(L.group.gained)} / − ${esc(L.group.lost)}: the last protein's copies, the net of each time step added up)` : bind ? "those that changed most over the run first (+ formed / − dissociated, the net of each time step added up)" : "those the run formed most often first"}; type to narrow">
+  el.innerHTML = `${rs.length && !["sites", "rounds"].includes(L.picture) ? `<span class="plfind plprocfind"><input id="pl-procpick" type="search" autocomplete="off" aria-label="Which ${noun}" value="${esc(cur ? called(cur) : "")}" placeholder="find a ${noun}…" title="Pick a ${noun}: click to list them, ${tpl ? `those most ${esc(L.what[1])} started making first (over the run)` : trk ? `those on which most ${esc(L.what[1])} started first (over the run)` : occ ? "those bound to most promoters first (means over the run)" : relay ? `those that changed most over the run first (+ ${esc(L.group.gained)} / − ${esc(L.group.lost)}: the last protein's copies, the net of each time step added up)` : bind ? "those that changed most over the run first (+ formed / − dissociated, the net of each time step added up)" : "those the run formed most often first"}; type to narrow">
     <div id="pl-procres" class="plotres" hidden></div></span>` : ""}`;
   // the list under the box: every complex, those formed most often first, narrowed by what is typed (its name or id)
   const pick = $("#pl-procpick"), res = $("#pl-procres");
@@ -10419,13 +10427,12 @@ function plProc() {
   if (!D) { host.innerHTML = `<p class="cat">The model lists no reactions for this process.</p>`; return; }
   if (D.error) { host.innerHTML = `<p class="cat">${esc(D.error)}</p>`; return; }
   // the charts are drawn once for the one picked; a time step moves only their cursor and readouts (plCursor) and the line below
-  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; plAbout("#pl-procabout", plProcAbout(D)); host.innerHTML = D.picture === "template" ? plTemplateCharts(D) : D.picture === "track" ? plTrackCharts(D) : D.picture === "sites" ? plSitesCharts(D) : D.picture === "occupancy" ? plOccCharts(D) : D.picture === "relay" ? plRelayCharts(D) : plProcCharts(D);
-    host.querySelectorAll(".plplot svg").forEach((svg) => svg.addEventListener("click", (e) => {
-      const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (PLAYER.meta.time.length - 1))); }));
-    plCursor(); }
+  if (host.dataset.sig !== `${run}|${key}|${PL_PROC.id}`) { host.dataset.sig = `${run}|${key}|${PL_PROC.id}`; plAbout("#pl-procabout", plProcAbout(D)); host.innerHTML = D.picture === "rounds" ? plRoundsCharts(D) : D.picture === "template" ? plTemplateCharts(D) : D.picture === "track" ? plTrackCharts(D) : D.picture === "sites" ? plSitesCharts(D) : D.picture === "occupancy" ? plOccCharts(D) : D.picture === "relay" ? plRelayCharts(D) : plProcCharts(D);
+    plChartMouse(host); plCursor(); }
   if (D.picture === "relay") { plRelayNow(D); return; }
   if (D.picture === "occupancy") { plOccNow(D); return; }
   if (D.picture === "sites") { plSitesNow(D); return; }
+  if (D.picture === "rounds") { plRoundsNow(D); return; }
   if (D.picture === "track") { plTrackNow(D); return; }
   if (D.picture === "template") { plTemplateNow(D); return; }
   const i = PLAYER.i, ev = D.events[i], used = D.parts.filter((p) => p.role === "used"), made = D.parts.find((p) => p.role === "made");
@@ -10673,6 +10680,102 @@ function plSitesNow(D) {
   $("#pl-orikey").innerHTML = Z ? `<path d="M10 3v6M10 6H${(10 + Z.bar * Z.k).toFixed(1)}M${(10 + Z.bar * Z.k).toFixed(1)} 3v6" stroke="${css("--muted")}" fill="none"/><text x="10" y="20" font-size="10.5" fill="${css("--muted")}">${fmt(Z.bar)} bp</text>` : "";
   plSteady(el);
 }
+// "rounds": each round's colour (in the order they began), those under way at a time step, how fast the forks go, and the most
+// rounds and origins there ever are at once (rows for as many, so nothing below moves)
+const PL_ROUND_COLS = ["--f1", "--f2", "--f3"], plMass = (x) => x == null ? "–" : fmt(x >= 100 ? Math.round(x) : +x.toPrecision(3));
+function plRoundsOf(D) {
+  if (D._rounds) return D._rounds;
+  const T = PLAYER.meta.time, rp = PLAYER.meta.replichores || [], far = (k) => Math.max(1, ...D.rounds.flatMap((r) => (k ? r.down : r.up)).filter((x) => x != null)), arm = [rp[0] || far(0), rp[1] || far(1)];
+  const col = new Map(D.rounds.flatMap((r, k) => r.copies.map((d) => [d, PL_ROUND_COLS[k % 3]]))), steps = [];
+  D.rounds.forEach((r) => r.up.forEach((x, k) => { const t = r.first + k; if (k && x != null && r.up[k - 1] != null && x > r.up[k - 1] && x < arm[0]) steps.push((x - r.up[k - 1]) / (T[t] - T[t - 1])); }));
+  steps.sort((a, b) => a - b);
+  // a fork no longer listed while the other goes on has reached the end of its arm
+  const at = (i) => D.rounds.filter((r) => i >= r.first && i < r.first + r.up.length).map((r) => { const k = i - r.first, u = r.up[k], w = r.down[k], none = u == null && w == null;
+    return {r, up: none ? null : u ?? arm[0], down: none ? null : w ?? arm[1], share: none ? null : ((u ?? arm[0]) + (w ?? arm[1])) / (arm[0] + arm[1])}; });
+  // an origin whose sites are not all listed on it is one a fork is just leaving: they are on its two copies from the next step
+  const O0 = D.trigger && D.trigger.origins, most = O0 ? Math.max(0, ...O0.flatMap((x) => (x || []).map((q) => q[2]))) : 0, O = O0 && O0.map((x) => x && x.filter((q) => q[2] === most));
+  const best = O && O.map((x) => x && x.length ? Math.max(...x.map((q) => q[1])) : null);
+  const per = D.trigger && D.trigger.per, whole = per && Math.max(...per.filter((x) => x != null)) >= 100;
+  return (D._rounds = {arm, col, at, per: per && per.map((x) => x == null ? null : whole ? Math.round(x) : +x.toPrecision(3)), speed: steps.length ? steps[Math.floor(steps.length / 2)] : null, most: Math.max(1, ...T.map((_, i) => at(i).length)), fullest: best,
+    origins: O, rows: O ? Math.max(0, ...O.map((x) => x ? x.length : 0)) : 0, sites: most,
+    starts: [...new Set(D.rounds.filter((r) => r.start != null).map((r) => r.start))]});
+}
+function plRoundsAbout(D) {
+  const G = D.trigger, R = plRoundsOf(D), ori = esc(PLAYER.meta.chromosome.origin || "origin"), apart = Math.max(0, ...D.rounds.map((r) => r.apart));
+  return [`Point at a chart to read it at that time; click or drag along it to go there.`,
+    `Forks: how far each round's two forks are from ${ori}, one each way (up: the way positions rise). Shaded: the DNA they have copied. Solid: up to now; faint: still to come in this run.`,
+    `A round is the forks that start together, on every copy of the chromosome that has them${apart ? `; where its copies' forks are not at the same place (at most ${fmt(apart)} bp apart in this run), the first copy's are drawn` : ""}.`,
+    R.speed ? `Time left: the rest of the way at ${fmt(Math.round(R.speed))} bp/s, the forks' usual speed in this run.` : "",
+    !G ? "" : G.by === "share" ? `${esc(G.what[0].toUpperCase() + G.what.slice(1))} for each ${ori}, as the model compares it: from the start of the time step, before the round doubles the ${ori} count. When it is reached, a round starts on every ${ori} at once.`
+      : `In this run each ${ori} starts on its own, once every one of its ${esc(G.called)} holds ${esc(G.form)}${G.hold != null ? ` for ${fmt(G.hold)} s` : ""}${G.delay ? `, and ${fmt(G.delay)} s later` : ""} (the run's own settings), whatever the cell's mass.`];
+}
+// what starts a round, now; the forks over the run; the rounds under way; what the start waits for over the run, and the origins
+function plRoundsCharts(D) {
+  const R = plRoundsOf(D), G = D.trigger, T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), C = D.check, H = 170;
+  const ori = esc(PLAYER.meta.chromosome.origin || "origin"), ter = esc(PLAYER.meta.chromosome.terminus || "terminus"), X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(2), Y = (x) => (2 + (R.arm[0] - x) / (R.arm[0] + R.arm[1]) * (H - 4)).toFixed(1);
+  const layer = D.rounds.map((r) => { const c = `var(${R.col.get(r.copies[0])})`, on = r.up.map((_, k) => k).filter((k) => (r.up[k] != null || r.down[k] != null) && (k % 6 === 0 || k === r.up.length - 1));
+    const u = on.map((k) => `${X(r.first + k)},${Y(r.up[k] ?? R.arm[0])}`), w = on.map((k) => `${X(r.first + k)},${Y(-(r.down[k] ?? R.arm[1]))}`); if (!u.length) return "";
+    return `<path d="M${u.join("L")}L${[...w].reverse().join("L")}Z" fill="${c}" opacity=".14"/><path d="M${u.join("L")}M${w.join("L")}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }).join("");
+  const mb = (x) => `${x < 0 ? "−" : "+"}${(Math.abs(x) / 1e6).toFixed(1)} Mb`, lines = [[R.arm[0], ter], [R.arm[0] / 2, mb(R.arm[0] / 2)], [0, ori], [-R.arm[1] / 2, mb(-R.arm[1] / 2)], [-R.arm[1], ter]];
+  const seg = Array.from({length: R.sites}, (_, k) => `<i data-seg="${k}"></i>`).join("");
+  const start = !G ? `<p class="plprocnote">What starts a round is not recorded in this run.</p>` : G.by === "share"
+    ? `<div class="plrsub">What starts a round: enough ${esc(G.what)} for each ${ori}</div>
+      <div class="plrsum" id="pl-rsum"><b data-per></b> <span class="cat">${esc(G.unit)} for each ${ori}</span> <span class="cat" data-eq></span></div>
+      <div class="plrgauge" id="pl-gauge" role="img" aria-label="${esc(G.what)} for each ${ori}, against what starts a round"><i></i><u></u><span></span></div>`
+    : `<div class="plrsub">What starts a round: all ${fmt(R.sites)} ${esc(G.called)} of an ${ori} filled${G.hold != null ? ` for ${fmt(G.hold)} s` : ""}${G.delay ? `, then a wait of ${fmt(G.delay)} s` : ""}</div>
+      <div class="plrori" id="pl-rori">${Array.from({length: R.rows}, (_, k) => `<span class="cat" data-ow="${k}"></span><span class="plsegs" data-os="${k}">${seg}</span><span><b data-on="${k}"></b> <span class="cat" data-of="${k}"></span></span><span data-osay="${k}"></span>`).join("")}</div>`;
+  const ok = C && C.agree === C.starts && !C.also, said = !C ? D.started ? "Whether the rounds started when they should cannot be told from this run's records" : "No round started in this run"
+    : G.by === "share" ? ok ? `${C.starts === 1 ? "The one start" : `All ${fmt(C.starts)} starts`} in this run came in the time step in which the ${esc(G.what)} needed was reached, and it was reached at no other`
+      : `${fmt(C.agree)} of ${fmt(C.starts)} starts came when the ${esc(G.what)} needed was reached${C.agree < C.starts ? ": something else started the rest" : ""}${C.also ? `; it was also reached at ${fmt(C.also)} time steps at which none started` : ""}`
+    : `${fmt(C.agree)} of ${fmt(C.starts)} rounds started ${G.delay ? `${fmt(G.delay)} s after` : "once"} their ${ori}'s ${esc(G.called)} had all been filled for ${fmt(G.hold)} s`;
+  return `${start}<div class="plrsay" id="pl-rsay" aria-live="off"></div>
+    <div class="plproccharts">
+      <div class="plchart"><div class="plprochead"><span class="cat">Where the forks are</span></div>
+        <div class="plplot plforks"><span class="plax" aria-hidden="true">${lines.map(([, t]) => `<span>${t}</span>`).join("")}</span><div class="plforkbox"><svg viewBox="0 0 300 ${H}" preserveAspectRatio="none" style="height:${H}px;cursor:pointer" role="img" aria-label="Where each replication fork is over the run">
+          <defs><clipPath id="pl-rpast"><rect id="pl-rclip" x="0" y="0" width="0" height="${H}"/></clipPath></defs>
+          ${lines.map(([x, t]) => `<line x1="0" x2="300" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--line)" ${t === ter ? 'stroke-dasharray="4 3"' : ""} vector-effect="non-scaling-stroke"/>`).join("")}
+          <g opacity=".28">${layer}</g><g clip-path="url(#pl-rpast)">${layer}</g>
+          <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg><span id="pl-rdots" aria-hidden="true"></span></div></div></div>
+      <div class="plrows" id="pl-rrows">${Array.from({length: R.most}, (_, k) => `<div data-rr="${k}"></div>`).join("")}</div>
+      ${G && G.by === "share" ? plProcChart({title: `${G.what[0].toUpperCase() + G.what.slice(1)} for each ${PLAYER.meta.chromosome.origin || "origin"} (${G.unit}); line: needed to start a round`, v: R.per, line: G.needed, col: "var(--s1)", key: "per", marks: R.starts}) : ""}
+      ${G && G.by === "sites" ? plProcChart({title: `${G.called[0].toUpperCase() + G.called.slice(1)} filled, at the fullest ${PLAYER.meta.chromosome.origin || "origin"} (of ${R.sites})`, v: R.fullest, col: "var(--f1)", key: "fullest", marks: R.starts}) : ""}
+      ${D.origins ? plProcChart({title: `Origins (${PLAYER.meta.chromosome.origin || "origin"})`, v: D.origins, col: "var(--s3)", key: "origins", small: true, marks: R.starts}) : ""}
+    <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
+    ${R.starts.length ? `<p class="plprocnote"><i aria-hidden="true" style="display:inline-block;height:11px;border-left:2px dashed var(--warn);margin:0 5px 0 2px;vertical-align:-1px"></i>a round started (${R.starts.map((k) => min(T[k])).join(", ")} min)</p>` : ""}
+    <p class="plprocnote"${!C || ok ? "" : ` style="color:var(--warn)"`}>${!C ? "" : ok ? "✓ " : "⚠ "}${said}</p>
+    ${G && G.by === "sites" ? `<p class="plprocnote">The ${esc(G.site[1])} one by one: <a class="plink" href="#player" data-goproc="${esc(G.process)}" data-goid="${esc(G.process)}">${esc(G.process_label)}</a></p>` : ""}`;
+}
+// what the card says at this time step
+function plRoundsNow(D) {
+  const R = plRoundsOf(D), G = D.trigger, T = PLAYER.meta.time, i = PLAYER.i, n = T.length, say = $("#pl-rsay"); if (!say) return;
+  const ori = PLAYER.meta.chromosome.origin || "origin", many = (k, w) => `${fmt(k)} ${w}`, now = D.rounds.filter((r) => r.start === i), on = now.reduce((a, r) => a + r.copies.length, 0);
+  let line = "";
+  if (G && G.by === "share") { const x = G.share[i], need = G.needed[i], top = need == null ? 1 : need * 1.15, before = D.origins && D.origins[Math.max(0, i - 1)], g = $("#pl-gauge"), sum = $("#pl-rsum");
+    const b = sum.querySelector("[data-per]"); b.textContent = R.per[i] == null ? "–" : fmt(R.per[i]); b.dataset.w = plWide(R.per);
+    sum.querySelector("[data-eq]").textContent = x == null || before == null ? "" : `= ${plMass(G.per[i] * before)} ${G.unit} ${G.what} ÷ ${many(before, ori)}`;
+    g.querySelector("i").style.width = x == null ? "0" : `${Math.min(100, 100 * G.per[i] / top)}%`; g.querySelector("u").style.left = g.querySelector("span").style.left = `${100 / 1.15}%`;
+    g.querySelector("span").textContent = need == null ? "" : `needed: ${plMass(need)} ${G.unit}`;
+    line = x == null ? "not recorded at this time step" : x >= 1 ? "Reached" : `${Math.floor(100 * x)}% of the ${G.what} needed`; plSteady(sum); }
+  if (G && G.by === "sites") { const O = R.origins[i] || [], el = $("#pl-rori");
+    for (let k = 0; k < R.rows; k++) { const o = O[k], q = (a) => el.querySelector(`[data-${a}="${k}"]`); ["ow", "os", "on", "of", "osay"].forEach((a) => { q(a).style.visibility = o ? "" : "hidden"; });
+      q("ow").textContent = `${ori} on copy ${o ? o[0] : "–"}`; q("on").textContent = o ? o[1] : "–"; q("of").textContent = `of ${R.sites}`;
+      q("os").querySelectorAll("i").forEach((s, j) => { s.className = o && j < o[1] ? "on" : ""; });
+      // its round, where it did start in this run and the wait is on
+      const r = o && G.delay && D.rounds.find((z) => z.start > i && z.full != null && z.copies.includes(o[0]) && T[z.start] - T[i] <= G.delay);
+      q("osay").textContent = r ? `starts in ${fmt(Math.round(T[r.start] - T[i]))} s` : ""; q("osay").className = r ? "plrwait" : ""; }
+    plSteady(el); }
+  if (on) line = `${line === "Reached" ? "Reached: a" : "A"} round started on ${many(on, ori)} in this time step`;
+  say.textContent = line; say.classList.toggle("on", !!on);
+  $("#pl-rclip").setAttribute("width", (300 * i / Math.max(1, n - 1)).toFixed(2));
+  const x = 100 * i / Math.max(1, n - 1), y = (v) => 100 * (2 + (R.arm[0] - v) / (R.arm[0] + R.arm[1]) * 166) / 170, here = R.at(i);
+  $("#pl-rdots").innerHTML = here.filter((q) => q.share != null).map((q) => [q.up, -q.down].map((v) => `<i style="left:${x.toFixed(2)}%;top:${y(v).toFixed(2)}%;background:var(${R.col.get(q.r.copies[0])})"></i>`).join("")).join("");
+  for (let k = 0; k < R.most; k++) { const q = here[k], el = document.querySelector(`#pl-rrows [data-rr="${k}"]`);
+    if (!q) { el.innerHTML = k ? "" : `<span class="cat">No round under way</span>`; continue; }
+    const rest = q.share == null ? null : Math.max(R.arm[0] - q.up, R.arm[1] - q.down) / R.speed / 60, m = q.r.copies.length;
+    el.innerHTML = `<span><i class="plrsw" style="background:var(${R.col.get(q.r.copies[0])})"></i><b data-w="3">${q.share == null ? "–" : `${Math.floor(100 * q.share)}%`}</b> copied <span class="cat">· ${fmt(m)} chromosome ${m === 1 ? "copy" : "copies"}, ${fmt(2 * m)} forks</span></span>
+      <span class="cat">${q.r.start == null ? "from before birth" : `from ${+(T[q.r.start] / 60).toPrecision(3)} min`}${rest == null || !R.speed ? "" : ` · <b data-w="2">${rest < 1 ? "<1" : fmt(Math.round(rest))}</b> min left`}</span>`; }
+  plSteady($("#pl-rrows"));
+}
 // "track": a unit's share of all starts in per cent, how many left in all, and where on the unit a position is (bp from its
 // start, the way it is transcribed; a unit across the terminus goes on from the other end of the numbering)
 const plPct = (x) => x && x < 0.001 ? x.toExponential(1) : fmt(x);          // a small share is not rounded away to 0
@@ -10782,6 +10885,7 @@ function plProcAbout(D) {
     occupancy: () => ["Every time step the model releases all bound copies and draws each promoter again, at random. So which promoters are bound changes from step to step, and a copy staying on one is not something the model has."],
     sites: () => [`Every time step the model works out how many ${esc(D.site[1])} of each group are bound, then draws which ones at random. So the numbers are the model's, but a copy staying on one ${esc(D.site[0])} is not something it has.`,
       `A fork that passes a ${esc(D.site[0])} leaves two, both empty.`],
+    rounds: plRoundsAbout,
     binding: () => [D.events.every((x) => x == null) ? "" : "Net: the model solves for the balance at each time step, so binding and release within one are not recorded apart."]}[D.picture];
   return [...(notes ? notes(D) : []), PL_PROC_LINE];
 }
@@ -10971,21 +11075,23 @@ function plOffScale(v) {
   return {lo, hi, max, min, n: v.filter((x) => x > hi || x < lo).length};
 }
 // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
-function plProcChart({title, v, col, bars, key, small, net, marks}) {
+function plProcChart({title, v, col, bars, key, small, net, marks, line}) {      // line: a second one, on the same scale (what v has to reach)
   const n = v.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1);
-  const ok = v.filter((x) => x != null), H = small ? 30 : 50;
+  const ok = [...v, ...(line || [])].filter((x) => x != null), H = small ? 30 : 50;
   // a net change can be far larger at a few time steps (a run starts away from balance): the scale then covers the
   // others, the few are cut at its edge, and the chart says how many and how far they go
   const cut = bars && net ? plOffScale(ok) : null;
   const lo = cut ? cut.lo : bars ? Math.min(0, ...ok) : ok.length ? Math.min(...ok) : 0, hi = cut ? cut.hi : bars ? Math.max(0, ...ok) : ok.length ? Math.max(...ok) : 0, Y = (x) => (H - 2 - (H - 4) * (hi > lo ? (x - lo) / (hi - lo) : hi === 0 ? 0 : 0.5)).toFixed(1);      // all 0: on the axis
-  let d = "", neg = "", on = false;                    // bars from 0: up where more formed, down where more came apart
+  const path = (w) => { let p = "", go = false; w.forEach((x, k) => { if (x == null) { go = false; return; } p += `${go ? "L" : "M"}${X(k)},${Y(x)}`; go = true; }); return p; };
+  let d = "", neg = "";                                // bars from 0: up where more formed, down where more came apart
   const base = bars && lo < 0 ? Y(0) : H;
   if (bars) v.forEach((x, k) => { if (x > 0) d += `M${X(k)},${base}V${Y(Math.min(x, hi))}`; else if (x < 0) neg += `M${X(k)},${base}V${Y(Math.max(x, lo))}`; });
-  else v.forEach((x, k) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(k)},${Y(x)}`; on = true; });
+  else d = path(v);
   return `<div class="plchart"><div class="plprochead"><span class="cat" title="${esc(title)}">${esc(title)}</span><span class="plval" data-cv="${key}" data-src="p"></span></div>
     <div class="plplot"><span class="plax" aria-hidden="true">${ok.length ? `<span>${hi > lo || hi !== 0 ? plTick(hi) : ""}</span><span>${hi > lo || hi === 0 ? plTick(lo) : ""}</span>` : ""}</span>
     <svg viewBox="0 0 300 ${H}" preserveAspectRatio="none" style="height:${H}px;cursor:pointer" role="img" aria-label="${esc(title)} over the run">
     <line x1="0" x2="300" y1="${base}" y2="${base}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
+    ${line ? `<path d="${path(line)}" fill="none" stroke="var(--warn)" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ""}
     <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
     ${neg ? `<path d="${neg}" fill="none" stroke="var(--used)" stroke-width="${Math.max(0.6, 300 / n)}" vector-effect="non-scaling-stroke"/>` : ""}
     ${(marks || []).map((k) => `<line x1="${X(k)}" x2="${X(k)}" y1="0" y2="${H}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join("")}
@@ -11024,7 +11130,7 @@ function plProcCharts(D) {
 }
 // following a process in the cell: on (remembered), and the complex picked, read for this run
 function plProcLens() { const D = PL_PROC.data;
-  return D && !D.error && (D.parts || D.proteins || D.places || D.pools || D.unit || D.templates) && PL_PROC.dataFor === `${PLAYER.run}|${plProcKey()}|${PL_PROC.id}` ? D : null; }
+  return D && !D.error && (D.parts || D.proteins || D.places || D.pools || D.unit || D.templates || D.rounds) && PL_PROC.dataFor === `${PLAYER.run}|${plProcKey()}|${PL_PROC.id}` ? D : null; }
 // what stays the same over the run while following: the scales (1 hexagon, 1 dot = how many copies: about 130
 // hexagons and 330 dots at the most in the run) and the subunits named (the three scarcest for their share, on average)
 function plLensFixed(D) {
@@ -11067,7 +11173,7 @@ function plCell() {
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
   { const nt = el.querySelector(".plnote"), said = plProcLens() && !FX0;           // following a process: what its marks are not
     if (nt) { if (!nt.dataset.own) nt.dataset.own = nt.textContent;
-      nt.textContent = said && ["occupancy", "sites", "track"].includes(plProcLens().picture) ? "ⓘ On the chromosome: recorded positions. Free copies: counts only, positions not tracked" : said ? "ⓘ Shows counts only: individual molecules and their positions are not tracked" : nt.dataset.own; } }
+      nt.textContent = said && plProcLens().picture === "rounds" ? "ⓘ On the chromosome: recorded positions" : said && ["occupancy", "sites", "track"].includes(plProcLens().picture) ? "ⓘ On the chromosome: recorded positions. Free copies: counts only, positions not tracked" : said ? "ⓘ Shows counts only: individual molecules and their positions are not tracked" : nt.dataset.own; } }
   $("#pl-cellleg").innerHTML = drawn.key; plSteadyKey($("#pl-cellleg"), `pl-cellleg-${plKeyOf()}`);
   const cc = $("#pl-cellcounts");
   if (cc) { cc.innerHTML = drawn.counts; plSteadyKey(cc, `pl-cellcounts-${plKeyOf()}`);
@@ -12023,6 +12129,15 @@ function plCellDraw(FX) {
         if (gone.length) key.push(`<span class="plk" title="degraded in this time step: ${gone.map((x) => `${esc(x.name)} ${x.removed[i] == null ? "not recorded" : fmt(x.removed[i])}`).join(", ")}">${G.wave(cS).replace("<path", cut)}${nOf(gone.length > 1 ? "degraded now, all" : "degraded now", all)}</span>`);
         if (perR > 1 && !lots) key.push(`<span class="cat">1 solid line = <span class="pln">${fmt(perR)}</span></span>`); } }
     about.unshift(`Following ${esc(D.name)}. ${F ? `Wavy lines about the cell: ${F.full ? "its finished RNAs, dashed once an endoRNase has cut them (removed in the next time step). The run does not say which of those still being made are cut, so they are drawn solid" : "solid, the copies there are of each RNA it makes, those in complexes and ribosomes and those made on other units included; dashed, the ones degraded in this time step"}; where finished RNAs are is not recorded. ` : ""}A ring marks where the unit is on the DNA; copies of it drawn against each other share one. Blue dots are the ${many} on it at the end of this time step, at their recorded positions${D.makes ? `, each with the ${esc(D.makes[0])} it has made so far (1 px per 120 nt, 8–70 px), drawn as a followed gene's are` : ""}; a unit is a few thousandths of the chromosome at most, so they share one spot here and are fanned out, and the Process card shows them apart. Which unit each is on is worked out from where and when it started; a grey dot has been there since birth and its unit is not known. To see the whole cell again, click × beside the process in the player's bar.`);
+  } else if (LENS && LENS.picture === "rounds") {
+    // following replication: the chromosome kept, every fork at its recorded place on it, in the colour of its round
+    fade(0.55);
+    const D = LENS, R = plRoundsOf(D), fr = PLAYER.frames.get(i), Q = fr && fr.forks, at = onDna || (toCell && chromAt) ? dnaAt : null;
+    if (Q && Q.c && at) Q.c.forEach((x, j) => { const q = at(Q.d[j], x); if (!q) return;
+      c.beginPath(); c.arc(q[0], q[1], 5.5, 0, 6.3); c.fillStyle = css(R.col.get(Q.d[j]) || "--muted"); c.fill(); c.strokeStyle = css("--panel"); c.lineWidth = 1.4; c.stroke();
+      hit(q[0], q[1], 7, `replication fork: ${plWhere(x, Q.d[j])}`); });
+    for (let k = 0; k < R.most; k++) { const x = R.at(i)[k]; key.push(`<span class="plk"${x ? "" : ' style="visibility:hidden"'}>${G.dot(css(x ? R.col.get(x.r.copies[0]) : "--muted"))}<span class="cat">forks of the round</span> <b data-w="4">${x && x.share != null ? `${Math.floor(100 * x.share)}%` : "–"}</b> <span class="cat">copied</span></span>`); }
+    about.unshift(`Following ${esc(D.label)}. Every replication fork is drawn at its recorded place on its copy of the chromosome, in the colour its round has on the Process card. To see the whole cell again, click × beside the process in the player's bar.`);
   } else if (LENS && LENS.picture === "relay") {
     // following a relay: each protein of the system in its colour, filled hexagons with the group and open circles
     // without. Both forms on one set of places where the model has them in one compartment, so a net change is a mark
@@ -12260,6 +12375,11 @@ function plSrc(src) {
       const D = PL_PROC.data, of = {on: [D.on, "now", "var(--s1)"], started: [D.started, "this time step", "var(--s1)"], finished: [D.finished, "this time step", "var(--f1)"], lost: [D.lost, "this time step", "var(--bad)"]};
       return {v: (k) => of[k] ? of[k][0] : null, lab: (k) => of[k][1], num: fmt, col: (k) => of[k][2]};
     }
+    if (PL_PROC.data && PL_PROC.data.picture === "rounds") {
+      const D = PL_PROC.data, R = plRoundsOf(D), T = D.trigger || {}, of = {per: [R.per, T.unit, "var(--s1)"], fullest: [R.fullest, "filled", "var(--f1)"], origins: [D.origins, "now", "var(--s3)"]};
+      return {v: (k) => of[k][0], lab: (k) => of[k][1], num: plMass, col: (k) => of[k][2],
+        more: (k, i) => k === "per" ? `<div class="cat">needed ${plMass(T.needed[i])} ${esc(T.unit)}</div>` : ""};
+    }
     if (PL_PROC.data && PL_PROC.data.picture === "sites") {      // "fullest", "total", "b<k>" bound and "f<k>" free, by form
       const D = PL_PROC.data, R = plSitesOf(D), f = (k) => D.forms[+k.slice(1)];
       return {v: (k) => k === "fullest" ? R.fullest : k === "total" ? D.total : k[0] === "b" ? R.byForm.get(f(k).value) : f(k).free,
@@ -12313,9 +12433,40 @@ function plDrawCharts(host, panels, src, max = Infinity) {
       <div class="plxax" aria-hidden="true"><span>${plTick(+(PLAYER.meta.time[0] / 60).toPrecision(3))}</span><span>time (min)</span><span>${plTick(+(PLAYER.meta.time[n - 1] / 60).toPrecision(3))}</span></div>
       <div class="plval" data-cv="${esc(p.keys.join(","))}" data-src="${src}"></div></div>`;
   }).join("");
-  host.querySelectorAll("svg").forEach((svg) => svg.addEventListener("click", (e) => {
-    const b = svg.getBoundingClientRect(); plStop(); plSeek(Math.round((e.clientX - b.left) / b.width * (n - 1)));
-  }));
+  plChartMouse(host);
+}
+// the charts over the run, by mouse: pointing at one says its values at that time and marks the time on every chart; a
+// click goes there, and dragging moves the player along (one step drawn per frame of the screen)
+function plChartMouse(host) {
+  let tip = $("#pl-tip");
+  if (!tip) { tip = document.createElement("div"); tip.id = "pl-tip"; tip.className = "pltip"; tip.hidden = true; document.body.appendChild(tip); }
+  const mark = (i) => content.querySelectorAll(".plplot svg").forEach((s) => { let l = s.querySelector(".plhov");
+    if (i == null) { if (l) l.remove(); return; }
+    if (!l) { l = document.createElementNS("http://www.w3.org/2000/svg", "line"); l.setAttribute("class", "plhov"); l.setAttribute("y1", 0); l.setAttribute("y2", s.viewBox.baseVal.height); l.setAttribute("vector-effect", "non-scaling-stroke"); s.appendChild(l); }
+    const x = 300 * i / Math.max(1, PLAYER.meta.time.length - 1); l.setAttribute("x1", x); l.setAttribute("x2", x); });
+  host.querySelectorAll(".plplot svg").forEach((svg) => {
+    let held = false, due = null;
+    const at = (e) => { const b = svg.getBoundingClientRect(), n = PLAYER.meta.time.length; return Math.max(0, Math.min(n - 1, Math.round((e.clientX - b.left) / b.width * (n - 1)))); };
+    const go = (i) => { if (due == null) requestAnimationFrame(() => { const k = due; due = null; if (svg.isConnected && k !== PLAYER.i) plSeek(k); }); due = i; };
+    const off = () => { tip.hidden = true; mark(null); };
+    svg.addEventListener("pointerdown", (e) => { if (e.button) return; e.preventDefault(); held = true; svg.setPointerCapture(e.pointerId); plStop(); go(at(e)); });
+    svg.addEventListener("pointermove", (e) => { const i = at(e); if (held) go(i);
+      const say = plChartSay(svg, i); tip.hidden = !say || !!PL_PIN; mark(i); if (say && !PL_PIN) { tip.innerHTML = say; placeTip(tip, e); } });
+    ["pointerup", "pointercancel"].forEach((k) => svg.addEventListener(k, () => { held = false; }));
+    svg.addEventListener("pointerleave", () => { if (!held) off(); });
+    svg.addEventListener("lostpointercapture", () => { held = false; if (!svg.matches(":hover")) off(); });
+  });
+}
+// what a chart says at a time step: the time, and each of its series there ("—": not recorded)
+function plChartSay(svg, i) {
+  const row = (col, name, v) => `<div><i class="plrsw" style="background:${col}"></i>${esc(name)} <b>${v}</b></div>`, T = PLAYER.meta.time;
+  const head = `<div class="cat">${+(T[i] / 60).toPrecision(4)} min · time step ${fmt(i + 1)}</div>`, cv = svg.closest(".plchart").querySelector("[data-cv]");
+  if (!cv) { const D = PL_PROC.data; if (!D || !D.rounds) return "";
+    const R = plRoundsOf(D), here = R.at(i), far = (x) => `${(x / 1e6).toFixed(2)} Mb`;
+    return head + (here.length ? here.map((q) => row(`var(${R.col.get(q.r.copies[0])})`, "copied", q.share == null ? "—" : `${Math.floor(100 * q.share)}%</b> <span class="cat">forks ${q.up === q.down ? `${far(q.up)} each way` : `+${far(q.up)}, −${far(q.down)}`}</span><b>`)).join("") : "No round under way"); }
+  const S = plSrc(cv.dataset.src);
+  return head + cv.dataset.cv.split(",").map((k, q) => { const v = S.v(k), x = v ? v[i] : null;
+    return row(S.col ? S.col(k) : `var(${PL_COLS[q % 8]})`, S.lab(k), x == null ? "—" : (S.num || plNum)(x)) + (S.more ? S.more(k, i) : ""); }).join("");
 }
 function plCharts() { plDrawCharts($("#pl-charts"), PLAYER.meta.panels, "m"); }
 // a followed molecule's series for comparing it with others, whatever kind it is: its transcription and translation

@@ -1220,6 +1220,133 @@ def _sites(h, run, P, qs):
                     "total": tally(S["pool"] == S["pool"]), "starts": starts, "check": check})
 
 
+def _rounds_of(run, chrom, times) -> "list | None":
+    """The run's rounds of replication, oldest first, from its fork lists: the forks that start in the same time step at
+    the same place are one round, on as many copies of the chromosome as have them. Each: ``start``, the tick its forks
+    first appear (None: there at the first tick, so it began before), ``end``, the first tick they are gone (None: still
+    under way at the last); ``copies``, the copies being replicated; ``first``, and from there at each tick how far its
+    two forks have gone, ``up`` the way coordinates rise and ``down`` the other (None: not recorded). ``apart``: the most its
+    copies' forks are from each other, in bp (the first copy's are given). None where the run lists no forks."""
+    F = chrom.get("forks") or {}
+    row_of, arrays, _ = _table(run, chrom)
+    if not F.get("coordinate") or F["coordinate"] not in arrays or F.get("domain") not in arrays:
+        return None
+    seen, listed = {}, []                        # copy -> {tick: (up, down)}
+    for i, t in enumerate(times):
+        r = row_of.get(float(t))
+        c, d = (None, None) if r is None else (_at(arrays, F["coordinate"], r), _at(arrays, F["domain"], r))
+        if c is None or d is None or len(c) != len(d):
+            continue
+        listed.append(i)
+        for x, dm in zip(c, d):
+            at = seen.setdefault(int(dm), {}).setdefault(i, [None, None])
+            if x == 0:                           # both at the origin as a round begins: one each way
+                at[0 if at[0] is None else 1] = 0
+            else:
+                at[0 if x > 0 else 1] = abs(int(x))
+    if not listed:
+        return None
+    groups = {}
+    for dm, at in sorted(seen.items()):
+        first = min(at)
+        groups.setdefault((first, tuple(at[first])), []).append(dm)
+    out = []
+    for (first, _), doms in groups.items():
+        last = max(max(seen[d]) for d in doms)
+        gone = next((i for i in listed if i > last), None)
+        one, span = seen[doms[0]], range(first, last + 1)
+        apart = max((abs(a - b) for d in doms[1:] for i in one if i in seen[d] for a, b in zip(one[i], seen[d][i])
+                     if a is not None and b is not None), default=0)
+        out.append({"start": None if first == listed[0] else first, "end": gone, "copies": doms, "first": first, "apart": apart,
+                    "up": [one[i][0] if i in one else None for i in span], "down": [one[i][1] if i in one else None for i in span]})
+    # those there from the first tick: the one furthest along began first
+    out.sort(key=lambda x: (x["first"], -max((v for v in (x["up"][0], x["down"][0]) if v is not None), default=0)))
+    return out
+
+
+def _rounds(h, run, P, qs):
+    """The Process card's "rounds": each round of replication, and what starts one (whole_cell PROCESSES). There is one
+    thing to follow, so without id the reply only names it.
+
+    ``trigger`` is the first of the model's ``starts`` whose settings the run has. By "share": at each tick the amount for each origin
+    (``per``), what is ``needed``, and ``reached``, the ticks at which it was. By "sites": at each tick, each origin's
+    [copy, sites filled, sites]; ``hold`` and ``delay`` in seconds (None: not among the run's settings); and for each start
+    ``full``, the tick from which its sites had been full, None where they were not. ``check``: how many of the rounds
+    that started in the run did so when the trigger says (None: it cannot be told)."""
+    head = {"key": P["key"], "label": P["label"], "picture": P["picture"]}
+    chrom = (_spec(h) or {}).get("chromosome") or {}
+    cs = _series(h, run, _spec(h))
+    times, n = cs.time, len(cs.time)
+    rounds = _rounds_of(run, chrom, times)
+    if rounds is None:
+        return h._json({**head, "error": "this run did not record where its replication forks are, so its rounds of "
+                                         "replication cannot be drawn"}, 404)
+    if not qs.get("id"):
+        return h._json({**head, "reactions": [{"id": P["key"], "made": P["label"]}]})
+    from viva_wholecell_explorer.server import run_settings      # here: server imports this module
+    env = run_settings(getattr(run, "meta", None) or {}) or {}
+    how = next((x for x in P["starts"] if all(str(env.get(k)) in v for k, v in (x.get("where") or {}).items())), None)
+    began = [r for r in rounds if r["start"] is not None]
+    trigger, check = None, None
+    if how and how["by"] == "share":
+        try:
+            t = run_view.history_table(run, ["global_time", how["share"], how["needed"]])
+        except Exception:                        # noqa: BLE001 -- a run without the columns: not recorded
+            t = None
+        if t is not None and {how["share"], how["needed"]} <= set(t.column_names):
+            at = {float(x): r for r, x in enumerate(t["global_time"].to_numpy())}
+            share, need = (t[how[k]].to_numpy(zero_copy_only=False).astype(float) for k in ("share", "needed"))
+            rows = [at.get(float(x)) for x in times]
+            ok = [r is not None and np.isfinite(share[r]) and np.isfinite(need[r]) and need[r] > 0 for r in rows]
+            reached = [i for i in range(n) if ok[i] and share[rows[i]] >= 1]
+            trigger = {"by": "share", "what": how["what"], "unit": how["unit"], "reached": reached,
+                       "share": [round(float(share[r]), 6) if y else None for r, y in zip(rows, ok)],
+                       "per": [float(f"{share[r] * need[r]:.6g}") if y else None for r, y in zip(rows, ok)],
+                       "needed": [float(f"{need[r]:.6g}") if y else None for r, y in zip(rows, ok)]}
+            told = {r["start"] for r in began if ok[r["start"]]}
+            if told:
+                check = {"starts": len(told), "agree": len(told & set(reached)),
+                         "also": len([i for i in reached if i not in told])}
+    elif how and how["by"] == "sites":
+        Q = next(p for p in _spec(h)["processes"] if p["key"] == how["process"])
+        S = _site_lists(run, Q)
+        secs = {k: float(env[how[k]]) if how[k] in env else None for k in ("hold", "delay")}
+        origins = [None] * n
+        if S is not None:
+            for i, t in enumerate(times):
+                r = S["row_of"].get(float(t))
+                if r is None or not S["listed"][r]:
+                    continue
+                a, b = S["off"][r], S["off"][r + 1]
+                mine = S["pool"][a:b] == how["pool"]
+                d, on = S["domain"][a:b][mine], S["form"][a:b][mine] == how["form"]
+                origins[i] = [[int(x), int(on[d == x].sum()), int((d == x).sum())] for x in np.unique(d)]
+        trigger = {"by": "sites", **secs, "called": how["called"], "what": Q["what"], "site": Q["site"], "process": Q["key"],
+                   "process_label": Q["label"], "form": next(f["label"] for f in Q["forms"] if f["value"] == how["form"]),
+                   "origins": origins}
+        # the process reads the sites as they were at the end of the time step before: full for ``hold`` by then, it goes
+        # ahead, and the round starts ``delay`` later
+        agree = told = 0
+        for x in began:
+            x["full"] = None
+            if secs["hold"] is None or secs["delay"] is None:
+                continue
+            ready = next((i for i in range(x["start"], -1, -1) if times[i] <= times[x["start"]] - secs["delay"]), None)
+            back = [] if ready is None else [i for i in range(ready) if times[i] >= times[ready] - secs["hold"]]
+            if not back or any(origins[i] is None for i in back):
+                continue
+            told += 1
+            full = lambda i, d: any(o[0] == d and o[1] == o[2] for o in origins[i] or [])      # noqa: E731
+            if all(full(i, d) for i in back for d in x["copies"]):
+                agree += 1
+                x["full"] = back[0]
+        if told:
+            check = {"starts": told, "agree": agree}
+    o = cs.series.get(P["origins"])
+    return h._json({**head, "id": P["key"], "rounds": rounds, "trigger": trigger, "check": check, "started": len(began),
+                    "origins": None if o is None else [int(x) if np.isfinite(x) else None for x in o]})
+
+
 _TRACKS: dict = {}              # (run name, process) -> how many polymerases are on each unit; the last two read are kept
 
 
@@ -1627,13 +1754,15 @@ def process(h, qs):
     P = _process(h, qs.get("key", ""))
     if P is None:
         return h._json({"error": f"{h._model_name()}: no picture declared for process {qs.get('key', '')!r}"}, 404)
-    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites", "track", "template"):
+    if P.get("picture") not in ("assembly", "binding", "relay", "occupancy", "sites", "track", "template", "rounds"):
         return h._json({"error": f"picture {P.get('picture')!r} is not one the player draws"}, 404)
     spec = _spec(h)
     if spec is None or not run_view.CellSeries.available(run):
         return h._json({"error": "no listener time series recorded for this run (requires Parquet output)"}, 404)
     if P["picture"] == "sites":                  # nothing in it is read by its place in the model's lists: any build's run
         return _sites(h, run, P, qs)
+    if P["picture"] == "rounds":                 # the same
+        return _rounds(h, run, P, qs)
     if not h._same_layout(run):
         return h._json({"error": "recorded with a model build whose layout is not this one's: its reactions cannot be "
                                  "matched to this model's, so they are not read"}, 409)

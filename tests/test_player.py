@@ -392,7 +392,7 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
     keys = [p["key"] for p in procs]
     assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
     for p in procs:
-        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites", "track", "template"}, p
+        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites", "track", "template", "rounds"}, p
         assert p.get("writer"), p
         if p["picture"] == "occupancy":          # factors on their sites: listener columns, one value per factor
             assert p.get("factors") and p.get("release"), p
@@ -414,6 +414,19 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
             assert len(p["what"]) == 2 and all(c["column"].startswith("listeners__") and c["label"] for c in p["cell"]), p
             layers = {x["key"]: x for x in (whole_cell(family).get("chromosome") or {}).get("layers") or []}
             assert {"id", "initiations", "count"} <= set(layers[p["layer"]]), f"{family}: {p['key']}'s layer does not say what is where"
+            continue
+        if p["picture"] == "rounds":             # rounds of replication: the chromosome's forks, and what starts one
+            assert (whole_cell(family)["chromosome"].get("forks") or {}).get("coordinate"), p
+            assert p["origins"] in {x["key"] for q in whole_cell(family)["panels"] for x in q["series"]}, p
+            assert p["starts"] and not p["starts"][-1].get("where"), f"{family}: no start for a run without the settings"
+            for x in p["starts"]:
+                if x["by"] == "sites":
+                    q = next(q for q in procs if q["key"] == x["process"])
+                    assert next(g for g in q["pools"] if g["value"] == x["pool"]).get("per_origin") and x["called"], x
+                    assert x["form"] in [f["value"] for f in q["forms"]] and x["hold"] and x["delay"], x
+                else:
+                    assert x["by"] == "share" and x["what"] and x["unit"], x
+                    assert all(str(x[k]).startswith("listeners__") for k in ("share", "needed")), x
             continue
         if p["picture"] == "template":           # ribosomes on mRNAs: listener columns, and what to know of how the model does it
             assert len(p["what"]) == 2 and str(p["lost"]).startswith("listeners__"), p
@@ -745,6 +758,101 @@ def _sites_reply(run, **qs):
                         _json=lambda body, status=200: (status, body))
     with mock.patch.object(player_routes, "_spec", lambda h: {}), mock.patch.object(player_routes, "_series", lambda *a: cs):
         return player_routes._sites(h, run, _SI, qs)
+
+
+# rounds: ten ticks. A round there from the start ends at tick 3 (its two arms not the same length); at tick 4 one starts on
+# both copies; tick 6 is not recorded
+_RO_FORKS = [[(0, 60), (0, -60)], [(0, 80), (0, -80)], [(0, 100)], [], *[[(d, s * x) for d in (1, 2) for s in (1, -1)] for x in (0, 20)],
+             None, *[[(d, s * x) for d in (1, 2) for s in (1, -1)] for x in (60, 80, 100)]]
+_RO_CHROM = {"forks": {"coordinate": "c", "domain": "d"}}
+
+
+def _rounds_reply(name, forks=None, share=(.7, .8, .9, .95, 1.0, .5, .6, .7, .8, .9), needed=100., settings=None, sites=None, starts=None, **qs):
+    """What the card is told of a run with these forks; sites: at each tick the (copy, filled) of an origin's sites."""
+    import numpy as np
+    import pyarrow as pa
+    from types import SimpleNamespace
+    from unittest import mock
+    forks = _RO_FORKS if forks is None else forks
+    n, kept = len(forks), [k for k, f in enumerate(forks) if f is not None]
+    cols = {"global_time": [float(k) for k in kept], "c": pa.array([[x for _, x in forks[k]] for k in kept], pa.list_(pa.int64())),
+            "d": pa.array([[d for d, _ in forks[k]] for k in kept], pa.list_(pa.int64()))}
+    if share is not None:
+        cols |= {"s": [share[k] for k in kept], "need": [needed] * len(kept)}
+    if sites:
+        cols |= {k: [[(x[0], 0, x[1], 5)[j] for x in sites[t]] for t in kept] for j, k in enumerate(("bd", "bp", "bf", "bc"))}
+        cols["bn"] = [len(sites[k]) for k in kept]
+    t = pa.table(cols)
+    run = SimpleNamespace(name=name, meta={"settings": settings or {}}, times=[float(k) for k in range(n)],
+                          read_history=lambda want: t.select([c for c in want if c in t.column_names]))
+    box = {"key": "b", "label": "Boxes", "what": "Pro", "site": ["box", "boxes"], "total": "bn", "forms": [{"value": 1, "label": "Pro-T"}],
+           "columns": {"coordinate": "bc", "domain": "bd", "pool": "bp", "form": "bf"}, "pools": [{"value": 0, "label": "near", "per_origin": True}]}
+    P = {"key": "r", "label": "Rounds", "picture": "rounds", "writer": "w", "origins": "ori", "starts": starts or [
+        {"by": "sites", "where": {"BY_SITES": ["1"]}, "process": "b", "pool": 0, "form": 1, "called": "near boxes", "hold": "HOLD", "delay": "WAIT"},
+        {"by": "share", "share": "s", "needed": "need", "what": "mass", "unit": "fg"}]}
+    cs = SimpleNamespace(time=run.times, series={"ori": np.array([2.0] * 4 + [4.0] * (n - 5) + [np.nan])})
+    h = SimpleNamespace(_json=lambda body, status=200: (status, body))
+    with mock.patch.object(player_routes, "_spec", lambda h: {"chromosome": _RO_CHROM, "processes": [box]}), \
+            mock.patch.object(player_routes, "_series", lambda *a: cs):
+        return player_routes._rounds(h, run, P, {"id": "r", **qs})
+
+
+def test_forks_that_start_together_are_one_round_on_every_copy_that_has_them():
+    """Its start and end, the copies being replicated, and how far each fork has gone: one that has finished before the
+    other, and a tick the run did not record, are said missing, not 0."""
+    status, D = _rounds_reply("ro-a")
+    assert status == 200 and len(D["rounds"]) == 2
+    a, b = D["rounds"]
+    assert (a["start"], a["end"], a["copies"], a["up"], a["down"]) == (None, 3, [0], [60, 80, 100], [60, 80, None])
+    assert (b["start"], b["end"], b["copies"], b["first"], b["apart"]) == (4, None, [1, 2], 4, 0)
+    assert b["up"] == b["down"] == [0, 20, None, 60, 80, 100]
+    assert D["started"] == 1 and D["origins"] == [2] * 4 + [4] * 5 + [None]
+
+
+def test_rounds_that_start_at_different_ticks_or_are_at_different_places_at_first_are_told_apart():
+    forks = [[(0, 90), (0, -90), (1, 30), (1, -30), (2, 30), (2, -30)]] + [[(3, x), (3, -x)] for x in (0, 10)] + [[(3, 20), (3, -20), (4, 0), (4, 0)]]
+    _, D = _rounds_reply("ro-b", forks=forks, share=[.5] * 4)
+    assert [(r["start"], r["copies"]) for r in D["rounds"]] == [(None, [0]), (None, [1, 2]), (1, [3]), (3, [4])]
+    assert _rounds_reply("ro-b2", forks=[[], [], []], share=[.5] * 3)[1]["rounds"] == []
+
+
+def test_a_round_by_mass_is_checked_against_the_tick_the_mass_was_reached():
+    _, D = _rounds_reply("ro-c")
+    T = D["trigger"]
+    assert T["by"] == "share" and T["reached"] == [4] and T["per"][0] == 70 and T["per"][6] is None and T["needed"][6] is None
+    assert D["check"] == {"starts": 1, "agree": 1, "also": 0}
+    # reached at a tick at which none started, and not at the one at which one did
+    assert _rounds_reply("ro-d", share=[.5, 1.1] + [.5] * 8)[1]["check"] == {"starts": 1, "agree": 0, "also": 1}
+    # nothing to reach, or no such column: said not known
+    for name, kw in (("ro-e", {"needed": 0.0}), ("ro-f", {"share": None})):
+        _, D = _rounds_reply(name, **kw)
+        assert D["check"] is None and (D["trigger"] is None or set(D["trigger"]["per"]) == {None})
+
+
+def test_a_round_by_sites_is_checked_against_when_its_origins_sites_had_all_been_filled():
+    """A run with that setting: full at ticks 0 and 1 (held for 2 s by tick 2), and the round starts 2 s later, at 4."""
+    full, half = [(d, 1) for d in (1, 1, 2, 2)], [(1, 1), (1, 0), (2, 1), (2, 1)]
+    env = {"BY_SITES": "1", "HOLD": "2", "WAIT": "2"}
+    _, D = _rounds_reply("ro-g", settings=env, sites=[full, full] + [half] * 8)
+    T = D["trigger"]
+    assert (T["by"], T["hold"], T["delay"], T["form"]) == ("sites", 2.0, 2.0, "Pro-T")
+    assert T["origins"][0] == [[1, 2, 2], [2, 2, 2]] and T["origins"][2] == [[1, 1, 2], [2, 2, 2]] and T["origins"][6] is None
+    assert D["check"] == {"starts": 1, "agree": 1} and D["rounds"][1]["full"] == 0 and D["rounds"][0].get("full") is None
+    _, D = _rounds_reply("ro-h", settings=env, sites=[full, half] + [half] * 8)
+    assert D["check"] == {"starts": 1, "agree": 0} and D["rounds"][1]["full"] is None
+    # the times not among the run's settings: not made up, so nothing is checked; without the setting, by mass
+    _, D = _rounds_reply("ro-i", settings={"BY_SITES": "1"}, sites=[full] * 10)
+    assert D["trigger"]["hold"] is None and D["trigger"]["delay"] is None and D["check"] is None
+    assert _rounds_reply("ro-j", settings={"BY_SITES": "0"}, sites=[full] * 10)[1]["trigger"]["by"] == "share"
+
+
+def test_without_fork_places_the_rounds_say_so_and_without_an_id_only_name_what_to_follow():
+    from unittest import mock
+    with mock.patch.dict(_RO_CHROM, {"forks": {"coordinate": "gone", "domain": "d"}}):
+        status, D = _rounds_reply("ro-k")
+    assert status == 404 and "did not record" in D["error"] and "rounds" not in D
+    _, D = _rounds_reply("ro-l", id="")
+    assert [r["id"] for r in D["reactions"]] == ["r"] and "rounds" not in D
 
 
 def test_each_group_of_sites_says_how_many_hold_each_form_and_each_origin_its_own():
