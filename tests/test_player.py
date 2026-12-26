@@ -392,7 +392,7 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
     keys = [p["key"] for p in procs]
     assert len(keys) == len(set(keys)), f"{family}: a process declared twice"
     for p in procs:
-        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites", "track"}, p
+        assert p.get("label") and p.get("picture") in {"assembly", "binding", "relay", "occupancy", "sites", "track", "template"}, p
         assert p.get("writer"), p
         if p["picture"] == "occupancy":          # factors on their sites: listener columns, one value per factor
             assert p.get("factors") and p.get("release"), p
@@ -414,6 +414,10 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
             assert len(p["what"]) == 2 and all(c["column"].startswith("listeners__") and c["label"] for c in p["cell"]), p
             layers = {x["key"]: x for x in (whole_cell(family).get("chromosome") or {}).get("layers") or []}
             assert {"id", "initiations", "count"} <= set(layers[p["layer"]]), f"{family}: {p['key']}'s layer does not say what is where"
+            continue
+        if p["picture"] == "template":           # ribosomes on mRNAs: listener columns, and what to know of how the model does it
+            assert len(p["what"]) == 2 and str(p["lost"]).startswith("listeners__"), p
+            assert all(c["column"].startswith("listeners__") and c["label"] for c in p["cell"]), p
             continue
         assert p.get("reactions"), p
         if p["picture"] == "relay":              # no listener: read from the run's record, its systems from the model facts
@@ -1029,3 +1033,93 @@ def test_what_becomes_of_the_rnas_is_left_out_where_not_declared_or_not_recorded
     cell = _decay_cell()
     assert _fate_of(cell, 0, declared=False) is None and _fate_of(cell, 0, drop=("c_degraded",)) is None
     assert _fate_of(cell, 0, drop=("mrna_tu_full",)) is None and _fate_of(cell, 2, drop=("mrna_tu_full",)) is not None
+
+
+# template: ribosomes making two proteins, P (gene g, on both units) and Q (gene h, on unit 1 only, read the other way).
+# One making P is lost with its mRNA at the fourth tick. The last of the player's ticks is not in the run's record
+_TP = {"key": "tl", "label": "Reading", "picture": "template", "writer": "reader", "what": ["reader", "readers"], "lost": "gone",
+       "notes": ["said behind the button"], "cell": [{"column": "all", "label": "started"}, {"column": "gone", "label": "lost"}]}
+_TP_ON, _TP_BEGAN, _TP_DONE = [[2, 3, 4, 2, 3], [0, 1, 1, 1, 0]], [[1, 2, 2, 0, 1], [0, 1, 0, 0, 0]], [[0, 1, 1, 1, 0], [0, 0, 0, 0, 1]]
+_TP_ON_PART, _TP_FULL, _TP_PART = [1, 0, 2, 0, 1], [[1, 1, 2, 2, 1], [0, 1, 1, 1, 1]], [[0, 1, 0, 0, 1], [1, 0, 0, 1, 2]]
+_TP_REG = {"monomers": {"P": {"index": 0, "id": "P[c]", "cistron": 0, "length": 30}, "Q": {"index": 1, "id": "Q[c]", "cistron": 1, "length": 20}},
+           "cistrons": [{"id": "g_RNA", "gene_id": "g", "tus": [0, 1, 2]}, {"id": "h_RNA", "gene_id": "h", "tus": [1]}],
+           "tus": [{"id": "A[c]", "coordinate": 100, "forward": True, "length": 200, "mrna_pos": 0, "cistrons": [0]},
+                   {"id": "B[c]", "coordinate": 900, "forward": False, "length": 300, "mrna_pos": 1, "cistrons": [0, 1]},
+                   {"id": "C[c]", "coordinate": 100, "forward": True, "length": 400, "mrna_pos": 2, "cistrons": [0]}]}      # C: never made
+
+
+def _template_reply(name, record=True, drop=(), gap=None, gone=None, **qs):
+    import numpy as np
+    import pyarrow as pa
+    from types import SimpleNamespace
+    from unittest import mock
+    n = len(_TP_ON[0])
+    a = {"p_init": _TP_BEGAN, "p_ribo": _TP_ON, "p_ribo_partial": [_TP_ON_PART, [0] * n], "mrna_tu_full": [*_TP_FULL, [0] * n], "mrna_tu_partial": [*_TP_PART, [0] * n]}
+    a = {k: np.array(v, dtype=float) for k, v in a.items() if k not in drop}
+    have = {k: np.array([not (k == "p_ribo" and t == gap) for t in range(n)]) for k in a}
+    S = SimpleNamespace(a=a, valid=have, rows=np.arange(n), _series=lambda k, i: (a[k][i], have[k]), protein_total=lambda m: (np.arange(n) + 7.0, None))
+    done = {"P[c]": _TP_DONE[0], "Q[c]": _TP_DONE[1]}
+    run = SimpleNamespace(name=name, times=[float(t) for t in range(n)],
+                          writer_delta=lambda sp, w: np.array(done[sp], dtype=float) if record and w == "reader" else None)
+    lost = [0, *(sum(o[t - 1] + b[t] - d[t] - o[t] for o, b, d in zip(_TP_ON, _TP_BEGAN, _TP_DONE)) for t in range(1, n))]
+    history = pa.table({"global_time": run.times, "all": [sum(x) for x in zip(*_TP_BEGAN)], "gone": gone or lost})
+    h = SimpleNamespace(regulation=lambda: _TP_REG, _series_of=lambda r: S, index=SimpleNamespace(entries={"P": {"short": "Pee"}, "B": {"short": "bee"}}),
+                        _json=lambda body, status=200: (status, body))
+    with mock.patch.multiple(player_routes, _spec=lambda h: {"processes": [{"key": "tx", "picture": "track"}, _TP]}, _where=lambda *a: [],
+                             _series=lambda *a: SimpleNamespace(time=[*run.times, 9.0], series={})), \
+            mock.patch.object(player_routes.run_view, "history_table", lambda r, cols: history.select([c for c in cols if c in history.column_names])):
+        assert len(set(asked := [c["column"] for c in _TP["cell"]] + [_TP["lost"]])) < len(asked)      # one column asked for twice is read once
+        return player_routes._reading(h, run, _TP, qs)
+
+
+def test_proteins_are_listed_by_how_many_ribosomes_started_making_them():
+    status, D = _template_reply("tp-a")
+    assert status == 200 and [(r["id"], r["made"], r["gene"], r["started"]) for r in D["reactions"]] == [
+        ("P", "Pee", "g", sum(_TP_BEGAN[0])), ("Q", "Q", "h", sum(_TP_BEGAN[1]))]
+
+
+def test_ribosomes_lost_with_their_mrna_are_those_not_accounted_for_by_starts_and_ends():
+    import json
+    _, D = _template_reply("tp-b", id="P[c]")
+    on, began, done = _TP_ON[0], _TP_BEGAN[0], _TP_DONE[0]
+    assert D["on"] == [*on, None] and D["started"] == [*began, None] and D["finished"] == [*done, None]
+    assert D["lost"] == [None, *(on[t - 1] + began[t] - done[t] - on[t] for t in range(1, len(on))), None]      # the first: not known, not 0
+    assert max(x for x in D["lost"] if x is not None) > 0
+    assert D["check"] == {"ticks": len(on) - 1, "agree": len(on) - 1} and D["made_by"] == "tx"
+    assert D["cell"][0]["v"] == [sum(x) for x in zip(*_TP_BEGAN)] + [None]
+    json.dumps(D, allow_nan=False)
+
+
+def test_a_lost_count_the_run_does_not_share_fails_the_check():
+    n = len(_TP_ON[0])
+    C = _template_reply("tp-c", gone=[99] * n, id="P")[1]["check"]
+    assert C == {"ticks": n - 1, "agree": 0}
+
+
+def test_what_a_run_did_not_record_of_its_ribosomes_is_not_worked_out():
+    _, D = _template_reply("tp-d", record=False, id="P")
+    assert D["finished"] is None and D["lost"] is None and D["check"] is None and D["on"][0] == _TP_ON[0][0]
+    _, D = _template_reply("tp-e", gap=2, id="P")
+    assert D["on"][2] is None and D["lost"][2] is None and D["lost"][3] is None and D["lost"][1] is not None
+    status, D = _template_reply("tp-f", drop=("p_init",), id="P")
+    assert status == 404 and "did not record" in D["error"]
+    assert _template_reply("tp-g", id="Z")[0] == 404
+
+
+def test_a_proteins_mrnas_are_counted_finished_and_being_made_over_the_units_with_its_gene():
+    _, D = _template_reply("tp-h", id="P")
+    assert [(t["id"], t["name"]) for t in D["templates"]] == [("A", "A"), ("B", "bee")]              # not C, of which there never was one
+    assert D["mrnas"] == {"full": [*(a + b for a, b in zip(_TP_FULL[0], _TP_FULL[1])), None], "nascent": [*(a + b for a, b in zip(_TP_PART[0], _TP_PART[1])), None]}
+    assert D["nascent"] == [*_TP_ON_PART, None]
+    _, D = _template_reply("tp-i", drop=("mrna_tu_partial",), id="P")
+    assert D["mrnas"]["nascent"] is None and [t["id"] for t in D["templates"]] == ["A", "B", "C"]      # which were made: not known
+
+
+def test_a_units_card_names_the_proteins_made_from_its_rna_where_the_model_shows_them():
+    from types import SimpleNamespace
+    from unittest import mock
+    h = SimpleNamespace(index=SimpleNamespace(entries={"P": {"short": "Pee"}}))
+    with mock.patch.object(player_routes, "_spec", lambda h: {"processes": [_TP]}):
+        assert player_routes._read_from(h, _TP_REG, 1) == {"key": "tl", "of": [{"id": "P", "name": "Pee"}, {"id": "Q", "name": "Q"}]}
+    with mock.patch.object(player_routes, "_spec", lambda h: {"processes": []}):
+        assert player_routes._read_from(h, _TP_REG, 1) is None

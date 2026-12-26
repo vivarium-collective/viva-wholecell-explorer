@@ -147,6 +147,8 @@ CELL = {"volume": "volume", "machinery": ["active_ribosomes", "active_rnap", "re
 #: three reactions leave two changes, so how often each happened cannot be known: the card shows each protein's net
 #: change of form. "group": what is passed, and the words for having it, gaining it and losing it
 #: "track": molecules that start on a transcription unit, move along it and leave at its end; one unit picked at a time.
+#: "template": molecules that start at a gene on an mRNA, read along it and leave with a finished protein; one protein
+#: picked at a time.
 PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assembly", "reactions": "complexation",
               "writer": "ecoli-complexation", "events": "listeners__complexation_listener__complexation_events"},
              {"key": "equilibrium", "label": "Ligand binding", "picture": "binding", "reactions": "equilibrium",
@@ -190,6 +192,23 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
                        {"column": "listeners__rnap_data__did_stall", "label": "did not go at full rate",
                         "about": "added fewer nucleotides than their rate allows: nucleotides ran short, or they came to "
                                  "the end of their unit (the model does not tell the two apart)"}]},
+             # initiation and elongation together: a ribosome starts on an mRNA in the one (polypeptide_initiation.py), and
+             # moves and leaves with a finished protein in the other (polypeptide_elongation.py). One whose mRNA is gone (degraded,
+             # or lost to a fork with the polymerase making it) is taken off by chromosome_structure.py
+             {"key": "translation", "label": "Translation", "picture": "template", "writer": "ecoli-polypeptide-elongation_evolver",
+              "what": ["ribosome", "ribosomes"],
+              # all those lost with their mRNA in the time step, over the whole cell (chromosome_structure.py)
+              "lost": "listeners__rnap_data__n_removed_ribosomes",
+              # polypeptide_elongation.py takes each next amino acid from the protein's stored sequence and has no port to
+              # the mRNAs; polypeptide_initiation.py does ask that the mRNA has reached the gene
+              "notes": ["A ribosome starts only where the mRNA has reached the gene. After that, in the model, it follows its "
+                        "protein's sequence and does not check how much of the mRNA has been made, so on an mRNA still being "
+                        "made a few go past its end. In a real cell they would wait there."],
+              "cell": [{"column": "listeners__ribosome_data__did_initialize", "label": "started"},
+                       {"column": "listeners__ribosome_data__did_terminate", "label": "finished"},
+                       {"column": "listeners__rnap_data__n_removed_ribosomes", "label": "lost with their mRNA"},
+                       {"column": "listeners__ribosome_data__effective_elongation_rate", "label": "amino acids/s per ribosome",
+                        "about": "the mean over all active ribosomes"}]},
              # DnaA on its boxes (steps/dnaa_box_binding.py), where a run's settings switch those steps on
              # (V2ECOLI_DNAA_WIRING, on the DnaA branches; main's step order leaves them out). Every step it works out how
              # many boxes of each group hold DnaA-ATP and DnaA-ADP, then draws which ones at random

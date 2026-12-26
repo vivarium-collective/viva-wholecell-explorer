@@ -107,6 +107,17 @@ checked against those that started less those that left. The starts and ends are
 - the column of the chance of stopping early (`stop_chance`), all 0 in a run where the model has it switched off;
 - the whole cell's numbers to show beside the unit's (`cell`: `column`, `label`, and `about` where the label needs more).
 
+A "template" is molecules that start at a gene on an mRNA, read along it and leave with a finished protein (ribosomes), one
+protein picked at a time. The card shows how many started, are making the protein (on finished mRNAs and on those still being
+made), finished and were lost with their mRNA. The chromosome and the cell draw the protein as when it is followed. The starts and how many there are come from the run's
+per-protein records (`regulation.ExpressionSeries`), and those that finished from what the process added to the protein in
+the run's record. Those lost are worked out from these. It names:
+- what reads, in the singular and the plural (`what`);
+- the column of how many were lost with their mRNA over the whole cell (`lost`): those worked out for every protein, added
+  up, are checked against it;
+- what a reader should know of how the model does it, shown behind the card's button (`notes`);
+- the whole cell's numbers, as for a "track" (`cell`).
+
 A family also gives a `model_identity` view: its organism (in the model's own words), its logo, the
 database its ids link to (or none) and a few things to try first. The page assumes no organism.
 
