@@ -1136,6 +1136,33 @@ def test_a_units_ticks_add_up_to_its_bins(reg, run):
         assert sum(x or 0 for x in ticks["finished"]) == binned["finished_total"]
 
 
+def test_the_genes_the_model_leaves_out_are_the_rest_of_its_gene_table(sim_data, tmp_path):
+    """model_facts' other genes and the model's own are every gene its input table gives a place, none of them twice; a table
+    that puts one of the model's genes elsewhere is not the one it was built from, and gives none."""
+    import json
+    pytest.importorskip("ecoli_sources")
+    from viva_wholecell_explorer_builders.v2ecoli import model_facts as M
+    folder = M._gene_tables()[0]
+    rows = M._tsv(folder / "genes.tsv")
+    placed = {r["id"]: r for r in rows if r["left_end_pos"] not in ("", "null") and r["right_end_pos"] not in ("", "null")}
+    mine = {str(g) for g in sim_data.process.transcription.cistron_data["gene_id"]}
+    others = M._other_genes(sim_data)
+    ids = [g["id"] for g in others]
+    assert others and len(ids) == len(set(ids)) and not mine & set(ids) and mine | set(ids) == set(placed)
+    for g in others:
+        r = placed[g["id"]]
+        assert (g["from"], g["to"], g["forward"]) == (int(r["left_end_pos"]), int(r["right_end_pos"]), "+" in r["direction"])
+        assert g["symbol"] == (g["id"] if r["symbol"] in ("", "null") else r["symbol"])
+    kinds = {x["id"]: x["type"] for x in M._tsv(folder / "rnas.tsv")}
+    assert {kinds[json.loads(placed[i]["rna_ids"])[0]] for i in ids} <= set(M.LEFT_OUT)
+    (tmp_path / "rnas.tsv").write_text((folder / "rnas.tsv").read_text())
+    lines, one = (folder / "genes.tsv").read_text().splitlines(), sorted(mine)[0]
+    moved = [x.replace(placed[one]["left_end_pos"], "1").replace(placed[one]["right_end_pos"], "9") if f'"{one}"' in x else x for x in lines]
+    assert moved != lines
+    (tmp_path / "genes.tsv").write_text("\n".join(moved))
+    assert M._other_genes(sim_data, [tmp_path]) is None and M._other_genes(sim_data, [tmp_path, folder]) == others
+
+
 def test_genome_positions_are_the_ones_in_the_models_input_files(sim_data):
     """model_facts' genome facts turn each gene's place (bp from the origin) back into the position its input file gives."""
     import csv

@@ -1457,9 +1457,29 @@ body.pldrag, body.pldrag * { user-select: none; }
 .rec-form .rec-opt input { padding: 0; margin: 2px 0 0; flex: none; }
 .rec-opt .cat { font-size: 11.5px; } .rec-more { display: flex; flex-direction: column; gap: 10px; }
 .rec-form .rec-more select { font: inherit; color: var(--text); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2, #fff); } .rec-heavy { font-size: 11px; color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 0 4px; }
-.plpin { pointer-events: auto; padding-right: 30px; } .plpin .pbtn { position: absolute; right: 4px; top: 3px; padding: 0 6px; }
+.plpin { pointer-events: auto; padding-right: 30px; } .plpin > .pbtn { position: absolute; right: 4px; top: 3px; padding: 0 6px; }
 #pl-gene .plpol { cursor: pointer; } .pltxtoggle { font-size: 12px; color: var(--text); cursor: pointer; white-space: nowrap; } #pl-gene circle.plpol:hover { stroke: var(--text); stroke-width: 1.2; }
 #pl-gene circle.plpol.on { stroke: var(--text); stroke-width: 2; }
+/* the Genome page: the whole genome beside a close-up; all genes take the full width */
+.gnbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px; margin-bottom: 14px; }
+.gnbar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.gnbar select, .gnbar input { font: 13px var(--font); color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; }
+.gnfind { position: relative; } .gnfind input { width: min(480px, 74vw); text-overflow: ellipsis; padding-right: 30px; } .gnfind input::-webkit-search-cancel-button { display: none; }
+.gneff { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); } .gneff:hover { text-decoration-style: solid; } .gnreg { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 3px; width: fit-content; }
+.gnx { border: 0; background: none; color: var(--muted); font: 16px/1 var(--font); padding: 4px 7px; border-radius: 6px; cursor: pointer; } .gnx:hover { color: var(--text); background: var(--accent-soft); } .gnx[hidden] { display: none; } .gnfind .gnx { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); } .gnfind .gnsec { margin: 8px 10px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.gnfind .plotres { position: absolute; z-index: 30; left: 0; top: 100%; width: min(480px, 84vw); box-shadow: var(--shadow); }
+.gnwrap { display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); gap: 14px; } .gnwrap[data-view="rows"] { grid-template-columns: minmax(0, 1fr); }
+.gnbox { position: relative; } .gnwrap[data-view="rows"] #gn-over { position: absolute; left: 0; } .gnwrap:not([data-view="rows"]) .gnrowctl { display: none; } .gnrowctl { align-items: center; } .gnstep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; } .gnstep[hidden] { display: none; } .gnrowctl .gnstep { margin-right: 14px; } .gnbar:has(+ .gnwrap[data-view="rows"]) .gnstep { display: none; } .gnrowctl .pbtn:disabled { opacity: .4; cursor: default; }
+/* the rows: what they show and the buttons stay in reach while they are scrolled through */
+.gnwrap[data-view="rows"] > .panel:first-child { display: flex; flex-direction: column; } .gnwrap[data-view="rows"] > .panel:first-child .gnhead { position: sticky; top: var(--head); z-index: 5; background: var(--panel); padding: 8px 0; margin: -8px 0 0; } .gnwrap[data-view="rows"] #gn-key { order: 1; margin: 0 0 10px; } .gnwrap[data-view="rows"] .gnbox { order: 2; }
+.pltip.gnpin { max-width: min(440px, 92vw); padding: 10px 30px 10px 14px; } .gnpin .gnbtns { margin-left: 0; }
+.gnside { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.gnhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; } .gnhead h3 { margin: 0; font-size: 14px; } .gnbtns { margin-left: auto; display: inline-flex; gap: 6px; } .gnbtns a { text-decoration: none; }
+.gnwrap canvas { display: block; width: 100%; } #gn-zoom { cursor: grab; touch-action: pan-y; }
+.gnkey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--muted); } .gnkey i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; } .gnkey .gnband { width: 18px; background: color-mix(in srgb, var(--muted) 20%, transparent); border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent); } .gnkey .gnout { border: 1.5px dashed var(--muted); }
+.gnup { color: var(--up); } .gndown { color: var(--down); }
+:is(#gn-info, .gnpin) dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 16px; margin: 6px 0 0; font-size: 13px; } :is(#gn-info, .gnpin) dt { color: var(--muted); } :is(#gn-info, .gnpin) dd { margin: 0; overflow-wrap: anywhere; } :is(#gn-info, .gnpin) ul { margin: 0; padding: 0; list-style: none; } #gn-info p { margin: 0; }
+@media (max-width: 900px) { .gnwrap { grid-template-columns: minmax(0, 1fr); } :is(#gn-info, .gnpin) dl { grid-template-columns: minmax(0, 1fr); gap: 1px; } :is(#gn-info, .gnpin) dd { margin-bottom: 6px; } }
 .pltip { position: fixed; z-index: 60; max-width: 320px; padding: 5px 9px; font-size: 12px; line-height: 1.35; color: var(--text);
   background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.14); pointer-events: none; }
 .plcwrap { position: relative; }
@@ -1505,11 +1525,12 @@ body.pldrag, body.pldrag * { user-select: none; }
     <div id="dd" class="dropdown" role="listbox" hidden></div>
   </div>
   <div class="navmenu" id="viewsmenu">
-    <button type="button" class="navlink" id="viewslink" aria-haspopup="menu" aria-expanded="false" title="Model-wide views: process map, model pipeline, cell player, metabolism"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span class="nltxt">Views</span><span class="dm-caret" aria-hidden="true">▾</span></button>   <!-- icon: Lucide layout-grid (ISC) -->
+    <button type="button" class="navlink" id="viewslink" aria-haspopup="menu" aria-expanded="false" title="Model-wide views: process map, model pipeline, cell player, genome, metabolism"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span class="nltxt">Views</span><span class="dm-caret" aria-hidden="true">▾</span></button>   <!-- icon: Lucide layout-grid (ISC) -->
     <div class="navpop" role="menu" aria-label="Views" hidden>
       <a class="navitem" id="maplink" href="#map" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/> <path d="M7 11v4a2 2 0 0 0 2 2h4"/> <rect width="8" height="8" x="13" y="13" rx="2"/></svg><span><b>Process map</b><small>estimated molecule flux between processes</small></span></a>
       <a class="navitem" id="howlink" href="#how" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg><span><b>Model pipeline</b><small>model construction, from data files to the simulated cell</small></span></a>
       <a class="navitem" id="playerlink" href="#player" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span><b>Cell player</b><small>cell state at each time step of a recorded run</small></span></a>   <!-- icon: Lucide circle-play (ISC) -->
+      <a class="navitem" id="genomelink" href="#genome" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2a10 10 0 0 1 8.7 5M21.8 14a10 10 0 0 1-6 7.2M9 21.5A10 10 0 0 1 2 12M3.5 6.7A10 10 0 0 1 7 3.3"/></svg><span><b>Genome</b><small>every gene at its position, with transcription units and regulators</small></span></a>
       <a class="navitem" id="metabolismlink" href="#metabolism" role="menuitem"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.6 7.5 10.8 15.4M15.4 7.5 13.2 15.4M9 6h6"/></svg><span><b>Metabolism</b><small>metabolic network map with a recorded run's reaction fluxes</small></span></a>
 
     </div>
@@ -1639,10 +1660,10 @@ const dbInfo = () => IDENTITY.database || null;      // {name, url, missing} or 
 // what the page can offer for this model (/api/meta supports): runs, the model pipeline, media, ParCa's
 // tables. A model that does not support one does not see it; unknown counts as supported.
 const supports = (k) => !(META && META.supports && META.supports[k] === false);
-const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare variants", player: "Cell player", metabolism: "Metabolism: maps", network: "Metabolism", media: "Media & conditions", cell: "Whole-cell quantities"};
-const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "cell", how: "pipeline", media: "media", metabolism: "metabolism", network: "network"};
+const PAGE_TITLES = {map: "Process map", how: "Model pipeline", plots: "Plots", groups: "Compare variants", player: "Cell player", genome: "Genome", metabolism: "Metabolism: maps", network: "Metabolism", media: "Media & conditions", cell: "Whole-cell quantities"};
+const PAGE_NEEDS = {map: "runs", plots: "runs", cell: "cell", how: "pipeline", media: "media", genome: "genome", metabolism: "metabolism", network: "network"};
 function applySupports() {
-  for (const [id, need] of [["maplink", "runs"], ["plotslink", "runs"], ["howlink", "pipeline"], ["playerlink", "cell"], ["metabolismlink", "metabolism"]]) {
+  for (const [id, need] of [["maplink", "runs"], ["plotslink", "runs"], ["howlink", "pipeline"], ["playerlink", "cell"], ["genomelink", "genome"], ["metabolismlink", "metabolism"]]) {
     const a = document.getElementById(id);
     if (a) a.hidden = !supports(need) && !(id === "metabolismlink" && supports("network"));
   }
@@ -4891,7 +4912,7 @@ async function drawTuSchematic(eid, into, modelKey, run = null) {
   y += 22;
   const kinds = [...new Set(genes.map((g) => g.kind.includes("rRNA") ? "rRNA" : g.kind))];
   const legend = kinds.map((k) => `<span class="lg"><i style="background:${css(TU_KIND_COLOR[k === "rRNA" ? "16S rRNA" : k] || "--s4")}"></i>${esc(k)} gene</span>`).join("");
-  host.innerHTML = `<div class="phead"><div><h2 class="ptitle">On the chromosome</h2>
+  host.innerHTML = `<div class="phead"><div><h2 class="ptitle">On the chromosome</h2>${!modelKey && !run && genes.length && supports("genome") ? `<a class="plink" href="#genome&gene=${encodeURIComponent(genes[0].gene_id)}">Open in the genome view</a>` : ""}
       <div class="psub">${fmt(d.length)} nucleotides, ${range} from oriC on the ${arm} arm. Arrow: direction of transcription from the promoter. Genes to scale${genes.length > 1 ? ", with each gene's product" : ""}${d.others.length ? `; below, overlapping units (sharing any gene), each with its own promoter` : ""}. ${tfs.length ? "Tags at the promoter: transcription factors the model lists for it (▲ activator, ▼ repressor, · no fitted effect); binding-site positions are not modelled." : ""} Hover a gene, the arrow or a tag for values.</div></div>
       <div class="tulegend">${legend}</div></div>
     <div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${y}" width="${W}" height="${y}" style="max-width:100%;height:auto" role="img" aria-label="Schematic of ${esc(d.name)} on the chromosome" font-family="var(--font)" fill="${css("--text")}">${out.join("")}</svg></div>`;
@@ -15655,12 +15676,12 @@ const atPlace = (at) => [...document.querySelectorAll("#content [data-at]")].fin
 
 function fromHash() {
   $("#app").classList.toggle("browsing", hashParams().has("browse"));
-  { const page = (location.hash.match(/^#(map|how|plots|media|cell|metabolism|network)\b/) || [])[1];
+  { const page = (location.hash.match(/^#(map|how|plots|media|cell|genome|metabolism|network)\b/) || [])[1];
     if (page === "metabolism" && !supports("metabolism") && supports("network")) { location.replace("#network"); return; }   // no maps: all reactions
     if (page && !supports(PAGE_NEEDS[page])) return showUnavailable(page); }
   $("#maplink").classList.toggle("active", location.hash === "#map" || location.hash.startsWith("#map&"));
   $("#playerlink")?.classList.toggle("active", /^#player\b/.test(location.hash));
-  $("#viewslink")?.classList.toggle("active", /^#(map|how|player|metabolism|network)\b/.test(location.hash));
+  $("#viewslink")?.classList.toggle("active", /^#(map|how|player|genome|metabolism|network)\b/.test(location.hash));
   if (location.hash.startsWith("#map&")) {          // a molecule page's "follow it on the process map"
     const q = hashParams();
     if (q.get("only")) { MAP.only = q.get("only"); MAP.onlyName = q.get("name") || q.get("only"); }
@@ -15672,6 +15693,8 @@ function fromHash() {
   $("#groupslink")?.classList.toggle("active", /^#groups\b/.test(location.hash));
   if (/^#groups\b/.test(location.hash)) return showGroups(hashParams().get("groups") || null);
   if (/^#player\b/.test(location.hash)) return showPlayer();
+  $("#genomelink")?.classList.toggle("active", /^#genome\b/.test(location.hash));
+  if (/^#genome\b/.test(location.hash)) return showGenome();
   $("#metabolismlink")?.classList.toggle("active", /^#metabolism\b/.test(location.hash));
   if (/^#metabolism\b/.test(location.hash)) return showMetabolism();
   $("#metabolismlink")?.classList.toggle("active", /^#(metabolism|network)\b/.test(location.hash));
@@ -15704,6 +15727,550 @@ function fromHash() {
   else if (p.get("id")) { showEntity(p.get("id"), p.get("c")); if (p.get("at")) bringTo(() => atPlace(p.get("at")), true); }
   else showLanding();
 }
+// ---------- the Genome page: every gene where the model puts it on its chromosome ----------
+// The places, the units and the factors acting on them are the model's (/api/genome): the page names no model. A ring or
+// rows show the whole genome; the close-up shows a stretch with its transcription units and, over each, its factors with
+// what they do to it. Where a factor binds is not known, so its name stands over the unit, never at a site. A gene the
+// model says it leaves out is drawn as a dashed outline. The gene picked, the view and the factor are in the address.
+const GN = {d: null, run: null, view: "ring", tf: -1, c: 1, w: 40000, per: null, sel: null, unit: null, reg: null, since: 0, named: null, hot: null, hits: {over: [], zoom: []}, raf: 0, css: {}};
+const GN_MIN = 2000;                                                  // the closest the close-up goes, bp across
+const gnOpen = () => /^#genome\b/.test(location.hash) && GN.d && !!$("#gn-over");
+const gnMod = (x) => { const n = GN.d.length; return (((Math.round(x) - 1) % n) + n) % n + 1; };
+const gnKind = (g) => /rRNA/.test(g.kind || "") ? "rRNA" : g.kind || "RNA";
+const gnColor = (g) => g.simulated ? TU_KIND_COLOR[g.kind] || (gnKind(g) === "rRNA" ? "--s2" : "--s4") : "--muted";
+// what a factor does to a unit, by its fold change while bound: raises, lowers, or nothing in the model
+// how far a turn of the wheel zooms; a pinch on a trackpad comes as a wheel with Ctrl held, in far smaller steps
+const gnBy = (e) => Math.exp(e.deltaY * (e.ctrlKey ? .012 : .002));
+const gnFold = (f) => f.toPrecision(Math.abs(f - 1) < 1e-4 ? 7 : Math.abs(f - 1) < .01 ? 5 : 3);      // close to 1: enough digits not to read as 1
+const gnEffect = (f) => f == null ? ["?", "--muted", "effect not given"] : Math.abs(f - 1) <= 1e-6 ? ["·", "--muted", "no effect in the model"]
+  : f > 1 ? ["▲", "--up", `×${gnFold(f)} while bound`] : ["▼", "--down", `×${gnFold(f)} while bound`];
+const gnLit = (o) => GN.tf < 0 || (o.tfs ? o.tfs.some((t) => t[0] === GN.tf) : o.units.some(gnLit));
+// from the first base transcribed to the last, and the strand
+const gnSay = (o) => { const a = fmt(gnMod(o.from)), z = fmt(gnMod(o.to));
+  return `${o.forward ? `${a} → ${z}` : `${z} → ${a}`} bp (${fmt(o.to - o.from + 1)} bp), ${o.forward ? "+" : "−"} strand`; };
+
+const gnIsGene = (o) => !!o && "symbol" in o;
+// the genes transcribed together: those joined by the units they share, where there are two or more of them. Each group
+// with its units and the stretch they cover (a group across the genome's first base runs past its last, as a unit does)
+function gnGroups(d) {
+  const of = new Map(), groups = [];
+  for (const u of d.units) { if (!u.genes.length) continue;
+    const into = {genes: new Set(u.genes), units: [u]};
+    for (const g of new Set(u.genes.map((i) => of.get(i)).filter(Boolean))) { g.genes.forEach((i) => into.genes.add(i)); into.units.push(...g.units); g.gone = true; }
+    into.genes.forEach((i) => of.set(i, into)); groups.push(into); }
+  return groups.filter((g) => !g.gone && g.genes.size > 1).map((g) => { const a = g.units[0].from, near = (u) => u.from - d.length * Math.round((u.from - a) / d.length);
+    const from = Math.min(...g.units.map(near)), to = Math.max(...g.units.map((u) => near(u) + u.to - u.from)), lap = from < 1 ? d.length : 0;
+    return {units: g.units, genes: [...g.genes], from: from + lap, to: to + lap, forward: g.units[0].forward}; });
+}
+// what is picked, a gene or a unit; and the units to bring out: those pointed at, else the picked one, else the picked gene's
+const gnPicked = () => GN.sel || GN.unit;
+// what the search box says: what is picked, else the place or factor last found with it ({say, tf: is it a factor})
+// — its short name, what kind of thing it is, and its full name: a factor and its gene can have the same short one
+const gnLong = (short, kind, full) => [short, kind, full !== short && full].filter(Boolean).join(" · ");
+const gnBoxSays = () => GN.sel ? gnLong(GN.sel.symbol, "gene", GN.sel.name) : GN.named && GN.named.tf ? GN.named.say : GN.unit ? gnLong(GN.unit.name || GN.unit.id, "transcription unit", GN.unit.id) : GN.named ? GN.named.say : "";
+const gnBring = () => GN.hot || (GN.unit ? [GN.unit] : GN.sel ? GN.sel.units : []);
+const gnMid = (o) => (o.from + o.to) / 2;
+const gnRound = (d, u) => (gnMid(u) - (d.sites.origin ? d.sites.origin.at : 1) + d.length) % d.length;        // how far clockwise of the origin
+// going through a factor's units: the one shown is picked, the factor stays named in the box. The first is the nearest it has
+// an effect on
+const gnFactorSays = (t) => gnLong(t.name, "transcription factor", t.title);
+function gnNearest(units) { const n = GN.d.length, off = (u) => { const x = gnMid(u) - GN.c; return Math.abs(x - n * Math.round(x / n)); };
+  return units.reduce((a, u) => !a || off(u) < off(a) ? u : a, null); }
+function gnFactorUnit(u) {
+  const t = GN.d.tfs[GN.tf]; GN.sel = null; GN.unit = u || null; GN.reg = GN.tf; GN.since = performance.now(); GN.named = {say: gnFactorSays(t), tf: true}; GN.hot = null;
+  if (u) { GN.c = gnMod(gnMid(u)); GN.w = Math.max(gnFit(u), Math.min(GN.w, 40000)); }
+}
+function gnFactorFirst() { const t = GN.d.tfs[GN.tf], real = t.units.filter((u, i) => gnEffect(t.folds[i])[0] !== "·"); gnFactorUnit(gnNearest(real.length ? real : t.units)); }
+function gnStep(by) {
+  const us = GN.d.tfs[GN.tf].units, i = us.indexOf(GN.unit); if (!us.length) return;
+  gnFactorUnit(i < 0 ? gnNearest(us) : us[(i + by + us.length) % us.length]); gnAddress(); gnAll();
+  if (GN.view === "rows") gnShowRow(gnMid(GN.unit));
+}
+// "unit 12 of 333", with a button to each side: in the bar, and over the rows, where the bar scrolls away
+function gnSteps() {
+  const t = GN.d.tfs[GN.tf], i = t ? t.units.indexOf(GN.unit) : -1, x = $("#gn-tfx"); if (x) x.hidden = !t;
+  content.querySelectorAll(".gnstep").forEach((e) => { e.hidden = !t || !t.units.length; if (e.hidden) return;
+    e.querySelector("span").textContent = `${t.name}: ${i < 0 ? fmt(t.units.length) : `${fmt(i + 1)} of ${fmt(t.units.length)}`} units`; });
+}
+const gnReach = (t) => { const n = t.folds.length, none = t.folds.filter((f) => gnEffect(f)[0] === "·").length;
+  return `${fmt(n)} transcription unit${n === 1 ? "" : "s"}${none ? `, ${none === n ? "all" : fmt(none)} with no effect in the model` : ""}`; };
+const gnFit = (u) => Math.max(8000, (u.to - u.from + 1) * 1.5);        // a close-up with the whole unit in it, and what is beside it
+async function showGenome() {
+  $("#app").classList.remove("browsing"); $("#app").classList.add("landing");
+  $("#landing").hidden = true; side.hidden = true; content.hidden = false;
+  const run = runState.run, still = () => /^#genome\b/.test(location.hash) && runState.run === run;
+  if (!GN.d || GN.run !== run) {
+    content.innerHTML = `<section class="panel"><p class="cat">Loading the genome… first load of a model takes up to 1 min.</p></section>`;
+    const d = await fetch(`/api/genome${run ? `?run=${encodeURIComponent(run)}` : ""}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
+    if (!still()) return;
+    if (d.error) { GN.d = null; content.innerHTML = `<section class="panel"><h2>Genome</h2><p class="gerr">Failed to load the genome: ${esc(d.error)}</p></section>`; return; }
+    d.genes.forEach((g) => { g.units = []; });
+    d.units.forEach((u) => u.genes.forEach((i) => d.genes[i].units.push(u)));
+    d.byId = new Map(d.genes.map((g) => [g.id, g])); d.groups = gnGroups(d);
+    d.unitById = new Map(d.units.map((u) => [u.id, u]));
+    d.tfs.forEach((t, i) => { t.units = d.units.filter((u) => u.tfs.some((x) => x[0] === i)).sort((a, b) => gnRound(d, a) - gnRound(d, b));
+      t.folds = t.units.map((u) => u.tfs.find((x) => x[0] === i)[1]); });
+    Object.assign(GN, {d, run, sel: null, unit: null, reg: null, named: null, tf: -1, w: 40000, c: d.sites.origin ? d.sites.origin.at : 1});
+  }
+  const q = hashParams(), g = GN.d.byId.get(q.get("gene")), u = g ? null : GN.d.unitById.get(q.get("unit"));
+  GN.view = q.get("view") === "rows" ? "rows" : "ring";
+  GN.per = q.get("row") ? +q.get("row") * 1000 : null;                // one of GN_ROWS, else as the page has room for
+  GN.tf = GN.d.tfs.findIndex((t) => t.id === q.get("tf"));
+  if (GN.tf >= 0 && !g && (!u || !gnLit(u))) { gnFactorFirst(); return gnRender(); }
+  if (g && g !== GN.sel) { GN.c = (g.from + g.to) / 2; GN.w = Math.min(GN.w, 40000); }
+  if (u && u !== GN.unit) { GN.c = (u.from + u.to) / 2; GN.w = gnFit(u); }
+  GN.sel = g || null; GN.unit = u || null; if (g || u) GN.named = u && GN.tf >= 0 ? {say: gnFactorSays(GN.d.tfs[GN.tf]), tf: true} : null;
+  gnRender();
+}
+// the address says what is shown, so it can be copied or come back to
+function gnAddress() {
+  const p = [["gene", GN.sel && GN.sel.id], ["unit", GN.unit && GN.unit.id], ["view", GN.view === "rows" && "rows"], ["row", GN.view === "rows" && GN.per && GN.per / 1000], ["tf", GN.tf >= 0 && GN.d.tfs[GN.tf].id]].filter((x) => x[1]);
+  history.replaceState(history.state, "", location.pathname + location.search + "#genome" + p.map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join(""));
+}
+function gnRender() {
+  const d = GN.d, site = (k) => d.sites[k] ? `<button type="button" class="pbtn" data-gnsite="${k}">${esc(d.sites[k].name)}</button>` : "";
+  content.innerHTML = `<section class="panel gnbar"><h2 class="ptitle">Genome</h2>
+      <span class="gnfind"><input id="gn-q" type="search" placeholder="Search genes, transcription units, ${d.tfs.length ? "factors, " : ""}positions" autocomplete="off" aria-label="Search the genome" aria-controls="gn-res"><button type="button" class="gnx" id="gn-clear" aria-label="Clear the selection" title="Clear the selection" hidden>×</button><div id="gn-res" class="plotres" hidden></div></span>
+      ${d.tfs.length ? `<label>Regulated by <select id="gn-tf"><option value="-1">any</option>${d.tfs.map((t, i) => [t.name, i]).sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([n, i]) => `<option value="${i}"${i === GN.tf ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label><button type="button" class="gnx" id="gn-tfx" aria-label="Stop filtering by this factor" title="Stop filtering by this factor" style="margin-left:-12px" hidden>×</button><span class="gnstep" hidden><button type="button" class="pbtn" data-gnstep="-1" aria-label="Previous transcription unit of this factor">‹</button><span></span><button type="button" class="pbtn" data-gnstep="1" aria-label="Next transcription unit of this factor">›</button></span>` : ""}</section>
+    <div class="gnwrap" data-view="${GN.view}">
+      <section class="panel"><div class="gnhead"><h3>Whole genome</h3><div class="seg" role="group" aria-label="How the genome is drawn">
+          <button type="button" data-gnview="ring">Ring</button><button type="button" data-gnview="rows">All genes</button></div>
+          <span class="gnbtns gnrowctl"><span class="gnstep" hidden><button type="button" class="pbtn" data-gnstep="-1" aria-label="Previous transcription unit of this factor">‹</button><span></span><button type="button" class="pbtn" data-gnstep="1" aria-label="Next transcription unit of this factor">›</button></span><span id="gn-per" class="cat"></span><button type="button" class="pbtn" data-gnrow="-1" aria-label="Longer rows, less detail">−</button><button type="button" class="pbtn" data-gnrow="1" aria-label="Shorter rows, more detail">+</button></span></div>
+        <div class="gnbox"><canvas id="gn-over" role="img"></canvas></div><div class="gnkey" id="gn-key"></div></section>
+      <div class="gnside"><section class="panel"><div class="gnhead"><h3>Close-up</h3><span id="gn-where" class="cat"></span>
+          <span class="gnbtns">${site("origin")}${site("terminus")}<button type="button" class="pbtn" data-gnzoom="2" aria-label="Zoom out">−</button><button type="button" class="pbtn" data-gnzoom="0.5" aria-label="Zoom in">+</button></span></div>
+        <canvas id="gn-zoom" role="img" tabindex="0" aria-label="Close-up: genes and transcription units. Arrow keys move, plus and minus zoom."></canvas><div class="gnkey" id="gn-zkey"></div></section>
+        <section class="panel" id="gn-info" aria-live="polite"></section></div></div>`;
+  gnWire(); gnAll();
+  const at = gnPicked(); if (at && GN.view === "rows") gnShowRow((at.from + at.to) / 2);
+}
+const gnAll = () => {
+  content.querySelectorAll("[data-gnview]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.gnview === GN.view));
+  content.querySelector(".gnwrap").dataset.view = GN.view;
+  gnInfo(); gnDraw(); gnKey(); gnSteps();
+};
+const gnSoon = () => { cancelAnimationFrame(GN.raf); GN.raf = requestAnimationFrame(() => gnOpen() && gnDraw()); };
+function gnDraw() {
+  GN.css = {}; const s = getComputedStyle(document.documentElement);
+  for (const k of ["--panel", "--text", "--muted", "--line", "--accent", "--accent-soft", "--up", "--down", "--s1", "--s2", "--s3", "--s4"]) GN.css[k] = s.getPropertyValue(k).trim();
+  GN.font = getComputedStyle(document.body).fontFamily;
+  const box = $("#gn-over").parentElement; if (GN.view !== "rows") { box.style.height = ""; $("#gn-over").style.top = ""; }
+  GN.view === "rows" ? gnRows() : gnRing();
+  gnZoom();
+}
+const gnGo = (c, w) => { GN.c = gnMod(c); if (w) GN.w = Math.max(GN_MIN, Math.min(GN.d.length, w)); gnSoon(); };
+// ``reg``: the factor on the unit that was asked for, by its place among the factors; its row in the card is marked
+const gnSet = (o, reg = null) => { GN.reg = reg; GN.since = performance.now(); GN.sel = gnIsGene(o) ? o : null; GN.unit = GN.sel ? null : o; if (!(GN.unit && GN.named && GN.named.tf && gnLit(o))) GN.named = null; gnAddress(); gnInfo(); gnSteps(); gnSoon(); };
+// where a second click goes: the page of what is picked already, at the factor's row where its name was clicked. Null where
+// there is no page, or something else is picked
+const gnPage = (o, reg = null) => o.page ? `#id=${encodeURIComponent(o.page)}${reg == null ? "" : `&at=${encodeURIComponent(`tf_effects:${GN.d.tfs[reg].id}`)}`}` : null;
+const gnNext = (o, reg = null) => o === gnPicked() && (reg == null || reg === GN.reg) ? gnPage(o, reg) : null;
+// true when the click was a second one: the page is opened, unless it was the second half of a double click
+const gnAgain = (o, reg) => { const to = gnNext(o, reg); if (to && performance.now() - GN.since > 450) location.hash = to; return !!to; };
+const gnPick = (o, reg = null) => { gnSet(o, reg); gnGo((o.from + o.to) / 2, GN.sel ? Math.min(GN.w, 40000) : gnFit(o)); };
+
+function gnCtx(cv, h) {
+  const W = cv.clientWidth, k = devicePixelRatio || 1;
+  cv.width = Math.round(W * k); cv.height = Math.round(h * k); cv.style.height = `${h}px`;
+  const c = cv.getContext("2d"); c.scale(k, k); c.textBaseline = "middle";
+  return [c, W];
+}
+const gnFont = (c, px, how = "") => { c.font = `${how} ${px}px ${GN.font}`; };
+// a word that stays readable over what is under it
+const gnHalo = (c, t, x, y) => { c.lineWidth = 5; c.strokeStyle = GN.css["--panel"]; c.lineJoin = "round"; c.strokeText(t, x, y); c.fillStyle = GN.css["--text"]; c.fillText(t, x, y); };
+function gnArrow(c, x0, x1, y, h, forward) {
+  const t = Math.min(7, (x1 - x0) * .45), [tail, neck, tip] = forward ? [x0, x1 - t, x1] : [x1, x0 + t, x0];
+  c.beginPath(); c.moveTo(tail, y); c.lineTo(neck, y); c.lineTo(tip, y + h / 2); c.lineTo(neck, y + h); c.lineTo(tail, y + h); c.closePath();
+}
+// a gene's arrow: filled by its kind, or a dashed outline where the model leaves it out; the one picked is outlined
+function gnGene(c, g, x0, x1, y, h, faded) {
+  gnArrow(c, x0, x1, y, h, g.forward); c.globalAlpha = gnLit(g) ? 1 : faded;
+  if (g.simulated) { c.fillStyle = GN.css[gnColor(g)]; c.fill(); }
+  else { c.strokeStyle = GN.css["--muted"]; c.lineWidth = 1; c.setLineDash([3, 2]); c.stroke(); c.setLineDash([]); }
+  c.globalAlpha = 1;
+  if (g === GN.sel) { c.strokeStyle = GN.css["--text"]; c.lineWidth = 2; c.stroke(); }
+}
+const gnSites = () => Object.values(GN.d.sites);
+
+function gnRing() {
+  const cv = $("#gn-over"), H = Math.min(cv.clientWidth, 470), [c, W] = gnCtx(cv, H), n = GN.d.length, col = GN.css;
+  const x = W / 2, y = H / 2, R = H / 2 - 42, top = GN.d.sites.origin ? GN.d.sites.origin.at : 1;
+  const A = (p) => (p - top) / n * 2 * Math.PI - Math.PI / 2, P = (p, r) => [x + r * Math.cos(A(p)), y + r * Math.sin(A(p))];
+  GN.ring = {x, y, R, top};
+  // the stretch the close-up shows
+  const a0 = A(GN.c - GN.w / 2);
+  c.fillStyle = col["--accent-soft"]; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R + 16, a0, a0 + Math.max(.02, GN.w / n * 2 * Math.PI)); c.fill();
+  c.strokeStyle = col["--line"]; c.lineWidth = 1; c.beginPath(); c.arc(x, y, R, 0, 7); c.stroke();
+  // the rarer kinds last, so they are not hidden under their neighbours
+  for (const g of [...GN.d.genes].sort((p, q) => (p.kind !== "mRNA") - (q.kind !== "mRNA"))) {
+    const a = A(g.from);
+    c.globalAlpha = (gnLit(g) ? 1 : .07) * (g.simulated ? 1 : .45); c.strokeStyle = col[gnColor(g)]; c.lineWidth = 12;
+    c.beginPath(); c.arc(x, y, g.forward ? R + 8 : R - 8, a, Math.max(A(g.to), a + .0022)); c.stroke();
+  }
+  // the factor's units, inside the genes, by what it does to each; the one picked or pointed at stands out
+  const t = GN.d.tfs[GN.tf], main = gnBring();
+  if (t) t.units.map((u, i) => [u, i, main.includes(u)]).sort((p, q) => p[2] - q[2]).forEach(([u, i, on]) => {
+    c.globalAlpha = on ? 1 : .5; c.strokeStyle = col[gnEffect(t.folds[i])[1]]; c.lineWidth = on ? 4 : 1.6;
+    c.beginPath(); c.moveTo(...P(gnMid(u), R - 19)); c.lineTo(...P(gnMid(u), on ? R - 38 : R - 28)); c.stroke(); });
+  c.globalAlpha = 1; c.textAlign = "center"; gnFont(c, 12); c.fillStyle = c.strokeStyle = col["--muted"]; c.lineWidth = 1;
+  const step = [1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6].find((s) => n / s < 13) || n / 10;
+  for (let p = step; p < n; p += step) {
+    const far = gnSites().every((z) => { const e = Math.abs(p - z.at); return Math.min(e, n - e) / n * 2 * Math.PI * R > 60; });
+    if (!far) continue;                                               // the origin's or the terminus's name stands there
+    c.beginPath(); c.moveTo(...P(p, R + 16)); c.lineTo(...P(p, R + 20)); c.stroke();
+    c.fillText(n >= 2e6 ? (p / 1e6).toFixed(1) : fmt(p / 1000), ...P(p, R + 31));
+  }
+  for (const z of gnSites()) {
+    c.strokeStyle = col["--text"]; c.lineWidth = 2.4; c.beginPath(); c.moveTo(...P(z.at, R - 17)); c.lineTo(...P(z.at, R + 17)); c.stroke();
+    gnFont(c, 13, "600"); gnHalo(c, z.name, ...P(z.at, R + 30));
+  }
+  const at = gnPicked(); if (at) { const [a, b] = P((at.from + at.to) / 2, at.forward ? R + 8 : R - 8);
+    c.lineWidth = 2; c.strokeStyle = col["--text"]; c.beginPath(); c.arc(a, b, 8, 0, 7); c.stroke(); }
+  const lit = GN.d.genes.filter((g) => g.simulated && gnLit(g)).length;
+  c.fillStyle = col["--text"]; gnFont(c, 17, "600"); c.fillText(`${fmt(n)} bp`, x, y - 19);
+  gnFont(c, 12.5); c.fillStyle = col["--muted"];
+  [`${fmt(lit)} genes ${GN.tf < 0 ? "in the model" : `linked to ${GN.d.tfs[GN.tf].name}`}`, "outside: + strand · inside: − strand", `numbers: ${n >= 2e6 ? "Mb" : "kb"}`]
+    .forEach((t, i) => c.fillText(t, x, y + 3 + 19 * i));
+}
+
+// how much of the genome one row covers: as wide as the page has room for, then closer, until the units have room
+const GN_ROWS = [200000, 100000, 50000, 20000, 10000, 5000], GN_M = 58;
+function gnLevels() {
+  const W = $("#gn-over").clientWidth, n = GN.d.length, wide = W > 1000 ? 200000 : W > 600 ? 100000 : 50000;
+  const fit = GN_ROWS.filter((b) => b <= wide && n / b >= 10), all = fit.length ? fit : GN_ROWS.slice(-1);      // a small genome: longer genes, not a few rows
+  return all.filter((b, i) => !i || (W - GN_M - 6) / all[i - 1] * 1000 < 100);
+}
+const gnPer = () => { const all = gnLevels(); return all.includes(GN.per) ? GN.per : all[0]; };
+// what each row holds and how high it is; kept until the width, the row's length or the factor changes
+function gnLayout(c, W) {
+  const per = gnPer(), key = [W, per, GN.tf, GN.font].join();
+  if (GN.rows && GN.rows.key === key && GN.rows.d === GN.d) return GN.rows;
+  const n = GN.d.length, k = (W - GN_M - 6) / per, names = k * 1000 >= 20, units = k * 1000 >= 45, h = names ? 14 : 10, half = names ? 49 : 18.5;
+  const rows = Array.from({length: Math.ceil(n / per)}, () => ({genes: [], units: [], bands: [], starts: []}));
+  const place = (o, into) => { for (const lap of o.to > n ? [0, -n] : [0]) { const a = o.from + lap, z = o.to + lap;
+    for (let r = Math.max(0, Math.floor((a - 1) / per)); r <= Math.min(rows.length - 1, Math.floor((z - 1) / per)); r++)
+      rows[r][into].push([[GN_M + (a - 1 - r * per) * k, GN_M + (z - r * per) * k], o]); } };
+  GN.d.genes.forEach((g) => place(g, "genes")); if (names) { GN.d.groups.forEach((g) => place(g, "bands")); GN.d.units.forEach((u) => place(u, "starts")); } if (units) GN.d.units.forEach((u) => place(u, "units"));
+  let y = 4;
+  for (const r of rows) { const lanes = units ? gnPack(c, r.units, GN_M + 2, true) : 0; r.y = y; r.mid = y + half; r.h = 2 * half + (lanes ? lanes * 26 + 8 : 0); y += r.h; }
+  return GN.rows = {key, d: GN.d, per, k, names, units, h, half, rows, H: y + 4};
+}
+function gnRows() {
+  const cv = $("#gn-over"), box = cv.parentElement, W = cv.clientWidth, n = GN.d.length, col = GN.css, L = gnLayout(cv.getContext("2d"), W);
+  box.style.height = `${L.H}px`;
+  // only what is on the screen, and a little around it, is drawn: at the closest the rows are far longer than a canvas can be
+  const at = box.getBoundingClientRect().top, top = Math.max(0, Math.min(L.H - 1, -at - 400)), end = Math.max(top + 1, Math.min(L.H, innerHeight - at + 400));
+  L.top = top; L.end = end; cv.style.top = `${top}px`;
+  const [c] = gnCtx(cv, end - top), hits = GN.hits.over = [], lo = gnMod(GN.c - GN.w / 2), hi = lo + Math.min(n, GN.w) - 1;
+  c.translate(0, -top);
+  L.rows.forEach((r, i) => { if (r.y + r.h < top || r.y > end) return;
+    const X = (p) => GN_M + (p - i * L.per) * L.k, right = Math.min(X(n), W - 6);
+    gnFont(c, 12); c.fillStyle = col["--muted"]; c.textAlign = "right";
+    c.fillText(n >= 2e6 ? (i * L.per / 1e6).toFixed(L.per < 1e4 ? 3 : 2) + (i ? "" : " Mb") : fmt(i * L.per / 1000) + (i ? "" : " kb"), GN_M - 7, r.mid);
+    c.save(); c.beginPath(); c.rect(GN_M, r.y, right - GN_M, r.h); c.clip();
+    for (const lap of [0, -n]) { const a = X(lo - 1 + lap), z = X(hi + lap); if (z > GN_M && a < right) { c.fillStyle = col["--accent-soft"]; c.fillRect(a, r.y, Math.max(2, z - a), r.h); } }
+    c.strokeStyle = col["--line"]; c.lineWidth = 1; c.beginPath(); c.moveTo(GN_M, r.mid); c.lineTo(right, r.mid); c.stroke();
+    const sites = gnSites().filter((z) => Math.floor((z.at - 1) / L.per) === i).map((z) => [X(z.at), z.name]);
+    // the name of the origin or the terminus stands on the names' line: no gene's name under it
+    gnFont(c, 12, "600"); const taken = sites.map(([x, name]) => { const w = c.measureText(name).width; return x + 6 + w > right ? [x - 10 - w, x + 3] : [x - 3, x + 10 + w]; });
+    if (L.names) gnMarks(c, r.bands, r.starts, GN_M, right, r.mid, L.h, 1.5, hits, -top);
+    gnGenes(c, r.genes, GN_M, right, r.mid, L.h, 1.5, L.names, taken, hits, -top);
+    gnUnits(c, r.units, GN_M + 2, r.mid + L.half + 16, hits, -top);
+    gnFont(c, 12, "600"); c.textAlign = "left";
+    for (const [x, name] of sites) { const w = c.measureText(name).width;
+      c.strokeStyle = col["--text"]; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, r.y); c.lineTo(x, r.mid + L.half); c.stroke(); gnHalo(c, name, x + 6 + w > right ? x - 6 - w : x + 6, L.names ? r.y + 7 : r.mid); }
+    c.restore(); });
+  content.querySelectorAll("[data-gnrow]").forEach((b) => { const all = gnLevels(); b.disabled = !all[all.indexOf(L.per) + +b.dataset.gnrow]; });
+  $("#gn-per").textContent = `${fmt(L.per / 1000)} kb per row`;
+}
+// a place's row, brought to the middle of the screen
+function gnShowRow(p) { const L = GN.rows, r = L.rows[Math.floor((gnMod(p) - 1) / L.per)], box = $("#gn-over").parentElement.getBoundingClientRect(), y = box.top + r.mid;
+  if (y < 170 || y > innerHeight - 60) scrollBy(0, y - innerHeight / 2); }
+// rows of another length, the same place staying where it is on the screen: what is picked if it is there, else what is in the middle
+function gnRowZoom(by) {
+  const all = gnLevels(), next = all[all.indexOf(gnPer()) + by]; if (!next) return;
+  const box = $("#gn-over").parentElement, on = (L, p) => box.getBoundingClientRect().top + L.rows[Math.floor((p - 1) / L.per)].mid, old = GN.rows, at = gnPicked(), sel = at && gnMod((at.from + at.to) / 2);
+  const seen = sel && on(old, sel) > 170 && on(old, sel) < innerHeight, middle = old.rows.findIndex((r) => box.getBoundingClientRect().top + r.y + r.h > innerHeight / 2);
+  const p = seen ? sel : Math.max(0, middle < 0 ? old.rows.length - 1 : middle) * old.per + 1, was = on(old, p);
+  GN.per = next; gnAddress(); gnDraw(); gnKey();
+  scrollBy(0, on(GN.rows, p) - was); gnRows();
+}
+
+// ---- what the close-up and the rows share ----
+// units, left to right, each on the first line with room for it and for its factors' names; how many lines that takes.
+// To each is added its line, its factors as words with their widths (the one filtered by first, so it is never the one
+// left out) and where it ends
+function gnPack(c, units, left, named) {
+  const lanes = []; gnFont(c, 12); units.sort((a, b) => a[0][0] - b[0][0]);
+  const says = (u) => !named ? [] : [...u.tfs].sort((s, t) => (t[0] === GN.tf) - (s[0] === GN.tf)).map(([t, f]) => { const [mark, colour] = gnEffect(f), s = `${mark} ${GN.d.tfs[t].name}`; return [s, colour, c.measureText(s).width + 8, t]; });
+  for (const q of units) { const a = q[0][0], tf = says(q[1]), start = Math.max(a, left);
+    const end = Math.max(q[0][1], tf.length ? start + tf[0][2] + (tf.length > 1 ? 24 : 0) : 0);
+    let i = lanes.findIndex((e) => e < a - 6 && (e < start - 6 || !tf.length)); if (i < 0) i = lanes.push(0) - 1; lanes[i] = end; q.push(i, tf, end); }
+  return lanes.length;
+}
+function gnUnits(c, units, left, top, hits, dy, lh = 26) {
+  const col = GN.css; gnFont(c, 12);
+  for (const [q, u, i, tf, stop] of units) { const y = top + i * lh, a = q[0], b = Math.max(q[1], a + 3), mine = gnBring().includes(u), [end, back] = u.forward ? [b, -6] : [a, 6];
+    const names = [];
+    c.globalAlpha = gnLit(u) ? 1 : .15; c.strokeStyle = c.fillStyle = col[mine ? "--accent" : "--muted"]; c.lineWidth = mine ? 3 : 1.8;
+    c.beginPath(); c.moveTo(a, y); c.lineTo(b, y); c.stroke(); c.beginPath(); c.moveTo(end, y); c.lineTo(end + back, y - 4); c.lineTo(end + back, y + 4); c.fill();
+    if (tf.length) { c.textAlign = "left"; let x = Math.max(a, left), j = 0;
+      for (const [t, colour, w, reg] of tf) { if (j && x + w + (j < tf.length - 1 ? 24 : 0) > stop) break;
+        c.fillStyle = col[colour]; c.fillText(t, x, y - 10); if (u === GN.unit && reg === GN.reg) c.fillRect(x, y - 4.5, w - 8, 1.5);
+        names.push([x, y - 17 + dy, x + w - 5, y - 4 + dy, {unit: u, reg}]); x += w; j++; }
+      if (j < tf.length) { c.fillStyle = col["--muted"]; c.fillText(`+${tf.length - j}`, x - 2, y - 10); } }
+    hits.push([a, y - (lh > 20 ? 16 : 6) + dy, b, y + 6 + dy, u], ...names); }
+  c.globalAlpha = 1;
+}
+// behind the genes, a band under those transcribed together; and beside each strand a bent arrow where each unit starts
+// (units that start at one place share it)
+function gnMarks(c, bands, units, left, right, mid, h, gap, hits, dy) {
+  const col = GN.css;
+  for (const [q, g] of bands) { const a = Math.max(q[0] - 3, left - 9), b = Math.min(q[1] + 3, right + 9), y = g.forward ? mid - h - gap - 3 : mid + gap - 3, lit = g.units.some(gnLit) ? 1 : .25;
+    c.beginPath(); c.roundRect(a, y, Math.max(2, b - a), h + 6, 4); c.globalAlpha = .2 * lit; c.fillStyle = col["--muted"]; c.fill(); c.globalAlpha = .55 * lit; c.strokeStyle = col["--muted"]; c.lineWidth = 1; c.stroke(); }
+  const at = new Map();
+  for (const [q, u] of units) { const x = u.forward ? q[0] : q[1]; if (x < left - 1 || x > right + 1) continue;
+    const key = `${u.forward}${u.forward ? u.from : u.to}`; at.has(key) ? at.get(key)[1].push(u) : at.set(key, [x, [u]]); }
+  for (const [x, us] of at.values()) { const f = us[0].forward, d = f ? 1 : -1, y = f ? mid - h - gap - 3 : mid + gap + h + 3, end = y - 8 * d;
+    const mine = us.some((u) => gnBring().includes(u));
+    c.globalAlpha = us.some(gnLit) ? 1 : .2; c.strokeStyle = c.fillStyle = col[mine ? "--accent" : "--text"]; c.lineWidth = mine ? 2 : 1.3;
+    c.beginPath(); c.moveTo(x, y + (h + 3) * d); c.lineTo(x, end); c.lineTo(x + 5 * d, end); c.stroke(); c.beginPath(); c.moveTo(x + 9 * d, end); c.lineTo(x + 4 * d, end - 3); c.lineTo(x + 4 * d, end + 3); c.fill();
+    hits.push([Math.min(x, x + 9 * d) - 2, Math.min(y, end - 3) + dy, Math.max(x, x + 9 * d) + 2, Math.max(y, end + 3) + dy, {starts: us}]); }
+  c.globalAlpha = 1;
+}
+// genes on their two strands, ``gap`` off the line, each with its name inside it or, where that is too long, beside it if
+// there is room: the picked gene's first. ``taken``: what stands there already
+function gnGenes(c, genes, left, right, mid, h, gap, named, taken, hits, dy) {
+  const col = GN.css, px = h > 18 ? 12 : 11, small = []; c.textAlign = "center";
+  for (const [q, g] of genes) { const a = q[0], b = Math.max(q[1] - (gap < 3 ? .6 : 0), a + 1.2), y = g.forward ? mid - h - gap : mid + gap, l = Math.max(a, left), r = Math.min(b, right);
+    gnGene(c, g, a, b, y, h, .12); hits.push([l, y + dy, r, y + h + dy, g]);
+    if (!named) continue;
+    gnFont(c, px, "italic 600"); const w = c.measureText(g.symbol).width;
+    if (w < r - l - 10) { c.globalAlpha = gnLit(g) ? 1 : .35; c.fillStyle = col[g.simulated ? "--panel" : "--muted"]; c.fillText(g.symbol, (l + r) / 2, y + h / 2 + .5); c.globalAlpha = 1; }
+    else if (gnLit(g) && r > l) small.push([(l + r) / 2, w, g]); }
+  small.sort((p, q) => (q[2] === GN.sel) - (p[2] === GN.sel) || p[0] - q[0]);
+  const put = {true: [...taken], false: [...taken]};
+  for (const [x, w, g] of small) { const s = put[g.forward], l = x - w / 2 - 4, r = x + w / 2 + 4;
+    if (l < left || r > right || s.some((z) => l < z[1] && r > z[0])) continue;
+    s.push([l, r]); gnFont(c, px - .5, g === GN.sel ? "italic 700" : "italic"); c.fillStyle = col[g.simulated ? "--text" : "--muted"]; c.fillText(g.symbol, x, g.forward ? mid - gap - h - 22 : mid + gap + h + 23); }
+  // the genes of the unit pointed at or picked
+  if (GN.hot || GN.unit) for (const [q, g] of genes) if (g.units.some((u) => gnBring().includes(u))) { const a = q[0], b = Math.max(q[1] - (gap < 3 ? .6 : 0), a + 1.2);
+    gnArrow(c, a, b, g.forward ? mid - h - gap : mid + gap, h, g.forward); c.strokeStyle = col["--accent"]; c.lineWidth = 3; c.stroke(); }
+}
+
+function gnZoom() {
+  const cv = $("#gn-zoom"), W0 = cv.clientWidth, n = GN.d.length, col = GN.css, k = W0 / GN.w, left = GN.c - GN.w / 2;
+  const X = (p) => { const d = p - GN.c; return W0 / 2 + (d - n * Math.round(d / n)) * k; };
+  const near = (a, z) => { const x = X((a + z) / 2), h = (z - a + 1) * k / 2; return x + h > -5 && x - h < W0 + 5 ? [x - h, x + h] : null; };
+  const wide = GN.w > 400000, named = GN.w <= 120000, units = wide ? [] : GN.d.units.map((u) => [near(u.from, u.to), u]).filter((q) => q[0]);
+  const lanes = gnPack(cv.getContext("2d"), units, 2, named);
+  const h = 22, mid = 88, yU = 164, lh = named ? 26 : 14, H = wide ? yU : yU + 20 + Math.max(1, lanes) * lh, [c, W] = gnCtx(cv, H);
+  GN.hits.zoom = []; gnFont(c, 12);
+  const step = [200, 500, 1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6].find((s) => s * k > 90) || 5e6;
+  c.fillStyle = col["--muted"]; c.strokeStyle = col["--line"]; c.lineWidth = 1; c.textAlign = "center";
+  // the numbers start again at 1 after the genome's last base
+  for (const lap of [-1, 0, 1]) for (let p = Math.max(step, Math.ceil((left - lap * n) / step) * step); p <= n && p + lap * n < left + GN.w; p += step) {
+    const x = (p + lap * n - left) * k; if (x < 0) continue;
+    c.beginPath(); c.moveTo(x, 20); c.lineTo(x, H); c.stroke(); c.fillText(fmt(p), Math.max(32, Math.min(W - 32, x)), 10); }
+  c.strokeStyle = col["--muted"]; c.beginPath(); c.moveTo(0, mid); c.lineTo(W, mid); c.stroke();
+  const marks = gnSites().map((z) => near(z.from ?? z.at, z.to ?? z.at)).filter(Boolean).map(([l, r]) => [l - 3, r + 3]);
+  if (k * 1000 >= 15) gnMarks(c, GN.d.groups.map((g) => [near(g.from, g.to), g]).filter((q) => q[0]), GN.d.units.map((u) => [near(u.from, u.to), u]).filter((q) => q[0]), 0, W, mid, h, 5, GN.hits.zoom, 0);
+  gnGenes(c, GN.d.genes.map((g) => [near(g.from, g.to), g]).filter((q) => q[0]), 0, W, mid, h, 5, true, marks, GN.hits.zoom, 0);
+  gnFont(c, 12, "600");
+  for (const z of gnSites()) { const q = near(z.from ?? z.at, z.to ?? z.at); if (!q) continue;
+    c.fillStyle = col["--text"]; c.fillRect(q[0] - 1, mid - h - 8, Math.max(2.5, q[1] - q[0]), 2 * h + 36);
+    const w = c.measureText(z.name).width / 2 + 3; gnHalo(c, z.name, Math.max(w, Math.min(W - w, (q[0] + q[1]) / 2)), mid + h + 39); }
+  gnUnits(c, units, 2, yU + 20, GN.hits.zoom, 0, lh);
+  $("#gn-where").textContent = GN.w >= n ? "the whole genome" : `${fmt(gnMod(left))} → ${fmt(gnMod(left + GN.w - 1))} bp · ${GN.w >= 1e6 ? `${(GN.w / 1e6).toFixed(2)} Mb` : `${(GN.w / 1000).toFixed(GN.w < 1e4 ? 1 : 0)} kb`} shown`;
+  const key = wide ? `<span>Zoom in to see the transcription units${GN.d.tfs.length ? " and their transcription factors" : ""}.</span>` : (k * 1000 >= 15 ? gnMarkKey() : "") + gnUnitKey(named);
+  if (GN.zkey !== key || !$("#gn-zkey").innerHTML) $("#gn-zkey").innerHTML = GN.zkey = key;
+}
+
+const gnMarkKey = () => `${GN.d.groups.length ? '<span><i class="gnband"></i>transcribed together (shared units)</span>' : ""}<span>↱ start of transcription</span>`;
+const gnUnitKey = (named) => `<span>above the line: + strand, below: − strand</span><span>thin arrows: transcription units${GN.d.units.every((u) => u.genes.length === 1) ? " (one gene each in this model)" : ""}</span>${!GN.d.tfs.length ? "" : !named ? "<span>zoom in to see their transcription factors</span>"
+  : `<span class="gnup">▲ raises transcription</span><span class="gndown">▼ lowers it</span><span>· no effect in the model</span><span>names stand over the unit: binding sites are not given</span>`}`;
+const gnFactorKey = (t) => { const say = {"▲": "raised", "▼": "lowered", "·": "no effect in the model", "?": "effect not given"}, got = t.folds.map((f) => gnEffect(f));
+  return `<span><b>${esc(t.name)}</b>, inner marks (click one to see it):</span>` + Object.entries(say).map(([k, v]) => { const m = got.filter((e) => e[0] === k); return m.length ? `<span><span style="color:var(${m[0][1]})">${k}</span> ${fmt(m.length)} ${v}</span>` : ""; }).join(""); };
+function gnKey() {
+  const out = GN.d.genes.filter((g) => !g.simulated), none = GN.d.no_place;
+  // how many of each kind: [kind, how many, one of them]
+  const tally = (genes, kind) => [...new Set(genes.map(kind))].map((k) => { const of = genes.filter((g) => kind(g) === k); return [k, of.length, of[0]]; }).sort((a, b) => b[1] - a[1]);
+  $("#gn-key").innerHTML = tally(GN.d.genes.filter((g) => g.simulated), gnKind).map(([k, m, g]) => `<span><i style="background:var(${gnColor(g)})"></i>${esc(k)} ${fmt(m)}</span>`).join("")
+    + (out.length ? `<span title="On the genome but left out of the model: ${esc(tally(out, (g) => g.kind || "type not given").map(([k, m]) => `${k} ${fmt(m)}`).join(", "))}"><i class="gnout"></i>not simulated ${fmt(out.length)}</span>` : "")
+    + (none.genes ? `<span>${fmt(none.genes)} more without a position</span>` : "")
+    + (GN.tf >= 0 && GN.view === "ring" ? gnFactorKey(GN.d.tfs[GN.tf]) : "")
+    + (GN.view === "ring" ? "<span>scroll over the ring to zoom the close-up there</span>" : GN.rows && GN.rows.units ? gnMarkKey() + gnUnitKey(true) : `${GN.rows && GN.rows.names ? gnMarkKey() : ""}<span>+ shows ${GN.rows && GN.rows.names ? "transcription units and regulators" : "gene names, then transcription units and regulators"}</span>`);
+  $("#gn-over").setAttribute("aria-label", `The whole genome, ${fmt(GN.d.length)} bp, with ${fmt(GN.d.genes.length)} genes at their positions. Search above to pick one.`);
+}
+const gnBox = () => { const q = $("#gn-q"); if (q) { q.value = q.title = gnBoxSays(); $("#gn-clear").hidden = !q.value; } };
+function gnInfo() {
+  gnBox();
+  $("#gn-info").innerHTML = gnPicked() ? gnCard(gnPicked()) : `<p class="cat">Click a gene or a transcription unit, or search for one, to see its position and regulators.</p>`;
+}
+const gnFrom = (o) => { const z = GN.d.sites.origin; return o.start == null || !z ? "" : `${fmt(Math.abs(o.start))} bp ${o.start < 0 ? "counter-clockwise" : "clockwise"} of ${esc(z.name)}, to its first base transcribed`; };
+const gnGenesOf = (u) => u.genes.map((i) => `<i>${esc(GN.d.genes[i].symbol)}</i>`).join(", ");
+// what of a gene, or of a unit's genes in the order they are transcribed, the cell player can follow in the run that is open
+const gnPlay = (genes) => runState.run && supports("cell") && !$("#playerlink")?.hidden ? genes.filter((g) => g.follow) : [];
+const gnPlayHref = (genes) => `#player/${genes.map((g) => encodeURIComponent(g.follow)).join(",")}`;
+// what a factor does to a unit, as a link to where the unit's page says so
+const gnEffectLink = (u, t, says) => { const to = gnPage(u, t); return to ? `<a class="gneff" href="${to}" title="Open ${esc(u.name || u.id)} at ${esc(GN.d.tfs[t].name)}">${says}</a>` : says; };
+function gnUnitCard(u) {
+  const play = gnPlay(u.genes.map((i) => GN.d.genes[i]).sort((a, b) => (a.start - b.start) * (u.forward ? 1 : -1))), some = play.slice(0, 3);        // it follows three at a time
+  const d = GN.d, row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "", link = (id, t) => id ? `<a href="#id=${encodeURIComponent(id)}">${t}</a>` : t;
+  return `<div class="gnhead"><h3>${esc(u.name || u.id)}</h3><span class="cat">transcription unit</span>
+      <span class="gnbtns">${u.page ? `<a class="pbtn" href="#id=${encodeURIComponent(u.page)}">Open its page</a>` : ""}${some.length ? `<a class="pbtn" href="${gnPlayHref(some)}" title="Follow what is made from ${esc(some.map((g) => g.symbol).join(", "))}">▶ ${play.length > 3 ? "First 3 genes in cell player" : "Open in cell player"}</a>` : ""}</span></div>
+    <dl>${row("Position", gnSay(u))}${row("From the origin", gnFrom(u))}${row("Model id", idv(u.id))}
+      ${row("Genes", u.genes.map((i) => link(d.genes[i].page, `<i>${esc(d.genes[i].symbol)}</i>`) + (play.length > 3 && play.includes(d.genes[i]) ? ` <a href="${gnPlayHref([d.genes[i]])}" title="Follow ${esc(d.genes[i].symbol)} in the cell player" aria-label="Follow ${esc(d.genes[i].symbol)} in the cell player">▶</a>` : "")).join(", ") || "none placed on the genome")}
+      ${d.tfs.length ? row("Transcription factors", u.tfs.length ? `<ul>${u.tfs.map(([t, f]) => { const [m, c, say] = gnEffect(f); return `<li${t === GN.reg && u === GN.unit ? ' class="gnreg"' : ""}>${link(d.tfs[t].id, esc(d.tfs[t].name))}: ${gnEffectLink(u, t, `<span style="color:var(${c})">${m}</span> ${esc(say)}`)}</li>`; }).join("")}</ul>` : "none in the model") : ""}</dl>`;
+}
+function gnCard(g) {
+  if (!gnIsGene(g)) return gnUnitCard(g);
+  const d = GN.d;
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "", link = (id, t) => `<a href="#id=${encodeURIComponent(id)}">${esc(t)}</a>`;
+  // each factor once, with every effect it has on the gene's units
+  const tfs = new Map(); g.units.forEach((u) => u.tfs.forEach(([t, f]) => tfs.set(t, [...(tfs.get(t) || []), [f, u]])));
+  const effect = ([t, fs]) => { const each = [...new Map(fs.map(([f, u]) => [gnEffect(f)[2], [...gnEffect(f), u]])).values()];
+    return `<li>${link(d.tfs[t].id, d.tfs[t].name)}: ${each.map(([m, c, s, u]) => gnEffectLink(u, t, `<span style="color:var(${c})">${m}</span> ${esc(s)}`)).join("; ")}${each.length > 1 ? " (by unit)" : ""}</li>`; };
+  const unit = (u) => `<li>${link(u.id, u.id)}: ${gnGenesOf(u)}</li>`;
+  const play = gnPlay([g]).length;
+  return `<div class="gnhead"><h3><i>${esc(g.symbol)}</i></h3><span class="cat">${esc(g.name && g.name !== g.symbol ? g.name : "")}</span>
+      <span class="gnbtns">${g.page ? `<a class="pbtn" href="#id=${encodeURIComponent(g.page)}">Open its page</a>` : ""}${play ? `<a class="pbtn" href="${gnPlayHref([g])}">▶ Open in cell player</a>` : ""}</span></div>
+    <dl>${row("Position", gnSay(g))}${row("From the origin", gnFrom(g))}
+      ${row("Type", g.simulated ? esc(g.kind) : `${esc(g.kind || "not given")}, not simulated in this model`)}${g.simulated ? row("Model id", idv(g.id)) : ""}${row(esc(dbInfo()?.name || (g.simulated ? "" : "Identifier")), !dbInfo() && g.simulated ? "" : g.link ? `<a class="ext" href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.id)}</a>` : `${esc(g.id)}${d.no_link ? ` <span class="cat">${esc(d.no_link)}</span>` : ""}`)}
+      ${g.simulated ? row("Transcription units", g.units.length ? `<ul>${g.units.map(unit).join("")}</ul>` : "none") + (d.tfs.length ? row("Transcription factors", tfs.size ? `<ul>${[...tfs].map(effect).join("")}</ul>` : "none in the model") : "") : ""}</dl>`;
+}
+
+// a position or a stretch as typed: 1,317,000 · 1.3 Mb · 1,300,000-1,340,000 · 1300-1340 kb. Null when it is neither; from
+// a higher position to a lower one is the way round over the genome's first base
+function gnStretch(typed) {
+  const m = typed.match(/^([\d.,]+)\s*(bp|kb|mb)?(?:\s*(?:-|–|—|→|\.\.|to)\s*([\d.,]+)\s*(bp|kb|mb)?)?$/i); if (!m) return null;
+  const n = GN.d.length, one = (v, unit) => { const by = {kb: 1e3, mb: 1e6}[(unit || "").toLowerCase()] || 1, t = v.replace(/,/g, "");
+    return /^\d+(\.\d+)?$/.test(t) && (by > 1 || !t.includes(".")) ? Math.round(t * by) : NaN; };
+  const a = one(m[1], m[2] || m[4]), b = m[3] ? one(m[3], m[4] || m[2]) : a;
+  if (isNaN(a) || isNaN(b)) return null;
+  if (Math.min(a, b) < 1 || Math.max(a, b) > n) return {error: `This genome’s positions are 1 to ${fmt(n)} bp.`};
+  return {from: a, to: b < a ? b + n : b, say: a === b ? `${fmt(a)} bp` : `${fmt(a)} → ${fmt(b)} bp`};
+}
+function gnWire() {
+  const over = $("#gn-over"), zoom = $("#gn-zoom"), q = $("#gn-q"), res = $("#gn-res");
+  let tip = $("#pl-tip");
+  if (!tip) { tip = document.createElement("div"); tip.id = "pl-tip"; tip.className = "pltip"; tip.hidden = true; document.body.appendChild(tip); }
+  const xy = (cv, e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const under = (key, cv, e) => { const [x, y] = xy(cv, e); return GN.hits[key].findLast((h) => x >= h[0] - 1 && x <= h[2] + 1 && y >= h[1] && y <= h[3])?.[4]; };
+  // where on the genome, and how far off the ring
+  const onRing = (e) => { const [x, y] = xy(over, e), r = GN.ring; return [gnMod(r.top + (Math.atan2(y - r.y, x - r.x) + Math.PI / 2) / (2 * Math.PI) * GN.d.length), Math.hypot(x - r.x, y - r.y) - r.R]; };
+  const overGene = (e) => { if (GN.view === "rows") return under("over", over, e);
+    const [p, off] = onRing(e), n = GN.d.length;
+    if (GN.tf >= 0) { if (off > 18 || off < -40) return null;        // a factor's units: the nearest, within five pixels
+      let u = null, least = 5 * n / (2 * Math.PI * GN.ring.R); for (const v of GN.d.tfs[GN.tf].units) { let x = p - gnMid(v); x = Math.abs(x - n * Math.round(x / n)); const far = Math.max(0, x - (off > -18 ? (v.to - v.from) / 2 : 0)); if (far < least) { least = far; u = v; } }
+      return u; }
+    if (Math.abs(off) > 18) return null;
+    let best = null, least = 3 * n / (2 * Math.PI * GN.ring.R);       // within three pixels along the ring
+    for (const g of GN.d.genes) { if (g.forward !== off > 0 || !gnLit(g)) continue;
+      const at = p < g.from ? p + n : p, far = at <= g.to ? 0 : Math.min(Math.abs(p - g.from), Math.abs(p - g.to), n - Math.abs(p - g.to), n - Math.abs(p - g.from)); if (far < least) { least = far; best = g; } }
+    return best; };
+  const point = (o) => { const hot = !o || gnIsGene(o) ? null : o.starts || [o.unit || o]; if ((hot || []).join() === (GN.hot || []).join() && (hot || [])[0] === (GN.hot || [])[0]) return; GN.hot = hot; gnSoon(); };
+  const say = (o) => o.unit ? `<b>${esc(GN.d.tfs[o.reg].name)}</b> on ${esc(o.unit.name || o.unit.id)}<br>${gnEffect(o.unit.tfs.find((x) => x[0] === o.reg)[1])[2]}` : o.starts ? `Start of transcription, ${fmt(gnMod(o.starts[0].forward ? o.starts[0].from : o.starts[0].to))} bp, ${o.starts[0].forward ? "+" : "−"} strand${o.starts.map((u) => `<br><b>${esc(u.id)}</b>: <i>${u.genes.map((i) => esc(GN.d.genes[i].symbol)).join(", ")}</i>`).join("")}` : o.tfs ? `<b>${esc(o.name || o.id)}</b> transcription unit${o.name && o.name !== o.id ? `, ${esc(o.id)}` : ""}<br>${gnSay(o)}<br><i>${o.genes.map((i) => esc(GN.d.genes[i].symbol)).join(", ")}</i>${o.tfs.map(([t, f]) => `<br>${esc(GN.d.tfs[t].name)}: ${gnEffect(f)[2]}`).join("")}`
+    : `<b><i>${esc(o.symbol)}</i></b> ${esc(o.name && o.name !== o.symbol ? o.name : "")}<br>${gnSay(o)}${o.simulated ? "" : `<br>${esc(o.kind || "")}${o.kind ? ", " : ""}not simulated`}`;
+  // what a click there picks: a gene, a unit, or the one unit that starts there
+  const picks = (o) => o && o.starts ? o.starts.length === 1 ? o.starts[0] : null : o && o.unit || o;
+  const next = (o, cv) => { const g = picks(o); return g && (cv === zoom || GN.view === "rows") && gnNext(g, o.reg) ? `<br><span class="cat">Click to open ${o.unit ? "this on the unit’s page" : "its page"}</span>` : ""; };
+  const show = (o, e, cv) => { cv.style.cursor = picks(o) ? "pointer" : ""; point(o); tip.hidden = !o; if (o) { tip.innerHTML = say(o) + next(o, cv); placeTip(tip, e); } };
+  const hide = () => { tip.hidden = true; point(null); };
+  addEventListener("hashchange", hide, {once: true});
+  over.addEventListener("pointermove", (e) => show(overGene(e), e, over)); over.addEventListener("pointerleave", hide); zoom.addEventListener("pointerleave", hide);
+  over.addEventListener("click", (e) => { hide(); const o = overGene(e), g = picks(o); if (o && !g) return;        // several units start there: named on hover
+    if (g && GN.view === "rows" && gnAgain(g, o.reg)) return;
+    if (g && GN.tf >= 0 && GN.view === "ring") { gnFactorUnit(g); gnAddress(); gnAll(); }
+    else if (g) gnPick(g, o.reg);
+    else if (GN.view === "ring") gnGo(onRing(e)[0]);
+    else { const [x, y] = xy(over, e), r = GN.rows; const i = r.rows.findIndex((z) => y + r.top < z.y + z.h); if (x > GN_M && i >= 0) gnGo(Math.min(GN.d.length, i * r.per + (x - GN_M) / r.k)); }
+    // in the rows, what it is stands beside it: the close-up is far below
+    if (g && GN.view === "rows") { e.stopPropagation(); plPin((box) => { box.classList.add("gnpin"); box.innerHTML = gnCard(g); }, e.clientX, e.clientY - 10, e.clientY + 10);
+      const pin = $("#pl-pin"), h = pin.offsetHeight;               // no room above, under the page's bars: below the gene instead
+      if (pin.getBoundingClientRect().top < stuckBottom()) pin.style.top = `${Math.max(stuckBottom() + 6, Math.min(innerHeight - h - 6, e.clientY + 14))}px`; } });
+  // over the ring the wheel zooms the close-up, about the place pointed at
+  let pinch = 0;                                                      // in the rows a pinch goes from one row length to the next; the wheel scrolls
+  over.addEventListener("wheel", (e) => { if (GN.view === "rows") { if (!e.ctrlKey) return; e.preventDefault(); hide();
+      if (pinch * e.deltaY < 0) pinch = 0; pinch += e.deltaY; if (Math.abs(pinch) >= 30) { gnRowZoom(pinch > 0 ? -1 : 1); pinch = 0; } return; }
+    const [p, off] = onRing(e), n = GN.d.length; if (Math.abs(off) > 24) return;
+    e.preventDefault(); hide(); let d = p - GN.c; d -= n * Math.round(d / n); if (Math.abs(d) > GN.w / 2) { GN.c = p; d = 0; }
+    const w = Math.max(GN_MIN, Math.min(n, GN.w * gnBy(e))); gnGo(GN.c + d * (1 - w / GN.w), w); }, {passive: false});
+  let drag = null;
+  zoom.addEventListener("pointerdown", (e) => { drag = {x: e.clientX, c: GN.c, far: 0}; zoom.setPointerCapture(e.pointerId); });
+  zoom.addEventListener("pointermove", (e) => { if (!drag) return show(under("zoom", zoom, e), e, zoom);
+    const d = e.clientX - drag.x; drag.far = Math.max(drag.far, Math.abs(d)); if (drag.far >= 4) { hide(); zoom.style.cursor = "grabbing"; gnGo(drag.c - d * GN.w / zoom.clientWidth); } });
+  zoom.addEventListener("pointerup", (e) => { const o = drag && drag.far < 4 ? under("zoom", zoom, e) : null; drag = null; zoom.style.cursor = "";
+    const g = picks(o); if (g && !gnAgain(g, o.reg)) gnSet(g, o.reg); });
+  zoom.addEventListener("pointercancel", () => { drag = null; });
+  zoom.addEventListener("wheel", (e) => { e.preventDefault(); hide();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return gnGo(GN.c + e.deltaX * GN.w / zoom.clientWidth);
+    const at = xy(zoom, e)[0] / zoom.clientWidth - .5, w = Math.max(GN_MIN, Math.min(GN.d.length, GN.w * gnBy(e)));
+    gnGo(GN.c + at * (GN.w - w), w); }, {passive: false});
+  zoom.addEventListener("keydown", (e) => { const move = {ArrowLeft: -.2, ArrowRight: .2}[e.key], by = {"+": .5, "=": .5, "-": 2}[e.key];
+    if (!move && !by) return; e.preventDefault(); move ? gnGo(GN.c + move * GN.w) : gnGo(GN.c, GN.w * by); });
+  content.querySelectorAll("[data-gnzoom]").forEach((b) => b.addEventListener("click", () => gnGo(GN.c, GN.w * b.dataset.gnzoom)));
+  content.querySelectorAll("[data-gnsite]").forEach((b) => b.addEventListener("click", () => gnGo(GN.d.sites[b.dataset.gnsite].at, Math.min(GN.w, 40000))));
+  content.querySelectorAll("[data-gnrow]").forEach((b) => b.addEventListener("click", () => gnRowZoom(+b.dataset.gnrow)));
+  content.querySelectorAll("[data-gnview]").forEach((b) => b.addEventListener("click", () => { GN.view = b.dataset.gnview; gnAddress(); gnAll(); }));
+  $("#gn-tf")?.addEventListener("change", (e) => { GN.tf = +e.target.value; if (GN.named && GN.named.tf) { GN.named = null; if (GN.tf < 0) GN.unit = null; }        // no factor: nor the unit it led to
+    if (GN.tf >= 0 && !(gnPicked() && gnLit(gnPicked()))) gnFactorFirst(); else if (GN.tf >= 0 && GN.unit) GN.named = {say: gnFactorSays(GN.d.tfs[GN.tf]), tf: true};
+    gnAddress(); gnAll(); if (GN.view === "rows" && gnPicked()) gnShowRow(gnMid(gnPicked())); });
+  content.querySelectorAll("[data-gnstep]").forEach((b) => b.addEventListener("click", () => gnStep(+b.dataset.gnstep)));
+  // the box finds anything with a place on the genome, by kind; the kind with the best match first, and in each its best
+  let found = [];
+  const find = () => { const typed = q.value.split(" · ")[0].trim(), s = typed.toLowerCase(); found = []; if (!s) { res.hidden = true; return; }
+    // 0 as written, 1 the same but for capitals, 2 starts with it, 3 holds it, 4 its description does
+    const rank = (names, more) => { const n = names.filter(Boolean), low = n.map((x) => x.toLowerCase());
+      return n.includes(typed) ? 0 : low.includes(s) ? 1 : low.some((x) => x.startsWith(s)) ? 2 : low.some((x) => x.includes(s)) ? 3 : more && more.toLowerCase().includes(s) ? 4 : 9; };
+    const d = GN.d, best = (all, of, name) => all.map((o) => [of(o), o]).filter((x) => x[0] < 9).sort((a, b) => a[0] - b[0] || name(a[1]).localeCompare(name(b[1])));
+    const stretch = gnStretch(typed), kinds = [
+      ["Position", stretch && !stretch.error ? [[1, stretch]] : [], (o) => [o.say, "show in the close-up"]],
+      ["Genes", best(d.genes, (g) => rank([g.symbol, g.id], g.name), (g) => g.symbol), (g) => [`<i>${esc(g.symbol)}</i> ${esc(g.name && g.name !== g.symbol ? g.name : "")}`, `${gnSay(g)}${g.simulated ? "" : " · not simulated"}`]],
+      ["Transcription factors", best(d.tfs, (t) => rank([t.name, t.id], t.title), (t) => t.name), (t) => [`${esc(t.name)} ${esc(t.title && t.title !== t.name ? t.title : "")}`, gnReach(t)]],
+      // a unit also by a gene on it, after the units called so
+      ["Transcription units", best(d.units, (u) => Math.min(rank([u.id, u.name]), u.genes.some((i) => d.genes[i].symbol.toLowerCase() === s || d.genes[i].id.toLowerCase() === s) ? 2 : 9), (u) => u.name || u.id),
+        (u) => [`${esc(u.name || u.id)} ${u.name && u.name !== u.id ? `<span class="cat">${esc(u.id)}</span>` : ""}`, `${gnGenesOf(u)} · ${gnSay(u)}`]],
+      ["Places", best(Object.entries(d.sites).map(([k, z]) => ({...z, k})), (z) => rank([z.name, z.k, z.id]), (z) => z.name), (z) => [esc(z.name), `${fmt(z.at)} bp`]],
+    ].filter((k) => k[1].length).sort((a, b) => a[1][0][0] - b[1][0][0]), most = kinds.length > 1 ? 6 : 12;
+    res.innerHTML = kinds.map(([kind, got, say]) => `<p class="gnsec">${kind}${got.length > most ? ` · ${most} of ${fmt(got.length)}` : ""}</p>${got.slice(0, most).map(([, o]) => { const [a, b] = say(o);
+      return `<button type="button" data-at="${found.push([kind, o]) - 1}"><span class="nm">${a}</span><span class="kd">${b}</span></button>`; }).join("")}`).join("")
+      || `<p class="cat">${stretch ? stretch.error : `Nothing on the genome matches “${esc(typed)}”.`}</p>`;
+    res.hidden = false; };
+  // one thing at a time: what is found takes the place of what was picked, and of the factor the genes were filtered by
+  const setTf = (i) => { GN.tf = i; const menu = $("#gn-tf"); if (menu) menu.value = i; };
+  const take = ([kind, o]) => { res.hidden = true;
+    const d = GN.d, factor = kind === "Transcription factors", mid = factor ? null : o.at ?? gnMid(o);
+    setTf(factor ? d.tfs.indexOf(o) : -1);
+    if (kind === "Genes" || kind === "Transcription units") gnPick(o);
+    else if (factor) gnFactorFirst();
+    else { GN.sel = GN.unit = null; GN.named = {say: o.say || gnLong(o.name, `${fmt(o.at)} bp`), tf: false};
+      gnGo(mid, kind === "Position" && o.from !== o.to ? o.to - o.from + 1 : Math.min(GN.w, 40000)); }
+    gnAddress(); gnAll(); q.blur();
+    if (GN.view === "rows") gnShowRow(mid ?? (GN.unit ? gnMid(GN.unit) : GN.c)); };
+  // emptied, by its × or by hand, the box lets go of what it named
+  const clear = () => { if (gnPicked() || GN.named) { if (GN.named && GN.named.tf) setTf(-1); GN.sel = GN.unit = GN.named = null; gnAddress(); gnAll(); } };
+  q.addEventListener("input", () => { if (!q.value) clear(); $("#gn-clear").hidden = !q.value; find(); });
+  $("#gn-clear").addEventListener("click", () => { q.value = ""; clear(); gnBox(); find(); q.focus(); });
+  $("#gn-tfx")?.addEventListener("click", () => { const menu = $("#gn-tf"); menu.value = -1; menu.dispatchEvent(new Event("change")); menu.focus(); });
+  // coming to the box selects what it says, so typing replaces it; a click puts its caret first, so again after it
+  let came = false;
+  q.addEventListener("focus", () => { came = true; q.select(); }); q.addEventListener("click", () => { if (came) q.select(); came = false; });
+  const step = (e) => { const all = [...res.querySelectorAll("button")], i = all.indexOf(document.activeElement);
+    if (e.key === "Escape") { res.hidden = true; q.focus(); res.hidden = true; }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); (all[i + (e.key === "ArrowDown" ? 1 : -1)] || q).focus(); }
+    else if (e.key === "Enter" && e.target === q) { find(); if (found.length) take(found[0]); } };
+  q.addEventListener("keydown", step); res.addEventListener("keydown", step);
+  res.addEventListener("click", (e) => { const b = e.target.closest("[data-at]"); if (b) take(found[+b.dataset.at]); });
+  content.querySelector(".gnfind").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTimeout(() => { if (!content.querySelector(".gnfind")?.contains(document.activeElement)) { res.hidden = true; gnBox(); } }, 150); });
+}
+addEventListener("resize", () => gnOpen() && gnSoon());
+// the rows are drawn as they come into view
+addEventListener("scroll", () => { if (!gnOpen() || GN.view !== "rows" || !GN.rows) return; const L = GN.rows, at = $("#gn-over").parentElement.getBoundingClientRect().top;
+  if (Math.max(0, -at) < L.top || Math.min(L.H, innerHeight - at) > L.end) gnRows(); }, {passive: true});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => gnOpen() && gnSoon());
+
 // ---------- the Metabolism page: a run's reaction fluxes, tick by tick, on maps of the cell's metabolism ----------
 // The maps, which of the model's reactions each drawn one is, and the fluxes' unit come from the model (its
 // METABOLISM_MAP): the page names no model. A line's width is its net flux at the tick, the same scale all run; a

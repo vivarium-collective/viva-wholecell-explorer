@@ -39,7 +39,9 @@ def _json_list(s) -> list:
 
 
 def _unstring(s) -> str:
-    return (s or "").strip().strip('"')
+    """A table cell's text; "" for an empty one, which the tables also write ``null``."""
+    s = (s or "").strip().strip('"')
+    return "" if s == "null" else s
 
 
 

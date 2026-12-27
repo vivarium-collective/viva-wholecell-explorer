@@ -6,13 +6,14 @@ list (``ecocyc_missing.json``, beside this file) is made from a release's data f
 release:
 
     python -m viva_wholecell_explorer_builders.v2ecoli.ecocyc_release \\
-        --ecocyc-dir <EcoCyc release>/data --name-index <index folder>/views/name_index_<...>.json
+        --ecocyc-dir <EcoCyc release>/data --name-index <index folder>/views/name_index_<...>.json \\
+        --genome <index folder>/views/regulation_<...>.json <index folder>/views/model_facts_<...>.json
 
 The EcoCyc data files (``*.dat``) come with Pathway Tools: in its Lisp listener,
 ``(so 'ECOLI) (create-flat-files-for-current-kb :biopax? nil :dump-fasta? nil)`` writes them to
 ``.../pgdbs/biocyc/ecocyc/<version>/data/``. Every id the name index names is checked: each
 molecule's EcoCyc id (linked or not), the unphosphorylated form it also names, each gene, and each
-metabolic reaction. Standard library only.
+metabolic reaction; and, from the ``--genome`` views, each gene the Genome page draws, simulated or not. Standard library only.
 """
 from __future__ import annotations
 
@@ -41,9 +42,15 @@ def ecocyc_ids(data_dir) -> "tuple[set, str | None]":
     return ids, version
 
 
-def named_ids(index: dict) -> dict:
-    """The EcoCyc ids a built name index names, by what names them."""
-    out = {"molecules": set(), "genes": set(), "reactions": set()}
+def genome_genes(view: dict) -> set:
+    """The genes a built regulation or model_facts view places on the genome."""
+    return ({c["gene_id"] for c in view.get("cistrons") or []}
+            | {g["id"] for g in (view.get("genome") or {}).get("other_genes") or []})
+
+
+def named_ids(index: dict, genes=()) -> dict:
+    """The EcoCyc ids a built name index names, by what names them, and those of ``genes`` with its genes."""
+    out = {"molecules": set(), "genes": set(genes), "reactions": set()}
     for e in (index.get("entries") or {}).values():
         if e.get("kind") == "unique molecule":
             continue
@@ -61,8 +68,8 @@ def named_ids(index: dict) -> dict:
     return out
 
 
-def missing(index: dict, release_ids: set) -> dict:
-    return {k: sorted(v - release_ids) for k, v in named_ids(index).items()}
+def missing(index: dict, release_ids: set, genes=()) -> dict:
+    return {k: sorted(v - release_ids) for k, v in named_ids(index, genes).items()}
 
 
 def load() -> dict:
@@ -89,16 +96,18 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--ecocyc-dir", required=True, help="an EcoCyc release's data folder (*.dat)")
     ap.add_argument("--name-index", required=True, help="a built name_index view (JSON)")
+    ap.add_argument("--genome", nargs="*", default=[], help="built regulation and model_facts views (JSON): the genes on the genome")
     ap.add_argument("--out", default=str(LIST))
     a = ap.parse_args(argv)
     release_ids, version = ecocyc_ids(a.ecocyc_dir)
     if not release_ids:
         ap.error(f"no EcoCyc objects in {a.ecocyc_dir}")
     index = json.loads(Path(a.name_index).read_text(encoding="utf-8"))
-    found = missing(index, release_ids)
+    genes = {g for f in a.genome for g in genome_genes(json.loads(Path(f).read_text(encoding="utf-8")))}
+    found = missing(index, release_ids, genes)
     data = {"ecocyc_version": version, "generated": datetime.date.today().isoformat(),
             "how": "python -m viva_wholecell_explorer_builders.v2ecoli.ecocyc_release (see its docstring)",
-            "checked": {k: len(v) for k, v in named_ids(index).items()}, "ids": found}
+            "checked": {k: len(v) for k, v in named_ids(index, genes).items()}, "ids": found}
     Path(a.out).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     print(f"EcoCyc {version}: " + ", ".join(f"{len(v)} of {data['checked'][k]} {k} missing" for k, v in found.items()))
     return 0

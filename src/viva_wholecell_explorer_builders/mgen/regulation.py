@@ -25,7 +25,7 @@ import csv
 import json
 from pathlib import Path
 
-VERSION = 8
+VERSION = 9          # 9: a gene on the reverse strand is (the table writes it 0, not -1)
 
 
 def _num(s):
@@ -63,10 +63,12 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
     for i, r in enumerate(rows):
         gid, rtype = r["gene_id"], r.get("rna_type") or "mRNA"
         start, end = _num(r.get("start_coordinate")), _num(r.get("end_coordinate"))
-        forward = (r.get("direction") or "1").strip() != "-1"
+        # the table's transcription direction: 1 forward, 0 reverse (viva-mgen's own strand table has the same genes on each)
+        strand = (r.get("direction") or "").strip()
+        forward = strand == "1"
         is_m, is_r = rtype == "mRNA", rtype == "rRNA"
         hl = _num(r.get("half_life_min"))
-        tss = (start if forward else end) if start is not None and end is not None else None
+        tss = (start if forward else end) if start is not None and end is not None and strand in ("0", "1") else None
         tu = {"id": f"{gid}[c]", "cistrons": [i], "is_mRNA": is_m, "is_rRNA": is_r, "is_tRNA": rtype == "tRNA",
               "coordinate": _replication_coordinate(tss, genome) if tss is not None else None,
               "forward": forward, "length": int(_num(r.get("length_nt")) or 0), "half_life_min": hl,

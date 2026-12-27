@@ -170,7 +170,7 @@ def test_a_family_outside_the_parca_lineage_gets_only_the_views_it_builds():
             continue
         assert got == own, (view, got)
     with pytest.raises(NotProvided):
-        view_module("model_facts", "mgen")
+        view_module("cache_check", "mgen")
     assert view_module("model_facts", "vecoli") == VIEWS["model_facts"][0]
 
 
@@ -218,6 +218,7 @@ def test_the_page_is_told_what_a_model_supports(tmp_path, monkeypatch):
         own = importlib.util.find_spec(f"viva_wholecell_explorer_builders.{fam}.model_pipeline") is not None
         assert server._supports() == {"runs": can_record(fam), "pipeline": parca or own, "media": parca, "parca": parca,
                                       "cell": whole_cell(fam) is not None, "replays": parca,
+                                      "genome": bool(((whole_cell(fam) or {}).get("chromosome") or {}).get("origin")),
                                       "metabolism": bool((whole_cell(fam) or {}).get("metabolism_map")) and can_record(fam),
                                       "network": True}, fam
     # the families differ: the ParCa lineage's pages are not every family's
