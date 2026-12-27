@@ -623,6 +623,62 @@ def test_one_box_follows_a_process_or_molecules_and_each_replaces_the_other(page
     assert p.pg.evaluate("[PL_PROC.key, localStorage.getItem('pl.process')]") == [None, None]
 
 
+def test_a_reaction_followed_marks_its_proteins_genes_on_the_chromosome(page, with_run):
+    """A reaction picked in a process (here one made up of the run's own proteins, so that any model can stand in): the
+    genes of its proteins are marked as when each is followed itself, each in the colour the card gives it; a protein
+    without a gene is said in the key, a small molecule is not. The lines under the drawings are whole at any width."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    genes = {}
+    for row in cat["rows"]:
+        if row.get("end") is None:
+            continue
+        code, F = cf._get(with_run, f"/api/player-focus?run={RUN}&id={urllib.parse.quote(row['id'])}")
+        if code == 200 and F.get("units"):
+            genes[row["id"]] = {(u["index"], u["coordinate"], u["gene"]) for u in F["units"]}
+        if len(genes) == 2:
+            break
+    if len(genes) < 2:
+        pytest.skip("the run has no two proteins with a gene to follow")
+    p.open(f"/?run={RUN}#player", "#pl-follow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("PLAYER.meta && plFrameReady(PLAYER.i)", timeout=WAIT_MS)
+    n = p.pg.evaluate("PLAYER.meta.time.length")
+    part = lambda pid, name, k, **kw: {"id": pid, "species": pid, "name": name, "short": name, "coeff": 1, "role": "used",
+                                       "count": [k] * n, "small": False, **kw}
+    first, second = genes
+    # the fewest is named first on the card, so has its first colour
+    parts = [part(first, "Many", 9), part(second, "Few", 3), part("no-such-id", "Lone", 6), part("tiny", "Tiny", 1e6, small=True),
+             part("whole", "Whole", 2, role="made")]
+
+    def answer(route):
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(route.request.url).query)
+        head = {"key": "test", "label": "Testing", "picture": "assembly"}
+        body = {**head, "id": "r", "parts": parts, "events": [0] * n, "rest": None, "rest_of": [], "others": [], "check": None, "counted": True} \
+            if "id" in q else {**head, "ticks": n, "ticks_recorded": n, "reactions": [{"id": "r", "made": "Whole", "of": "", "formed": 0}]}
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+    def no_gene(route):
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"error": "Lone is not a gene product"}))
+    p.pg.route("**/api/player-process?*", answer)
+    p.pg.route("**/api/player-focus?*id=no-such-id*", no_gene)
+    p.pg.evaluate("() => { PLAYER.meta.processes = [{key: 'test', label: 'Testing', picture: 'assembly'}]; return plProcChoose('test'); }")
+    p.pg.wait_for_function("plProcLens() && plProcLens().genes", timeout=WAIT_MS)
+    got = p.pg.evaluate("plPartsFx(plProcLens()).map((X) => [X.F.name, X.colorVar, X.spans.flatMap((s) => s.genes.map((g) => [s.index, s.prom, g]))])")
+    assert {name: {tuple(x) for x in at} for name, _, at in got} == {"Many": genes[first], "Few": genes[second]}
+    named = p.pg.evaluate("(() => { const D = plProcLens(), u = D.parts.filter((x) => x.role === 'used'); return Object.fromEntries(plLensFixed(D).named.map((k, q) => [u[k].name, `--s${q + 1}`])); })()")
+    assert {name: col for name, col, _ in got} == {k: v for k, v in named.items() if k in ("Many", "Few")}
+    if p.pg.locator("#pl-chrom").count():
+        p.pg.evaluate("plDrawChrom()")
+        key = p.text("#pl-chleg")
+        assert "Lone: no gene to mark" in key and "Tiny" not in key, key
+        assert all(g in key for at in genes.values() for _, _, g in at), key
+    for w in (0.15, 0.6):
+        p.pg.evaluate("(w) => { PL_LAYOUT.w = w; if ($('#pl-chrom')) plDrawChrom(); plCell(); }", w)
+        assert p.pg.evaluate("[...document.querySelectorAll('.plcap1, #pl-chscale')].every((e) => e.scrollWidth <= e.clientWidth + 1 && getComputedStyle(e).position === 'static')"), \
+            f"a line under a drawing is cut off or over it with the divider at {w}"
+
+
 @pytest.mark.parametrize("kind", ["proteins", "complexes", "rnas"])
 def test_the_cell_player_follows_a_recorded_protein_or_complex(page, with_run, kind):
     """Following a protein (or a complex, through its subunits, or an RNA a gene makes) the run recorded: the player shows its gene-to-
