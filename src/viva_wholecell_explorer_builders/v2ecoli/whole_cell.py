@@ -203,8 +203,18 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
              # initiation and elongation together: a ribosome starts on an mRNA in the one (polypeptide_initiation.py), and
              # moves and leaves with a finished protein in the other (polypeptide_elongation.py). One whose mRNA is gone (degraded,
              # or lost to a fork with the polymerase making it) is taken off by chromosome_structure.py
-             {"key": "translation", "label": "Translation", "picture": "template", "writer": "ecoli-polypeptide-elongation_evolver",
+             {"key": "translation", "label": "Translation and protein degradation", "picture": "template", "writer": "ecoli-polypeptide-elongation_evolver",
               "what": ["ribosome", "ribosomes"],
+              # what then becomes of them: each time step the copies of each protein that go are drawn at random (Poisson: its
+              # rate x its free copies), at most those there are, and their amino acids are given back (protein_degradation.py,
+              # which acts on the counts of free monomers; its TODO names complexes and proteases)
+              "fate": {"writer": "ecoli-protein-degradation",
+                       # the amino acids the ribosomes added in the time step, over the whole cell
+                       "used": "listeners__ribosome_data__actual_elongations",
+                       "notes": ["In the model only free copies are degraded, not those in a complex (with other proteins, or with a "
+                                 "small molecule such as ATP), at work in a ribosome or RNA polymerase, or bound to DNA.",
+                                 "Translation and degradation are separate processes in the model. It has no proteases, so nothing "
+                                 "limits how many copies are degraded at once."]},
               # all those lost with their mRNA in the time step, over the whole cell (chromosome_structure.py)
               "lost": "listeners__rnap_data__n_removed_ribosomes",
               # polypeptide_elongation.py takes each next amino acid from the protein's stored sequence and has no port to
@@ -214,9 +224,7 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
                         "made a few go past its end. In a real cell they would wait there."],
               "cell": [{"column": "listeners__ribosome_data__did_initialize", "label": "started"},
                        {"column": "listeners__ribosome_data__did_terminate", "label": "finished"},
-                       {"column": "listeners__rnap_data__n_removed_ribosomes", "label": "lost with their mRNA"},
-                       {"column": "listeners__ribosome_data__effective_elongation_rate", "label": "amino acids/s per ribosome",
-                        "about": "the mean over all active ribosomes"}]},
+                       {"column": "listeners__rnap_data__n_removed_ribosomes", "label": "lost with their mRNA"}]},
              # a round starts on every origin at once in the time step in which the cell's mass for each origin reaches the
              # critical mass (chromosome_replication.py). On the DnaA branches a run's settings can have each origin start on
              # its own instead: once its low-affinity boxes have all held DnaA-ATP for a time, and after a delay

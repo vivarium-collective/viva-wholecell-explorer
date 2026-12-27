@@ -1397,7 +1397,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plsites td:first-child { white-space: normal; } .plsites th:not(:first-child), .plsites td:not(:first-child) { text-align: right; padding-left: 6px; } .plsites th.plsitebar { text-align: left; } .plsites b { text-align: right; } .plsites th { white-space: nowrap; } .plsites .plsitebar { width: 18%; min-width: 50px; } .plsitebar svg { display: block; width: 100%; height: 10px; }
 .plorigins { display: grid; grid-template-columns: auto minmax(0, 330px) auto; gap: 3px 10px; align-items: center; justify-content: start; font-size: 12px; margin: 0 0 10px; } .plorigins b { font-variant-numeric: tabular-nums; } .plorigins svg { display: block; }
 .plgpos { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.plmore summary { cursor: pointer; font-size: 12px; color: var(--muted); } .plmore[open] summary { margin-bottom: 6px; }
+.plmore summary { cursor: pointer; font-size: 12px; color: var(--muted); } .plmore[open] summary { margin-bottom: 6px; } .plwhole { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
 .pltrk { margin: 0 0 10px; } .pltrk svg { display: block; max-width: 640px; }
 .plrsub { font-size: 12.5px; font-weight: 600; margin: 0 0 4px; } .plrsum { font-size: 12.5px; } .plrsum b { font-size: 15px; font-variant-numeric: tabular-nums; }
 .plrgauge { position: relative; height: 13px; margin: 20px 0 3px; border-radius: 4px; background: var(--line-2); } .plrgauge i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--s1); }
@@ -1410,6 +1410,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plpckey { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11.5px; color: var(--muted); margin: 2px 0 10px; } .plpckey i { display: inline-block; width: 11px; height: 9px; border-radius: 2px; margin-right: 5px; }
 .plpcnow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; font-size: 12px; color: var(--muted); } .plpcnow > div { border-left: 3px solid var(--line); padding-left: 8px; } .plpcnow b { display: block; font-size: 16px; line-height: 1.3; color: var(--text); font-variant-numeric: tabular-nums; } .plpcnow b.plsteady { text-align: left; }
 .plpcenz { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; } .plpcenz > span { border: 1px solid var(--line); border-radius: 7px; padding: 2px 8px; } .plpcenz b { font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { #pl-tpl { grid-template-columns: repeat(2, minmax(0, 1fr)); } #pl-tpl .plflowmid { order: 3; grid-column: 1 / -1; } }   /* the two boxes side by side, with room for their words */
 .plprocnote { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .plprocnote b { color: var(--text); font-variant-numeric: tabular-nums; }
 .pllook button { padding: 2px 9px; }
@@ -1424,7 +1425,14 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plcounts b, .plleg b, .pln, #pl-time { font-variant-numeric: tabular-nums; }
 .plsteady { display: inline-block; text-align: right; }
 .plaboutpop { font-size: 12.5px; line-height: 1.45; } .plaboutpop p { margin: 0 0 6px; } .plaboutbtn { padding: 0 7px; }
-#pl-cellcounts .plkm { flex-wrap: nowrap; white-space: nowrap; gap: 0 10px; overflow: hidden; padding: 1px 0; }
+/* a group of numbers (its mRNAs, their ribosomes, its copies) stays together: its name, then each symbol with its word and
+   number, a gap apart. Too narrow for all: a group goes to the next line, then its entries, under the first of them */
+#pl-cellcounts .plkm { gap: 2px 20px; padding: 1px 0; } #pl-cellcounts .plkn { margin-right: -14px; }
+#pl-cellcounts .plkm:only-child .plkwhere { flex: 1 0 calc(100% - 40px); }   /* one followed: where it is on a line of its own, the groups' names below one another */
+#pl-cellcounts .plkm:only-child .plkg > .plk:first-child { min-width: 58px; }
+#pl-cellcounts .plkg { display: flex; gap: 8px; max-width: 100%; } #pl-cellcounts .plki { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; }
+#pl-cellcounts .plkm .plk { white-space: nowrap; flex: none; margin-left: 0; }
+#pl-cellcounts .plkm + .plkm .plw { display: none; }   /* several followed: the words once, in the first row */
 #pl-cellcounts .plkm + .plkm { border-top: 0; padding-top: 1px; }
 /* each row's own colour, as a dot centred on the row's line (the name itself is on hover: font-size 0 gives it no line
    of its own, so the dot is centred by the row, not by vertical-align) */
@@ -1463,7 +1471,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plleg .plkm { display: flex; flex-wrap: wrap; gap: 4px 14px; width: 100%; }
 .plleg .plkm + .plkm { border-top: 1px solid var(--line); padding-top: 4px; }
 .plleg .plkn { min-width: 9em; }
-.plleg .plkg .plk + .plk { margin-left: 6px; }
+.plleg .plkg .plk ~ .plk { margin-left: 6px; }   /* also past a note that is hidden */
 .plleg .plksym { font-size: 11px; }
 .plmass { margin: 6px 0 12px; } .plmh { font-size: 13px; margin-bottom: 4px; }
 .plbarm { display: flex; height: 16px; border-radius: 4px; overflow: hidden; background: var(--line-2); } .plbarm span { display: block; height: 100%; }
@@ -9073,11 +9081,11 @@ function plRender() {
           <button class="plchipname" data-prim="${i}" title="${esc(full)}${PLAYER.followIds.length > 1 ? " · click to show details" : ""}">${esc(short)}</button>
           <button class="pbtn" data-unf="${i}" title="Stop following ${esc(ok ? F.name : id)}">×</button></span>`; }).join("")}
       ${(() => { const on = (PLAYER.meta.processes || []).find((p) => p.key === plProcKey());
-        // a process: a chip with its ×, as a molecule's; its name opens the list, to follow another
-        return !on ? "" : `<span class="plchip plprocchip"><i style="background:var(--accent)"></i><button class="plchipname" data-refollow title="The process followed · click to follow another">${esc(on.label)}</button><button class="pbtn" data-unproc title="Stop following ${esc(on.label)}" aria-label="Stop following ${esc(on.label)}">×</button></span>`; })()}
+        // a process: a chip with its ×, as a molecule's; its name opens the list, to switch to another
+        return !on ? "" : `<span class="plchip plprocchip"><i style="background:var(--accent)"></i><button class="plchipname" data-refollow title="The process followed · click to switch to another">${esc(on.label)}</button><button class="pbtn" data-unproc title="Stop following ${esc(on.label)}" aria-label="Stop following ${esc(on.label)}">×</button></span>`; })()}
       <span class="plfind"><input id="pl-follow" class="${PLAYER.followIds.length || plProcKey() ? "" : "plfirst"}" type="search" role="combobox" aria-expanded="false" aria-controls="pl-followres" aria-autocomplete="list" autocomplete="off" ${(() => {
         const kinds = `${(PLAYER.meta.processes || []).length ? "process, " : ""}protein, complex or RNA`, n = PLAYER.followIds.length;
-        return `placeholder="${n ? "+ follow another" : plProcKey() ? "Follow another…" : `Follow a ${kinds}…`}" aria-label="Follow a ${kinds}" title="${n >= 3 ? "At most three molecules: following another removes the earliest" : `Follow a ${kinds}. Up to three molecules together, or one process`}"`; })()}>
+        return `placeholder="${n ? "+ follow another" : plProcKey() ? "Switch to…" : `Follow a ${kinds}…`}" aria-label="${plProcKey() ? `Switch to another ${kinds}` : `Follow a ${kinds}`}" title="${plProcKey() ? "What you pick replaces the process followed now" : n >= 3 ? "At most three molecules: following another removes the earliest" : `Follow a ${kinds}. Up to three molecules together, or one process`}"`; })()}>
         <div id="pl-followres" class="plotres" role="listbox" aria-label="What can be followed" hidden></div>
         ${(() => { const msg = [...PLAYER.focuses.filter((F) => F && F.error).map((F) => `<span class="gerr">Cannot display this molecule: ${esc(F.error)}</span>`),
             PLAYER.focus && !PLAYER.focus.error && PLAYER.focus.other_build
@@ -9177,7 +9185,7 @@ function plFollowBox() {
     const procs = ps.filter((p) => !q || PROC_WORDS.includes(q) || p.label.toLowerCase().includes(q)); let n = 0;
     const head = (t, instead) => `<p class="plfhead" role="presentation">${t}${instead ? ` <span class="cat">instead of ${esc(instead)}</span>` : ""}</p>`;
     const opt = (attr, name, side, cur) => `<button type="button" role="option" tabindex="-1" id="pl-fo${n++}" ${attr} aria-selected="false"${cur ? ` aria-current="true"` : ""}><span>${esc(name)}</span>${side ? ` <span class="cat mono">${esc(side)}</span>` : ""}${cur ? ` <span class="cat">followed</span>` : ""}</button>`;
-    let h = procs.length ? head("Processes", now.join(", ")) + procs.map((p) => opt(`data-proc="${esc(p.key)}"`, p.label, "", p === on)).join("") : "";
+    let h = procs.length ? head("Processes", on ? on.label : now.join(", ")) + procs.map((p) => opt(`data-proc="${esc(p.key)}"`, p.label, "", p === on)).join("") : "";
     KINDS.forEach(([t, ks]) => { const xs = (found || []).filter((x) => ks.includes(x.kind)).slice(0, 6);
       if (xs.length) h += head(t, on ? on.label : "") + xs.map((x) => opt(`data-id="${esc(x.id)}"`, x.name, x.id, ids.includes(x.id))).join(""); });
     const say = q.length < 2 ? (procs.length && !q ? "Type to find a protein, complex or RNA" : "Type two letters or more to find a protein, complex or RNA")
@@ -9502,6 +9510,14 @@ function plAbout(id, items) {
 // (chromosome domain) it recorded
 // what is under the mouse on a drawing: as a drawing draws, it notes where each of its things is and what it is
 // (plHit); moving over the drawing shows the nearest one's note. Rebuilt with every drawing.
+// a drawing smaller than it is made for (w, h px) is made at that size and shown smaller, everything in it alike: how much
+// (1: not). Its words stop at 8.5 px (plWords). Only beside the cards, where the two share a height; stacked on a narrow
+// page they stay as they are
+function plShrink(cv, w, h) {
+  const left = cv.closest(".plleft"), k = left && getComputedStyle(left).position === "sticky" && cv.clientWidth ? Math.min(1, cv.clientWidth / w, cv.clientHeight / h) : 1;
+  cv.dataset.k = k; return k;
+}
+const plWords = (px, k) => Math.max(px, 8.5 / k);
 const PL_HITS = {}, PL_HITS_BACK = {};       // back: what is faded behind the thing followed, said only where nothing of it is
 function plHit(id, x, y, r, text) { (PL_HITS[id] || (PL_HITS[id] = [])).push([x, y, r, text]); }
 function plHover(cv) {
@@ -9510,9 +9526,9 @@ function plHover(cv) {
   let tip = $("#pl-tip");
   if (!tip) { tip = document.createElement("div"); tip.id = "pl-tip"; tip.className = "pltip"; tip.hidden = true; document.body.appendChild(tip); }
   const under = (e) => {
-    const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    const b = cv.getBoundingClientRect(), k = +cv.dataset.k || 1, x = (e.clientX - b.left) / k, y = (e.clientY - b.top) / k;
     const near = (hits) => { let best = null, bd = Infinity;
-      for (const [hx, hy, r, t] of hits || []) { const d = Math.hypot(hx - x, hy - y) / r; if (d <= 1 && d < bd) { bd = d; best = t; } }
+      for (const [hx, hy, r, t] of hits || []) { const d = Math.hypot(hx - x, hy - y) / Math.max(r, 4 / k); if (d <= 1 && d < bd) { bd = d; best = t; } }
       return best; };
     return near(PL_HITS[cv.id]) || near(PL_HITS_BACK[cv.id]);
   };
@@ -9556,7 +9572,8 @@ function plDrawChrom(off = null) {
   // laid on its side, origin on the left, terminus on the right: room on the right for the second copy, which
   // ends up beside the first when the forks meet
   if (!off) plFitLeft();
-  const dpr = off ? window.devicePixelRatio || 1 : gDensity(cv), W = off ? off.W : cv.clientWidth || 560, H = off ? off.H : Math.round(W / PL_CHROM_ASPECT);
+  const k0 = off ? 1 : plShrink(cv, 560, 260);
+  const dpr = off ? window.devicePixelRatio || 1 : gDensity(cv) * k0, W = off ? off.W : (cv.clientWidth || 560) / k0, H = off ? off.H : Math.round(W / PL_CHROM_ASPECT);
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
   const hid = off ? "pl-chrom-apart" : cv.id;
@@ -9572,7 +9589,7 @@ function plDrawChrom(off = null) {
   OUT.genePx = []; OUT.chromAt = null; OUT.spotsAt = null;
   const rp = m.replichores || [1, 1];
   const ang = (x) => x >= 0 ? Math.PI * Math.min(1, x / rp[0]) : -Math.PI * Math.min(1, -x / rp[1]);
-  const mute = css("--muted"), old = css("--s-other"), fresh = css("--s2"), fontS = `11px ${css("--font")}`;
+  const mute = css("--muted"), old = css("--s-other"), fresh = css("--s2"), fontS = `${plWords(11, k0)}px ${css("--font")}`;
   // a: 0 at the origin (left), clockwise; mirrored (origin on the right) for the second copy once it is apart
   const pt = (ox, oy, r, a) => [ox - r * Math.cos(a), oy - r * Math.sin(a)];
   const ptm = (ox, oy, r, a) => [ox + r * Math.cos(a), oy - r * Math.sin(a)];
@@ -9749,7 +9766,8 @@ function plDrawChrom(off = null) {
     path((q) => hang(q, 1.8), old, () => 2);
     path((q) => hang(q, -1.8), fresh, () => 2);
     for (let k = 0; k <= 40; k++) { const [hx, hy] = hang(k / 40, 0); hit(hx, hy, 5, `daughter duplex 2 of the replicated region (chromosome copy index ${esc(String(Ds[1] ?? "—"))}): one parental and one newly synthesized strand, spanning fork to fork`); }
-    c.fillStyle = mute; { const [lx, ly] = hang(0.5, 18 + oriOff); c.fillText(ch.origin || "origin", lx, ly + 4); { const w = c.measureText(ch.origin || "origin").width / 2; boxes.push([lx - w, ly - 6, lx + w, ly + 7]); } terClash = Math.hypot(lx - (ox + R - 40), ly - oy) < 70;
+    // more: how much wider than usual the word is beside a small drawing (plWords), so it still stands clear
+    c.fillStyle = mute; { const more = c.measureText(ch.origin || "origin").width * (1 - 11 / plWords(11, k0)) / 2, [lx, ly] = hang(0.5, 18 + oriOff + more); c.fillText(ch.origin || "origin", lx, ly + 4); { const w = c.measureText(ch.origin || "origin").width / 2; boxes.push([lx - w, ly - 6, lx + w, ly + 7]); } terClash = Math.hypot(lx - (ox + R - 40), ly - oy) < 70;
       hit(lx, ly, 16, `${esc(ch.origin || "origin")} on daughter duplex 2: origin of replication`); }
     const place = (d, x) => {
       const a = ang(x);
@@ -9969,7 +9987,7 @@ function plDrawChrom(off = null) {
       const name = sp.genes.filter((g) => !labelled.has(g)).join(", ");
       if (name) {
         sp.genes.forEach((g) => labelled.add(g));
-        c.font = `600 12px ${css("--font")}`;
+        c.font = `600 ${plWords(12, k0)}px ${css("--font")}`;
         const P = nameSpot(name, spots(mid)[0]);
         boxes.push(P.b);
         if (P.far > 34 && !TR) { const [ux, uy] = spots(mid)[0].at(8); c.save(); c.globalAlpha = 0.6; c.strokeStyle = mute; c.lineWidth = 1; c.beginPath(); c.moveTo(ux, uy);
@@ -10115,7 +10133,7 @@ function plTu(id) {
   if (!PL_TU.has(key)) {
     PL_TU.set(key, null);
     fetch(`/api/tu-structure?id=${encodeURIComponent(key)}`).then((r) => r.ok ? r.json() : null).catch(() => null)
-      .then((d) => { PL_TU.set(key, d && !d.none ? d : {genes: []}); if (/^#player\b/.test(location.hash) && PLAYER.meta) plDrawChrom(); });
+      .then((d) => { PL_TU.set(key, d && !d.none ? d : {genes: []}); if (/^#player\b/.test(location.hash) && PLAYER.meta) { plDrawChrom(); plCell(); } });     // the cell too: it waits for them to say which transcripts have reached a gene
   }
   return PL_TU.get(key);
 }
@@ -10315,6 +10333,8 @@ function plSteady(el, id = el && el.id) {
 // at the end of the entry, so the entries after it still do not move. An entry's width with its widest numbers is measured
 // once and kept
 const PL_KEY_WIDE = new Map();
+// measured before the page's font came, they are of another font: measured again
+if (document.fonts) document.fonts.addEventListener("loadingdone", () => { PL_KEY_WIDE.clear(); if (/^#player\b/.test(location.hash) && PLAYER.meta) { plDrawChrom(); plCell(); } });
 // what the legends are of: the process and the thing picked in it, once read, and those followed. Another has numbers of its own
 const plKeyOf = () => { const D = plProcLens(); return `${D ? `${D.key}:${D.id}` : ""}|${PLAYER.followIds.join(",")}`; };
 function plSteadyKey(el, id = el && el.id) {
@@ -10331,7 +10351,8 @@ function plSteadyKey(el, id = el && el.id) {
 }
 // how many characters the widest number of a series takes over the run (data-w: the room kept for it from the start, so
 // nothing beside it moves when a wider one comes); sign: with room for a + or −
-const PL_WIDE = new WeakMap();
+const PL_WIDE = new WeakMap(), PL_MOST = new WeakMap();
+const plMost = (v) => { if (!PL_MOST.has(v)) PL_MOST.set(v, Math.round(v.reduce((m, x) => x == null ? m : Math.max(m, x), 0))); return PL_MOST.get(v); };      // its largest
 function plWide(v, sign = false, num = fmt) {
   if (!v) return 1;
   if (!PL_WIDE.has(v)) PL_WIDE.set(v, v.reduce((w, x) => x == null ? w : Math.max(w, num(Math.abs(x)).length + (x < 0 && !sign ? 1 : 0)), 1));
@@ -10396,7 +10417,7 @@ function plProcCtl() {
   const sig = `${PL_PROC.listFor}|${PL_PROC.id}`; if (el.dataset.sig === sig) return; el.dataset.sig = sig;
   const ps = PLAYER.meta.processes || [], rs = (L && L.reactions) || [];
   const relay = L && L.picture === "relay", bind = relay || (L && L.picture === "binding"), occ = L && L.picture === "occupancy", trk = L && ["track", "template", "pieces"].includes(L.picture), tpl = L && L.picture === "template", pcs = L && L.picture === "pieces", noun = pcs ? "RNA" : tpl ? "protein" : trk ? "transcription unit" : occ ? "factor" : relay ? "system" : bind ? "bound form" : "complex";
-  const tally = (r) => pcs ? `${fmt(r.cut)} cut` : trk ? `${fmt(r.started)} started` : occ ? r.bound == null ? "not recorded" : `${fmt(+r.bound.toPrecision(3))} of ${r.sites == null ? "–" : fmt(+r.sites.toPrecision(3))} promoters bound` : r.formed == null ? "not recorded separately" : bind ? `+${fmt(r.formed)} / −${fmt(r.back)}` : `${fmt(r.formed)} formed`;
+  const tally = (r) => pcs ? `${fmt(r.cut)} cut` : trk ? `${fmt(r.started)} started${r.gone == null ? "" : ` · ${r.gone ? fmt(r.gone) : "none"} degraded`}` : occ ? r.bound == null ? "not recorded" : `${fmt(+r.bound.toPrecision(3))} of ${r.sites == null ? "–" : fmt(+r.sites.toPrecision(3))} promoters bound` : r.formed == null ? "not recorded separately" : bind ? `+${fmt(r.formed)} / −${fmt(r.back)}` : `${fmt(r.formed)} formed`;
   // two reactions can make the same thing (from different molecules): each then says what from
   const twice = new Set(rs.map((r) => r.made).filter((x, k, a) => a.indexOf(x) !== k));
   const called = (r) => trk && twice.has(r.made) ? `${r.made} (${r.id})` : twice.has(r.made) && r.of ? `${r.made} (from ${r.of})` : r.made;
@@ -10849,6 +10870,61 @@ function plPiecesNow(D) {
   const en = $("#pl-pcenz"); if (en) { (D.enzymes || []).forEach((e, k) => { const x = e.count ? e.count[i] : null, b = en.querySelector(`[data-en="${k}"]`), ok = en.querySelector(`[data-eok="${k}"]`);
     b.textContent = say(e.count); b.dataset.w = plWide(e.count); ok.textContent = x == null ? "" : x > 0 ? "✓" : "✗"; ok.style.color = x > 0 ? "var(--accent)" : "var(--warn)"; }); plSteady(en, `pl-pcenz-${D.id}`); }
 }
+// a protein's copies, degraded (the fate of the "template" card's): the most there were, and over the whole cell the share of
+// the amino acids used that those given back are, each summed over the minute up to a time step (none for a run's first minute)
+function plBreakOf(D) {
+  if (D._brk) return D._brk;
+  const rate = (v) => { if (!v) return null; const M = plLastMinute({events: v}), any = M.at.some((x) => x.whole); return M.at.map((x) => x.whole || !any ? x.sum : null); };
+  const back = rate(D.back), used = rate(D.used);
+  return (D._brk = {back, top: Math.max(1, ...(D.copies || D.free || []).filter((x) => x != null)), share: back && used && back.map((x, i) => x == null || !used[i] ? null : +(100 * x / used[i]).toPrecision(2))});
+}
+// its copies as marks for the cell, at one scale for the whole run (per copies each), each with a place it keeps: at each time
+// step those free, those held (in complexes or at work) and those that break. One breaks each time as many copies as a mark
+// stands for have been degraded: a free one there the step before, gone the step after. A new one comes each time as many
+// have been gained; one that turns from free to held or back is the net change. Which one it is, is not known: drawn by a
+// fixed rule, so a time step looks the same however it is reached
+function plBreakMarks(D) {
+  if (D._marks) return D._marks;
+  const per = Math.max(1, Math.ceil(plBreakOf(D).top / 600)), all = D.copies || D.free || [], whole = (x) => Math.floor((x + per / 2) / per), at = [];
+  let free = [], held = [], spare = [], next = 0, lost = 0, broke = 0, came = 0, first = null;
+  const fresh = () => spare.length > 40 ? spare.shift() : next++, pick = (from, n) => from.splice(n % from.length, 1)[0];
+  all.forEach((a, i) => { const f = D.free[i], g = D.gone ? D.gone[i] : 0;
+    if (a == null || f == null || g == null) { at.push(null); return; }
+    const breaks = []; free = [...free]; held = [...held];
+    if (first == null) { first = a; for (let k = Math.round(f / per); k > 0; k--) free.push(fresh()); for (let k = Math.round(a / per) - free.length; k > 0; k--) held.push(fresh()); }
+    else { lost += g;
+      for (let q = 0; broke < whole(lost); broke++, q++) breaks.push(free.length ? pick(free, i * 7919 + q * 104729) : fresh());
+      const gained = whole(a - first + lost);
+      for (; came < gained; came++) free.push(fresh());
+      for (; came > gained && free.length + held.length; came--) spare.push(pick(free.length ? free : held, i * 6007)); }
+    const want = Math.round((a - f) / per), slack = per > 1 ? 1 : 0;           // rounding alone moves none
+    for (let q = 0; held.length < want - slack && free.length; q++) held.push(pick(free, i * 5003 + q * 7001));
+    for (let q = 0; held.length > want + slack; q++) free.push(pick(held, i * 5003 + q * 7001));
+    spare.push(...breaks); at.push({free, held, breaks}); });
+  return (D._marks = {per, at});
+}
+const plLasts = (m) => m < 120 ? `${+m.toPrecision(3)} min` : `${+(m / 60).toPrecision(3)} h`;
+// what becomes of the copies of the "template" card's protein, with what is drawn of them needs of the card (null: the model
+// declares none, or the run did not record it)
+function plProteinFate(D) {
+  if (!D || !D.fate || !D.fate.recorded) return null;
+  return D._fate || (D._fate = {...D.fate, id: D.id, name: D.name, length: D.length, copies: D.copies});
+}
+// its half-life, in the model (with its source) and in this run
+function plProteinLine(D) {
+  const F = plProteinFate(D); if (!F) return "";
+  const H = F.half_life, S = H.source, n = H.lost == null ? "how many were degraded was not recorded" : `${H.lost ? fmt(H.lost) : "none"} degraded over the run`;
+  return `<p class="plprocnote" title="In this run: ln 2 × free copies × time ÷ how many were degraded">half-life of the free protein: <b>${H.model == null ? "none" : plLasts(H.model)}</b> in the model${S ? ` <span class="cat"${S.note ? ` title="${esc(S.note)}"` : ""}>· ${esc(S.kind)}</span> ${srcBtn(S)}` : ""} · ${H.min == null ? `<span class="cat">too few to tell in this run (${n})</span>` : `<b>${plLasts(H.min)}</b> in this run`}</p>`;
+}
+// the process over the whole cell, not only what is picked: a chart each of the numbers the model names (cell), then more.
+// Started and finished have the colours they have for the one picked
+const plWholeCol = (D, k) => { const c = [...(D.picture === "track" ? ["--accent", "--s1"] : ["--s1", "--f1"]), "--bad", "--used", "--muted"]; return `var(${c[k % c.length]})`; };
+function plWholeCharts(D, title, more = "") {
+  const T = PLAYER.meta.time, min = (s) => +(s / 60).toPrecision(3), own = D.cell.map((c, k) => c.v ? plProcChart({title: `${c.label[0].toUpperCase()}${c.label.slice(1)}, per time step`, about: c.about, v: c.v, col: plWholeCol(D, k), bars: true, key: `w${k}`, small: true}) : "").join("");
+  return !own && !more ? "" : `<div class="plwhole"><div class="plrsub">${esc(title)}</div><div class="plproccharts">${own}${more}
+    <div class="plxax" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[T.length - 1])}</span></div></div></div>`;
+}
+const plWholeOf = (D) => Object.fromEntries(D.cell.map((c, k) => [`w${k}`, [c.v, "this time step", plWholeCol(D, k)]]));
 // "track": a unit's share of all starts in per cent, how many left in all, and where on the unit a position is (bp from its
 // start, the way it is transcribed; a unit across the terminus goes on from the other end of the numbering)
 const plPct = (x) => x && x < 0.001 ? x.toExponential(1) : fmt(x);          // a small share is not rounded away to 0
@@ -10884,7 +10960,6 @@ function plTrackQuick(D) {
 function plTrackCharts(D) {
   const R = plTrackOf(D), T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), many = esc(D.what[1]), C = D.check, U = D.unit;
   const early = D.ends.slice(1).filter((e) => e.v && !e.off && R.total(e.v));
-  const cell = D.cell.filter((c) => c.v);
   // on the side of the drawing below where the unit starts, and where it ends
   const begin = `<div class="plpool"><div class="cat">start</div><div title="Of all ${many} that start in this time step, the share the model gives this unit, all its copies together"><span>% of all starts</span><b data-trk="given"></b></div><div title="Copies of its promoter at the end of this time step"><span>promoters</span><b data-trk="copies"></b></div><div><span>started</span><b data-trk="s"></b></div></div>`;
   const finish = `<div class="plpool"><div class="cat">end</div>${D.ends.map((e, k) => `<div><span>${esc(e.label)}</span>${e.off ? `<span class="cat" title="The chance of stopping early was 0 at every time step of this run">off</span>` : e.v ? `<b data-trk="e${k}"></b>` : `<span class="cat">not recorded</span>`}</div>`).join("")}</div>`;
@@ -10897,23 +10972,23 @@ function plTrackCharts(D) {
     <div class="plproccharts">
       ${D.on ? plProcChart({title: `${D.what[1]} on the unit`, v: D.on, col: "var(--f1)", key: "on"}) : `<p class="plprocnote">Which unit each of the ${many} is on could not be worked out for this run, so how many are on this one is not shown.</p>`}
       ${plProcChart({title: "Started, per time step", v: D.started, col: "var(--accent)", bars: true, key: "started", small: true})}
-      ${[D.ends[0], ...early].filter((e) => e.v).map((e) => plProcChart({title: `${e.label[0].toUpperCase()}${e.label.slice(1)}, per time step`, v: e.v, col: e === D.ends[0] ? "var(--s1)" : "var(--bad)", bars: true, key: `e${D.ends.indexOf(e)}`, small: true})).join("")}
+      ${[D.ends[0], ...early].filter((e) => e.v).map((e) => plProcChart({title: `${e.label[0].toUpperCase()}${e.label.slice(1)}, per time step`, v: e.v, col: e === D.ends[0] ? "var(--s1)" : "var(--bad)", bars: true, key: `e${D.ends.indexOf(e)}`, small: true, soFar: e !== D.ends[0]})).join("")}
       ${D.fate && D.fate.full ? plProcChart({title: `Intact full-length ${D.makes[1]} (copies)`, v: D.fate.full, col: "var(--f1)", key: "full", small: true})
-        + plProcChart({title: "Cut, per time step", v: D.fate.cut, col: "var(--bad)", bars: true, key: "cut", small: true})
-        + plProcChart({title: "Removed, per time step", v: D.fate.removed, col: "var(--used)", bars: true, key: "removed", small: true}) : plFateCharts(D)}
+        + plProcChart({title: "Cut, per time step", v: D.fate.cut, col: "var(--bad)", bars: true, key: "cut", small: true, soFar: true})
+        + plProcChart({title: "Removed, per time step", v: D.fate.removed, col: "var(--used)", bars: true, key: "removed", small: true, soFar: true}) : plFateCharts(D)}
       ${R.given ? `<details class="plmore"${PL_PROC.more ? " open" : ""} ontoggle="PL_PROC.more = this.open"><summary>Share of all starts</summary>
         ${plProcChart({title: `Share of all starts${R.crowded ? ", after the crowding limit" : ""} (%)`, v: R.given, col: "var(--accent)", key: "given", small: true})}
         ${R.crowded && R.wanted ? plProcChart({title: "Share it would have without the limit (%)", v: R.wanted, col: "var(--muted)", key: "wanted", small: true}) : ""}</details>` : ""}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
     ${C && C.ticks ? `<p class="plprocnote"${C.agree === C.ticks ? "" : ` style="color:var(--warn)"`} title="Two records in the run, checked against each other: the positions of the ${many}, and the counts of those that started and left. Time steps with any whose unit is not known are left out.">${C.agree === C.ticks ? "✓" : "⚠"} The change in how many are on it equals started − ended at ${fmt(C.agree)} of ${fmt(C.ticks)} time steps</p>` : ""}${plFateCheck(D)}
-    ${cell.length ? `<p class="plprocnote" id="pl-procnow"></p>` : ""}`;
+    ${plWholeCharts(D, "Whole cell: all RNAs")}`;
 }
 // of the RNAs other than mRNA that a unit makes, how many were degraded at each time step: a chart each for those with any
 const plFateSum = (v) => v.reduce((a, x) => x == null ? a : a + x, 0);
 function plFateCharts(D) {
   const R = D.fate && D.fate.rnas; if (!R) return "";
   const kept = R.filter((x) => x.removed.some((v) => v != null) && !plFateSum(x.removed)), gone = R.map((x, k) => [x, k]).filter(([x]) => plFateSum(x.removed));
-  return gone.map(([x, k]) => plProcChart({title: `${x.name} degraded, per time step (${fmt(plFateSum(x.removed))} over the run)`, v: x.removed, col: "var(--used)", bars: true, key: `rna${k}`, small: true})).join("")
+  return gone.map(([x, k]) => plProcChart({title: `${x.name} degraded, per time step`, v: x.removed, col: "var(--used)", bars: true, key: `rna${k}`, small: true, soFar: true})).join("")
     + (kept.length ? `<p class="plprocnote">None degraded in this run: ${kept.map((x) => esc(x.name)).join(", ")}</p>` : "");
 }
 // an mRNA's half-life, in the model and in this run
@@ -11064,7 +11139,7 @@ function plFateRows(D, y0, xs, xe, back, fits) {
 function plRound(x) { let k = 1; while (k < x) k = String(k)[0] === "2" ? k * 2.5 : k * 2; return k; }
 // what the card says at this time step
 function plTrackNow(D) {
-  const R = plTrackOf(D), i = PLAYER.i, el = $("#pl-trk"), now = $("#pl-procnow"); if (!el) return;
+  const R = plTrackOf(D), i = PLAYER.i, el = $("#pl-trk"); if (!el) return;
   const put = (b, v) => { b.textContent = !v || v[i] == null ? "–" : fmt(v[i]); b.dataset.w = plWide(v); };
   const of = {given: R.given, copies: D.copies, on: D.on, s: R.starts.sums}; R.ends.forEach((e, k) => { of[`e${k}`] = e && e.sums; });
   el.querySelectorAll("[data-trk]").forEach((b) => put(b, of[b.dataset.trk]));
@@ -11073,7 +11148,6 @@ function plTrackNow(D) {
   el.querySelector("[data-trk-min]").textContent = `started and ended: ${plMinuteSay(R.starts.at[i])}`;
   plSteady(el, `pl-trk-${D.id}`);
   $("#pl-trkmap").innerHTML = plTrackMap(D, PLAYER.frames.get(i)); plTrackGlide(D, $("#pl-trkmap"));
-  if (now) { now.innerHTML = `whole cell, this time step: ${D.cell.filter((c) => c.v).map((c) => `<span${c.about ? ` title="${esc(c.about)}"` : ""}><b data-w="${plWide(c.v)}">${c.v[i] == null ? "–" : fmt(c.v[i])}</b> ${esc(c.label)}</span>`).join(" · ")}`; plSteady(now, `pl-procnow-${PL_PROC.id}`); }
 }
 // a link to another process's card, open on one thing in it
 const plGoLinks = (key, xs) => xs.slice(0, 6).map((x) => `<a class="plink" href="#player" data-goproc="${esc(key)}" data-goid="${esc(x.id)}">${esc(x.name)}</a>`).join(", ") + (xs.length > 6 ? ` and ${fmt(xs.length - 6)} more` : "");
@@ -11090,29 +11164,41 @@ function plTemplateOf(D) {
   return (D._tpl = {starts: sums(D.started), finished: sums(D.finished), lost: sums(D.lost && D.lost.map((x, k) => k ? x : 0)), whole, per: plRound(Math.max(top(whole), top(D.nascent)) / 20)});
 }
 function plTemplateCharts(D) {
-  const T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), C = D.check, many = esc(D.what[1]), cell = D.cell.filter((c) => c.v), ts = D.templates;
+  const T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), C = D.check, many = esc(D.what[1]), ts = D.templates, F = plProteinFate(D), A = F && F.check;
   const no = `<span class="cat">not recorded</span>`, total = (v) => fmt(v.reduce((a, x) => x == null ? a : a + x, 0));
   return `<p class="plproceq"><a class="plink" href="#id=${encodeURIComponent(D.id)}">${esc(D.name)}</a> · protein${D.length ? ` · ${fmt(D.length)} amino acids` : ""} · gene <em>${esc(D.gene)}</em></p>
     ${D.made_by && ts.length ? `<p class="plproceq">see the transcription of ${plGoLinks(D.made_by, ts)}</p>` : ""}
     <div class="plprocflow" id="pl-tpl">
       <div class="plpool"><div class="cat">start</div><div title="${total(D.started)} over the run"><span>started</span><b data-tpl="s"></b></div></div>
       <div class="plflowmid"><div><b data-tpl="on"></b> ${many} making it now</div><div class="cat" data-tpl-min></div></div>
-      <div class="plpool"><div class="cat">end</div><div${D.finished ? ` title="${total(D.finished)} over the run"` : ""}><span>finished</span>${D.finished ? `<b data-tpl="f"></b>` : no}</div><div${D.lost ? ` title="${total(D.lost)} over the run. Worked out: those there before + started − finished − those there now"` : ""}><span>lost with mRNA</span>${D.lost ? `<b data-tpl="l"></b>` : no}</div></div></div>
+      <div class="plpool"><div class="cat">end</div><div${D.finished ? ` title="${total(D.finished)} over the run"` : ""}><span>finished</span>${D.finished ? `<b data-tpl="f"></b>` : no}</div><div${D.lost ? ` title="${total(D.lost)} over the run. Worked out: those there before + started − finished − those there now"` : ""}><span>lost with mRNA</span>${D.lost ? `<b data-tpl="l"></b>` : no}</div>${D.fate ? `<div title="${F && F.gone ? `${total(F.gone)} over the run. ` : ""}Free copies of the protein degraded, whenever they were made"><span>degraded</span>${F && F.gone ? `<b data-tpl="g"></b>` : no}</div>` : ""}</div></div>
     <div class="pltrk" id="pl-tplmap"></div>
     <div class="plproccharts">
       ${D.on ? plProcChart({title: `${D.what[1][0].toUpperCase()}${D.what[1].slice(1)} making ${D.name}`, v: D.on, col: "var(--s1)", key: "on"}) : ""}
       ${plProcChart({title: "Started, per time step", v: D.started, col: "var(--s1)", bars: true, key: "started", small: true})}
-      ${D.finished ? plProcChart({title: `Finished: ${D.name} released, per time step`, v: D.finished, col: "var(--f1)", bars: true, key: "finished", small: true}) : ""}
-      ${D.lost ? plProcChart({title: "Lost with their mRNA, per time step (worked out)", v: D.lost, col: "var(--bad)", bars: true, key: "lost", small: true}) : ""}
+      ${D.finished ? plProcChart({title: "Finished, per time step", v: D.finished, col: "var(--f1)", bars: true, key: "finished", small: true}) : ""}
+      ${D.lost ? plProcChart({title: "Lost with mRNA, per time step (worked out)", v: D.lost, col: "var(--bad)", bars: true, key: "lost", small: true, soFar: true}) : ""}
+      ${F && F.free ? plProcChart({title: D.copies ? "Protein count: all and free" : "Free protein count", v: F.free, col: "var(--f1)", line: D.copies, lineCol: "var(--muted)", key: D.copies ? "copies,free" : "free"}) : ""}
+      ${F && F.gone ? plProcChart({title: "Degraded, per time step", v: F.gone, col: "var(--bad)", bars: true, key: "gone", small: true, soFar: true}) : D.fate ? `<p class="plprocnote">How many copies were degraded is not known: this run did not record what each process changed.</p>` : ""}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
+    ${plProteinLine(D)}
     ${C && C.ticks ? `<p class="plprocnote"${C.agree === C.ticks ? "" : ` style="color:var(--warn)"`} title="The run counts the ${many} lost with their mRNA for the whole cell, not for each protein. Those worked out here for every protein, added up, are compared with it.">${C.agree === C.ticks ? "✓" : "⚠"} Those lost, added up over all proteins, equal the run's own count at ${fmt(C.agree)} of ${fmt(C.ticks)} time steps</p>` : ""}
-    ${cell.length ? `<p class="plprocnote" id="pl-procnow"></p>` : ""}`;
+    ${A && A.ticks ? `<p class="plprocnote"${A.agree === A.ticks ? "" : ` style="color:var(--warn)"`} title="For all ${fmt(F.kinds)} proteins: each kind of amino acid given back, and the water taken, in the run's record, against what the proteins degraded are made of">${A.agree === A.ticks ? "✓" : "⚠"} The amino acids and water given back and taken add up to the proteins degraded at ${fmt(A.agree)} of ${fmt(A.ticks)} time steps</p>` : ""}
+    ${plWholeCharts(D, "Whole cell: all proteins", F && F.all ? plProcChart({title: "Degraded, per time step", v: F.all, col: "var(--bad)", bars: true, key: "wgone", small: true})
+      + (plBreakOf(F).share ? plProcChart({title: "Amino acids given back, over the last minute (% of those used)", about: "those the proteins degraded gave back, for each 100 the ribosomes added to proteins", v: plBreakOf(F).share, col: "var(--used)", key: "wback", small: true}) : "") : "")}`;
+}
+// where the copies that are not free are, the most first
+function plHeldSay(F) {
+  if (!F.copies) return "";
+  const held = F.held.filter((p) => p.mean >= 0.5), where = (p) => `${fmt(Math.round(p.mean))} ${p.kind === "bound TF" ? `on promoters${p.id === F.id ? "" : ` (${esc(p.name)})`}` : `in ${esc(p.name)}${p.id ? "" : "s"}`}`;
+  return held.length ? `Its copies that are not free, on average over the run: ${held.slice(0, 3).map(where).join(", ")}${held.length > 3 ? `, and in ${fmt(held.length - 3)} more` : ""}.` : "On average less than one of its copies is in a complex or at work.";
 }
 function plTemplateAbout(D) {
   const many = esc(D.what[1]);
   return [`${many[0].toUpperCase()}${many.slice(1)} start on an mRNA while it is still being made: the second row. In the cell these mRNAs hang from their RNA polymerase at the gene.`,
     `The mRNAs counted are those that can be translated: one already cut is not, though the ${many} on it are, until it is removed. One still being made may not have reached the gene yet.`,
-    D.lost ? `How many were lost with their mRNA is worked out, not recorded for each protein: those there before + started − finished − those there after.` : "", ...D.notes.map(esc)];
+    D.lost ? `How many were lost with their mRNA is worked out, not recorded for each protein: those there before + started − finished − those there after.` : "", ...D.notes.map(esc),
+    ...(plProteinFate(D) ? [...D.fate.notes.map(esc), plHeldSay(plProteinFate(D))] : [])];
 }
 // all the protein's mRNAs in two rows, finished and still being made (on their RNA polymerase): how many there are, and the
 // ribosomes on them making it
@@ -11130,13 +11216,12 @@ function plTemplateMap(D) {
     ${row(32, "finished", D.mrnas.full, R.whole, false)}${row(60, "being made", D.mrnas.nascent, D.nascent, true)}</svg>`;
 }
 function plTemplateNow(D) {
-  const R = plTemplateOf(D), i = PLAYER.i, el = $("#pl-tpl"), now = $("#pl-procnow"); if (!el) return;
-  const of = {on: D.on, s: R.starts.sums, f: R.finished && R.finished.sums, l: R.lost && R.lost.sums};
+  const R = plTemplateOf(D), F0 = plProteinFate(D), i = PLAYER.i, el = $("#pl-tpl"); if (!el) return;
+  const of = {on: D.on, s: R.starts.sums, f: R.finished && R.finished.sums, l: R.lost && R.lost.sums, g: F0 && F0.gone && (F0._min || (F0._min = plLastMinute({events: F0.gone}))).sums};
   el.querySelectorAll("[data-tpl]").forEach((b) => { const v = of[b.dataset.tpl]; b.textContent = !v || v[i] == null ? "–" : fmt(v[i]); b.dataset.w = plWide(v); });
   el.querySelector("[data-tpl-min]").textContent = `started and ended: ${plMinuteSay(R.starts.at[i])}`;
   plSteady(el, `pl-tpl-${D.id}`);
   $("#pl-tplmap").innerHTML = plTemplateMap(D);
-  if (now) { const num = (x) => fmt(Number.isInteger(x) ? x : +x.toPrecision(3)); now.innerHTML = `whole cell, this time step: ${D.cell.filter((c) => c.v).map((c) => `<span${c.about ? ` title="${esc(c.about)}"` : ""}><b data-w="${plWide(c.v, false, num)}">${c.v[i] == null ? "–" : num(c.v[i])}</b> ${esc(c.label)}</span>`).join(" · ")}`; plSteady(now, `pl-procnow-${PL_PROC.id}`); }
 }
 // a scale for net events that a few time steps would swamp: the range of all but at most 1 in 100 of the time steps, where
 // the whole range is over three times that (null: the whole range is used)
@@ -11147,8 +11232,15 @@ function plOffScale(v) {
   const hi = Math.max(0, Math.min(max, most)), lo = Math.min(0, Math.max(min, -most));
   return {lo, hi, max, min, n: v.filter((x) => x > hi || x < lo).length};
 }
+// how many there have been up to each time step, those not recorded left out: for events so rare that the number of one time
+// step is nearly always 0 (soFar: said beside it, with how many there are in all)
+const PL_SOFAR = new WeakMap();
+function plSoFar(v) {
+  if (!PL_SOFAR.has(v)) { let n = 0; PL_SOFAR.set(v, v.map((x) => x == null ? n : (n += x))); }
+  return PL_SOFAR.get(v);
+}
 // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
-function plProcChart({title, v, col, bars, key, small, net, marks, line}) {      // line: a second one, on the same scale (what v has to reach)
+function plProcChart({title, about, soFar, v, col, bars, key, small, net, marks, line, lineCol = "var(--warn)"}) {      // line: a second one, on the same scale (what v has to reach, or what it is part of)
   const n = v.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1);
   const ok = [...v, ...(line || [])].filter((x) => x != null), H = small ? 30 : 50;
   // a net change can be far larger at a few time steps (a run starts away from balance): the scale then covers the
@@ -11160,11 +11252,11 @@ function plProcChart({title, v, col, bars, key, small, net, marks, line}) {     
   const base = bars && lo < 0 ? Y(0) : H;
   if (bars) v.forEach((x, k) => { if (x > 0) d += `M${X(k)},${base}V${Y(Math.min(x, hi))}`; else if (x < 0) neg += `M${X(k)},${base}V${Y(Math.max(x, lo))}`; });
   else d = path(v);
-  return `<div class="plchart"><div class="plprochead"><span class="cat" title="${esc(title)}">${esc(title)}</span><span class="plval" data-cv="${key}" data-src="p"></span></div>
+  return `<div class="plchart"><div class="plprochead"><span class="cat" title="${esc(about ? `${title}: ${about}` : title)}">${esc(title)}</span><span class="plval" data-cv="${key}"${soFar ? " data-sofar" : ""} data-src="p"></span></div>
     <div class="plplot"><span class="plax" aria-hidden="true">${ok.length ? `<span>${hi > lo || hi !== 0 ? plTick(hi) : ""}</span><span>${hi > lo || hi === 0 ? plTick(lo) : ""}</span>` : ""}</span>
     <svg viewBox="0 0 300 ${H}" preserveAspectRatio="none" style="height:${H}px;cursor:pointer" role="img" aria-label="${esc(title)} over the run">
     <line x1="0" x2="300" y1="${base}" y2="${base}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
-    ${line ? `<path d="${path(line)}" fill="none" stroke="var(--warn)" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ""}
+    ${line ? `<path d="${path(line)}" fill="none" stroke="${lineCol}" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ""}
     <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
     ${neg ? `<path d="${neg}" fill="none" stroke="var(--used)" stroke-width="${Math.max(0.6, 300 / n)}" vector-effect="non-scaling-stroke"/>` : ""}
     ${(marks || []).map((k) => `<line x1="${X(k)}" x2="${X(k)}" y1="0" y2="${H}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join("")}
@@ -11403,8 +11495,8 @@ function plCellDraw(FX) {
   const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
   plFitLeft();
   // in the left column: as wide as the card and as tall as the column fits it (the cell fills the card); else 0.42 as wide
-  const dpr = gDensity(cv), W = cv.clientWidth || 560;
-  const H = cv.closest(".plleft") && cv.clientHeight > 40 ? Math.round(cv.clientHeight) : Math.round(W * 0.42);
+  const k0 = plShrink(cv, 620, 260), dpr = gDensity(cv) * k0, W = (cv.clientWidth || 560) / k0;
+  const H = cv.closest(".plleft") && cv.clientHeight > 40 ? Math.round(cv.clientHeight / k0) : Math.round(W * 0.42);
   cv.width = W * dpr; cv.height = H * dpr;
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
   PL_HITS[cv.id] = []; PL_HITS_BACK[cv.id] = []; plHover(cv);
@@ -11704,15 +11796,18 @@ function plCellDraw(FX) {
   // the key: a row for each one followed, its numbers beside the cell's own symbols; what each symbol is, said
   // once below them (only those in use). A value the run did not record at this tick shows as a dash, and said.
   const used = new Map(), shapes = new Set();
+  let perCircle = 1;                                // copies a circle stands for, said beside where the followed protein is
   // a symbol: noted for the Key, and where it is used, says on hover what it is (the Key's own words)
   const tip = (glyph, says) => says ? `<span class="plgt" title="${esc(says)}">${glyph}</span>` : glyph;
   const sym = (k, glyph, says) => { if (!used.has(k)) used.set(k, [glyph, says]); return tip(glyph, says); };
-  const b = (x) => x == null ? (sym("nr", `<b>–</b> `, "not recorded at this time point"), `<b class="cat" title="not recorded at this time point">–</b>`) : `<b>${fmt(Math.round(x))}</b>`;
-  const drawn = (shown, of) => of != null && shown < of ? ` <span class="cat plaside">(${fmt(shown)} drawn)</span>` : "";
-  const nb = (glyph, x) => `<span class="plk">${glyph}${b(x)}</span>`;
+  const b = (x, w) => x == null ? (sym("nr", `<b>–</b> `, "not recorded at this time point"), `<b class="cat" title="not recorded at this time point">–</b>`) : `<b${w ? ` data-w="${w}"` : ""}>${fmt(Math.round(x))}</b>`;         // w: the characters its widest takes in the run, where known
+  const drawn = (shown, of) => of != null && shown < of ? `<span class="cat plaside"> (${fmt(shown)} drawn)</span>` : "";
+  // a symbol, its word and its number; a group of them under one name (the word first: it stays put as the number changes)
+  const nb = (glyph, x, w, word = "") => `<span class="plk">${glyph}${word ? `<span class="plw">${word} </span>` : ""}${b(x, w)}</span>`;
+  const group = (name, entries) => `<span class="plk">${name}</span><span class="plki">${entries}</span>`;
   const K = {
-    full: (col) => (sym("full", G.wave(css("--muted")), "full-length mRNA"), tip(G.wave(col), "full-length mRNA")),
-    making: (col) => (sym("making", G.making(css("--muted")), "nascent, with its RNA polymerase"), tip(G.making(col), "nascent mRNA, with its RNA polymerase")),
+    full: (col) => (sym("full", G.wave(css("--muted")), "full-length transcript"), tip(G.wave(col), "full-length transcript")),
+    making: (col) => (sym("making", G.making(css("--muted")), "nascent, with its RNA polymerase"), tip(G.making(col), "nascent transcript, with its RNA polymerase")),
     ribo: () => sym("ribo", G.ribo(), "ribosome"),
     riboP: () => sym("riboP", G.ribo(0.6), "ribosome on a nascent mRNA (co-transcriptional translation)"),
     charged: (col) => sym("charged", G.dot(col), "aminoacylated (charged) tRNA"),
@@ -11722,15 +11817,19 @@ function plCellDraw(FX) {
     free: (col, mark) => (shapes.add(mark), sym("shape", "", ""), sym("fill", "", ""), tip(mark(col, true), "free")),
     bound: (col, mark) => (shapes.add(mark), sym("shape", "", ""), sym("fill", "", ""), tip(mark(col), "not free: in a complex, in active machinery, or another form")),
   };
+  // the characters the widest number of a followed thing's step takes in the run (its subunits' added up: no wider than their largest together)
+  const wideOf = (X, k, subs = X.subs && !X.step[k]) => { const ks = subs ? X.subs.map((_, si) => `${k}@${si}`) : [k], vs = ks.map((q) => X.step[q]).filter(Boolean).map((x) => x.v);
+    return vs.length ? fmt(vs.reduce((n, v) => n + plMost(v), 0)).length : 0; };
   // a thing's copies, free and the rest, and how many copies a mark is
-  const copies = (tot, free, col, k1, mark = G.dot, extra = "", rest = tot - free) => `<span class="plk">count ${b(tot)}</span>${free != null
-    ? nb(K.free(col, mark), free) + nb(K.bound(col, mark), rest) : ""}${extra}${k1 > 1 ? ` <span class="cat plaside">(1 mark = ${fmt(k1)})</span>` : ""}`;
+  const kindOf = (X) => X.subs ? "complex" : X.F.kind === "rna" ? esc(X.F.rna_kind || "RNA") : "protein";
+  const copies = (X, tot, free, col, k1, mark = G.dot, extra = "", rest = tot - free, w = []) => group(kindOf(X), `${nb("", tot, w[0], "count")}${free != null
+    ? nb(K.free(col, mark), free, w[1], "free") + nb(K.bound(col, mark), rest, w[2] || w[0], "not free") : ""}${extra}${k1 > 1 ? ` <span class="cat plaside">(1 mark = ${fmt(k1)})</span>` : ""}`);
   // a protein's or complex's mRNAs and the ribosomes on them
   const mrnaKey = (X, R) => {
     const col = mcol(X), lab = `<span class="plkmlab">${X.subs ? "subunits' " : `${esc(X.F.gene)} `}</span>mRNA`;
-    return [`<span class="plk">${lab}</span>${R.split ? nb(K.full(col), R.full) + drawn(R.dFull, R.full) + nb(K.making(col), R.part) + drawn(R.dPart, R.part)
-        : nb(K.full(col), R.all) + drawn(R.dFull, R.all)}`,
-      R.hasRibo ? `<span class="plk">ribosomes</span>${nb(K.ribo(), R.ribo)}${R.rp != null ? nb(K.riboP(), R.rp) : ""}${drawn(R.dRibo, R.ribo)}`
+    return [group(lab, R.split ? nb(K.full(col), R.full, wideOf(X, "mrna_full"), "finished") + drawn(R.dFull, R.full) + nb(K.making(col), R.part, wideOf(X, "mrna_partial"), "being made") + drawn(R.dPart, R.part)
+        : nb(K.full(col), R.all, wideOf(X, "mrna"), "all") + drawn(R.dFull, R.all)),
+      R.hasRibo ? group("ribosomes", `${nb(K.ribo(), R.ribo, wideOf(X, "ribosomes"), "making it")}${R.rp != null || wideOf(X, "ribosomes_partial") ? nb(K.riboP(), R.rp, wideOf(X, "ribosomes_partial"), "on unfinished mRNAs") : ""}${drawn(R.dRibo, R.ribo)}`)
         : `<span class="cat">ribosomes not recorded</span>`];
   };
   // where a place on one copy of the chromosome is in the cell: along the slice's DNA (copies of it on the same stretch
@@ -11849,7 +11948,9 @@ function plCellDraw(FX) {
     exact.ribo.forEach(([t, prot, pos]) => { (onT.get(t) || onT.set(t, []).get(t)).push([prot, pos]); });
     const riboSay = (prot, pos) => { const P = M.proteins[String(prot)]; return `ribosome translating ${esc(P ? P.name : "a protein")}${P && !ids.has(P.id) ? ` (another gene on this polycistronic transcript: ${esc(P.gene || "")})` : ""}, at ${fmt(pos)} nt on its transcript`; };
     const making = exact.rna.filter((x) => !x[3] && units.has(x[1])), turns = fanned(making, (x) => x[6]), turnOf = new Map(making.map((x, k) => [x[0], turns[k]]));
-    exact.rna.forEach(([id, unit, len, fin, transl, coord, dom]) => {
+    // an RNA that is not translated is recorded as not translatable from its start: for it that does not mean cut
+    const codes = X.F.kind !== "rna";
+    exact.rna.forEach(([id, unit, len, fin, canBe, coord, dom]) => { const transl = canBe || !codes;
       const sp = units.get(unit); if (!sp) return;
       const st = sp.genes.filter((g) => genes.includes(g)).map((g) => geneStart(sp, g));
       if (st.some((x) => x == null)) { E.unread = true; return; }
@@ -11875,7 +11976,8 @@ function plCellDraw(FX) {
         drawnIds.add(id); E.dMade++;
       } else {
         if (slot >= 80) return;
-        const p = place(1, slot++, {hx: L / 2 + 2, up: rs.length ? 10 : 4, dn: 4}), x0 = p.x - L / 2;
+        slot++;                                          // its place is its own (from its id), so none moves when another is degraded
+        const p = place(1, [...String(id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 1000003, 7), {hx: L / 2 + 2, up: 10, dn: 4}), x0 = p.x - L / 2;
         wave(Array.from({length: 13}, (_, k) => [x0 + k * L / 12, p.y + Math.sin(k * 1.3) * 2.2]), cm, !transl);
         const tSay = `full-length ${esc(sp.id)} transcript: ${fmt(len)} nt${transl ? "" : ", non-translatable (removed at the next time step)"} · ${fmt(rs.length)} ribosome${rs.length === 1 ? "" : "s"} bound. Position in the cell schematic`;
         for (let k = 0; k <= 12; k += 2) hit(x0 + k * L / 12, p.y, 4, tSay);
@@ -11887,14 +11989,15 @@ function plCellDraw(FX) {
   };
   // its row in the key, from what was drawn
   const exactKey = (X, E) => {
-    const col = mcol(X), lab = `<span class="plkmlab">${X.subs ? "subunits' " : `${esc(X.F.gene)} `}</span>mRNA`;
-    const out = [`<span class="plk">${lab}</span>${nb(K.full(col), E.full)}${drawn(E.dFull, E.full)}${nb(K.making(col), E.made)}${drawn(E.dMade, E.made)}${E.cleaved ? ` <span class="plk">${(sym("cleaved", G.wave(css("--muted")).replace("<path", '<path stroke-dasharray="3 3"'), "non-translatable (marked cleaved, pending degradation)"), "")}${tip(G.wave(col).replace("<path", '<path stroke-dasharray="3 3"'), "non-translatable mRNA (marked cleaved, pending degradation)")}<b>${fmt(E.cleaved)}</b></span>` : ""}`];
-    if (X.F.kind !== "rna") out.push(`<span class="plk">ribosomes</span>${nb(K.ribo(), E.ribo)}<span class="plk">${sym("riboMine", G.ribo().replace("</svg>", `<circle cx="6" cy="4.5" r="5" fill="none" stroke="${css("--muted")}" stroke-width="1.2"/></svg>`), "ribosome translating the followed protein (ringed in its colour); the others translate other genes on the same transcript")}<b>${fmt(E.mine)}</b></span>`);
+    const T = !PLAYER.focuses.length && plTemplate(), wide = (v, more = 0) => T && v ? fmt(Math.ceil(1.3 * plMost(v) + 2)).length + more : 0;       // the "template" card's: known for the run, with room for those cut, not in its counts
+    const col = mcol(X), lab = `<span class="plkmlab">${X.subs ? "subunits' " : `${esc(X.F.gene)} `}</span>${X.F.kind === "rna" ? "transcripts" : "mRNA"}`;
+    const out = [group(lab, `${nb(K.full(col), E.full, wide(T && T.mrnas.full), "finished")}${drawn(E.dFull, E.full)}${nb(K.making(col), E.made, wide(T && T.mrnas.nascent), "being made")}${drawn(E.dMade, E.made)}${X.F.kind === "rna" ? "" : `<span class="plk">${(sym("cleaved", G.wave(css("--muted")).replace("<path", '<path stroke-dasharray="3 3"'), "non-translatable (marked cleaved, pending degradation)"), "")}${tip(G.wave(col).replace("<path", '<path stroke-dasharray="3 3"'), "non-translatable mRNA (marked cleaved, pending degradation)")}<span class="plw">of these cut </span>${b(E.cleaved, T ? 2 : 0)}</span>`}`)];                 // there at 0 too: the entries after it do not move
+    if (X.F.kind !== "rna") out.push(group("ribosomes", `${nb(K.ribo(), E.ribo, wide(T && T.on, 1), "on its mRNAs")}<span class="plk">${sym("riboMine", G.ribo().replace("</svg>", `<circle cx="6" cy="4.5" r="5" fill="none" stroke="${css("--muted")}" stroke-width="1.2"/></svg>`), "ribosome translating the followed protein (ringed in its colour); the others translate other genes on the same transcript")}<span class="plw">making it </span>${b(E.mine, wide(T && T.on))}</span>`));
     if (E.unread) out.push(`<span class="cat">loading its units' genes…</span>`);
     if (E.noPol) out.push(`<span class="cat">${fmt(E.noPol)} nascent not placed (no chromosome drawn)</span>`);
     return out;
   };
-  if (exact) about.push("Per-molecule output recorded. Transcripts: every transcript of the followed genes' units that has reached the gene, at its recorded length (1 px per 120 nt, 8–70 px); nascent ones drawn from their RNA polymerase at its recorded position on its chromosome copy (5' end free), full-length ones at schematic positions in the cell. Ribosomes: at recorded positions, ringed in the molecule's colour when translating the followed protein, faint when translating another gene on the same transcript. Dashed: non-translatable (RNA degradation marks selected transcripts as cleaved, including nascent ones, and removes them once full-length).",
+  if (exact) about.push("Per-molecule output recorded. Transcripts: every transcript of the followed genes' units that has reached the gene, at its recorded length (1 px per 120 nt, 8–70 px); nascent ones drawn from their RNA polymerase at its recorded position on its chromosome copy (5' end free), full-length ones at schematic positions in the cell. Ribosomes: at recorded positions, ringed in the molecule's colour when translating the followed protein, faint when translating another gene on the same transcript. Dashed (mRNAs only): non-translatable (RNA degradation marks selected transcripts as cleaved, including nascent ones, and removes them once full-length).",
     "These counts are of the transcripts themselves. The per-gene counts in the charts and in Gene expression are the run's own derived counts, which exclude non-translatable transcripts and count a nascent transcript as soon as it is on a unit with the gene, before it reaches the gene: the two can differ.");
   else if (MF && MF.unlisted) about.push(`Per-molecule output incomplete at this time point (${esc(MF.unlisted.join(", "))}: count mismatch); the per-gene drawing is shown.`);
   else if (FX && PLAYER.mol && PLAYER.mol.recorded === false) about.push("Per-molecule output not recorded: transcripts and ribosomes are drawn from the per-gene counts. A run recorded with per-molecule output shows each transcript on its own RNA polymerase and each ribosome on its own mRNA.");
@@ -11997,10 +12100,10 @@ function plCellDraw(FX) {
     });
     // each gene's name below its rings (above, if another is there), the first copy of each first; none laid on another: where
     // there is no room (a complex of many genes) the ring says it on hover
-    c.font = `600 12px ${font}`;
+    c.font = `600 ${plWords(12, k0)}px ${font}`;
     tags.sort((p, q) => p.k - q.k).forEach((t) => { const w = c.measureText(t.text).width / 2, x = Math.max(w + 4, Math.min(W - w - 4, t.x));
       const y = [t.y + t.out + 13, t.y - t.out - 5].find((v) => v - 10 > y0 + ED && v + 3 < y0 + h - ED && !boxes.some((z) => x - w - 3 < z[2] && x + w + 3 > z[0] && v - 11 < z[3] && v + 4 > z[1]));
-      if (y == null) return; boxes.push([x - w - 3, y - 11, x + w + 3, y + 4]); names.push(() => { c.font = `600 12px ${font}`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = css("--panel"); c.strokeText(t.text, x, y); c.fillStyle = t.col; c.fillText(t.text, x, y); }); });
+      if (y == null) return; boxes.push([x - w - 3, y - 11, x + w + 3, y + 4]); names.push(() => { c.font = `600 ${plWords(12, k0)}px ${font}`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = css("--panel"); c.strokeText(t.text, x, y); c.fillStyle = t.col; c.fillText(t.text, x, y); }); });
     const tone = css("--muted");
     used.set("gene", [svg(14, `<circle cx="7" cy="6" r="4.6" fill="none" stroke="${tone}" stroke-width="1.6"/>`), "where its gene's unit starts, on the slice's DNA"]);
     used.set("all", ["", "every copy of the followed molecules is drawn, not only the slice's share; the slice is faded behind"]);
@@ -12020,11 +12123,11 @@ function plCellDraw(FX) {
         k >= nf && k < nf + nc ? `${esc(F.name)}: aminoacylated (charged)${k1 > 1 ? ` · 1 mark = ${fmt(k1)} molecules` : ""}` : copySay(F.name, free != null && k < nf, k1));
       // the rest: neither free nor charged; unknown (a dash) when either of those is not recorded at this tick
       const rest = free == null || (FX.step.rna_charged && chg == null) ? null : chg == null ? tot - free : tot - free - chg;
-      key.push(copies(tot, free, own, k1, G.dot, chg != null ? nb(K.charged(cc), chg) : "", rest));
+      key.push(copies(FX, tot, free, own, k1, G.dot, chg != null ? nb(K.charged(cc), chg, wideOf(FX, "rna_charged"), "charged") : "", rest, [wideOf(FX, "rna"), wideOf(FX, "rna_free")]));
       about.push(`${esc(F.name)} molecules: dots; open = free${chg != null ? ", darker = aminoacylated" : ""}, filled = not free (in a complex or active machinery)${F.rna_kind === "rRNA" ? " (most rRNA is in ribosomal subunits and active ribosomes)" : ""}${k1 > 1 ? `; 1 dot = ${fmt(k1)} molecules` : ""}.`);
     } else key.push(`<span class="cat">count not recorded</span>`);
     if (EX) key.unshift(...exactKey(FX, EX));
-    else if (FX.step.being_made) { key.unshift(`<span class="plk">nascent</span>${nb(K.making(cm), part)}${drawn(genes.length && part != null ? Math.min(part, 30) : 0, part)}`);
+    else if (FX.step.being_made) { key.unshift(group("transcripts", `${nb(K.making(cm), part, wideOf(FX, "being_made"), "being made")}${drawn(genes.length && part != null ? Math.min(part, 30) : 0, part)}`));
       about.unshift(`Nascent transcripts drawn at the gene on the chromosome, each with its RNA polymerase. Promoter arrow: transcription initiation, on the chromosome copy it was on (${SL ? "left of its ring" : "beside the gene's name"} when the copy is not known); fades over ${PL_GLOW - 1} time steps.`); }
     else if (!EX) about.unshift(`Nascent-transcript counts are recorded for mRNA and rRNA only; none drawn for this RNA. Promoter arrow: transcription initiation, on the chromosome copy it was on (${SL ? "left of its ring" : "beside the gene's name"} when the copy is not known); fades over ${PL_GLOW - 1} time steps.`);
   } else if (FX) {
@@ -12037,10 +12140,24 @@ function plCellDraw(FX) {
     const prot = n("protein"), free = n("protein_free");
     if (!FX.subs) {
       // its copies: free (filled) and in complexes or other forms (hollow), one mark for a few copies when there are many
-      if (prot != null) {
+      const T = plProteinFate(plTemplate()), M = T && !PLAYER.focuses.length && T.free ? plBreakMarks(T) : null, Q = M && M.at[i];
+      if (Q) {
+        // the "template" card's protein: each mark keeps its place, and those degraded break up where they were (plBreakMarks)
+        const bad = css("--bad"), g = T.gone ? T.gone[i] : null, k1 = M.per, one = k1 === 1 ? "" : ` · 1 mark = ${fmt(k1)} molecules`, at = (k) => spot(F, 3, k);
+        capsule(); c.save(); c.globalAlpha = 0.4; c.fillStyle = css("--panel"); c.fill(); c.restore();     // what makes it, fainter than its copies
+        Q.held.forEach((k) => dot(at(k), cp, 2.3, false, copySay(F.name, false, k1)));
+        Q.free.forEach((k) => dot(at(k), cp, 2.3, true, `${copySay(F.name, true, k1)} · can be degraded`));
+        Q.breaks.forEach((k) => { const p = at(k);
+          for (let w = 0; w < 6; w++) { const t = w * Math.PI / 3 + k; dot({...p, x: p.x + 5.4 * Math.cos(t), y: p.y + 5.4 * Math.sin(t)}, bad, 1.6, false); }
+          dot(p, bad, 2.8, false, `${esc(F.name)}: degraded, free until this time step${one}`); });
+        const broken = svg(14, [0, 1, 2, 3, 4, 5].map((w) => `<circle cx="${(7 + 4.4 * Math.cos(w * Math.PI / 3)).toFixed(1)}" cy="${(6 + 4.4 * Math.sin(w * Math.PI / 3)).toFixed(1)}" r="1.3" fill="${bad}"/>`).join("") + `<circle cx="7" cy="6" r="2.2" fill="${bad}"/>`);
+        perCircle = k1;
+        key.push(copies(FX, prot, free, cp, k1, G.dot, nb(sym("broken", broken, `degraded in this time step${k1 > 1 ? `: one breaks for every ${fmt(k1)} degraded` : ""}`), g, plWide(T.gone), "degraded now"), prot - free, [plWide(T.copies), plWide(T.free), plWide(T.held)]));
+        about.push(`${esc(F.name)} molecules: dots; open = free, which can be degraded, filled = not free (in a complex, in active machinery, or another form), which are not${k1 > 1 ? `; 1 dot = ${fmt(k1)} molecules` : ""}. An open one turns red and breaks up where it was ${k1 > 1 ? `each time ${fmt(k1)} more have been degraded, so at many time steps none does` : "for each degraded"}, and is gone at the next time step; a new one comes as copies are made; one that fills or opens is the net change. The run records how many were degraded, not which: which one breaks is illustrative.`);
+      } else if (prot != null) {
         const k1 = per(prot, 450), nf = free == null ? 0 : Math.round(free / k1), nt = Math.round(prot / k1);
         for (let k = 0; k < nt; k++) dot(spot(F, 3, k), cp, 2.3, free != null && k < nf, copySay(F.name, free != null && k < nf, k1));
-        key.push(copies(prot, free, cp, k1));
+        key.push(copies(FX, prot, free, cp, k1, G.dot, "", prot - free, [wideOf(FX, "protein"), wideOf(FX, "protein_free")]));
         about.push(`${esc(F.name)} molecules: dots; open = free, filled = not free (in a complex, in active machinery, or another form)${k1 > 1 ? `; 1 dot = ${fmt(k1)} molecules` : ""}.`);
       }
     } else {
@@ -12049,7 +12166,7 @@ function plCellDraw(FX) {
       if (prot != null) {
         const k1 = per(prot, 150), nf = free == null ? 0 : Math.round(free / k1), nt = Math.round(prot / k1);
         for (let k = 0; k < nt; k++) hexAt(spot(F, 4, k), 4.2, cc, free != null && k < nf, copySay(F.name, free != null && k < nf, k1, "one complex"));
-        key.push(copies(prot, free, cc, k1, G.hex));
+        key.push(copies(FX, prot, free, cc, k1, G.hex, "", prot - free, [wideOf(FX, "protein"), wideOf(FX, "protein_free")]));
         about.push(`${esc(F.name)} molecules: hexagons; open = free, filled = not free (in a larger complex or active machinery)${k1 > 1 ? `; 1 hexagon = ${fmt(k1)} molecules` : ""}.`);
       } else key.push(`<span class="cat">count not recorded</span>`);
       const frees = FX.subs.map((p, si) => n(`protein_free@${si}`)), fs = sum(frees);
@@ -12057,7 +12174,7 @@ function plCellDraw(FX) {
         const k2 = per(fs, 200);
         FX.subs.forEach((p, si) => { if (frees[si] == null) return;
           for (let k = 0; k < Math.round(frees[si] / k2); k++) dot(spot(p, 40 + si, k), csub, 1.8, true, `free ${esc(p.name)}, a subunit of ${esc(F.name)} (not assembled)${k2 > 1 ? ` · 1 mark = ${fmt(k2)} molecules` : ""}`); });
-        key.push(`<span class="plk">subunits</span>${nb(K.sub(csub), fs)}${k2 > 1 ? ` <span class="cat">(1 mark = ${fmt(k2)})</span>` : ""}`);
+        key.push(group("subunits", `${nb(K.sub(csub), fs, wideOf(FX, "protein_free", true), "free")}${k2 > 1 ? `<span class="cat">1 mark = ${fmt(k2)}</span>` : ""}`));
         about.push(`Free subunits (not in this or another complex): dots${k2 > 1 ? `, 1 dot = ${fmt(k2)} molecules` : ""}; each subunit's count is in the table below.`);
       }
     }
@@ -12078,7 +12195,7 @@ function plCellDraw(FX) {
     else if (X.step.being_made) {
       const part = X.at("being_made"), genes = genesOf(X), np = part == null ? null : Math.round(part);
       hang(genes, np, X.color, cr, 0, "transcript", "ribosome", ownOf(X));
-      key.push(`<span class="plk">being made</span>${nb(K.making(X.color), np)}${drawn(genes.length && np != null ? Math.min(np, 30) : 0, np)}`);
+      key.push(group("transcripts", `${nb(K.making(X.color), np, wideOf(X, "being_made"), "being made")}${drawn(genes.length && np != null ? Math.min(np, 30) : 0, np)}`));
     }
     const tk = X.F.kind === "rna" ? "rna" : "protein", fk = X.F.kind === "rna" ? "rna_free" : "protein_free";
     const tot = X.at(tk), free = X.at(fk);
@@ -12089,7 +12206,7 @@ function plCellDraw(FX) {
       for (let k = 0; k < Math.round(tot / k1); k++) { const p = spot(X.F, 20 + X.idx, k), hollow = free != null && k < nf;
         if (!X.subs) dot(p, X.color, 2.1, hollow, copySay(X.F.name, hollow, k1));
         else hexAt(p, 3.6, X.color, hollow, copySay(X.F.name, hollow, k1, "one complex")); }
-      key.push(copies(tot, free, X.color, k1, X.subs ? G.hex : G.dot));
+      key.push(copies(X, tot, free, X.color, k1, X.subs ? G.hex : G.dot, "", tot - free, [wideOf(X, tk), wideOf(X, fk)]));
     }
     flush(X);
   });
@@ -12275,9 +12392,11 @@ function plCellDraw(FX) {
     : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : plNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
     "Positions in the cell are schematic: the run records counts, not locations. Each mark keeps its position across time steps, so marks appear and disappear as counts change.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
-  const whereOf = (X) => { const w = (X.F.where || []).map((x) => x.label); return w.length && ENV.length ? `<span class="plk plkwhere" title="compartment the model assigns ${esc(X.F.name)} to">compartment <b>${esc(w.join(", "))}</b></span>` : ""; };
+  const whereOf = (X) => { const w = (X.F.where || []).map((x) => x.label), each = X === FX && perCircle > 1 ? `1 circle = ${fmt(perCircle)} molecules` : "";
+    const at = w.length && ENV.length ? `<span title="compartment the model assigns ${esc(X.F.name)} to">compartment <b>${esc(w.join(", "))}</b></span>` : "";
+    return at || each ? `<span class="plk plkwhere">${[at, each].filter(Boolean).join(" · ")}</span>` : ""; };
   const countsHtml = !rows.length ? key.join("") : rows.map((r) => `<div class="plkm"><b class="plkn" style="color:${r.X.color}">${esc(r.X.F.name)}</b>${whereOf(r.X)}${r.items.map((t) => `<span class="plkg">${t}</span>`).join("")}</div>`).join("");
-  const keyHtml = !rows.length ? key.join("") : `<div class="plkm plksym">${["full", "making", "cleaved", "ribo", "riboMine", "riboP", "shape", "fill", "charged", "sub", "gene", "ring", "all", "nr"].filter((k) => used.has(k))
+  const keyHtml = !rows.length ? key.join("") : `<div class="plkm plksym">${["full", "making", "cleaved", "ribo", "riboMine", "riboP", "shape", "fill", "broken", "charged", "sub", "gene", "ring", "all", "nr"].filter((k) => used.has(k))
       .map((k) => {
         // each shape in both fills: its row is about the shape, whatever the fill (the fill row says what that is)
         if (k === "shape") return [...shapes].map((mk) => `<span class="plk">${mk(css("--muted"), true)}${mk(css("--muted"))}${mk === G.hex ? "complex (1 molecule)" : "protein or RNA (1 molecule)"}</span>`).join("");
@@ -12445,11 +12564,14 @@ function plSrc(src) {
       const D = PL_PROC.data, R = plTrackOf(D), of = {on: [D.on, "on it", "var(--f1)"], started: [D.started, "this time step", "var(--accent)"], given: [R.given, "%", "var(--accent)"], wanted: [R.wanted, "%", "var(--muted)"]}, F = D.fate || {};
       Object.assign(of, {full: [F.full, "copies", "var(--f1)"], cut: [F.cut, "this time step", "var(--bad)"], removed: [F.removed, "this time step", "var(--used)"]});
       (F.rnas || []).forEach((x, k) => { of[`rna${k}`] = [x.removed, "this time step", "var(--used)"]; });
+      Object.assign(of, plWholeOf(D));
       D.ends.forEach((e, k) => { of[`e${k}`] = [e.v, "this time step", k ? "var(--bad)" : "var(--s1)"]; });
       return {v: (k) => of[k] ? of[k][0] : null, lab: (k) => of[k][1], num: plPct, col: (k) => of[k][2]};
     }
     if (PL_PROC.data && PL_PROC.data.picture === "template") {
-      const D = PL_PROC.data, of = {on: [D.on, "now", "var(--s1)"], started: [D.started, "this time step", "var(--s1)"], finished: [D.finished, "this time step", "var(--f1)"], lost: [D.lost, "this time step", "var(--bad)"]};
+      const D = PL_PROC.data, of = {on: [D.on, "now", "var(--s1)"], started: [D.started, "this time step", "var(--s1)"], finished: [D.finished, "this time step", "var(--f1)"], lost: [D.lost, "this time step", "var(--bad)"]}, F = plProteinFate(D);
+      Object.assign(of, plWholeOf(D));
+      if (F) { Object.assign(of, {wgone: [F.all, "this time step", "var(--bad)"], wback: [plBreakOf(F).share, "%", "var(--used)"], copies: [D.copies, "all", "var(--muted)"], free: [F.free, "free", "var(--f1)"], gone: [F.gone, "this time step", "var(--bad)"]}); }
       return {v: (k) => of[k] ? of[k][0] : null, lab: (k) => of[k][1], num: fmt, col: (k) => of[k][2]};
     }
     if (PL_PROC.data && PL_PROC.data.picture === "pieces") {
@@ -12471,7 +12593,7 @@ function plSrc(src) {
     const one = (k) => k === "made" ? made : k[0] === "u" ? used[+k.slice(1)] : null;
     return {v: (k) => !D || !D.parts ? null : k === "events" ? D.events : one(k) ? one(k).count : null,
       lab: (k) => k === "events" ? "this time step" : k === "made" ? "copies" : "free copies", num: fmt,
-      col: (k) => k === "made" ? "var(--f1)" : k === "events" ? (D.picture === "binding" ? (D.events[PLAYER.i] < 0 ? "var(--used)" : "var(--made)") : "var(--accent)") : (() => { const q = plLensFixed(D).named.indexOf(+k.slice(1)); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; })()};
+      col: (k) => !D ? "var(--muted)" : k === "made" ? "var(--f1)" : k === "events" ? (D.picture === "binding" ? (D.events[PLAYER.i] < 0 ? "var(--used)" : "var(--made)") : "var(--accent)") : (() => { const q = plLensFixed(D).named.indexOf(+k.slice(1)); return q < 0 ? "var(--muted)" : `var(--s${q + 1})`; })()};
   }
   if (src === "f") { const FX = plFocus(); return {v: (k) => FX && FX.step[k] ? FX.step[k].v : null, lab: (k) => FX.step[k].label}; }
   const m = PLAYER.meta;
@@ -12620,6 +12742,8 @@ function plCursor() {
     const S = plSrc(el.dataset.src);
     el.innerHTML = el.dataset.cv.split(",").map((k, q) => { const v = S.v(k), x = v ? v[PLAYER.i] : null;
       return `<span><i style="background:${S.col ? S.col(k) : `var(${PL_COLS[q % 8]})`}"></i>${esc(S.lab(k))} <span class="pln"${el.dataset.src === "p" && v ? ` data-w="${plWide(v)}"` : ""}>${x == null ? "—" : (S.num || plNum)(x)}</span></span>`; }).join("");
+    if ("sofar" in el.dataset) { const v = S.v(el.dataset.cv), c = v && plSoFar(v), all = c && c.length ? c[c.length - 1] : 0;
+      if (c) el.insertAdjacentHTML("afterbegin", `<span title="up to and in this time step, of all in the run">so far <span class="pln" data-w="${plWide(c)}">${fmt(c[PLAYER.i])}</span> of ${fmt(all)}</span>`); }
     plSteady(el, el.dataset.cv);
   });
 }

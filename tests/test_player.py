@@ -434,6 +434,8 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
         if p["picture"] == "template":           # ribosomes on mRNAs: listener columns, and what to know of how the model does it
             assert len(p["what"]) == 2 and str(p["lost"]).startswith("listeners__"), p
             assert all(c["column"].startswith("listeners__") and c["label"] for c in p["cell"]), p
+            if p.get("fate"):                    # what becomes of the proteins: who degrades them, and what to know of it
+                assert p["fate"]["writer"] and str(p["fate"]["used"]).startswith("listeners__") and all(p["fate"]["notes"]), p
             continue
         assert p.get("reactions"), p
         if p["picture"] == "relay":              # no listener: read from the run's record, its systems from the model facts
@@ -926,6 +928,62 @@ def test_cutting_is_checked_against_those_waiting_and_against_the_nucleotides_tr
     _, D = _pieces_reply("pc-k", left=((1, 2, 0, 1, 0), (0, 2, 1, 0, 3)), trim=(0, 50, 101, 0, 50), id="A")
     assert D["next"] == {"ticks": 4, "agree": 3} and D["checked"] == {"ticks": 4, "agree": 3}
     assert _pieces_reply("pc-l", drop=("trim",), id="A")[1]["checked"] == {"ticks": 0, "agree": 0}
+
+
+# the fate of the "template" card's proteins: five ticks 60 s apart, and one not kept. A (2 of x, 1 of y) goes in most ticks and is also in a complex; B (3 of y)
+# never does
+_BK = {"key": "b", "fate": {"writer": "w", "used": "u", "notes": ["n"]}}
+_BK_PARTS = {"codes": ["X", "Y"], "ids": ["x[c]", "y[c]"], "water": "h[c]", "of": {"A": [2, 1], "B": [0, 3]}}
+
+
+def _protein_fate_of(name, gone=(0, 4, 3, 0, 5), extra=0, water=0, parts=_BK_PARTS, writes=True, drop=(), mid="A", P=None):
+    import numpy as np
+    import pyarrow as pa
+    from types import SimpleNamespace
+    from unittest import mock
+    g = np.array(gone, dtype=float)
+    odd = np.array([0, 0, 1, 0, 0])
+    did = {("A[c]", "w"): -g, ("B[c]", "w"): -0 * g, ("x[c]", "w"): 2 * g + extra * odd, ("y[c]", "w"): g, ("h[c]", "w"): -2 * g + water * odd}
+    free = {"A[c]": np.array([50, 40, 30, 45, 20]), "B[c]": np.zeros(5)}
+    run = SimpleNamespace(name=name, times=[60. * t for t in range(5)], meta={}, bulk_counts=free.get,
+                          writer_delta=lambda sp, w: did.get((sp, w)) if writes else None)
+    S = SimpleNamespace(protein_total=lambda mid: (free[f"{mid}[c]"] + 7., [{"where": f"{mid}[c]", "kind": "free", "mean": 37.}, {"where": "C[c]", "kind": "complex", "mean": 5.},
+                                                                         {"where": "big_machine", "kind": "machinery", "mean": 2.}, {"where": "D[c]", "kind": "complex", "mean": 0.}]))
+    reg = {"monomers": {"B": {"id": "B[c]", "index": 0, "cistron": 0, "half_life_min": None, "length": 3}, "A": {"id": "A[c]", "index": 1, "cistron": 0, "half_life_min": 9., "length": 3}},
+           "cistrons": [{"gene_id": "g"}], "sources": {"monomers": {"A": {"half_life": {"kind": "measured"}}}}}
+    history = pa.table({"global_time": run.times, "u": [10, 20, 30, 40, 50]})
+    h = SimpleNamespace(regulation=lambda: reg, _series_of=lambda r: S, _model_facts=lambda r: {"protein_parts": parts},
+                        index=SimpleNamespace(entries={"A": {"short": "ay"}, "x": {"name": "ex"}}))
+    # the last: a tick not kept
+    with mock.patch.object(player_routes.run_view, "history_table", lambda r, cols: history.select([c for c in cols if c not in drop])):
+        return player_routes._protein_fate(h, run, P or _BK, reg, S, np.array([0, 1, 2, 3, 4, -1]), [*run.times, 999.], reg["monomers"][mid], mid)
+
+
+def test_a_proteins_fate_says_how_many_went_and_are_free_and_a_tick_not_kept_is_not_0():
+    F = _protein_fate_of("bk-d")
+    assert F["gone"] == [0, 4, 3, 0, 5, None] and F["free"] == [50, 40, 30, 45, 20, None] and F["used"] == [10, 20, 30, 40, 50, None]
+    assert [(p["id"], p["name"]) for p in F["held"]] == [("C", "C"), (None, "big machine")]        # not the free ones, nor where it never is
+    assert F["back"] == [None if x is None else 3 * x for x in F["gone"]] and F["all"] == F["gone"] and F["kinds"] == 2
+    assert _protein_fate_of("bk-e", drop=("u",))["used"] is None
+    # a run that kept no record of who changed what, and a model that declares none
+    assert _protein_fate_of("bk-c", writes=False) == {"recorded": False}
+    assert _protein_fate_of("bk-n", P={"key": "b"}) is None
+
+
+def test_the_half_life_seen_is_of_the_free_copies_and_none_where_too_few_went():
+    import math
+    H = _protein_fate_of("bk-f")["half_life"]
+    assert H["model"] == 9 and H["source"] == {"kind": "measured"} and H["lost"] == 12
+    assert math.isclose(H["min"], math.log(2) * (50 + 40 + 30 + 45) / 12)      # each a minute long
+    assert _protein_fate_of("bk-g", mid="B")["half_life"] == {"model": None, "source": None, "lost": 0, "min": None}
+
+
+def test_what_is_given_back_is_checked_against_what_the_proteins_gone_are_made_of():
+    assert _protein_fate_of("bk-i", mid="B")["check"] == {"ticks": 5, "agree": 5}
+    assert _protein_fate_of("bk-j", extra=1, mid="B")["check"] == {"ticks": 5, "agree": 4}
+    assert _protein_fate_of("bk-k", water=1, mid="B")["check"] == {"ticks": 5, "agree": 4}
+    F = _protein_fate_of("bk-l", parts=None)                             # a model that does not say what they are made of
+    assert F["check"] is None and F["back"] is None and F["gone"][1] == 4
 
 
 def test_each_group_of_sites_says_how_many_hold_each_form_and_each_origin_its_own():

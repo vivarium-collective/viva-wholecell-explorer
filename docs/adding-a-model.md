@@ -105,7 +105,8 @@ checked against those that started less those that left. The starts and ends are
 - the chromosome layer that lists them (`layer`), with its `id`, `initiations` and `count`: which unit each is on is worked
   out from these (`polymerases.py`), and one there since birth is said to be unknown;
 - the column of the chance of stopping early (`stop_chance`), all 0 in a run where the model has it switched off;
-- the whole cell's numbers to show beside the unit's (`cell`: `column`, `label`, and `about` where the label needs more).
+- the counts of a time step over the whole cell, a chart each in a section of their own below the unit's (`cell`: `column`, `label`,
+  and `about` where the label needs more).
 
 A "template" is molecules that start at a gene on an mRNA, read along it and leave with a finished protein (ribosomes), one
 protein picked at a time. The card shows how many started, are making the protein (on finished mRNAs and on those still being
@@ -116,7 +117,13 @@ the run's record. Those lost are worked out from these. It names:
 - the column of how many were lost with their mRNA over the whole cell (`lost`): those worked out for every protein, added
   up, are checked against it;
 - what a reader should know of how the model does it, shown behind the card's button (`notes`);
-- the whole cell's numbers, as for a "track" (`cell`).
+- what then becomes of the proteins (`fate`, optional): the process that degrades them (`writer`), the column of the amino acids
+  used in the time step (`used`), and what to know of how the model does it (`notes`). The card then
+  also charts the protein's copies, all and free, and those degraded at each time step, and says its half-life in the model (with its source) and in the run;
+  in the cell, copies break up as they are degraded. How many were comes from the run's record of what each process changed; a run
+  without one says so. What each protein is made of (`model_facts`, `protein_parts`: `ids`, `codes`, `water`, `of`) is for a check
+  over all proteins: that the amino acids given back and the water taken are those of the proteins degraded;
+- the counts over the whole cell, as for a "track" (`cell`).
 
 A "pieces" is RNAs that are cut into the mature RNAs on them, one RNA picked at a time. The card shows the RNA to scale with
 the mature RNAs on it and what is trimmed off, how many are finished and not cut yet, were cut in this time step and in the last

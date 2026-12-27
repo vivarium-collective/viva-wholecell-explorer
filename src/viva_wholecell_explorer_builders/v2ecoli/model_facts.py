@@ -15,6 +15,7 @@ model's checkout, so the viewer never loads the model:
   that pass it their phosphate, with the two forms the model keeps of each protein;
 * ``rna_roles``: each transcription unit's type and the mature RNAs made from it; each gene's
   place, length, direction and kind;
+* ``protein_parts``: how many of each amino acid one copy of each protein is made of, and the water;
 * ``metabolite_groups``: amino acids, nucleotides, polyamines, lipids, homeostatic, exchanged;
 * ``unique_pools``: unique molecules a listener sorts into pools (DnaA boxes, by where they sit),
   with the pools' names, the column and what to say about them;
@@ -210,6 +211,17 @@ def _rna_roles(sd) -> dict:
     return out
 
 
+def _protein_parts(sd) -> dict:
+    """What a protein is broken into (protein_degradation.py): its amino acids, one count for each of ``ids`` (``codes``:
+    their one-letter codes), taking one water fewer than it has amino acids."""
+    m = sd.process.translation.monomer_data
+    n = m["aa_counts"]
+    n = np.asarray(n.asNumber() if hasattr(n, "asNumber") else n)
+    code = sd.amino_acid_code_to_id_ordered
+    return {"codes": [str(k) for k in code], "ids": [str(x) for x in code.values()], "water": str(sd.molecule_ids.water),
+            "of": {_base(i): [int(x) for x in row] for i, row in zip(m["id"], n)}}
+
+
 def _metabolite_groups(sd) -> dict:
     mg = sd.molecule_groups
     b = lambda xs: sorted({_base(x) for x in xs})          # noqa: E731
@@ -277,7 +289,7 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
     sd = load_sim_data(Path(cache_dir) / "simData.cPickle")
     out: dict = {}
     for key, part in (("facts", _ids_and_sizes), ("genome", _genome), ("equilibrium", _equilibrium),
-                      ("two_component", _two_component), ("tf_binding", _tf_binding), ("rna_roles", _rna_roles),
+                      ("two_component", _two_component), ("tf_binding", _tf_binding), ("rna_roles", _rna_roles), ("protein_parts", _protein_parts),
                       ("metabolite_groups", _metabolite_groups), ("metabolism", _metabolism),
                       ("unique_pools", _unique_pools)):
         try:
