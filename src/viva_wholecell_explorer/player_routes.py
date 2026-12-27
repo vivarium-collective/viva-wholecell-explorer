@@ -1645,6 +1645,100 @@ def _reading_lost(run, series, reg, P, idx, removed) -> "dict | None":
     return {"ticks": ticks, "agree": agree}
 
 
+_BROKEN: dict = {}              # (run name, writer) -> what it did to every protein
+
+
+def _broken(run, writer, reg, parts) -> "dict | None":
+    """What the process did over the whole cell, in the run's record: how many copies of each protein went (``n``), at each
+    of the run's ticks how many of all of them (``gone``) and how many of their parts came back (``back``). ``check``: at how
+    many ticks every kind of part given back, and the water taken, is what the proteins gone are made of. None: not recorded."""
+    if not getattr(run, "writer_delta", None):
+        return None
+    T = len(run.times)
+    n, gone = {}, np.zeros(T)
+    known = parts is not None and all(mid in parts["of"] for mid in reg["monomers"])
+    due = np.zeros((len(parts["ids"]) if known else 0, T))
+    for mid, m in reg["monomers"].items():
+        d = run.writer_delta(m["id"], writer)
+        if d is None:
+            continue
+        d = -np.asarray(d, dtype=float)
+        n[mid] = int(d.sum())
+        gone[:len(d)] += d
+        if known and n[mid]:
+            due[:, :len(d)] += np.outer(parts["of"][mid], d)
+    if not n:
+        return None
+    back = [run.writer_delta(s, writer) for s in parts["ids"]] if parts else []
+    water = run.writer_delta(parts["water"], writer) if parts else None
+    if not back or any(b is None for b in back):
+        return {"n": n, "gone": gone, "back": None, "check": None}
+    back = np.array(back, dtype=float)
+    same = None
+    if known and water is not None:
+        same = (back == due).all(axis=0) & (np.asarray(water) == gone - due.sum(axis=0))
+    return {"n": n, "gone": gone, "back": back.sum(axis=0), "check": same}
+
+
+def _broken_of(h, run, P, reg) -> "dict | None":
+    """``_broken`` for a process's P["fate"], worked out once a run. None: the model declares none, or it was not recorded."""
+    if not P.get("fate"):
+        return None
+    key = (run.name, P["fate"]["writer"])
+    with _LOCK:
+        B = _BROKEN.get(key, False)
+    if B is False:
+        B = _broken(run, key[1], reg, (h._model_facts(run) or {}).get("protein_parts"))
+        with _LOCK:
+            _BROKEN[key] = B
+    return B
+
+
+def _protein_fate(h, run, P, reg, series, idx, times, m, mid) -> "dict | None":
+    """What becomes of a protein's copies (P["fate"]). At each tick: how many were degraded, and its free copies; where the
+    others are (means over the run); its half-life in the model, with its source, and the one its free copies had; and over
+    the whole cell, how many of all proteins were degraded and the amino acids given back. ``check``: the amino acids and
+    water of all proteins, against the proteins gone. ``recorded`` False: the run kept no record of what each process changed."""
+    if not P.get("fate"):
+        return None
+    B = _broken_of(h, run, P, reg)
+    if B is None:
+        return {"recorded": False}
+
+    def called(e):
+        x = h.index.entries.get(e) or {}
+        return x.get("short") or x.get("name") or e
+
+    def at_ticks(v):
+        return None if v is None or not len(v) else _ints([v[k] if 0 <= k < len(v) else np.nan for k in idx])
+    from viva_wholecell_explorer.regulation import base_of
+    gone = run.writer_delta(m["id"], P["fate"]["writer"])
+    gone = at_ticks(None if gone is None else -np.asarray(gone, dtype=float))
+    free = at_ticks(run.bulk_counts(m["id"]))
+    held = series.protein_total(mid)[1]
+    ms = ((reg.get("sources") or {}).get("monomers") or {}).get(mid) or {}
+    used = None
+    try:
+        got = run_view.history_table(run, ["global_time", P["fate"]["used"]])
+        row_of = {float(x): r for r, x in enumerate(got["global_time"].to_numpy())}
+        used = [got[P["fate"]["used"]][row_of[float(x)]].as_py() if float(x) in row_of else None for x in times]
+    except Exception:                            # noqa: BLE001 -- a run without the column: not recorded
+        pass
+    ok = B["check"]
+    ticks = [k for k in idx if 0 <= k < len(run.times)]
+    seen = {"lost": None, "min": None}
+    if free and gone:
+        seen = _seen_half_life(*[[np.nan if x is None else x for x in v] for v in (free, gone)], times)
+    return {
+        "recorded": True, "gone": gone, "free": free,
+        "held": [{"id": base_of(p["where"]) if p["kind"] != "machinery" else None, "kind": p["kind"], "mean": p["mean"],
+                  "name": called(base_of(p["where"])) if p["kind"] != "machinery" else p["where"].replace("_", " ")}
+                 for p in held if p["kind"] != "free" and p["mean"] > 0],
+        "half_life": {"model": m.get("half_life_min"), "source": ms.get("half_life"), **seen},
+        "kinds": len(B["n"]), "all": at_ticks(B["gone"]), "back": at_ticks(B["back"]), "used": used, "notes": P["fate"].get("notes") or [],
+        "check": None if ok is None else {"ticks": len(ticks), "agree": int(ok[ticks].sum())}}
+
+
 _READING: dict = {}             # (run name, process) -> the check over all proteins
 
 
@@ -1653,7 +1747,7 @@ def _reading(h, run, P, qs):
     gene's end with a finished protein (whole_cell PROCESSES). Without id: each protein, with how many started making it over
     the run, most first. With id, at each tick: how many started, how many are making it (and how many of those on an mRNA
     still being made), how many finished (what the process added to the protein, in the run's record), and how many were lost
-    with their mRNA. The last is worked out: those there before + started - finished - those there after. The protein's
+    with their mRNA; and what then becomes of the copies (``_protein_fate``). The lost ones are worked out: those there before + started - finished - those there after. The protein's
     copies; the units that carry its gene; and how many mRNAs of these there are, finished and still being made.
 
     ``check``: the lost ones of all proteins, added up, against the run's own count of them."""
@@ -1677,7 +1771,8 @@ def _reading(h, run, P, qs):
         rows = series.rows[idx[idx >= 0]]
         rows = rows[rows >= 0]
         began = np.asarray(series.a["p_init"][:, rows[series.valid["p_init"][rows]]]).sum(axis=1)
-        out = [{"id": mid, "made": called(mid)[0], "gene": called(mid)[1], "started": int(began[m["index"]])}
+        broken = (_broken_of(h, run, P, reg) or {}).get("n") or {}
+        out = [{"id": mid, "made": called(mid)[0], "gene": called(mid)[1], "started": int(began[m["index"]]), "gone": broken.get(mid)}
                for mid, m in reg["monomers"].items()]
         out.sort(key=lambda x: -x["started"])
         return h._json({**head, "ticks": len(times), "reactions": out})
@@ -1744,7 +1839,7 @@ def _reading(h, run, P, qs):
         "mrnas": {"full": summed(mrnas["mrna_tu_full"]), "nascent": summed(mrnas["mrna_tu_partial"])},
         # the process whose card shows these units being transcribed, where the model declares one
         "made_by": next((p["key"] for p in (_spec(h) or {}).get("processes") or [] if p["picture"] == "track"), None),
-        "notes": P.get("notes") or [],
+        "notes": P.get("notes") or [], "fate": _protein_fate(h, run, P, reg, series, idx, times, m, mid),
         "cell": [{"label": c["label"], "about": c.get("about"), "v": scalars.get(c["column"])} for c in P.get("cell") or []], "check": check})
 
 

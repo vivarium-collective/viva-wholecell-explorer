@@ -1979,7 +1979,8 @@ class Handler(BaseHTTPRequestHandler):
         if cache not in self._facts_cache:
             m = self._model_of(run)
             f = m.facts()
-            facts: dict = {"replichores": f.get("replichores"), "genome": f.get("genome"), "sizes": dict(f.get("sizes") or {})}
+            facts: dict = {"replichores": f.get("replichores"), "genome": f.get("genome"),
+                           "protein_parts": f.get("protein_parts"), "sizes": dict(f.get("sizes") or {})}
             if "ids" in f:
                 facts["ids"], facts["trna_aa"] = f["ids"], f.get("trna_aa")
             sz = facts["sizes"]
