@@ -12518,7 +12518,7 @@ function plCellDraw(FX) {
     (X.subs || []).forEach((p) => { const ep = layerOf(p); if (ep && !e) about.push(`Localization (model annotation): ${esc(p.name)}, a subunit of ${esc(X.F.name)}, in ${esc(((p.where || [])[0] || ep).label)}; its free molecules are drawn there.`); }); });
   if (ED) about.push("Envelope: drawn from the model's compartments (the outer membrane as the outline, the periplasm, the inner membrane); not to scale.");
   if (sept && sept.from_s != null) about.push(`Septum: constriction not recorded; drawn closing from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))} after birth) to division (${simTime(sept.to_s - (m.start_s != null ? m.start_s : m.time[0]))}), closed fraction = (elapsed fraction of that interval)³, fully closed at division. Chromosome segregation: not recorded; the two chromosomes are drawn moving toward the centres of the two halves on the same schedule.`);
-  const septSay = sept && sept.p > 0 ? ` · septum closure and chromosome segregation schematic, from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))}) to division: the run records both events, not their kinetics` : "";
+  const septSay = sept && sept.p > 0 ? " · septum and chromosome separation drawn for illustration, not recorded" : "";
   // a reaction picked in the Process card: its genes, ringed on the cell's DNA as followed ones are on the slice's.
   const GX = LENS && PL_GENES_OF.includes(LENS.picture) ? plPartsFx(LENS) : [];
   const ringed = GX.length > 0 && !!spotsAt && !!(onDna || toCell);
