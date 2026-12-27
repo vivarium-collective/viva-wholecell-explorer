@@ -9580,9 +9580,10 @@ function plWhere(v, copy) {
   return `${fmt(Math.abs(v))} bp ${v >= 0 ? "clockwise" : "counter-clockwise"} from ${o}${copy != null ? ` · chromosome copy index ${esc(String(copy))} (model's numbering)` : ""}`;
 }
 
-// off: drawn off the page, for the cell view, with the two chromosomes far enough apart that nothing of one reaches the
-// other (each a whole picture of its own for its daughter): {cv, W, H, R}; it keeps its crop, gene places and
-// coordinate lookup on itself, and writes nothing to the page (no key, notes, hover or close-up)
+// off: drawn off the page, for the cell view: {cv, W, H, R, gap}; it keeps its crop, gene places and coordinate lookup on
+// itself, and writes nothing to the page (no key, notes, hover or close-up). Without its words and its genes' arrows, which
+// would be too small to read there: the cell view draws its own. No gap given: the two chromosomes far enough apart that
+// nothing of one reaches the other (each a whole picture of its own for its daughter)
 // how far a theta's hanging copy sags from the line between its forks, in radii, at a copied fraction u of the way round
 const PL_SAG = (u) => 0.94 * u + 1.06 * u * u * u;
 // where each followed name was last put on the chromosome (nameSpot)
@@ -9598,17 +9599,17 @@ function plDrawChrom(off = null) {
   const k0 = off ? 1 : plShrink(cv, 560, 260);
   const dpr = off ? window.devicePixelRatio || 1 : gDensity(cv) * k0, W = off ? off.W : (cv.clientWidth || 560) / k0, H = off ? off.H : Math.round(W / PL_CHROM_ASPECT);
   cv.width = W * dpr; cv.height = H * dpr;
-  const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  const c = cv.getContext("2d"); c.scale(dpr, dpr); if (off) { delete c.fillText; delete c.strokeText; }
   const hid = off ? "pl-chrom-apart" : cv.id;
   PL_HITS[hid] = []; if (!off) plHover(cv);
   const hit = (x, y, r, text) => plHit(hid, x, y, r, text);
   // off the page: the same size, with room between the two for each one's second copy swung out toward the other
-  let R = off ? off.R : Math.min(W * 0.2, (H - 52) / 2), gap = off ? 4 * R + 24 : 14, cx = W / 2 - R - gap / 2;
+  let R = off ? off.R : Math.min(W * 0.2, (H - 52) / 2), gap = off ? off.gap ?? 4 * R + 24 : 14, cx = W / 2 - R - gap / 2;
   const cy = H / 2;
   // what it keeps: the page's drawing on the player, the off-page one on itself
   const OUT = off || PLAYER;
   // the part of the drawing the cell view shows (set again below, once the forks say how far apart the two are)
-  { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); OUT.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr}; }
+  { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); OUT.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr, page: {W, H, R, gap}}; }
   OUT.genePx = []; OUT.chromAt = null; OUT.spotsAt = null;
   const rp = m.replichores || [1, 1];
   const ang = (x) => x >= 0 ? Math.PI * Math.min(1, x / rp[0]) : -Math.PI * Math.min(1, -x / rp[1]);
@@ -9664,6 +9665,7 @@ function plDrawChrom(off = null) {
   if (!f) { c.fillStyle = mute; c.fillText("loading this time point…", cx, cy); if (!off) $("#pl-chleg").style.visibility = "hidden"; return; }
   if (!off) $("#pl-chleg").style.visibility = "";          // while a time point loads its legend is hidden, not emptied: it keeps its line
   if (f.not_recorded) { c.fillStyle = mute; c.fillText("not recorded at this time point", cx, cy); if (!off) $("#pl-chleg").innerHTML = "not recorded at this time point"; return; }
+  if (off) c.fillText = c.strokeText = () => {};           // from here on the cell view can place its own words (spotsAt)
   const fc = cf ? (fv > 0 && fv < 1 ? [fv * rp[0], -fv * rp[1]] : []) : (f.forks || {}).c || [];
   const fd = cf ? fc.map(() => 0) : (f.forks || {}).d || [];
   const parent = fd.length ? [...new Set(fd)] : [];
@@ -9695,7 +9697,7 @@ function plDrawChrom(off = null) {
     if (e > 0) { R = Math.min(R, (W - 106 - lab) / (4 + e)); gap = 14 + e * R + lab; cx = W / 2 - R - gap / 2; }
   }
   // the part of the drawing the cell view shows, small (both copies, once apart), and where the followed gene is
-  { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); OUT.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr}; }
+  { const x = Math.max(0, cx - R - 46), y = Math.max(0, cy - R - 24); OUT.chromCrop = {x, y, w: Math.min(W, cx + 3 * R + gap + 46) - x, h: Math.min(H, cy + R + 24) - y, dpr, page: {W, H, R, gap}}; }
   // where each domain is drawn: a centre, a radius along the angle, and which side its marks go
   let place = null, shape = "";
   let spots = null;                                    // spots(x): a place on every copy that has coordinate x, and its domain
@@ -10030,7 +10032,7 @@ function plDrawChrom(off = null) {
         c.font = `600 ${plWords(12, k0)}px ${css("--font")}`;
         const P = nameSpot(name, spots(mid)[0]);
         boxes.push(P.b); for (let x = P.b[0] + 8; x < P.b[2]; x += 14) hit(x, (P.b[1] + P.b[3]) / 2, 9, bandSay);
-        if (P.far > 34 && !TR) { const [ux, uy] = spots(mid)[0].at(8); c.save(); c.globalAlpha = 0.6; c.strokeStyle = mute; c.lineWidth = 1; c.beginPath(); c.moveTo(ux, uy);
+        if (P.far > 34 && !TR && !off) { const [ux, uy] = spots(mid)[0].at(8); c.save(); c.globalAlpha = 0.6; c.strokeStyle = mute; c.lineWidth = 1; c.beginPath(); c.moveTo(ux, uy);
           c.lineTo(Math.max(P.b[0], Math.min(P.b[2], ux)), Math.max(P.b[1], Math.min(P.b[3], uy))); c.stroke(); c.restore(); }
         P.lines.forEach((t, k) => { const y = P.y0 + k * P.LH + 4;
           // where there was no room in the clear: kept readable over what it crosses by a halo in the panel's colour
@@ -10043,7 +10045,7 @@ function plDrawChrom(off = null) {
       }
       // the promoter arrow: at the promoter, on each copy that fired; by the gene's name, on no copy, for starts whose
       // copy the run's records do not tell
-      const st = FXi.lastStart(sp), here = st ? spots(sp.prom) : [];
+      const st = off && !TR ? null : FXi.lastStart(sp), here = st ? spots(sp.prom) : [];
       let told = 0;
       ((st && st.on) || []).forEach(([d, n]) => {
         const dn = plCopyNow(d, here.map((q) => q.d), f.tree), q = here.find((q) => q.d === dn); if (!q) return;
@@ -10165,6 +10167,13 @@ function plDrawChrom(off = null) {
     plDrawChrom(A);
     PLAYER.apart = A;
   }
+}
+
+// one chromosome, or copies not yet apart: the card's drawing again, off the page and without its words, for the cell view
+function plChromPlain() {
+  const P = PLAYER.chromCrop && PLAYER.chromCrop.page; if (!P || !$("#pl-chrom")) return null;
+  const A = PLAYER.plainOff || (PLAYER.plainOff = {cv: document.createElement("canvas")});
+  plDrawChrom(Object.assign(A, P)); return A;
 }
 
 // the followed gene up close: each of its units as an arrow (its direction of transcription), one row per copy of it on
@@ -11673,9 +11682,9 @@ function plCellDraw(FX) {
   }
   const nWall = PL_HITS[cv.id].length;               // what is said on hover so far: the cell's outline and envelope
   // the chromosome, the chromosome view made small, in the middle
-  // two whole chromosomes: the drawing made apart for the cell (each daughter its own whole picture), else the card's
+  // two whole chromosomes: the drawing made apart for the cell (each daughter its own whole picture), else as the card has it
   const AP = PLAYER.chromApart && PLAYER.apart && PLAYER.apart.chromCrop ? PLAYER.apart : null;
-  const src = AP ? AP.cv : $("#pl-chrom"), crop = AP ? AP.chromCrop : PLAYER.chromCrop;
+  const plain = AP || SL ? null : plChromPlain(), src = AP ? AP.cv : plain && plain.cv, crop = AP ? AP.chromCrop : plain && plain.chromCrop;
   const genePx = AP ? AP.genePx : PLAYER.genePx, chromAt = AP ? AP.chromAt : PLAYER.chromAt;
   let nuc = null, toCell = null;
   // the two copies, once apart, moved toward the middles of the halves the cell is dividing into, as far as the run
@@ -11927,8 +11936,8 @@ function plCellDraw(FX) {
   const dnaAt = (d, x) => onDna ? onDna(d, x, asideOf(d, x)) : toCell && chromAt ? toCell(chromAt(d, x, 0)) : null;
   const outAt = (d, x, p) => { if (onDna) return -Math.PI / 2; const q = toCell(chromAt(d, x, 12)); return Math.atan2(q[1] - p[1], q[0] - p[0]); };
   // the origin and the terminus, on every copy: on the slice's DNA a short line across it, with its name (once for copies
-  // that lie together); on the chromosome view made small, whose own marks and names are too small to read and fade with it, drawn
-  // again at a size to read. Drawn last, over the rest (siteMarks)
+  // that lie together); on the chromosome view made small, which comes without names and whose own marks are small and fade with it, drawn
+  // at a size to read. Drawn last, over the rest (siteMarks)
   const siteBoxes = () => !spotsAt || !(onDna || toCell) ? [] : [0, (m.replichores || [])[0]].filter((x) => x != null)       // where those lines are: no name on one
     .flatMap((x) => spotsAt(x).map((q) => onDna ? dnaAt(q.d, x) : toCell(q.at(0)))).filter(Boolean).map(([u, v]) => [u - 7, v - 6, u + 7, v + 6]);
   const siteMarks = () => { if (!spotsAt || !(onDna || (toCell && chromAt))) return;
@@ -12206,12 +12215,13 @@ function plCellDraw(FX) {
         arrow(x - out - 14, y - out, here.filter((u) => u.untold > 0 && sites.find((e) => e.some((o) => o.sp === u.sp)) === z).map((u) => ({...u, n: u.untold, say: u.st.on ? "which chromosome copy could not be determined" : "chromosome copy not recorded"})));
         tags.push({k: tags.filter((t) => t.gene === short).length, x, y, out, col, ink: Xs.length > 1 && Xs[0].ink, gene: short, text: short + (many > 1 ? ` ×${fmt(many)}` : "")}); });
     });
-    // each gene's name below its rings (above, if another is there), the first copy of each first; none laid on another: where
+    // each gene's name below its rings (above, if another is there; on the chromosome made small, where oriC's name often
+    // is, clear of a start's arrow, lit or not, so it does not move when one starts), the first copy of each first; none laid on another: where
     // there is no room (a complex of many genes) the ring says it on hover
     c.font = `600 ${plWords(12, k0)}px ${font}`;
     const marks = siteBoxes();
     tags.sort((p, q) => p.k - q.k).forEach((t) => { const w = c.measureText(t.text).width / 2, held = (x) => Math.max(w + 4, Math.min(W - w - 4, x)), side = t.out + w + 5;
-      const [x, y] = [[t.x, t.y + t.out + 13], [t.x, t.y - t.out - 5], ...(onDna ? [] : [[t.x - side, t.y + 4], [t.x + side, t.y + 4]])].map(([u, v]) => [held(u), v]).find(([x, v]) => v - 10 > y0 + ED && v + 3 < y0 + h - ED && !marks.some((z) => x - w < z[2] && x + w > z[0] && v - 9 < z[3] && v + 2 > z[1]) && !tagBoxes.some((z) => x - w - 3 < z[2] && x + w + 3 > z[0] && v - 11 < z[3] && v + 4 > z[1])
+      const [x, y] = [[t.x, t.y + t.out + 13], [t.x, t.y - t.out - (onDna ? 5 : 14)], ...(onDna ? [] : [[t.x - side, t.y + 4], [t.x + side, t.y + 4]])].map(([u, v]) => [held(u), v]).find(([x, v]) => v - 10 > y0 + ED && v + 3 < y0 + h - ED && !marks.some((z) => x - w < z[2] && x + w > z[0] && v - 9 < z[3] && v + 2 > z[1]) && !tagBoxes.some((z) => x - w - 3 < z[2] && x + w + 3 > z[0] && v - 11 < z[3] && v + 4 > z[1])
         && !(crowd && ringBoxes.some((z) => x - w < z[2] && x + w > z[0] && v - 9 < z[3] && v + 2 > z[1]))) || [];
       if (y == null) return; tagBoxes.push([x - w - 3, y - 11, x + w + 3, y + 4]); names.push(() => { c.font = `600 ${plWords(12, k0)}px ${font}`; c.textAlign = "center"; c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = css("--panel"); c.strokeText(t.text, x, y); c.fillStyle = t.col;
         if (!t.ink) { c.fillText(t.text, x, y); return; }
@@ -12228,6 +12238,10 @@ function plCellDraw(FX) {
     const tone = css("--muted");
     used.set("gene", [svg(14, `<circle cx="7" cy="6" r="4.6" fill="none" stroke="${tone}" stroke-width="1.6"/>`), "where its gene's unit starts, on the slice's DNA"]);
     used.set("all", ["", "every one of the followed molecules is drawn, not only the slice's share; the slice is faded behind"]);
+  }
+  if (FX && !SL && toCell && spotsAt) {
+    ringGenes(plByGenes(plShown()), "followed:");
+    used.set("gene", [`<svg width="14" height="12" aria-hidden="true"><circle cx="7" cy="6" r="4.6" fill="none" stroke="${css("--muted")}" stroke-width="1.6"/></svg>`, "where its gene's unit starts, on the chromosome"]);
   }
   if (FX && FX.F.kind === "rna") {
     // an RNA gene's RNA: being made at its gene (an rRNA's, which the run counts), each with its RNA polymerase; its
@@ -12249,8 +12263,8 @@ function plCellDraw(FX) {
     } else key.push(`<span class="cat">count not recorded</span>`);
     if (EX) key.unshift(...exactKey(FX, EX));
     else if (FX.step.being_made) { key.unshift(group("transcripts", `${nb(K.making(cm), part, wideOf(FX, "being_made"), "being made")}${drawn(genes.length && part != null ? Math.min(part, 30) : 0, part)}`));
-      about.unshift(`Nascent transcripts drawn at the gene on the chromosome, each with its RNA polymerase. Promoter arrow: transcription initiation, on the chromosome copy it was on (${SL ? "left of its ring" : "beside the gene's name"} when the copy is not known); fades over ${PL_GLOW - 1} time steps.`); }
-    else if (!EX) about.unshift(`Nascent-transcript counts are recorded for mRNA and rRNA only; none drawn for this RNA. Promoter arrow: transcription initiation, on the chromosome copy it was on (${SL ? "left of its ring" : "beside the gene's name"} when the copy is not known); fades over ${PL_GLOW - 1} time steps.`);
+      about.unshift(`Nascent transcripts drawn at the gene on the chromosome, each with its RNA polymerase. Promoter arrow: transcription initiation, on the chromosome copy it was on (left of its ring when the copy is not known); fades over ${PL_GLOW - 1} time steps.`); }
+    else if (!EX) about.unshift(`Nascent-transcript counts are recorded for mRNA and rRNA only; none drawn for this RNA. Promoter arrow: transcription initiation, on the chromosome copy it was on (left of its ring when the copy is not known); fades over ${PL_GLOW - 1} time steps.`);
   } else if (FX) {
     const {at, F} = FX, n = (k) => { const x = at(k); return x == null ? null : Math.round(x); };
     // its copies (a protein's dots, a complex's hexagons) in its own colour; a complex's free subunits as green dots
@@ -12304,7 +12318,7 @@ function plCellDraw(FX) {
     if (!EX) about.unshift(split ? `Nascent mRNAs drawn at the gene on the chromosome, each with its RNA polymerase${rpS != null ? " and its co-transcriptionally bound ribosomes (smaller; translation initiates before transcription ends)" : ""}; full-length mRNAs at schematic positions in the cell (at most 80 drawn), carrying the other ribosomes translating ${FX.subs ? "its subunits" : "it"} (polysomes, up to eight per row).`
       : "The run records mRNA counts without distinguishing nascent from full-length: all are drawn in the cell.",
       FX.subs && FX.spans.some((sp) => sp.genes.length > 1) ? "mRNA is recorded per gene: a polycistronic transcript carrying two of its genes counts for each." : "",
-      `Promoter arrow: transcription initiation, on the chromosome copy it was on (${SL ? "left of its ring" : "beside the gene's name"} when the copy is not known); full opacity at that time step, fading over the next ${PL_GLOW - 1}.`);
+      `Promoter arrow: transcription initiation, on the chromosome copy it was on (left of its ring when the copy is not known); full opacity at that time step, fading over the next ${PL_GLOW - 1}.`);
   }
   // the others followed: their mRNAs and the ribosomes on them (an RNA's transcripts being made), all in their
   // colours, and their copies; the key a row for each one followed (the one in detail first)
@@ -12331,7 +12345,7 @@ function plCellDraw(FX) {
     }
     flush(X);
   });
-  if (FX) sym("ring", G.ring(), `transcription initiation, on the gene copy it was on (${SL ? "left of its ring" : "beside the gene's name"}: copy not known); full opacity at that time step, fading over the next ${PL_GLOW - 1}`);
+  if (FX) sym("ring", G.ring(), `transcription initiation, on the gene copy it was on (left of its ring: copy not known); full opacity at that time step, fading over the next ${PL_GLOW - 1}`);
   if (FX) about.push(exact ? "" : "Nascent transcripts are drawn from their own RNA polymerase, at its recorded position and chromosome copy, as long as it has transcribed (1 px per 120 nt, 8–70 px). The run does not record which unit each polymerase is on: it is determined from where and when each started. They can be a few more than the per-gene count, which leaves out transcripts already marked for degradation. Those whose polymerase is not known (there since birth) are shared out over the gene's copies at equal length (schematic).");
   if (several) about.push("Several followed: each one's mRNAs, nascent transcripts and molecules are in its colour (molecules as dots, open = free, filled = not free; mRNAs as wavy lines); ribosomes share one colour. At most 80 full-length mRNAs are drawn in total.");
   names.forEach((f) => f());
@@ -12504,17 +12518,14 @@ function plCellDraw(FX) {
     (X.subs || []).forEach((p) => { const ep = layerOf(p); if (ep && !e) about.push(`Localization (model annotation): ${esc(p.name)}, a subunit of ${esc(X.F.name)}, in ${esc(((p.where || [])[0] || ep).label)}; its free molecules are drawn there.`); }); });
   if (ED) about.push("Envelope: drawn from the model's compartments (the outer membrane as the outline, the periplasm, the inner membrane); not to scale.");
   if (sept && sept.from_s != null) about.push(`Septum: constriction not recorded; drawn closing from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))} after birth) to division (${simTime(sept.to_s - (m.start_s != null ? m.start_s : m.time[0]))}), closed fraction = (elapsed fraction of that interval)³, fully closed at division. Chromosome segregation: not recorded; the two chromosomes are drawn moving toward the centres of the two halves on the same schedule.`);
-  const septSay = sept && sept.p > 0 ? ` · septum closure and chromosome segregation schematic, from the end of replication (${simTime(sept.from_s - (m.start_s != null ? m.start_s : m.time[0]))}) to division: the run records both events, not their kinetics` : "";
-  // a reaction picked in the Process card: its genes, ringed on the cell's DNA as followed ones are on the slice's. Followed
-  // genes on the chromosome view made small are drawn already, so there only said
+  const septSay = sept && sept.p > 0 ? " · septum and chromosome separation drawn for illustration, not recorded" : "";
+  // a reaction picked in the Process card: its genes, ringed on the cell's DNA as followed ones are on the slice's.
   const GX = LENS && PL_GENES_OF.includes(LENS.picture) ? plPartsFx(LENS) : [];
   const ringed = GX.length > 0 && !!spotsAt && !!(onDna || toCell);
   if (ringed) { const n0 = names.length; ringGenes(plByUnits(GX), "encodes"); names.slice(n0).forEach((f) => f());
     used.set("gene", [`<svg width="14" height="12" aria-hidden="true"><circle cx="7" cy="6" r="4.6" fill="none" stroke="${css("--muted")}" stroke-width="1.6"/></svg>`, "where the unit of a gene of the reaction starts, on the DNA"]);
     about.push(`Rings on the DNA: where the units of the reaction's genes start, on each copy of the chromosome that has them, each in the colour of the protein or RNA it encodes. The order along the DNA is the model's; ${onDna ? "how the DNA is folded" : "where the chromosome lies in the cell"} is drawn for illustration.`); }
   siteMarks();
-  if (!onDna && !ringed && toCell && spotsAt) plByUnits(plShown()).forEach((Xs) => Xs[0].spans.forEach((sp) => spotsAt(sp.prom).forEach((q) => { const p = toCell(q.at(0));
-    if (p) hit(p[0], p[1], 6, `${plGenesSay(sp)}<br>followed: ${Xs.map((X) => esc(X.F.name)).join(", ")} · where the DNA lies in the cell is schematic`); })));
   const foot = sp != null ? "dividing · septation schematic: the run records the division event, not its mechanics"
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this time point`
     : `${lab(cell.volume)} ${plNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${plNum(v(cell.division))}` : ""}${LENS ? "" : sliceSay + septSay}`;

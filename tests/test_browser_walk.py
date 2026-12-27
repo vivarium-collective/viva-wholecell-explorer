@@ -506,6 +506,43 @@ def test_following_a_protein_in_the_slice_draws_every_copy(page, with_run):
 
 
 
+def test_the_schematic_names_each_place_on_the_chromosome_once_at_a_size_to_read(page, with_run):
+    """The schematic cell holds the Chromosome panel's drawing made small: it comes without its words, too small to read there,
+    and the cell writes its own over it. A followed gene is ringed and named, as in the slice."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    copies = [r for r in cat["rows"] if r.get("end")]
+    if not copies:
+        pytest.skip("the run recorded no protein copies")
+    pid = max(copies, key=lambda r: r["end"])["id"]
+    p.open(f"/?run={RUN}#player/{urllib.parse.quote(pid)}", ".plfollow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("typeof PLAYER !== 'undefined' && PLAYER.focus && PLAYER.focus.id", timeout=WAIT_MS)
+    p.pg.evaluate("localStorage.setItem('pl.look', 'schematic')")
+    try:
+        for at in (0, 0.5, 0.97):
+            p.pg.evaluate("(at) => plSeek(Math.floor(PLAYER.meta.time.length * at))", at)
+            p.pg.wait_for_function("plFrameReady(PLAYER.i)", timeout=WAIT_MS)
+            # every word written while the two are drawn, by the canvas it is written on (one off the page has no id)
+            d = p.pg.evaluate("""() => { const P = CanvasRenderingContext2D.prototype, was = P.fillText, copy = P.drawImage, said = [], from = [];
+              P.fillText = function (t, ...r) { said.push([this.canvas.id, String(t), parseFloat(this.font.match(/([\\d.]+)px/)[1]) * plShrink(this.canvas, 620, 260)]); return was.call(this, t, ...r); };
+              P.drawImage = function (src, ...r) { if (this.canvas.id === "pl-cellcv") from.push(src.id || ""); return copy.call(this, src, ...r); };
+              try { plDrawChrom(); plCell(); } finally { P.fillText = was; P.drawImage = copy; }
+              return {from, off: said.filter((s) => !s[0]), cell: said.filter((s) => s[0] === "pl-cellcv"), genes: plFocus().spans.flatMap((s) => s.genes), placed: !!PLAYER.spotsAt,
+                      origin: PLAYER.meta.chromosome && PLAYER.meta.chromosome.origin, rings: PL_HITS["pl-cellcv"].filter((h) => /<br>followed: /.test(h[3])).length}; }""")
+            if not d["placed"]:
+                continue                                   # this run does not say where things are on its chromosome
+            assert not d["off"], f"words on the small drawing, under the cell's own: {d['off']}"
+            assert d["from"] and "pl-chrom" not in d["from"], "the cell copies the panel's own drawing, words and all"
+            words = [t for _, t, _ in d["cell"]]
+            assert d["origin"] in words, words
+            assert all(px >= 8.4 for _, _, px in d["cell"]), d["cell"]
+            if d["genes"]:
+                assert d["rings"] > 0 and any(g in w for g in d["genes"] for w in words), d
+    finally:
+        p.pg.evaluate("localStorage.removeItem('pl.look')")
+
+
 def test_what_is_faded_behind_the_followed_still_says_what_it_is(page, with_run):
     """Hovering the cell while something is followed: what is followed answers wherever it is, and what is faded behind it
     answers elsewhere, saying that it is the background."""
