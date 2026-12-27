@@ -474,11 +474,12 @@ def _protein(h, reg, series, run, idx, eid):
     ]
     entry = h.index.entries.get(eid) or {}
     gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
+    place = _gene_at(h, cc)
     poly = _polysomes(run, series, tus, idx)
     return {
         "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene, "where": _where(h, eid),
         "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
-                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
+                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene, "gene_at": place,
                    # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
                    "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u),
                    # on which chromosome copy each of them was, where the run's records tell (polymerases.py)
@@ -540,12 +541,13 @@ def _rna(h, reg, series, run, idx, eid, c):
     ]
     entry = h.index.entries.get(eid) or {}
     gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
+    place = _gene_at(h, cc)
     rna_kind = "rRNA" if cc.get("is_rRNA") else "tRNA" if (reg.get("rna_charged") or {}).get(cc["id"]) else "RNA"
     labels = {"being_made": "nascent", "made_mature": "matured", "degraded": "degraded"}
     return {
         "id": eid, "name": entry.get("short") or entry.get("name") or eid, "gene": gene, "rna_kind": rna_kind,
         "units": [{"index": u, "id": reg["tus"][u]["id"], "coordinate": reg["tus"][u]["coordinate"],
-                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene,
+                   "forward": reg["tus"][u]["forward"], "length": reg["tus"][u]["length"], "gene": gene, "gene_at": place,
                    # this unit's own transcription starts, and its transcripts cut short by a fork, each tick
                    "starts": _ticks_of(series, idx, "init", u), "cut_short": _ticks_of(series, idx, "cut_short", u),
                    # on which chromosome copy each of them was, where the run's records tell (polymerases.py)
@@ -588,6 +590,13 @@ def _other_build(h, run) -> bool:
     known to be this one's (h._same_layout): they are not read, and the page says why."""
     from viva_wholecell_explorer import regulation as regm
     return not h._same_layout(run) and regm.ExpressionSeries.available(run)
+
+
+def _gene_at(h, cistron) -> "dict | None":
+    """A gene's own place, as the model gives it: ``start`` (its first base transcribed, bp from the origin), ``length`` and
+    ``forward``. None where the model does not say."""
+    g = ((h._rna_roles() or {}).get("cistrons") or {}).get(cistron["id"]) or cistron.get("geometry")
+    return {k: g[k] for k in ("start", "length", "forward")} if g and g.get("start") is not None else None
 
 
 def focus(h, qs):

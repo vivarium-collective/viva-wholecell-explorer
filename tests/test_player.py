@@ -3,6 +3,7 @@ own lists, never another tick's."""
 from __future__ import annotations
 
 import pytest
+from types import SimpleNamespace
 
 from viva_wholecell_explorer import player_routes
 from viva_wholecell_explorer_builders import whole_cell
@@ -1362,3 +1363,36 @@ def test_a_units_card_names_the_proteins_made_from_its_rna_where_the_model_shows
         assert player_routes._read_from(h, _TP_REG, 1) == {"key": "tl", "of": [{"id": "P", "name": "Pee"}, {"id": "Q", "name": "Q"}]}
     with mock.patch.object(player_routes, "_spec", lambda h: {"processes": []}):
         assert player_routes._read_from(h, _TP_REG, 1) is None
+
+
+# ---- where the origin, the terminus and a gene are ----
+
+def test_the_ends_of_the_origin_and_the_terminus_are_the_built_models_or_left_out(tmp_path):
+    """The built model keeps the middle of each site; its ends come from the table it was built from, and only where their
+    middle is the model's: a table that has changed since gives none, and the next table is asked."""
+    from viva_wholecell_explorer_builders.v2ecoli import model_facts
+    a, b, c = 40, 61, 300                                   # the origin's ends; the terminus's middle
+    sd = SimpleNamespace(process=SimpleNamespace(replication=SimpleNamespace(oric_coordinate=round((a + b) / 2), terc_coordinate=c)),
+                         molecule_ids=SimpleNamespace(oriC_site="O", terC_site="T"))
+
+    def table(name, *rows):
+        f = tmp_path / name
+        f.write_text("# a comment\n" + "\n".join("\t".join(f'"{x}"' if isinstance(x, str) else str(x) for x in r)
+                                                 for r in [("id", "left_end_pos", "right_end_pos"), *rows]) + "\n")
+        return f
+    moved = table("moved.tsv", ("O", a + 9, b + 9), ("T", "null", "null"))
+    built = table("built.tsv", ("O", a, b), ("T", c - 4, c + 4))
+    middle = {"origin": {"id": "O", "at": round((a + b) / 2)}, "terminus": {"id": "T", "at": c}}
+    assert model_facts._sites(sd, []) == model_facts._sites(sd, [moved]) == middle
+    assert model_facts._sites(sd, [moved, built]) == {"origin": {**middle["origin"], "from": a, "to": b},
+                                                      "terminus": {**middle["terminus"], "from": c - 4, "to": c + 4}}
+
+
+def test_a_genes_own_place_is_the_models_or_not_said():
+    """From the model's list of genes, else from the gene's own record; a model that gives neither says nothing."""
+    from viva_wholecell_explorer import player_routes
+    place = {"start": -7, "length": 30, "forward": False}
+    h = SimpleNamespace(_rna_roles=lambda: {"cistrons": {"g": {**place, "kind": "mRNA"}}})
+    none = SimpleNamespace(_rna_roles=lambda: None)
+    assert player_routes._gene_at(h, {"id": "g"}) == player_routes._gene_at(none, {"id": "x", "geometry": place}) == place
+    assert player_routes._gene_at(h, {"id": "x"}) is None and player_routes._gene_at(none, {"id": "g", "geometry": None}) is None
