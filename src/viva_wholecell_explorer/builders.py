@@ -67,9 +67,9 @@ def _source_dir() -> Path:
     return Path(importlib.util.find_spec("viva_wholecell_explorer_builders").origin).parent
 
 
-def _hash_files(root: Path, pattern="*.py") -> str:
+def _hash_files(root: Path, *patterns) -> str:
     h = hashlib.sha256()
-    for f in sorted(root.rglob(pattern)):
+    for f in sorted({f for p in patterns or ("*.py",) for f in root.rglob(p)}):
         if "__pycache__" in f.parts:
             continue
         h.update(str(f.relative_to(root)).encode())
@@ -88,7 +88,8 @@ def _memo(what, key, fn):
 
 
 def builders_hash() -> str:
-    return _memo("builders", "", lambda: _hash_files(_source_dir()))
+    """The builders' code and the data files they read beside it (ids retired from the database, map layouts ...)."""
+    return _memo("builders", "", lambda: _hash_files(_source_dir(), "*.py", "*.json"))
 
 
 def model_code_hash(repo) -> str:

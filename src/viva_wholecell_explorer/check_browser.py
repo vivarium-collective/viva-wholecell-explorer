@@ -421,6 +421,13 @@ def main(argv=None) -> int:
                 find(h, "#side h1" if h else "#linbar")
                 w = pg.evaluate("document.documentElement.scrollWidth")
                 check(f"a phone (420 px): {h or 'the front page'} fits the width", w <= 420, f"{w} px wide")
+            # the Genome page: every gene, as a ring and in rows, where the model places its genes
+            if pg.evaluate("supports('genome')"):
+                find("#genome", "#gn-over")
+                for view in ("ring", "rows"):
+                    pg.click(f"[data-gnview={view}]")
+                    w = pg.evaluate("document.documentElement.scrollWidth")
+                    check(f"a phone (420 px): the Genome page as {view} fits the width", w <= 420, f"{w} px wide")
             # the Cell player: its bar, drawings and charts, with nothing followed and with each process followed
             find("#player", "#pl-chrom")
             pg.wait_for_function("PLAYER.meta && PLAYER.frames.get(PLAYER.i)", timeout=60000)

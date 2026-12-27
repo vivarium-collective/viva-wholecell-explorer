@@ -53,3 +53,26 @@ def test_the_current_release_is_read_from_biocycs_public_list():
 def test_the_shipped_list_says_which_release_it_is_from():
     data = er.load()
     assert data["ecocyc_version"] and data["generated"] and set(data["ids"]) == {"molecules", "genes", "reactions"}
+
+
+def test_the_genes_of_the_genome_page_are_checked_too():
+    """Those the model does not simulate are named by no other page: one the release lacks is listed with the genes."""
+    from viva_wholecell_explorer_builders.v2ecoli import ecocyc_release as R
+    genes = R.genome_genes({"cistrons": [{"gene_id": "a"}]}) | R.genome_genes({"genome": {"other_genes": [{"id": "b"}, {"id": "c"}]}})
+    assert genes == {"a", "b", "c"}
+    assert R.missing({"entries": {"m": {"kind": "metabolite", "gene": {"id": "d"}}}}, {"a", "c"}, genes)["genes"] == ["b", "d"]
+
+
+def test_a_new_list_rebuilds_the_views_that_read_it(tmp_path, monkeypatch):
+    """The builders' data files count as their code does: the list alone changes with a new release."""
+    from viva_wholecell_explorer import builders
+    (tmp_path / "b.py").write_text("x = 1")
+    (tmp_path / "list.json").write_text("[1]")
+    monkeypatch.setattr(builders, "_source_dir", lambda: tmp_path)
+    monkeypatch.setattr(builders, "_HASHES", {})
+    first = builders.builders_hash()
+    builders._HASHES.clear()
+    assert builders.builders_hash() == first
+    (tmp_path / "list.json").write_text("[2]")
+    builders._HASHES.clear()
+    assert builders.builders_hash() != first

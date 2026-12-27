@@ -471,3 +471,8 @@ def test_no_id_missing_from_the_ecocyc_release_is_linked(index):
             assert ec["url"] is None and ec["note"], ec["id"]
         if (ec.get("also") or {}).get("id") in missing:
             assert ec["also"]["url"] is None, ec["also"]["id"]
+
+
+def test_a_cell_the_tables_write_null_is_no_name():
+    from viva_wholecell_explorer_builders.v2ecoli.name_index import _unstring
+    assert [_unstring(x) for x in ('"abc"', "null", '""', None, '"nullA"')] == ["abc", "", "", "", "nullA"]

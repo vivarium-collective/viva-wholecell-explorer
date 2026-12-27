@@ -1,0 +1,60 @@
+"""The Genome page's data (/api/genome): each gene and unit where the model puts it, in the genome's own numbering."""
+from types import SimpleNamespace
+
+from viva_wholecell_explorer import genome_routes
+
+G = {"origin": 70, "length": 100, "before": -1, "sites": {"origin": {"id": "o", "at": 70}}}
+
+
+def _get(genome, cistrons, tus, tfs=(), monomers=None, entries=None):
+    sent = []
+    reg = {"cistrons": cistrons, "tus": tus, "tfs": list(tfs), "monomers": monomers or {}}
+    h = SimpleNamespace(model=SimpleNamespace(facts=lambda: {"genome": genome} if genome else {}), regulation=lambda: reg,
+                        index=SimpleNamespace(entries=entries or {}), _genes=lambda: {}, _rna_roles=lambda: {}, _family=lambda: None,
+                        _model_name=lambda: "a model", _json=lambda o, status=200: sent.append((o, status)))
+    genome_routes.get(h, {})
+    return sent[0]
+
+
+def _gene(i, start, length, forward, tus=(0,)):
+    place = None if start is None else {"start": start, "length": length, "forward": forward, "kind": "mRNA"}
+    return {"id": f"c{i}", "gene_id": f"g{i}", "tus": list(tus), "geometry": place}
+
+
+def _unit(i, cistrons, start, length, forward, tfs=()):
+    return {"id": f"u{i}[c]", "cistrons": cistrons, "coordinate": start, "length": length, "forward": forward, "tfs": list(tfs)}
+
+
+def test_a_stretch_is_given_by_its_two_ends_on_the_genome():
+    """Forward and reverse, on either side of the origin, and across the genome's first base."""
+    ends = lambda *a: genome_routes._ends(G, *a)                                             # noqa: E731
+    assert ends(0, 1, True) == (70, 70) and ends(5, 10, True) == (75, 84) and ends(5, 10, False) == (66, 75)
+    assert ends(-1, 1, True) == (68, 68)                    # the model holds a place before the origin one closer to it
+    assert ends(25, 10, True) == (95, 104) and ends(35, 10, False) == (96, 105)              # over the last base: past the length
+    covered = {(p - 1) % 100 + 1 for p in range(96, 106)}
+    assert covered == {96, 97, 98, 99, 100, 1, 2, 3, 4, 5}
+
+
+def test_what_has_no_place_is_counted_and_what_a_factor_does_is_the_models():
+    tfs = [{"id": "F", "gene": "facA"}, {"id": "H", "gene": None}]
+    d, status = _get({**G, "other_genes": [{"id": "x", "symbol": "xyz", "from": 3, "to": 9, "forward": False, "kind": "left out"}],
+                      "gene_pages": {"url": "https://db/{}", "missing": ["x"], "note": "Not there."}},
+                     [_gene(0, None, 0, True), _gene(1, 5, 10, False)],
+                     [_unit(0, [0, 1], 5, 10, False, [{"tf": 1, "fold_bound": 0.25}, {"tf": 0, "fold_bound": None}]), _unit(1, [0], None, 0, True)],
+                     tfs, {"P": {"cistron": 1}}, {"P": {"name": "a protein"}, "H": {"short": "Haitch", "name": "the H factor"}, "u0": {"name": "facAB"}})
+    assert status == 200 and d["no_place"] == {"genes": 1, "units": 1} and d["others_known"] is True
+    one, other = d["genes"]
+    assert (one["id"], one["from"], one["to"], one["page"], one["name"], one["simulated"]) == ("g1", 66, 75, "P", "a protein", True)
+    assert (other["id"], other["simulated"], other["page"]) == ("x", False, None)
+    assert (one["link"], other["link"], d["no_link"]) == ("https://db/g1", None, "Not there.")
+    assert [(u["id"], u["genes"], u["tfs"]) for u in d["units"]] == [("u0", [0], [[1, 0.25], [0, None]])]
+    assert [(u["name"], u["page"], u["start"]) for u in d["units"]] == [("facAB", "u0", 5)]
+    assert [(t["name"], t["title"]) for t in d["tfs"]] == [("FacA", None), ("Haitch", "the H factor")]
+
+
+def test_a_model_that_does_not_say_where_its_genes_are_has_no_genome_page():
+    d, status = _get(None, [_gene(0, 5, 10, True)], [_unit(0, [0], 5, 10, True)])
+    assert status == 404 and "a model" in d["error"]
+    d, _ = _get(G, [_gene(0, 5, 10, True)], [_unit(0, [0], 5, 10, True)])
+    assert d["others_known"] is False and d["genes"][0]["link"] is None and d["no_link"] is None
+

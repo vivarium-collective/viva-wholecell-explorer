@@ -5,7 +5,8 @@ Each list a listener writes is indexed by one of the model's lists; the viewer n
 model's checkout, so the viewer never loads the model:
 
 * ``replichores``: the two replichore lengths (where the terminus is);
-* ``genome``: where on the genome the origin and the terminus are, and the genome's length (``_genome``);
+* ``genome``: where on the genome the origin and the terminus are, the genome's length (``_genome``), and the genes
+  on it that the model leaves out (``_other_genes``);
 * ``ids``: the order of growth_limits', rna_maturation's, complexation's, equilibrium's and
   fba_results' lists; ``trna_aa``: which amino acid each tRNA carries;
 * ``sizes``: how many of each entity the model has;
@@ -26,10 +27,12 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import json
 from pathlib import Path
 
 import numpy as np
 
+from viva_wholecell_explorer_builders.v2ecoli.names import ECOCYC_URL
 from viva_wholecell_explorer_builders.v2ecoli.simdata import default_flat_dir, load_sim_data
 
 
@@ -42,7 +45,8 @@ def _genome(sd) -> dict:
     numbering (1 to ``length``): ``origin`` + place, and ``before`` more for a negative place. The model moves those one
     closer to the origin when it makes them (``Replication._get_relative_coordinates``)."""
     r = sd.process.replication
-    return {"origin": int(r.oric_coordinate), "length": int(r.genome_length), "before": -1, "sites": _sites(sd)}
+    return {"origin": int(r.oric_coordinate), "length": int(r.genome_length), "before": -1, "sites": _sites(sd),
+            "other_genes": (others := _other_genes(sd)), "gene_pages": _gene_pages(sd, others)}
 
 
 def _site_tables() -> list:
@@ -77,6 +81,67 @@ def _sites(sd, tables=None) -> dict:
             if "from" not in site and round((a + b) / 2) == site["at"]:
                 site.update({"from": a, "to": b})
     return out
+
+
+#: the types of gene the model leaves out (its ``EXCLUDED_RNA_TYPES``), in words
+LEFT_OUT = {"pseudo": "pseudogene", "phantom": "phantom gene"}
+
+
+def _gene_pages(sd, others) -> dict:
+    """Where a gene's own page in the linked database is: ``url`` with ``{}`` for its id, the genes that have none there
+    (``missing``: the release's list, ecocyc_release.py) and what to say of them (``note``)."""
+    from viva_wholecell_explorer_builders.v2ecoli.ecocyc_release import missing_set
+    gone, release = missing_set()
+    mine = {str(g) for g in sd.process.transcription.cistron_data["gene_id"]} | {g["id"] for g in others or []}
+    return {"url": ECOCYC_URL, "missing": sorted(gone & mine), "note": f"Not in EcoCyc {release or ''}".strip() + "."}
+
+
+def _gene_tables() -> list:
+    """Folders with the model's input tables of genes and RNAs: the data package it reads, then vEcoli's."""
+    out = []
+    spec = importlib.util.find_spec("ecoli_sources")
+    for root in (spec.submodule_search_locations or []) if spec else []:
+        out.append(Path(root) / "data" / "flat")
+    try:
+        out.append(default_flat_dir())
+    except FileNotFoundError:
+        pass
+    return [p for p in out if (p / "genes.tsv").exists() and (p / "rnas.tsv").exists()]
+
+
+def _tsv(path) -> list:
+    with open(path, encoding="utf-8") as fh:
+        return list(csv.DictReader((ln for ln in fh if not ln.startswith("#")), delimiter="\t"))
+
+
+def _other_genes(sd, tables=None) -> "list | None":
+    """The genes with a place on the genome that the model does not simulate: ``id``, ``symbol``, ``from`` and ``to`` (its
+    two ends in the genome's own numbering), ``forward`` and ``kind``. The built model does not keep them, so they are read
+    from its input table, and only from one that puts every gene the model does simulate where the model has it. None when
+    no table does (not known), never an empty list."""
+    c, r = sd.process.transcription.cistron_data, sd.process.replication
+    origin, n = int(r.oric_coordinate), int(r.genome_length)
+    first = {str(g): ((origin + int(x) - (x < 0) - 1) % n + 1, bool(f))
+             for g, x, f in zip(c["gene_id"], c["replication_coordinate"], c["is_forward"])}
+    for folder in _gene_tables() if tables is None else tables:
+        kinds = {x["id"]: x.get("type") for x in _tsv(folder / "rnas.tsv")}
+        others, same = [], set()
+        for x in _tsv(folder / "genes.tsv"):
+            try:
+                a, b = int(float(x["left_end_pos"])), int(float(x["right_end_pos"]))
+            except (TypeError, ValueError):       # no place given
+                continue
+            forward = "+" in x["direction"]
+            if x["id"] in first:
+                if first[x["id"]] == (a if forward else b, forward):
+                    same.add(x["id"])
+                continue
+            kind = next((kinds[i] for i in json.loads(x.get("rna_ids") or "[]") if kinds.get(i)), None)
+            others.append({"id": x["id"], "symbol": x["symbol"] if x.get("symbol") not in (None, "", "null") else x["id"], "from": a, "to": b, "forward": forward,
+                           "kind": LEFT_OUT.get(kind, kind)})
+        if same == set(first):
+            return others
+    return None
 
 
 def _ids_and_sizes(sd) -> dict:

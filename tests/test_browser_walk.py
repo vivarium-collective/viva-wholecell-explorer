@@ -614,6 +614,247 @@ def test_the_metabolic_network_shows_the_runs_fluxes(page, with_run):
     assert ("All fluxes are constant over this run" in side) == bool(d["steady"]), "the unchanging-fluxes note does not match the run"
 
 
+def test_the_genome_page_puts_every_gene_where_the_models_table_does(page, no_run):
+    """No run needed. Each gene has the ends and strand the model's own table gives it (written 1 or 0 there). A gene searched
+    for is picked, brought into the close-up and kept in the address with the view and the factor, so a reload shows the same."""
+    import csv
+    code, d = cf._get(no_run, "/api/genome")
+    assert code == 200, d
+    with open(MGEN / "datasets" / "karr_gene_expression.csv", newline="", encoding="utf-8") as fh:
+        table = {r["gene_id"]: (int(r["start_coordinate"]), int(r["end_coordinate"]), r["direction"] == "1") for r in csv.DictReader(fh)}
+    assert len(set(x[2] for x in table.values())) == 2 and {g["id"]: (g["from"], g["to"], g["forward"]) for g in d["genes"]} == table
+    p = page(no_run)
+    p.open("/#genome", "#gn-over", timeout=FIRST_WAIT_MS)
+    on = next(u for u in d["units"] if u["tfs"])
+    gene, tf = d["genes"][on["genes"][0]], d["tfs"][on["tfs"][0][0]]
+    p.pg.fill("#gn-q", gene["id"])
+    p.pg.keyboard.press("Enter")
+    p.pg.wait_for_function("GN.sel && GN.hits.zoom.some((h) => h[4] === GN.sel)", timeout=WAIT_MS)
+    info = p.text("#gn-info")
+    first, last = (gene["from"], gene["to"]) if gene["forward"] else (gene["to"], gene["from"])
+    assert f"{first:,} → {last:,} bp" in info and tf["name"] in info, info
+    # no database is linked to this model: its ids are plain text
+    assert not any(g["link"] for g in d["genes"]) and p.pg.locator("#gn-info a.ext").count() == 0 and gene["id"] in info
+    p.pg.select_option("#gn-tf", label=tf["name"])
+    p.pg.click("[data-gnview=rows]")
+    state = "({gene: GN.sel && GN.sel.id, view: GN.view, tf: GN.tf, lit: GN.d.genes.filter(gnLit).length, inRows: new Set(GN.rows.rows.flatMap((r) => r.genes.map((q) => q[1]))).size})"
+    was = p.pg.evaluate(state)
+    regulated = {i for u in d["units"] if any(d["tfs"][t]["id"] == tf["id"] for t, _ in u["tfs"]) for i in u["genes"]}
+    assert was == {"gene": gene["id"], "view": "rows", "tf": d["tfs"].index(tf), "lit": len(regulated), "inRows": len(table)}, was
+    p.pg.reload()
+    p.pg.wait_for_function("GN.d && GN.hits.over.length", timeout=FIRST_WAIT_MS)
+    assert p.pg.evaluate(state) == was
+    # shorter rows show more: every unit then stands in a row, the picked gene stays where it was, and what is on the screen is drawn
+    where = "document.querySelector('.gnbox').getBoundingClientRect().top + GN.rows.rows[Math.floor(((GN.sel.from + GN.sel.to) / 2 - 1) / GN.rows.per)].mid"
+    p.pg.evaluate("gnShowRow((GN.sel.from + GN.sel.to) / 2)")
+    per, y = p.pg.evaluate("GN.rows.per"), p.pg.evaluate(where)
+    while not p.pg.evaluate("GN.rows.units"):
+        p.pg.click("[data-gnrow='1']")
+    assert p.pg.evaluate("GN.rows.per") < per and abs(p.pg.evaluate(where) - y) < 2
+    assert p.pg.evaluate("new Set(GN.rows.rows.flatMap((r) => r.units.map((q) => q[1]))).size") == len(d["units"])
+    # where each unit starts is marked: pointing at a mark names every unit that starts there, and outlines their genes
+    mark = p.pg.evaluate("""(() => { const b = document.querySelector('#gn-over').getBoundingClientRect();
+        const h = GN.hits.over.find((h) => { const y = b.top + (h[1] + h[3]) / 2; return h[4].starts && y > 200 && y < innerHeight - 20; });
+        return [b.left + (h[0] + h[2]) / 2, b.top + (h[1] + h[3]) / 2]; })()""")
+    p.pg.mouse.move(*mark)
+    hot = p.pg.evaluate("GN.hot.map((u) => [u.id, u.forward ? u.from : u.to])")
+    assert hot and len({at for _, at in hot}) == 1 and all(u in p.text("#pl-tip") for u, _ in hot), hot
+    p.pg.mouse.move(2, 2)
+    assert p.pg.evaluate("GN.hot") is None
+    # and longer again, by the button and by a pinch (a wheel with Ctrl held), which is not left to the browser
+    shown = p.pg.evaluate("GN.rows.per")
+    p.pg.click("[data-gnrow='-1']")
+    assert p.pg.evaluate("GN.rows.per") > shown
+    pinch = """(d) => [...Array(10)].every(() => { const e = new WheelEvent('wheel', {deltaY: d, ctrlKey: true, bubbles: true, cancelable: true});
+                 document.querySelector('#gn-over').dispatchEvent(e); return e.defaultPrevented; })"""
+    assert p.pg.evaluate(pinch, -4) and p.pg.evaluate("GN.rows.per") == shown
+    assert p.pg.evaluate(pinch, 4) and p.pg.evaluate("GN.rows.per") > shown
+    p.pg.click("[data-gnrow='1']")
+    p.pg.evaluate("scrollTo(0, document.querySelector('.gnbox').getBoundingClientRect().bottom + scrollY - innerHeight)")
+    p.pg.wait_for_function("GN.rows.end >= GN.rows.H - 1 && GN.hits.over.some((h) => h[4].tfs)", timeout=WAIT_MS)
+    hit = p.pg.evaluate("(() => { const b = document.querySelector('#gn-over').getBoundingClientRect(), h = GN.hits.over.findLast((h) => gnIsGene(h[4]) && h[2] - h[0] > 9);"
+                        " return [b.left + (h[0] + h[2]) / 2, b.top + (h[1] + h[3]) / 2, h[4].id]; })()")
+    p.pg.mouse.click(hit[0], hit[1])
+    assert p.pg.evaluate("GN.sel.id") == hit[2] and hit[2] in p.text("#pl-pin")
+
+
+def test_the_genome_pages_box_finds_anything_with_a_place_on_the_genome(page, no_run):
+    """A gene, a unit, a factor, the origin or a position: each is listed under its kind and shown where it is. A unit picked
+    is kept in the address, and is picked by a click on its arrow too."""
+    code, d = cf._get(no_run, "/api/genome")
+    assert code == 200, d
+    p = page(no_run)
+    p.open("/#genome", "#gn-over", timeout=FIRST_WAIT_MS)
+
+    def find(typed, kind):
+        p.pg.fill("#gn-q", typed)
+        at = p.pg.evaluate("""(kind) => { let k = null; for (const e of document.querySelector('#gn-res').children) {
+            if (e.matches('.gnsec')) k = e.textContent.split(' · ')[0]; else if (k === kind && e.dataset.at) return e.dataset.at; } return null; }""", kind)
+        assert at is not None, f"{typed!r} finds nothing under {kind}: {p.text('#gn-res')}"
+        p.pg.click(f'#gn-res [data-at="{at}"]')
+        p.pg.wait_for_timeout(60)
+    shown = "[GN.c - GN.w / 2, GN.c + GN.w / 2]"
+    unit = next(u for u in d["units"] if u["tfs"])
+    find(unit["id"], "Transcription units")
+    low, high = p.pg.evaluate(shown)
+    info = p.text("#gn-info")
+    assert low < unit["from"] and high > unit["to"] and unit["id"] in info and "transcription unit" in info, info
+    assert all(d["genes"][g]["symbol"] in info for g in unit["genes"]) and all(d["tfs"][t]["name"] in info for t, _ in unit["tfs"]), info
+    p.pg.reload()
+    p.pg.wait_for_function("GN.d && GN.unit && GN.hits.zoom.length", timeout=FIRST_WAIT_MS)
+    assert p.pg.evaluate("GN.unit.id") == unit["id"] and unit["id"] in p.text("#gn-info")
+    box = lambda: p.pg.evaluate("document.querySelector('#gn-q').value")                       # noqa: E731
+    assert box().startswith(p.pg.evaluate("GN.unit.name || GN.unit.id") + " · transcription unit")                  # the box says what is picked, also after a reload
+    # its own gene also lists it, and a gene picked takes its place
+    find(d["genes"][unit["genes"][0]]["id"], "Transcription units")
+    find(d["genes"][unit["genes"][0]]["id"], "Genes")
+    assert p.pg.evaluate("[GN.sel.id, GN.unit]") == [d["genes"][unit["genes"][0]]["id"], None]
+    hit = p.pg.evaluate("(() => { const b = document.querySelector('#gn-zoom').getBoundingClientRect(), h = GN.hits.zoom.find((h) => h[4].tfs && h[0] > 20 && h[2] < b.width - 20);"
+                        " return [b.left + (h[0] + h[2]) / 2, b.top + (h[1] + h[3]) / 2, h[4].id]; })()")
+    p.pg.mouse.click(hit[0], hit[1])
+    assert p.pg.evaluate("[GN.unit.id, GN.sel]") == [hit[2], None]
+    assert box().startswith(p.pg.evaluate("GN.unit.name || GN.unit.id") + " · transcription unit")
+    # a factor sets the menu
+    tf = unit["tfs"][0][0]
+    find(d["tfs"][tf]["id"], "Transcription factors")
+    assert p.pg.evaluate("[GN.tf, +document.querySelector('#gn-tf').value]") == [tf, tf]
+    assert p.pg.evaluate("GN.hits.zoom.some((h) => h[4].tfs && gnLit(h[4]))"), "nothing of the factor's in the close-up"
+    assert box().startswith(d["tfs"][tf]["name"] + " · transcription factor") and p.pg.evaluate("GN.sel === null && gnLit(GN.unit)")
+    # its units one after another, round the genome and back, by the buttons and by a click on their marks; the box still names it
+    mine = {u["id"] for u in d["units"] if any(t == tf for t, _ in u["tfs"])}
+    seen = [p.pg.evaluate("GN.unit.id")]
+    for _ in range(len(mine)):
+        p.pg.click(".gnbar [data-gnstep='1']")
+        seen.append(p.pg.evaluate("GN.unit.id"))
+        low, high = p.pg.evaluate(shown)
+        assert low < p.pg.evaluate("GN.unit.from") and high > p.pg.evaluate("GN.unit.to")
+    assert set(seen) == mine and seen[0] == seen[-1] and f"of {len(mine)} units" in p.text(".gnbar .gnstep")
+    p.pg.click(".gnbar [data-gnstep='-1']")
+    assert p.pg.evaluate("GN.unit.id") == seen[-2] and box().startswith(d["tfs"][tf]["name"] + " · transcription factor")
+    x, y = p.pg.evaluate("""((id) => { const b = document.querySelector('#gn-over').getBoundingClientRect(), r = GN.ring, a = (gnMid(GN.d.unitById.get(id)) - r.top) / GN.d.length * 2 * Math.PI - Math.PI / 2;
+        return [b.left + r.x + (r.R - 24) * Math.cos(a), b.top + r.y + (r.R - 24) * Math.sin(a)]; })""", seen[0])
+    p.pg.mouse.click(x, y)
+    assert p.pg.evaluate("GN.unit.id") in mine and p.pg.evaluate("GN.named.tf")
+    was = p.pg.evaluate("[GN.unit.id, GN.tf]")
+    p.pg.reload()
+    p.pg.wait_for_function("GN.d && GN.unit && GN.hits.zoom.length", timeout=FIRST_WAIT_MS)
+    assert p.pg.evaluate("[GN.unit.id, GN.tf]") == was and "transcription factor" in box()
+    # each has a × that lets go of it: the box's of the factor it names and its unit, the menu's of the factor alone
+    nothing = "[GN.sel, GN.unit, GN.tf, document.querySelector('#gn-q').value, location.hash]"
+    p.pg.click("#gn-clear")
+    assert p.pg.evaluate(nothing) == [None, None, -1, "", "#genome"]
+    assert not p.pg.is_visible("#gn-clear") and not p.pg.is_visible("#gn-tfx") and not p.pg.is_visible(".gnbar .gnstep")
+    p.pg.select_option("#gn-tf", str(tf))
+    p.pg.click("#gn-tfx")
+    assert p.pg.evaluate(nothing) == [None, None, -1, "", "#genome"]
+    other = d["genes"][unit["genes"][0]]
+    find(other["id"], "Genes")
+    p.pg.select_option("#gn-tf", str(tf))
+    p.pg.click("#gn-tfx")
+    assert p.pg.evaluate("[GN.sel.id, GN.tf]") == [other["id"], -1]
+    # the next search starts afresh: it is not faded by the factor of the last one, nor by one chosen in the menu
+    gene = d["genes"][unit["genes"][0]]
+    find(gene["id"], "Genes")
+    called = " · ".join([gene["symbol"], "gene"] + [gene["name"]] * (gene["name"] not in (None, gene["symbol"])))
+    menu = "[GN.tf, +document.querySelector('#gn-tf').value, /tf=/.test(location.hash)]"
+    assert p.pg.evaluate(menu) == [-1, -1, False] and box() == called
+    p.pg.select_option("#gn-tf", str(tf))
+    assert box() == called and p.pg.evaluate("GN.sel.id") == gene["id"]        # the menu leaves what is picked
+    find(d["sites"]["origin"]["name"], "Places")
+    assert p.pg.evaluate(menu) == [-1, -1, False] and box().startswith(d["sites"]["origin"]["name"]) and p.pg.evaluate("GN.sel") is None
+    # half a word left behind goes back to what is shown, and emptying the box lets go of it
+    find(gene["id"], "Genes")
+    p.pg.click("#gn-q")
+    p.pg.keyboard.type("zz")
+    assert box() == "zz"                                                          # typed over the name, not after it
+    p.pg.mouse.click(5, 500)
+    p.pg.wait_for_function("(s) => document.querySelector('#gn-q').value === s", arg=called, timeout=WAIT_MS)
+    p.pg.fill("#gn-q", "")
+    assert p.pg.evaluate("[GN.sel, /gene=/.test(location.hash)]") == [None, False]
+    find(d["sites"]["origin"]["name"], "Places")
+    assert abs(p.pg.evaluate("GN.c") - d["sites"]["origin"]["at"]) <= 1
+    a, b = d["length"] // 4, d["length"] // 4 + 30000
+    find(f"{a:,}-{b:,}", "Position")
+    low, high = p.pg.evaluate(shown)
+    assert abs(low - a) < 3 and abs(high - b) < 3
+    say = lambda t: p.pg.evaluate("(t) => { const s = gnStretch(t); return s && (s.error ? 'off' : [s.from, s.to]); }", t)       # noqa: E731
+    assert say("1,234") == [1234, 1234] and say("0.1 Mb") == [100000, 100000] and say("20–30 kb") == [20000, 30000]
+    assert say(f"{d['length']} - 10") == [d["length"], d["length"] + 10]                       # over the genome's first base
+    assert say(str(d["length"] + 1)) == "off" and say("0") == "off" and say("1.5") is None and say("abc") is None
+    p.pg.fill("#gn-q", "no such thing <b>")
+    assert "Nothing on the genome matches “no such thing <b>”" in p.text("#gn-res")
+
+
+def test_a_second_click_on_the_genome_page_opens_what_the_first_one_picked(page, no_run):
+    """A gene, a unit's arrow and a factor's name over it: one click fills the card, the next opens the page, for the factor at
+    its own row there. A double click only picks, and Back returns to what was picked, in the same close-up."""
+    code, d = cf._get(no_run, "/api/genome")
+    assert code == 200, d
+    unit = next(u for u in d["units"] if u["tfs"] and u["page"] and d["genes"][u["genes"][0]]["page"])
+    tf = d["tfs"][unit["tfs"][0][0]]
+    p = page(no_run)
+    p.open(f"/#genome&unit={unit['id']}", "#gn-info dl", timeout=FIRST_WAIT_MS)
+
+    def spot(what):
+        p.pg.wait_for_function(f"GN.d && document.querySelector('#gn-zoom') && GN.hits.zoom.some((h) => ({what})(h[4]))", timeout=WAIT_MS)
+        return p.pg.evaluate(f"""(() => {{ const b = document.querySelector('#gn-zoom').getBoundingClientRect(), h = GN.hits.zoom.find((h) => ({what})(h[4]));
+            return [b.left + (Math.max(h[0], 0) + Math.min(h[2], b.width)) / 2, b.top + (h[1] * .3 + h[3] * .7)]; }})()""")
+    here = lambda: p.pg.evaluate("[location.hash, GN.c, GN.w]")                                # noqa: E731
+    name, arrow, gene = f"(o) => o.unit && o.unit.id === '{unit['id']}'", f"(o) => o.tfs && o.id === '{unit['id']}'", f"(o) => o.symbol && o.id === '{d['genes'][unit['genes'][0]]['id']}'"
+    for what, opens in ((gene, d["genes"][unit["genes"][0]]["page"]), (arrow, unit["page"]), (name, unit["page"])):
+        p.pg.evaluate("gnSet(GN.d.genes.find((g) => g.units.length && !GN.hits.zoom.some((h) => h[4] === g)))")           # something else first
+        x, y = spot(what)
+        p.pg.mouse.dblclick(x, y)
+        p.pg.wait_for_timeout(500)
+        was = here()
+        assert was[0].startswith("#genome"), "a double click left the page"
+        p.pg.mouse.move(x + 1, y)
+        assert "Click to open" in p.text("#pl-tip")
+        if what is name:
+            assert tf["name"] in p.text("#gn-info .gnreg")
+        p.pg.mouse.click(x, y)
+        p.pg.wait_for_function("(id) => hashParams().get('id') === id", arg=opens, timeout=WAIT_MS)
+        if what is name:
+            p.pg.wait_for_selector(f"#content [data-at='tf_effects:{tf['id']}'].athere", timeout=FIRST_WAIT_MS)
+        p.pg.go_back()
+        p.pg.wait_for_function("/^#genome/.test(location.hash) && !!document.querySelector('#gn-info dl')", timeout=WAIT_MS)
+        assert here() == was
+    assert p.pg.locator(f"#gn-info a.gneff[href*='{tf['id']}']").count() == 1
+
+
+def test_a_unit_on_the_genome_page_opens_its_genes_in_the_cell_player(page, with_run, no_run):
+    """With a run open, a unit's genes are followed as a gene is, three at most; with none there is nothing to follow."""
+    code, d = cf._get(with_run, f"/api/genome?run={RUN}")
+    assert code == 200, d
+    unit = next(u for u in d["units"] if u["genes"] and d["genes"][u["genes"][0]]["kind"] == "mRNA" and d["genes"][u["genes"][0]]["follow"])
+    want = d["genes"][unit["genes"][0]]["follow"]
+    p = page(with_run)
+    p.open(f"/?run={RUN}#genome&unit={unit['id']}", "#gn-info a[href^='#player/']", timeout=FIRST_WAIT_MS)
+    # a longer unit, whichever model this is: the first three transcribed, and each on its own
+    got = p.pg.evaluate("""(() => { const all = GN.d.genes.filter((g) => g.follow && g.start != null).slice(0, 5).sort((a, b) => a.start - b.start), e = document.createElement('div');
+        const at = (forward) => { e.innerHTML = gnUnitCard({...GN.unit, genes: all.map((g) => GN.d.genes.indexOf(g)), forward}); return [...e.querySelectorAll("a[href^='#player/']")].map((a) => a.getAttribute('href').slice(8).split(',').map(decodeURIComponent)); };
+        return {ids: all.map((g) => g.follow), forward: at(true), reverse: at(false)}; })()""")
+    ids = got["ids"]
+    assert got["forward"][0] == ids[:3] and got["reverse"][0] == ids[::-1][:3] and sorted(map(str, got["forward"][1:])) == sorted(str([i]) for i in ids)
+    p.pg.click("#gn-info a[href^='#player/']")
+    p.pg.wait_for_function("(id) => PLAYER.followIds.includes(id) && PLAYER.focuses.length && PLAYER.focuses.every((f) => f && !f.error)", arg=want, timeout=FIRST_WAIT_MS)
+    p = page(no_run)
+    p.open(f"/#genome&unit={unit['id']}", "#gn-info dl", timeout=FIRST_WAIT_MS)
+    assert p.pg.locator("#gn-info a[href^='#player/']").count() == 0
+
+
+def test_genes_that_share_a_unit_are_grouped_on_the_genome_page(page, no_run):
+    """Genes joined by the units they share, one through another, are one group with the stretch those units cover; a gene
+    alone is none; and a group across the genome's first base is whole."""
+    p = page(no_run)
+    p.open("/#genome", "#gn-over", timeout=FIRST_WAIT_MS)
+    got = p.pg.evaluate("""(() => { const u = (genes, from, to, forward) => ({genes, from, to, forward});
+        return gnGroups({length: 100, units: [u([0, 1], 10, 20, true), u([5], 60, 65, false), u([2, 3], 26, 40, true), u([1, 2], 15, 30, true),
+                                              u([7, 8], 95, 104, false), u([6, 7], 2, 9, false), u([], 50, 51, true)]})
+          .map((g) => [g.genes.sort((a, b) => a - b), g.from, g.to, g.forward, g.units.length]); })()""")
+    assert sorted(got) == [[[0, 1, 2, 3], 10, 40, True, 3], [[6, 7, 8], 95, 109, False, 2]]
+
+
 def test_one_box_follows_a_process_or_molecules_and_each_replaces_the_other(page, with_run):
     """One box finds everything that can be followed. What is picked is what is named in the bar: a molecule takes a process's
     place and a process the molecules', also when a page is opened on a molecule with a process remembered."""

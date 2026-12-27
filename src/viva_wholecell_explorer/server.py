@@ -55,7 +55,7 @@ from viva_wholecell_explorer import param_flow, process_face
 from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
-from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp, metabolism_routes, network_routes, player_routes
+from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp, genome_routes, metabolism_routes, network_routes, player_routes
 from viva_wholecell_explorer.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
 
 STATIC = Path(__file__).parent / "static"
@@ -1510,6 +1510,8 @@ class Handler(BaseHTTPRequestHandler):
             player_routes.focus(self, qs)
         elif url.path == "/api/player-process":               # ... and one process drawn as its own picture
             player_routes.process(self, qs)
+        elif url.path == "/api/genome":                       # the Genome page: every gene where the model puts it
+            genome_routes.get(self, qs)
         elif url.path == "/api/metabolism-map":               # the Metabolism page: a run's fluxes on a map
             metabolism_routes.get(self, qs)
         elif url.path == "/api/metabolic-network":            # the Metabolic network page: the model's own network
@@ -4648,6 +4650,8 @@ def _supports(family=_DEFAULT_FAMILY) -> dict:
     wc = whole_cell(family)
     return {"runs": replay_jobs.can_record(family), "pipeline": parca or own_pipeline, "media": parca, "parca": parca,
             "cell": wc is not None, "replays": parca,
+            # the Genome page: a model that declares its chromosome's origin places its genes from it
+            "genome": bool(((wc or {}).get("chromosome") or {}).get("origin")),
             # the Metabolism page: its maps where the model declares maps of its metabolism (and runs can be opened);
             # its network of all reactions for every model (its name index lists them; a run adds the fluxes)
             "metabolism": bool(wc and wc.get("metabolism_map")) and replay_jobs.can_record(family),
