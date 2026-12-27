@@ -1801,10 +1801,13 @@ function showLanding() {
   input.value = "";
 }
 
+// a page that waits for the server may be left meanwhile: its late answer must not draw over the page opened since
+const leftPage = (id) => hashParams().get("id") !== id;
 async function showEntity(id, comp) {
   if (id.startsWith("process:")) return showProcess(id.slice("process:".length));
   if (id.startsWith("reaction:")) return showReaction(id.slice("reaction:".length));
   const res = await fetch(`/api/entity?id=${encodeURIComponent(id)}`);
+  if (leftPage(id)) return;
   $("#app").classList.remove("landing");
   $("#landing").hidden = true; side.hidden = false; content.hidden = false;
   if (!res.ok) {
@@ -1812,6 +1815,7 @@ async function showEntity(id, comp) {
     side.innerHTML = `<p>No molecule with id <code>${esc(id)}</code> in this model.</p>`; content.innerHTML = ""; return;
   }
   const e = await res.json(), m = lastMatch[id];
+  if (leftPage(id)) return;
   NET.entity = e;
   side.dataset.eid = e.id;                        // which molecule the page shows (a later answer for another is dropped)
   if (document.activeElement !== input) input.value = e.name;
@@ -14515,8 +14519,10 @@ async function showReaction(rid) {
   if (!runState.runs.length) runState.runs = await loadRuns();
   const run = runState.run || null;                // no run open: the model's reaction
   const res = await fetch(`/api/reaction?id=${encodeURIComponent(rid)}${run ? `&run=${encodeURIComponent(run)}` : ""}`);
+  if (leftPage(`reaction:${rid}`)) return;
   if (!res.ok) { side.innerHTML = `<p>Unknown reaction <code>${esc(rid)}</code>.</p>`; return; }
   const d = await res.json(), r = d.reaction;
+  if (leftPage(`reaction:${rid}`)) return;
   rx = Object.assign(rx || {}, {self: null, run: d.run, kw: d.kinetic_objective_weight, nk: d.n_kinetic_targets});
   if (document.activeElement !== input) input.value = rid;
   const cats = r.catalysts.map((c) => `<a class="plink" href="#id=${encodeURIComponent(c.id)}">${esc(c.short)}</a>`).join(", ");
@@ -14734,6 +14740,7 @@ async function showProcess(path) {
   side.innerHTML = `<p class="cat">Loading process…</p>`; content.innerHTML = "";
   if (!runState.runs.length) runState.runs = await loadRuns();
   const res = await fetch(`/api/process?path=${encodeURIComponent(path)}${runState.run ? `&run=${encodeURIComponent(runState.run)}` : ""}`);
+  if (leftPage(`process:${path}`)) return;
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
     if (e.unavailable) showCatalogBanner(e.unavailable);
@@ -14742,6 +14749,7 @@ async function showProcess(path) {
     return;
   }
   const p = await res.json(), c = p.contract || {}, a = p.activity;
+  if (leftPage(`process:${path}`)) return;
   if (document.activeElement !== input) input.value = p.label;
   const cls = p.process_class.split(".").pop();
 

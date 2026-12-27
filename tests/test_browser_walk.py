@@ -785,6 +785,30 @@ def test_the_genome_pages_box_finds_anything_with_a_place_on_the_genome(page, no
     assert "Nothing on the genome matches “no such thing <b>”" in p.text("#gn-res")
 
 
+def test_a_page_left_before_it_loaded_does_not_draw_over_the_next_one(page, no_run):
+    """A molecule's, a reaction's and a process's page wait for the server. Back before the answer comes: the page returned to stays."""
+    code, d = cf._get(no_run, "/api/genome")
+    assert code == 200, d
+    p = page(no_run)
+    p.open("/#genome", "#gn-over", timeout=FIRST_WAIT_MS)
+    for hash_, api in ((f"id={next(u['page'] for u in d['units'] if u['page'])}", "entity"), ("id=reaction:none", "reaction"), ("id=process:none", "process")):
+        held = []
+        p.pg.route(f"**/api/{api}?*", lambda route: held.append(route))
+        p.pg.evaluate("(h) => { location.hash = h; }", hash_)
+        for _ in range(100):
+            if held:
+                break
+            p.pg.wait_for_timeout(50)
+        assert held, f"{api} was not asked for"
+        p.pg.go_back()
+        p.pg.wait_for_function("GN.d && !!document.querySelector('#gn-over') && document.querySelector('#gn-info')", timeout=WAIT_MS)
+        with p.pg.expect_response(f"**/api/{api}?*"):
+            held[0].fulfill(status=200, content_type="application/json", body='{"id": "late", "name": "late"}') if api != "entity" else held[0].continue_()
+        p.pg.wait_for_timeout(300)
+        assert p.pg.locator("#gn-over").count() == 1 and p.pg.evaluate("side.hidden"), f"a late {api} page drew over the Genome page"
+        p.pg.unroute(f"**/api/{api}?*")
+
+
 def test_a_second_click_on_the_genome_page_opens_what_the_first_one_picked(page, no_run):
     """A gene, a unit's arrow and a factor's name over it: one click fills the card, the next opens the page, for the factor at
     its own row there. A double click only picks, and Back returns to what was picked, in the same close-up."""
