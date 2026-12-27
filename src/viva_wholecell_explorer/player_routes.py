@@ -686,7 +686,7 @@ def focus(h, qs):
         "units": [u for p in subs for u in p["units"]],
         "factors": {k: v for p in subs for k, v in p["factors"].items()},
         "steps": [s for s in steps if s["v"] is not None],
-        "not_recorded": ([] if got is not None else ["the complex's own copies (the model does not say where they are)"])
+        "not_recorded": ([] if got is not None else ["the complex's own molecules (the model does not say where they are)"])
                         + [x["label"] for x in steps if x["v"] is None],
         "no_subunits": [x["monomer"] for x in r["subunits"] if x["monomer"] not in reg["monomers"]],
         "other_build": other_build,
@@ -890,7 +890,7 @@ def _relay(h, run, P, qs):
     if not systems:
         return h._json({**head, "error": f"{h._model_name()}'s facts do not list its {P['label'].lower()}"}, 404)
     if not any(w["path"].rsplit("/", 1)[-1] == P["writer"] for w in getattr(run, "writers", None) or []):
-        return h._json({**head, "error": "this run has no record of what each process changed, so how many copies this "
+        return h._json({**head, "error": "this run has no record of what each process changed, so how many molecules this "
                                          "process converted is not known"}, 404)
     times = _series(h, run, _spec(h)).time
 
@@ -1027,7 +1027,7 @@ def _occupancy(h, run, P, qs):
     if not factors or not reg or [str(t["id"]) for t in reg.get("tfs") or []] != [f["id"] for f in factors]:
         return h._json({**head, "error": f"{h._model_name()}'s facts do not list its transcription factors"}, 404)
     if not any(w["path"].rsplit("/", 1)[-1] == P["writer"] for w in getattr(run, "writers", None) or []):
-        return h._json({**head, "error": "this run has no record of what each process changed, so how many copies this "
+        return h._json({**head, "error": "this run has no record of what each process changed, so how many molecules this "
                                          "process bound is not known"}, 404)
     times = _series(h, run, _spec(h)).time
     idx = {float(x): k for k, x in enumerate(run.times)}

@@ -211,10 +211,10 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
               "fate": {"writer": "ecoli-protein-degradation",
                        # the amino acids the ribosomes added in the time step, over the whole cell
                        "used": "listeners__ribosome_data__actual_elongations",
-                       "notes": ["In the model only free copies are degraded, not those in a complex (with other proteins, or with a "
+                       "notes": ["In the model only free proteins are degraded, not those in a complex (with other proteins, or with a "
                                  "small molecule such as ATP), at work in a ribosome or RNA polymerase, or bound to DNA.",
                                  "Translation and degradation are separate processes in the model. It has no proteases, so nothing "
-                                 "limits how many copies are degraded at once."]},
+                                 "limits how many are degraded at once."]},
               # all those lost with their mRNA in the time step, over the whole cell (chromosome_structure.py)
               "lost": "listeners__rnap_data__n_removed_ribosomes",
               # polypeptide_elongation.py takes each next amino acid from the protein's stored sequence and has no port to
@@ -382,7 +382,7 @@ RECORD = {
          "size": "about 110 MB more a generation",
          "config": {"ecoli-transcript-initiation.emit_synth_prob_breakdown": True}},
         {"key": "rna_degraded_per_rna", "label": "degraded RNAs, per RNA",
-         "adds": "how many copies of each RNA are degraded each tick, not only per gene",
+         "adds": "how many of each RNA are degraded each tick, not only per gene",
          "size": "under 1 MB more a generation (mostly zeros, which compress away)",
          "config": {"ecoli-rna-degradation.emit_per_rna_degradation_counts": True}},
         {"key": "tf_per_unit", "label": "bound transcription factors, per unit",

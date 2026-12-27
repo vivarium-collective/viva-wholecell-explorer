@@ -47,6 +47,9 @@ formed from its subunits, one picked at a time. Each process names:
 - the type of its reactions in the name index, whose order is the column's;
 - its own name in the run's record, which the events × stoichiometry are checked against.
 
+For an assembly, a binding and a relay (below), the chromosome marks the genes that encode the proteins and RNAs in it,
+with their transcription starts, where the model has them.
+
 A "binding" is a reversible reaction, for a process that records what it did to molecules rather than how many times
 each reaction happened. The card reads a reaction's net events (forward − back) from the recorded change of a molecule
 that no other reaction of the process makes or uses, never from a fit; a reaction without one says so. Besides its
