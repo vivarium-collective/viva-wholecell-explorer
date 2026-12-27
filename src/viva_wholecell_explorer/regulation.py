@@ -651,6 +651,18 @@ class ExpressionSeries:
             return None
         return self._rna_copies(pos, n_bins, "mrna", "c_full", "c_partial")
 
+    def mrna_means(self) -> "dict[int, float] | None":
+        """Every gene's mRNA, its mean over the run's verified ticks, by its place among the mRNA genes (``mrna_pos``);
+        without those the run did not count. The same mean ``mrna`` gives, for all of them at once."""
+        if "mrna" not in self.a:
+            return None
+        have = self.rows >= 0
+        have[have] = self.valid["mrna"][self.rows[have]]
+        if not have.any():
+            return None
+        means = np.asarray(self.a["mrna"][:, self.rows[have]], np.float64).mean(axis=1)
+        return {i: float(means[i]) for i in getattr(self, "counted_mrna", range(len(means)))}
+
     def unit_mrna(self, pos, n_bins):
         """One unit's own mRNA over the run, as ``mrna`` gives a gene's; None when the run did not record it."""
         if "mrna_tu" not in self.a or pos < 0:

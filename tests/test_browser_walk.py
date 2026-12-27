@@ -867,6 +867,27 @@ def test_a_unit_on_the_genome_page_opens_its_genes_in_the_cell_player(page, with
     assert p.pg.locator("#gn-info a[href^='#player/']").count() == 0
 
 
+def test_the_genome_page_colours_genes_by_mrna_and_by_the_difference_between_two_runs(page, with_run):
+    """With a run open its genes can take the colour of their mRNA; with another beside it, of either run or of the difference.
+    What was not counted has no colour, and a ratio of next to nothing is not drawn as a change."""
+    code, d = cf._get(with_run, f"/api/genome-values?run={RUN}")
+    assert code == 200 and d.get("mrna"), d
+    p = page(with_run)
+    p.open(f"/?run={RUN}#genome", "#gn-by", timeout=FIRST_WAIT_MS)
+    assert p.pg.evaluate("GN.by") == "kind"
+    p.pg.select_option("#gn-by", "mrna")
+    p.pg.wait_for_function("GN.by === 'mrna' && GN.hits.zoom.length", timeout=FIRST_WAIT_MS)
+    assert "by=mrna" in p.pg.evaluate("location.hash") and p.pg.evaluate("Object.keys(GN.vals[GN.run].mrna).length") == len(d["mrna"])
+    p.pg.reload()
+    p.pg.wait_for_function("GN.d && GN.by === 'mrna' && GN.hits.zoom.length", timeout=FIRST_WAIT_MS)
+    # a second run beside it, whichever runs there are: five genes with known values
+    got = p.pg.evaluate("""(() => { const g = GN.d.genes.filter((g) => g.simulated).slice(0, 6), v = (xs) => ({mrna: Object.fromEntries(xs.map((x, i) => [g[i].id, x]).filter((x) => x[1] != null))});
+        GN.cmp = 'other'; GN.side = 'diff'; GN.vals = {[GN.run]: v([1, 8, .01, 0, 2, null]), other: v([4, 8, .09, 3, null, 1])};
+        const low = gnLow(); return g.map((x) => { const p = gnPair(x), c = gnPaint(x); return [p.lr === Infinity ? 'inf' : p.lr, p.few, c == null ? null : c === low ? 'low' : c === gnShift(9) ? 'more' : 'other', gnTimes(p)]; }); })()""")
+    assert [x[:3] for x in got] == [[2, False, "more"], [0, False, "low"], [got[2][0], True, "low"], ["inf", False, "more"], [None, False, None], [None, False, None]], got
+    assert got[0][3].startswith("4× higher in") and "under 0.1 in both" in got[2][3] and got[3][3].startswith("only in") and got[4][3] == "", got
+
+
 def test_genes_that_share_a_unit_are_grouped_on_the_genome_page(page, no_run):
     """Genes joined by the units they share, one through another, are one group with the stretch those units cover; a gene
     alone is none; and a group across the genome's first base is whole."""

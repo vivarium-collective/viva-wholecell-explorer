@@ -1464,12 +1464,13 @@ body.pldrag, body.pldrag * { user-select: none; }
 .gnbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px; margin-bottom: 14px; }
 .gnbar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .gnbar select, .gnbar input { font: 13px var(--font); color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; }
-.gnfind { position: relative; } .gnfind input { width: min(480px, 74vw); text-overflow: ellipsis; padding-right: 30px; } .gnfind input::-webkit-search-cancel-button { display: none; }
+.gnfind { position: relative; flex: 1 1 260px; max-width: 480px; } .gnfind input { width: 100%; box-sizing: border-box; text-overflow: ellipsis; padding-right: 30px; } .gnfind input::-webkit-search-cancel-button { display: none; }
 .gneff { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); } .gneff:hover { text-decoration-style: solid; } .gnreg { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 3px; width: fit-content; }
+.gnramp { display: inline-block; width: 110px !important; height: 10px; border-radius: 3px; vertical-align: -1px; } .gndot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; } .gnrunbar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .gnrunbar:has(> #gn-valsay:empty) > #gn-valsay { display: none; }
 .gnx { border: 0; background: none; color: var(--muted); font: 16px/1 var(--font); padding: 4px 7px; border-radius: 6px; cursor: pointer; } .gnx:hover { color: var(--text); background: var(--accent-soft); } .gnx[hidden] { display: none; } .gnfind .gnx { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); } .gnfind .gnsec { margin: 8px 10px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .gnfind .plotres { position: absolute; z-index: 30; left: 0; top: 100%; width: min(480px, 84vw); box-shadow: var(--shadow); }
 .gnwrap { display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); gap: 14px; } .gnwrap[data-view="rows"] { grid-template-columns: minmax(0, 1fr); }
-.gnbox { position: relative; } .gnwrap[data-view="rows"] #gn-over { position: absolute; left: 0; } .gnwrap:not([data-view="rows"]) .gnrowctl { display: none; } .gnrowctl { align-items: center; } .gnstep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; } .gnstep[hidden] { display: none; } .gnrowctl .gnstep { margin-right: 14px; } .gnbar:has(+ .gnwrap[data-view="rows"]) .gnstep { display: none; } .gnrowctl .pbtn:disabled { opacity: .4; cursor: default; }
+.gnbox { position: relative; } .gnwrap[data-view="rows"] #gn-over { position: absolute; left: 0; } .gnwrap:not([data-view="rows"]) .gnrowctl { display: none; } .gnrowctl { align-items: center; } .gnstep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; } .gnstep[hidden] { display: none; } .gnrowctl .gnstep { margin-right: 14px; } .gnbar:has(~ .gnwrap[data-view="rows"]) .gnstep { display: none; } .gnrowctl .pbtn:disabled { opacity: .4; cursor: default; }
 /* the rows: what they show and the buttons stay in reach while they are scrolled through */
 .gnwrap[data-view="rows"] > .panel:first-child { display: flex; flex-direction: column; } .gnwrap[data-view="rows"] > .panel:first-child .gnhead { position: sticky; top: var(--head); z-index: 5; background: var(--panel); padding: 8px 0; margin: -8px 0 0; } .gnwrap[data-view="rows"] #gn-key { order: 1; margin: 0 0 10px; } .gnwrap[data-view="rows"] .gnbox { order: 2; }
 .pltip.gnpin { max-width: min(440px, 92vw); padding: 10px 30px 10px 14px; } .gnpin .gnbtns { margin-left: 0; }
@@ -8870,10 +8871,10 @@ const sideRun = (v) => v === "b" && comparing() ? comparing() : runState.run;
 function tickAt(time, t) { let lo = 0, hi = time.length - 1, k = -1;
   while (lo <= hi) { const mid = (lo + hi) >> 1; if (time[mid] <= t) { k = mid; lo = mid + 1; } else hi = mid - 1; } return k; }
 // the flip: one button a run (in its colour), and "difference" where the page has it
-function sideToggle(v, diff = false) {
+function sideToggle(v, diff = false, says = "Flux difference between the two runs: each reaction coloured by the run with the higher flux at this time point; line width scales with the absolute difference") {
   const c = comparing(); if (!c) return "";
   const b = (k, label, title) => `<button type="button" class="pbtn${k === v ? " on" : ""}" data-side="${k}"${k === "diff" ? "" : ` style="border-color:var(--run-${k})"`} title="${esc(title)}">${k === "diff" ? "" : `<i style="background:var(--run-${k})"></i>`}${esc(label)}</button>`;
-  return `<span class="cmpside" role="group" aria-label="Run displayed">${b("a", labelOf(runState.run), `Show ${labelOf(runState.run)} (open run)`)}${b("b", labelOf(c), `Show ${labelOf(c)} (comparison run)`)}${diff ? b("diff", "difference", `Flux difference between the two runs: each reaction coloured by the run with the higher flux at this time point; line width scales with the absolute difference`) : ""}</span>`;
+  return `<span class="cmpside" role="group" aria-label="Run displayed">${b("a", labelOf(runState.run), `Show ${labelOf(runState.run)} (open run)`)}${b("b", labelOf(c), `Show ${labelOf(c)} (comparison run)`)}${diff ? b("diff", "difference", says) : ""}</span>`;
 }
 
 // Multigen: a run's lineage (the one drawn), its generations, the open one, and which can be played (a generation the
@@ -15740,7 +15741,7 @@ function fromHash() {
 // rows show the whole genome; the close-up shows a stretch with its transcription units and, over each, its factors with
 // what they do to it. Where a factor binds is not known, so its name stands over the unit, never at a site. A gene the
 // model says it leaves out is drawn as a dashed outline. The gene picked, the view and the factor are in the address.
-const GN = {d: null, run: null, view: "ring", tf: -1, c: 1, w: 40000, per: null, sel: null, unit: null, reg: null, since: 0, named: null, hot: null, hits: {over: [], zoom: []}, raf: 0, css: {}};
+const GN = {d: null, run: null, view: "ring", tf: -1, c: 1, w: 40000, per: null, by: "kind", vals: {}, side: "a", cmp: undefined, sel: null, unit: null, reg: null, since: 0, named: null, hot: null, hits: {over: [], zoom: []}, raf: 0, css: {}};
 const GN_MIN = 2000;                                                  // the closest the close-up goes, bp across
 const gnOpen = () => /^#genome\b/.test(location.hash) && GN.d && !!$("#gn-over");
 const gnMod = (x) => { const n = GN.d.length; return (((Math.round(x) - 1) % n) + n) % n + 1; };
@@ -15803,10 +15804,54 @@ function gnSteps() {
 const gnReach = (t) => { const n = t.folds.length, none = t.folds.filter((f) => gnEffect(f)[0] === "·").length;
   return `${fmt(n)} transcription unit${n === 1 ? "" : "s"}${none ? `, ${none === n ? "all" : fmt(none)} with no effect in the model` : ""}`; };
 const gnFit = (u) => Math.max(8000, (u.to - u.from + 1) * 1.5);        // a close-up with the whole unit in it, and what is beside it
+// ---- the genes coloured by a run's mRNA, or by its difference between two runs ----
+const GN_FEW = .1;                                                      // under this many copies in both runs, a ratio says little
+const gnValue = (g, run) => { const v = GN.vals[run]; return v && v.mrna ? v.mrna[g.id] ?? null : null; };
+// what a gene has in the runs shown: {a, b} means; lr: log2 of b over a, null where it cannot be said
+function gnPair(g) { const a = gnValue(g, GN.run), b = gnValue(g, GN.cmp);
+  return {a, b, few: a != null && b != null && a < GN_FEW && b < GN_FEW, lr: a == null || b == null ? null : a === b ? 0 : a === 0 ? Infinity : b === 0 ? -Infinity : Math.log2(b / a)}; }
+const gnRGB = (v) => { const m = v.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map((x) => parseInt(x, 16)) : (v.match(/[\d.]+/g) || [128, 128, 128]).slice(0, 3).map(Number); };
+const gnMix = (a, b, t) => { const p = gnRGB(a), q = gnRGB(b); return `rgb(${p.map((x, i) => Math.round(x + (q[i] - x) * t)).join(",")})`; };
+const gnLow = () => gnMix(GN.css["--panel"], GN.css["--muted"], .3);
+const gnTone = (v) => gnMix(gnMix(GN.css["--panel"], GN.css["--s1"], .14), GN.css["--s1"], Math.max(0, Math.min(1, (Math.log10(Math.max(v, .01)) + 2) / 4)));      // 0.01 to 100 copies
+const gnShift = (lr) => gnMix(gnLow(), GN.css[lr > 0 ? "--run-b" : "--run-a"], Math.min(1, Math.abs(lr) / 2));                                              // to four times
+// a gene's colour, or null where the run has no value for it: then only its outline is drawn
+function gnPaint(g) {
+  if (!g.simulated || GN.by !== "mrna") return GN.css[gnColor(g)];
+  if (GN.side === "diff") { const p = gnPair(g); return p.lr == null ? null : p.few ? gnLow() : gnShift(p.lr); }
+  const v = gnValue(g, GN.side === "b" ? GN.cmp : GN.run); return v == null ? null : gnTone(v);
+}
+const gnInk = (paint) => { const [r, g, b] = gnRGB(paint || "#ffffff"); return paint && .3 * r + .59 * g + .11 * b < 150 ? "#ffffff" : "#1b1f24"; };
+const gnCopies = (v) => v === 0 ? "0" : v < .01 ? "<0.01" : fmt(+v.toPrecision(v < 1 ? 2 : 3));
+const gnTimes = (p) => p.lr == null ? "" : p.few ? `under ${GN_FEW} in both` : p.lr === 0 ? "the same" : !isFinite(p.lr) ? `only in ${labelOf(p.lr > 0 ? GN.cmp : GN.run)}` : `${fmt(+(2 ** Math.abs(p.lr)).toPrecision(2))}× ${p.lr > 0 ? "higher" : "lower"} in ${labelOf(GN.cmp)}`;
+// a gene's mRNA in the open run, and in the compared one beside it; "" where the page has no values
+function gnSaysRNA(g) {
+  if (GN.by !== "mrna" || !g.simulated) return "";
+  const p = gnPair(g), dot = (k) => GN.cmp ? `<i class="gndot" style="background:var(--run-${k})"></i>` : "", one = (k, run, v) => `<span>${dot(k)}${esc(labelOf(run))} ${v == null ? "not counted" : gnCopies(v)}</span>`;
+  if (p.a == null && p.b == null) return "";
+  return `${one("a", GN.run, p.a)}${GN.cmp ? ` · ${one("b", GN.cmp, p.b)}${p.lr == null ? "" : ` · ${esc(gnTimes(p))}`}` : ""}`;
+}
+async function gnValues(still) {
+  const need = [GN.run, GN.cmp].filter((r) => r && !GN.vals[r]); if (!need.length) return true;
+  if (!$("#gn-over")) content.innerHTML = `<section class="panel"><p class="cat">Loading mRNA abundance… first load of a run takes up to 1 min.</p></section>`;
+  else if ($("#gn-valsay")) $("#gn-valsay").textContent = "Loading mRNA abundance…";
+  await Promise.all(need.map(async (r) => { GN.vals[r] = await fetch(`/api/genome-values?run=${encodeURIComponent(r)}`).then((x) => x.json()).catch((e) => ({error: String(e)})); }));
+  const ok = still(); need.forEach((r) => { if (GN.vals[r].error && !ok) delete GN.vals[r]; });
+  return ok;
+}
+function gnValueKey() {
+  const bar = (from, to, mid) => `<i class="gnramp" style="background:linear-gradient(90deg, ${mid ? `${from}, ${mid}, ${to}` : `${from}, ${to}`})"></i>`, all = GN.d.genes.filter((g) => g.simulated), n = (f) => all.filter(f).length;
+  const none = n((g) => gnPaint(g) == null), last = none ? `<span><i class="gnout" style="border-style:solid"></i>no mRNA count ${fmt(none)}</span>` : "";
+  if (GN.side !== "diff") return `<span>mRNA abundance: 0.01 ${bar(gnTone(.01), gnTone(100))} 100 copies per cell, mean over ${esc(labelOf(GN.side === "b" ? GN.cmp : GN.run))} (log scale)</span>${last}`;
+  const p = all.map(gnPair).filter((x) => x.lr != null), a = p.filter((x) => !x.few && x.lr <= -1).length, b = p.filter((x) => !x.few && x.lr >= 1).length;
+  return `<span><b>mRNA abundance</b></span><span>4× higher in ${esc(labelOf(GN.run))} ${bar(gnShift(-2), gnShift(2), gnLow())} 4× higher in ${esc(labelOf(GN.cmp))}</span>
+    <span>at least 2×: <b>${fmt(a)}</b> genes higher in ${esc(labelOf(GN.run))}, <b>${fmt(b)}</b> in ${esc(labelOf(GN.cmp))}</span>
+    <span>under ${GN_FEW} copies in both, not coloured: ${fmt(p.filter((x) => x.few).length)}</span>${last}<span>mean copies per cell over each run; one cell each, so small differences can be chance</span>`;
+}
 async function showGenome() {
   $("#app").classList.remove("browsing"); $("#app").classList.add("landing");
   $("#landing").hidden = true; side.hidden = true; content.hidden = false;
-  const run = runState.run, still = () => /^#genome\b/.test(location.hash) && runState.run === run;
+  const run = runState.run, vs = comparing(), still = () => /^#genome\b/.test(location.hash) && runState.run === run && comparing() === vs;
   if (!GN.d || GN.run !== run) {
     content.innerHTML = `<section class="panel"><p class="cat">Loading the genome… first load of a model takes up to 1 min.</p></section>`;
     const d = await fetch(`/api/genome${run ? `?run=${encodeURIComponent(run)}` : ""}`).then((r) => r.json()).catch((e) => ({error: String(e)}));
@@ -15820,6 +15865,13 @@ async function showGenome() {
       t.folds = t.units.map((u) => u.tfs.find((x) => x[0] === i)[1]); });
     Object.assign(GN, {d, run, sel: null, unit: null, reg: null, named: null, tf: -1, w: 40000, c: d.sites.origin ? d.sites.origin.at : 1});
   }
+  // a comparison just picked here opens on the difference; from an address, on the side it says
+  if (vs && GN.cmp !== undefined && GN.cmp !== vs && sideParam() === "a") setSide("diff");
+  GN.cmp = vs; GN.side = vs ? sideParam() : "a";
+  const by = hashParams().get("by"); GN.by = run && (by === "mrna" || (vs && by !== "kind")) ? "mrna" : "kind";
+  if (GN.by === "mrna" && !await gnValues(still)) return;
+  const bad = GN.by === "mrna" ? [run, vs].filter((r) => r && GN.vals[r].error) : []; GN.bad = bad.map((r) => `${labelOf(r)}: ${GN.vals[r].error}`).join(" ");
+  if (bad.includes(run) || (bad.length && GN.side !== "a")) GN.by = "kind";
   const q = hashParams(), g = GN.d.byId.get(q.get("gene")), u = g ? null : GN.d.unitById.get(q.get("unit"));
   GN.view = q.get("view") === "rows" ? "rows" : "ring";
   GN.per = q.get("row") ? +q.get("row") * 1000 : null;                // one of GN_ROWS, else as the page has room for
@@ -15832,7 +15884,7 @@ async function showGenome() {
 }
 // the address says what is shown, so it can be copied or come back to
 function gnAddress() {
-  const p = [["gene", GN.sel && GN.sel.id], ["unit", GN.unit && GN.unit.id], ["view", GN.view === "rows" && "rows"], ["row", GN.view === "rows" && GN.per && GN.per / 1000], ["tf", GN.tf >= 0 && GN.d.tfs[GN.tf].id]].filter((x) => x[1]);
+  const p = [["gene", GN.sel && GN.sel.id], ["unit", GN.unit && GN.unit.id], ["view", GN.view === "rows" && "rows"], ["row", GN.view === "rows" && GN.per && GN.per / 1000], ["tf", GN.tf >= 0 && GN.d.tfs[GN.tf].id], ["by", GN.asked || hashParams().get("by")]].filter((x) => x[1]);
   history.replaceState(history.state, "", location.pathname + location.search + "#genome" + p.map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join(""));
 }
 function gnRender() {
@@ -15840,7 +15892,7 @@ function gnRender() {
   content.innerHTML = `<section class="panel gnbar"><h2 class="ptitle">Genome</h2>
       <span class="gnfind"><input id="gn-q" type="search" placeholder="Search genes, transcription units, ${d.tfs.length ? "factors, " : ""}positions" autocomplete="off" aria-label="Search the genome" aria-controls="gn-res"><button type="button" class="gnx" id="gn-clear" aria-label="Clear the selection" title="Clear the selection" hidden>×</button><div id="gn-res" class="plotres" hidden></div></span>
       ${d.tfs.length ? `<label>Regulated by <select id="gn-tf"><option value="-1">any</option>${d.tfs.map((t, i) => [t.name, i]).sort((a, b) => a[0].localeCompare(b[0]))
-        .map(([n, i]) => `<option value="${i}"${i === GN.tf ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label><button type="button" class="gnx" id="gn-tfx" aria-label="Stop filtering by this factor" title="Stop filtering by this factor" style="margin-left:-12px" hidden>×</button><span class="gnstep" hidden><button type="button" class="pbtn" data-gnstep="-1" aria-label="Previous transcription unit of this factor">‹</button><span></span><button type="button" class="pbtn" data-gnstep="1" aria-label="Next transcription unit of this factor">›</button></span>` : ""}</section>
+        .map(([n, i]) => `<option value="${i}"${i === GN.tf ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label><button type="button" class="gnx" id="gn-tfx" aria-label="Stop filtering by this factor" title="Stop filtering by this factor" style="margin-left:-12px" hidden>×</button><span class="gnstep" hidden><button type="button" class="pbtn" data-gnstep="-1" aria-label="Previous transcription unit of this factor">‹</button><span></span><button type="button" class="pbtn" data-gnstep="1" aria-label="Next transcription unit of this factor">›</button></span>` : ""}${gnRunBar()}</section>
     <div class="gnwrap" data-view="${GN.view}">
       <section class="panel"><div class="gnhead"><h3>Whole genome</h3><div class="seg" role="group" aria-label="How the genome is drawn">
           <button type="button" data-gnview="ring">Ring</button><button type="button" data-gnview="rows">All genes</button></div>
@@ -15861,7 +15913,7 @@ const gnAll = () => {
 const gnSoon = () => { cancelAnimationFrame(GN.raf); GN.raf = requestAnimationFrame(() => gnOpen() && gnDraw()); };
 function gnDraw() {
   GN.css = {}; const s = getComputedStyle(document.documentElement);
-  for (const k of ["--panel", "--text", "--muted", "--line", "--accent", "--accent-soft", "--up", "--down", "--s1", "--s2", "--s3", "--s4"]) GN.css[k] = s.getPropertyValue(k).trim();
+  for (const k of ["--panel", "--text", "--muted", "--line", "--accent", "--accent-soft", "--up", "--down", "--s1", "--s2", "--s3", "--s4", "--run-a", "--run-b"]) GN.css[k] = s.getPropertyValue(k).trim();
   GN.font = getComputedStyle(document.body).fontFamily;
   const box = $("#gn-over").parentElement; if (GN.view !== "rows") { box.style.height = ""; $("#gn-over").style.top = ""; }
   GN.view === "rows" ? gnRows() : gnRing();
@@ -15894,7 +15946,9 @@ function gnArrow(c, x0, x1, y, h, forward) {
 // a gene's arrow: filled by its kind, or a dashed outline where the model leaves it out; the one picked is outlined
 function gnGene(c, g, x0, x1, y, h, faded) {
   gnArrow(c, x0, x1, y, h, g.forward); c.globalAlpha = gnLit(g) ? 1 : faded;
-  if (g.simulated) { c.fillStyle = GN.css[gnColor(g)]; c.fill(); }
+  const paint = gnPaint(g);
+  if (g.simulated && paint) { c.fillStyle = paint; c.fill(); }
+  else if (g.simulated) { c.strokeStyle = GN.css["--muted"]; c.lineWidth = .8; c.stroke(); }
   else { c.strokeStyle = GN.css["--muted"]; c.lineWidth = 1; c.setLineDash([3, 2]); c.stroke(); c.setLineDash([]); }
   c.globalAlpha = 1;
   if (g === GN.sel) { c.strokeStyle = GN.css["--text"]; c.lineWidth = 2; c.stroke(); }
@@ -15913,7 +15967,7 @@ function gnRing() {
   // the rarer kinds last, so they are not hidden under their neighbours
   for (const g of [...GN.d.genes].sort((p, q) => (p.kind !== "mRNA") - (q.kind !== "mRNA"))) {
     const a = A(g.from);
-    c.globalAlpha = (gnLit(g) ? 1 : .07) * (g.simulated ? 1 : .45); c.strokeStyle = col[gnColor(g)]; c.lineWidth = 12;
+    c.globalAlpha = (gnLit(g) ? 1 : .07) * (g.simulated ? 1 : .45); const paint = gnPaint(g); c.strokeStyle = paint || col["--line"]; c.lineWidth = 12;
     c.beginPath(); c.arc(x, y, g.forward ? R + 8 : R - 8, a, Math.max(A(g.to), a + .0022)); c.stroke();
   }
   // the factor's units, inside the genes, by what it does to each; the one picked or pointed at stands out
@@ -16055,7 +16109,7 @@ function gnGenes(c, genes, left, right, mid, h, gap, named, taken, hits, dy) {
     gnGene(c, g, a, b, y, h, .12); hits.push([l, y + dy, r, y + h + dy, g]);
     if (!named) continue;
     gnFont(c, px, "italic 600"); const w = c.measureText(g.symbol).width;
-    if (w < r - l - 10) { c.globalAlpha = gnLit(g) ? 1 : .35; c.fillStyle = col[g.simulated ? "--panel" : "--muted"]; c.fillText(g.symbol, (l + r) / 2, y + h / 2 + .5); c.globalAlpha = 1; }
+    if (w < r - l - 10) { c.globalAlpha = gnLit(g) ? 1 : .35; c.fillStyle = GN.by === "mrna" && g.simulated ? gnInk(gnPaint(g)) : col[g.simulated ? "--panel" : "--muted"]; c.fillText(g.symbol, (l + r) / 2, y + h / 2 + .5); c.globalAlpha = 1; }
     else if (gnLit(g) && r > l) small.push([(l + r) / 2, w, g]); }
   small.sort((p, q) => (q[2] === GN.sel) - (p[2] === GN.sel) || p[0] - q[0]);
   const put = {true: [...taken], false: [...taken]};
@@ -16104,13 +16158,15 @@ function gnKey() {
   const out = GN.d.genes.filter((g) => !g.simulated), none = GN.d.no_place;
   // how many of each kind: [kind, how many, one of them]
   const tally = (genes, kind) => [...new Set(genes.map(kind))].map((k) => { const of = genes.filter((g) => kind(g) === k); return [k, of.length, of[0]]; }).sort((a, b) => b[1] - a[1]);
-  $("#gn-key").innerHTML = tally(GN.d.genes.filter((g) => g.simulated), gnKind).map(([k, m, g]) => `<span><i style="background:var(${gnColor(g)})"></i>${esc(k)} ${fmt(m)}</span>`).join("")
-    + (out.length ? `<span title="On the genome but left out of the model: ${esc(tally(out, (g) => g.kind || "type not given").map(([k, m]) => `${k} ${fmt(m)}`).join(", "))}"><i class="gnout"></i>not simulated ${fmt(out.length)}</span>` : "")
+  const rest = () => (out.length ? `<span title="On the genome but left out of the model: ${esc(tally(out, (g) => g.kind || "type not given").map(([k, m]) => `${k} ${fmt(m)}`).join(", "))}"><i class="gnout"></i>not simulated ${fmt(out.length)}</span>` : "")
     + (none.genes ? `<span>${fmt(none.genes)} more without a position</span>` : "")
     + (GN.tf >= 0 && GN.view === "ring" ? gnFactorKey(GN.d.tfs[GN.tf]) : "")
     + (GN.view === "ring" ? "<span>scroll over the ring to zoom the close-up there</span>" : GN.rows && GN.rows.units ? gnMarkKey() + gnUnitKey(true) : `${GN.rows && GN.rows.names ? gnMarkKey() : ""}<span>+ shows ${GN.rows && GN.rows.names ? "transcription units and regulators" : "gene names, then transcription units and regulators"}</span>`);
+  $("#gn-key").innerHTML = GN.by === "mrna" ? gnValueKey() + rest() : tally(GN.d.genes.filter((g) => g.simulated), gnKind).map(([k, m, g]) => `<span><i style="background:var(${gnColor(g)})"></i>${esc(k)} ${fmt(m)}</span>`).join("") + rest();
   $("#gn-over").setAttribute("aria-label", `The whole genome, ${fmt(GN.d.length)} bp, with ${fmt(GN.d.genes.length)} genes at their positions. Search above to pick one.`);
 }
+const gnRunBar = () => !GN.run ? "" : `<span class="gnrunbar"><label>Colour by <select id="gn-by"><option value="kind">RNA type</option><option value="mrna"${GN.by === "mrna" ? " selected" : ""}>mRNA abundance</option></select></label>
+  ${GN.by === "mrna" || GN.bad ? sideToggle(GN.side, true, "Each gene coloured by the run where its mRNA is more abundant") : ""}<span id="gn-valsay" class="${GN.bad ? "gerr" : "cat"}">${GN.bad ? `Cannot colour by mRNA abundance. ${esc(GN.bad)}` : GN.by === "mrna" && !GN.cmp ? "Pick a run under “Compare with” to see the difference." : ""}</span></span>`;
 const gnBox = () => { const q = $("#gn-q"); if (q) { q.value = q.title = gnBoxSays(); $("#gn-clear").hidden = !q.value; } };
 function gnInfo() {
   gnBox();
@@ -16145,7 +16201,7 @@ function gnCard(g) {
   return `<div class="gnhead"><h3><i>${esc(g.symbol)}</i></h3><span class="cat">${esc(g.name && g.name !== g.symbol ? g.name : "")}</span>
       <span class="gnbtns">${g.page ? `<a class="pbtn" href="#id=${encodeURIComponent(g.page)}">Open its page</a>` : ""}${play ? `<a class="pbtn" href="${gnPlayHref([g])}">▶ Open in cell player</a>` : ""}</span></div>
     <dl>${row("Position", gnSay(g))}${row("From the origin", gnFrom(g))}
-      ${row("Type", g.simulated ? esc(g.kind) : `${esc(g.kind || "not given")}, not simulated in this model`)}${g.simulated ? row("Model id", idv(g.id)) : ""}${row(esc(dbInfo()?.name || (g.simulated ? "" : "Identifier")), !dbInfo() && g.simulated ? "" : g.link ? `<a class="ext" href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.id)}</a>` : `${esc(g.id)}${d.no_link ? ` <span class="cat">${esc(d.no_link)}</span>` : ""}`)}
+      ${row("mRNA abundance", gnSaysRNA(g) && `${gnSaysRNA(g)} <span class="cat">mean copies per cell</span>`)}${row("Type", g.simulated ? esc(g.kind) : `${esc(g.kind || "not given")}, not simulated in this model`)}${g.simulated ? row("Model id", idv(g.id)) : ""}${row(esc(dbInfo()?.name || (g.simulated ? "" : "Identifier")), !dbInfo() && g.simulated ? "" : g.link ? `<a class="ext" href="${esc(g.link)}" target="_blank" rel="noopener">${esc(g.id)}</a>` : `${esc(g.id)}${d.no_link ? ` <span class="cat">${esc(d.no_link)}</span>` : ""}`)}
       ${g.simulated ? row("Transcription units", g.units.length ? `<ul>${g.units.map(unit).join("")}</ul>` : "none") + (d.tfs.length ? row("Transcription factors", tfs.size ? `<ul>${[...tfs].map(effect).join("")}</ul>` : "none in the model") : "") : ""}</dl>`;
 }
 
@@ -16180,7 +16236,7 @@ function gnWire() {
     return best; };
   const point = (o) => { const hot = !o || gnIsGene(o) ? null : o.starts || [o.unit || o]; if ((hot || []).join() === (GN.hot || []).join() && (hot || [])[0] === (GN.hot || [])[0]) return; GN.hot = hot; gnSoon(); };
   const say = (o) => o.unit ? `<b>${esc(GN.d.tfs[o.reg].name)}</b> on ${esc(o.unit.name || o.unit.id)}<br>${gnEffect(o.unit.tfs.find((x) => x[0] === o.reg)[1])[2]}` : o.starts ? `Start of transcription, ${fmt(gnMod(o.starts[0].forward ? o.starts[0].from : o.starts[0].to))} bp, ${o.starts[0].forward ? "+" : "−"} strand${o.starts.map((u) => `<br><b>${esc(u.id)}</b>: <i>${u.genes.map((i) => esc(GN.d.genes[i].symbol)).join(", ")}</i>`).join("")}` : o.tfs ? `<b>${esc(o.name || o.id)}</b> transcription unit${o.name && o.name !== o.id ? `, ${esc(o.id)}` : ""}<br>${gnSay(o)}<br><i>${o.genes.map((i) => esc(GN.d.genes[i].symbol)).join(", ")}</i>${o.tfs.map(([t, f]) => `<br>${esc(GN.d.tfs[t].name)}: ${gnEffect(f)[2]}`).join("")}`
-    : `<b><i>${esc(o.symbol)}</i></b> ${esc(o.name && o.name !== o.symbol ? o.name : "")}<br>${gnSay(o)}${o.simulated ? "" : `<br>${esc(o.kind || "")}${o.kind ? ", " : ""}not simulated`}`;
+    : `<b><i>${esc(o.symbol)}</i></b> ${esc(o.name && o.name !== o.symbol ? o.name : "")}<br>${gnSay(o)}${gnSaysRNA(o) ? `<br>mRNA abundance: ${gnSaysRNA(o)}` : ""}${o.simulated ? "" : `<br>${esc(o.kind || "")}${o.kind ? ", " : ""}not simulated`}`;
   // what a click there picks: a gene, a unit, or the one unit that starts there
   const picks = (o) => o && o.starts ? o.starts.length === 1 ? o.starts[0] : null : o && o.unit || o;
   const next = (o, cv) => { const g = picks(o); return g && (cv === zoom || GN.view === "rows") && gnNext(g, o.reg) ? `<br><span class="cat">Click to open ${o.unit ? "this on the unit’s page" : "its page"}</span>` : ""; };
@@ -16225,6 +16281,8 @@ function gnWire() {
   $("#gn-tf")?.addEventListener("change", (e) => { GN.tf = +e.target.value; if (GN.named && GN.named.tf) { GN.named = null; if (GN.tf < 0) GN.unit = null; }        // no factor: nor the unit it led to
     if (GN.tf >= 0 && !(gnPicked() && gnLit(gnPicked()))) gnFactorFirst(); else if (GN.tf >= 0 && GN.unit) GN.named = {say: gnFactorSays(GN.d.tfs[GN.tf]), tf: true};
     gnAddress(); gnAll(); if (GN.view === "rows" && gnPicked()) gnShowRow(gnMid(gnPicked())); });
+  $("#gn-by")?.addEventListener("change", (e) => { GN.asked = e.target.value; gnAddress(); GN.asked = null; showGenome(); });
+  content.querySelectorAll(".gnrunbar [data-side]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.side === GN.side) return; setSide(b.dataset.side); showGenome(); }));
   content.querySelectorAll("[data-gnstep]").forEach((b) => b.addEventListener("click", () => gnStep(+b.dataset.gnstep)));
   // the box finds anything with a place on the genome, by kind; the kind with the best match first, and in each its best
   let found = [];
