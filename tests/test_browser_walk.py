@@ -673,6 +673,23 @@ def test_a_reaction_followed_marks_its_proteins_genes_on_the_chromosome(page, wi
         key = p.text("#pl-chleg")
         assert "Lone: no gene to mark" in key and "Tiny" not in key, key
         assert all(g in key for at in genes.values() for _, _, g in at), key
+    # hovering over a gene says its own place; over the origin or the terminus, its ends where the model gives them, else its
+    # place, else only what it is. Both are marked on every copy, in the chromosome and in the cell
+    said = p.pg.evaluate("(() => { const G = PL_PROC.data.genes.filter((g) => g.F.units), g = {origin: 500, length: 9000, before: -1, sites: {origin: {at: 500, from: 480, to: 520}, terminus: {at: 77}}}, was = PLAYER.meta.genome;"
+                         " PLAYER.meta.genome = g; const own = plPartsFx(plProcLens()).flatMap((X) => X.spans.map((sp) => plGenesSay(sp))), of = G.flatMap((x) => x.F.units.map((u) => u.gene_at && plGenomeSpan(u.gene_at.start, u.gene_at.forward, u.gene_at.length).map(fmt)));"
+                         " const ends = [plEndSay('origin'), plEndSay('terminus')]; PLAYER.meta.genome = null; const bare = plEndSay('origin'); PLAYER.meta.genome = was; return {own: own.join(' '), of, ends, bare}; })()")
+    assert "480 → 520 bp (41 bp long)" in said["ends"][0] and "genome position 77 bp" in said["ends"][1], said["ends"]
+    assert "genome position" not in said["bare"], said["bare"]
+    for at in filter(None, said["of"]):
+        assert " → ".join(at) in said["own"], (at, said["own"])
+    marked = p.pg.evaluate("['pl-chrom', 'pl-cellcv'].map((k) => (PL_HITS[k] || []).filter((h) => h[3].startsWith(plEndSay('origin')) && /chromosome copy index/.test(h[3])).length)")
+    copies = p.pg.evaluate("PLAYER.spotsAt ? PLAYER.spotsAt(0).filter((q) => q.d != null).length : 0")
+    assert marked[0] == copies and marked[1] in (0, copies), (marked, copies)
+    # in the slice, the reaction's genes are ringed on the DNA, and the caption says which places are the model's
+    ringed = p.pg.evaluate("(() => { const r = plCellDraw(null).ringed; plCell(); return {r, own: plPartsFx(plProcLens()).flatMap((X) => X.spans.flatMap((s) => s.genes)), said: (PL_HITS['pl-cellcv'] || []).map((h) => h[3]).filter((t) => /<br>encodes /.test(t)).join(' '), note: document.querySelector('.plcell .plnote').textContent}; })()")
+    assert ("Genes: at their place" in ringed["note"]) == ringed["r"], ringed["note"]
+    if ringed["r"]:
+        assert all(f"<b>{g}</b>" in ringed["said"] for g in ringed["own"]), ringed
     for w in (0.15, 0.6):
         p.pg.evaluate("(w) => { PL_LAYOUT.w = w; if ($('#pl-chrom')) plDrawChrom(); plCell(); }", w)
         assert p.pg.evaluate("[...document.querySelectorAll('.plcap1, #pl-chscale')].every((e) => e.scrollWidth <= e.clientWidth + 1 && getComputedStyle(e).position === 'static')"), \

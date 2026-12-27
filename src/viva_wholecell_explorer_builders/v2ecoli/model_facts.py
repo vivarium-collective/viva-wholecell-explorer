@@ -5,7 +5,7 @@ Each list a listener writes is indexed by one of the model's lists; the viewer n
 model's checkout, so the viewer never loads the model:
 
 * ``replichores``: the two replichore lengths (where the terminus is);
-* ``genome``: where on the genome the origin is, and the genome's length (``_genome``);
+* ``genome``: where on the genome the origin and the terminus are, and the genome's length (``_genome``);
 * ``ids``: the order of growth_limits', rna_maturation's, complexation's, equilibrium's and
   fba_results' lists; ``trna_aa``: which amino acid each tRNA carries;
 * ``sizes``: how many of each entity the model has;
@@ -24,11 +24,13 @@ model's checkout, so the viewer never loads the model:
 """
 from __future__ import annotations
 
+import csv
+import importlib.util
 from pathlib import Path
 
 import numpy as np
 
-from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data
+from viva_wholecell_explorer_builders.v2ecoli.simdata import default_flat_dir, load_sim_data
 
 
 def _base(x) -> str:
@@ -40,7 +42,41 @@ def _genome(sd) -> dict:
     numbering (1 to ``length``): ``origin`` + place, and ``before`` more for a negative place. The model moves those one
     closer to the origin when it makes them (``Replication._get_relative_coordinates``)."""
     r = sd.process.replication
-    return {"origin": int(r.oric_coordinate), "length": int(r.genome_length), "before": -1}
+    return {"origin": int(r.oric_coordinate), "length": int(r.genome_length), "before": -1, "sites": _sites(sd)}
+
+
+def _site_tables() -> list:
+    """The model's tables of DNA sites, the one it reads first first: its own (``flat_overrides``), then vEcoli's."""
+    out = []
+    spec = importlib.util.find_spec("v2ecoli")
+    for root in (spec.submodule_search_locations or []) if spec else []:
+        out.append(Path(root) / "processes" / "parca" / "reconstruction" / "ecoli" / "flat_overrides" / "dna_sites.tsv")
+    try:
+        out.append(default_flat_dir() / "dna_sites.tsv")
+    except FileNotFoundError:
+        pass
+    return [p for p in out if p.exists()]
+
+
+def _sites(sd, tables=None) -> dict:
+    """The origin and the terminus: ``at``, the place the built model uses (the middle of the site), and ``from`` and
+    ``to``, its two ends. The built model keeps only the middle, so the ends are read from the table it was built from,
+    and only where their middle is the model's (``Replication._build_sites``): else they are left out."""
+    r, ids = sd.process.replication, sd.molecule_ids
+    out = {"origin": {"id": str(ids.oriC_site), "at": int(r.oric_coordinate)},
+           "terminus": {"id": str(ids.terC_site), "at": int(r.terc_coordinate)}}
+    for path in _site_tables() if tables is None else tables:
+        with open(path, encoding="utf-8") as fh:
+            rows = list(csv.DictReader((ln for ln in fh if not ln.startswith("#")), delimiter="\t"))
+        for site in out.values():
+            row = next((x for x in rows if x.get("id") == site["id"]), None)
+            try:
+                a, b = int(row["left_end_pos"]), int(row["right_end_pos"])
+            except (TypeError, KeyError, ValueError):
+                continue
+            if "from" not in site and round((a + b) / 2) == site["at"]:
+                site.update({"from": a, "to": b})
+    return out
 
 
 def _ids_and_sizes(sd) -> dict:
