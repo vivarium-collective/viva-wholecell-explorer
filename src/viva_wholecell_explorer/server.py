@@ -1512,6 +1512,8 @@ class Handler(BaseHTTPRequestHandler):
             player_routes.process(self, qs)
         elif url.path == "/api/genome":                       # the Genome page: every gene where the model puts it
             genome_routes.get(self, qs)
+        elif url.path == "/api/genome-values":                # ... and each gene's mRNA in a run
+            genome_routes.values(self, qs)
         elif url.path == "/api/metabolism-map":               # the Metabolism page: a run's fluxes on a map
             metabolism_routes.get(self, qs)
         elif url.path == "/api/metabolic-network":            # the Metabolic network page: the model's own network
@@ -4314,6 +4316,24 @@ class Handler(BaseHTTPRequestHandler):
             gm.update({k: v[1] for k, v in best.items()})
         return gm
 
+    def _any_series(self, run) -> "tuple[object, str | None]":
+        """A run's per-entity series, and what went wrong reading them. For a model whose runs do not record the
+        expression listeners (outside the ParCa lineage): what its verified counts say (mRNA and protein copies),
+        from any replayed run of it."""
+        if run is None or self.regulation is None or not self._same_layout(run):
+            return None, None
+        listened = regulation_mod.ExpressionSeries.available(run)
+        if not listened and (self._supports()["parca"] or not hasattr(run, "offsets")):
+            return None, None
+        series = self._expr_cache.get(run.name)
+        if series is None:
+            try:
+                series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(
+                    run, self.regulation(), counts_only=not listened)
+            except Exception as exc:           # noqa: BLE001 -- said on the page
+                return None, f"{type(exc).__name__}: {exc}"
+        return series, None
+
     def _expression(self, qs):
         if self.regulation is None:
             return {"error": "no regulation table"}, 404
@@ -4324,20 +4344,9 @@ class Handler(BaseHTTPRequestHandler):
         reg = self.regulation()
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         run = self._run(qs)
-        series = None
-        # a model whose runs do not record the expression listeners (outside the ParCa lineage): what its
-        # verified counts say (mRNA and protein copies), from any replayed run of it
-        counts_only = not self._supports()["parca"] and hasattr(run, "offsets")
-        if run is not None and self._same_layout(run) \
-                and (regulation_mod.ExpressionSeries.available(run) or counts_only):
-            series = self._expr_cache.get(run.name)
-            if series is None:
-                try:
-                    series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(
-                        run, reg, counts_only=counts_only and not regulation_mod.ExpressionSeries.available(run))
-                except Exception as exc:
-                    series = None
-                    flags = dict(flags, series_error=f"{type(exc).__name__}: {exc}")
+        series, failed = self._any_series(run)
+        if failed:
+            flags = dict(flags, series_error=failed)
         symbol = (e.get("gene") or {}).get("symbol")
         v = regulation_mod.expression_view(reg, eid, symbol, series=series,
                                            autoreg_wired=bool(flags.get("autoreg_wired")))

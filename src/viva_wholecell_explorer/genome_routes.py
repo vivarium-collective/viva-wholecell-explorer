@@ -1,5 +1,7 @@
 """The Genome page: every gene where the model puts it on its chromosome.
 
+GET /api/genome-values?run=   each gene's mRNA in a run, its mean over the run; by gene, so that two runs of different
+                         builds can be set side by side
 GET /api/genome?run=     the genome's length, its origin and terminus, the genes (those the model simulates, and those it
                          says it leaves out), the transcription units and the transcription factors acting on them
 
@@ -82,3 +84,15 @@ def get(h, qs):
     return h._json({"length": genome["length"], "sites": sites, "genes": genes, "units": units,
                     "tfs": [{"id": t["id"], "name": _factor(t, entries), "title": (entries.get(t["id"]) or {}).get("name")} for t in reg["tfs"]],
                     "others_known": others is not None, "no_place": no_place, "no_link": pages.get("note")})
+
+
+def values(h, qs):
+    run = h._run(qs)
+    if run is None:
+        return h._json(*h._no_run(qs))
+    series, failed = h._any_series(run)
+    means = series.mrna_means() if series is not None else None
+    if means is None:
+        return h._json({"error": failed or f"no mRNA counts per gene were recorded in {run.name}, or they cannot be read with this model build"}, 200)
+    at = {c["gene_id"]: means[c["mrna_pos"]] for c in h.regulation()["cistrons"] if c.get("mrna_pos", -1) in means}
+    return h._json({"run": run.name, "mrna": at})

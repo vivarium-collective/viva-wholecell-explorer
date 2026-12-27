@@ -58,3 +58,31 @@ def test_a_model_that_does_not_say_where_its_genes_are_has_no_genome_page():
     d, _ = _get(G, [_gene(0, 5, 10, True)], [_unit(0, [0], 5, 10, True)])
     assert d["others_known"] is False and d["genes"][0]["link"] is None and d["no_link"] is None
 
+
+
+def test_a_runs_mrna_is_given_by_gene_and_only_where_it_was_counted():
+    """By gene, not by place in the run's lists: two runs of different builds are set side by side. A gene without a count is
+    left out, never 0; and a run without counts says so."""
+    sent = []
+    reg = {"cistrons": [{"gene_id": "a", "mrna_pos": 1}, {"gene_id": "b", "mrna_pos": 0}, {"gene_id": "t", "mrna_pos": -1}, {"gene_id": "x", "mrna_pos": 2}]}
+    h = SimpleNamespace(_run=lambda qs: SimpleNamespace(name="r"), regulation=lambda: reg, _json=lambda o, status=200: sent.append(o),
+                        _any_series=lambda run: (SimpleNamespace(mrna_means=lambda: {0: 0.0, 1: 2.5}), None))
+    genome_routes.values(h, {})
+    assert sent[-1] == {"run": "r", "mrna": {"a": 2.5, "b": 0.0}}
+    h._any_series = lambda run: (None, None)
+    genome_routes.values(h, {})
+    assert "no mRNA counts" in sent[-1]["error"] and "mrna" not in sent[-1]
+
+
+def test_the_mean_of_all_genes_is_the_mean_of_each():
+    """Over the ticks that were recorded and verified, as one gene's page has it."""
+    import numpy as np
+    from viva_wholecell_explorer.regulation import ExpressionSeries
+    s = ExpressionSeries.__new__(ExpressionSeries)
+    s.rows, s.valid = np.array([0, 1, -1, 3]), {"mrna": np.array([True, False, True, True])}
+    s.a, s.times = {"mrna": np.array([[1, 9, 9, 3], [0, 9, 9, 0]])}, np.arange(4.)
+    assert s.mrna_means() == {0: 2.0, 1: 0.0} and [s.mrna(i, 2)["mean"] for i in (0, 1)] == [2.0, 0.0]
+    s.counted_mrna = {1}
+    assert s.mrna_means() == {1: 0.0}
+    s.a = {}
+    assert s.mrna_means() is None
