@@ -1355,7 +1355,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .pllayout { display: grid; grid-template-columns: minmax(360px, var(--plw, 44%)) 14px minmax(0, 1fr); gap: 0; align-items: start; }
 /* the handles: drag to trade the drawings' width for the charts', and one drawing's height for the other's (kept in
    the browser; a double click gives the fitted size back) */
-.plgrip { position: sticky; top: calc(var(--head) + var(--plbarh, 76px)); height: calc(100vh - var(--head) - 86px);
+.plgrip { position: sticky; top: calc(var(--head) + var(--plbarh, 76px)); height: calc(100vh - var(--head) - 96px);
   cursor: col-resize; touch-action: none; display: flex; justify-content: center; }
 .plgrip::after, .plsplit::after { content: ""; background: var(--line); border-radius: 2px; transition: background .15s; }
 .plgrip::after { width: 2px; height: 100%; opacity: 0; } .plgrip:hover::after, .plgrip.on::after { opacity: 1; }
@@ -1369,8 +1369,10 @@ body.pldrag, body.pldrag * { user-select: none; }
 /* each drawing's height: measured (plFitLeft) so the column fits the window with everything else in it */
 .plleft .plcwrap { max-width: min(100%, calc(var(--plhc, 30vh) * 2.15)); }
 .plleft .plcellcv { max-width: 100%; height: var(--plhk, 30vh); }   /* the card's whole width, the column's fitted height */
-.plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; }
+.plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; } .plright > .panel:last-child { margin-bottom: 0; }
 .plchrom, .plcell { position: relative; }
+.plscalebar { margin-right: 10px; white-space: nowrap; } .plscalebar[hidden] { display: none; }
+.plscalebar i { display: inline-block; height: 5px; margin-right: 5px; border: solid var(--text); border-width: 0 1.5px 1.5px; box-sizing: border-box; }
 .pllook { margin-left: 8px; vertical-align: middle; font-weight: 400; }
 /* the Process card: a process drawn as its own picture */
 .plprocchip { padding-left: 8px; gap: 2px; } .plprocchip .plchipname { max-width: none; margin: 0 4px; }
@@ -1444,7 +1446,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plchline i { margin-right: 3px; } .plchline i.plln { width: 14px; height: 3px; border-radius: 2px; } .plchline i.plhl { height: 6px; opacity: .6; }
 .plchline i.plx { width: auto; height: auto; background: none; font-style: normal; font-weight: 700; font-size: 11px; }
 .plright .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-.plright .plstripcharts .plchart svg { height: clamp(56px, 7vh, 120px); }   /* taller on a taller window */
+.plright .plstripcharts .plchart svg { height: var(--plch, clamp(56px, 7vh, 120px)); }   /* taller on a taller window; and as tall as fills it (plFitRight) */
 @media (max-width: 1100px) { .pllayout { grid-template-columns: minmax(0, 1fr); } .plgrip, .plsplit { display: none; } .plleft { position: static; max-height: none; overflow: visible; } }
 .plstrip { padding: 8px 12px; margin-bottom: 14px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
@@ -1469,18 +1471,22 @@ body.pldrag, body.pldrag * { user-select: none; }
 .gnramp { display: inline-block; width: 110px !important; height: 10px; border-radius: 3px; vertical-align: -1px; } .gndot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; } .gnrunbar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .gnrunbar:has(> #gn-valsay:empty) > #gn-valsay { display: none; }
 .gnx { border: 0; background: none; color: var(--muted); font: 16px/1 var(--font); padding: 4px 7px; border-radius: 6px; cursor: pointer; } .gnx:hover { color: var(--text); background: var(--accent-soft); } .gnx[hidden] { display: none; } .gnfind .gnx { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); } .gnfind .gnsec { margin: 8px 10px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .gnfind .plotres { position: absolute; z-index: 30; left: 0; top: 100%; width: min(480px, 84vw); box-shadow: var(--shadow); }
-.gnwrap { display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); gap: 14px; } .gnwrap[data-view="rows"] { grid-template-columns: minmax(0, 1fr); }
+/* the whole genome and the close-up, with a handle between them (kept in the browser; a double click gives the fitted width back).
+   Fitted: the ring as large as shows whole with its key, up to a third or so of the page; the cards reach the window's foot */
+.gnwrap { display: grid; grid-template-columns: minmax(340px, min(var(--gnw, clamp(460px, min(36%, 100vh - 412px), 900px)), 100% - 394px)) 14px minmax(0, 1fr); gap: 0; } .gnwrap[data-view="rows"] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.plgrip.gngrip { position: static; height: auto; display: flex; } .gnwrap[data-view="rows"] .gngrip { display: none; }
 .gnbox { position: relative; } .gnwrap[data-view="rows"] #gn-over { position: absolute; left: 0; } .gnwrap:not([data-view="rows"]) .gnrowctl { display: none; } .gnrowctl { align-items: center; } .gnstep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; } .gnstep[hidden] { display: none; } .gnrowctl .gnstep { margin-right: 14px; } .gnbar:has(~ .gnwrap[data-view="rows"]) .gnstep { display: none; } .gnrowctl .pbtn:disabled { opacity: .4; cursor: default; }
 /* the rows: what they show and the buttons stay in reach while they are scrolled through */
 .gnwrap[data-view="rows"] > .panel:first-child { display: flex; flex-direction: column; } .gnwrap[data-view="rows"] > .panel:first-child .gnhead { position: sticky; top: var(--head); z-index: 5; background: var(--panel); padding: 8px 0; margin: -8px 0 0; } .gnwrap[data-view="rows"] #gn-key { order: 1; margin: 0 0 10px; } .gnwrap[data-view="rows"] .gnbox { order: 2; }
 .pltip.gnpin { max-width: min(440px, 92vw); padding: 10px 30px 10px 14px; } .gnpin .gnbtns { margin-left: 0; }
 .gnside { display: grid; gap: 14px; align-content: start; min-width: 0; }
+@media (min-width: 901px) { .gnwrap:not([data-view="rows"]) { min-height: calc(100vh - var(--head) - 112px); } .gnwrap:not([data-view="rows"]) .gnside { grid-template-rows: auto 1fr; align-content: stretch; } }
 .gnhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; } .gnhead h3 { margin: 0; font-size: 14px; } .gnbtns { margin-left: auto; display: inline-flex; gap: 6px; } .gnbtns a { text-decoration: none; }
 .gnwrap canvas { display: block; width: 100%; } #gn-zoom { cursor: grab; touch-action: pan-y; }
 .gnkey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--muted); } .gnkey i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; } .gnkey .gnband { width: 18px; background: color-mix(in srgb, var(--muted) 20%, transparent); border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent); } .gnkey .gnout { border: 1.5px dashed var(--muted); }
 .gnup { color: var(--up); } .gndown { color: var(--down); }
 :is(#gn-info, .gnpin) dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 16px; margin: 6px 0 0; font-size: 13px; } :is(#gn-info, .gnpin) dt { color: var(--muted); } :is(#gn-info, .gnpin) dd { margin: 0; overflow-wrap: anywhere; } :is(#gn-info, .gnpin) ul { margin: 0; padding: 0; list-style: none; } #gn-info p { margin: 0; }
-@media (max-width: 900px) { .gnwrap { grid-template-columns: minmax(0, 1fr); } :is(#gn-info, .gnpin) dl { grid-template-columns: minmax(0, 1fr); gap: 1px; } :is(#gn-info, .gnpin) dd { margin-bottom: 6px; } }
+@media (max-width: 900px) { .gnwrap { grid-template-columns: minmax(0, 1fr); gap: 14px; } .plgrip.gngrip { display: none; } :is(#gn-info, .gnpin) dl { grid-template-columns: minmax(0, 1fr); gap: 1px; } :is(#gn-info, .gnpin) dd { margin-bottom: 6px; } }
 .pltip { position: fixed; z-index: 60; max-width: 320px; padding: 5px 9px; font-size: 12px; line-height: 1.35; color: var(--text);
   background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.14); pointer-events: none; }
 .plcwrap { position: relative; }
@@ -9479,7 +9485,8 @@ function plFitLeft() {
   // from where the column is now (at the page's top it starts below the follow bar; scrolled, it sticks higher up)
   const stick = parseFloat(getComputedStyle(left).top), now = left.getBoundingClientRect().top;
   const top = Number.isFinite(stick) ? Math.max(now, stick) : now;
-  const room = document.documentElement.clientHeight - top - 12, rest = left.scrollHeight - drawn;
+  const room = document.documentElement.clientHeight - top - 16, rest = left.scrollHeight - drawn;
+  left.dataset.rest = rest;
   const total = Math.max(140 * n, Math.floor(room - rest));
   // the chromosome's share: half, or as dragged
   const split = a && b ? (PL_LAYOUT.split == null ? 0.5 : PL_LAYOUT.split) : a ? 1 : 0;
@@ -9487,37 +9494,57 @@ function plFitLeft() {
   // changed only by more than 2 px: the column's heights round differently at each size, so a 1 px change can come
   // back as the other value, and the drawings would shake between them while playing (as the width does, below)
   const set = (el, k, v) => { const was = parseFloat(el.style.getPropertyValue(k)); if (!(Math.abs(was - v) <= 2)) el.style.setProperty(k, `${v}px`); };
-  // as wide as the drawings need to be that tall (their shapes: the chromosome 2.15 wide to 1 high, the cell 1 to
-  // 0.42), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width; or
+  // as wide as the drawings need to be that tall (their shapes: the chromosome 2.15 wide to 1 high, the cell
+  // plCellWide), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width; or
   // as wide as the reader dragged them, leaving each side at least 360 px
   const panel = (a || b).closest(".panel");
   if (grid && panel) {
     const cs = getComputedStyle(panel), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (left.offsetWidth - panel.clientWidth);
     const W = grid.clientWidth - 14;
     const w = PL_LAYOUT.w != null ? Math.round(Math.min(W - 360, Math.max(360, PL_LAYOUT.w * W)))
-      : Math.round(Math.min(0.6 * W, Math.max(0.44 * W, Math.ceil(Math.max(a ? hc * 2.15 : 0, b ? (total - hc) / 0.42 : 0) + pad))));
+      : Math.round(Math.min(0.6 * W, Math.max(0.44 * W, Math.ceil(Math.max(a ? hc * 2.15 : 0, b ? plCellWide(total - hc) : 0) + pad))));
     set(grid, "--plw", w);
     // a chromosome held narrower than its height asks for is drawn shorter: the cell has the rest
     if (a && b) hc = Math.min(hc, Math.floor((w - pad) / 2.15));
   }
   if (a) set(left, "--plhc", Math.max(100, hc));
   if (b) set(left, "--plhk", Math.max(100, total - (a ? Math.max(100, hc) : 0)));
+  plFitRight(room);
+}
+// the words around the drawings are written after the drawings are sized: when they take more lines, or fewer, than the
+// sizes allowed for (a time point just loaded), the drawings are fitted again
+function plFitAgain() {
+  const left = document.querySelector(".plleft"); if (!left || getComputedStyle(left).position !== "sticky") return;
+  const drawn = ["#pl-chrom", "#pl-cellcv"].reduce((h, q) => h + ($(q) ? $(q).offsetHeight : 0), 0);
+  if (Math.abs(left.scrollHeight - drawn - left.dataset.rest) > 2) { cancelAnimationFrame(PLAYER.fitRaf);
+    PLAYER.fitRaf = requestAnimationFrame(() => { if ($("#pl-cellcv")) { plDrawChrom(); plCell(); } }); }
+}
+// the right column, when it is shorter than the window: its charts are drawn taller, to end where the left column does
+function plFitRight(room) {
+  const right = document.querySelector(".plright"), last = right && right.lastElementChild; if (!last || scrollY > 0) return;
+  const svgs = [...right.querySelectorAll(".plstripcharts .plchart svg")]; if (!svgs.length) return;
+  const rows = new Set(svgs.map((x) => Math.round(x.getBoundingClientRect().top))).size, now = svgs[0].getBoundingClientRect().height;
+  const free = room - (last.getBoundingClientRect().bottom - right.getBoundingClientRect().top);
+  const h = Math.round(Math.max(Math.min(120, Math.max(56, innerHeight * .07)), Math.min(240, now + Math.floor(free / rows))));
+  if (Math.abs(h - now) > 2) right.style.setProperty("--plch", `${h}px`);
 }
 // the two handles: a drag redraws as it goes; a double click gives the fitted size back
+// a handle dragged: move(the press) gives what each move does, then redraw; done once let go
+function gripDrag(el, move, redraw, done) {
+  if (!el) return;
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add("on"); document.body.classList.add("pldrag");
+    const go = move(e);
+    const mv = (ev) => { go(ev); redraw(); };
+    const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+      el.classList.remove("on"); document.body.classList.remove("pldrag"); done(); };
+    el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  });
+}
 function plGrips() {
   const grid = document.querySelector(".pllayout"); if (!grid) return;
   const redraw = () => { cancelAnimationFrame(PLAYER.gripRaf); PLAYER.gripRaf = requestAnimationFrame(() => { plDrawChrom(); plCell(); }); };
-  const drag = (el, move) => {
-    if (!el) return;
-    el.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add("on"); document.body.classList.add("pldrag");
-      const go = move(e);
-      const mv = (ev) => { go(ev); redraw(); };
-      const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
-        el.classList.remove("on"); document.body.classList.remove("pldrag"); plLayoutKeep(); };
-      el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
-    });
-  };
+  const drag = (el, move) => gripDrag(el, move, redraw, plLayoutKeep);
   const grip = grid.querySelector(".plgrip"), split = grid.querySelector(".plsplit");
   drag(grip, () => (ev) => { const r = grid.getBoundingClientRect(); PL_LAYOUT.w = Math.min(0.85, Math.max(0.15, (ev.clientX - r.left - 7) / (r.width - 14))); });
   drag(split, (e) => {
@@ -11434,6 +11461,27 @@ function plLensFixed(D) {
   return (D._lens = {perC: Math.max(1, Math.ceil(mx(made && made.count) / 130)), perS: Math.max(1, Math.ceil(Math.max(0, ...free) / 330)), named});
 }
 function plShortName(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+// the slice and the schematic say different things around the drawing: both keep the room of the one that says more, so the
+// cell is the same size in either. The other look is drawn once, unseen, to measure its words, and again when the
+// window, the columns or what is followed change
+function plLookKeep(cc) {
+  const R = PLAYER.lookRoom, p = $("#pl-cellfoot").parentElement;
+  [[cc, "words"], [p, "foot"]].forEach(([e, k]) => { e.style.minHeight = ""; R[k] = Math.max(R[k], e.offsetHeight); e.style.minHeight = `${R[k]}px`; });
+}
+function plLookRoom(FX) {
+  const cc = $("#pl-cellcounts"), ft = $("#pl-cellfoot"), m = PLAYER.meta;
+  if (!cc || !ft) return;
+  if (!plSliceCan(m) || getComputedStyle(document.querySelector(".plleft")).position !== "sticky") { PLAYER.lookRoom = null; cc.style.minHeight = ""; return; }
+  const key = [PLAYER.run, innerWidth, innerHeight, PL_LAYOUT.w, plKeyOf(), PL_KEY_WIDE.size ? 1 : 0].join("|");
+  if (!plFrameReady(PLAYER.i) || (PLAYER.lookRoom && PLAYER.lookRoom.key === key)) return;
+  PLAYER.lookRoom = {key, words: 0, foot: 0};
+  const now = plLook();
+  try {
+    PLAYER.lookAs = now === "slice" ? "schematic" : "slice";
+    const d = plCellDraw(FX);
+    cc.innerHTML = d.counts; ft.textContent = d.foot; plSteadyKey(cc, `pl-cellcounts-${plKeyOf()}`); plLookKeep(cc);
+  } finally { PLAYER.lookAs = null; }
+}
 function plCell() {
   const el = $("#pl-cell"); if (!el) return;
   const m = PLAYER.meta, cell = m.cell || {}, i = PLAYER.i, S = m.series, lab = (k) => m.labels[k] || k, un = (k) => m.units[k] || "";
@@ -11442,7 +11490,7 @@ function plCell() {
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
   // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this time point: its chromosome and contents"></canvas>
-    <p class="plcap plcap1"><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are schematic: the run records counts, not locations.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model assigns it." : ""} Details: ⓘ on the card.">ⓘ Positions schematic${(cell.envelope || []).length ? "; compartments from the model" : ""}</span></p>`;
+    <p class="plcap plcap1"><span id="pl-cellbar" class="plscalebar" hidden></span><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are schematic: the run records counts, not locations.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model assigns it." : ""} Details: ⓘ on the card.">ⓘ Positions schematic${(cell.envelope || []).length ? "; compartments from the model" : ""}</span></p>`;
   const FX0 = plShownFirst();
   // how the cell is drawn: a slice through it, to scale (where the model declares one), or the schematic. Remembered
   // between visits
@@ -11452,6 +11500,7 @@ function plCell() {
       lk.innerHTML = !can ? "" : `<span class="seg pllook" role="group" aria-label="How the cell is drawn">${[["slice", "Slice", "a slice through the cell, one ribosome thick, drawn to scale"], ["schematic", "Schematic", "the cell's large populations, one mark for many"]]
         .map(([k, t, say]) => `<button type="button" data-look="${k}" aria-pressed="${now === k}" title="${say}">${t}</button>`).join("")}</span>`;
       lk.querySelectorAll("[data-look]").forEach((b) => { b.onclick = () => { try { localStorage.setItem("pl.look", b.dataset.look); } catch (e) { /* not kept */ } plCell(); }; }); } }
+  plLookRoom(FX0);
   const drawn = plCellDraw(FX0);
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
   { const nt = el.querySelector(".plnote"), said = plProcLens() && !FX0;           // following a process: what its marks are not
@@ -11465,6 +11514,8 @@ function plCell() {
       if (was !== String(tall)) requestAnimationFrame(() => { if ($("#pl-cellcv")) { plDrawChrom(); plCell(); } }); } }
   $("#pl-cellleg").innerHTML = drawn.key; plSteadyKey($("#pl-cellleg"), `pl-cellleg-${plKeyOf()}`);
   const cc = $("#pl-cellcounts");
+  if (PLAYER.lookRoom && cc && plFrameReady(i)) plLookKeep(cc);
+  requestAnimationFrame(plFitAgain);
   if (cc) { cc.innerHTML = drawn.counts; plSteadyKey(cc, `pl-cellcounts-${plKeyOf()}`);
     // one line for each one followed: its side notes and its full name on hover over the line
     cc.querySelectorAll(".plkm").forEach((r) => { const n = r.querySelector(".plkn");
@@ -11518,7 +11569,16 @@ function plSeptum(m, i) {
 }
 // the cell drawn as a slice: chosen (remembered), and possible where the model declares one and its cell is a rod of known
 // width with its volume in fL (so that the slice's share of the volume, and its things' sizes, can be drawn to scale)
-function plLook() { try { return localStorage.getItem("pl.look") === "schematic" ? "schematic" : "slice"; } catch (e) { return "slice"; } }
+function plLook() { if (PLAYER.lookAs) return PLAYER.lookAs; try { return localStorage.getItem("pl.look") === "schematic" ? "schematic" : "slice"; } catch (e) { return "slice"; } }
+function plRodLen(V, w) { return Math.max(w, (V - Math.PI * w ** 3 / 6) / (Math.PI * w ** 2 / 4) + w); }
+// how wide the cell's drawing needs to be, h px high: a cell drawn to scale fills that height only where the run's longest
+// cell fits the width too (the same for both looks, so that the columns stay put between them); else 1 to 0.42
+function plCellWide(h) {
+  const m = PLAYER.meta, c = (m && m.cell) || {};
+  if (!plSliceCan(m)) return h / 0.42;
+  const w = c.shape.width_um, V = Math.max(...m.series[c.volume].filter((x) => x != null));
+  return V > 0 ? (h - 10) * plRodLen(V, w) / w + 18 : h / 0.42;
+}
 function plSliceCan(m) { const c = (m && m.cell) || {};
   return !!(c.slice && c.slice.thickness_nm > 0 && c.shape && c.shape.kind === "rod" && c.shape.width_um > 0 && ["fL", "µm³", "um3"].includes((m.units || {})[c.volume] || "")); }
 // the share of the cell's volume in a slice t nm thick through its middle: the middle section's area × t ÷ the volume
@@ -11608,8 +11668,25 @@ function plSliceDna(m, fr, lobes, ends) {
   // the turned copy fills its disc from the origin's side as far as the forks' line
   [...roots, ...nodes.values()].forEach((N) => { if (!N.from) { if (!discs.includes(N)) discs.push(N); } else if (N.cap != null) { const x = N.cap;
     discs.push({cx: N.cx + N.side * (x - 1) / 2 * N.rx, cy: N.cy, rx: (1 + x) / 2 * N.rx, ry: (x > 0 ? 1 : Math.sqrt(1 - x * x)) * N.ry}); } });
+  // each copy being made and the one it opens from: still one region, joined where they meet
+  const joins = [...nodes.values()].filter((N) => N.from && N.cap != null).map((N) => { const x = N.cap, A = N.from;
+    return {A, B: {cx: N.cx + N.side * (x - 1) / 2 * N.rx, cy: N.cy, rx: (1 + x) / 2 * N.rx, ry: (x > 0 ? 1 : Math.sqrt(1 - x * x)) * N.ry}, u: N.from.round.u}; });
   const nodeOf = (d) => { let z = d; for (let n = 0; n < 20 && z != null; n++) { if (nodes.has(z)) return nodes.get(z); z = up(z); } return roots[0]; };
-  return {rounds, discs, strands, at: (d, x) => { const f = frac(x); return pos(down(nodeOf(d), f, 0), f); }, any: (j, z, pick) => { const f = 2 * Math.min(1, z) - 1; return pos(down(roots[j % nr], f, pick), f); }};
+  return {rounds, discs, roots, joins, strands, at: (d, x) => { const f = frac(x); return pos(down(nodeOf(d), f, 0), f); }, any: (j, z, pick) => { const f = 2 * Math.min(1, z) - 1; return pos(down(roots[j % nr], f, pick), f); }};
+}
+// the neck between two parts of the nucleoid: how high half of it is, as a share of theirs. One region while little is copied, two
+// lobes from about halfway, a thin bridge once all is, gone as the cell begins to pinch (apart: 0 to 1, as the two move apart).
+// Drawn after microscopy of growing cells (named in the card's notes): no run records the nucleoid's shape
+const PL_BRIDGE = 0.16;
+const plNeckCopying = (u) => PL_BRIDGE + (1 - PL_BRIDGE) * (1 - plEase((u - 0.25) / 0.75));
+const plNeckCopied = (apart) => PL_BRIDGE * (1 - plEase((apart || 0) / 0.12));
+// its outline, from the shoulder of one to the shoulder of the other: null where they already overlap by more
+function plNeck(A, B, share) {
+  if (!(share > 0.01)) return null;
+  if (A.cx > B.cx) [A, B] = [B, A];
+  const ax = A.cx + 0.66 * A.rx, bx = B.cx - 0.66 * B.rx, ya = 0.751 * A.ry, yb = 0.751 * B.ry; if (bx <= ax) return null;
+  const hn = Math.min(share * Math.min(A.ry, B.ry), (ya + yb) / 2), ym = 2 * hn - (ya + yb) / 2, xm = (ax + bx) / 2, cy = A.cy;
+  return {xm, cy, w: (bx - ax) / 2, hn, trace: (c) => { c.moveTo(ax, cy - ya); c.quadraticCurveTo(xm, cy - ym, bx, cy - yb); c.lineTo(bx, cy + yb); c.quadraticCurveTo(xm, cy + ym, ax, cy + ya); c.closePath(); }};
 }
 function plCellDraw(FX) {
   const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
@@ -11634,10 +11711,16 @@ function plCellDraw(FX) {
   const f = vol != null && vmax ? vol / vmax : null;
   // a rod, where the model declares one (its whole_cell CELL["shape"]: a capsule of fixed width, which grows by
   // lengthening) and its volume is in fL (µm³): as long as its volume makes it, L = (V − π·w³/6) / (π·w²/4) + w, and as
-  // wide as the model says, to one scale with the run's largest cell. Else as long as its volume is against the largest
+  // wide as the model says, to scale: the card's height for as long as its length fits the card, then smaller as it
+  // lengthens (a scale bar under it says how much). Else as long as its volume is against the largest
   const shp = cell.shape && cell.shape.kind === "rod" && cell.shape.width_um > 0 && ["fL", "µm³", "um3"].includes(m.units[cell.volume] || "") ? cell.shape : null;
-  const rodL = (V) => Math.max(shp.width_um, (V - Math.PI * shp.width_um ** 3 / 6) / (Math.PI * shp.width_um ** 2 / 4) + shp.width_um);
-  const scale = shp && vmax ? Math.min((W - 16) / rodL(vmax), (H - 12) / shp.width_um) : null;     // px per µm
+  const rodL = (V) => plRodLen(V, shp.width_um);
+  const toScale = plSliceCan(m);        // a model with a slice: its width to scale as well, in both looks
+  const scale = shp && vmax ? Math.min((W - 16) / rodL(toScale && vol != null ? vol : vmax), (H - 10) / shp.width_um) : null;     // px per µm
+  { const bar = $("#pl-cellbar"), on = toScale && scale && vol != null;       // a round length, about a quarter of the cell's width
+    if (bar) { bar.hidden = !on;
+      if (on) { const um = [1, 0.5, 0.2, 0.1, 0.05].find((x) => x <= shp.width_um / 4) || 0.05;
+        bar.innerHTML = `<i style="width:${(um * scale * k0).toFixed(1)}px"></i>${um} µm`; bar.title = "Scale bar: the cell is drawn to scale, and zooms out once it is too long for the card"; } } }
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
   // the slice (the model's whole_cell CELL["slice"]): everything in it to scale, its width too. Followed molecules are
   // drawn over it, faded, every copy of them (at the slice's share most would not be seen)
@@ -11646,7 +11729,7 @@ function plCellDraw(FX) {
   const LENS = !FX && !plTemplate() ? plDrawn() : null;
   // else its width drawn larger than to scale, to fill the card's height (a stubbier rod; its length stays its volume's),
   // 5 px kept each side for what is drawn just outside it
-  const h = scale ? (SL ? Math.min(H - 10, shp.width_um * scale) : Math.max(shp.width_um * scale, H - 10)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
+  const h = scale ? (toScale ? Math.min(H - 10, shp.width_um * scale) : Math.max(shp.width_um * scale, H - 10)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
   // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching); for a model
   // that records no constriction, the septum drawn over the recorded stretch from the end of replication to division
   const sept = cell.division ? null : plSeptum(m, i);
@@ -11688,7 +11771,7 @@ function plCellDraw(FX) {
   if (SL) { const gr = c.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, css("--sl-cyto2")); gr.addColorStop(0.5, css("--sl-cyto1")); gr.addColorStop(1, css("--sl-cyto2")); c.fillStyle = gr; }
   else c.fillStyle = css("--accent-soft");
   capsule(); c.fill(); c.strokeStyle = wallCol; c.lineWidth = 2; c.stroke();
-  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width ${SL ? "to scale too" : "drawn wider"}` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
+  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width ${toScale ? "to scale too" : "drawn wider"}` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
@@ -11737,9 +11820,12 @@ function plCellDraw(FX) {
       onDna = (dom, coord, k = 0) => { const [x, y] = dna.at(dom, coord); if (!k) return [x, y];
         const step = ((m.replichores || [])[0] || 1) / 400, [ax, ay] = dna.at(dom, coord - step), [bx, by] = dna.at(dom, coord + step), dl = Math.hypot(bx - ax, by - ay) || 1;
         return [x - (by - ay) / dl * 5 * k, y + (bx - ax) / dl * 5 * k]; };
-      nuc = {keep: dna.discs.map((L) => ({cx: L.cx, cy: L.cy, rx: L.rx + 3, ry: L.ry + 3}))};   // the cytoplasm's marks keep off
+      const big = (L) => ({cx: L.cx, cy: L.cy, rx: L.rx * 1.06, ry: L.ry * 1.1});
+      const necks = [...dna.joins.map((J) => plNeck(big(J.A), big(J.B), plNeckCopying(J.u))),
+        ...(nn === 2 && dna.roots.length === 2 ? [plNeck(big(dna.roots[0]), big(dna.roots[1]), plNeckCopied(apart))] : [])].filter(Boolean);
+      nuc = {keep: [...dna.discs.map((L) => ({cx: L.cx, cy: L.cy, rx: L.rx + 3, ry: L.ry + 3})), ...necks.map((K) => ({cx: K.xm, cy: K.cy, rx: K.w, ry: K.hn + 3}))]};   // the cytoplasm's marks keep off
       c.lineJoin = "round"; c.lineCap = "round"; c.fillStyle = css("--sl-nuc");
-      c.beginPath(); dna.discs.forEach((L) => { c.moveTo(L.cx + L.rx * 1.06, L.cy); c.ellipse(L.cx, L.cy, L.rx * 1.06, L.ry * 1.1, 0, 0, 2 * Math.PI); }); c.fill();   // as one shape: no darker where they overlap
+      c.beginPath(); dna.discs.forEach((L) => { c.moveTo(L.cx + L.rx * 1.06, L.cy); c.ellipse(L.cx, L.cy, L.rx * 1.06, L.ry * 1.1, 0, 0, 2 * Math.PI); }); necks.forEach((K) => K.trace(c)); c.fill();   // as one shape: no darker where they overlap
       const line = (pts, aside) => { c.beginPath(); pts.forEach(([x, y], k) => {
         if (aside) { const [ax, ay] = pts[Math.max(0, k - 1)], [bx, by] = pts[Math.min(pts.length - 1, k + 1)], dl = Math.hypot(bx - ax, by - ay) || 1; x -= (by - ay) / dl * aside; y += (bx - ax) / dl * aside; }
         if (k) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); };
@@ -12183,7 +12269,7 @@ function plCellDraw(FX) {
       const Ly = d.layer && fr && fr.layers ? fr.layers[d.layer] : null, listed = Ly && Ly.c ? Ly.c.length : null;
       const x = d.key ? v(d.key) : listed;
       const name = d.key ? lab(d.key) : layerName(d.layer);
-      if (x == null || !lobes.length) { key.push(`<span class="cat">${esc(name)}: ${x == null ? "not recorded at this time point" : "no nucleoid to draw them on"}</span>`); return; }
+      if (x == null || !lobes.length) { key.push(`<span class="cat">${esc(name)}: ${x == null ? (d.layer && !plFrameReady(i) ? "loading…" : "not recorded at this time point") : "no nucleoid to draw them on"}</span>`); return; }
       const n = inSlice(x), rr = Math.max(1.5, d.nm * pxNm / 2), say = say1(name, x, n);
       // which of those listed the slice shows: a fixed choice by what each is on (its unit and copy), so those shown stay
       // the same ones as they move; each at its recorded place. Where the run lists none, each at a place of its own
@@ -12210,9 +12296,8 @@ function plCellDraw(FX) {
         hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale)${at ? ` · this one ${fmt(Math.round(FK.c[j]))} bp from ${esc(m.chromosome.origin || "the origin")}, along its chromosome's DNA` : " · where on the chromosome: the Chromosome panel"}`); }
       key.push(`<span class="plk">${svg(12, `<circle cx="6" cy="6" r="3.6" fill="${css("--sl-fork")}"/>`)}${esc(lab(SL.forks))} <b>${fmt(nf)}</b></span>`);
     }
-    key.push(`<span class="cat">slice ${tNm} nm thick · ${pct} % of the cell's volume</span>`);
     sliceSay = ` · a slice ${tNm} nm thick through the cell (${pct} % of its volume)`;
-    sliceAbout = `Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included, in the manner of D. S. Goodsell's paintings of cells (Credits). It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. How the DNA is folded, and where each thing in the cytoplasm sits, are drawn for illustration: the run records counts, not places. On the DNA, each fork, RNA polymerase and bound factor is at its recorded position on its chromosome (oriC at the DNA's middle, each replichore out to one end), so they move as the run says. What replication has copied so far (on each chromosome, from oriC out to its forks) is drawn as two copies joined at the forks, each an old strand with a new one beside it in the Chromosome panel's colour for new DNA. The two move apart as the recorded forks advance, to where the two finished chromosomes will be; how far apart they are at each time step is drawn for illustration, since the run does not record it. Each keeps its place from time step to time step, so things come and go as their counts do.`;
+    sliceAbout = `Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included, in the manner of D. S. Goodsell's paintings of cells (Credits). It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. How the DNA is folded, and where each thing in the cytoplasm sits, are drawn for illustration: the run records counts, not places. The nucleoid's outline is illustrative too: one region that becomes two lobes as the chromosome is copied, a thin bridge once the run records two whole chromosomes, and two regions as the cell begins to pinch, after microscopy of growing cells (Bates & Kleckner 2005; Wang et al. 2005; Joshi et al. 2011; Fisher et al. 2013); when the bridge parts is not recorded, and those studies differ on it. On the DNA, each fork, RNA polymerase and bound factor is at its recorded position on its chromosome (oriC at the DNA's middle, each replichore out to one end), so they move as the run says. What replication has copied so far (on each chromosome, from oriC out to its forks) is drawn as two copies joined at the forks, each an old strand with a new one beside it in the Chromosome panel's colour for new DNA. The two move apart as the recorded forks advance, to where the two finished chromosomes will be; how far apart they are at each time step is drawn for illustration, since the run does not record it. Each keeps its place from time step to time step, so things come and go as their counts do.`;
   }
   const names = [], tagBoxes = [], ringBoxes = [];                         // the genes' rings, arrows and names, drawn over the rest; and where names are
   // groups: those followed that share their units, each a list; what: how a ring says whom it is for
@@ -12556,7 +12641,7 @@ function plCellDraw(FX) {
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this time point`
     : `${lab(cell.volume)} ${plNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${plNum(v(cell.division))}` : ""}${LENS ? "" : sliceSay + septSay}`;
   if (LENS && septSay) about.push(septSay.replace(/^ · /, "").replace(/^s/, "S") + ".");          // following a process: every copy, not a slice
-  about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${plNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale with the run's largest cell (${plNum(rodL(vmax))} µm); ${SL ? "width to scale too. Centre: a nucleoid for each whole chromosome." : "width drawn wider than to scale. Centre: the Chromosome panel's drawing, scaled down."}`
+  about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${plNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale (the run's longest cell: ${plNum(rodL(vmax))} µm); ${toScale ? "width to scale too. It fills the card's height until it is too long for the card, then zooms out as it lengthens: see the scale bar." : "width drawn wider than to scale."} Centre: ${SL ? "a nucleoid for each whole chromosome." : "the Chromosome panel's drawing, scaled down."}`
     : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : plNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
     "Positions in the cell are schematic: the run records counts, not locations. Each mark keeps its position across time steps, so marks appear and disappear as counts change.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
@@ -15898,11 +15983,12 @@ function gnRender() {
           <button type="button" data-gnview="ring">Ring</button><button type="button" data-gnview="rows">All genes</button></div>
           <span class="gnbtns gnrowctl"><span class="gnstep" hidden><button type="button" class="pbtn" data-gnstep="-1" aria-label="Previous transcription unit of this factor">‹</button><span></span><button type="button" class="pbtn" data-gnstep="1" aria-label="Next transcription unit of this factor">›</button></span><span id="gn-per" class="cat"></span><button type="button" class="pbtn" data-gnrow="-1" aria-label="Longer rows, less detail">−</button><button type="button" class="pbtn" data-gnrow="1" aria-label="Shorter rows, more detail">+</button></span></div>
         <div class="gnbox"><canvas id="gn-over" role="img"></canvas></div><div class="gnkey" id="gn-key"></div></section>
+      <div class="plgrip gngrip" role="separator" aria-orientation="vertical" title="Drag to make the whole genome wider or narrower · double-click for the fitted width"></div>
       <div class="gnside"><section class="panel"><div class="gnhead"><h3>Close-up</h3><span id="gn-where" class="cat"></span>
           <span class="gnbtns">${site("origin")}${site("terminus")}<button type="button" class="pbtn" data-gnzoom="2" aria-label="Zoom out">−</button><button type="button" class="pbtn" data-gnzoom="0.5" aria-label="Zoom in">+</button></span></div>
         <canvas id="gn-zoom" role="img" tabindex="0" aria-label="Close-up: genes and transcription units. Arrow keys move, plus and minus zoom."></canvas><div class="gnkey" id="gn-zkey"></div></section>
         <section class="panel" id="gn-info" aria-live="polite"></section></div></div>`;
-  gnWire(); gnAll();
+  gnWire(); gnGrip(); gnAll();
   const at = gnPicked(); if (at && GN.view === "rows") gnShowRow((at.from + at.to) / 2);
 }
 const gnAll = () => {
@@ -15910,6 +15996,17 @@ const gnAll = () => {
   content.querySelector(".gnwrap").dataset.view = GN.view;
   gnInfo(); gnDraw(); gnKey(); gnSteps();
 };
+// the share of the page's width the whole genome has (null: the fitted width)
+const GN_WIDE = "v2e-genome-w";
+function gnGrip() {
+  const wrap = content.querySelector(".gnwrap"), grip = wrap.querySelector(".gngrip");
+  let w = null; try { w = +localStorage.getItem(GN_WIDE) || null; } catch (e) { /* private window */ }
+  const put = () => w ? wrap.style.setProperty("--gnw", `${(w * 100).toFixed(2)}%`) : wrap.style.removeProperty("--gnw");
+  const keep = () => { try { if (w) localStorage.setItem(GN_WIDE, w); else localStorage.removeItem(GN_WIDE); } catch (e) { /* private window */ } };
+  put();
+  gripDrag(grip, () => (e) => { const r = wrap.getBoundingClientRect(); w = Math.max(340, Math.min(r.width - 394, e.clientX - r.left - 7)) / r.width; put(); }, gnSoon, keep);
+  grip.addEventListener("dblclick", () => { w = null; put(); keep(); gnSoon(); });
+}
 const gnSoon = () => { cancelAnimationFrame(GN.raf); GN.raf = requestAnimationFrame(() => gnOpen() && gnDraw()); };
 function gnDraw() {
   GN.css = {}; const s = getComputedStyle(document.documentElement);
@@ -15956,7 +16053,7 @@ function gnGene(c, g, x0, x1, y, h, faded) {
 const gnSites = () => Object.values(GN.d.sites);
 
 function gnRing() {
-  const cv = $("#gn-over"), H = Math.min(cv.clientWidth, 470), [c, W] = gnCtx(cv, H), n = GN.d.length, col = GN.css;
+  const cv = $("#gn-over"), H = Math.min(cv.clientWidth, content.querySelector(".gngrip").offsetWidth ? Math.max(470, innerHeight - 260) : 470), [c, W] = gnCtx(cv, H), n = GN.d.length, col = GN.css;
   const x = W / 2, y = H / 2, R = H / 2 - 42, top = GN.d.sites.origin ? GN.d.sites.origin.at : 1;
   const A = (p) => (p - top) / n * 2 * Math.PI - Math.PI / 2, P = (p, r) => [x + r * Math.cos(A(p)), y + r * Math.sin(A(p))];
   GN.ring = {x, y, R, top};
@@ -15990,10 +16087,12 @@ function gnRing() {
   const at = gnPicked(); if (at) { const [a, b] = P((at.from + at.to) / 2, at.forward ? R + 8 : R - 8);
     c.lineWidth = 2; c.strokeStyle = col["--text"]; c.beginPath(); c.arc(a, b, 8, 0, 7); c.stroke(); }
   const lit = GN.d.genes.filter((g) => g.simulated && gnLit(g)).length;
-  c.fillStyle = col["--text"]; gnFont(c, 17, "600"); c.fillText(`${fmt(n)} bp`, x, y - 19);
+  gnFont(c, 12.5);
+  const sides = ["outside: + strand", "inside: − strand"], one = sides.join(" · "), tight = c.measureText(one).width > 2 * (R - 24), y1 = tight ? y - 9 : y;      // a small ring: a line each
+  c.fillStyle = col["--text"]; gnFont(c, 17, "600"); c.fillText(`${fmt(n)} bp`, x, y1 - 19);
   gnFont(c, 12.5); c.fillStyle = col["--muted"];
-  [`${fmt(lit)} genes ${GN.tf < 0 ? "in the model" : `linked to ${GN.d.tfs[GN.tf].name}`}`, "outside: + strand · inside: − strand", `numbers: ${n >= 2e6 ? "Mb" : "kb"}`]
-    .forEach((t, i) => c.fillText(t, x, y + 3 + 19 * i));
+  [`${fmt(lit)} genes ${GN.tf < 0 ? "in the model" : `linked to ${GN.d.tfs[GN.tf].name}`}`, ...(tight ? sides : [one]), `numbers: ${n >= 2e6 ? "Mb" : "kb"}`]
+    .forEach((t, i) => c.fillText(t, x, y1 + 3 + 19 * i));
 }
 
 // how much of the genome one row covers: as wide as the page has room for, then closer, until the units have room

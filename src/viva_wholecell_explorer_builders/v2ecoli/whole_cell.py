@@ -35,8 +35,10 @@ PANELS = [
         {"key": "mass_flagellum", "label": "flagellum mass", "column": "listeners__mass__flagellum_mass"}]},
     {"title": "Replication", "unit": "", "opts": {"int": True, "step": True, "zero": True, "eventLabels": True}, "series": [
         {"key": "n_oric", "label": "oriC", "column": "listeners__replication_data__number_of_oric"},
-        {"key": "replisomes", "label": "replisomes (forks)", "unique": "active_replisome"},
-        {"key": "chromosomes", "label": "full chromosomes", "unique": "full_chromosome"}]},
+        {"key": "replisomes", "label": "replisomes (forks)", "unique": "active_replisome",
+         "recorded": "listeners__unique_molecule_counts__active_replisome"},
+        {"key": "chromosomes", "label": "full chromosomes", "unique": "full_chromosome",
+         "recorded": "listeners__unique_molecule_counts__full_chromosome"}]},
     {"title": "ppGpp", "unit": "µM", "series": [
         {"key": "ppgpp", "label": "ppGpp", "column": "listeners__growth_limits__ppgpp_conc"}]},
     {"title": "Ribosome elongation rate", "unit": "aa/s", "series": [
@@ -46,9 +48,11 @@ PANELS = [
         {"key": "trna_charged", "label": "charged fraction", "column": "listeners__growth_limits__fraction_trna_charged",
          "reduce": "mean"}]},
     {"title": "Active ribosomes", "unit": "", "opts": {"int": True}, "series": [
-        {"key": "active_ribosomes", "label": "translating ribosomes", "unique": "active_ribosome"}]},
+        {"key": "active_ribosomes", "label": "translating ribosomes", "unique": "active_ribosome",
+         "recorded": "listeners__unique_molecule_counts__active_ribosome"}]},
     {"title": "Active RNA polymerases", "unit": "", "opts": {"int": True}, "series": [
-        {"key": "active_rnap", "label": "transcribing RNAPs", "unique": "active_RNAP"}]},
+        {"key": "active_rnap", "label": "transcribing RNAPs", "unique": "active_RNAP",
+         "recorded": "listeners__unique_molecule_counts__active_RNAP"}]},
 ]
 
 EXTRA = [{"key": "cell_mass", "label": "cell mass", "unit": "fg", "column": "listeners__mass__cell_mass"}]

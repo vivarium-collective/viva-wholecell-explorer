@@ -399,6 +399,35 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plStop()")
 
 
+def test_the_cell_players_cards_fit_a_large_window(page, with_run):
+    """Loaded, with every line of words in: the drawings' column ends inside the window with nothing cut off, the charts'
+    column ends with it, and the page has nothing to scroll to. A lower window keeps the charts' own height."""
+    p = page(with_run)
+    p.pg.set_viewport_size({"width": 1920, "height": 1080})
+    p.open(f"/?run={RUN}#player", "#pl-cellcv", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("plFrameReady(PLAYER.i)", timeout=WAIT_MS)
+    ends = """() => { const l = document.querySelector('.plleft'), r = document.querySelector('.plright'), foot = (e) => e.lastElementChild.getBoundingClientRect().bottom;
+        return {left: foot(l), right: foot(r), cut: l.scrollHeight - l.clientHeight, page: document.documentElement.scrollHeight - innerHeight,
+                chart: r.querySelector('.plstripcharts svg').getBoundingClientRect().height}; }"""
+    p.pg.wait_for_function(f"() => {{ const e = ({ends})(); return e.cut <= 1 && e.page <= 0 && e.left <= innerHeight && e.left > innerHeight - 40; }}", timeout=WAIT_MS)
+    big = p.pg.evaluate(ends)
+    assert big["right"] <= 1080 and (big["left"] - big["right"] < 8 or big["chart"] >= 239), big       # as far as the charts may grow
+    # the line between the two drawings: about equal at first, moved by a drag either way, equal again on a double click
+    tall = "() => ['#pl-chrom', '#pl-cellcv'].map((q) => document.querySelector(q) ? document.querySelector(q).offsetHeight : 0)"
+    chrom, cell = p.pg.evaluate(tall)
+    if chrom:
+        assert abs(chrom - cell) < 0.15 * cell, (chrom, cell)
+        for by, more in ((-90, "h[1] > %d" % (cell + 50)), (150, "h[1] < %d" % (cell - 20))):
+            box = p.pg.locator(".plsplit").bounding_box()
+            x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            p.pg.mouse.move(x, y); p.pg.mouse.down(); p.pg.mouse.move(x, y + by, steps=5); p.pg.mouse.up()
+            p.pg.wait_for_function(f"() => {{ const h = ({tall})(); return {more}; }}", timeout=WAIT_MS)
+        p.pg.locator(".plsplit").dblclick()
+        p.pg.wait_for_function(f"() => Math.abs(({tall})()[1] - {cell}) < 8", timeout=WAIT_MS)
+    p.pg.set_viewport_size({"width": 1280, "height": 700})
+    p.pg.wait_for_function(f"() => ({ends})().chart < 60 && ({ends})().cut <= 1", timeout=WAIT_MS)
+
+
 def test_the_cell_player_draws_a_slice_of_the_cell_to_scale(page, with_run):
     """Where the model declares a slice, the cell is drawn as one, through its middle: each thing in it is its recorded
     count × the slice's share of the cell's volume, rounded, and exactly that many are drawn. The schematic, once
@@ -783,6 +812,47 @@ def test_the_genome_pages_box_finds_anything_with_a_place_on_the_genome(page, no
     assert say(str(d["length"] + 1)) == "off" and say("0") == "off" and say("1.5") is None and say("abc") is None
     p.pg.fill("#gn-q", "no such thing <b>")
     assert "Nothing on the genome matches “no such thing <b>”" in p.text("#gn-res")
+
+
+def test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle(page, no_run):
+    """Dragging the handle widens one card and narrows the other, neither past its least width, and both drawings are made
+    again to fit; the share is kept over a reload, and a double click gives the fitted width back. No handle beside the rows."""
+    p = page(no_run)
+    size = """() => ['#gn-over', '#gn-zoom'].map((q) => { const c = document.querySelector(q), w = c.getBoundingClientRect().width;
+        return [Math.round(w), Math.abs(c.width / devicePixelRatio - w) < 2]; })"""
+
+    def drawn():
+        p.pg.wait_for_function(f"() => GN.d && ({size})().every((x) => x[1])", timeout=WAIT_MS)
+        return [w for w, _ in p.pg.evaluate(size)]
+
+    def drag(dx):
+        b = p.pg.locator(".gngrip").bounding_box()
+        x, y = b["x"] + b["width"] / 2, b["y"] + 120
+        p.pg.mouse.move(x, y)
+        p.pg.mouse.down()
+        p.pg.mouse.move(x + dx, y, steps=6)
+        p.pg.mouse.up()
+        return drawn()
+    p.open("/#genome", "#gn-info", timeout=FIRST_WAIT_MS)
+    over, zoom = drawn()
+    wider = drag(120)
+    assert abs(wider[0] - over - 120) <= 2 and abs(zoom - wider[1] - 120) <= 2, (over, zoom, wider)
+    ring = p.pg.evaluate("GN.ring.R")
+    p.pg.reload()
+    p.wait("#gn-info", timeout=FIRST_WAIT_MS)
+    assert drawn() == wider and p.pg.evaluate("GN.ring.R") == ring
+    least, most = drag(-3000), drag(3000)
+    assert 250 < least[0] < over and 300 < most[1] < zoom, (least, most)
+    p.pg.locator(".gngrip").dblclick()
+    assert drawn() == [over, zoom]
+    p.pg.set_viewport_size({"width": 1920, "height": 1080})           # a larger screen: a larger ring, all of it and its key in sight
+    p.pg.wait_for_function(f"() => ({size})()[0][0] > {over + 40}", timeout=WAIT_MS)
+    drawn()
+    foot = p.pg.evaluate("[document.querySelector('#gn-key').getBoundingClientRect().bottom, document.querySelector('.gnwrap').getBoundingClientRect().bottom]")
+    assert foot[0] < 1080 and 1000 < foot[1] <= 1080, foot
+    p.pg.locator("[data-gnview=rows]").click()
+    p.pg.wait_for_function("GN.view === 'rows'")
+    assert not p.pg.locator(".gngrip").is_visible()
 
 
 def test_a_page_left_before_it_loaded_does_not_draw_over_the_next_one(page, no_run):

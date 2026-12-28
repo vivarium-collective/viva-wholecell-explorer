@@ -1396,3 +1396,29 @@ def test_a_genes_own_place_is_the_models_or_not_said():
     none = SimpleNamespace(_rna_roles=lambda: None)
     assert player_routes._gene_at(h, {"id": "g"}) == player_routes._gene_at(none, {"id": "x", "geometry": place}) == place
     assert player_routes._gene_at(h, {"id": "x"}) is None and player_routes._gene_at(none, {"id": "g", "geometry": None}) is None
+
+
+@pytest.mark.parametrize("agrees", [True, False])
+def test_the_tick_a_cell_divided_in_has_the_recorded_count_where_it_is_the_ledgers_elsewhere(tmp_path, agrees):
+    """A unique molecule's count comes from the ledger, which cannot check the last tick. There the model's own recorded
+    count is used, if it is the ledger's at every tick that was checked; if not, the tick stays unknown."""
+    import numpy as np
+    from viva_wholecell_explorer import run_view
+
+    ledger, last = np.array([4.0, 5.0, 7.0]), 9.0
+    q = {"key": "machines", "label": "machines", "unique": "machine", "recorded": "listeners__counts__machine"}
+    spec = {"panels": [{"title": "Machines", "series": [q]}]}
+
+    class Run:
+        dir = tmp_path
+        times = np.array([0.0, 1.0, 2.0, 3.0])
+
+        def unique_counts(self, utype):
+            return ledger
+
+    seen = np.append(ledger if agrees else ledger + [0, 1, 0], last)
+    np.savez(tmp_path / run_view.CellSeries.FILE, version=np.array(run_view.CellSeries.VERSION), row_time=Run.times,
+             columns=np.array(run_view.CellSeries._key([q])), **{"machines@recorded": seen})
+    got = run_view.CellSeries(Run(), spec).series["machines"]
+    assert list(got[:3]) == list(ledger)
+    assert got[3] == last if agrees else np.isnan(got[3])
