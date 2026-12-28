@@ -970,6 +970,24 @@ def test_genes_that_share_a_unit_are_grouped_on_the_genome_page(page, no_run):
     assert sorted(got) == [[[0, 1, 2, 3], 10, 40, True, 3], [[6, 7, 8], 95, 109, False, 2]]
 
 
+def test_a_molecule_named_on_a_process_card_opens_its_page_and_back_returns_to_the_time_step(page, with_run):
+    """One the Explorer has a page for is a link; one it has none for is written as it is."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=1&run={RUN}")
+    assert code == 200 and cat["rows"], cat
+    pid = cat["rows"][0]["id"]
+    p.open(f"/?run={RUN}#player", "#pl-follow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("PLAYER.meta && plFrameReady(PLAYER.i)", timeout=WAIT_MS)
+    assert p.pg.evaluate("plMol({id: 'x', name: 'x', has_page: false}, 'a <b>')") == "a &lt;b&gt;"
+    p.pg.evaluate("""(id) => { plSeek(3); const d = document.createElement("p"); d.id = "t-mol";
+        d.innerHTML = plMol({id, name: "its name", has_page: true}, "short"); document.querySelector(".plright").prepend(d); }""", pid)
+    p.pg.click("#t-mol a.plink")
+    p.pg.wait_for_function("(id) => new URLSearchParams(location.hash.slice(1)).get('id') === id && !document.querySelector('#pl-follow')", arg=pid, timeout=WAIT_MS)
+    p.pg.go_back()
+    p.pg.wait_for_selector("#pl-follow", timeout=WAIT_MS)
+    assert p.pg.evaluate("PLAYER.i") == 3
+
+
 def test_one_box_follows_a_process_or_molecules_and_each_replaces_the_other(page, with_run):
     """One box finds everything that can be followed. What is picked is what is named in the bar: a molecule takes a process's
     place and a process the molecules', also when a page is opened on a molecule with a process remembered."""

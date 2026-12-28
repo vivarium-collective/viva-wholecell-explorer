@@ -10661,7 +10661,7 @@ function plRelayOf(D) {
 function plRelayCharts(D) {
   const R = plRelayOf(D), g = D.group, T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3);
   const reg = R.here.find((q) => q.reg), sens = R.here.filter((q) => !q.reg), lost = new Set(R.gone.flatMap((q) => [q.p.off.species, q.p.on.species]));
-  const side = (ms) => ms.map((m) => `${m.coeff === 1 ? "" : `${fmt(m.coeff)} `}${esc(R.say(m))}`).join(" + ");
+  const side = (ms) => ms.map((m) => `${m.coeff === 1 ? "" : `${fmt(m.coeff)} `}${plMol(m, R.say(m))}`).join(" + ");
   const eqs = D.equations.filter((e) => ![...e.left, ...e.right].some((m) => lost.has(m.species)));
   const strip = (q) => `<div class="plprocflow plrelay" data-rp="${q.k}" title="${esc(q.p.full)}: how many molecules are in each form, and the net number that changed form over the last minute of the run. The arrow's width follows that number, against the run's largest minute for this protein. Groups, not single molecules: the run records how many, not which.">
     <div class="plpool"><div class="cat">${esc(g.without)}</div><div><span>${esc(q.p.name)}</span><b data-form="off"></b></div>${R.idleOf(q.k).map((x) => `<div class="cat" title="${esc(x.d.name)}: takes no ${esc(g.name)} in the model"><span>${esc(x.d.name)} (off)</span><b data-idle="${x.j}"></b></div>`).join("")}</div>
@@ -10721,7 +10721,8 @@ function plOccCharts(D) {
   const R = plOccOf(D), T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), nm = esc(D.name), C = D.check;
   const same = D.n_units - D.raises - D.lowers, ticks = D.bound.filter((x) => x != null).length;
   const chk = (ok, all, yes, tip) => all ? `<p class="plprocnote"${ok === all ? "" : ` style="color:var(--warn)"`} title="${tip}">${ok === all ? "✓" : "⚠"} ${yes} at ${fmt(ok)} of ${fmt(all)} time steps</p>` : "";
-  return `<p class="plproceq">${D.inactive ? `chance a promoter is bound = active ÷ (active + inactive) molecules` : `always active in the model: every promoter is bound while there are any`}</p>
+  return `<p class="plproceq">${D.inactive ? "active form" : "transcription factor"}: ${plMol(D.active, D.active.short || D.active.name)}${D.inactive ? ` · inactive form: ${plMol(D.inactive, D.inactive.short || D.inactive.name)}` : ""}</p>
+    <p class="plproceq">${D.inactive ? `chance a promoter is bound = active ÷ (active + inactive) molecules` : `always active in the model: every promoter is bound while there are any`}</p>
     <div class="plprocflow" id="pl-occ" title="${nm} at the moment it binds in this time step. Bar: the share of its promoters bound; line across it: the chance the model gives each one.">
       <div class="plpool"><div class="cat">count</div><div title="${esc(D.active.name)}"><span>active</span><b data-occ="active"></b></div>${D.inactive ? `<div title="${esc(D.inactive.name)}"><span>inactive</span><b data-occ="inactive"></b></div>` : ""}</div>
       <div class="plflowmid"><div>chance <b data-occ="chance"></b> %</div><div class="pltrack"><svg viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="cat">bar: share bound · line: chance</div></div>
@@ -11297,6 +11298,8 @@ function plTrackNow(D) {
   $("#pl-trkmap").innerHTML = plTrackMap(D, PLAYER.frames.get(i)); plTrackGlide(D, $("#pl-trkmap"));
 }
 // a link to another process's card, open on one thing in it
+// a molecule on a card: its name, linked to its page (as written where the Explorer has none)
+const plMol = (p, name) => noPage(p) || !p.id ? esc(name) : `<a class="plink" href="#id=${encodeURIComponent(p.id)}${p.compartment ? `&c=${encodeURIComponent(p.compartment)}` : ""}" title="${esc(p.name || name)}: open its page">${esc(name)}</a>`;
 const plGoLinks = (key, xs) => xs.slice(0, 6).map((x) => `<a class="plink" href="#player" data-goproc="${esc(key)}" data-goid="${esc(x.id)}">${esc(x.name)}</a>`).join(", ") + (xs.length > 6 ? ` and ${fmt(xs.length - 6)} more` : "");
 document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("[data-goproc]"); if (!a) return; e.preventDefault();
   try { localStorage.setItem(`pl.proc.${a.dataset.goproc}`, a.dataset.goid); } catch (x) { /* not kept: it opens on the first */ }
@@ -11422,7 +11425,7 @@ function plProcCharts(D) {
   // the subunits shown: all, or the eight scarcest for their share over the run, in the reaction's order
   const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
   const shown = bind ? side.map((_, k) => k) : used.length <= 8 ? used.map((_, k) => k) : used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, 8).sort((a, b) => a - b);
-  const eq = `${used.map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")} ${bind ? "⇌" : "→"} ${[made, ...also].filter(Boolean).map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")}${D.kd_M ? ` <span class="cat" style="white-space:nowrap" title="the model's dissociation constant (k_rev ÷ k_fwd): the free ligand concentration at which half the protein is bound">K<sub>d</sub> ${kdTxt(D.kd_M)}</span>` : ""}`;
+  const eq = `${used.map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${plMol(p, nm(p))}`).join(" + ")} ${bind ? "⇌" : "→"} ${[made, ...also].filter(Boolean).map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${plMol(p, nm(p))}`).join(" + ")}${D.kd_M ? ` <span class="cat" style="white-space:nowrap" title="the model's dissociation constant (k_rev ÷ k_fwd): the free ligand concentration at which half the protein is bound">K<sub>d</sub> ${kdTxt(D.kd_M)}</span>` : ""}`;
   const ok = D.check && D.check.agree === D.check.ticks;
   const chk = D.check ? `${ok ? "✓" : "⚠"} Reaction counts match the run's recorded change in each molecule at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps` : "";
   const blank = D.events.every((x) => x == null);
