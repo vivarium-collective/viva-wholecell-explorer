@@ -212,6 +212,8 @@ body.sideresize { cursor: col-resize; user-select: none; }
 .app.browsing .facts { grid-template-columns: 1fr; }
 .side { position: sticky; top: var(--head); height: calc(100vh - var(--head)); overflow-y: auto;
   background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 32px; }
+/* What is on a page fills the room it has, on any screen: no fixed max-width on words, cards, tables or drawings (a drawing: grown()).
+   The few things meant to stay narrow are listed, each with why, in tests/test_page_width.py, which fails on any other. */
 .main { padding: 24px 28px 48px; min-width: 0; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .span-2 { grid-column: 1 / -1; }
@@ -1030,12 +1032,12 @@ button.primary:disabled { opacity: .55; cursor: default; }
   background: linear-gradient(to right, transparent, var(--panel)); }
 .btab th[data-sort]:hover { color: var(--accent); }
 .btab td { font-size: 13px; vertical-align: top; }
-.btab td.bname { min-width: 160px; max-width: 280px; overflow-wrap: anywhere; }
+.btab td.bname { min-width: 160px; max-width: max(280px, 18vw); overflow-wrap: anywhere; }
 .btab .bsub { max-width: 270px; }
 .btab td.bclip { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1400px) { .btab td.bname { max-width: 230px; } .btab .bsub { max-width: 220px; } }
 .btab td, .btab th { padding: 6px 8px; }
-.btab .bsub { font-size: 11.5px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
+.btab .bsub { font-size: 11.5px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: max(340px, 18vw); }
 .bpager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
 .bpager .more { margin: 0; } .bpager .more:disabled { opacity: .4; cursor: default; }
 
@@ -1106,7 +1108,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 .howdetail { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .howpop { position: fixed; z-index: 30; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); max-height: calc(100vh - 24px); overflow: auto; overscroll-behavior: contain; }
 .howdetail h4 { margin: 0 0 4px; font-size: 14px; }
-.howdetail p { margin: 4px 0; max-width: 95ch; font-size: 13px; }
+.howdetail p { margin: 4px 0; font-size: 13px; }
 .howdetail .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 12.5px; margin-top: 8px; }
 .howdetail .kv > span, .howdetail p { overflow-wrap: anywhere; }
 .howdetail .kv b { color: var(--muted); font-weight: 500; }
@@ -1162,7 +1164,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 h3.gh { margin-top: 0; }
 .gbuild label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 14px 6px 0; }
 .gbuild label.grow { display: flex; } .gbuild label.grow input { flex: 1; }
-.gbuild input:not([type=radio]):not([type=checkbox]), .gbuild select, .gtools input, .gtools select, .gfilter select, .gfilter input, #g-csm select, .ctr h4 select, .plhead select, .plfind input { font: 13px var(--font); padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
+.gbuild input:not([type=radio]):not([type=checkbox]), .gbuild select, .gtools input, .gtools select, .gfilter select, .gfilter input, #g-csm select, .ctr h4 select, .plhead select, .mmbar select, .plfind input { font: 13px var(--font); padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
 .gbuild input[type=number] { width: 80px; }
 .gcards { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 .gcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 300px; background: var(--panel-2); }
@@ -1197,8 +1199,8 @@ canvas.gvol { cursor: crosshair; touch-action: pan-y; } canvas.gvol.on { cursor:
 .gmtab { border-collapse: collapse; } .gmtab th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; } .gmtab td { padding: 3px 0; }
 .ggroups { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 13px; } .ggroups > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
 .gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 680px), 1fr)); gap: 24px; }
-.gcon { font-size: 13px; max-width: 1100px; } .gvolrow { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-start; }
-.gvolrow > .gvolbox { flex: 1 1 420px; max-width: 760px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
+.gcon { font-size: 13px; } .gvolrow { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-start; }
+.gvolrow > .gvolbox { flex: 1 1 420px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
 .gup { color: var(--up); } .gdown { color: var(--down); }
 canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
 .gkey { font-size: 12.5px; margin: 6px 0 0; } .gkey ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; } .gkey li { display: inline-flex; align-items: center; gap: 7px; }
@@ -1214,14 +1216,14 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .gsaved { list-style: none; padding: 0; margin: 0; font-size: 13px; } .gsaved li { margin-bottom: 8px; } .gsaved a[aria-current] { font-weight: 600; }
 .gplots { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; } .gplots svg { max-width: 100%; height: auto; }
 .glegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 2px 0 4px; } .glegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-.ctr { margin-top: 10px; max-width: 640px; } .ctr h4 { margin: 0 0 2px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .ctr h4 select { font-size: 12px; max-width: 100%; }
+.ctr { margin-top: 10px; } .ctr h4 { margin: 0 0 2px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .ctr h4 select { font-size: 12px; max-width: 100%; }
 .ctr .ctrsum { font-size: 12.5px; margin: 2px 0 6px; } .ctr .ctrrow { display: grid; grid-template-columns: minmax(84px, 1.1fr) minmax(0, 1.6fr) auto; gap: 8px; align-items: center; padding: 2px 0; font-size: 12.5px; }
 .ctr .ctrbar { position: relative; height: 12px; background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat; } .ctr .ctrbar i { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
 .ctr .ctrv { font-variant-numeric: tabular-nums; text-align: right; min-width: 56px; } .ctr .ctrtog { border: 0; background: none; padding: 0 2px 0 0; margin: 0; cursor: pointer; color: var(--muted); font-size: 11px; width: 14px; } .ctr .ctrtog[aria-expanded="true"] { transform: rotate(90deg); }
 .ctr .ctrrow.ctrcited { background: var(--accent-soft, color-mix(in srgb, var(--accent) 12%, transparent)); border-radius: 4px; }
 .ctr .ctrbelow { margin: 2px 0 8px 6px; padding: 6px 0 2px 12px; border-left: 2px solid var(--line); font-size: 12px; } .ctr .ctrbelow table { border-collapse: collapse; width: 100%; } .ctr .ctrbelow th { font-weight: 500; color: var(--muted); text-align: right; padding: 1px 0 3px 10px; } .ctr .ctrbelow th:first-child, .ctr .ctrbelow td:first-child { text-align: left; padding-left: 0; }
 .ctr .ctrbelow td { text-align: right; padding: 2px 0 2px 10px; font-variant-numeric: tabular-nums; vertical-align: top; } .ctr .ctrbelow tr.up td { color: var(--muted); font-size: 11.5px; } .ctr .ctrbelow tr.up td:first-child { padding-left: 14px; } .ctr .ctrbelow tr.most td { font-weight: 600; } .ctr .ctrbelow p { margin: 4px 0; }
-.csm { max-width: 760px; } .csm h4 { margin: 12px 0 4px; font-size: 13px; } .csm .csmrow { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 90px; gap: 10px; align-items: center; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; color: inherit; text-align: left; cursor: pointer; }
+.csm h4 { margin: 12px 0 4px; font-size: 13px; } .csm .csmrow { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 90px; gap: 10px; align-items: center; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; color: inherit; text-align: left; cursor: pointer; }
 .csm .csmrow:hover, .csm .csmrow[aria-pressed="true"] { background: var(--accent-soft); } .csm .csmbar { display: flex; height: 12px; } .csm .csmbar i { height: 100%; } .csm .csmbar i:first-child { border-radius: 2px 0 0 2px; } .csm .csmn { text-align: right; font-variant-numeric: tabular-nums; }
 .ctr .ctrdil { display: block; padding-left: 14px; cursor: help; }
 .ctr .ctrtot { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 4px; font-weight: 600; }
@@ -1236,18 +1238,19 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .gpres button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; font: 12.5px var(--font); color: var(--text); cursor: pointer; } .gpres button:hover { background: var(--hover); }
 .gpower { font-size: 13px; border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; border-left: 3px solid var(--line); background: var(--panel-2); }
 .gpower.warn { border-left-color: var(--warn); background: var(--warn-soft); } .gpower.mid { border-left-color: var(--s4); } .gpower.ok { border-left-color: var(--accent); }
-.ghelp { font-size: 12.5px; color: var(--muted); max-width: 900px; margin-top: 4px; } .ghelp p { margin: 6px 0; } .ghelp b { color: var(--text); }
+.ghelp { font-size: 12.5px; color: var(--muted); margin-top: 4px; } .ghelp p { margin: 6px 0; } .ghelp b { color: var(--text); }
 .gbuild, .ginforoot { position: relative; } .ginfobtn { padding: 0 6px; margin-left: 2px; font-size: 12px; line-height: 22px; min-width: 24px; vertical-align: 1px; }
 .plkeypop.ginfopop { max-width: 560px; right: auto; } .gsavedin .mono { overflow-wrap: anywhere; }
 .ghelp details { margin-top: 6px; } .ghelp summary { cursor: pointer; color: var(--accent); } .ghelp ol { margin: 6px 0; padding-left: 20px; }
 tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 /* ---------- cell player (#player) ---------- */
 /* the Metabolism page: the map beside what is clicked, what it leaves out and the medium */
-.mmwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+.mmbar { margin-bottom: 14px; }       /* as under the other views' bars */
+.mmwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
 .mmmap { position: relative; padding: 0; overflow: hidden; }
-#mm-svg { display: block; width: 100%; height: calc(100vh - 190px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
+#mm-svg { display: block; width: 100%; height: calc(100vh - 204px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
 #mm-svg .mmr, #mm-svg .mmm { cursor: pointer; }
-#net-cv { display: block; width: 100%; height: calc(100vh - 190px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
+#net-cv { display: block; width: 100%; height: calc(100vh - 204px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
 .mnov { padding: 14px; } .mncards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .mncard { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: var(--text); background: var(--panel-2);
   border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; min-height: 96px; }
@@ -1269,7 +1272,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .netbar .plfind { margin-left: auto; } .netbar .plfind input { width: 170px; }      /* the same size in use (its results open wider, under it) */
 .netbar .plfind .plotres { left: auto; right: 0; } .netbar #net-range { flex: 1 1 110px; min-width: 90px; } #mm-svg.dragging, #mm-svg.dragging .mmr, #mm-svg.dragging .mmm { cursor: grabbing; }
 .mmzoom { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
-.mmside { max-height: calc(100vh - 190px); overflow: auto; font-size: 13px; }
+.mmside { max-height: calc(100vh - 204px); overflow: auto; font-size: 13px; }
 .mmside h3 { font-size: 13px; margin: 12px 0 4px; } .mmside .mmsel h3 { margin-top: 0; }
 .mmlist { list-style: none; padding: 0; margin: 0; } .mmlist li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
 .mmlist .num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
@@ -1399,7 +1402,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plorigins { display: grid; grid-template-columns: auto minmax(0, 330px) auto; gap: 3px 10px; align-items: center; justify-content: start; font-size: 12px; margin: 0 0 10px; } .plorigins b { font-variant-numeric: tabular-nums; } .plorigins svg { display: block; }
 .plgpos { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .plmore summary { cursor: pointer; font-size: 12px; color: var(--muted); } .plmore[open] summary { margin-bottom: 6px; } .plwhole { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
-.pltrk { margin: 0 0 10px; } .pltrk svg { display: block; max-width: 640px; }
+.pltrk { margin: 0 0 10px; } .pltrk svg { display: block; max-width: 1024px; }
 .plrsub { font-size: 12.5px; font-weight: 600; margin: 0 0 4px; } .plrsum { font-size: 12.5px; } .plrsum b { font-size: 15px; font-variant-numeric: tabular-nums; }
 .plrgauge { position: relative; height: 13px; margin: 20px 0 3px; border-radius: 4px; background: var(--line-2); } .plrgauge i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--s1); }
 .plrgauge u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--warn); } .plrgauge span { position: absolute; bottom: 17px; transform: translateX(-50%); font-size: 11px; line-height: 1.2; color: var(--warn); white-space: nowrap; }
@@ -1707,6 +1710,8 @@ let results = [], active = -1, seq = 0, timer = null, lastMatch = {};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+// how wide a drawing W units wide may be drawn: it fills its card, up to where its words would be too large to read easily
+const grown = (W) => `${Math.round(1.6 * W)}px`;
 showDemo();
 // a value not recorded (null, undefined, NaN) prints as "—", never "0" (Number(null) is 0)
 const fmt = (n) => n == null || (typeof n === "number" && isNaN(n)) ? "—" : Number(n).toLocaleString();
@@ -5836,7 +5841,7 @@ function drawFlow(box, o, s) {
   box.innerHTML = `
     <div class="csub">Processes acting on this species, top to bottom in execution order within a time step (same order in ${fmt(o.ticks_with_this_order)} of ${fmt(o.n_ticks)} time steps). Arrow width: mean molecules per time step; hover for details.</div>
     <div class="legend"><span><i style="background:var(--made)"></i>${WORDS.made}</span><span><i style="background:var(--used)"></i>${WORDS.used}</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>request / allocation (no mass transfer)</span></div>
-    <div class="tablewrap"><div class="chart" id="flowhost" style="min-width:400px;max-width:${W}px"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow of ${esc(s.species)} through the processes in one time step">${g}</svg></div></div>`;
+    <div class="tablewrap"><div class="chart" id="flowhost" style="min-width:400px;max-width:${grown(W)}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow of ${esc(s.species)} through the processes in one time step">${g}</svg></div></div>`;
   const host = document.getElementById("flowhost"), tip = tooltip(host);
   host.querySelectorAll("[data-hit]").forEach((el) => {
     const h = hits.find((x) => x.k === +el.dataset.hit);
@@ -10423,7 +10428,7 @@ function plGeneOne(f, spots, FX) {
     // the stretch drawn: from the first unit's start to the last one's end (not the units' lengths added up; each
     // unit's own on hover over its arrow)
     html += `<div class="cat" style="margin:6px 0 2px"><b>${esc(genes.join(", "))}</b> · <span title="${g.spans.map((sp) => { const s = plGenomeSpan(sp.prom, sp.forward, sp.hi - sp.lo); return `${esc((plTu(sp.id) || {}).name || sp.id)}: ${fmt(sp.hi - sp.lo)} bp${s ? `, genome position ${fmt(s[0])} → ${fmt(s[1])}` : ""}`; }).join(" · ")}">${g.spans.length} transcription unit${g.spans.length > 1 ? "s" : ""}</span> · <span title="region drawn: from the start of the first unit to the end of the last">${fmt(len)} bp shown</span>${where}</div>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
   });
   return html + (groups.length > shown.length ? `<div class="cat">+${fmt(groups.length - shown.length)} more region${groups.length - shown.length > 1 ? "s" : ""} (follow a subunit to show its own)</div>` : "");
 }
@@ -10947,7 +10952,7 @@ function plPiecesMap(D) {
   g += `<rect x="0" y="${y2 - 21}" width="${one ? 86 : 82}" height="15" fill="var(--panel)"/><text class="m" x="0" y="${y2 - 9}">${one ? "the mature RNA" : `${P.length} mature RNAs`}</text>`;
   g += P.map((p, k) => `<g>${say(p)}<rect x="${X(p.at).toFixed(1)}" y="${y2}" width="${Math.max(3, X(p.length)).toFixed(1)}" height="${h}" rx="3" fill="var(${R.col(p)})"/><path d="M${at[k].toFixed(1)} ${y2 + h}v5L${x[k].toFixed(1)} ${y2 + h + 13}" fill="none" stroke="var(--muted)" stroke-opacity=".5"/>
     <text x="${x[k].toFixed(1)}" y="${y2 + h + 24}" text-anchor="middle" font-style="italic">${esc(p.gene)}</text><text class="m" x="${x[k].toFixed(1)}" y="${y2 + h + 37}" text-anchor="middle">${esc(p.kind === "tRNA" ? p.name.replace(/^tRNA-/, "").replace(/\(.*/, "") : p.kind)}</text><text class="n" x="${x[k].toFixed(1)}" y="${y2 + h + 51}" text-anchor="middle" data-made></text></g>`).join("");
-  return `<svg viewBox="0 0 ${W} ${y2 + h + 56}" width="100%" style="max-width:${W}px" role="img" aria-label="Where ${esc(D.name)} is cut, and the mature RNAs cut from it">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${y2 + h + 56}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="Where ${esc(D.name)} is cut, and the mature RNAs cut from it">${g}</svg>`;
 }
 function plPiecesCharts(D) {
   const R = plPiecesOf(D), T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), kinds = [...new Set(D.pieces.map((p) => p.kind))];
@@ -11263,7 +11268,7 @@ function plTrackMap(D, f) {
   const fate = plFateRows(D, endY + (done ? hang + 16 : 0), xs, xe, back, fits); g += fate.svg;
   const base = endY + (done ? hang + 4 : 0) + fate.h + 14, H = base + spare, bar = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter((b) => b * wide / U.length <= 130).pop();
   if (bar) { const b = bar * wide / U.length; g += `<path d="M${l} ${base - 9}v6M${l} ${base - 6}h${b.toFixed(1)}M${(l + b).toFixed(1)} ${base - 9}v6" stroke="${mute}" fill="none"/><text x="${(l + b + 6).toFixed(1)}" y="${base - 2}" font-size="10.5" fill="${mute}">${fmt(bar)} bp</text>`; }
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(D.name)} to scale, a line for each copy, with the ${esc(D.what[1])} on it">${g}</svg>${on || !D.on || !f ? "" : `<p class="plprocnote">Positions not recorded at this time step.</p>`}`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="${esc(D.name)} to scale, a line for each copy, with the ${esc(D.what[1])} on it">${g}</svg>${on || !D.on || !f ? "" : `<p class="plprocnote">Positions not recorded at this time step.</p>`}`;
 }
 // under the ones finished, an mRNA's copies in the cell: intact, cut (dashed) and, in pieces, those removed in this time
 // step. As many lines as the run ever needs, so nothing below moves
@@ -11361,7 +11366,7 @@ function plTemplateMap(D) {
     g += `<text x="236" y="${y + 4}" font-size="12" font-weight="600" text-anchor="end" fill="${txt}">${k == null ? "–" : fmt(k)}</text>`;
     for (let q = 0; q < (k == null ? 0 : Math.ceil(k / R.per)); q++) { const x = 250 + 15 * q; g += `<g><title>${say}</title><ellipse cx="${x}" cy="${y + 2.2}" rx="5.2" ry="4" fill="${rib}"/><ellipse cx="${x}" cy="${y - 3}" rx="3.8" ry="2.7" fill="${rib}"/></g>`; }
     return g; };
-  return `<svg viewBox="0 0 ${W} 78" width="100%" style="max-width:${W}px" role="img" aria-label="the mRNAs with the gene of ${name}, finished and still being made, and the ${esc(D.what[1])} on them making it">
+  return `<svg viewBox="0 0 ${W} 78" width="100%" style="max-width:${grown(W)}" role="img" aria-label="the mRNAs with the gene of ${name}, finished and still being made, and the ${esc(D.what[1])} on them making it">
     <text x="128" y="11" font-size="10.5" text-anchor="end" fill="${mute}">mRNAs</text><text x="244" y="11" font-size="10.5" fill="${mute}">${esc(D.what[1])} making ${name}${R.per > 1 ? ` (1 drawn = ${fmt(R.per)})` : ""}</text>
     ${row(32, "finished", D.mrnas.full, R.whole, false)}${row(60, "being made", D.mrnas.nascent, D.nascent, true)}</svg>`;
 }
@@ -15328,7 +15333,7 @@ function showLoadersPipeline(d) {
       </tbody></table></div></section>
     <section class="panel"><h2>Loaders</h2>
       <div class="tablewrap"><table class="mtab"><thead><tr><th>Loader</th><th>Description</th><th>Reads</th><th>Used by</th></tr></thead><tbody>
-      ${L.map((x) => `<tr style="vertical-align:top"><td class="mono">${esc(x.name)}</td><td style="max-width:48ch">${esc(x.doc || "")}</td><td>${mono(x.files)}</td>
+      ${L.map((x) => `<tr style="vertical-align:top"><td class="mono">${esc(x.name)}</td><td>${esc(x.doc || "")}</td><td>${mono(x.files)}</td>
         <td>${[x.used_by.composite && `the cell's composite (<span class="mono">${esc((d.composite || {}).name || "")}</span>)`,
                x.used_by.processes.length && procLinks(x.used_by.processes), x.used_by.modules.length && mono(x.used_by.modules)].filter(Boolean).join("<br>")
              || `<span class="cat">not called by the model's own code</span>`}</td></tr>`).join("")}
@@ -15572,7 +15577,7 @@ async function showMap() {
         <h1>Process map</h1>${sideToggle(sideParam() === "b" ? "b" : "a")}
       </div>
       <p class="cat mapvs" id="mapvs" hidden></p>
-      <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Inter-process molecular flux. Edge A → B: molecules produced by process A and consumed by process B, estimated from shared pools by proportional allocation and summed over species: <span class="mono">produced<sub>A</sub> × consumed<sub>B</sub> ÷ max(total produced, total consumed)</span>, from run totals, in molecules per time step (estimated, not traced). ${onlyProcesses() ? "All processes act on the same state at each time step and their changes are applied together, so edges imply no order within a time step." : "Processes execute top to bottom within a time step: edges on the right lead to a later process in the same time step, edges on the left to the next time step."} Shown: processes that changed molecule counts or unique molecules in this run (steps that only read, record or request are excluded), the largest edges (top N), and each process's largest edge in and out.</p>
+      <p class="psub" style="margin:-8px 0 16px">Inter-process molecular flux. Edge A → B: molecules produced by process A and consumed by process B, estimated from shared pools by proportional allocation and summed over species: <span class="mono">produced<sub>A</sub> × consumed<sub>B</sub> ÷ max(total produced, total consumed)</span>, from run totals, in molecules per time step (estimated, not traced). ${onlyProcesses() ? "All processes act on the same state at each time step and their changes are applied together, so edges imply no order within a time step." : "Processes execute top to bottom within a time step: edges on the right lead to a later process in the same time step, edges on the left to the next time step."} Shown: processes that changed molecule counts or unique molecules in this run (steps that only read, record or request are excluded), the largest edges (top N), and each process's largest edge in and out.</p>
       <div class="mapctl">
         <div class="seg" role="group" aria-label="Molecules">
           <button id="m-all" aria-pressed="${!MAP.only}">All molecules</button>
