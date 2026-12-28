@@ -11687,7 +11687,7 @@ function plSliceDna(m, fr, lobes, ends) {
 // Drawn after microscopy of growing cells (named in the card's notes): no run records the nucleoid's shape
 const PL_BRIDGE = 0.16;
 const plNeckCopying = (u) => PL_BRIDGE + (1 - PL_BRIDGE) * (1 - plEase((u - 0.25) / 0.75));
-const plNeckCopied = (apart) => PL_BRIDGE * (1 - plEase((apart || 0) / 0.12));
+const plNeckCopied = (apart) => PL_BRIDGE * (1 - plEase(apart / 0.12));
 // its outline, from the shoulder of one to the shoulder of the other: null where they already overlap by more
 function plNeck(A, B, share) {
   if (!(share > 0.01)) return null;
@@ -11830,7 +11830,7 @@ function plCellDraw(FX) {
         return [x - (by - ay) / dl * 5 * k, y + (bx - ax) / dl * 5 * k]; };
       const big = (L) => ({cx: L.cx, cy: L.cy, rx: L.rx * 1.06, ry: L.ry * 1.1});
       const necks = [...dna.joins.map((J) => plNeck(big(J.A), big(J.B), plNeckCopying(J.u))),
-        ...(nn === 2 && dna.roots.length === 2 ? [plNeck(big(dna.roots[0]), big(dna.roots[1]), plNeckCopied(apart))] : [])].filter(Boolean);
+        ...(nn === 2 && dna.roots.length === 2 ? [plNeck(big(dna.roots[0]), big(dna.roots[1]), plNeckCopied(f))] : [])].filter(Boolean);
       nuc = {keep: [...dna.discs.map((L) => ({cx: L.cx, cy: L.cy, rx: L.rx + 3, ry: L.ry + 3})), ...necks.map((K) => ({cx: K.xm, cy: K.cy, rx: K.w, ry: K.hn + 3}))]};   // the cytoplasm's marks keep off
       c.lineJoin = "round"; c.lineCap = "round"; c.fillStyle = css("--sl-nuc");
       c.beginPath(); dna.discs.forEach((L) => { c.moveTo(L.cx + L.rx * 1.06, L.cy); c.ellipse(L.cx, L.cy, L.rx * 1.06, L.ry * 1.1, 0, 0, 2 * Math.PI); }); necks.forEach((K) => K.trace(c)); c.fill();   // as one shape: no darker where they overlap
