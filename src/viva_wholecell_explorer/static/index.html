@@ -10957,7 +10957,7 @@ function plPiecesCharts(D) {
     ${D.enzymes == null ? `<p class="plprocnote">Which enzymes it needs could not be read from this model build.</p>` : D.enzymes.length ? `<div class="plpcenz" id="pl-pcenz">${D.enzymes.map((e, k) => `<span><i data-eok="${k}" style="font-style:normal"></i> <a class="plink" href="#id=${encodeURIComponent(e.id)}">${esc(e.name)}</a> <b data-en="${k}"></b></span>`).join("")}</div>
       <p class="plprocnote">The model only checks that each enzyme is present. If all are, every waiting copy of this RNA is cut in that time step, however many enzymes there are.</p>` : `<p class="plprocnote">None: the model names no enzyme for cutting this RNA, so it is always cut.</p>`}
     <div class="plproccharts" style="margin-top:12px">
-      ${plProcChart({title: "This RNA: cut per minute", v: R.rate, col: "var(--accent)", key: "cut", marks: R.copied})}
+      ${plProcChart({title: "This RNA: cut per minute", v: R.rate, col: "var(--accent)", key: "cut", marks: R.copied, markSay: (k) => `a replication fork copied its genes: ${fmt(D.copies[k - 1])} → ${fmt(D.copies[k])} copies, at ${+(T[k] / 60).toPrecision(4)} min`})}
       ${plProcChart({title: `All ${fmt(D.kinds)} RNAs that are cut: per minute`, v: R.rateAll, col: "var(--muted)", key: "all", small: true})}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
     ${R.copied.length ? `<p class="plprocnote"><i aria-hidden="true" style="display:inline-block;height:11px;border-left:2px dashed var(--warn);margin:0 5px 0 2px;vertical-align:-1px"></i>a replication fork copied its genes (${R.copied.map((k) => min(T[k])).join(", ")} min)</p>` : ""}
@@ -11385,7 +11385,7 @@ function plSoFar(v) {
   return PL_SOFAR.get(v);
 }
 // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
-function plProcChart({title, about, soFar, v, col, bars, key, small, net, marks, line, lineCol = "var(--warn)"}) {      // line: a second one, on the same scale (what v has to reach, or what it is part of)
+function plProcChart({title, about, soFar, v, col, bars, key, small, net, marks, markSay, line, lineCol = "var(--warn)"}) {      // line: a second one, on the same scale (what v has to reach, or what it is part of); markSay(k): what the hover box says of the mark at k
   const n = v.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1);
   const ok = [...v, ...(line || [])].filter((x) => x != null), H = small ? 30 : 50;
   // a net change can be far larger at a few time steps (a run starts away from balance): the scale then covers the
@@ -11404,7 +11404,7 @@ function plProcChart({title, about, soFar, v, col, bars, key, small, net, marks,
     ${line ? `<path d="${path(line)}" fill="none" stroke="${lineCol}" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ""}
     <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
     ${neg ? `<path d="${neg}" fill="none" stroke="var(--used)" stroke-width="${Math.max(0.6, 300 / n)}" vector-effect="non-scaling-stroke"/>` : ""}
-    ${(marks || []).map((k) => `<line x1="${X(k)}" x2="${X(k)}" y1="0" y2="${H}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join("")}
+    ${(marks || []).map((k) => `<line${markSay ? ` data-mark="${k}" data-say="${esc(markSay(k))}"` : ""} x1="${X(k)}" x2="${X(k)}" y1="0" y2="${H}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join("")}
     <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>${cut ? `<p class="plprocnote" style="margin:0 0 0 36px;font-size:10.5px">${fmt(cut.n)} time step${cut.n === 1 ? " goes" : "s go"} past this scale (${[cut.max > hi ? `up to +${fmt(cut.max)}` : "", cut.min < lo ? `down to −${fmt(-cut.min)}` : ""].filter(Boolean).join(", ")}${cut.n === 1 && ok[0] === (cut.max > hi ? cut.max : cut.min) ? ", the first" : ""}), cut at its edge</p>` : ""}</div>`;
 }
 // the Process card's charts, for one complex: its reaction as an equation; copies of the complex and reaction events
@@ -12910,11 +12910,16 @@ function plChartMouse(host) {
     const off = () => { tip.hidden = true; mark(null); };
     svg.addEventListener("pointerdown", (e) => { if (e.button) return; e.preventDefault(); held = true; svg.setPointerCapture(e.pointerId); plStop(); go(at(e)); });
     svg.addEventListener("pointermove", (e) => { const i = at(e); if (held) go(i);
-      const say = plChartSay(svg, i); tip.hidden = !say || !!PL_PIN; mark(i); if (say && !PL_PIN) { tip.innerHTML = say; placeTip(tip, e); } });
+      const said = plChartSay(svg, i), say = said && said + plMarkSay(svg, i); tip.hidden = !say || !!PL_PIN; mark(i); if (say && !PL_PIN) { tip.innerHTML = say; placeTip(tip, e); } });
     ["pointerup", "pointercancel"].forEach((k) => svg.addEventListener(k, () => { held = false; }));
     svg.addEventListener("pointerleave", () => { if (!held) off(); });
     svg.addEventListener("lostpointercapture", () => { held = false; if (!svg.matches(":hover")) off(); });
   });
+}
+// what it says of a mark within a few pixels of the pointer (nobody can point at the very time step)
+function plMarkSay(svg, i) {
+  const px = svg.getBoundingClientRect().width / Math.max(1, PLAYER.meta.time.length - 1);
+  return [...svg.querySelectorAll("[data-say]")].filter((l) => Math.abs(+l.dataset.mark - i) * px <= 5).map((l) => `<div><i class="plrsw" style="background:var(--warn)"></i>${esc(l.dataset.say)}</div>`).join("");
 }
 // what a chart says at a time step: the time, and each of its series there ("—": not recorded)
 function plChartSay(svg, i) {
