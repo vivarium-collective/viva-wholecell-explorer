@@ -17797,8 +17797,14 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
 .askhello > svg { width: 34px; height: 34px; flex: 0 0 34px; padding: 7px; box-sizing: border-box; border-radius: 8px; color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .askhello b { display: block; color: var(--text); font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.askhello span b { display: inline; font-size: inherit; margin: 0; }
 .askex { display: flex; flex-direction: column; gap: 6px; }
 .askvia { font-size: 11.5px; }
+.askby { margin-top: 8px; color: var(--muted); font-size: 11px; }
+.askmode.askpick { padding: 0; min-width: 0; } .askpick:hover { background: var(--hover); }
+.askai { appearance: none; -webkit-appearance: none; border: 0; border-radius: inherit; font: inherit; color: inherit; cursor: pointer; field-sizing: content; max-width: 210px; text-overflow: ellipsis;
+  padding: 3px 22px 3px 9px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23858c9a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center; }
+.askai option { color: var(--text); background: var(--panel); }
 .asksetup { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--panel-2); display: flex; flex-direction: column; gap: 6px; }
 .asksetup > b { color: var(--text); font-size: 12.5px; }
 .asksetup pre { margin: 0; font: 11.5px var(--mono); background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); user-select: all; }
@@ -17861,7 +17867,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
 .askinterp .lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: none; }
 /* the run it is asking about: a muted line above the text box, not chips under the title */
 .askctx { order: 2; padding: 6px 14px 0; border-top: 1px solid var(--line-2); font-size: 11.5px; }
-.askctx b { background: none; border: 0; padding: 0; font: 500 11.5px var(--mono); color: var(--muted); }
+.askctx b { background: none; border: 0; padding: 0; font: 500 11.5px var(--mono); line-height: inherit; color: var(--muted); }
 .asklog { order: 1; } .askcompose { order: 3; }
 /* the compose area: a borderless box over a slim toolbar, as the workbench's */
 .askcompose { padding: 0 8px 8px; }
@@ -17895,12 +17901,17 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   const view = () => {
     const p = hashParams(), run = runState.run || null;
     const field = p.get("recorded") || p.get("col") || null;
-    const m = run && /^recorded:(.*):(\d+)$/.exec(run);
-    return {run, lineage: m ? m[1] : null, generation: m ? +m[2] : null, field, page: location.hash || "#"};
+    const other = run ? comparing() : null, on = other && document.querySelector(".app .cmpside .on[data-side]");
+    return {run, ...lineageOf(run), field, page: location.hash || "#", compare_with: other,
+      showing: on ? {a: "run", b: "compare_with", diff: "difference"}[on.dataset.side] : null};      // where the page flips between the two
   };
+  const lineageOf = (run) => { const m = run && /^recorded:(.*):(\d+)$/.exec(run); return {lineage: m ? m[1] : null, generation: m ? +m[2] : null}; };
+  const runHTML = (run) => { const {lineage, generation} = lineageOf(run);
+    return `<b>${esc(lineage || run)}</b>${generation ? ` · gen <b>${generation}</b>` : ""}`; };
+  const askingOf = () => ctxHTML() + greeting() + questions().join("|");       // the chat's own words: written again when they change
   const ctxHTML = () => {
     const v = view();
-    return v.run ? `Asking about <b>${esc(v.lineage || v.run)}</b>${v.generation ? ` · gen <b>${v.generation}</b>` : ""}`
+    return v.run ? `Asking about ${runHTML(v.run)}${v.compare_with ? ` compared with ${runHTML(v.compare_with)}` : ""}`
       + (v.field ? ` · <b>${esc(v.field.replace(/^listeners__/, "").replace(/__/g, " › "))}</b>` : "")
       : "No run selected: questions about the model only (e.g. gene regulation). Select a run for simulation data.";
   };
@@ -17939,7 +17950,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     let s = null; try { s = screen(); } catch (e) { /* describe nothing rather than fail the question */ }
     await fetch("/api/ask/focus", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({run: v.run, lineage: v.lineage, generation: v.generation, fields: v.field ? [v.field] : [],
-        page: v.page, screen: s})}).catch(() => {});
+        page: v.page, compare_with: v.compare_with, showing: v.showing, screen: s})}).catch(() => {});
   }
   let AI_STATUS;                // the chat's status (the workbench's, or this Explorer's own), read once per page load
   // which chat answers: the Explorer's own (chat.py, an AI on this computer) on its own, and in a workbench whose chat
@@ -17971,22 +17982,50 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     let p = null; try { p = JSON.parse(localStorage.getItem(SOLO_PICK) || "null"); } catch (e) { /* private */ }
     const ps = ((AI_STATUS || {}).providers || []).filter((x) => x.configured);
     const hit = p && ps.find((x) => x.id === p.provider);
-    return hit ? {provider: hit.id, model: hit.models.length ? (hit.models.includes(p.model) ? p.model : hit.models[0]) : null}
+    return hit ? {provider: hit.id, model: hit.models.includes(p.model) ? p.model : hit.default ? null : hit.models[0] || null}
       : (AI_STATUS || {}).selected || null;
   };
-  const EXAMPLES = ["What does this page show?", "How did dry mass change over this generation?", "Which data checks failed for this run?"];
-  // with no run open: questions about the model, and finding a run
-  const EXAMPLES_NO_RUN = ["What does this page show?", "What regulates expression of the gene on this page?", "Which runs are available?"];
+  // the greeting of an empty chat, written here and not by the AI: where the reader is, what is open, and questions that fit it
+  const here = () => {
+    const h = [...document.querySelectorAll(".app h1, .app h2")].find(visible), name = h ? label(h) : "";
+    if (/^#genome\b/.test(location.hash) && GN.d) {
+      const g = GN.sel, u = !g && GN.unit, of = g ? g.symbol : u ? u.name || u.id : null;
+      return {where: "on the <b>Genome</b> page", picked: of, of: g && !g.simulated ? null : of, count: g && g.simulated && g.kind === "mRNA" ? `${of} mRNA` : null};
+    }
+    if (!name) return {};
+    if (/^#id=/.test(location.hash)) {
+      const e = runState.entity && runState.entity.name === name ? runState.entity : null, of = e && (e.short || e.name);      // else a reaction, or not drawn yet
+      return {where: `on the page for <b>${esc(name)}</b>`, of: e && /^(protein|transcription unit)$/.test(e.kind) ? of : null, count: e && e.kind !== "transcription unit" ? of : null};
+    }
+    return {where: /^#?$/.test(location.hash) ? "on the home page" : `on the <b>${esc(name)}</b> page`};
+  };
+  const greeting = () => {
+    const v = view(), at = here(), you = at.where ? `You're ${at.where}${at.picked ? `, with <b>${esc(at.picked)}</b> selected` : ""}` : "";
+    const runs = v.compare_with ? `comparing ${runHTML(v.run)} with ${runHTML(v.compare_with)}` : v.run ? `run ${runHTML(v.run)} is open` : "no run is open";
+    const says = you ? you + (v.compare_with ? `, ${runs}.` : `, and ${runs}.`) : v.compare_with ? `You're ${runs}.` : `${runs[0].toUpperCase()}${runs.slice(1)}.`;
+    return `${says} Ask me about ${v.compare_with ? "this page, either run, or how they differ" : v.run ? "this page or this run" : "this page or the model; questions about a simulation need a run"}. Each number in my answers is linked to its source and checked against it.`;
+  };
+  // the picked or opened molecule's own questions first, then the general ones: three in all
+  const questions = () => {
+    const at = here(), pair = comparing(), run = runState.run;
+    return ["What does this page show?", at.of && `What regulates ${at.of}?`,
+      at.count && run && (pair ? `How does ${at.count} differ between these two runs?` : `How did ${at.count} change over this generation?`),
+      ...(pair ? ["How does dry mass differ between these two runs?", "Which data checks failed for these two runs?"]
+        : run ? ["How did dry mass change over this generation?", "Which data checks failed for this run?"]
+        : ["Which runs are available?"])].filter(Boolean).slice(0, 3);
+  };
   const wrap = (q) => {
     const v = view();
     const mn = (META && META.model_name) || "the model";
     return [`[You are the Whole-Cell Explorer's assistant, for ${mn}, in the chat panel beside the Explorer (${SOLO ? "the Explorer's own chat" : "the workbench's chat"},`
       + ` reading the Explorer's data); when greeted or asked who you are, introduce yourself as the Whole-Cell Explorer assistant, for ${mn}.`,
       `The user is looking at the Whole-Cell Explorer, on ${mn}: run ${v.run || "(none)"}`
+      + (v.compare_with ? ` compared with run ${v.compare_with}${v.showing ? ` (the page draws ${{run: `run ${v.run}`, compare_with: `run ${v.compare_with}`, difference: "the difference between them"}[v.showing]})` : ""}` : "")
       + (v.field ? `, field ${v.field}` : "") + `, page ${v.page}.`
       + (v.run ? "" : " No run is open: answer questions about the model itself (regulated_by, with no run); for"
         + " one about what a run did, say it needs a run and ask the user to pick one (All runs) or record one;"
-        + " never choose a run for them."),
+        + " never choose a run for them.")
+      + (v.compare_with ? " They are already comparing these two runs: name both when saying what is open, and take \"the runs\" or \"the difference\" to mean these two." : ""),
       `Answer from the Whole-Cell Explorer tools only (${SOLO ? "your tools" : 'list_operations with query "explorer"'}; they are read-only),`
       + " following their RULES: quote only numbers they return, each followed by its [ref:…] exactly. Be brief."
       + " For anything about what is on the page (a card, a colour, a highlight), call the focus tool: it returns the"
@@ -18309,8 +18348,9 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       txt.innerHTML = body(text, c);
       el.insertAdjacentHTML("beforeend", verdict(c));
       const places = await placesOf(text).catch(() => []);
-      el.insertAdjacentHTML("beforeend", placesHTML(places)); wirePlaces(el);
-      shown.push({who: "bot", text, steps, check: c, places});
+      const model = modelOf(done);
+      el.insertAdjacentHTML("beforeend", placesHTML(places) + byHTML(model)); wirePlaces(el);
+      shown.push({who: "bot", text, steps, check: c, places, model});
     } catch (e) {
       tools.innerHTML = stepsHTML(splitReply(segs).steps, false);
       txt.innerHTML = `<div class="askerr">${esc(e.message || e)}</div>`;
@@ -18322,15 +18362,25 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   }
 
   // the AIs this computer offers the Explorer's own chat: Claude Code, and each model of a local server
-  function soloPicker(st) {
+  // the model that wrote an answer, as it was reported with it (the workbench's chat keeps it with its messages); none said, none shown
+  const modelOf = (done) => (done && (done.model || ((done.messages || []).filter((m) => m && m.kind === "response").pop() || {}).model_name)) || null;
+  // a Claude id in words, its version with a dot (claude-<family>-<major>-<minor>); the exact id on hover. Any other name as it is
+  const modelName = (id) => { const m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id); return m ? `Claude ${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}${m[3] ? `.${m[3]}` : ""}` : id; };
+  const byHTML = (model) => model ? `<div class="askby" title="${esc(model)}">Answered by ${esc(modelName(model))}</div>` : "";
+  // which AI answers, in the row under the question: its name, or a menu where there is a choice
+  function whoHTML(st) {
+    if (!st || !st.available || !aiReady(st)) return "";
+    if (!st.standalone) return `<span class="askmode" title="Set in the workbench's chat">${esc(PROVIDER_NAMES[st.selected.provider] || st.selected.provider)}${st.selected.model ? ` · ${esc(st.selected.model)}` : ""}</span>`;
     const cur = soloPick() || {}, opts = [];
     for (const p of (st.providers || []).filter((x) => x.configured)) {
       const name = PROVIDER_NAMES[p.id] || p.name || p.id;
-      if (!p.models.length) opts.push([[p.id, null], name]);
-      else for (const m of p.models) opts.push([[p.id, m], `${name} · ${m}`]);
+      if (p.default || !p.models.length) opts.push([[p.id, null], p.models.length ? `${name} · Default` : name]);
+      for (const m of p.models) opts.push([[p.id, m], `${name} · ${p.default ? m[0].toUpperCase() + m.slice(1) : m}`]);
     }
-    return `<p class="askvia">Using <select class="askai" aria-label="The AI that answers" title="Claude Code or a local model on this computer; uses the Explorer's read-only tools">${opts.map(([v, label]) =>
-      `<option value="${esc(JSON.stringify(v))}"${v[0] === cur.provider && v[1] === (cur.model ?? null) ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>, on this computer</p>`;
+    const says = "The AI that answers. It runs from this computer and uses the Explorer's read-only tools";
+    if (opts.length < 2) return opts.length ? `<span class="askmode" title="${says}">${esc(opts[0][1])}</span>` : "";
+    return `<span class="askmode askpick" title="${says}"><select class="askai" aria-label="The AI that answers">${opts.map(([v, label]) =>
+      `<option value="${esc(JSON.stringify(v))}"${v[0] === cur.provider && v[1] === (cur.model ?? null) ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></span>`;
   }
   function open() {
     if (AI_STATUS === undefined) {                     // which chat can answer, and with what: asked once
@@ -18373,7 +18423,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       dock.innerHTML = `<header><h3>Chat</h3><button type="button" class="new askib" aria-label="New chat" title="New chat">${IC.plus}</button><button type="button" class="x askib" aria-label="Close" title="Close">${IC.x}</button></header>
         <div class="askctx"></div><div class="asklog" aria-live="polite"></div>
         <div class="askcompose"><div class="askbox"><textarea rows="2" aria-label="Your question" placeholder="Question about this run or view…"></textarea>
-        <div class="askbar"><span class="askmode" title="Read-only: cannot modify runs or files">${IC.eye}Read-only</span><button type="button" class="asksend" aria-label="Ask" title="Ask (Enter)">${IC.up}</button></div></div></div>`;
+        <div class="askbar"><span class="askmode" title="Read-only: cannot modify runs or files">${IC.eye}Read-only</span>${whoHTML(AI_STATUS)}<button type="button" class="asksend" aria-label="Ask" title="Ask (Enter)">${IC.up}</button></div></div></div>`;
       for (const s of shown) {                 // a reply is kept as its text and check, and drawn now
         if (s.who !== "bot" || s.text == null) { add(s.who, s.html); continue; }
         const tl = s.tools || "";
@@ -18381,7 +18431,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
           : !tl || tl.startsWith("<details") ? tl : `<details class="asktool"><summary>${IC.read}<span>Data queried</span>${IC.chev.replace("<svg", '<svg class="chev"')}</summary><div class="tb">${tl}</div></details>`;
         const el = add("bot", `<div class="asktools">${work}</div><div class="txt"></div>`);
         const draw = (c) => { el.querySelector(".txt").innerHTML = body(s.text, c);
-          el.querySelectorAll(".askcheck, .askgo").forEach((x) => x.remove()); el.insertAdjacentHTML("beforeend", verdict(c) + placesHTML(s.places)); wirePlaces(el); };
+          el.querySelectorAll(".askcheck, .askgo, .askby").forEach((x) => x.remove()); el.insertAdjacentHTML("beforeend", verdict(c) + placesHTML(s.places) + byHTML(s.model)); wirePlaces(el); };
         draw(s.check);
         if (!s.check) fetch("/api/ask/check", {method: "POST", headers: {"Content-Type": "application/json"},
           body: JSON.stringify({text: s.text})}).then((x) => x.json()).then((c) => { s.check = c; persist(); draw(c); }).catch(() => {});
@@ -18393,7 +18443,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
       const empty = () => {
         if (shown.length) return;
         dock.querySelectorAll(".askempty").forEach((x) => x.remove());
-        const st = AI_STATUS, intro = `<div class="askhello">${IC.bot}<div><b>${runState.run ? "Questions about this run" : "Questions about this model"}</b><span>Answers cite recorded or model data; each number is linked to its source and verified against it.</span></div></div>`;
+        const st = AI_STATUS, hello = `<div class="askhello">${IC.bot}<div><b>Hello! I'm the Whole-Cell Explorer assistant.</b><span>${greeting()}</span></div></div>`, intro = `<div class="askhello">${IC.bot}<div><b>${comparing() ? "Questions about these two runs" : runState.run ? "Questions about this run" : "Questions about this model"}</b><span>Answers cite recorded or model data; each number is linked to its source and verified against it.</span></div></div>`;
         let html;
         if (st === undefined) html = intro + `<p class="asksetup">Checking chat availability…</p>`;
         else if (!st || (!st.available && /not installed/.test(st.reason || ""))) html = intro + `<div class="asksetup"><b>Chat not installed</b>
@@ -18405,20 +18455,19 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
         else if (!aiReady(st)) html = intro + `<div class="asksetup"><b>No model configured</b>
           <p>In the workbench <b>Chat</b> settings (gear icon), add a provider (Anthropic, OpenAI, Google, Bedrock, or a local Ollama), or sign in to Claude Code on this computer.</p>
           <a href="${esc(WB || "")}/" target="_blank" rel="noopener">Open the workbench</a></div>`;
-        else html = intro + `<div class="askex">${(runState.run ? EXAMPLES : EXAMPLES_NO_RUN).map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`
-          + (st.standalone ? soloPicker(st) + (st.instead ? `<p class="askvia">${st.instead === "not installed" ? "Workbench chat not installed" : "Workbench chat unreachable"}: using the Explorer's local chat (same read-only tools).</p>` : "")
-            : `<p class="askvia">Using ${esc(PROVIDER_NAMES[st.selected.provider] || st.selected.provider)}${st.selected.model ? ` · ${esc(st.selected.model)}` : ""}, set in the workbench's chat</p>`);
+        else html = hello + `<div class="askex">${questions().map((q) => `<button type="button">${esc(q)}</button>`).join("")}</div>`
+          + (st.standalone && st.instead ? `<p class="askvia">${st.instead === "not installed" ? "Workbench chat not installed" : "Workbench chat unreachable"}: using the Explorer's local chat (same read-only tools).</p>` : "");
         ready = aiReady(st);
         const d = add("bot", html);
         d.className = "askempty";
         d.querySelectorAll(".askex button").forEach((b) => b.onclick = () => { box.value = b.textContent; send(); });
-        const pick = d.querySelector("select.askai");
-        if (pick) pick.onchange = () => { const [provider, model] = JSON.parse(pick.value);
-          try { localStorage.setItem(SOLO_PICK, JSON.stringify({provider, model})); } catch (e) { /* private */ } };
         const sendBtn = dock.querySelector(".asksend");
-        if (sendBtn && st !== undefined) { sendBtn.disabled = !ready; box.placeholder = ready ? "Question about this run or view…" : "Chat not configured (see above)"; }
+        if (sendBtn && st !== undefined) { sendBtn.disabled = !ready; box.placeholder = ready ? (comparing() ? "Question about these runs or this view…" : "Question about this run or view…") : "Chat not configured (see above)"; }
       };
-      empty();
+      const pick = dock.querySelector("select.askai");
+      if (pick) pick.onchange = () => { const [provider, model] = JSON.parse(pick.value);
+        try { localStorage.setItem(SOLO_PICK, JSON.stringify({provider, model})); } catch (e) { /* private */ } };
+      empty(); dock.welcome = empty; dock.dataset.asking = askingOf();
       box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 200) + "px"; });
       box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
       dock.querySelector(".askcompose button").onclick = send;
@@ -18475,7 +18524,7 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
   let focusTimer = null;
   const focusSoon = () => { clearTimeout(focusTimer); focusTimer = setTimeout(postFocus, 1500); };
   let focusKey = null;               // the run and page last said; a run switch changes no hash, so look
-  setInterval(() => { const k = `${runState.run} ${location.hash}`; if (k !== focusKey && !document.hidden) { focusKey = k; focusSoon(); } }, 2000);
+  setInterval(() => { const k = `${runState.run} ${comparing()} ${view().showing} ${location.hash}`; if (k !== focusKey && !document.hidden) { focusKey = k; focusSoon(); } }, 2000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) focusSoon(); });
   function close() {
     if (dock) dock.remove(); dock = null; document.body.classList.remove("askopen"); fitBars();
@@ -18483,8 +18532,12 @@ body.askopen .linbar .lbseg button { padding-left: 9px; padding-right: 9px; }
     try { sessionStorage.removeItem("v2e-ask-open"); } catch (e) { /* private window */ }
   }
   btn.onclick = () => (dock ? close() : open());
+  // the panel takes its width from the page without resizing the window: say so, so that what is drawn to fit is redrawn
+  { let was = null; new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width), win = innerWidth;
+      if (was && was.w !== w && was.win === win) requestAnimationFrame(() => dispatchEvent(new Event("resize")));
+      was = {w, win}; }).observe(document.querySelector(".app") || document.body); }
   window.addEventListener("hashchange", render);
-  setInterval(() => { if (dock && dock.dataset.run !== String(runState.run)) { dock.dataset.run = String(runState.run); render(); } }, 700);
+  setInterval(() => { if (dock && dock.dataset.asking !== askingOf()) { dock.dataset.asking = askingOf(); render(); dock.welcome?.(); } }, 700);
 
   // a citation: open the cited run at the cited field, beside the chat; the window is said, since charts show the whole generation
   function jumpTo(sec) {

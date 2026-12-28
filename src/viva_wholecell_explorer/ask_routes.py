@@ -16,7 +16,7 @@ GET  /api/ask/contributions?comparison=&molecule=&contrast=&process=   that mole
 GET  /api/ask/parameter?parameter=            one of the model's own parameters, and where it is used
 GET  /api/ask/focus                           what the Explorer page is showing (set by the page)
 GET  /api/ask/ref?id=                         what a [ref:…] cites
-POST /api/ask/focus  {run, fields, window_s, page, screen}
+POST /api/ask/focus  {run, compare_with, showing, fields, window_s, page, screen}
 POST /api/ask/check  {text}
 """
 from __future__ import annotations
@@ -36,6 +36,7 @@ REFS = ask.Refs(None)          # main() points it at <index-dir>/ask/refs.json
 _FOCUS: dict = {}
 _FOCUS_LOCK = threading.Lock()
 FOCUS_STALE_S = 30 * 60
+SHOWING = ("run", "compare_with", "difference")
 SCREEN_TEXT_MAX = 4000         # characters of the page's visible text kept with the focus
 
 
@@ -221,6 +222,9 @@ def answer(h, name: str, qs: dict) -> "tuple[dict, int]":
                 f["screen_note"] = ("screen is what the page drew when the question was sent: its visible text, and "
                                     "which visible items each highlight marks with what it means (from the Explorer's "
                                     "own code). Explain what is on screen only from it; if it does not say, say so")
+            if f.get("compare_with"):
+                f["compare_note"] = ("the page compares run with compare_with: name both. showing says which it draws "
+                                     "(run, compare_with, or their difference); null when it shows them together")
             return {"focus": f, "age_s": round(age),
                             **({"note": "this was set over 30 minutes ago; check with the user that it is still "
                                         "what they mean"} if age > FOCUS_STALE_S else {})}, 200
@@ -367,7 +371,12 @@ def post(h, path: str, body: dict):
              "window_s": [float(x) for x in (body.get("window_s") or [])[:2]
                           if isinstance(x, (int, float))] or None,
              "page": str(body.get("page") or "")[:200] or None,
+             "compare_with": None, "showing": None,
              "screen": _screen(body.get("screen"))}
+        other = str(body.get("compare_with") or "") or None
+        if f["run"] and other and other != f["run"]:       # two runs compared, and which of them the page draws
+            f["compare_with"] = other
+            f["showing"] = body.get("showing") if body.get("showing") in SHOWING else None
         with _FOCUS_LOCK:
             _FOCUS.clear()
             _FOCUS.update(f, _at=time.time())

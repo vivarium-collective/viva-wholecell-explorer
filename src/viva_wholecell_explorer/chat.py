@@ -34,6 +34,8 @@ from urllib.parse import urlparse
 
 from viva_wholecell_explorer import ask, ask_routes, mcp
 
+#: what Claude Code calls its current models (it resolves these names itself); with none, the account's default answers
+CLAUDE_MODELS = ["opus", "sonnet", "haiku"]
 #: local model servers that speak the OpenAI chat API: (provider id, its name, its address)
 LOCAL_SERVERS = [("ollama", "Ollama", "http://127.0.0.1:11434/v1"), ("lmstudio", "LM Studio", "http://127.0.0.1:1234/v1")]
 #: the tool rounds one answer may take (a local model that keeps calling tools is stopped, and says so)
@@ -111,7 +113,8 @@ def providers() -> list:
     exe = shutil.which("claude")
     if exe:
         signed = signed_in(exe)
-        out.append({"id": "claude-code", "name": "Claude Code", "configured": signed is not False, "signed_in": signed, "models": []})
+        out.append({"id": "claude-code", "name": "Claude Code", "configured": signed is not False, "signed_in": signed,
+                    "models": CLAUDE_MODELS, "default": True})          # default: may answer with no model picked
     for pid, name, base in LOCAL_SERVERS:
         got = _get_json(f"{base}/models")
         if got is None:
@@ -131,7 +134,7 @@ def status() -> dict:
             "reason": None if first else NOT_SIGNED_IN if unsigned else NOTHING_FOUND,
             "how": None if first else SIGN_IN if unsigned else SET_UP,
             "providers": ps,
-            "selected": {"provider": first["id"], "model": (first["models"] or [None])[0]} if first else None}
+            "selected": {"provider": first["id"], "model": None if first.get("default") else first["models"][0]} if first else None}
 
 
 # --------------------------------------------------------------------------- #
@@ -141,7 +144,7 @@ def status() -> dict:
 def turn(h, body: dict):
     """One answer, as NDJSON frames (the workbench's: text-delta, tool-call, error, done). ``body``: the panel's
     ``prompt`` and ``messages`` (this chat's transcript, as the last ``done`` returned it), and ``provider`` /
-    ``model`` when the person picked one."""
+    ``model`` when the person picked one. ``done`` says the ``model`` that answered, as it was reported (null if not)."""
     ps = {p["id"]: p for p in providers()}
     pid = body.get("provider") or next((p for p in ps if ps[p]["configured"]), None)
     p = ps.get(pid)
@@ -158,7 +161,7 @@ def turn(h, body: dict):
         return
     history = body.get("messages") if isinstance(body.get("messages"), list) else []
     if pid == "claude-code":
-        yield from _claude_code(h, prompt, history, body.get("model"))
+        yield from _claude_code(h, prompt, history, body.get("model") if body.get("model") in p["models"] else None)
     else:
         model = body.get("model") if body.get("model") in p["models"] else p["models"][0]
         yield from _local(h, p["url"], model, prompt, history)
@@ -190,7 +193,7 @@ def _claude_code(h, prompt: str, history: list, model: "str | None"):
     except OSError as e:
         yield {"type": "error", "error": f"could not start Claude Code: {e}"}
         return
-    new_session, failed = session, None
+    new_session, failed, answered = session, None, None
     try:
         for line in proc.stdout:
             try:
@@ -205,6 +208,9 @@ def _claude_code(h, prompt: str, history: list, model: "str | None"):
                 if d.get("type") == "text_delta" and d.get("text"):
                     yield {"type": "text-delta", "text": d["text"]}
             elif t == "assistant":
+                said = (ev.get("message") or {}).get("model")
+                if said and not said.startswith("<"):           # "<synthetic>": Claude Code's own words, no model's
+                    answered = said
                 for c in (ev.get("message") or {}).get("content") or []:
                     if c.get("type") == "tool_use":
                         yield {"type": "tool-call", "tool_call_id": c.get("id"), "tool_name": c.get("name"),
@@ -228,7 +234,7 @@ def _claude_code(h, prompt: str, history: list, model: "str | None"):
             _SIGNED_IN.clear()
         yield {"type": "error", "error": f"{NOT_SIGNED_IN}. {SIGN_IN}" if signin else failed}
         return
-    yield {"type": "done", "messages": [{"claude_session": new_session}] if new_session else []}
+    yield {"type": "done", "messages": [{"claude_session": new_session}] if new_session else [], "model": answered}
 
 
 def _openai_tools() -> list:
@@ -264,7 +270,7 @@ def _local(h, base: str, model: str, prompt: str, history: list):
         if msg.get("content"):
             yield {"type": "text-delta", "text": msg["content"]}
         if not calls:
-            yield {"type": "done", "messages": msgs[1:]}
+            yield {"type": "done", "messages": msgs[1:], "model": model}
             return
         for c in calls:
             fn = c.get("function") or {}

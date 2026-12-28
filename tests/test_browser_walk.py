@@ -1476,6 +1476,86 @@ def test_an_answer_citing_which_processes_changed_a_molecule_opens_each_of_them(
     p.pg.wait_for_function("(h) => decodeURIComponent(location.hash) === h", arg=f"#id=process:{want[0]['path']}")
 
 
+def test_the_chat_says_when_two_runs_are_compared_and_the_page_is_redrawn_beside_it(page, two_runs):
+    """The panel names both runs, tells the chat's tools both and which of them the page draws, and follows when the
+    comparison stops. What the page draws to fit is drawn again at the width the panel leaves it, and when it closes."""
+    p = page(two_runs)
+    p.pg.route(re.compile(r"/api/ai/status(\?|$)"), lambda r: r.fulfill(json={"standalone": True, "available": True,
+               "selected": {"provider": "claude-code", "model": None},
+               "providers": [{"id": "claude-code", "name": "Claude Code", "configured": True, "models": []}]}))
+    p.open("/?run=longer&compare=shorter&side=diff#genome", "#gn-info", timeout=FIRST_WAIT_MS)
+    fits = "() => { const c = document.querySelector('#gn-zoom'); return Math.abs(c.width / devicePixelRatio - c.getBoundingClientRect().width) < 2; }"
+    p.pg.wait_for_function(fits, timeout=WAIT_MS)
+    wide = p.pg.evaluate("document.querySelector('#gn-zoom').getBoundingClientRect().width")
+    p.pg.locator("#asklink").click()
+    p.wait(".askex button")
+    assert p.pg.evaluate("document.querySelector('#gn-zoom').getBoundingClientRect().width") < wide
+    p.pg.wait_for_function(fits, timeout=WAIT_MS)
+    assert p.text(".askctx") == "Asking about longer compared with shorter"
+    assert p.text(".askhello b").startswith("Hello") and "on the Genome page, comparing longer with shorter" in p.text(".askhello span")
+    assert "two runs" in p.text(".askex")
+    p.pg.evaluate("gnSet(GN.d.genes.find((g) => g.simulated && g.units.length))")          # something picked: its own question
+    symbol = p.pg.evaluate("GN.sel.symbol")
+    p.pg.wait_for_function("(s) => document.querySelector('.askex').textContent.includes(`What regulates ${s}?`)", arg=symbol, timeout=WAIT_MS)
+    assert f"with {symbol} selected" in p.text(".askhello span") and p.pg.locator(".askex button").count() == 3
+    assert "Claude Code" in p.text(".askbar") and not p.pg.locator(".askai").count()       # one AI: named, no menu
+    want = {"run": "longer", "compare_with": "shorter", "showing": "difference"}
+    for _ in range(40):                                     # the page says what it shows a moment after it changes
+        f = cf._get(two_runs, "/api/ask/focus")[1]["focus"] or {}
+        if {k: f.get(k) for k in want} == want:
+            break
+        p.pg.wait_for_timeout(250)
+    assert {k: f.get(k) for k in want} == want, f
+    sent = []                                               # and every question says so, one that needs no look at the page too
+    p.pg.route(re.compile(r"/api/chat/turn(\?|$)"), lambda r: (sent.append(r.request.post_data_json["prompt"]), r.fulfill(
+        content_type="application/x-ndjson", body=json.dumps({"type": "done", "messages": []}) + "\n")))
+    p.pg.locator(".askcompose textarea").fill("Hello")
+    p.pg.locator(".askcompose textarea").press("Enter")
+    p.pg.wait_for_function("document.querySelector('.askmsg.bot .txt:not(.live)') && !document.querySelector('.asksend').disabled", timeout=WAIT_MS)
+    assert "run longer compared with run shorter (the page draws the difference between them)" in sent[0], sent[0]
+    p.pg.locator(".askdock .new").click()
+    p.pg.evaluate("runState.compare = null")
+    p.pg.wait_for_function("document.querySelector('.askctx').textContent === 'Asking about longer'", timeout=WAIT_MS)
+    assert "run longer is open" in p.text(".askhello span") and "two runs" not in p.text(".askempty")
+    p.pg.locator("#asklink").click()
+    p.pg.wait_for_function(fits, timeout=WAIT_MS)
+
+
+def test_the_chat_offers_the_models_and_says_which_one_answered(page, two_runs):
+    """The menu starts on the default and sends what is picked; under an answer, the model reported with it, kept when
+    the panel is opened again. An answer that comes with no model says none."""
+    p = page(two_runs)
+    p.pg.route(re.compile(r"/api/ai/status(\?|$)"), lambda r: r.fulfill(json={"standalone": True, "available": True,
+               "selected": {"provider": "claude-code", "model": None},
+               "providers": [{"id": "claude-code", "name": "Claude Code", "configured": True, "models": ["first", "second"], "default": True}]}))
+    asked, reports = [], ["claude-family-7-3", None]
+
+    def turn(r):
+        asked.append(r.request.post_data_json)
+        frames = {"type": "text-delta", "text": "It is so."}, {"type": "done", "messages": [], "model": reports[len(asked) - 1]}
+        r.fulfill(content_type="application/x-ndjson", body="".join(json.dumps(f) + "\n" for f in frames))
+    p.pg.route(re.compile(r"/api/chat/turn(\?|$)"), turn)
+
+    def ask(n):
+        p.pg.locator(".askcompose textarea").fill("what is this?")
+        p.pg.locator(".askcompose textarea").press("Enter")
+        p.pg.wait_for_function(f"document.querySelectorAll('.askmsg.bot .txt:not(.live)').length === {n} && !document.querySelector('.asksend').disabled", timeout=WAIT_MS)
+    p.open("/?run=longer", ".bcard", timeout=FIRST_WAIT_MS)
+    p.pg.locator("#asklink").click()
+    p.wait(".askex button")
+    assert p.pg.locator(".askai option").all_inner_texts() == ["Claude Code · Default", "Claude Code · First", "Claude Code · Second"]
+    ask(1)
+    assert asked[0]["model"] is None and p.text(".askby") == "Answered by Claude Family 7.3" and p.pg.locator(".askby").get_attribute("title") == "claude-family-7-3"
+    p.pg.locator(".askai").select_option(label="Claude Code · Second")
+    ask(2)
+    assert asked[1]["model"] == "second" and p.pg.locator(".askby").count() == 1
+    p.pg.locator("#asklink").click()
+    p.pg.locator("#asklink").click()
+    p.wait(".askby")
+    assert p.pg.locator(".askby").all_inner_texts() == ["Answered by Claude Family 7.3"]
+    assert p.pg.locator(".askai").evaluate("(s) => s.selectedOptions[0].textContent") == "Claude Code · Second"
+
+
 def test_the_chat_says_what_to_set_up_when_this_computer_has_no_ai_for_it(page, two_runs):
     """An Explorer on its own whose chat cannot answer says why and what to do, in the server's words, beside the
     other way in (an assistant connected to its tools); its box only checks a pasted answer."""
