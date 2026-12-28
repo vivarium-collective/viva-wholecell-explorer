@@ -911,6 +911,10 @@ def test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle(page, n
     drawn()
     foot = p.pg.evaluate("[document.querySelector('#gn-key').getBoundingClientRect().bottom, document.querySelector('.gnwrap').getBoundingClientRect().bottom]")
     assert foot[0] < 1080 and 1000 < foot[1] <= 1080, foot
+    for w, h in ((1440, 900), (1920, 1080), (3840, 2160)):            # the ring takes its card's height: its key ends just above the card's foot
+        p.pg.set_viewport_size({"width": w, "height": h})
+        p.pg.wait_for_function("""() => { const k = document.querySelector('#gn-key').getBoundingClientRect().bottom, c = document.querySelector('.gnwrap').getBoundingClientRect().bottom;
+            return c - k >= 12 && c - k <= 48; }""", timeout=WAIT_MS)
     p.pg.locator("[data-gnview=rows]").click()
     p.pg.wait_for_function("GN.view === 'rows'")
     assert not p.pg.locator(".gngrip").is_visible()

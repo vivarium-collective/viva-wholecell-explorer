@@ -1476,7 +1476,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .gnfind .plotres { position: absolute; z-index: 30; left: 0; top: 100%; width: min(480px, 84vw); box-shadow: var(--shadow); }
 /* the whole genome and the close-up, with a handle between them (kept in the browser; a double click gives the fitted width back).
    Fitted: the ring as large as shows whole with its key, up to a third or so of the page; the cards reach the window's foot */
-.gnwrap { display: grid; grid-template-columns: minmax(340px, min(var(--gnw, clamp(460px, min(36%, 100vh - 412px), 900px)), 100% - 394px)) 14px minmax(0, 1fr); gap: 0; } .gnwrap[data-view="rows"] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.gnwrap { display: grid; grid-template-columns: minmax(340px, min(var(--gnw, max(460px, min(52%, var(--gnfit, 36%)))), 100% - 394px)) 14px minmax(0, 1fr); gap: 0; } .gnwrap[data-view="rows"] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .plgrip.gngrip { position: static; height: auto; display: flex; } .gnwrap[data-view="rows"] .gngrip { display: none; }
 .gnbox { position: relative; } .gnwrap[data-view="rows"] #gn-over { position: absolute; left: 0; } .gnwrap:not([data-view="rows"]) .gnrowctl { display: none; } .gnrowctl { align-items: center; } .gnstep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; } .gnstep[hidden] { display: none; } .gnrowctl .gnstep { margin-right: 14px; } .gnbar:has(~ .gnwrap[data-view="rows"]) .gnstep { display: none; } .gnrowctl .pbtn:disabled { opacity: .4; cursor: default; }
 /* the rows: what they show and the buttons stay in reach while they are scrolled through */
@@ -16013,8 +16013,24 @@ function gnRender() {
 const gnAll = () => {
   content.querySelectorAll("[data-gnview]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.gnview === GN.view));
   content.querySelector(".gnwrap").dataset.view = GN.view;
-  gnInfo(); gnDraw(); gnKey(); gnSteps();
+  gnInfo(); gnDraw(); gnKey();
+  const over = $("#gn-over"), w = over.clientWidth; gnRoom(); if (over.clientWidth !== w) gnDraw();      // drawn first: the key takes its colours
+  gnSteps();
 };
+// the fitted width: the ring as large as the card's height lets it be, its heading and key (whose lines depend on the
+// width, so measured again once it has changed) kept in the card
+function gnRoom() {
+  const wrap = content.querySelector(".gnwrap"), over = $("#gn-over"), key = $("#gn-key");
+  if (!wrap || GN.view === "rows") return;
+  const card = key.parentElement, pad = getComputedStyle(card), full = parseFloat(getComputedStyle(wrap).minHeight);
+  wrap.style.removeProperty("--gnfit");                    // measured from the same width each time: the same answer each time
+  if (!full) return;                                       // one column: the ring has the page's width
+  for (let i = 0; i < 2; i++) {
+    const c = card.getBoundingClientRect(), o = over.getBoundingClientRect();
+    const rest = key.getBoundingClientRect().bottom - c.top - o.height + parseFloat(pad.paddingBottom) + parseFloat(pad.borderBottomWidth);
+    wrap.style.setProperty("--gnfit", `${Math.floor(full - rest + c.width - o.width)}px`);
+  }
+}
 // the share of the page's width the whole genome has (null: the fitted width)
 const GN_WIDE = "v2e-genome-w";
 function gnGrip() {
@@ -16024,7 +16040,7 @@ function gnGrip() {
   const keep = () => { try { if (w) localStorage.setItem(GN_WIDE, w); else localStorage.removeItem(GN_WIDE); } catch (e) { /* private window */ } };
   put();
   gripDrag(grip, () => (e) => { const r = wrap.getBoundingClientRect(); w = Math.max(340, Math.min(r.width - 394, e.clientX - r.left - 7)) / r.width; put(); }, gnSoon, keep);
-  grip.addEventListener("dblclick", () => { w = null; put(); keep(); gnSoon(); });
+  grip.addEventListener("dblclick", () => { w = null; put(); keep(); gnRoom(); gnSoon(); });
 }
 const gnSoon = () => { cancelAnimationFrame(GN.raf); GN.raf = requestAnimationFrame(() => gnOpen() && gnDraw()); };
 function gnDraw() {
@@ -16449,7 +16465,7 @@ function gnWire() {
   res.addEventListener("click", (e) => { const b = e.target.closest("[data-at]"); if (b) take(found[+b.dataset.at]); });
   content.querySelector(".gnfind").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTimeout(() => { if (!content.querySelector(".gnfind")?.contains(document.activeElement)) { res.hidden = true; gnBox(); } }, 150); });
 }
-addEventListener("resize", () => gnOpen() && gnSoon());
+addEventListener("resize", () => { if (gnOpen()) { gnRoom(); gnSoon(); } });
 // the rows are drawn as they come into view
 addEventListener("scroll", () => { if (!gnOpen() || GN.view !== "rows" || !GN.rows) return; const L = GN.rows, at = $("#gn-over").parentElement.getBoundingClientRect().top;
   if (Math.max(0, -at) < L.top || Math.min(L.H, innerHeight - at) > L.end) gnRows(); }, {passive: true});
