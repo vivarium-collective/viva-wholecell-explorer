@@ -73,7 +73,8 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
              "Start here to find a run name. A lineage's generation N is the run named recorded:<lineage>:N.",
              ["query", "limit"], []),
     "focus": ("what the user is looking at in the Explorer now",
-              "The run, generation, fields and time window the Explorer page last showed, and what is on screen "
+              "The run, the run it is compared with, generation, fields and time window the Explorer page last "
+              "showed, and what is on screen "
               "(visible text, and what each highlight or colour means). Use it when the user says 'this', 'here', "
               "'what I'm looking at' or asks about something on the page. If it is empty or old, ask. A number "
               "read off the page is cited with screen.cite.ref.",
