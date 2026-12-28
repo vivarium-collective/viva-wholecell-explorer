@@ -94,6 +94,20 @@ def test_focus_round_trips_and_says_when_unset(explorer):
     assert f["run"] == RUN and f["fields"] == [OUT] and f["window_s"] == win     # a non-string field is dropped
 
 
+def test_focus_says_which_run_the_page_compares_with_and_which_it_draws(explorer):
+    """The compared run is said only when there is one: not a run with itself, nor without an open run."""
+    get, post = explorer
+    assert post("/api/ask/focus", {"run": RUN, "compare_with": "other", "showing": "difference"})["ok"]
+    f = get("/api/ask/focus")["focus"]
+    assert (f["run"], f["compare_with"], f["showing"]) == (RUN, "other", "difference") and "name both" in f["compare_note"]
+    assert post("/api/ask/focus", {"run": RUN, "compare_with": "other", "showing": "sideways"})["ok"]
+    assert get("/api/ask/focus")["focus"]["showing"] is None
+    for said in ({"run": RUN}, {"run": RUN, "compare_with": RUN, "showing": "run"}, {"compare_with": "other"}):
+        assert post("/api/ask/focus", said)["ok"]
+        f = get("/api/ask/focus")["focus"]
+        assert f["compare_with"] is None and f["showing"] is None and "compare_note" not in f, said
+
+
 def test_focus_carries_what_is_on_screen_capped_and_text_only(explorer):
     """The page says what it drew (visible text, and the items each highlight marks with its meaning) so the
     chat can explain the screen without guessing; only strings are kept, each capped."""

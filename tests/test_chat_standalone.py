@@ -107,7 +107,7 @@ def test_a_turn_with_a_local_model_runs_the_explorers_tools_and_streams_the_answ
         answer = "".join(f["text"] for f in frames if f["type"] == "text-delta")
         strongest = max(((up, "TF-UP"), (down, "TF-DOWN")), key=lambda x: abs(__import__("math").log(x[0])))
         assert str(strongest[0]) in answer and strongest[1] in answer         # the tool's own answer, handed back
-        assert kinds[-1] == "done" and any(m["role"] == "tool" for m in frames[-1]["messages"])
+        assert kinds[-1] == "done" and frames[-1]["model"] and any(m["role"] == "tool" for m in frames[-1]["messages"])
         # the model got the Explorer's tools and rules, and nothing it could change things with
         first = _FakeModel.seen[0]
         assert {t["function"]["name"] for t in first["tools"]} == set(chat.ask.TOOLS)
@@ -143,10 +143,11 @@ if sys.argv[1:3] == ["auth", "status"]:              # asked whether it is signe
 open({log!r}, "a").write(json.dumps(sys.argv[1:]) + "\n")
 say = lambda **o: print(json.dumps(o), flush=True)
 say(type="system", subtype="init", session_id="session-1")
-say(type="assistant", message={{"content": [{{"type": "tool_use", "id": "t1", "name": "mcp__explorer__regulated_by",
+say(type="assistant", message={{"model": "exact-model-1", "content": [{{"type": "tool_use", "id": "t1", "name": "mcp__explorer__regulated_by",
                                              "input": {{"molecule": "PROT-X"}}}}]}})
 for part in ("TF-UP ", "activates it."):
     say(type="stream_event", event={{"type": "content_block_delta", "delta": {{"type": "text_delta", "text": part}}}})
+say(type="assistant", message={{"model": "<synthetic>", "content": []}})
 say(type="result", subtype="success", is_error=False, result="TF-UP activates it.", session_id="session-1")
 '''
 
@@ -165,7 +166,7 @@ def test_a_turn_with_claude_code_has_only_the_explorers_tools_and_resumes_its_se
         assert frames[0] == {"type": "tool-call", "tool_call_id": "t1", "tool_name": "mcp__explorer__regulated_by",
                              "args": {"molecule": "PROT-X"}}
         assert "".join(f["text"] for f in frames if f["type"] == "text-delta") == "TF-UP activates it."
-        assert frames[-1] == {"type": "done", "messages": [{"claude_session": "session-1"}]}
+        assert frames[-1] == {"type": "done", "messages": [{"claude_session": "session-1"}], "model": "exact-model-1"}   # as reported
         argv = json.loads(log.read_text().splitlines()[0])
         opt = lambda k: argv[argv.index(k) + 1]   # noqa: E731
         assert opt("--tools") == ""                                       # none of its own tools
@@ -173,10 +174,14 @@ def test_a_turn_with_claude_code_has_only_the_explorers_tools_and_resumes_its_se
         servers = json.loads(opt("--mcp-config"))["mcpServers"]
         assert list(servers) == ["explorer"] and servers["explorer"]["url"] == f"{base}/mcp"
         assert opt("--setting-sources") == "project" and chat.ask.RULES in opt("--system-prompt")
-        assert "--resume" not in argv
-        _post(base, {"prompt": "And TF-DOWN?", "messages": frames[-1]["messages"]})
+        assert "--resume" not in argv and "--model" not in argv            # none picked: the account's default
+        _post(base, {"prompt": "And TF-DOWN?", "messages": frames[-1]["messages"], "model": chat.CLAUDE_MODELS[-1]})
         again = json.loads(log.read_text().splitlines()[1])
-        assert again[again.index("--resume") + 1] == "session-1"
+        assert again[again.index("--resume") + 1] == "session-1" and again[again.index("--model") + 1] == chat.CLAUDE_MODELS[-1]
+        _post(base, {"prompt": "And TF-DOWN?", "messages": [], "model": "--not-one-offered"})
+        assert "--model" not in json.loads(log.read_text().splitlines()[2])
+        st = chat.status()
+        assert st["selected"] == {"provider": "claude-code", "model": None} and st["providers"][0]["models"] == chat.CLAUDE_MODELS
     finally:
         srv.shutdown()
 
@@ -194,7 +199,8 @@ def test_claude_code_not_signed_in_is_said_before_a_question_is_sent(tmp_path, m
     auth.write_text("out")
     st = chat.status()
     assert not st["available"] and st["selected"] is None and st["reason"] == chat.NOT_SIGNED_IN and st["how"] == chat.SIGN_IN
-    assert st["providers"] == [{"id": "claude-code", "name": "Claude Code", "configured": False, "signed_in": False, "models": []}]
+    assert st["providers"] == [{"id": "claude-code", "name": "Claude Code", "configured": False, "signed_in": False,
+                                "models": chat.CLAUDE_MODELS, "default": True}]
     assert "someone@example.org" not in json.dumps(st)                    # nothing of the account is passed on
     (frame,) = chat.turn(None, {"prompt": "anything"})                    # a question sent anyway: the same words, no run
     assert frame == {"type": "error", "error": f"{chat.NOT_SIGNED_IN}. {chat.SIGN_IN}"} and not log.exists()
