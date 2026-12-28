@@ -11127,6 +11127,8 @@ function plTrackCharts(D) {
     ${plWholeCharts(D, "Whole cell: all RNAs")}`;
 }
 // of the RNAs other than mRNA that a unit makes, how many were degraded at each time step: a chart each for those with any
+// kinds that end in the same word share it: "a X, b X" as "a, b X"
+const plKinds = (ks) => { const u = [...new Set(ks)], end = u[0].split(" ").pop(); return u.length > 1 && u.every((k) => k.endsWith(` ${end}`)) ? `${u.map((k) => k.slice(0, -end.length - 1)).join(", ")} ${end}` : u.join(", "); };
 const plFateSum = (v) => v.reduce((a, x) => x == null ? a : a + x, 0);
 function plFateCharts(D) {
   const R = D.fate && D.fate.rnas; if (!R) return "";
@@ -12562,9 +12564,10 @@ function plCellDraw(FX) {
         // several share one line in the key, with what it stands for
         const std = F.rnas.filter((x) => x.counted_as), had = F.rnas.filter((x) => x.copies && !x.counted_as), lots = had.length > 1;
         if (lots) key.push(`<span class="plk">${G.wave(cS)}<span class="cat">1 line = <span class="pln">${fmt(perR)}</span>:</span></span>`);
-        had.forEach((x) => key.push(n(`${lots ? "" : G.wave(cS)}${esc(x.name)}`, x.copies)));
+        // its gene first, as on the unit and on the maturation card, unless its name already has it
+        had.forEach((x) => key.push(n(`${lots ? "" : G.wave(cS)}${x.gene && !x.name.includes(x.gene) ? `<em>${esc(x.gene)}</em> ` : ""}${esc(x.name)}`, x.copies)));
         // those the model counts as another gene's once cut: their own count stays at about 0, which is not how many there are
-        if (std.length) key.push(`<span class="plk" title="${std.map((x) => `${esc(x.name)}: counted as ${esc(x.counted_as)}'s`).join("; ")}. Several operons make the same rRNAs, and once cut the model counts each as one standard rRNA, whichever operon it came from"><span class="cat">its rRNAs: counted with another operon's once cut</span></span>`);
+        if (std.length) key.push(`<span class="plk" title="${std.map((x) => `${esc(x.name)}: counted as ${esc(x.counted_as)}'s`).join("; ")}. Several operons make the same RNAs. Once cut, the model adds them to one count for each kind, whichever operon they came from, so how many there are from this operon is not known"><span class="cat">${esc(plKinds(std.map((x) => x.kind || x.name)))}: not tracked by operon in this model</span></span>`);
         const gone = F.rnas.filter((x) => plFateSum(x.removed)), all = gone.length && gone[0].removed.map((_, t) => gone.some((x) => x.removed[t] == null) ? null : gone.reduce((z, x) => z + x.removed[t], 0));
         if (gone.length) key.push(`<span class="plk" title="degraded in this time step: ${gone.map((x) => `${esc(x.name)} ${x.removed[i] == null ? "not recorded" : fmt(x.removed[i])}`).join(", ")}">${G.wave(cS).replace("<path", cut)}${nOf(gone.length > 1 ? "degraded now, all" : "degraded now", all)}</span>`);
         if (perR > 1 && !lots) key.push(`<span class="cat">1 solid line = <span class="pln">${fmt(perR)}</span></span>`); } }
