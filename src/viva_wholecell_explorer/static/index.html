@@ -10955,7 +10955,7 @@ function plPiecesCharts(D) {
     <div class="plpcnow" id="pl-pcnow"><div><b data-pc="waiting"></b>finished, not cut yet</div><div><b data-pc="cut"></b>cut in this time step</div><div><b data-pc="min"></b><span data-pc-min></span></div></div>
     <div class="plrsub">Enzymes it needs</div>
     ${D.enzymes == null ? `<p class="plprocnote">Which enzymes it needs could not be read from this model build.</p>` : D.enzymes.length ? `<div class="plpcenz" id="pl-pcenz">${D.enzymes.map((e, k) => `<span><i data-eok="${k}" style="font-style:normal"></i> <a class="plink" href="#id=${encodeURIComponent(e.id)}">${esc(e.name)}</a> <b data-en="${k}"></b></span>`).join("")}</div>
-      <p class="plprocnote">In the model one molecule of each is enough: more do not make it faster.</p>` : `<p class="plprocnote">None: the model names no enzyme for cutting this RNA, so it is always cut.</p>`}
+      <p class="plprocnote">The model only checks that each enzyme is present. If all are, every waiting copy of this RNA is cut in that time step, however many enzymes there are.</p>` : `<p class="plprocnote">None: the model names no enzyme for cutting this RNA, so it is always cut.</p>`}
     <div class="plproccharts" style="margin-top:12px">
       ${plProcChart({title: "This RNA: cut per minute", v: R.rate, col: "var(--accent)", key: "cut", marks: R.copied})}
       ${plProcChart({title: `All ${fmt(D.kinds)} RNAs that are cut: per minute`, v: R.rateAll, col: "var(--muted)", key: "all", small: true})}
