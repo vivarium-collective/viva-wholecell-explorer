@@ -1501,6 +1501,8 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plleg .plksym { font-size: 11px; }
 .plmass { margin: 6px 0 12px; } .plmh { font-size: 13px; margin-bottom: 4px; }
 .plbarm { display: flex; height: 16px; border-radius: 4px; overflow: hidden; background: var(--line-2); } .plbarm span { display: block; height: 100%; }
+.plmach { width: 100%; } .plmach :is(th, td) { vertical-align: middle; white-space: nowrap; } .plmach :is(th, td):nth-child(3) { width: 60%; min-width: 56px; } .plmach :is(th, td):nth-child(4) { text-align: left; }
+@media (max-width: 600px) { .plmach :is(th, td) { padding-left: 4px; padding-right: 4px; } .gtable.plmach :is(th, td):first-child { min-width: 0; white-space: normal; } .gtable.plmach th { white-space: normal; } }
 .plgauge { height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; } .plgauge span { display: block; height: 100%; background: var(--accent); }
 .plcharts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .plplot { display: flex; gap: 4px; } .plplot svg { flex: 1; min-width: 0; cursor: pointer; touch-action: pan-y; } .plhov { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; } .plax { flex: 0 0 32px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-size: 10.5px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -11540,11 +11542,12 @@ function plCell() {
       <div class="plbarm">${parts.map((k, j) => v(k) == null ? "" : `<span style="width:${100 * v(k) / sum}%;background:var(${cols[j % 4]})" title="${esc(lab(k))}: ${num(v(k))} ${esc(un(k))}"></span>`).join("")}</div>
       <div class="plleg">${parts.map((k, j) => `<span><i style="background:var(${cols[j % 4]})"></i>${esc(lab(k))} <span class="pln" data-w="${widest(k)}">${num(v(k))}</span> ${esc(un(k))}</span>`).join("")}</div></div>`;
   }
-  if ((cell.machinery || []).length) html += `<table class="gtable plmach"><tbody>${cell.machinery.filter((k) => S[k]).map((k) => {
-      const x = v(k), top = mx(k);
-      return `<tr><td>${esc(lab(k))}</td><td class="num"><b>${num(x)}</b></td><td style="width:45%">${x == null || !top ? "" : `<div class="plgauge" title="value ÷ maximum in this run"><span style="width:${100 * x / top}%"></span></div>`}</td></tr>`; }).join("")}</tbody></table>`;
+  const whole = (x) => Number.isInteger(x) ? fmt(x) : num(x);      // counts: every digit, in thousands
+  if ((cell.machinery || []).length) html += `<table class="gtable plmach"><thead><tr><th></th><th class="num">now</th><th></th><th class="num">highest in this run</th></tr></thead><tbody>${cell.machinery.filter((k) => S[k]).map((k) => {
+      const x = v(k), top = S[k].some((y) => y != null) ? mx(k) : null;
+      return `<tr><td>${esc(lab(k))}</td><td class="num"><b>${whole(x)}</b></td><td>${x == null || !top ? "" : `<div class="plgauge" title="now ÷ highest in this run"><span style="width:${100 * x / top}%"></span></div>`}</td><td class="num cat">${whole(top)}</td></tr>`; }).join("")}</tbody></table>`;
   rest.innerHTML = html; plSteady(rest, "pl-cellrest");
-  plAbout("#pl-cellabout", [...drawn.about, (cell.machinery || []).length ? "Bars beside the machinery: value ÷ its maximum in this run." : ""]);
+  plAbout("#pl-cellabout", [...drawn.about, (cell.machinery || []).length ? "Bars in the cell state summary: each value now ÷ its own highest in this run, so a full bar is that highest value." : ""]);
 }
 
 // the cell at this tick, drawn: a capsule as long as its volume says (against the largest in the run), narrowing
