@@ -981,6 +981,7 @@ def test_a_molecule_named_on_a_process_card_opens_its_page_and_back_returns_to_t
     assert p.pg.evaluate("plMol({id: 'x', name: 'x', has_page: false}, 'a <b>')") == "a &lt;b&gt;"
     p.pg.evaluate("""(id) => { plSeek(3); const d = document.createElement("p"); d.id = "t-mol";
         d.innerHTML = plMol({id, name: "its name", has_page: true}, "short"); document.querySelector(".plright").prepend(d); }""", pid)
+    assert p.pg.get_attribute("#t-mol a.plink", "title") == f"its name ({pid}): open its page"
     p.pg.click("#t-mol a.plink")
     p.pg.wait_for_function("(id) => new URLSearchParams(location.hash.slice(1)).get('id') === id && !document.querySelector('#pl-follow')", arg=pid, timeout=WAIT_MS)
     p.pg.go_back()

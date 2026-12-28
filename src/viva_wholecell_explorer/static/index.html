@@ -11299,7 +11299,7 @@ function plTrackNow(D) {
 }
 // a link to another process's card, open on one thing in it
 // a molecule on a card: its name, linked to its page (as written where the Explorer has none)
-const plMol = (p, name) => noPage(p) || !p.id ? esc(name) : `<a class="plink" href="#id=${encodeURIComponent(p.id)}${p.compartment ? `&c=${encodeURIComponent(p.compartment)}` : ""}" title="${esc(p.name || name)}: open its page">${esc(name)}</a>`;
+const plMol = (p, name) => noPage(p) || !p.id ? esc(name) : `<a class="plink" href="#id=${encodeURIComponent(p.id)}${p.compartment ? `&c=${encodeURIComponent(p.compartment)}` : ""}" title="${esc(p.name || name)}${p.name === p.id ? "" : ` (${esc(p.id)})`}: open its page">${esc(name)}</a>`;
 const plGoLinks = (key, xs) => xs.slice(0, 6).map((x) => `<a class="plink" href="#player" data-goproc="${esc(key)}" data-goid="${esc(x.id)}">${esc(x.name)}</a>`).join(", ") + (xs.length > 6 ? ` and ${fmt(xs.length - 6)} more` : "");
 document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("[data-goproc]"); if (!a) return; e.preventDefault();
   try { localStorage.setItem(`pl.proc.${a.dataset.goproc}`, a.dataset.goid); } catch (x) { /* not kept: it opens on the first */ }
