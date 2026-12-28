@@ -900,6 +900,32 @@ def test_genes_that_share_a_unit_are_grouped_on_the_genome_page(page, no_run):
     assert sorted(got) == [[[0, 1, 2, 3], 10, 40, True, 3], [[6, 7, 8], 95, 109, False, 2]]
 
 
+def test_metabolism_is_in_the_process_order_where_it_makes_and_uses_a_molecule_without_changing_its_count(page, with_run):
+    p = page(with_run)
+    p.open(f"/?run={RUN}#browse=proteins", ".btab", timeout=FIRST_WAIT_MS)
+    draw = """(over) => { let box = document.getElementById("c-order");
+      if (!box) { box = document.createElement("div"); box.id = "c-order"; document.body.append(box); }
+      runState.entity = {name: "x", compartments: []};
+      const m = {writer: 2, reactions: [{made: 30, used: 0}, {made: 10, used: 25}], others: {made: 0, used: 15}, exchange: null, remainder: null, ...over.m};
+      drawFlow(box, {n_ticks: 10, ticks_with_this_order: 10, steps: [{writer: 1, label: "one", path: "a/one", kind: "process"}, {writer: 2, label: "two", path: "a/two", kind: "process"}]},
+        {species: "X[c]", initial: 0, final: 0, writers: over.writers || [], partition: [], metabolism: over.none ? null : m});
+      return [box.innerText, box.querySelectorAll("line[stroke-dasharray]").length]; }"""
+    text, dashed = p.pg.evaluate(draw, {})
+    assert "two" in text and "+4.0" in text and "−4.0" in text and "no change in count" in text and dashed == 3        # both arrows, and the key's
+    text, _ = p.pg.evaluate(draw, {"m": {"exchange": {"taken_up": 60, "released": 0}}})
+    assert "+10" in text                                               # what came in from the medium counts too
+    for over in ({"none": True}, {"m": {"reactions": [], "others": {"made": 0, "used": 0}}}, {"m": {"writer": None}}, {"m": {"error": "x"}}):
+        text, dashed = p.pg.evaluate(draw, over)
+        assert "No process changed this molecule's count or requested it" in text and dashed == 0, over
+    text, dashed = p.pg.evaluate(draw, {"writers": [{"writer": 2, "made": 20, "used": 0}]})
+    assert "no change in count" not in text and dashed == 0            # it did change the count: its usual arrow
+    # its card is beside the process order's, or as wide as the page where there is none (a run opened from its lineage)
+    wide = """(alone) => { const d = document.createElement("div"); d.innerHTML = passThroughPanel({initial: 0, time: [0, 9], metabolism:
+      {writer: 2, n_reactions: 1, reactions: [{reaction: "r", made: 4, used: 4, net: 0}], others: {n: 0, made: 0, used: 0}, exchange: null, remainder: null}}, alone);
+      return d.querySelector("section").classList.contains("span-2"); }"""
+    assert [p.pg.evaluate(wide, x) for x in (False, True)] == [False, True]
+
+
 def test_one_box_follows_a_process_or_molecules_and_each_replaces_the_other(page, with_run):
     """One box finds everything that can be followed. What is picked is what is named in the bar: a molecule takes a process's
     place and a process the molecules', also when a page is opened on a molecule with a process remembered."""

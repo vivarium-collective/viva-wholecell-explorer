@@ -207,6 +207,26 @@ def test_exchange_is_split_into_uptake_and_release(run_dir):
     assert mf.split(most_in)["has_target"] is (most_in in mf.targets)
 
 
+def test_what_metabolism_leaves_unchanged_it_made_as_much_of_as_it_used(run_dir):
+    """The page shows metabolism acting on a molecule whose count it never changed: its step is the split's
+    ``writer``, and over the run the molecule's reactions, exchange and remainder come to no net change."""
+    from viva_wholecell_explorer.run_view import MetabolismFluxes, RunLedger
+    mf = MetabolismFluxes(RunLedger(run_dir))
+    run, n = mf.run, 0
+    for sp, i in run.species_index.items():
+        s = mf.split(sp)
+        if s is None:
+            continue
+        assert run.writers[s["writer"]]["path"].endswith("metabolism"), sp
+        if s["writer"] in set(run.writer[int(run.offsets[i]):int(run.offsets[i + 1])].tolist()):
+            continue
+        ex = s["exchange"] or {"taken_up": 0.0, "released": 0.0}
+        made, used = (sum(r[k] for r in s["reactions"]) + s["others"][k] + s["remainder"][k] + ex[e] for k, e in (("made", "taken_up"), ("used", "released")))
+        n += made > 0
+        assert abs(made - used) <= 1.0 + 1e-4 * max(made, used), (sp, made, used)
+    assert n > 0, "no molecule passes through metabolism unchanged: nothing checked"
+
+
 def test_a_remainder_is_reported_not_apportioned(run_dir):
     """What the FBA reactions do not explain is reported as a remainder, not spread over the
     reactions: the reaction rows (shown and folded into "others") add up to the listed net alone.

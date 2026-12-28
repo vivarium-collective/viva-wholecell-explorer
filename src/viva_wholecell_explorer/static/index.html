@@ -1064,6 +1064,7 @@ svg text.yunit { fill: var(--muted); font-size: 11px; font-family: var(--font); 
 .wtab { width: 100%; font-size: 13px; }
 .wtab td { padding: 6px 6px; }
 .wtab .bar { width: 40%; }
+.mx .wtab .bar { width: 21%; } .mx .wtab td:first-child { overflow-wrap: anywhere; }       /* reactions: room for the equation */
 .more { margin-top: 12px; font: 13px var(--font); padding: 7px 14px; border-radius: 9px;
   border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
 .more:hover { border-color: var(--accent); color: var(--accent); }
@@ -3765,7 +3766,7 @@ function renderRunPanel() {
         <div class="chart" id="c-writers"></div>
         ${metabolismBlock(s)}
       </section>`}
-      <section class="panel ${quiet ? "span-2" : ""}">
+      <section class="panel">
         <div class="phead"><div><h2 class="ptitle">Process order within a time step</h2></div></div>
         <div id="c-order">${run.has_order ? "" : supports("parca") ? `<p class="cat">Call order not recorded in this run (earlier recorder version); record a new run to include it.</p>`
           : `<p class="cat">${noOrderWhy()}</p>`}</div>
@@ -4571,7 +4572,7 @@ function renderRecorded(box, head, run, s) {
           <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}). ${s.from_column ? `Source: distilled column <span class="mono">${esc(s.from_column)}</span>, end of each time step.` : "Source: run output, every time step."}</div></div></div>
         <div class="chart" id="c-count" data-col="${s.species.startsWith("unique:") ? esc(s.species) : `bulk:${esc(s.species)}`}"></div>
       </section>
-      ${flat && flows ? passThroughPanel(s) : flows ? `<section class="panel span-2">
+      ${flat && flows ? passThroughPanel(s, true) : flows ? `<section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Metabolism</h2>
           <div class="psub">From recorded FBA fluxes. Contributions of other processes (translation, transcription, complexation…) require a replay.</div></div></div>
         ${metabolismBlock(s, true)}</section>` : ""}
@@ -5618,18 +5619,27 @@ function subunitPanel(v) {
 // ---------------------------------------------------------------- metabolism by reaction
 // A species no process changed can still have a large flow through it: metabolism
 // balances every tick, so what comes in that second leaves that second.
-function passThroughPanel(s) {
+// All that metabolism made and used of it over the run: every reaction, exchange with the medium, and what the listed
+// reactions do not account for where that is more than rounding. null where there is none, or its fluxes are not to be trusted.
+function throughMetabolism(s) {
   const m = s.metabolism;
-  const flow = m && !m.error ? Math.max(
-    ...m.reactions.map((r) => r.made), m.exchange ? m.exchange.taken_up : 0, m.exchange ? m.exchange.released : 0, 0) : 0;
-  if (!flow) return `<section class="panel span-2"><div class="phead"><div><h2 class="ptitle">Production and consumption by process</h2>
+  if (!m || m.error || checkNote("metabolism") || checkNote("uptake")) return null;
+  const ex = m.exchange || {taken_up: 0, released: 0}, rem = m.remainder && m.remainder.max_abs_per_tick > (m.remainder.rounding_tol || 1) + 1e-6 ? m.remainder : {made: 0, used: 0};
+  const sum = (k) => m.reactions.reduce((a, r) => a + r[k], 0) + m.others[k] + rem[k];
+  const t = {made: sum("made") + ex.taken_up, used: sum("used") + ex.released, reactions: sum("made")};
+  return Math.max(t.made, t.used) > 0 ? t : null;
+}
+function passThroughPanel(s, alone = false) {                // alone: no card beside it, so the full width
+  const m = s.metabolism, through = throughMetabolism(s);
+  const flow = through ? Math.max(through.made, through.used) : 0;
+  if (!flow) return `<section class="panel${alone ? " span-2" : ""}"><div class="phead"><div><h2 class="ptitle">Production and consumption by process</h2>
     <div class="psub">No process changed this species' count during the run.</div></div></div><div class="chart" id="c-writers-other"></div></section>`;
   const ex = m.exchange || {taken_up: 0, released: 0};
   const inflow = ex.taken_up >= ex.released && ex.taken_up
     ? `${compact(ex.taken_up)} molecules taken up from the medium` : ex.released
-    ? `${compact(ex.released)} molecules released to the medium` : `${compact(flow)} molecules produced by reactions`;
+    ? `${compact(ex.released)} molecules released to the medium` : `${compact(through.reactions)} molecules produced by reactions`;
   const level = s.initial === 0 ? "constant at 0" : "constant";
-  return `<section class="panel span-2">
+  return `<section class="panel${alone ? " span-2" : ""}">
     <div class="phead"><div><h2 class="ptitle">Metabolic flux at constant count</h2>
       <div class="psub">Count ${level} despite flux: ${inflow} over the run (${compact(flow / Math.max(1, s.time[s.time.length - 1]))} molecules/s). The FBA balances fluxes at each time step (production = consumption). Only metabolites with a homeostatic concentration target${m.n_targets ? ` (${fmt(m.n_targets)} in this medium)` : ""} are held at a set level; ${m.has_target ? "this one has a target, and its level did not change" : "this one has none"}.</div></div></div>
     ${metabolismBlock(s, true)}
@@ -5702,14 +5712,17 @@ function drawFlow(box, o, s) {
     const a = steps.findIndex((x) => x.writer === p.requester), b = steps.findIndex((x) => x.writer === p.evolver);
     steps.forEach((x, i) => { if (x.kind === "allocator" && i > a && i < b) { allocUsed.add(x.writer); p.allocator = x.writer; } });
   });
-  const touches = (x) => byWriter[x.writer] || reqOf[x.writer] || allocUsed.has(x.writer);
+  // metabolism can make and use it in the same step and leave its count as it was: it acts on it, but changed nothing
+  const mt = s.metabolism && s.metabolism.writer != null && !byWriter[s.metabolism.writer] ? throughMetabolism(s) : null;
+  const passes = (x) => mt && x.writer === s.metabolism.writer;
+  const touches = (x) => byWriter[x.writer] || reqOf[x.writer] || allocUsed.has(x.writer) || passes(x);
   const items = [];
   let gap = [];
   const pushGap = () => { if (gap.length) items.push({gap: gap.slice()}); gap = []; };
   steps.forEach((x) => { if (touches(x)) { pushGap(); items.push({step: x}); } else gap.push(x); });
   pushGap();
   if (!items.some((it) => it.step)) {
-    box.innerHTML = `<p class="cat">No process modified or requested this species during the run.</p>`;
+    box.innerHTML = `<p class="cat">No process changed this molecule's count or requested it during the run.</p>`;
     return;
   }
 
@@ -5804,6 +5817,14 @@ function drawFlow(box, o, s) {
     uq.forEach(([ut, [ad, rm]]) => {
       tip += `<br><span style="color:var(--muted)">${ad ? `creates ${amount(perTick(ad))}` : ""}${ad && rm ? ", " : ""}${rm ? `removes ${amount(perTick(rm))}` : ""} ${esc(ut.replace(/_/g, " "))} instances per time step</span>`;
     });
+    if (passes(st)) {                         // thin and dashed, one width: not a change in count, so not on the arrows' scale
+      const x1 = bx + BW + 4, x2 = poolX - 4, xm = (x1 + x2) / 2, mk = perTick(mt.made), us = perTick(mt.used), ex = s.metabolism.exchange || {};
+      const line = (yy, from, to, col) => `<line x1="${from}" y1="${yy}" x2="${to + (to > from ? -9 : 9)}" y2="${yy}" stroke="${col}" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <polygon points="${to + (to > from ? -10 : 10)},${yy - 4.5} ${to + (to > from ? -10 : 10)},${yy + 4.5} ${to},${yy}" fill="${col}"/>`;
+      const say = (yy, v) => `<text x="${xm}" y="${yy}" text-anchor="middle" style="fill:${C.ink};font-size:11px;font-variant-numeric:tabular-nums;${halo}">${v}</text>`;
+      g += line(c - 6, x1, x2, C.made) + line(c + 6, x2, x1, C.used) + say(c - 11, `+${amount(mk)}`) + say(c + 19, `−${amount(us)}`);
+      tip += `<br><span class="sw" style="background:var(--made)"></span>${WORDS.made} ${amount(mk)} per time step<br><span class="sw" style="background:var(--used)"></span>${WORDS.used} ${amount(us)} per time step<br>Made and used in the same time step: no change in count${ex.taken_up || ex.released ? "<br>Includes exchange with the medium" : ""}<br><span style="color:var(--muted)">run total: ${WORDS.made} ${fmt(Math.round(mt.made))}, ${WORDS.used} ${fmt(Math.round(mt.used))}</span>`;
+    }
     const p = reqOf[st.writer] || evoOf[st.writer];
     if (p && st.kind === "requester") tip += `<br>requests ${amount(perTick(p.requested))} per time step`;
     if (p && st.kind === "evolver") tip += `<br>allocated ${amount(perTick(p.granted))} per time step, consumed ${amount(perTick(p.used))}`;
@@ -5827,7 +5848,7 @@ function drawFlow(box, o, s) {
 
   box.innerHTML = `
     <div class="csub">Processes acting on this species, top to bottom in execution order within a time step (same order in ${fmt(o.ticks_with_this_order)} of ${fmt(o.n_ticks)} time steps). Arrow width: mean molecules per time step; hover for details.</div>
-    <div class="legend"><span><i style="background:var(--made)"></i>${WORDS.made}</span><span><i style="background:var(--used)"></i>${WORDS.used}</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>request / allocation (no mass transfer)</span></div>
+    <div class="legend"><span><i style="background:var(--made)"></i>${WORDS.made}</span><span><i style="background:var(--used)"></i>${WORDS.used}</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>request / allocation (no mass transfer)</span>${mt ? `<span><svg width="22" height="10" style="vertical-align:middle"><line x1="0" x2="22" y1="5" y2="5" stroke="${C.muted}" stroke-width="1.8" stroke-dasharray="5 4"/></svg> made and used in the same time step (no change in count)</span>` : ""}</div>
     <div class="tablewrap"><div class="chart" id="flowhost" style="min-width:400px;max-width:${W}px"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow of ${esc(s.species)} through the processes in one time step">${g}</svg></div></div>`;
   const host = document.getElementById("flowhost"), tip = tooltip(host);
   host.querySelectorAll("[data-hit]").forEach((el) => {
