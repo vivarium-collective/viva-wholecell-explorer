@@ -207,6 +207,26 @@ def test_exchange_is_split_into_uptake_and_release(run_dir):
     assert mf.split(most_in)["has_target"] is (most_in in mf.targets)
 
 
+def test_what_metabolism_leaves_unchanged_it_made_as_much_of_as_it_used(run_dir):
+    """The page shows metabolism acting on a molecule whose count it never changed: its step is the split's
+    ``writer``, and over the run the molecule's reactions, exchange and remainder come to no net change."""
+    from viva_wholecell_explorer.run_view import MetabolismFluxes, RunLedger
+    mf = MetabolismFluxes(RunLedger(run_dir))
+    run, n = mf.run, 0
+    for sp, i in run.species_index.items():
+        s = mf.split(sp)
+        if s is None:
+            continue
+        assert run.writers[s["writer"]]["path"].endswith("metabolism"), sp
+        if s["writer"] in set(run.writer[int(run.offsets[i]):int(run.offsets[i + 1])].tolist()):
+            continue
+        ex = s["exchange"] or {"taken_up": 0.0, "released": 0.0}
+        made, used = (sum(r[k] for r in s["reactions"]) + s["others"][k] + s["remainder"][k] + ex[e] for k, e in (("made", "taken_up"), ("used", "released")))
+        n += made > 0
+        assert abs(made - used) <= 1.0 + 1e-4 * max(made, used), (sp, made, used)
+    assert n > 0, "no molecule passes through metabolism unchanged: nothing checked"
+
+
 def test_a_remainder_is_reported_not_apportioned(run_dir):
     """What the FBA reactions do not explain is reported as a remainder, not spread over the
     reactions: the reaction rows (shown and folded into "others") add up to the listed net alone.
@@ -288,7 +308,9 @@ def test_a_failed_tick_stops_the_window_before_it(run_dir, tmp_path):
 
 def test_a_shorter_unique_window_keeps_the_cell_series_aligned(run_dir, tmp_path):
     """Unique molecules checked over fewer ticks than bulk ones: the whole-cell series stay one
-    length, with the unique ones not checked (NaN, null on the page) past their window."""
+    length. Past their window the unique ones are the model's own recorded count, where it is the ledger's at every tick
+    checked, else not checked (NaN, null on the page)."""
+    import copy
     import shutil
     from viva_wholecell_explorer.run_view import CellSeries, RunLedger
     short = tmp_path / "run"
@@ -301,11 +323,23 @@ def test_a_shorter_unique_window_keeps_the_cell_series_aligned(run_dir, tmp_path
     assert r.n_unique_ticks < len(r.times)
     from viva_wholecell_explorer_builders import whole_cell
     spec = whole_cell("v2ecoli")
-    cs = CellSeries(r, spec)
-    for name, v in cs.series.items():
-        assert len(v) == len(cs.time), name
-    for name in [q["key"] for q in CellSeries.quantities(spec) if q.get("unique")]:
-        if name in cs.series:
-            v = cs.series[name]
-            past = cs.time > r.unique_verified_until
-            assert past.any() and np.isnan(v[past]).all() and np.isfinite(v[~past]).all(), name
+    whole = CellSeries(RunLedger(run_dir), spec)                   # every tick checked
+    bare = copy.deepcopy(spec)                                     # nothing recorded to go by
+    for q in CellSeries.quantities(bare):
+        q.pop("recorded", None)
+    wrong = copy.deepcopy(bare)                                    # a recorded column that is not the ledger's count
+    next(q for q in CellSeries.quantities(wrong) if q.get("unique"))["recorded"] = "listeners__unique_molecule_counts__promoter"
+    filled = 0
+    for sp in (spec, bare, wrong):
+        cs = CellSeries(r, sp)
+        for name, v in cs.series.items():
+            assert len(v) == len(cs.time), name
+        for q in [q for q in CellSeries.quantities(sp) if q.get("unique") and q["key"] in cs.series]:
+            v, past = cs.series[q["key"]], cs.time > r.unique_verified_until
+            assert past.any() and np.isfinite(v[~past]).all(), q["key"]
+            if sp is spec and q.get("recorded") and np.isfinite(v[past]).any():
+                filled += 1
+                assert np.array_equal(v, whole.series[q["key"]]), q["key"]
+            else:
+                assert np.isnan(v[past]).all(), q["key"]
+    assert filled, "no unique molecule's recorded count was read past the window"

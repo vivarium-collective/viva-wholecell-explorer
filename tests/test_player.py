@@ -1184,7 +1184,7 @@ def _decay_cell(n=60, seed=3, fork=()):
     return out
 
 
-def _fate_of(cell, u, drop=(), wrong=0, delta=None, declared=True, entries=None):
+def _fate_of(cell, u, drop=(), wrong=0, delta=None, declared=True, entries=None, starts=None):
     import numpy as np
     from types import SimpleNamespace
     n = cell["full"].shape[1]
@@ -1206,7 +1206,7 @@ def _fate_of(cell, u, drop=(), wrong=0, delta=None, declared=True, entries=None)
     changes = {("t[c]", "decay"): -lost_t.astype(float) if delta is None else delta, ("s[c]", "decay"): np.zeros(n)}
     run = SimpleNamespace(writer_delta=lambda s, w: changes.get((s, w)))
     reg = {"tus": tus, "cistrons": genes, "rna_membership": {"t": [["t[c]", 1], ["ct[c]", 1]], "s": [["s[c]", 1]]}}
-    h = SimpleNamespace(index=SimpleNamespace(entries=entries or {"t": {"short": "tee"}}))
+    h = SimpleNamespace(index=SimpleNamespace(entries=entries or {"t": {"short": "tee", "gene": {"symbol": "tA"}}}), _rna_roles=lambda: {"cistrons": {"t": {"kind": "small RNA"}, **{k: {"start": s} for k, s in (starts or {}).items()}}})
     return player_routes._fate(h, run, {"fate": "decay"} if declared else {}, reg, S, np.arange(n), [float(x) for x in range(n)], u)
 
 
@@ -1257,8 +1257,8 @@ def test_the_other_rnas_a_unit_makes_say_how_many_were_degraded_checked_against_
     n = cell["full"].shape[1]
     lost = [t % 3 for t in range(n)]
     whole = {"ticks": n, "agree": n}
-    assert _fate_of(cell, 2)["rnas"] == [{"id": "t", "name": "tee", "removed": lost, "copies": [100 + t for t in range(n)], "counted_as": None, "units": 1, "check": whole},
-                                         {"id": "s", "name": "s", "removed": [0] * n, "copies": None, "counted_as": None, "units": 1, "check": whole}]
+    assert _fate_of(cell, 2)["rnas"] == [{"id": "t", "name": "tee", "gene": "tA", "kind": "small RNA", "removed": lost, "copies": [100 + t for t in range(n)], "counted_as": None, "units": 1, "check": whole},
+                                         {"id": "s", "name": "s", "gene": "s", "kind": None, "removed": [0] * n, "copies": None, "counted_as": None, "units": 1, "check": whole}]
     assert _fate_of(cell, 2, delta=np.zeros(n))["rnas"][0]["check"]["agree"] == lost.count(0)
 
 
@@ -1267,6 +1267,12 @@ def test_two_rnas_of_a_unit_with_one_name_are_told_apart_by_their_genes():
     assert [x["name"] for x in _fate_of(_decay_cell(), 2, entries=same)["rnas"]] == ["tee (tA)", "tee (s)"]      # s: no gene named, so its id
     other = {**same, "s": {"name": "ess", "gene": {"symbol": "sA"}}}
     assert [x["name"] for x in _fate_of(_decay_cell(), 2, entries=other)["rnas"]] == ["tee", "ess"]
+
+
+def test_the_rnas_of_a_unit_are_listed_in_their_order_along_it():
+    ids = lambda **at: [x["id"] for x in _fate_of(_decay_cell(), 2, starts=at)["rnas"]]
+    assert ids(t=1, s=5) == ["t", "s"] and ids(t=5, s=1) == ["s", "t"]
+    assert ids(t=-7, s=5) == ["s", "t"]                      # t lies past the terminus, where the numbering starts again
 
 
 def test_what_becomes_of_the_rnas_is_left_out_where_not_declared_or_not_recorded():
@@ -1396,3 +1402,29 @@ def test_a_genes_own_place_is_the_models_or_not_said():
     none = SimpleNamespace(_rna_roles=lambda: None)
     assert player_routes._gene_at(h, {"id": "g"}) == player_routes._gene_at(none, {"id": "x", "geometry": place}) == place
     assert player_routes._gene_at(h, {"id": "x"}) is None and player_routes._gene_at(none, {"id": "g", "geometry": None}) is None
+
+
+@pytest.mark.parametrize("agrees", [True, False])
+def test_the_tick_a_cell_divided_in_has_the_recorded_count_where_it_is_the_ledgers_elsewhere(tmp_path, agrees):
+    """A unique molecule's count comes from the ledger, which cannot check the last tick. There the model's own recorded
+    count is used, if it is the ledger's at every tick that was checked; if not, the tick stays unknown."""
+    import numpy as np
+    from viva_wholecell_explorer import run_view
+
+    ledger, last = np.array([4.0, 5.0, 7.0]), 9.0
+    q = {"key": "machines", "label": "machines", "unique": "machine", "recorded": "listeners__counts__machine"}
+    spec = {"panels": [{"title": "Machines", "series": [q]}]}
+
+    class Run:
+        dir = tmp_path
+        times = np.array([0.0, 1.0, 2.0, 3.0])
+
+        def unique_counts(self, utype):
+            return ledger
+
+    seen = np.append(ledger if agrees else ledger + [0, 1, 0], last)
+    np.savez(tmp_path / run_view.CellSeries.FILE, version=np.array(run_view.CellSeries.VERSION), row_time=Run.times,
+             columns=np.array(run_view.CellSeries._key([q])), **{"machines@recorded": seen})
+    got = run_view.CellSeries(Run(), spec).series["machines"]
+    assert list(got[:3]) == list(ledger)
+    assert got[3] == last if agrees else np.isnan(got[3])
