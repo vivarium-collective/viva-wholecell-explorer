@@ -239,7 +239,7 @@ implementation_requirements:
 - title: Write the faults, the runner and the grading script in analysis/
   status: done
 - title: Name the end-to-end tests of each README feature and hand-listed function (feature_tests.yaml)
-  status: open
+  status: done
 - title: Read the tests that may be unable to fail (suspect_tests.json) and say of each whether it can (tests_read.yaml)
   status: open
 - title: Install coverage and mutation tools in a separate environment
@@ -248,7 +248,12 @@ limitations:
 - Faults of a kind nobody thought of stay undetected.
 - 'Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer''s own tests,
   in separate pull requests.'
-- 'Not yet run: no number here is a measurement.'
+- 'Under way: until every stage is done, the limits stay pending and no number here is a final result.'
+- 'Changed on 2026-12-29, after the second stage''s first results: one browser test (the Genome page''s width handle) fails by
+  chance on GitHub''s machines, often twice in a row, so the rule that a failure must happen again did not protect against it.
+  It is left out of every stage (left_out_tests in analysis/plan.yaml). The 36 faults that only it had caught, and one that
+  failed in two ways, are tried again without it; the first results are kept in analysis/results_set_aside/. The change can
+  only lower the number of faults caught.'
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: They detect every fault that changes what a user sees.'
   if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request

@@ -26,6 +26,12 @@ stages:
 timeout_s: {no-model: 600, viva-mgen: 1500, v2ecoli: 1800, check-programs: 1200}
 control_repeats: 3          # the unchanged code must pass every stage this many times before a fault is tried
 
+# Added on 2026-12-29, after the second stage's first results: this test often fails on GitHub's machines whatever the fault
+# (it failed the first time for about a third of the faults), and it passes by itself. Twice in a row is then no evidence, so the
+# rule above was not enough. It is left out of every stage. The 36 faults that only it had "caught", and the one that failed in
+# two ways, were tried again without it; their first results are kept in results_set_aside/. This can only lower the number caught.
+left_out_tests: ["tests/test_browser_walk.py::test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle"]
+
 counting:
   caught: "at least one test fails, cannot be loaded, or does not end within the time limit. How it was caught is recorded.
     A failure must happen again, in the same test, to count; one that does not is noted as failed_once_by_chance."

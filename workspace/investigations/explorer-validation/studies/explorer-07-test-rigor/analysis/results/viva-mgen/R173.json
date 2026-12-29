@@ -1,0 +1,14 @@
+{
+ "id": "R173",
+ "stage": "viva-mgen",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 2,
+ "failed": [
+  "tests.test_browser_walk::test_the_first_row_of_each_table_opens_its_page"
+ ],
+ "seconds": 58.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

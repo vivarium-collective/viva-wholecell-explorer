@@ -74,6 +74,7 @@ def commands(stage: str, a, junit: Path, keep_going: bool, only: list[str] | Non
         return [[a.python, "-m", "viva_wholecell_explorer.check_server", "--cache", "out/cache", "--no-record"],
                 [a.python, "-m", "viva_wholecell_explorer.check_browser", "--cache", "out/cache", "--workspace", "."]], a.v2ecoli
     return [[a.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={junit}", *([] if keep_going else ["-x"]),
+             *(f"--deselect={t}" for t in PLAN["left_out_tests"]),
              *(only or PLAN["stages"][stage].get("tests", ["tests"]))]], None
 
 

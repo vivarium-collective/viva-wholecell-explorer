@@ -1,0 +1,14 @@
+{
+ "id": "R089",
+ "stage": "viva-mgen",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 12,
+ "failed": [
+  "tests.test_browser_walk::test_every_page_fills_a_window_of_any_width"
+ ],
+ "seconds": 142.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}
