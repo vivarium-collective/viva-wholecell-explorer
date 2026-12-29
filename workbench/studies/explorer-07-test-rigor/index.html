@@ -1893,13 +1893,13 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
       
       <span class="status-step  gate-status-passed-with-conditions">
         <span class="dot"></span>3 · Evidence
-        <span class="step-val">not_evaluated</span>
+        <span class="step-val">in_progress</span>
         
       </span>
       
       <span class="status-step  gate-status-not-assessed">
         <span class="dot"></span>4 · Quality
-        <span class="step-val">not_evaluated</span>
+        <span class="step-val">in_progress</span>
         
       </span>
       
@@ -2048,7 +2048,7 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
       <h3 class="overview-label">Limitations</h3>
       <p class="muted" style="margin:0 0 6px 0;font-size:0.85em">What this study explicitly does NOT validate (prevents overclaim).</p>
       <ul style="margin:0 0 0 18px;padding:0;font-size:0.93em">
-        <li style="margin:2px 0">Faults of a kind nobody thought of stay undetected.</li><li style="margin:2px 0">Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer&#39;s own tests, in separate pull requests.</li><li style="margin:2px 0">Not yet run: no number here is a measurement.</li>
+        <li style="margin:2px 0">Faults of a kind nobody thought of stay undetected.</li><li style="margin:2px 0">Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer&#39;s own tests, in separate pull requests.</li><li style="margin:2px 0">Under way: until every stage is done, the limits stay pending and no number here is a final result.</li><li style="margin:2px 0">Changed on 2026-12-29, after the second stage&#39;s first results: one browser test (the Genome page&#39;s width handle) fails by chance on GitHub&#39;s machines, often twice in a row, so the rule that a failure must happen again did not protect against it. It is left out of every stage (left_out_tests in analysis/plan.yaml). The 36 faults that only it had caught, and one that failed in two ways, are tried again without it; the first results are kept in analysis/results_set_aside/. The change can only lower the number of faults caught.</li>
       </ul>
     </div>
     
@@ -2125,7 +2125,7 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "eedcdbfe566625ecabdc86529394b2ba33974106", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/eedcdbfe566625ecabdc86529394b2ba33974106", "branch": "investigation/explorer-validation", "generated_at": "2026-12-29 03:20 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "9606d3ac3865bdd4d24f34fd1041d168fbd54ef3", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/9606d3ac3865bdd4d24f34fd1041d168fbd54ef3", "branch": "investigation/explorer-validation", "generated_at": "2026-12-29 15:02 UTC"} };</script>
 <script src="/viva-wholecell-explorer/workbench/assets/data-source.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/backend-features.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/rerun-link.js"></script>

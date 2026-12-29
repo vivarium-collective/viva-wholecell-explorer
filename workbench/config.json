@@ -1,6 +1,6 @@
 {
   "mode": "snapshot",
   "repo": "https://github.com/vivarium-collective/viva-wholecell-explorer",
-  "commit": "eedcdbfe566625ecabdc86529394b2ba33974106",
+  "commit": "9606d3ac3865bdd4d24f34fd1041d168fbd54ef3",
   "generated_from_ref": "investigation/explorer-validation"
 }
