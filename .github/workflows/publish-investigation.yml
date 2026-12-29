@@ -5,8 +5,9 @@ name: Publish the validation studies
 on:
   push:
     branches: [investigation/explorer-validation]
-    # only when this file changes: a study's results go on the website once they are finished and looked over
-    paths: ['workspace/publish/publish_now.txt']
+    # whenever a study, the investigation or the website's own files change, so that the website follows the work
+    paths: ['workspace/investigations/**/study.yaml', 'workspace/investigations/**/investigation.yaml', 'workspace/publish/**',
+            '.github/workflows/publish-investigation.yml']
 
 concurrency:
   group: publish-investigation
