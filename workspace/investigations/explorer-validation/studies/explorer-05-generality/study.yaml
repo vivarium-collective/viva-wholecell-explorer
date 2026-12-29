@@ -21,11 +21,15 @@ hypothesis: Each feature either works correctly or says it is unavailable, accor
 purpose:
   question: Do the same pages work for v2ecoli, vEcoli and viva-mgen, two organisms and three codebases, without
     model-specific code in the viewer?
-  mechanism: Every page is visited for each model, and a feature by model grid is filled in. Values are compared
-    with an independent reader. The vEcoli build used must be no older than that checkout's model code.
+  mechanism: The coverage list (coverage/coverage.yaml) names every page, server request, chat tool, option, command
+    and function, and the studies that check each. This study confirms that the list is complete and uses everything
+    on it, on each model. Every page is visited, and a feature by model grid is filled in. Values are compared with
+    an independent reader. The vEcoli build used must be no older than that checkout's model code.
   expected_outcome: Each feature either works correctly or says it is unavailable, according to what the model declares.
-experiment: Every page is visited for each model, and a feature by model grid is filled in. Values are compared
-  with an independent reader. The vEcoli build used must be no older than that checkout's model code.
+experiment: The coverage list (coverage/coverage.yaml) names every page, server request, chat tool, option, command
+  and function, and the studies that check each. This study confirms that the list is complete and uses everything
+  on it, on each model. Every page is visited, and a feature by model grid is filled in. Values are compared with
+  an independent reader. The vEcoli build used must be no older than that checkout's model code.
 conditions:
   baseline:
     name: v2ecoli
@@ -61,6 +65,9 @@ preregistered:
   declared_before_runs: true
   date: '2026-12-28'
   thresholds:
+    coverage-list-complete: '0'
+    everything-listed-is-used: 100% used, and 100% as expected
+    every-control-used: 100%
     conformance-passes: all checks pass for 3 of 3 models
     feature-grid-complete: 100%, and 0 silently empty pages
     values-match-raw-each-model: 0 mismatches
@@ -68,6 +75,12 @@ preregistered:
     no-new-model-names-in-viewer: no more than the count recorded in tests/model_literals.json
     no-page-errors: '0'
   criteria:
+  - test: coverage-list-complete
+    prior: 'Expected if the hypothesis holds: 0.'
+  - test: everything-listed-is-used
+    prior: 'Expected if the hypothesis holds: 100% used, and 100% as expected.'
+  - test: every-control-used
+    prior: 'Expected if the hypothesis holds: 100%.'
   - test: conformance-passes
     prior: 'Expected if the hypothesis holds: all checks pass for 3 of 3 models.'
   - test: feature-grid-complete
@@ -81,6 +94,51 @@ preregistered:
   - test: no-page-errors
     prior: 'Expected if the hypothesis holds: 0.'
 behavior_tests:
+- name: coverage-list-complete
+  description: Pages, requests, chat tools, options, commands and README features in the code of the frozen commit
+    that are missing from the coverage list
+  measure:
+    kind: derived
+    statistic: coverage_list_complete
+    description: Pages, requests, chat tools, options, commands and README features in the code of the frozen commit
+      that are missing from the coverage list
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: '0'
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: everything-listed-is-used
+  description: Items on the coverage list used on each model that supports them, with the expected result written
+    beforehand
+  measure:
+    kind: derived
+    statistic: everything_listed_is_used
+    description: Items on the coverage list used on each model that supports them, with the expected result written
+      beforehand
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100% used, and 100% as expected
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: every-control-used
+  description: 'Buttons, menus, boxes and links with an action, found by going through every page and card: each
+    kind used at least once per page'
+  measure:
+    kind: derived
+    statistic: every_control_used
+    description: 'Buttons, menus, boxes and links with an action, found by going through every page and card: each
+      kind used at least once per page'
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
 - name: conformance-passes
   description: The Explorer's conformance check, for each model
   measure:
@@ -160,6 +218,18 @@ behavior_tests:
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
 readouts:
+- name: coverage_list_complete
+  description: Pages, requests, chat tools, options, commands and README features in the code of the frozen commit
+    that are missing from the coverage list
+  source: derived by the grading script
+- name: everything_listed_is_used
+  description: Items on the coverage list used on each model that supports them, with the expected result written
+    beforehand
+  source: derived by the grading script
+- name: every_control_used
+  description: 'Buttons, menus, boxes and links with an action, found by going through every page and card: each
+    kind used at least once per page'
+  source: derived by the grading script
 - name: conformance_passes
   description: The Explorer's conformance check, for each model
   source: derived by the grading script
@@ -194,6 +264,9 @@ simulation_set:
   base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
   condition: Existing recordings. No new simulation.
   applies_tests: &id001
+  - coverage-list-complete
+  - everything-listed-is-used
+  - every-control-used
   - conformance-passes
   - feature-grid-complete
   - values-match-raw-each-model

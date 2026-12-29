@@ -54,6 +54,7 @@ preregistered:
     readme-is-sufficient: 100%
     views-identical: identical after removing dates and paths
     replies-identical: 0 differences after the same clean-up
+    online-demo-matches: 0 differences beyond the demo's own bar and its links to pages not saved
     no-machine-local-content: 0 cases
     same-statistics: statistics agree to 1e-6 relative
   criteria:
@@ -63,6 +64,9 @@ preregistered:
     prior: 'Expected if the hypothesis holds: identical after removing dates and paths.'
   - test: replies-identical
     prior: 'Expected if the hypothesis holds: 0 differences after the same clean-up.'
+  - test: online-demo-matches
+    prior: 'Expected if the hypothesis holds: 0 differences beyond the demo''s own bar and its links to pages not
+      saved.'
   - test: no-machine-local-content
     prior: 'Expected if the hypothesis holds: 0 cases.'
   - test: same-statistics
@@ -107,6 +111,19 @@ behavior_tests:
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
+- name: online-demo-matches
+  description: Every page saved in the online demo against the Explorer it was saved from
+  measure:
+    kind: derived
+    statistic: online_demo_matches
+    description: Every page saved in the online demo against the Explorer it was saved from
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 0 differences beyond the demo's own bar and its links to pages not saved
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
 - name: no-machine-local-content
   description: Content that depends on a file only one machine has
   measure:
@@ -143,6 +160,9 @@ readouts:
 - name: replies_identical
   description: 500 server replies, between installations
   source: derived by the grading script
+- name: online_demo_matches
+  description: Every page saved in the online demo against the Explorer it was saved from
+  source: derived by the grading script
 - name: no_machine_local_content
   description: Content that depends on a file only one machine has
   source: derived by the grading script
@@ -168,6 +188,7 @@ simulation_set:
   - readme-is-sufficient
   - views-identical
   - replies-identical
+  - online-demo-matches
   - no-machine-local-content
   - same-statistics
   status: planned

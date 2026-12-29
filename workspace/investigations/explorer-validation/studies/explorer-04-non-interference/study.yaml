@@ -67,6 +67,7 @@ preregistered:
     path-escape-refused: 0 succeed
     foreign-requests-refused: 0 accepted
     recorder-does-not-alter-simulation: identical
+    replay-verdict-correct: 6 of 6
     interrupted-write-is-safe: '0'
   criteria:
   - test: sources-unchanged
@@ -81,6 +82,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: 0 accepted.'
   - test: recorder-does-not-alter-simulation
     prior: 'Expected if the hypothesis holds: identical.'
+  - test: replay-verdict-correct
+    prior: 'Expected if the hypothesis holds: 6 of 6.'
   - test: interrupted-write-is-safe
     prior: 'Expected if the hypothesis holds: 0.'
 behavior_tests:
@@ -162,6 +165,21 @@ behavior_tests:
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
+- name: replay-verdict-correct
+  description: Replay verdict on a faithful replay (identical) and on 5 copies altered at a known step (that step
+    named)
+  measure:
+    kind: derived
+    statistic: replay_verdict_correct
+    description: Replay verdict on a faithful replay (identical) and on 5 copies altered at a known step (that step
+      named)
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 6 of 6
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
 - name: interrupted-write-is-safe
   description: Existing files damaged when the session is killed during a write, 10 times
   measure:
@@ -194,6 +212,10 @@ readouts:
 - name: recorder_does_not_alter_simulation
   description: Simulated state with and without the recorder, at every step
   source: derived by the grading script
+- name: replay_verdict_correct
+  description: Replay verdict on a faithful replay (identical) and on 5 copies altered at a known step (that step
+    named)
+  source: derived by the grading script
 - name: interrupted_write_is_safe
   description: Existing files damaged when the session is killed during a write, 10 times
   source: derived by the grading script
@@ -220,6 +242,7 @@ simulation_set:
   - path-escape-refused
   - foreign-requests-refused
   - recorder-does-not-alter-simulation
+  - replay-verdict-correct
   - interrupted-write-is-safe
   status: planned
 - name: one-replay

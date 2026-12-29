@@ -129,11 +129,11 @@ behavior_tests:
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
 - name: feature-grid-tested
-  description: Supported feature by model cells with at least one end-to-end test
+  description: Items on the coverage list, for each model that supports them, with at least one end-to-end test
   measure:
     kind: derived
     statistic: feature_grid_tested
-    description: Supported feature by model cells with at least one end-to-end test
+    description: Items on the coverage list, for each model that supports them, with at least one end-to-end test
     source: grading script in this study's analysis/, from data read without the Explorer's code
   pass_if: 100%
   classification: hard
@@ -181,7 +181,7 @@ readouts:
   description: Tests that cannot fail
   source: derived by the grading script
 - name: feature_grid_tested
-  description: Supported feature by model cells with at least one end-to-end test
+  description: Items on the coverage list, for each model that supports them, with at least one end-to-end test
   source: derived by the grading script
 - name: no_unexplained_skip
   description: Skipped tests without a stated reason

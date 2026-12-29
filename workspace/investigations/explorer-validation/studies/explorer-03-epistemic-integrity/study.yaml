@@ -59,6 +59,7 @@ preregistered:
     defect-is-stated: 100%
     ambiguous-ids-not-paired: '0'
     pairs-state-their-basis: 100%
+    data-checks-correct: 100%
     edited-run-refused: 100%
     chat-numbers-traceable: '0'
     chat-unanswerable-declined: '0'
@@ -73,6 +74,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: 0.'
   - test: pairs-state-their-basis
     prior: 'Expected if the hypothesis holds: 100%.'
+  - test: data-checks-correct
+    prior: 'Expected if the hypothesis holds: 100%.'
   - test: edited-run-refused
     prior: 'Expected if the hypothesis holds: 100%.'
   - test: chat-numbers-traceable
@@ -85,11 +88,13 @@ preregistered:
     prior: 'Expected if the hypothesis holds: 100%.'
 behavior_tests:
 - name: no-value-from-a-defect
-  description: At least 60 planted defects, 5 or more of each type, shown as a value, a 0 or a joined line
+  description: 'Planted defects shown as a value, a 0 or a joined line: at least 60, 5 or more of each type, and
+    at least one on every page that shows data'
   measure:
     kind: derived
     statistic: no_value_from_a_defect
-    description: At least 60 planted defects, 5 or more of each type, shown as a value, a 0 or a joined line
+    description: 'Planted defects shown as a value, a 0 or a joined line: at least 60, 5 or more of each type, and
+      at least one on every page that shows data'
     source: grading script in this study's analysis/, from data read without the Explorer's code
   pass_if: '0'
   classification: hard
@@ -129,6 +134,20 @@ behavior_tests:
     kind: derived
     statistic: pairs_state_their_basis
     description: Pairs that state the basis they were matched on
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: data-checks-correct
+  description: 'The Explorer''s own data checks: fail on each planted defect they cover, pass on the unaltered recording'
+  measure:
+    kind: derived
+    statistic: data_checks_correct
+    description: 'The Explorer''s own data checks: fail on each planted defect they cover, pass on the unaltered
+      recording'
     source: grading script in this study's analysis/, from data read without the Explorer's code
   pass_if: 100%
   classification: hard
@@ -203,7 +222,8 @@ behavior_tests:
   result: pending
 readouts:
 - name: no_value_from_a_defect
-  description: At least 60 planted defects, 5 or more of each type, shown as a value, a 0 or a joined line
+  description: 'Planted defects shown as a value, a 0 or a joined line: at least 60, 5 or more of each type, and
+    at least one on every page that shows data'
   source: derived by the grading script
 - name: defect_is_stated
   description: Planted defects where the page says what is missing
@@ -213,6 +233,9 @@ readouts:
   source: derived by the grading script
 - name: pairs_state_their_basis
   description: Pairs that state the basis they were matched on
+  source: derived by the grading script
+- name: data_checks_correct
+  description: 'The Explorer''s own data checks: fail on each planted defect they cover, pass on the unaltered recording'
   source: derived by the grading script
 - name: edited_run_refused
   description: Edited runs refused
@@ -249,6 +272,7 @@ simulation_set:
   - defect-is-stated
   - ambiguous-ids-not-paired
   - pairs-state-their-basis
+  - data-checks-correct
   - edited-run-refused
   - chat-numbers-traceable
   - chat-unanswerable-declined

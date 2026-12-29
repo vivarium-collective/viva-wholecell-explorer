@@ -31,6 +31,16 @@ Study 7 is first because it says how far the existing tests can be trusted. Stud
 
 ---
 
+## Coverage: every page and function
+
+Every page and function of the Explorer is checked by at least one study. `coverage/coverage.yaml` lists them, with the studies that check each: page addresses, server requests, chat tools, options, commands, README features, and the things people do with the Explorer.
+
+`coverage/check_coverage.py` reads the same items from the Explorer's code, except the last kind, and fails if any is not on the list. It is run again at the frozen commit, before the first study. The things people do are listed by hand, so they are read over then too.
+
+- **Every item** is used on each model that supports it (study 5).
+- **Every page** is also checked for legibility (study 9). If it shows data, its values and its handling of missing data are checked too (studies 1 and 3).
+- **Every server request** is also checked for changing nothing it should not (study 4).
+
 ## Study 1. Quantitative fidelity
 
 **Question.** Is every number the Explorer displays equal to the value recorded by the run or defined by the model?
@@ -46,9 +56,9 @@ Study 7 is first because it says how far the existing tests can be trusted. Stud
 | Molecule counts, server against raw, every species and every recorded step | 0 mismatches | hard |
 | Continuous quantities, server against raw | relative difference ≤ 1e-6 | hard |
 | Made, lost and net change shown for each species, against the raw data; an imbalance in the recording is shown, not hidden | 0 differences (whole counts); ≤ 1e-6 relative (viva-mgen's continuous counts) | hard |
-| Page against server, 300 random values per model across page types | 0 differences beyond the displayed rounding | hard |
-| Plotted points against recorded steps, 50 charts per model | every step drawn, none added | hard |
-| Unit and what is counted (free or total, per cell or per volume) stated and correct, same 300 values | 0 wrong; 0 missing without saying so | hard |
+| Page against server, every page and every kind of quantity that shows a number: at least 10 values each, 300 per model | 0 differences beyond the displayed rounding | hard |
+| Plotted points against recorded steps, every kind of chart: at least 50 charts per model | every step drawn, none added | hard |
+| Unit and what is counted (free or total, per cell or per volume) stated and correct, same values | 0 wrong; 0 missing without saying so | hard |
 
 **Negative control.** A copy of a run with 20 values altered by one count or 0.1%. The comparison must find all 20.
 **Overturned by.** One displayed value that the raw data do not support.
@@ -81,6 +91,7 @@ Study 7 is first because it says how far the existing tests can be trusted. Stud
 | B. Moderated t and q against an independent limma implementation (InMoose) | relative difference ≤ 1e-3; same significance calls at q < 0.05 | hard |
 | B. False positives: six same-condition seeds split 3 against 3, all 10 splits | median share of molecules called at q < 0.05 is ≤ 5% | hard; 0 is not possible here, since a test at q < 0.05 accepts some false calls by definition |
 | Unsuitable comparison planted (different code, build or generation) | warning shown in every case (6 of 6) | hard |
+| The same comparison in its table, volcano plot, heatmap, replicate plot and CSV | 0 values that differ | hard |
 
 **Negative control.** The same-condition splits above.
 **Overturned by.** A molecule called different by one analysis and not by the other, or a cause that does not add up.
@@ -110,6 +121,8 @@ The chat assistant gets 30 questions the data cannot answer and 30 they can, eac
 | Chat: unanswerable questions answered as if known | 0 of 90 | hard |
 | Chat: answerable questions answered correctly | 100% of 90 | hard, so that refusing everything cannot pass |
 | A result resting on one replicate says so beside the number | 100% of cases | hard |
+| Planted defects cover every page that shows data | at least 1 per page | part of the first limit |
+| The Explorer's own data checks: fail on each planted defect they cover, pass on the unaltered recording | 100% | hard |
 
 **Overturned by.** One invented number or guessed match.
 **Limitation.** Chat answers vary. 0 of 90 bounds the true rate at about 3%, not at zero. Results hold for the AI model and version tested.
@@ -131,6 +144,7 @@ The chat assistant gets 30 questions the data cannot answer and 30 they can, eac
 | State-changing requests from another site or address | 0 accepted | hard |
 | Simulated state with and without the recorder, every step | identical | hard |
 | Session killed during a write, 10 times | 0 existing files damaged | hard |
+| Replay verdict: a faithful replay is identical; 5 altered copies name the altered step | 6 of 6 | hard |
 
 **Negative control.** One file altered on purpose must be reported.
 **Needs approval.** Two short simulations per model for the recorder test, plus one replay.
@@ -152,6 +166,9 @@ The chat assistant gets 30 questions the data cannot answer and 30 they can, eac
 | Wording from the wrong organism or model | 0 cases | hard |
 | Model names in the viewer's code | no more than the current recorded count, file by file | hard |
 | Script or server errors while visiting every page | 0 | hard |
+| Pages, requests, chat tools, options, commands and README features missing from the coverage list | 0 | hard |
+| Items on the coverage list used on each model that supports them, against a result written beforehand | 100% used, 100% as expected | hard |
+| Buttons, menus, boxes and links with an action, each kind used at least once per page | 100% | hard |
 
 **Negative control.** A model with one view removed: the pages needing it must say so.
 **Overturned by.** A page that is right for one model and wrong or silently empty for another.
@@ -172,6 +189,7 @@ The chat assistant gets 30 questions the data cannot answer and 30 they can, eac
 | Server replies identical, 500 requests | 0 differences after the same clean-up | hard |
 | Content that depends on files only one machine has | 0 | hard |
 | Same comparison opened on both | same statistics to 1e-6 relative | hard |
+| Pages saved in the online demo against the Explorer they came from | 0 differences beyond the demo's own bar and links to pages not saved | hard |
 
 **Failure expected in advance.** Names and colours of the metabolism network depend on a list made on each machine. This is recorded as a real failure, not excused.
 **Limitation.** Two systems, one of them with viva-mgen only.
@@ -193,7 +211,7 @@ The chat assistant gets 30 questions the data cannot answer and 30 they can, eac
 | Random faults accounted for: caught by a test, or shown to change nothing a user could see | 100% | hard |
 | Random faults caught by the tests as they are today | share, with its 95% interval | reported: the starting point |
 | Tests that cannot fail | 0 | hard |
-| Feature × model grid: cells with at least one end-to-end test | 100% of supported cells | hard |
+| Items on the coverage list, for each model that supports them, with at least one end-to-end test | 100% of supported cells | hard |
 | Unexplained skipped tests | 0 | hard |
 | Lines of the numerical modules run by a test, or listed with the reason they are not | 100% | hard |
 

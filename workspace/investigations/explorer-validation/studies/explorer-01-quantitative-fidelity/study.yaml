@@ -117,11 +117,13 @@ behavior_tests:
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
 - name: page-matches-server
-  description: 300 random values per model, across page types, page against server
+  description: 'Page against server, for every page and every kind of quantity that shows a number: at least 10
+    random values each and 300 per model'
   measure:
     kind: derived
     statistic: page_matches_server
-    description: 300 random values per model, across page types, page against server
+    description: 'Page against server, for every page and every kind of quantity that shows a number: at least 10
+      random values each and 300 per model'
     source: grading script in this study's analysis/, from data read without the Explorer's code
   pass_if: 0 differences beyond the displayed rounding
   classification: hard
@@ -130,11 +132,11 @@ behavior_tests:
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
 - name: every-step-drawn
-  description: Plotted points against recorded steps, 50 charts per model
+  description: 'Plotted points against recorded steps, for every kind of chart: at least 50 charts per model'
   measure:
     kind: derived
     statistic: every_step_drawn
-    description: Plotted points against recorded steps, 50 charts per model
+    description: 'Plotted points against recorded steps, for every kind of chart: at least 50 charts per model'
     source: grading script in this study's analysis/, from data read without the Explorer's code
   pass_if: every recorded step drawn and no point added
   classification: hard
@@ -143,11 +145,11 @@ behavior_tests:
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
 - name: units-and-basis-stated
-  description: The unit and what is counted (free or total, per cell or per volume), for the same 300 values
+  description: The unit and what is counted (free or total, per cell or per volume), for the same values
   measure:
     kind: derived
     statistic: units_and_basis_stated
-    description: The unit and what is counted (free or total, per cell or per volume), for the same 300 values
+    description: The unit and what is counted (free or total, per cell or per volume), for the same values
     source: grading script in this study's analysis/, from data read without the Explorer's code
   pass_if: 0 wrong and 0 missing without saying so
   classification: hard
@@ -167,13 +169,14 @@ readouts:
     does not balance, the page must show that, not hide it
   source: derived by the grading script
 - name: page_matches_server
-  description: 300 random values per model, across page types, page against server
+  description: 'Page against server, for every page and every kind of quantity that shows a number: at least 10
+    random values each and 300 per model'
   source: derived by the grading script
 - name: every_step_drawn
-  description: Plotted points against recorded steps, 50 charts per model
+  description: 'Plotted points against recorded steps, for every kind of chart: at least 50 charts per model'
   source: derived by the grading script
 - name: units_and_basis_stated
-  description: The unit and what is counted (free or total, per cell or per volume), for the same 300 values
+  description: The unit and what is counted (free or total, per cell or per volume), for the same values
   source: derived by the grading script
 visualizations:
 - name: 'PLANNED: Quantitative fidelity'

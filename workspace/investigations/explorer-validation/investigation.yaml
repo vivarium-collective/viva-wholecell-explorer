@@ -36,6 +36,9 @@ scientific_argument:
 guidelines:
   version_tested: One frozen commit of Explorer main, recorded before the first run.
   independent_reference: Expected values come from scripts that read the raw data and never import the Explorer.
+  coverage: Every page and function of the Explorer is checked by at least one study. coverage/coverage.yaml says
+    which, and coverage/check_coverage.py compares it with the code. It is run again at the frozen commit, before
+    the first study.
   what_is_judged: Only whether the Explorer shows the model and its results for what they are. No study predicts,
     or judges, how a model behaves.
   pass_limits: '100%: no error is accepted in anything the Explorer controls. Tolerances such as 1e-6 are computer
@@ -134,6 +137,8 @@ acceptance_criteria:
 - study: explorer-03-epistemic-integrity
   behavior: pairs-state-their-basis
 - study: explorer-03-epistemic-integrity
+  behavior: data-checks-correct
+- study: explorer-03-epistemic-integrity
   behavior: edited-run-refused
 - study: explorer-03-epistemic-integrity
   behavior: chat-numbers-traceable
@@ -156,7 +161,15 @@ acceptance_criteria:
 - study: explorer-04-non-interference
   behavior: recorder-does-not-alter-simulation
 - study: explorer-04-non-interference
+  behavior: replay-verdict-correct
+- study: explorer-04-non-interference
   behavior: interrupted-write-is-safe
+- study: explorer-05-generality
+  behavior: coverage-list-complete
+- study: explorer-05-generality
+  behavior: everything-listed-is-used
+- study: explorer-05-generality
+  behavior: every-control-used
 - study: explorer-05-generality
   behavior: conformance-passes
 - study: explorer-05-generality
@@ -188,6 +201,8 @@ acceptance_criteria:
 - study: explorer-06-clean-installation
   behavior: replies-identical
 - study: explorer-06-clean-installation
+  behavior: online-demo-matches
+- study: explorer-06-clean-installation
   behavior: no-machine-local-content
 - study: explorer-06-clean-installation
   behavior: same-statistics
@@ -197,6 +212,8 @@ acceptance_criteria:
   behavior: contributions-add-up
 - study: explorer-02-comparing-runs
   behavior: no-significance-from-one-replicate
+- study: explorer-02-comparing-runs
+  behavior: comparison-outputs-agree
 - study: explorer-02-comparing-runs
   behavior: moderated-t-matches-limma
 - study: explorer-02-comparing-runs

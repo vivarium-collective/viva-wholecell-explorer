@@ -60,6 +60,7 @@ preregistered:
     fold-change-matches: absolute difference <= 1e-6 for every molecule
     contributions-add-up: relative residual <= 1e-6 for every molecule
     no-significance-from-one-replicate: 0 offered
+    comparison-outputs-agree: 0 values that differ between them
     moderated-t-matches-limma: relative difference <= 1e-3 for every molecule, and the same calls at q < 0.05
     false-positives-controlled: median share of molecules called at q < 0.05 is <= 5%
     unsuitable-comparison-warned: a warning in 6 of 6
@@ -70,6 +71,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: relative residual <= 1e-6 for every molecule.'
   - test: no-significance-from-one-replicate
     prior: 'Expected if the hypothesis holds: 0 offered.'
+  - test: comparison-outputs-agree
+    prior: 'Expected if the hypothesis holds: 0 values that differ between them.'
   - test: moderated-t-matches-limma
     prior: 'Expected if the hypothesis holds: relative difference <= 1e-3 for every molecule, and the same calls
       at q < 0.05.'
@@ -112,6 +115,19 @@ behavior_tests:
     description: 'Part A: p or q values offered with one replicate on each side'
     source: grading script in this study's analysis/, from data read without the Explorer's code
   pass_if: 0 offered
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: comparison-outputs-agree
+  description: The same comparison in its table, volcano plot, heatmap, replicate plot and downloaded CSV
+  measure:
+    kind: derived
+    statistic: comparison_outputs_agree
+    description: The same comparison in its table, volcano plot, heatmap, replicate plot and downloaded CSV
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 0 values that differ between them
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -166,6 +182,9 @@ readouts:
 - name: no_significance_from_one_replicate
   description: 'Part A: p or q values offered with one replicate on each side'
   source: derived by the grading script
+- name: comparison_outputs_agree
+  description: The same comparison in its table, volcano plot, heatmap, replicate plot and downloaded CSV
+  source: derived by the grading script
 - name: moderated_t_matches_limma
   description: 'Part B: moderated t and q against an independent limma implementation (InMoose)'
   source: derived by the grading script
@@ -194,6 +213,7 @@ simulation_set:
   - fold-change-matches
   - contributions-add-up
   - no-significance-from-one-replicate
+  - comparison-outputs-agree
   - moderated-t-matches-limma
   - false-positives-controlled
   - unsuitable-comparison-warned
