@@ -191,8 +191,11 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
     cmds, cwd = commands(stage, a, junit, fault is None, only)
     guard = []
     if not a.github:
+        t = Path(subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True).stdout.strip()).resolve()
         (box / "guard.sb").write_text(f'(version 1)\n(allow default)\n(deny file-write*)\n(allow file-write* (subpath "{box.resolve()}")'
                                       ' (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))\n'
+                                      # Chrome makes a small folder of its own there, whatever TMPDIR says, and does not start without
+                                      + f'(allow file-write* (regex #"^{t}/\\.?(com|org)\\.(google\\.Chrome|chromium)[^/]*"))\n'
                                       + (f'(allow file-write* (subpath "{a.work / "numba"}") (subpath "{a.v2ecoli}"))\n'
                                          f'(deny file-write* (subpath "{a.v2ecoli / ".venv"}"))\n' if a.v2ecoli else ""))
         guard = ["sandbox-exec", "-f", str(box / "guard.sb")]
