@@ -609,7 +609,7 @@ class MetabolismFluxes:
         rx, co = self.s_rxn[sel], self.s_coeff[sel]
         # metabolism's recorded change per tick (the ground truth) -- only a
         # replay's ledger has it; a generation opened from its lineage does not
-        recorded = None
+        recorded = mw = None
         if hasattr(run, "offsets"):
             mw = next((k for k, w in enumerate(run.writers)
                        if w["path"].rsplit("/", 1)[-1] == "ecoli-metabolism"), None)
@@ -637,7 +637,7 @@ class MetabolismFluxes:
             key = rid[: -len(" (reverse)")] if rid.endswith(" (reverse)") else rid
             per[key] = per.get(key, 0) + series
         return {"reactions": per, "exchange": exchange, "recorded": recorded, "magnitude": magnitude, "have": have,
-                "exchanged": k is not None}
+                "exchanged": k is not None, "writer": mw}
 
     def split(self, species_id: str, top: int = 15) -> dict | None:
         got = self.per_tick(species_id)
@@ -671,6 +671,7 @@ class MetabolismFluxes:
             }
         return {
             "species": species_id,
+            "writer": got["writer"],     # metabolism's own step in the run's call order (None: no ledger)
             "recorded_net": float(recorded.sum()) if recorded is not None else None,
             "listed_net": float(listed.sum()),
             "remainder": rem,            # None: no ledger to check the reactions against
