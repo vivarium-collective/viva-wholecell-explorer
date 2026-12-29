@@ -44,7 +44,7 @@ conditions:
     description: The Explorer opened on v2ecoli.
   model_settings:
   - name: explorer_commit
-    value: null
+    value: 1a66caebf193a4a6010850e69cf56ae99496cb22
     description: The frozen commit of Explorer main under test, recorded before the first run.
 pipeline_gate:
   prerequisites: []
@@ -236,7 +236,11 @@ simulation_set:
   - numerical-lines-run
   status: planned
 implementation_requirements:
-- title: Write the independent reference and the grading script in analysis/
+- title: Write the faults, the runner and the grading script in analysis/
+  status: done
+- title: Name the end-to-end tests of each README feature and hand-listed function (feature_tests.yaml)
+  status: open
+- title: Read the tests that may be unable to fail (suspect_tests.json) and say of each whether it can (tests_read.yaml)
   status: open
 - title: Install coverage and mutation tools in a separate environment
   status: open

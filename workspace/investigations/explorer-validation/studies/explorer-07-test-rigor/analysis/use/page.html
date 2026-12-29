@@ -1,0 +1,10 @@
+<script>
+// only for run_faults.py --record: says which page addresses were opened and which show... functions ran
+(() => {
+  const say = (x) => fetch("/__seen?" + x, {method: "POST", keepalive: true}).catch(() => {});
+  const at = () => { const k = (location.hash.match(/^#([a-z]+)/) || [])[1]; say("address=" + (k || "start")); };
+  addEventListener("hashchange", at); at();
+  for (const n of Object.getOwnPropertyNames(window)) if (/^show[A-Z]/.test(n) && typeof window[n] === "function") {
+    const f = window[n]; window[n] = function (...a) { say("function=" + n); return f.apply(this, a); }; }
+})();
+</script>

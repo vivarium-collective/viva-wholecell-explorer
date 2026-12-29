@@ -1,0 +1,369 @@
+{
+ "tests": 1019,
+ "suspects": [
+  {
+   "test": "tests/test_browser_all_runs_merge.py::test_a_run_under_a_prefixed_and_a_plain_id_is_one_row",
+   "line": 25,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_anomalies.py::test_a_run_that_did_not_divide_is_told_in_facts_only",
+   "line": 40,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_catalog_own_code.py::test_any_other_model_is_read_by_the_model_checkout",
+   "line": 198,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_data_routes.py::test_each_reader_line_reads_the_table",
+   "line": 57,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_datachecks.py::test_a_run_without_a_ledger_cannot_be_tested",
+   "line": 89,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_integrity.py::test_a_zarr_store_that_grows_is_allowed",
+   "line": 112,
+   "why": [
+    "nothing in it can fail"
+   ]
+  },
+  {
+   "test": "tests/test_browser_ledger.py::test_served_series_end_on_the_verified_state",
+   "line": 51,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_ledger.py::test_partition_order_is_request_then_allocate_then_use",
+   "line": 91,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_ledger.py::test_tick_trace_steps_add_up",
+   "line": 128,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_ledger.py::test_unique_series_ends_on_the_checkpoint",
+   "line": 259,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_ledger.py::test_unique_and_bulk_ledgers_agree",
+   "line": 269,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_measurements.py::test_fields_that_read_zero_for_a_known_reason_say_why",
+   "line": 140,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_model_flow.py::test_each_followed_value_goes_where_the_code_takes_it",
+   "line": 73,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_name_index.py::test_an_entitys_reactions_are_every_reaction_it_takes_part_in",
+   "line": 173,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_name_index.py::test_reaction_count_matches_the_list",
+   "line": 221,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_name_index.py::test_ids_without_an_ecocyc_object_get_no_link",
+   "line": 257,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_no_invented_values.py::test_the_formatters_print_a_missing_value_as_a_dash",
+   "line": 188,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_no_invented_values.py::test_charts_take_min_and_max_by_loop_not_spread",
+   "line": 231,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_parca_source.py::test_a_fresh_parca_is_known_by_its_record_in_any_folder",
+   "line": 70,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_process.py::test_partition_totals_are_the_per_species_partitions",
+   "line": 143,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_provenance_adjustments.py::test_a_wrong_translation_efficiency_is_still_flagged",
+   "line": 158,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_regulation.py::test_every_protein_maps_to_a_cistron_on_a_tu",
+   "line": 99,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_regulation.py::test_only_single_product_reactions_are_unpacked",
+   "line": 105,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_regulation.py::test_sources_reproduce_every_rate",
+   "line": 199,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_regulation.py::test_a_units_transcription_over_time_adds_up_to_its_totals",
+   "line": 795,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_regulation.py::test_made_so_far_is_the_running_total_of_finished_transcripts",
+   "line": 816,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_regulation.py::test_metabolisms_counts_are_recorded_unwrapped",
+   "line": 898,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_run_status.py::test_a_distilled_run_in_a_group_keeps_its_generations",
+   "line": 101,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_browser_zero_reasons.py::test_the_reason_still_holds",
+   "line": 21,
+   "why": [
+    "nothing in it can fail"
+   ]
+  },
+  {
+   "test": "tests/test_compare.py::test_each_family_says_what_the_explorer_can_show_for_it",
+   "line": 137,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_compare.py::test_a_family_keeps_its_build_where_it_says",
+   "line": 149,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_comparison_plots.py::test_a_single_run_without_its_volume_has_no_concentrations",
+   "line": 95,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_comparisons.py::test_bad_settings_are_refused",
+   "line": 115,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_compartments.py::test_a_reaction_is_filtered_to_the_compartments_it_moves_a_molecule_into_or_out_of",
+   "line": 83,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_listener_values_replace.py::test_the_breakdown_is_recorded_only_when_asked_for",
+   "line": 260,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_matching.py::test_what_is_unmatched_is_listed_on_each_side",
+   "line": 97,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_matching.py::test_either_models_column_sorts",
+   "line": 293,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_metabolic_network.py::test_a_carrier_pair_passing_a_group_is_not_the_line_but_one_that_is_the_backbone_is",
+   "line": 285,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_model_families.py::test_the_builders_are_told_a_checkouts_family",
+   "line": 31,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_model_families.py::test_a_recording_uses_the_models_own_recorder",
+   "line": 103,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_model_families.py::test_each_whole_cell_declaration_names_each_quantity_once_and_where_it_is_read",
+   "line": 237,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_per_volume.py::test_what_is_not_an_amount_is_left_as_it_is",
+   "line": 49,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_record_options.py::test_every_declared_option_says_what_it_adds_and_costs_and_how_it_is_turned_on",
+   "line": 30,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_record_options.py::test_options_resolve_to_the_paths_and_settings_declared_each_once",
+   "line": 42,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_record_options.py::test_an_option_the_model_does_not_declare_is_refused",
+   "line": 54,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_record_options.py::test_only_a_familys_own_builder_offers_options",
+   "line": 62,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_record_options.py::test_the_record_command_passes_each_option_and_the_medium",
+   "line": 71,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_whole_cell_panels.py::test_compare_lists_every_declared_column_ticked_unless_its_panel_says_not",
+   "line": 65,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_workbench_launcher.py::test_the_picker_says_it_in_a_few_words",
+   "line": 411,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_workbench_launcher.py::test_each_model_opens_its_own_cache_and_is_named_after_itself",
+   "line": 552,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_workbench_plugin.py::test_every_route_carries_the_rules_where_the_model_reads_them",
+   "line": 44,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  },
+  {
+   "test": "tests/test_workbench_plugin.py::test_every_route_takes_its_tools_parameters_and_forwards_them",
+   "line": 50,
+   "why": [
+    "every check is inside a loop or an if that may never be entered"
+   ]
+  }
+ ]
+}

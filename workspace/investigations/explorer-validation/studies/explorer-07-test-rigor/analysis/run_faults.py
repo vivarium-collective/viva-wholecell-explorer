@@ -1,0 +1,212 @@
+"""Run one stage of the study: put each fault into a disposable copy of the Explorer and see whether its tests notice.
+
+    python run_faults.py <stage> --explorer <frozen copy> --work <new folder> [--mgen <viva-mgen checkout>]
+                         [--v2ecoli <v2ecoli checkout>] [--python <python>] [--ids S01,R003 | --part 2/8 | --control]
+
+--control runs the unchanged code instead, and --record runs it once while noting which lines, pages and requests the tests
+use (needs the coverage package in the folder named by --coverage). One result a fault goes to results/<stage>/<id>.json. Off GitHub every test runs
+under macOS's sandbox-exec, which refuses to write anywhere but the work folder, so that no fault can touch a real model.
+"""
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+PLAN = yaml.safe_load((HERE / "plan.yaml").read_text())
+STAGES = list(PLAN["stages"])
+
+
+def faults() -> list[dict]:
+    return [f for n in ("seeded_faults.json", "random_faults.json") for f in json.loads((HERE / n).read_text())]
+
+
+def put_in(fault: dict, root: Path) -> None:
+    p = root / fault["file"]
+    s = p.read_text()
+    if "start" in fault:
+        i, j = fault["start"], fault["end"]
+        if s[i:j] != fault["old"]:
+            raise ValueError(f"{fault['id']}: the code at its place is not what the fault expects")
+    else:
+        if s.count(fault["old"]) != 1:
+            raise ValueError(f"{fault['id']}: its code occurs {s.count(fault['old'])} times")
+        i = s.index(fault["old"])
+        j = i + len(fault["old"])
+    p.write_text(s[:i] + fault["new"] + s[j:])
+
+
+BLOCKED = ("Operation not permitted", "PermissionError: [Errno 1]")
+
+
+def read_junit(path: Path) -> tuple[int, list[str], list[list[str]], bool, list[str]]:
+    """How many tests ran, those that failed, those skipped with their reason, whether the write block explains every failure,
+    and those that passed."""
+    if not path.is_file():
+        return 0, [], [], False, []
+    ran, failed, skipped, blocked, passed = 0, [], [], [], []
+    for c in ET.parse(path).iter("testcase"):
+        name = f"{c.get('classname')}::{c.get('name')}"
+        if c.find("skipped") is not None:
+            skipped.append([name, (c.find("skipped").get("message") or "").strip()])
+            continue
+        ran += 1
+        if c.find("failure") is not None or c.find("error") is not None:
+            failed.append(name)
+            blocked.append(any(b in "".join(c.itertext()) or b in str([x.attrib for x in c]) for b in BLOCKED))
+        else:
+            passed.append(name)
+    return ran, failed, skipped, bool(blocked) and all(blocked), passed
+
+
+def commands(stage: str, a, junit: Path, keep_going: bool) -> tuple[list[list[str]], Path | None]:
+    """What to run, and from which folder (None: the copy of the Explorer)."""
+    if stage == "check-programs":
+        return [[a.python, "-m", "viva_wholecell_explorer.check_server", "--cache", "out/cache", "--no-record"],
+                [a.python, "-m", "viva_wholecell_explorer.check_browser", "--cache", "out/cache", "--workspace", "."]], a.v2ecoli
+    return [[a.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={junit}", *([] if keep_going else ["-x"]),
+             *PLAN["stages"][stage].get("tests", ["tests"])]], None
+
+
+def one(stage: str, fault: dict | None, name: str, a) -> dict:
+    box = a.work / f"{stage}-{name}"
+    if box.exists():
+        shutil.rmtree(box)                          # this script's own, from an interrupted run
+    (box / "tmp").mkdir(parents=True)
+    code = box / "explorer"
+    shutil.copytree(a.explorer, code, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__"))
+    if fault:
+        put_in(fault, code)
+    env = {k: v for k, v in os.environ.items() if k not in ("VIVA_MGEN_REPO", "V2ECOLI_CACHE_DIR", "VIVA_WHOLECELL_EXPLORER_MODEL_REPO")
+           and not k.startswith(("GITHUB_TOKEN", "ACTIONS_"))}
+    env |= {"PYTHONPATH": str(code / "src"), "TMPDIR": str(box / "tmp"), "PYTHONDONTWRITEBYTECODE": "1"}
+    if stage != "no-model" and a.mgen:
+        env["VIVA_MGEN_REPO"] = str(a.mgen)
+    if stage in ("v2ecoli", "check-programs"):
+        env["V2ECOLI_CACHE_DIR"] = str(a.v2ecoli / "out/cache")
+    if a.record:                                    # the tests' own copy of the page says which pages and functions it opened
+        page = code / "src/viva_wholecell_explorer/static/index.html"
+        page.write_text(page.read_text().replace("</body>", (HERE / "use" / "page.html").read_text() + "</body>"))
+        (box / "use").mkdir()
+        (box / "coveragerc").write_text(f"[run]\nbranch = False\nparallel = True\ndata_file = {box}/use/lines\n"
+                                        f"source = {code}/src/viva_wholecell_explorer\nsigterm = True\n")
+        env |= {"PYTHONPATH": os.pathsep.join([str(HERE / "use"), str(a.coverage), env["PYTHONPATH"]]),
+                "EXPLORER_USE_LOG": str(box / "use/used.jsonl"), "COVERAGE_PROCESS_START": str(box / "coveragerc")}
+    junit, log = box / "junit.xml", box / "log"
+    cmds, cwd = commands(stage, a, junit, fault is None)
+    guard = []
+    if not a.github:
+        (box / "guard.sb").write_text(f'(version 1)\n(allow default)\n(deny file-write*)\n(allow file-write* (subpath "{box.resolve()}")'
+                                      ' (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))\n')
+        guard = ["sandbox-exec", "-f", str(box / "guard.sb")]
+    t0, codes, late = time.time(), [], False
+    with open(log, "w") as out:
+        for c in cmds:
+            p = subprocess.Popen([*guard, *c], cwd=cwd or code, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                codes.append(p.wait(max(1, PLAN["timeout_s"][stage] - (time.time() - t0))))
+            except subprocess.TimeoutExpired:
+                late = True
+            try:
+                os.killpg(p.pid, signal.SIGKILL)    # whatever the tests left running, and only that
+            except ProcessLookupError:
+                pass
+            if late or (codes[-1] and fault):
+                break
+    ran, failed, skipped, blocked, passed = read_junit(junit)
+    text = log.read_text(errors="replace")
+    if stage == "check-programs":
+        failed = [x.strip() for x in text.splitlines() if x.strip().startswith("FAIL")]
+        ran = sum(x.strip().startswith(("PASS", "FAIL")) for x in text.splitlines())
+        blocked = any(b in text for b in BLOCKED)
+        passed = [x.strip()[4:].strip() for x in text.splitlines() if x.strip().startswith("PASS")]
+    if late:
+        outcome, how = "caught", "did not end in time"
+    elif not any(codes):
+        outcome, how = ("survived", None) if ran else ("error", "no test ran")
+    elif blocked and not a.github:                  # the write block noticed, not a test: never counted as caught by itself
+        outcome, how = "error", "only the write block stopped it: try it where writing is allowed (a throwaway copy)"
+    elif failed:
+        outcome, how = "caught", "a test failed"
+    elif stage != "check-programs" and ("while loading conftest" in text or "during collection" in text):
+        outcome, how = "caught", "the tests could not be loaded"
+    else:
+        outcome, how = "error", f"exit codes {codes}"
+    result = {"id": name, "stage": stage, "explorer_commit": PLAN["explorer_commit"], "outcome": outcome, "how": how, "ran": ran,
+              "failed": failed[:20], "seconds": round(time.time() - t0, 1), "github": a.github}
+    if fault is None:
+        result["skipped"] = skipped
+    if outcome == "error":
+        result["end_of_log"] = text[-1500:]
+    keep = HERE / "results" / stage
+    keep.mkdir(parents=True, exist_ok=True)
+    (keep / f"{name}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    if a.record:
+        for c in (["combine", "-q"], ["json", "-q", "-o", str(box / "use/lines.json")]):
+            subprocess.run([a.python, "-m", "coverage", *c, f"--rcfile={box / 'coveragerc'}"], env=env | {"PYTHONPATH": str(a.coverage)}, check=True)
+        lines = json.loads((box / "use/lines.json").read_text())["files"]
+        used = {x for x in (box / "use/used.jsonl").read_text().splitlines()}
+        (keep / "used.json").write_text(json.dumps({
+            "explorer_commit": PLAN["explorer_commit"],
+            "lines": {k.split("explorer/src/")[-1]: {"run": v["executed_lines"], "not_run": v["missing_lines"]} for k, v in lines.items()},
+            "used": [json.loads(x) for x in sorted(used)], "passed": passed}, indent=1) + "\n")
+    shutil.rmtree(box, ignore_errors=True)
+    print(f"{stage} {name}: {outcome}{f' ({how})' if how else ''}, {result['seconds']} s", flush=True)
+    return result
+
+
+def outcome(stage: str, name: str) -> str | None:
+    p = HERE / "results" / stage / f"{name}.json"
+    return json.loads(p.read_text())["outcome"] if p.is_file() else None
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("stage", choices=STAGES)
+    for x in ("--explorer", "--work"):
+        ap.add_argument(x, type=Path, required=True)
+    for x in ("--mgen", "--v2ecoli"):
+        ap.add_argument(x, type=Path)
+    ap.add_argument("--python", default=sys.executable)
+    ap.add_argument("--ids")
+    ap.add_argument("--part", help="2/8: the second of eight equal shares")
+    ap.add_argument("--control", action="store_true")
+    ap.add_argument("--record", action="store_true")
+    ap.add_argument("--coverage", type=Path)
+    a = ap.parse_args()
+    a.github = os.environ.get("GITHUB_ACTIONS") == "true"
+    a.work, a.explorer = a.work.resolve(), a.explorer.resolve()
+    if not a.github and sys.platform != "darwin":
+        sys.exit("off GitHub this needs macOS, whose sandbox-exec keeps a fault from writing outside the work folder")
+    if (a.explorer / "COMMIT").read_text().strip() != PLAN["explorer_commit"]:
+        sys.exit("the copy of the Explorer is not the frozen version (its COMMIT file says so)")
+    a.work.mkdir(parents=True, exist_ok=True)
+    if a.record:
+        return int(one(a.stage, None, "record", a)["outcome"] != "survived")
+    if a.control:
+        return int(any([one(a.stage, None, f"control-{k + 1}", a)["outcome"] != "survived" for k in range(PLAN["control_repeats"])]))
+    if [outcome(a.stage, f"control-{k + 1}") for k in range(PLAN["control_repeats"])] != ["survived"] * PLAN["control_repeats"]:
+        sys.exit(f"the unchanged code has not yet passed {a.stage} {PLAN['control_repeats']} times")
+    before = STAGES[:STAGES.index(a.stage)]
+    todo = [f for f in faults() if outcome(a.stage, f["id"]) not in ("caught", "survived")
+            and all(outcome(s, f["id"]) == "survived" for s in before)]
+    if a.ids:
+        todo = [f for f in todo if f["id"] in a.ids.split(",")]
+    if a.part:
+        k, n = map(int, a.part.split("/"))
+        todo = todo[k - 1::n]
+    for f in todo:
+        one(a.stage, f, f["id"], a)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

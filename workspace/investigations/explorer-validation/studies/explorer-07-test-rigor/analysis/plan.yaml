@@ -1,0 +1,36 @@
+# Study 7: what is run, and how each outcome is counted. Written before any run; not changed afterwards.
+explorer_commit: 1a66caebf193a4a6010850e69cf56ae99496cb22
+viva_mgen_commit: 51be70f00059c30da50836668409c80dd6f677ce     # the one the Explorer's own tests on GitHub use
+
+random_faults:
+  seed: 20261228
+  number: 200
+  at_least_per_module: 2
+  # modules that work out a number, time, position or statistic that a page shows or a chat tool reports. Left out:
+  # network_map.py (where a drawing's lines go), reading and starting things, and the checking programs themselves.
+  modules: [anomalies, ask, behaviour, catalog, comparison_routes, comparisons, contribution_steps, contributions, datachecks,
+            differences, genome_routes, ledger, ledger_mgen, ledger_vecoli, lineages, measurements, metabolism_routes, network,
+            network_routes, player_routes, polymerases, recorded, regulation, replay_generation, replays, run_view, samples,
+            server, stats, stores, totals]
+
+# A fault goes to the next stage only if the stage before did not catch it.
+stages:
+  no-model: {where: GitHub, what: "the whole test suite without a model"}
+  viva-mgen: {where: GitHub, what: "the tests that need viva-mgen, with a real browser",
+              tests: [tests/test_browser_walk.py, tests/test_mgen_builders.py, tests/test_mgen_recording.py, tests/test_compare.py,
+                      tests/test_conformance.py]}
+  v2ecoli: {where: "a Mac that has v2ecoli, on a throwaway copy of the v2ecoli checkout, writing blocked everywhere else",
+            what: "the whole test suite with v2ecoli"}
+  check-programs: {where: "the same Mac", what: "check_server and check_browser, run before every pull request"}
+timeout_s: {no-model: 600, viva-mgen: 1500, v2ecoli: 1800, check-programs: 1200}
+control_repeats: 3          # the unchanged code must pass every stage this many times before a fault is tried
+
+counting:
+  caught: "at least one test fails, cannot be loaded, or does not end within the time limit. How it was caught is recorded."
+  survived: "every stage passes"
+  error: "the runner itself failed, or only the write block stopped the fault: look into it and run it again; never counted as caught"
+  random_survivor: "listed in survivors.yaml with the reason a user could not see it, and how that was checked. Without that it counts against the limit."
+  seeded_survivor: "a miss. If it turns out that no user could reach it, the blind author replaces it, and both are reported."
+end_to_end: "the request came from a real browser, or went to an Explorer started as a program of its own; requests that a test
+  makes inside its own process do not count"
+critical_classes: [missing-as-zero, swapped-id, wrong-match, unwanted-write]

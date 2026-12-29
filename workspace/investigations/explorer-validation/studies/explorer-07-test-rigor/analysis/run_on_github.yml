@@ -1,0 +1,54 @@
+# Runs study 7's first two stages on GitHub's machines, which are thrown away after each job. NOT ACTIVE HERE: it runs only
+# once it is copied to .github/workflows/, and then once for each push that changes analysis/start_github.txt.
+name: Study 7, faults
+on:
+  push:
+    branches: [investigation/explorer-validation]
+    paths: ['workspace/investigations/explorer-validation/studies/explorer-07-test-rigor/analysis/start_github.txt']
+permissions:
+  contents: read
+env:
+  ANALYSIS: workspace/investigations/explorer-validation/studies/explorer-07-test-rigor/analysis
+jobs:
+  control: &job
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps: &steps
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: plan
+        run: |
+          echo "explorer=$(sed -n 's/^explorer_commit: \([0-9a-f]*\).*/\1/p' $ANALYSIS/plan.yaml)" >> "$GITHUB_OUTPUT"
+          echo "mgen=$(sed -n 's/^viva_mgen_commit: \([0-9a-f]*\).*/\1/p' $ANALYSIS/plan.yaml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: {ref: "${{ steps.plan.outputs.explorer }}", path: frozen, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: vivarium-collective/viva-mgen, ref: "${{ steps.plan.outputs.mgen }}", path: viva-mgen, persist-credentials: false}
+      - uses: astral-sh/setup-uv@v5
+      - run: |
+          echo "${{ steps.plan.outputs.explorer }}" > frozen/COMMIT
+          (cd viva-mgen && uv sync --frozen)
+          uv venv --python 3.12 .venv
+          uv pip install -e "./frozen[test]" playwright inmoose pyyaml
+          .venv/bin/python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        if: matrix.part
+        with: {name: control, path: "${{ env.ANALYSIS }}/results"}
+      - name: Run
+        run: |
+          run() { .venv/bin/python $ANALYSIS/run_faults.py "$1" --explorer frozen --work /tmp/work --mgen viva-mgen --python "$PWD/.venv/bin/python" "${@:2}"; }
+          if [ -n "${{ matrix.part }}" ]; then run no-model --part ${{ matrix.part }}/24; run viva-mgen --part ${{ matrix.part }}/24
+          else run no-model --control; run viva-mgen --control; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ matrix.part && format('part-{0}', matrix.part) || 'control' }}", path: "${{ env.ANALYSIS }}/results"}
+  faults:
+    needs: control
+    strategy:
+      fail-fast: false
+      max-parallel: 8            # leaves room for everybody else's checks
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps: *steps
