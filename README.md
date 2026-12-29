@@ -66,6 +66,12 @@ tools to chat assistants over MCP. [Workspaces, the workbench and chat](docs/wor
 Code layout, tests and the checks to run before a pull request: [CONTRIBUTING.md](CONTRIBUTING.md). Rules for any
 change, by a person or an agent: [AGENTS.md](AGENTS.md).
 
+## Validation
+
+Nine studies will check whether the Explorer shows a model and its simulations for what they are. Their designs and pass
+limits are public; the results are added as the studies run.
+[Validation studies (in progress)](https://vivarium-collective.github.io/viva-wholecell-explorer/)
+
 ## Licence and credits
 
 Apache 2.0. Split out of `v2ecoli/browser` in
