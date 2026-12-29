@@ -1496,7 +1496,14 @@ def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
                 "half_life": {"model": t.get("half_life_min"), **_seen_half_life(U["full"][k] + U["nascent"][k], U["cut"][k], times)},
                 "check": {"genes": len(mine), "ticks": int(ok.sum()), "agree": int((ok & same).sum())} if mine else None}
     at, out, gene_of = [int(k) if k >= 0 else None for k in idx], [], []
-    for c in t["cistrons"]:
+    kinds = (h._rna_roles() or {}).get("cistrons") or {}
+
+    def along(c):
+        """Where a gene begins on the unit, read its way; past the terminus, where the numbering starts again, last."""
+        s = (kinds.get(genes[c]["id"]) or {}).get("start")
+        a = 0 if s is None else (s - t["coordinate"]) * (1 if t["forward"] else -1)
+        return a < 0, a
+    for c in sorted(t["cistrons"], key=along):
         g, gone = genes[c], recorded(c)
         if g["is_mRNA"]:
             continue
@@ -1506,7 +1513,7 @@ def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
         rec = np.array([np.nan if j is None or j >= len(did[0]) else sum(d[j] for d in did) for j in at], dtype=float) if did else np.full(len(at), np.nan)
         ok, tot = np.isfinite(gone) & np.isfinite(rec), series.rna_total(g["id"])
         gene_of.append((x.get("gene") or {}).get("symbol") or g.get("gene_id") or g["id"])
-        out.append({"id": g["id"], "name": x.get("short") or x.get("name") or g["id"],
+        out.append({"id": g["id"], "name": x.get("short") or x.get("name") or g["id"], "gene": gene_of[-1], "kind": (kinds.get(g["id"]) or {}).get("kind"),
                     "removed": _ints(gone),
                     "copies": _ints([np.nan if j is None or j >= len(tot[0]) else tot[0][j] for j in at]) if tot is not None and len(tot[0]) else None,
                     "counted_as": _standard_of(h, reg, g), "units": len(g["tus"]), "check": {"ticks": int(ok.sum()), "agree": int((-rec[ok] == gone[ok]).sum())}})
