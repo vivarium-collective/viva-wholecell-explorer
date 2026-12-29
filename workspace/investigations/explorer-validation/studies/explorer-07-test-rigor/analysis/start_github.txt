@@ -1,1 +1,1 @@
-1: first run, 2026-12-28
+2: a failure must happen again to count, 2026-12-28

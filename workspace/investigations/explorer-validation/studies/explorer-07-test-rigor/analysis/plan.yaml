@@ -1,4 +1,5 @@
-# Study 7: what is run, and how each outcome is counted. Written before any run; not changed afterwards.
+# Study 7: what is run, and how each outcome is counted. Written before any fault was tried. One rule was added on
+# 2026-12-28, still before any: a failure must happen again (a browser test was seen to fail by chance on unchanged code).
 explorer_commit: 1a66caebf193a4a6010850e69cf56ae99496cb22
 viva_mgen_commit: 51be70f00059c30da50836668409c80dd6f677ce     # the one the Explorer's own tests on GitHub use
 
@@ -26,7 +27,8 @@ timeout_s: {no-model: 600, viva-mgen: 1500, v2ecoli: 1800, check-programs: 1200}
 control_repeats: 3          # the unchanged code must pass every stage this many times before a fault is tried
 
 counting:
-  caught: "at least one test fails, cannot be loaded, or does not end within the time limit. How it was caught is recorded."
+  caught: "at least one test fails, cannot be loaded, or does not end within the time limit. How it was caught is recorded.
+    A failure must happen again, in the same test, to count; one that does not is noted as failed_once_by_chance."
   survived: "every stage passes"
   error: "the runner itself failed, or only the write block stopped the fault: look into it and run it again; never counted as caught"
   random_survivor: "listed in survivors.yaml with the reason a user could not see it, and how that was checked. Without that it counts against the limit."

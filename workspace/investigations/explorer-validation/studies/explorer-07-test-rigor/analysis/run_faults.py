@@ -68,16 +68,47 @@ def read_junit(path: Path) -> tuple[int, list[str], list[list[str]], bool, list[
     return ran, failed, skipped, bool(blocked) and all(blocked), passed
 
 
-def commands(stage: str, a, junit: Path, keep_going: bool) -> tuple[list[list[str]], Path | None]:
+def commands(stage: str, a, junit: Path, keep_going: bool, only: list[str] | None) -> tuple[list[list[str]], Path | None]:
     """What to run, and from which folder (None: the copy of the Explorer)."""
     if stage == "check-programs":
         return [[a.python, "-m", "viva_wholecell_explorer.check_server", "--cache", "out/cache", "--no-record"],
                 [a.python, "-m", "viva_wholecell_explorer.check_browser", "--cache", "out/cache", "--workspace", "."]], a.v2ecoli
     return [[a.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={junit}", *([] if keep_going else ["-x"]),
-             *PLAN["stages"][stage].get("tests", ["tests"])]], None
+             *(only or PLAN["stages"][stage].get("tests", ["tests"]))]], None
+
+
+def node(name: str) -> str:
+    """pytest's own name for a test, from the report's."""
+    where, test = name.split("::", 1)
+    return f"{where.replace('.', '/')}.py::{test}"
 
 
 def one(stage: str, fault: dict | None, name: str, a) -> dict:
+    """Run the stage. A failure counts only if it happens again: some tests fail now and then with no fault at all."""
+    first = attempt(stage, fault, name, a)
+    if fault is None or first["outcome"] != "caught":
+        return keep(first, a)
+    if first["failed"] and stage != "check-programs" and all("::" in x and x.split("::")[0] for x in first["failed"]):
+        again = attempt(stage, fault, name, a, [node(x) for x in first["failed"]])      # the failing test by itself
+        if again["outcome"] == "caught":
+            return keep({**first, "confirmed": "the same test failed again by itself"}, a)
+    again = attempt(stage, fault, name, a)
+    if again["outcome"] == "caught" and (again["failed"] == first["failed"] or again["how"] == first["how"] != "a test failed"):
+        return keep({**first, "confirmed": "the whole stage failed again in the same way"}, a)
+    if again["outcome"] == "survived":
+        return keep({**again, "failed_once_by_chance": first["failed"] or first["how"]}, a)
+    return keep({**again, "outcome": "error", "how": f"failed in two ways: {first['failed'] or first['how']}, then {again['failed'] or again['how']}"}, a)
+
+
+def keep(result: dict, a) -> dict:
+    d = HERE / "results" / result["stage"]
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{result['id']}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    print(f"{result['stage']} {result['id']}: {result['outcome']}{f' ({result["how"]})' if result['how'] else ''}, {result['seconds']} s", flush=True)
+    return result
+
+
+def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None = None) -> dict:
     box = a.work / f"{stage}-{name}"
     if box.exists():
         shutil.rmtree(box)                          # this script's own, from an interrupted run
@@ -108,7 +139,7 @@ def one(stage: str, fault: dict | None, name: str, a) -> dict:
         env |= {"PYTHONPATH": os.pathsep.join([str(HERE / "use"), str(a.coverage), env["PYTHONPATH"]]),
                 "EXPLORER_USE_LOG": str(box / "use/used.jsonl"), "COVERAGE_PROCESS_START": str(box / "coveragerc")}
     junit, log = box / "junit.xml", box / "log"
-    cmds, cwd = commands(stage, a, junit, fault is None)
+    cmds, cwd = commands(stage, a, junit, fault is None, only)
     guard = []
     if not a.github:
         (box / "guard.sb").write_text(f'(version 1)\n(allow default)\n(deny file-write*)\n(allow file-write* (subpath "{box.resolve()}")'
@@ -153,20 +184,17 @@ def one(stage: str, fault: dict | None, name: str, a) -> dict:
         result["skipped"] = skipped
     if outcome == "error":
         result["end_of_log"] = text[-1500:]
-    keep = HERE / "results" / stage
-    keep.mkdir(parents=True, exist_ok=True)
-    (keep / f"{name}.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
     if a.record:
         for c in (["combine", "-q"], ["json", "-q", "-o", str(box / "use/lines.json")]):
             subprocess.run([a.python, "-m", "coverage", *c, f"--rcfile={box / 'coveragerc'}"], env=env | {"PYTHONPATH": str(a.coverage)}, check=True)
         lines = json.loads((box / "use/lines.json").read_text())["files"]
         used = {x for x in (box / "use/used.jsonl").read_text().splitlines()}
-        (keep / "used.json").write_text(json.dumps({
+        (HERE / "results" / stage).mkdir(parents=True, exist_ok=True)
+        (HERE / "results" / stage / "used.json").write_text(json.dumps({
             "explorer_commit": PLAN["explorer_commit"],
             "lines": {k.split("explorer/src/")[-1]: {"run": v["executed_lines"], "not_run": v["missing_lines"]} for k, v in lines.items()},
             "used": [json.loads(x) for x in sorted(used)], "passed": passed}, indent=1) + "\n")
     shutil.rmtree(box, ignore_errors=True)
-    print(f"{stage} {name}: {outcome}{f' ({how})' if how else ''}, {result['seconds']} s", flush=True)
     return result
 
 

@@ -1,0 +1,176 @@
+tests/test_browser_all_runs_merge.py::test_a_run_under_a_prefixed_and_a_plain_id_is_one_row:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_anomalies.py::test_a_run_that_did_not_divide_is_told_in_facts_only:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_catalog_own_code.py::test_any_other_model_is_read_by_the_model_checkout:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_datachecks.py::test_a_run_without_a_ledger_cannot_be_tested:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_integrity.py::test_a_zarr_store_that_grows_is_allowed:
+  can_fail: true
+  reason: It calls check_zarr, which raises when it refuses a store; a wrong refusal fails the test.
+tests/test_browser_ledger.py::test_served_series_end_on_the_verified_state:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_ledger.py::test_partition_order_is_request_then_allocate_then_use:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_ledger.py::test_tick_trace_steps_add_up:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_ledger.py::test_unique_series_ends_on_the_checkpoint:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_ledger.py::test_unique_and_bulk_ledgers_agree:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_measurements.py::test_fields_that_read_zero_for_a_known_reason_say_why:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_model_flow.py::test_each_followed_value_goes_where_the_code_takes_it:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_name_index.py::test_an_entitys_reactions_are_every_reaction_it_takes_part_in:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_name_index.py::test_reaction_count_matches_the_list:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_name_index.py::test_ids_without_an_ecocyc_object_get_no_link:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_no_invented_values.py::test_the_formatters_print_a_missing_value_as_a_dash:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_no_invented_values.py::test_charts_take_min_and_max_by_loop_not_spread:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_parca_source.py::test_a_fresh_parca_is_known_by_its_record_in_any_folder:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_provenance_adjustments.py::test_a_wrong_translation_efficiency_is_still_flagged:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_regulation.py::test_only_single_product_reactions_are_unpacked:
+  can_fail: true
+  reason: The second loop is over three molecules written in the test, so its assert always runs. The first may be empty.
+tests/test_browser_regulation.py::test_metabolisms_counts_are_recorded_unwrapped:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_run_status.py::test_a_distilled_run_in_a_group_keeps_its_generations:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_browser_zero_reasons.py::test_the_reason_still_holds:
+  can_fail: true
+  reason: It calls the reason's own check, which asserts, and raises if the setting has changed. The reasons are a fixed list.
+tests/test_compare.py::test_each_family_says_what_the_explorer_can_show_for_it:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_compare.py::test_a_family_keeps_its_build_where_it_says:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_comparison_plots.py::test_a_single_run_without_its_volume_has_no_concentrations:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_comparisons.py::test_bad_settings_are_refused:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_compartments.py::test_a_reaction_is_filtered_to_the_compartments_it_moves_a_molecule_into_or_out_of:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_listener_values_replace.py::test_the_breakdown_is_recorded_only_when_asked_for:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_matching.py::test_what_is_unmatched_is_listed_on_each_side:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_matching.py::test_either_models_column_sorts:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_metabolic_network.py::test_a_carrier_pair_passing_a_group_is_not_the_line_but_one_that_is_the_backbone_is:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_model_families.py::test_the_builders_are_told_a_checkouts_family:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_model_families.py::test_a_recording_uses_the_models_own_recorder:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_model_families.py::test_each_whole_cell_declaration_names_each_quantity_once_and_where_it_is_read:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_per_volume.py::test_what_is_not_an_amount_is_left_as_it_is:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_record_options.py::test_every_declared_option_says_what_it_adds_and_costs_and_how_it_is_turned_on:
+  can_fail: true
+  reason: 'It loops over the declared recording options; checked at the frozen version: v2ecoli declares 4.'
+tests/test_record_options.py::test_options_resolve_to_the_paths_and_settings_declared_each_once:
+  can_fail: true
+  reason: 'It loops over the declared recording options; checked at the frozen version: v2ecoli declares 4.'
+tests/test_record_options.py::test_an_option_the_model_does_not_declare_is_refused:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_record_options.py::test_only_a_familys_own_builder_offers_options:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_record_options.py::test_the_record_command_passes_each_option_and_the_medium:
+  can_fail: true
+  reason: 'It loops over the declared recording options; checked at the frozen version: v2ecoli declares 4.'
+tests/test_whole_cell_panels.py::test_compare_lists_every_declared_column_ticked_unless_its_panel_says_not:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_workbench_launcher.py::test_the_picker_says_it_in_a_few_words:
+  can_fail: true
+  reason: It loops over items written in the test or its file, or a fixed table in the code, so the loop is never empty and its asserts
+    run.
+tests/test_workbench_launcher.py::test_each_model_opens_its_own_cache_and_is_named_after_itself:
+  can_fail: true
+  reason: 'It loops over the models the Explorer knows or their panels; checked at the frozen version: 3 models, 13 to 23 quantities
+    each.'
+tests/test_workbench_plugin.py::test_every_route_carries_the_rules_where_the_model_reads_them:
+  can_fail: true
+  reason: It loops over the plugin's routes; another test in the file fails if they are missing.
+tests/test_workbench_plugin.py::test_every_route_takes_its_tools_parameters_and_forwards_them:
+  can_fail: true
+  reason: It loops over the plugin's routes; another test in the file fails if they are missing.
