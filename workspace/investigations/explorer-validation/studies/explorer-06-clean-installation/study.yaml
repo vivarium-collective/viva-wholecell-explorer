@@ -24,6 +24,10 @@ purpose:
   expected_outcome: The same model build and Explorer commit give the same content on any machine.
 experiment: Two installations from nothing (new environment, empty home folder, no locally made lists), on macOS
   and on Linux. Linux uses viva-mgen, whose repository is public.
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: v2ecoli
@@ -79,7 +83,9 @@ behavior_tests:
     statistic: readme_is_sufficient
     description: README steps completed with no undocumented step, on both systems
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -92,7 +98,9 @@ behavior_tests:
     statistic: views_identical
     description: Model views, between installations
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: identical after removing dates and paths
+  pass_if:
+    op: predicate
+    statement: identical after removing dates and paths
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -105,7 +113,9 @@ behavior_tests:
     statistic: replies_identical
     description: 500 server replies, between installations
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 differences after the same clean-up
+  pass_if:
+    op: predicate
+    statement: 0 differences after the same clean-up
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -118,7 +128,9 @@ behavior_tests:
     statistic: online_demo_matches
     description: Every page saved in the online demo against the Explorer it was saved from
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 differences beyond the demo's own bar and its links to pages not saved
+  pass_if:
+    op: predicate
+    statement: 0 differences beyond the demo's own bar and its links to pages not saved
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -131,7 +143,9 @@ behavior_tests:
     statistic: no_machine_local_content
     description: Content that depends on a file only one machine has
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 cases
+  pass_if:
+    op: predicate
+    statement: 0 cases
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -144,7 +158,9 @@ behavior_tests:
     statistic: same_statistics
     description: The same comparison opened on both
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: statistics agree to 1e-6 relative
+  pass_if:
+    op: predicate
+    statement: statistics agree to 1e-6 relative
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory

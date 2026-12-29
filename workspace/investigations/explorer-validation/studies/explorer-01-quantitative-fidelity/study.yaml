@@ -27,6 +27,10 @@ purpose:
 experiment: 'Three layers are compared: the raw files, the server''s replies, and the text and plotted points in
   a real browser. Quantities: molecule counts, changes by process, masses, fluxes, gene expression, genome positions,
   parameters and units. The reference is a separate script that reads the raw files and never imports the Explorer.'
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: v2ecoli
@@ -82,7 +86,9 @@ behavior_tests:
     statistic: counts_match_raw
     description: Molecule counts, server against raw, every species and every recorded step
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 mismatches
+  pass_if:
+    op: predicate
+    statement: 0 mismatches
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -95,7 +101,9 @@ behavior_tests:
     statistic: continuous_values_match_raw
     description: Continuous quantities, server against raw
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: relative difference <= 1e-6 for every value
+  pass_if:
+    op: predicate
+    statement: relative difference <= 1e-6 for every value
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -110,7 +118,9 @@ behavior_tests:
     description: For each species, the made, lost and net change shown, against the raw data. If the recording itself
       does not balance, the page must show that, not hide it
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 differences (whole counts); relative difference <= 1e-6 (continuous counts)
+  pass_if:
+    op: predicate
+    statement: 0 differences (whole counts); relative difference <= 1e-6 (continuous counts)
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -125,7 +135,9 @@ behavior_tests:
     description: 'Page against server, for every page and every kind of quantity that shows a number: at least 10
       random values each and 300 per model'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 differences beyond the displayed rounding
+  pass_if:
+    op: predicate
+    statement: 0 differences beyond the displayed rounding
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -138,7 +150,9 @@ behavior_tests:
     statistic: every_step_drawn
     description: 'Plotted points against recorded steps, for every kind of chart: at least 50 charts per model'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: every recorded step drawn and no point added
+  pass_if:
+    op: predicate
+    statement: every recorded step drawn and no point added
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -151,7 +165,9 @@ behavior_tests:
     statistic: units_and_basis_stated
     description: The unit and what is counted (free or total, per cell or per volume), for the same values
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 wrong and 0 missing without saying so
+  pass_if:
+    op: predicate
+    statement: 0 wrong and 0 missing without saying so
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory

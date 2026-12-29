@@ -29,6 +29,10 @@ experiment: A synthetic model with about 40 known additions (processes, genes, R
   reactions, a transcription factor, and some deliberately undeclared), then a real extension of v2ecoli that adds
   a process, read only. The list of expected additions is written from the code difference and checked by Rashmi
   before the Explorer is opened on it.
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: v2ecoli
@@ -81,7 +85,9 @@ behavior_tests:
     statistic: additions_listed
     description: Declared additions listed and found by search
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -94,7 +100,9 @@ behavior_tests:
     statistic: additions_in_right_category
     description: Declared additions in the right category
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -107,7 +115,9 @@ behavior_tests:
     statistic: undeclared_shown_as_unknown
     description: Undeclared items shown as other or unknown
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%, and 0 guessed
+  pass_if:
+    op: predicate
+    statement: 100%, and 0 guessed
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -120,7 +130,9 @@ behavior_tests:
     statistic: baseline_categories_unchanged
     description: Baseline items whose category changed
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -133,7 +145,9 @@ behavior_tests:
     statistic: no_viewer_change_needed
     description: Lines of viewer code changed
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -146,7 +160,9 @@ behavior_tests:
     statistic: new_process_credited
     description: Changes the page credits to the new process, against those recorded for it
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 differences
+  pass_if:
+    op: predicate
+    statement: 0 differences
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory

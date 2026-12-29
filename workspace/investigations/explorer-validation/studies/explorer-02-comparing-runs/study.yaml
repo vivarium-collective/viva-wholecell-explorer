@@ -32,6 +32,10 @@ experiment: 'Part A uses one existing recording per condition: same model code, 
   in condition and medium, generation 1 to division. One cell per side supports arithmetic and attribution, not
   significance. Its first step is a value-by-value comparison of the two builds. Part B uses 3 seeds per condition
   at one commit, complete generations from the second onwards.'
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: v2ecoli
@@ -88,7 +92,9 @@ behavior_tests:
     statistic: fold_change_matches
     description: 'Part A: log2 fold change of every tested molecule, against the independent script'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: absolute difference <= 1e-6 for every molecule
+  pass_if:
+    op: predicate
+    statement: absolute difference <= 1e-6 for every molecule
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -101,7 +107,9 @@ behavior_tests:
     statistic: contributions_add_up
     description: 'Part A: contributions by process, plus any remainder the page states, add up to the total difference'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: relative residual <= 1e-6 for every molecule
+  pass_if:
+    op: predicate
+    statement: relative residual <= 1e-6 for every molecule
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -114,7 +122,9 @@ behavior_tests:
     statistic: no_significance_from_one_replicate
     description: 'Part A: p or q values offered with one replicate on each side'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 offered
+  pass_if:
+    op: predicate
+    statement: 0 offered
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -127,7 +137,9 @@ behavior_tests:
     statistic: comparison_outputs_agree
     description: The same comparison in its table, volcano plot, heatmap, replicate plot and downloaded CSV
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 values that differ between them
+  pass_if:
+    op: predicate
+    statement: 0 values that differ between them
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -140,7 +152,9 @@ behavior_tests:
     statistic: moderated_t_matches_limma
     description: 'Part B: moderated t and q against an independent limma implementation (InMoose)'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: relative difference <= 1e-3 for every molecule, and the same calls at q < 0.05
+  pass_if:
+    op: predicate
+    statement: relative difference <= 1e-3 for every molecule, and the same calls at q < 0.05
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -153,7 +167,9 @@ behavior_tests:
     statistic: false_positives_controlled
     description: 'Part B: six same-condition seeds split 3 against 3, all 10 splits'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: median share of molecules called at q < 0.05 is <= 5%
+  pass_if:
+    op: predicate
+    statement: median share of molecules called at q < 0.05 is <= 5%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -166,7 +182,9 @@ behavior_tests:
     statistic: unsuitable_comparison_warned
     description: Planted comparisons whose runs differ in code, build or generation
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: a warning in 6 of 6
+  pass_if:
+    op: predicate
+    statement: a warning in 6 of 6
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory

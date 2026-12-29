@@ -28,6 +28,10 @@ experiment: Faults are introduced on a disposable copy, and the tests run agains
   of 8 (missing shown as 0, wrong unit, shifted time step, wrong sign, swapped id, wrong match, wrong category,
   unwanted write) are written without looking at the tests, and include the page itself. 200 random small code changes
   are made in the numerical modules.
+simulator:
+  package: viva-mgen
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: viva-mgen
@@ -83,7 +87,9 @@ behavior_tests:
     statistic: critical_faults_caught
     description: Seeded faults of the critical classes (invented value, wrong id or match, unwanted write) caught
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -96,7 +102,9 @@ behavior_tests:
     statistic: other_seeded_faults_caught
     description: All other seeded faults caught
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -109,7 +117,9 @@ behavior_tests:
     statistic: random_faults_accounted_for
     description: Random faults caught by a test, or shown to change nothing a user could see
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -122,7 +132,9 @@ behavior_tests:
     statistic: no_test_that_cannot_fail
     description: Tests that cannot fail
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -135,7 +147,9 @@ behavior_tests:
     statistic: feature_grid_tested
     description: Items on the coverage list, for each model that supports them, with at least one end-to-end test
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -148,7 +162,9 @@ behavior_tests:
     statistic: no_unexplained_skip
     description: Skipped tests without a stated reason
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -161,7 +177,9 @@ behavior_tests:
     statistic: numerical_lines_run
     description: Lines of the numerical modules run by a test, or listed with the reason they are not
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory

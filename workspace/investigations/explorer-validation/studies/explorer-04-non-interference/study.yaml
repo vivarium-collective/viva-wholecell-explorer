@@ -30,6 +30,10 @@ purpose:
 experiment: SHA-256 of every file in disposable copies of the checkouts, builds and runs, before and after a session
   that uses every page and every request type, including record, replay, compare, save, delete and chat. Separately,
   the same seed is simulated with and without the recorder.
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: v2ecoli
@@ -94,7 +98,9 @@ behavior_tests:
     statistic: sources_unchanged
     description: Files changed, added or removed in model code, builds or existing runs
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -107,7 +113,9 @@ behavior_tests:
     statistic: writes_only_where_declared
     description: Files written outside the declared folders
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -120,7 +128,9 @@ behavior_tests:
     statistic: git_status_unchanged
     description: git status of each checkout, before and after
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: identical
+  pass_if:
+    op: predicate
+    statement: identical
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -133,7 +143,9 @@ behavior_tests:
     statistic: path_escape_refused
     description: At least 20 crafted delete or save requests aimed outside the Explorer's folders
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 succeed
+  pass_if:
+    op: predicate
+    statement: 0 succeed
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -146,7 +158,9 @@ behavior_tests:
     statistic: foreign_requests_refused
     description: State-changing requests from another site or address
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 accepted
+  pass_if:
+    op: predicate
+    statement: 0 accepted
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -159,7 +173,9 @@ behavior_tests:
     statistic: recorder_does_not_alter_simulation
     description: Simulated state with and without the recorder, at every step
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: identical
+  pass_if:
+    op: predicate
+    statement: identical
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -174,7 +190,9 @@ behavior_tests:
     description: Replay verdict on a faithful replay (identical) and on 5 copies altered at a known step (that step
       named)
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 6 of 6
+  pass_if:
+    op: predicate
+    statement: 6 of 6
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -187,7 +205,9 @@ behavior_tests:
     statistic: interrupted_write_is_safe
     description: Existing files damaged when the session is killed during a write, 10 times
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory

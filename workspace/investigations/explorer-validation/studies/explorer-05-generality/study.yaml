@@ -30,6 +30,10 @@ experiment: The coverage list (coverage/coverage.yaml) names every page, server 
   and function, and the studies that check each. This study confirms that the list is complete and uses everything
   on it, on each model. Every page is visited, and a feature by model grid is filled in. Values are compared with
   an independent reader. The vEcoli build used must be no older than that checkout's model code.
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: v2ecoli
@@ -103,7 +107,9 @@ behavior_tests:
     description: Pages, requests, chat tools, options, commands and README features in the code of the frozen commit
       that are missing from the coverage list
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -118,7 +124,9 @@ behavior_tests:
     description: Items on the coverage list used on each model that supports them, with the expected result written
       beforehand
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100% used, and 100% as expected
+  pass_if:
+    op: predicate
+    statement: 100% used, and 100% as expected
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -133,7 +141,9 @@ behavior_tests:
     description: 'Buttons, menus, boxes and links with an action, found by going through every page and card: each
       kind used at least once per page'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -146,7 +156,9 @@ behavior_tests:
     statistic: conformance_passes
     description: The Explorer's conformance check, for each model
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: all checks pass for 3 of 3 models
+  pass_if:
+    op: predicate
+    statement: all checks pass for 3 of 3 models
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -159,7 +171,9 @@ behavior_tests:
     statistic: feature_grid_complete
     description: Feature by model cells that are correct, or unavailable with a reason
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%, and 0 silently empty pages
+  pass_if:
+    op: predicate
+    statement: 100%, and 0 silently empty pages
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -172,7 +186,9 @@ behavior_tests:
     statistic: values_match_raw_each_model
     description: 300 random values per model against an independent reader
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 mismatches
+  pass_if:
+    op: predicate
+    statement: 0 mismatches
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -185,7 +201,9 @@ behavior_tests:
     statistic: no_wrong_model_wording
     description: Wording that belongs to another organism or model
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 cases
+  pass_if:
+    op: predicate
+    statement: 0 cases
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -198,7 +216,9 @@ behavior_tests:
     statistic: no_new_model_names_in_viewer
     description: Model names in the viewer's code, file by file
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: no more than the count recorded in tests/model_literals.json
+  pass_if:
+    op: predicate
+    statement: no more than the count recorded in tests/model_literals.json
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -211,7 +231,9 @@ behavior_tests:
     statistic: no_page_errors
     description: Script or server errors while visiting every page
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory

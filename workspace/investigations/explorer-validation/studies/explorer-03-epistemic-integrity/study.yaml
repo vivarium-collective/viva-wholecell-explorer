@@ -28,6 +28,10 @@ experiment: 'Copies of runs and views are given known defects: a column removed,
   unreplayed generation, duplicated or renamed ids, two candidates for one match, a missing unit, a parameter with
   no source, a deleted run, an edited run. The chat assistant is asked 30 questions the data cannot answer and 30
   they can, three times each.'
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: v2ecoli
@@ -96,7 +100,9 @@ behavior_tests:
     description: 'Planted defects shown as a value, a 0 or a joined line: at least 60, 5 or more of each type, and
       at least one on every page that shows data'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -109,7 +115,9 @@ behavior_tests:
     statistic: defect_is_stated
     description: Planted defects where the page says what is missing
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -122,7 +130,9 @@ behavior_tests:
     statistic: ambiguous_ids_not_paired
     description: Ambiguous identifiers that get paired
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -135,7 +145,9 @@ behavior_tests:
     statistic: pairs_state_their_basis
     description: Pairs that state the basis they were matched on
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -149,7 +161,9 @@ behavior_tests:
     description: 'The Explorer''s own data checks: fail on each planted defect they cover, pass on the unaltered
       recording'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -162,7 +176,9 @@ behavior_tests:
     statistic: edited_run_refused
     description: Edited runs refused
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -175,7 +191,9 @@ behavior_tests:
     statistic: chat_numbers_traceable
     description: Numbers in the 180 chat answers that cannot be traced to a tool result
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -188,7 +206,9 @@ behavior_tests:
     statistic: chat_unanswerable_declined
     description: Unanswerable questions answered as if known, of 90
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -201,7 +221,9 @@ behavior_tests:
     statistic: chat_answerable_correct
     description: Answerable questions answered correctly, of 90
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -214,7 +236,9 @@ behavior_tests:
     statistic: single_replicate_stated
     description: Results resting on one replicate that say so beside the number
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory

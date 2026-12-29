@@ -1,0 +1,54 @@
+name: Publish the validation studies
+
+# Builds the read-only website of the investigation on this branch and puts it on the gh-pages branch. It runs only on
+# the investigation's own branch, which is not merged into main. Modelled on viva-template's publish-dashboard.yml.
+on:
+  push:
+    branches: [investigation/explorer-validation]
+    paths: ['workspace/**', 'workspace.yaml', '.github/workflows/publish-investigation.yml']
+
+concurrency:
+  group: publish-investigation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: {PYTHONUTF8: "1", LANG: C.UTF-8}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv venv --python 3.12 .venv
+      # one version of the workbench, so that a rebuild changes only what the studies changed
+      - run: uv pip install "vivarium-workbench @ git+https://github.com/vivarium-collective/vivarium-workbench.git@463517bce4f323e01e381fd4e889eb0520a766f0"
+      - run: .venv/bin/python workspace/publish/build_site.py site
+      - uses: actions/upload-artifact@v4
+        with: {name: site, path: site, include-hidden-files: true}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # to push the gh-pages branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: site, path: /tmp/site}
+      - run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch origin gh-pages && git worktree add /tmp/ghp FETCH_HEAD
+          else
+            git worktree add --detach /tmp/ghp && (cd /tmp/ghp && git checkout --orphan gh-pages && git rm -rfq .)
+          fi
+          # only this website's own files: anything else on gh-pages stays
+          rm -rf /tmp/ghp/workbench
+          cp -R /tmp/site/. /tmp/ghp/
+          cd /tmp/ghp && git add -A
+          git diff --cached --quiet || { git commit -qm "Publish the validation studies (${GITHUB_SHA::7})"; git push origin HEAD:refs/heads/gh-pages; }

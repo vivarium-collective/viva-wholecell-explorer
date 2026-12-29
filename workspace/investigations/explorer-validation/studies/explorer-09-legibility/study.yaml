@@ -32,6 +32,10 @@ experiment: 'Part A, layout: every page type at 1280, 1440, 1920, 2560 and 3840 
   at least 5 scientists other than Rashmi, one or more new to the Explorer, 10 tasks with known answers and no help.
   Two people judge each wrong answer''s cause separately; if they disagree, it counts as the page''s. The page is
   then fixed and the task repeated with new participants. Parts A and B run first; part C starts after explorer-02.'
+simulator:
+  package: v2ecoli
+  note: The models live in their own repositories, not in this one. The version used is recorded before the first
+    run.
 conditions:
   baseline:
     name: v2ecoli
@@ -90,7 +94,9 @@ behavior_tests:
     statistic: no_overlap_or_cut_off
     description: 'Part A: overlapping or cut-off text, labels or controls'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -103,7 +109,9 @@ behavior_tests:
     statistic: no_sideways_scroll
     description: 'Part A: pages that scroll sideways (a wide table may scroll inside its box)'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -116,7 +124,9 @@ behavior_tests:
     statistic: no_tiny_text
     description: 'Part A: text smaller than 11 px at 100% zoom'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 cases
+  pass_if:
+    op: predicate
+    statement: 0 cases
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -129,7 +139,9 @@ behavior_tests:
     statistic: contrast_sufficient
     description: 'Part B: contrast, light and dark (WCAG 2.2 AA)'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '>= 4.5:1 for all text; >= 3:1 for all large text and graphics'
+  pass_if:
+    op: predicate
+    statement: '>= 4.5:1 for all text; >= 3:1 for all large text and graphics'
   classification: hard
   gate_class: acceptance_criterion
   provenance: W3C WCAG 2.2, level AA
@@ -142,7 +154,9 @@ behavior_tests:
     statistic: not_by_colour_alone
     description: 'Part B: information given by colour alone (WCAG 2.2 AA)'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 cases
+  pass_if:
+    op: predicate
+    statement: 0 cases
   classification: hard
   gate_class: acceptance_criterion
   provenance: W3C WCAG 2.2, level AA
@@ -155,7 +169,9 @@ behavior_tests:
     statistic: keyboard_usable
     description: 'Part B: controls usable from the keyboard (WCAG 2.2 AA)'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: W3C WCAG 2.2, level AA
@@ -168,7 +184,9 @@ behavior_tests:
     statistic: no_error_caused_by_page
     description: 'Part C: wrong answers caused by the page'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: '0'
+  pass_if:
+    op: predicate
+    statement: '0'
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -181,7 +199,9 @@ behavior_tests:
     statistic: wrong_answers_explained
     description: 'Part C: wrong answers with their cause established'
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 100%
+  pass_if:
+    op: predicate
+    statement: 100%
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
