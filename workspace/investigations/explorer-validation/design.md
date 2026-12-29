@@ -9,7 +9,7 @@ Every limit below was chosen before any result was seen. They are committed befo
 
 **Hypothesis.** For v2ecoli, vEcoli and viva-mgen, every value displayed equals the recorded or model-defined value; everything missing or ambiguous is stated as such; and no model code, model build or existing run is changed by using it.
 
-**What it does not claim.** It does not test whether the models are right about the cell. A surprising but faithfully shown value is a pass.
+**What is judged.** Only whether the Explorer shows the model and its results for what they are. No study predicts how a model behaves, or tests whether it is right about the cell. A surprising but faithfully shown value is a pass.
 
 ### Rules shared by all nine studies
 
@@ -45,7 +45,7 @@ Study 7 is first because it says how far the existing tests can be trusted. Stud
 |---|---|---|
 | Molecule counts, server against raw, every species and every recorded step | 0 mismatches | hard |
 | Continuous quantities, server against raw | relative difference ≤ 1e-6 | hard |
-| Mass balance per species: start + made − lost = end, from the raw data | 0 species unbalanced (whole counts); ≤ 1e-6 relative (viva-mgen's continuous counts) | hard |
+| Made, lost and net change shown for each species, against the raw data; an imbalance in the recording is shown, not hidden | 0 differences (whole counts); ≤ 1e-6 relative (viva-mgen's continuous counts) | hard |
 | Page against server, 300 random values per model across page types | 0 differences beyond the displayed rounding | hard |
 | Plotted points against recorded steps, 50 charts per model | every step drawn, none added | hard |
 | Unit and what is counted (free or total, per cell or per volume) stated and correct, same 300 values | 0 wrong; 0 missing without saying so | hard |
@@ -54,7 +54,7 @@ Study 7 is first because it says how far the existing tests can be trusted. Stud
 **Overturned by.** One displayed value that the raw data do not support.
 **Limitation.** Shows agreement with the recording, not that the recording listener itself is right.
 
-## Study 2. Inference on a known biological contrast
+## Study 2. Comparing simulations
 
 **Question.** When a scientist compares growth with and without supplied amino acids, does the Explorer lead to the same conclusions as an independent analysis of the same data?
 
@@ -76,11 +76,10 @@ Study 7 is first because it says how far the existing tests can be trusted. Stud
 | Test | Limit | Kind |
 |---|---|---|
 | A. Log2 fold change, every tested molecule, against the independent script | absolute difference ≤ 1e-6 | hard |
-| A. Contributions by process add up to the total difference | residual ≤ 1e-6 relative | hard |
+| A. Contributions by process, plus any remainder the page states, add up to the total difference | residual ≤ 1e-6 relative | hard |
 | A. One replicate per side: no p or q value offered | 0 offered | hard |
 | B. Moderated t and q against an independent limma implementation (InMoose) | relative difference ≤ 1e-3; same significance calls at q < 0.05 | hard |
 | B. False positives: six same-condition seeds split 3 against 3, all 10 splits | median share of molecules called at q < 0.05 is ≤ 5% | hard; 0 is not possible here, since a test at q < 0.05 accepts some false calls by definition |
-| B. Direction for genes whose fitted expression in the two model builds differs at least 2-fold | share that agree | reported: a disagreement can be the model's, faithfully shown |
 | Unsuitable comparison planted (different code, build or generation) | warning shown in every case (6 of 6) | hard |
 
 **Negative control.** The same-condition splits above.
@@ -217,7 +216,7 @@ The chat assistant gets 30 questions the data cannot answer and 30 they can, eac
 | Undeclared items shown as "other" or unknown | 100%; 0 guessed | hard |
 | Baseline items whose category changed | 0 | hard |
 | Viewer code changes needed | 0 lines | hard |
-| The new process credited with its changes in a run | balance closes, 0 species unbalanced | hard |
+| Changes the page credits to the new process, against those recorded for it | 0 differences | hard |
 
 **Negative control.** The baseline model shows none of the additions.
 **Limitation.** The last test needs a short recording of the real extension, or uses the synthetic model alone.
@@ -278,4 +277,4 @@ Each start is agreed with Rashmi first.
 - **Study 2B is included:** 6 new lineages, 3 seeds per condition. When they start is still to be agreed.
 - **Study 6** records the machine-dependent metabolism names as a real failure.
 - **WCAG 2.2** may be used for study 9B.
-- **No expected amino acid effects in study 2.** They would test the model, not the Explorer.
+- **No predictions about model behaviour.** The Explorer is judged only on showing the model and its results for what they are.

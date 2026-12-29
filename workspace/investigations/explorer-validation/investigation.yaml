@@ -36,6 +36,8 @@ scientific_argument:
 guidelines:
   version_tested: One frozen commit of Explorer main, recorded before the first run.
   independent_reference: Expected values come from scripts that read the raw data and never import the Explorer.
+  what_is_judged: Only whether the Explorer shows the model and its results for what they are. No study predicts,
+    or judges, how a model behaves.
   pass_limits: '100%: no error is accepted in anything the Explorer controls. Tolerances such as 1e-6 are computer
     rounding. One failed hard limit fails the study.'
   verdicts: Written by each study's grading script, never by hand.
@@ -50,7 +52,7 @@ members: &id001
 - explorer-05-generality
 - explorer-08-model-extensions
 - explorer-06-clean-installation
-- explorer-02-known-contrast
+- explorer-02-comparing-runs
 studies: *id001
 at_a_glance:
 - study: explorer-07-test-rigor
@@ -71,7 +73,7 @@ at_a_glance:
   role: Are additions to a model shown, and in the right category, without changing the Explorer?
 - study: explorer-06-clean-installation
   role: Does a new user, following only the README, get the same Explorer?
-- study: explorer-02-known-contrast
+- study: explorer-02-comparing-runs
   role: When growth with and without supplied amino acids is compared, does the Explorer lead to the same conclusions
     as an independent analysis of the same data?
 how_to_read: Studies are listed in the order they run. After explorer-01, 03 and 04 there is a review before the
@@ -116,7 +118,7 @@ acceptance_criteria:
 - study: explorer-01-quantitative-fidelity
   behavior: continuous-values-match-raw
 - study: explorer-01-quantitative-fidelity
-  behavior: mass-balance-closes
+  behavior: changes-shown-as-recorded
 - study: explorer-01-quantitative-fidelity
   behavior: page-matches-server
 - study: explorer-01-quantitative-fidelity
@@ -189,15 +191,15 @@ acceptance_criteria:
   behavior: no-machine-local-content
 - study: explorer-06-clean-installation
   behavior: same-statistics
-- study: explorer-02-known-contrast
+- study: explorer-02-comparing-runs
   behavior: fold-change-matches
-- study: explorer-02-known-contrast
+- study: explorer-02-comparing-runs
   behavior: contributions-add-up
-- study: explorer-02-known-contrast
+- study: explorer-02-comparing-runs
   behavior: no-significance-from-one-replicate
-- study: explorer-02-known-contrast
+- study: explorer-02-comparing-runs
   behavior: moderated-t-matches-limma
-- study: explorer-02-known-contrast
+- study: explorer-02-comparing-runs
   behavior: false-positives-controlled
-- study: explorer-02-known-contrast
+- study: explorer-02-comparing-runs
   behavior: unsuitable-comparison-warned

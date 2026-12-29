@@ -1,6 +1,6 @@
 schema_version: 4
-name: explorer-02-known-contrast
-title: Inference on a known biological contrast
+name: explorer-02-comparing-runs
+title: Comparing simulations
 investigation: explorer-validation
 created: '2026-12-28'
 kind: confirmatory
@@ -92,11 +92,11 @@ behavior_tests:
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
 - name: contributions-add-up
-  description: 'Part A: contributions by process add up to the total difference'
+  description: 'Part A: contributions by process, plus any remainder the page states, add up to the total difference'
   measure:
     kind: derived
     statistic: contributions_add_up
-    description: 'Part A: contributions by process add up to the total difference'
+    description: 'Part A: contributions by process, plus any remainder the page states, add up to the total difference'
     source: grading script in this study's analysis/, from data read without the Explorer's code
   pass_if: relative residual <= 1e-6 for every molecule
   classification: hard
@@ -161,7 +161,7 @@ readouts:
   description: 'Part A: log2 fold change of every tested molecule, against the independent script'
   source: derived by the grading script
 - name: contributions_add_up
-  description: 'Part A: contributions by process add up to the total difference'
+  description: 'Part A: contributions by process, plus any remainder the page states, add up to the total difference'
   source: derived by the grading script
 - name: no_significance_from_one_replicate
   description: 'Part A: p or q values offered with one replicate on each side'
@@ -175,14 +175,10 @@ readouts:
 - name: unsuitable_comparison_warned
   description: Planted comparisons whose runs differ in code, build or generation
   source: derived by the grading script
-- name: direction_against_fitted_expression
-  description: 'Part B: direction for genes whose fitted expression in the two builds differs at least 2-fold'
-  source: derived by the grading script
-  note: 'Reported, not graded; no limit: a disagreement can be the model''s, faithfully shown'
 visualizations:
-- name: 'PLANNED: Inference on a known biological contrast'
+- name: 'PLANNED: Comparing simulations'
   status: planned
-  address: planned:explorer-02-known-contrast
+  address: planned:explorer-02-comparing-runs
   config:
     title: 'PLANNED: fold change in the Explorer against the independent analysis, one point per molecule'
 controls:

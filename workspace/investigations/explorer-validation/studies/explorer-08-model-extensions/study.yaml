@@ -59,7 +59,7 @@ preregistered:
     undeclared-shown-as-unknown: 100%, and 0 guessed
     baseline-categories-unchanged: '0'
     no-viewer-change-needed: '0'
-    new-process-credited: 0 species unbalanced
+    new-process-credited: 0 differences
   criteria:
   - test: additions-listed
     prior: 'Expected if the hypothesis holds: 100%.'
@@ -72,7 +72,7 @@ preregistered:
   - test: no-viewer-change-needed
     prior: 'Expected if the hypothesis holds: 0.'
   - test: new-process-credited
-    prior: 'Expected if the hypothesis holds: 0 species unbalanced.'
+    prior: 'Expected if the hypothesis holds: 0 differences.'
 behavior_tests:
 - name: additions-listed
   description: Declared additions listed and found by search
@@ -140,13 +140,13 @@ behavior_tests:
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
 - name: new-process-credited
-  description: The new process credited with its changes in a run
+  description: Changes the page credits to the new process, against those recorded for it
   measure:
     kind: derived
     statistic: new_process_credited
-    description: The new process credited with its changes in a run
+    description: Changes the page credits to the new process, against those recorded for it
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 species unbalanced
+  pass_if: 0 differences
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -169,7 +169,7 @@ readouts:
   description: Lines of viewer code changed
   source: derived by the grading script
 - name: new_process_credited
-  description: The new process credited with its changes in a run
+  description: Changes the page credits to the new process, against those recorded for it
   source: derived by the grading script
 visualizations:
 - name: 'PLANNED: New processes, species and reactions'

@@ -56,7 +56,7 @@ preregistered:
   thresholds:
     counts-match-raw: 0 mismatches
     continuous-values-match-raw: relative difference <= 1e-6 for every value
-    mass-balance-closes: 0 species unbalanced (whole counts); relative residual <= 1e-6 (continuous counts)
+    changes-shown-as-recorded: 0 differences (whole counts); relative difference <= 1e-6 (continuous counts)
     page-matches-server: 0 differences beyond the displayed rounding
     every-step-drawn: every recorded step drawn and no point added
     units-and-basis-stated: 0 wrong and 0 missing without saying so
@@ -65,8 +65,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: 0 mismatches.'
   - test: continuous-values-match-raw
     prior: 'Expected if the hypothesis holds: relative difference <= 1e-6 for every value.'
-  - test: mass-balance-closes
-    prior: 'Expected if the hypothesis holds: 0 species unbalanced (whole counts); relative residual <= 1e-6 (continuous
+  - test: changes-shown-as-recorded
+    prior: 'Expected if the hypothesis holds: 0 differences (whole counts); relative difference <= 1e-6 (continuous
       counts).'
   - test: page-matches-server
     prior: 'Expected if the hypothesis holds: 0 differences beyond the displayed rounding.'
@@ -101,14 +101,16 @@ behavior_tests:
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
-- name: mass-balance-closes
-  description: For each species, start + made - lost = end, from the raw data
+- name: changes-shown-as-recorded
+  description: For each species, the made, lost and net change shown, against the raw data. If the recording itself
+    does not balance, the page must show that, not hide it
   measure:
     kind: derived
-    statistic: mass_balance_closes
-    description: For each species, start + made - lost = end, from the raw data
+    statistic: changes_shown_as_recorded
+    description: For each species, the made, lost and net change shown, against the raw data. If the recording itself
+      does not balance, the page must show that, not hide it
     source: grading script in this study's analysis/, from data read without the Explorer's code
-  pass_if: 0 species unbalanced (whole counts); relative residual <= 1e-6 (continuous counts)
+  pass_if: 0 differences (whole counts); relative difference <= 1e-6 (continuous counts)
   classification: hard
   gate_class: acceptance_criterion
   provenance: theory
@@ -160,8 +162,9 @@ readouts:
 - name: continuous_values_match_raw
   description: Continuous quantities, server against raw
   source: derived by the grading script
-- name: mass_balance_closes
-  description: For each species, start + made - lost = end, from the raw data
+- name: changes_shown_as_recorded
+  description: For each species, the made, lost and net change shown, against the raw data. If the recording itself
+    does not balance, the page must show that, not hide it
   source: derived by the grading script
 - name: page_matches_server
   description: 300 random values per model, across page types, page against server
@@ -191,7 +194,7 @@ simulation_set:
   applies_tests:
   - counts-match-raw
   - continuous-values-match-raw
-  - mass-balance-closes
+  - changes-shown-as-recorded
   - page-matches-server
   - every-step-drawn
   - units-and-basis-stated
