@@ -83,7 +83,6 @@ Study 7 is first because it says how far the existing tests can be trusted. Stud
 | B. Direction for genes whose fitted expression in the two model builds differs at least 2-fold | share that agree | reported: a disagreement can be the model's, faithfully shown |
 | Unsuitable comparison planted (different code, build or generation) | warning shown in every case (6 of 6) | hard |
 
-**Biological expectations** (for example, lower expression of amino acid biosynthesis genes) are written down before looking, and entered as *proposed inputs* until their references are approved.
 **Negative control.** The same-condition splits above.
 **Overturned by.** A molecule called different by one analysis and not by the other, or a cause that does not add up.
 **Limitation.** One contrast in one model. Three seeds per side test the Explorer's arithmetic, not the biology.
@@ -279,7 +278,4 @@ Each start is agreed with Rashmi first.
 - **Study 2B is included:** 6 new lineages, 3 seeds per condition. When they start is still to be agreed.
 - **Study 6** records the machine-dependent metabolism names as a real failure.
 - **WCAG 2.2** may be used for study 9B.
-
-## Still open
-
-- **Papers for the amino acid expectations (study 2).** None of the 22 covers them. Until some are chosen, the expectations stay *proposed inputs* and decide nothing.
+- **No expected amino acid effects in study 2.** They would test the model, not the Explorer.

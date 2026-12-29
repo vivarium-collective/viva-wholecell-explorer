@@ -25,15 +25,13 @@ purpose:
   mechanism: 'Part A uses one existing recording per condition: same model code, builds recorded as differing only
     in condition and medium, generation 1 to division. One cell per side supports arithmetic and attribution, not
     significance. Its first step is a value-by-value comparison of the two builds. Part B uses 3 seeds per condition
-    at one commit, complete generations from the second onwards. Biological expectations are proposed inputs until
-    their references are approved, and decide nothing until then.'
+    at one commit, complete generations from the second onwards.'
   expected_outcome: Effect sizes, directions, significance and the processes responsible all agree with the independent
     analysis.
 experiment: 'Part A uses one existing recording per condition: same model code, builds recorded as differing only
   in condition and medium, generation 1 to division. One cell per side supports arithmetic and attribution, not
   significance. Its first step is a value-by-value comparison of the two builds. Part B uses 3 seeds per condition
-  at one commit, complete generations from the second onwards. Biological expectations are proposed inputs until
-  their references are approved, and decide nothing until then.'
+  at one commit, complete generations from the second onwards.'
 conditions:
   baseline:
     name: v2ecoli
@@ -220,10 +218,10 @@ implementation_requirements:
   status: open
 - title: Agree with Rashmi when the 6 lineages of part B run
   status: open
-- title: Choose papers for the amino acid expectations
-  status: open
 limitations:
 - One contrast in one model.
+- 'Does not test whether the model responds to amino acids as real cells do: the Explorer passes if it shows the
+  model''s response faithfully.'
 - Three seeds per condition test the Explorer's arithmetic. They do not support a causal claim about the cell, which
   would need at least 20 per condition.
 - 'The 5% limit is not an accepted error in the Explorer: a test at q < 0.05 accepts some false calls by definition.'

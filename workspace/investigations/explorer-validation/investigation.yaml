@@ -23,8 +23,6 @@ executive:
   decisions_needed:
   - question: When do the new simulations run (studies 2, 4, 5 and optionally 8)?
     context: Approved for the design; each start needs Rashmi's agreement.
-  - question: Which papers support the expected effects of amino acids (study 2)?
-    context: Until chosen, those expectations decide nothing.
 scientific_argument:
   main_claim: Not yet established. The claim under test is the hypothesis.
   evidence_for: []
@@ -82,12 +80,6 @@ inputs:
   datasets: []
   references: []
   expert_docs: []
-proposed_inputs:
-- kind: reference
-  name: Papers for the expected effects of amino acid supplementation
-  status: pending
-  provenance: explorer-02-known-contrast
-  rationale: The directions expected in Part B need a source chosen by Rashmi.
 acceptance_criteria:
 - study: explorer-07-test-rigor
   behavior: critical-faults-caught
