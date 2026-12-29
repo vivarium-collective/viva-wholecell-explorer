@@ -1,0 +1,233 @@
+schema_version: 4
+name: explorer-07-test-rigor
+title: Rigor of the existing tests
+investigation: explorer-validation
+created: '2026-12-28'
+kind: confirmatory
+topic: software validation
+status: planned
+phase: Design
+design_status: approved
+implementation_status: not_started
+simulation_status: not_run
+evaluation_status: not_evaluated
+gate_status: pending
+execution_status: planned
+expert_review_status: approved
+confidence: Planned
+question: Would the current tests notice if the Explorer became wrong?
+hypothesis: They detect every fault that changes what a user sees.
+purpose:
+  question: Would the current tests notice if the Explorer became wrong?
+  mechanism: Faults are introduced on a disposable copy, and the tests run against each. 64 seeded faults in 8 classes
+    of 8 (missing shown as 0, wrong unit, shifted time step, wrong sign, swapped id, wrong match, wrong category,
+    unwanted write) are written without looking at the tests, and include the page itself. 200 random small code
+    changes are made in the numerical modules.
+  expected_outcome: They detect every fault that changes what a user sees.
+experiment: Faults are introduced on a disposable copy, and the tests run against each. 64 seeded faults in 8 classes
+  of 8 (missing shown as 0, wrong unit, shifted time step, wrong sign, swapped id, wrong match, wrong category,
+  unwanted write) are written without looking at the tests, and include the page itself. 200 random small code changes
+  are made in the numerical modules.
+conditions:
+  baseline:
+    name: viva-mgen
+    composite: viva_mgen.composites.mgen.mycoplasma_genitalium
+    params: {}
+  variants:
+  - name: v2ecoli
+    composite: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+    params: {}
+    description: The Explorer opened on v2ecoli.
+  model_settings:
+  - name: explorer_commit
+    value: null
+    description: The frozen commit of Explorer main under test, recorded before the first run.
+pipeline_gate:
+  prerequisites: []
+units_and_time:
+  tick: as recorded by each model; no time conversion is made by the study
+  quantities:
+    counts: molecules per cell
+    differences: dimensionless, relative unless stated
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-28'
+  thresholds:
+    critical-faults-caught: 100%
+    other-seeded-faults-caught: 100%
+    random-faults-accounted-for: 100%
+    no-test-that-cannot-fail: '0'
+    feature-grid-tested: 100%
+    no-unexplained-skip: '0'
+    numerical-lines-run: 100%
+  criteria:
+  - test: critical-faults-caught
+    prior: 'Expected if the hypothesis holds: 100%.'
+  - test: other-seeded-faults-caught
+    prior: 'Expected if the hypothesis holds: 100%.'
+  - test: random-faults-accounted-for
+    prior: 'Expected if the hypothesis holds: 100%.'
+  - test: no-test-that-cannot-fail
+    prior: 'Expected if the hypothesis holds: 0.'
+  - test: feature-grid-tested
+    prior: 'Expected if the hypothesis holds: 100%.'
+  - test: no-unexplained-skip
+    prior: 'Expected if the hypothesis holds: 0.'
+  - test: numerical-lines-run
+    prior: 'Expected if the hypothesis holds: 100%.'
+behavior_tests:
+- name: critical-faults-caught
+  description: Seeded faults of the critical classes (invented value, wrong id or match, unwanted write) caught
+  measure:
+    kind: derived
+    statistic: critical_faults_caught
+    description: Seeded faults of the critical classes (invented value, wrong id or match, unwanted write) caught
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: other-seeded-faults-caught
+  description: All other seeded faults caught
+  measure:
+    kind: derived
+    statistic: other_seeded_faults_caught
+    description: All other seeded faults caught
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: random-faults-accounted-for
+  description: Random faults caught by a test, or shown to change nothing a user could see
+  measure:
+    kind: derived
+    statistic: random_faults_accounted_for
+    description: Random faults caught by a test, or shown to change nothing a user could see
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: no-test-that-cannot-fail
+  description: Tests that cannot fail
+  measure:
+    kind: derived
+    statistic: no_test_that_cannot_fail
+    description: Tests that cannot fail
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: '0'
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: feature-grid-tested
+  description: Supported feature by model cells with at least one end-to-end test
+  measure:
+    kind: derived
+    statistic: feature_grid_tested
+    description: Supported feature by model cells with at least one end-to-end test
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: no-unexplained-skip
+  description: Skipped tests without a stated reason
+  measure:
+    kind: derived
+    statistic: no_unexplained_skip
+    description: Skipped tests without a stated reason
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: '0'
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: numerical-lines-run
+  description: Lines of the numerical modules run by a test, or listed with the reason they are not
+  measure:
+    kind: derived
+    statistic: numerical_lines_run
+    description: Lines of the numerical modules run by a test, or listed with the reason they are not
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+readouts:
+- name: critical_faults_caught
+  description: Seeded faults of the critical classes (invented value, wrong id or match, unwanted write) caught
+  source: derived by the grading script
+- name: other_seeded_faults_caught
+  description: All other seeded faults caught
+  source: derived by the grading script
+- name: random_faults_accounted_for
+  description: Random faults caught by a test, or shown to change nothing a user could see
+  source: derived by the grading script
+- name: no_test_that_cannot_fail
+  description: Tests that cannot fail
+  source: derived by the grading script
+- name: feature_grid_tested
+  description: Supported feature by model cells with at least one end-to-end test
+  source: derived by the grading script
+- name: no_unexplained_skip
+  description: Skipped tests without a stated reason
+  source: derived by the grading script
+- name: numerical_lines_run
+  description: Lines of the numerical modules run by a test, or listed with the reason they are not
+  source: derived by the grading script
+- name: random_faults_caught_today
+  description: Random faults caught by the tests as they are, with a 95% interval
+  source: derived by the grading script
+  note: 'Reported, not graded; no limit: the starting point'
+visualizations:
+- name: 'PLANNED: Rigor of the existing tests'
+  status: planned
+  address: planned:explorer-07-test-rigor
+  config:
+    title: 'PLANNED: faults caught and missed, by fault class'
+controls:
+  negative:
+  - name: negative-control
+    description: The unchanged code passes 3 times in a row, so that a failure means a fault was found.
+falsifiability: A fault a user would see that no test catches.
+simulation_set:
+- name: no-new-simulation
+  base_model: viva_mgen.composites.mgen.mycoplasma_genitalium
+  condition: Uses model builds, existing recordings and the tests' own short recordings.
+  applies_tests:
+  - critical-faults-caught
+  - other-seeded-faults-caught
+  - random-faults-accounted-for
+  - no-test-that-cannot-fail
+  - feature-grid-tested
+  - no-unexplained-skip
+  - numerical-lines-run
+  status: planned
+implementation_requirements:
+- title: Write the independent reference and the grading script in analysis/
+  status: open
+- title: Install coverage and mutation tools in a separate environment
+  status: open
+limitations:
+- Faults of a kind nobody thought of stay undetected.
+- 'Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer''s own tests,
+  in separate pull requests.'
+- 'Not yet run: no number here is a measurement.'
+conclusion_logic:
+  if_pass: 'The hypothesis holds for the version tested: They detect every fault that changes what a user sees.'
+  if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
+    with its own test, and the whole study is repeated at a new frozen commit.

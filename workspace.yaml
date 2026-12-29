@@ -1,0 +1,20 @@
+# Makes this repository a workspace, so that the workbench can open the investigations about the Explorer.
+# Nothing under workspace/ is installed with the package or collected by its tests.
+schema_version: 2
+name: viva-wholecell-explorer
+created: "2026-12-28"
+plugin_version: 0.9.10
+package_path: src/viva_wholecell_explorer
+layout:
+  studies: workspace/studies
+  investigations: workspace/investigations
+  references: workspace/references
+  datasets: workspace/datasets
+  reports: workspace/reports
+observables: []
+visualizations: []
+simulations: []
+datasets: []
+references_bib: workspace/references/papers.bib
+server:
+  enabled: false

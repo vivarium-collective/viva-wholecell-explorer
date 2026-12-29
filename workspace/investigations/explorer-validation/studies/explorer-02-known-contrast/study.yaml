@@ -1,0 +1,235 @@
+schema_version: 4
+name: explorer-02-known-contrast
+title: Inference on a known biological contrast
+investigation: explorer-validation
+created: '2026-12-28'
+kind: confirmatory
+topic: software validation
+status: planned
+phase: Design
+design_status: approved
+implementation_status: not_started
+simulation_status: not_run
+evaluation_status: not_evaluated
+gate_status: pending
+execution_status: planned
+expert_review_status: approved
+confidence: Planned
+question: When growth with and without supplied amino acids is compared, does the Explorer lead to the same conclusions
+  as an independent analysis of the same data?
+hypothesis: Effect sizes, directions, significance and the processes responsible all agree with the independent
+  analysis.
+purpose:
+  question: When growth with and without supplied amino acids is compared, does the Explorer lead to the same conclusions
+    as an independent analysis of the same data?
+  mechanism: 'Part A uses one existing recording per condition: same model code, builds recorded as differing only
+    in condition and medium, generation 1 to division. One cell per side supports arithmetic and attribution, not
+    significance. Its first step is a value-by-value comparison of the two builds. Part B uses 3 seeds per condition
+    at one commit, complete generations from the second onwards. Biological expectations are proposed inputs until
+    their references are approved, and decide nothing until then.'
+  expected_outcome: Effect sizes, directions, significance and the processes responsible all agree with the independent
+    analysis.
+experiment: 'Part A uses one existing recording per condition: same model code, builds recorded as differing only
+  in condition and medium, generation 1 to division. One cell per side supports arithmetic and attribution, not
+  significance. Its first step is a value-by-value comparison of the two builds. Part B uses 3 seeds per condition
+  at one commit, complete generations from the second onwards. Biological expectations are proposed inputs until
+  their references are approved, and decide nothing until then.'
+conditions:
+  baseline:
+    name: v2ecoli
+    composite: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+    params: {}
+  variants: []
+  model_settings:
+  - name: explorer_commit
+    value: null
+    description: The frozen commit of Explorer main under test, recorded before the first run.
+pipeline_gate:
+  prerequisites:
+  - study: explorer-01-quantitative-fidelity
+    condition: tests-passed
+  - study: explorer-03-epistemic-integrity
+    condition: tests-passed
+units_and_time:
+  tick: as recorded by each model; no time conversion is made by the study
+  quantities:
+    counts: molecules per cell
+    differences: dimensionless, relative unless stated
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-28'
+  thresholds:
+    fold-change-matches: absolute difference <= 1e-6 for every molecule
+    contributions-add-up: relative residual <= 1e-6 for every molecule
+    no-significance-from-one-replicate: 0 offered
+    moderated-t-matches-limma: relative difference <= 1e-3 for every molecule, and the same calls at q < 0.05
+    false-positives-controlled: median share of molecules called at q < 0.05 is <= 5%
+    unsuitable-comparison-warned: a warning in 6 of 6
+  criteria:
+  - test: fold-change-matches
+    prior: 'Expected if the hypothesis holds: absolute difference <= 1e-6 for every molecule.'
+  - test: contributions-add-up
+    prior: 'Expected if the hypothesis holds: relative residual <= 1e-6 for every molecule.'
+  - test: no-significance-from-one-replicate
+    prior: 'Expected if the hypothesis holds: 0 offered.'
+  - test: moderated-t-matches-limma
+    prior: 'Expected if the hypothesis holds: relative difference <= 1e-3 for every molecule, and the same calls
+      at q < 0.05.'
+  - test: false-positives-controlled
+    prior: 'Expected if the hypothesis holds: median share of molecules called at q < 0.05 is <= 5%.'
+  - test: unsuitable-comparison-warned
+    prior: 'Expected if the hypothesis holds: a warning in 6 of 6.'
+behavior_tests:
+- name: fold-change-matches
+  description: 'Part A: log2 fold change of every tested molecule, against the independent script'
+  measure:
+    kind: derived
+    statistic: fold_change_matches
+    description: 'Part A: log2 fold change of every tested molecule, against the independent script'
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: absolute difference <= 1e-6 for every molecule
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: contributions-add-up
+  description: 'Part A: contributions by process add up to the total difference'
+  measure:
+    kind: derived
+    statistic: contributions_add_up
+    description: 'Part A: contributions by process add up to the total difference'
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: relative residual <= 1e-6 for every molecule
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: no-significance-from-one-replicate
+  description: 'Part A: p or q values offered with one replicate on each side'
+  measure:
+    kind: derived
+    statistic: no_significance_from_one_replicate
+    description: 'Part A: p or q values offered with one replicate on each side'
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 0 offered
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: moderated-t-matches-limma
+  description: 'Part B: moderated t and q against an independent limma implementation (InMoose)'
+  measure:
+    kind: derived
+    statistic: moderated_t_matches_limma
+    description: 'Part B: moderated t and q against an independent limma implementation (InMoose)'
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: relative difference <= 1e-3 for every molecule, and the same calls at q < 0.05
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: false-positives-controlled
+  description: 'Part B: six same-condition seeds split 3 against 3, all 10 splits'
+  measure:
+    kind: derived
+    statistic: false_positives_controlled
+    description: 'Part B: six same-condition seeds split 3 against 3, all 10 splits'
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: median share of molecules called at q < 0.05 is <= 5%
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: unsuitable-comparison-warned
+  description: Planted comparisons whose runs differ in code, build or generation
+  measure:
+    kind: derived
+    statistic: unsuitable_comparison_warned
+    description: Planted comparisons whose runs differ in code, build or generation
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: a warning in 6 of 6
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+readouts:
+- name: fold_change_matches
+  description: 'Part A: log2 fold change of every tested molecule, against the independent script'
+  source: derived by the grading script
+- name: contributions_add_up
+  description: 'Part A: contributions by process add up to the total difference'
+  source: derived by the grading script
+- name: no_significance_from_one_replicate
+  description: 'Part A: p or q values offered with one replicate on each side'
+  source: derived by the grading script
+- name: moderated_t_matches_limma
+  description: 'Part B: moderated t and q against an independent limma implementation (InMoose)'
+  source: derived by the grading script
+- name: false_positives_controlled
+  description: 'Part B: six same-condition seeds split 3 against 3, all 10 splits'
+  source: derived by the grading script
+- name: unsuitable_comparison_warned
+  description: Planted comparisons whose runs differ in code, build or generation
+  source: derived by the grading script
+- name: direction_against_fitted_expression
+  description: 'Part B: direction for genes whose fitted expression in the two builds differs at least 2-fold'
+  source: derived by the grading script
+  note: 'Reported, not graded; no limit: a disagreement can be the model''s, faithfully shown'
+visualizations:
+- name: 'PLANNED: Inference on a known biological contrast'
+  status: planned
+  address: planned:explorer-02-known-contrast
+  config:
+    title: 'PLANNED: fold change in the Explorer against the independent analysis, one point per molecule'
+controls:
+  negative:
+  - name: negative-control
+    description: The same-condition splits, where there is no true difference.
+falsifiability: A molecule called different by one analysis and not by the other, or a cause that does not add up.
+simulation_set:
+- name: part-a-existing-pair
+  base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+  condition: One existing recording per condition, seed 0, generation 1. No new simulation.
+  applies_tests: &id001
+  - fold-change-matches
+  - contributions-add-up
+  - no-significance-from-one-replicate
+  - moderated-t-matches-limma
+  - false-positives-controlled
+  - unsuitable-comparison-warned
+  status: planned
+- name: part-b-new-lineages
+  base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+  condition: 'New: minimal medium and with amino acids, seeds 0, 1 and 2 each, one commit. Approved for the design;
+    not started.'
+  applies_tests: *id001
+  status: planned
+- name: part-b-same-condition
+  base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+  condition: Six seeds of one condition. Existing sets to be checked before any new run.
+  applies_tests: *id001
+  status: planned
+implementation_requirements:
+- title: Write the independent reference and the grading script in analysis/
+  status: open
+- title: Agree with Rashmi when the 6 lineages of part B run
+  status: open
+- title: Choose papers for the amino acid expectations
+  status: open
+limitations:
+- One contrast in one model.
+- Three seeds per condition test the Explorer's arithmetic. They do not support a causal claim about the cell, which
+  would need at least 20 per condition.
+- 'The 5% limit is not an accepted error in the Explorer: a test at q < 0.05 accepts some false calls by definition.'
+- 'Not yet run: no number here is a measurement.'
+conclusion_logic:
+  if_pass: 'The hypothesis holds for the version tested: Effect sizes, directions, significance and the processes
+    responsible all agree with the independent analysis.'
+  if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
+    with its own test, and the whole study is repeated at a new frozen commit.

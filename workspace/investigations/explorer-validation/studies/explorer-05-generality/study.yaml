@@ -1,0 +1,221 @@
+schema_version: 4
+name: explorer-05-generality
+title: Generality across the three models
+investigation: explorer-validation
+created: '2026-12-28'
+kind: confirmatory
+topic: software validation
+status: planned
+phase: Design
+design_status: approved
+implementation_status: not_started
+simulation_status: not_run
+evaluation_status: not_evaluated
+gate_status: pending
+execution_status: planned
+expert_review_status: approved
+confidence: Planned
+question: Do the same pages work for v2ecoli, vEcoli and viva-mgen, two organisms and three codebases, without model-specific
+  code in the viewer?
+hypothesis: Each feature either works correctly or says it is unavailable, according to what the model declares.
+purpose:
+  question: Do the same pages work for v2ecoli, vEcoli and viva-mgen, two organisms and three codebases, without
+    model-specific code in the viewer?
+  mechanism: Every page is visited for each model, and a feature by model grid is filled in. Values are compared
+    with an independent reader. The vEcoli build used must be no older than that checkout's model code.
+  expected_outcome: Each feature either works correctly or says it is unavailable, according to what the model declares.
+experiment: Every page is visited for each model, and a feature by model grid is filled in. Values are compared
+  with an independent reader. The vEcoli build used must be no older than that checkout's model code.
+conditions:
+  baseline:
+    name: v2ecoli
+    composite: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+    params: {}
+  variants:
+  - name: vEcoli
+    composite: v2ecoli.composites.vecoli.vecoli
+    params: {}
+    description: The Explorer opened on vEcoli.
+  - name: viva-mgen
+    composite: viva_mgen.composites.mgen.mycoplasma_genitalium
+    params: {}
+    description: The Explorer opened on viva-mgen.
+  model_settings:
+  - name: explorer_commit
+    value: null
+    description: The frozen commit of Explorer main under test, recorded before the first run.
+pipeline_gate:
+  prerequisites:
+  - study: explorer-01-quantitative-fidelity
+    condition: tests-passed
+  - study: explorer-03-epistemic-integrity
+    condition: tests-passed
+  - study: explorer-04-non-interference
+    condition: tests-passed
+units_and_time:
+  tick: as recorded by each model; no time conversion is made by the study
+  quantities:
+    counts: molecules per cell
+    differences: dimensionless, relative unless stated
+preregistered:
+  declared_before_runs: true
+  date: '2026-12-28'
+  thresholds:
+    conformance-passes: all checks pass for 3 of 3 models
+    feature-grid-complete: 100%, and 0 silently empty pages
+    values-match-raw-each-model: 0 mismatches
+    no-wrong-model-wording: 0 cases
+    no-new-model-names-in-viewer: no more than the count recorded in tests/model_literals.json
+    no-page-errors: '0'
+  criteria:
+  - test: conformance-passes
+    prior: 'Expected if the hypothesis holds: all checks pass for 3 of 3 models.'
+  - test: feature-grid-complete
+    prior: 'Expected if the hypothesis holds: 100%, and 0 silently empty pages.'
+  - test: values-match-raw-each-model
+    prior: 'Expected if the hypothesis holds: 0 mismatches.'
+  - test: no-wrong-model-wording
+    prior: 'Expected if the hypothesis holds: 0 cases.'
+  - test: no-new-model-names-in-viewer
+    prior: 'Expected if the hypothesis holds: no more than the count recorded in tests/model_literals.json.'
+  - test: no-page-errors
+    prior: 'Expected if the hypothesis holds: 0.'
+behavior_tests:
+- name: conformance-passes
+  description: The Explorer's conformance check, for each model
+  measure:
+    kind: derived
+    statistic: conformance_passes
+    description: The Explorer's conformance check, for each model
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: all checks pass for 3 of 3 models
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: feature-grid-complete
+  description: Feature by model cells that are correct, or unavailable with a reason
+  measure:
+    kind: derived
+    statistic: feature_grid_complete
+    description: Feature by model cells that are correct, or unavailable with a reason
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 100%, and 0 silently empty pages
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: values-match-raw-each-model
+  description: 300 random values per model against an independent reader
+  measure:
+    kind: derived
+    statistic: values_match_raw_each_model
+    description: 300 random values per model against an independent reader
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 0 mismatches
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: no-wrong-model-wording
+  description: Wording that belongs to another organism or model
+  measure:
+    kind: derived
+    statistic: no_wrong_model_wording
+    description: Wording that belongs to another organism or model
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: 0 cases
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: no-new-model-names-in-viewer
+  description: Model names in the viewer's code, file by file
+  measure:
+    kind: derived
+    statistic: no_new_model_names_in_viewer
+    description: Model names in the viewer's code, file by file
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: no more than the count recorded in tests/model_literals.json
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+- name: no-page-errors
+  description: Script or server errors while visiting every page
+  measure:
+    kind: derived
+    statistic: no_page_errors
+    description: Script or server errors while visiting every page
+    source: grading script in this study's analysis/, from data read without the Explorer's code
+  pass_if: '0'
+  classification: hard
+  gate_class: acceptance_criterion
+  provenance: theory
+  provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
+  result: pending
+readouts:
+- name: conformance_passes
+  description: The Explorer's conformance check, for each model
+  source: derived by the grading script
+- name: feature_grid_complete
+  description: Feature by model cells that are correct, or unavailable with a reason
+  source: derived by the grading script
+- name: values_match_raw_each_model
+  description: 300 random values per model against an independent reader
+  source: derived by the grading script
+- name: no_wrong_model_wording
+  description: Wording that belongs to another organism or model
+  source: derived by the grading script
+- name: no_new_model_names_in_viewer
+  description: Model names in the viewer's code, file by file
+  source: derived by the grading script
+- name: no_page_errors
+  description: Script or server errors while visiting every page
+  source: derived by the grading script
+visualizations:
+- name: 'PLANNED: Generality across the three models'
+  status: planned
+  address: planned:explorer-05-generality
+  config:
+    title: 'PLANNED: feature by model grid: correct, unavailable with a reason, or wrong'
+controls:
+  negative:
+  - name: negative-control
+    description: 'A model with one view removed: the pages that need it must say so.'
+falsifiability: A page that is right for one model and wrong or silently empty for another.
+simulation_set:
+- name: existing-v2ecoli-and-mgen
+  base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
+  condition: Existing recordings. No new simulation.
+  applies_tests: &id001
+  - conformance-passes
+  - feature-grid-complete
+  - values-match-raw-each-model
+  - no-wrong-model-wording
+  - no-new-model-names-in-viewer
+  - no-page-errors
+  status: planned
+- name: vecoli-recording
+  base_model: v2ecoli.composites.vecoli.vecoli
+  condition: 'New: one short vEcoli recording; none exists yet. Needs approval to run.'
+  applies_tests: *id001
+  status: planned
+implementation_requirements:
+- title: Write the independent reference and the grading script in analysis/
+  status: open
+- title: Agree with Rashmi when the vEcoli recording runs
+  status: open
+limitations:
+- v2ecoli and vEcoli share an ancestor, so viva-mgen carries most of the evidence for generality.
+- 'Not yet run: no number here is a measurement.'
+conclusion_logic:
+  if_pass: 'The hypothesis holds for the version tested: Each feature either works correctly or says it is unavailable,
+    according to what the model declares.'
+  if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
+    with its own test, and the whole study is repeated at a new frozen commit.
