@@ -1,5 +1,5 @@
-# Runs study 7's first two stages on GitHub's machines, which are thrown away after each job. NOT ACTIVE HERE: it runs only
-# once it is copied to .github/workflows/, and then once for each push that changes analysis/start_github.txt.
+# Runs study 7's first two stages on GitHub's machines, which are thrown away after each job. The copy in .github/workflows/ is
+# the one that runs, once for each push that changes analysis/start_github.txt.
 name: Study 7, faults
 on:
   push:
@@ -28,6 +28,7 @@ jobs:
       - run: |
           echo "${{ steps.plan.outputs.explorer }}" > frozen/COMMIT
           (cd viva-mgen && uv sync --frozen)
+          cp -a viva-mgen viva-mgen-clean
           uv venv --python 3.12 .venv
           uv pip install -e "./frozen[test]" playwright inmoose pyyaml
           .venv/bin/python -m playwright install --with-deps chromium
@@ -36,7 +37,7 @@ jobs:
         with: {name: control, path: "${{ env.ANALYSIS }}/results"}
       - name: Run
         run: |
-          run() { .venv/bin/python $ANALYSIS/run_faults.py "$1" --explorer frozen --work /tmp/work --mgen viva-mgen --python "$PWD/.venv/bin/python" "${@:2}"; }
+          run() { .venv/bin/python $ANALYSIS/run_faults.py "$1" --explorer frozen --work /tmp/work --mgen viva-mgen --mgen-clean viva-mgen-clean --python "$PWD/.venv/bin/python" "${@:2}"; }
           if [ -n "${{ matrix.part }}" ]; then run no-model --part ${{ matrix.part }}/24; run viva-mgen --part ${{ matrix.part }}/24
           else run no-model --control; run viva-mgen --control; fi
       - uses: actions/upload-artifact@v4

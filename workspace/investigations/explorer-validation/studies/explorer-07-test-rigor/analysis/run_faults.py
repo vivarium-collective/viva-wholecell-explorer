@@ -1,8 +1,9 @@
 """Run one stage of the study: put each fault into a disposable copy of the Explorer and see whether its tests notice.
 
-    python run_faults.py <stage> --explorer <frozen copy> --work <new folder> [--mgen <viva-mgen checkout>]
+    python run_faults.py <stage> --explorer <frozen copy> --work <new folder> [--mgen <viva-mgen checkout> [--mgen-clean <untouched copy>]]
                          [--v2ecoli <v2ecoli checkout>] [--python <python>] [--ids S01,R003 | --part 2/8 | --control]
 
+With --mgen-clean, viva-mgen is put back as it was before every run, so that nothing one fault wrote there reaches the next.
 --control runs the unchanged code instead, and --record runs it once while noting which lines, pages and requests the tests
 use (needs the coverage package in the folder named by --coverage). One result a fault goes to results/<stage>/<id>.json. Off GitHub every test runs
 under macOS's sandbox-exec, which refuses to write anywhere but the work folder, so that no fault can touch a real model.
@@ -88,6 +89,12 @@ def one(stage: str, fault: dict | None, name: str, a) -> dict:
     env = {k: v for k, v in os.environ.items() if k not in ("VIVA_MGEN_REPO", "V2ECOLI_CACHE_DIR", "VIVA_WHOLECELL_EXPLORER_MODEL_REPO")
            and not k.startswith(("GITHUB_TOKEN", "ACTIONS_"))}
     env |= {"PYTHONPATH": str(code / "src"), "TMPDIR": str(box / "tmp"), "PYTHONDONTWRITEBYTECODE": "1"}
+    if a.mgen_clean:
+        subprocess.run(["rsync", "-a", "--delete", f"{a.mgen_clean}/", f"{a.mgen}/"], check=True)
+    where = subprocess.run([a.python, "-c", "import viva_wholecell_explorer as v; print(v.__file__)"], cwd=box, env=env,
+                           capture_output=True, text=True).stdout.strip()
+    if fault is None and not where.startswith(str(code)):
+        sys.exit(f"the tests would load another copy of the Explorer: {where}")
     if stage != "no-model" and a.mgen:
         env["VIVA_MGEN_REPO"] = str(a.mgen)
     if stage in ("v2ecoli", "check-programs"):
@@ -173,7 +180,7 @@ def main() -> int:
     ap.add_argument("stage", choices=STAGES)
     for x in ("--explorer", "--work"):
         ap.add_argument(x, type=Path, required=True)
-    for x in ("--mgen", "--v2ecoli"):
+    for x in ("--mgen", "--mgen-clean", "--v2ecoli"):
         ap.add_argument(x, type=Path)
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--ids")
@@ -184,6 +191,7 @@ def main() -> int:
     a = ap.parse_args()
     a.github = os.environ.get("GITHUB_ACTIONS") == "true"
     a.work, a.explorer = a.work.resolve(), a.explorer.resolve()
+    a.mgen, a.mgen_clean, a.v2ecoli = (p and p.resolve() for p in (a.mgen, a.mgen_clean, a.v2ecoli))
     if not a.github and sys.platform != "darwin":
         sys.exit("off GitHub this needs macOS, whose sandbox-exec keeps a fault from writing outside the work folder")
     if (a.explorer / "COMMIT").read_text().strip() != PLAN["explorer_commit"]:
