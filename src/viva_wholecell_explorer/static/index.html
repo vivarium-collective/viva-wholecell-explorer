@@ -212,6 +212,8 @@ body.sideresize { cursor: col-resize; user-select: none; }
 .app.browsing .facts { grid-template-columns: 1fr; }
 .side { position: sticky; top: var(--head); height: calc(100vh - var(--head)); overflow-y: auto;
   background: var(--panel); border-right: 1px solid var(--line); padding: 24px 22px 32px; }
+/* What is on a page fills the room it has, on any screen: no fixed max-width on words, cards, tables or drawings (a drawing: grown()).
+   The few things meant to stay narrow are listed, each with why, in tests/test_page_width.py, which fails on any other. */
 .main { padding: 24px 28px 48px; min-width: 0; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .span-2 { grid-column: 1 / -1; }
@@ -1030,12 +1032,12 @@ button.primary:disabled { opacity: .55; cursor: default; }
   background: linear-gradient(to right, transparent, var(--panel)); }
 .btab th[data-sort]:hover { color: var(--accent); }
 .btab td { font-size: 13px; vertical-align: top; }
-.btab td.bname { min-width: 160px; max-width: 280px; overflow-wrap: anywhere; }
+.btab td.bname { min-width: 160px; max-width: max(280px, 18vw); overflow-wrap: anywhere; }
 .btab .bsub { max-width: 270px; }
 .btab td.bclip { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1400px) { .btab td.bname { max-width: 230px; } .btab .bsub { max-width: 220px; } }
 .btab td, .btab th { padding: 6px 8px; }
-.btab .bsub { font-size: 11.5px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
+.btab .bsub { font-size: 11.5px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: max(340px, 18vw); }
 .bpager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
 .bpager .more { margin: 0; } .bpager .more:disabled { opacity: .4; cursor: default; }
 
@@ -1107,7 +1109,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 .howdetail { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .howpop { position: fixed; z-index: 30; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); max-height: calc(100vh - 24px); overflow: auto; overscroll-behavior: contain; }
 .howdetail h4 { margin: 0 0 4px; font-size: 14px; }
-.howdetail p { margin: 4px 0; max-width: 95ch; font-size: 13px; }
+.howdetail p { margin: 4px 0; font-size: 13px; }
 .howdetail .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 12.5px; margin-top: 8px; }
 .howdetail .kv > span, .howdetail p { overflow-wrap: anywhere; }
 .howdetail .kv b { color: var(--muted); font-weight: 500; }
@@ -1163,7 +1165,7 @@ button.howpart:hover, button.howpart:focus-visible { border-color: var(--accent)
 h3.gh { margin-top: 0; }
 .gbuild label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 14px 6px 0; }
 .gbuild label.grow { display: flex; } .gbuild label.grow input { flex: 1; }
-.gbuild input:not([type=radio]):not([type=checkbox]), .gbuild select, .gtools input, .gtools select, .gfilter select, .gfilter input, #g-csm select, .ctr h4 select, .plhead select, .plfind input { font: 13px var(--font); padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
+.gbuild input:not([type=radio]):not([type=checkbox]), .gbuild select, .gtools input, .gtools select, .gfilter select, .gfilter input, #g-csm select, .ctr h4 select, .plhead select, .mmbar select, .plfind input { font: 13px var(--font); padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
 .gbuild input[type=number] { width: 80px; }
 .gcards { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 .gcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 300px; background: var(--panel-2); }
@@ -1198,8 +1200,8 @@ canvas.gvol { cursor: crosshair; touch-action: pan-y; } canvas.gvol.on { cursor:
 .gmtab { border-collapse: collapse; } .gmtab th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; } .gmtab td { padding: 3px 0; }
 .ggroups { display: flex; flex-wrap: wrap; gap: 10px 12px; font-size: 13px; } .ggroups > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; } .ggroups ul { margin: 4px 0 0; padding-left: 18px; }
 .gover { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 680px), 1fr)); gap: 24px; }
-.gcon { font-size: 13px; max-width: 1100px; } .gvolrow { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-start; }
-.gvolrow > .gvolbox { flex: 1 1 420px; max-width: 760px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
+.gcon { font-size: 13px; } .gvolrow { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: flex-start; }
+.gvolrow > .gvolbox { flex: 1 1 420px; min-width: 0; } .gvolrow > .gphist { flex: 0 0 230px; } .gkinds { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-bottom: 4px; } .gcounts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin: 4px 0 6px; }
 .gup { color: var(--up); } .gdown { color: var(--down); }
 canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 12px; margin: 4px 0 0; }
 .gkey { font-size: 12.5px; margin: 6px 0 0; } .gkey ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; } .gkey li { display: inline-flex; align-items: center; gap: 7px; }
@@ -1215,14 +1217,14 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .gsaved { list-style: none; padding: 0; margin: 0; font-size: 13px; } .gsaved li { margin-bottom: 8px; } .gsaved a[aria-current] { font-weight: 600; }
 .gplots { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; } .gplots svg { max-width: 100%; height: auto; }
 .glegend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin: 2px 0 4px; } .glegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-.ctr { margin-top: 10px; max-width: 640px; } .ctr h4 { margin: 0 0 2px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .ctr h4 select { font-size: 12px; max-width: 100%; }
+.ctr { margin-top: 10px; } .ctr h4 { margin: 0 0 2px; font-size: 13px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .ctr h4 select { font-size: 12px; max-width: 100%; }
 .ctr .ctrsum { font-size: 12.5px; margin: 2px 0 6px; } .ctr .ctrrow { display: grid; grid-template-columns: minmax(84px, 1.1fr) minmax(0, 1.6fr) auto; gap: 8px; align-items: center; padding: 2px 0; font-size: 12.5px; }
 .ctr .ctrbar { position: relative; height: 12px; background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat; } .ctr .ctrbar i { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
 .ctr .ctrv { font-variant-numeric: tabular-nums; text-align: right; min-width: 56px; } .ctr .ctrtog { border: 0; background: none; padding: 0 2px 0 0; margin: 0; cursor: pointer; color: var(--muted); font-size: 11px; width: 14px; } .ctr .ctrtog[aria-expanded="true"] { transform: rotate(90deg); }
 .ctr .ctrrow.ctrcited { background: var(--accent-soft, color-mix(in srgb, var(--accent) 12%, transparent)); border-radius: 4px; }
 .ctr .ctrbelow { margin: 2px 0 8px 6px; padding: 6px 0 2px 12px; border-left: 2px solid var(--line); font-size: 12px; } .ctr .ctrbelow table { border-collapse: collapse; width: 100%; } .ctr .ctrbelow th { font-weight: 500; color: var(--muted); text-align: right; padding: 1px 0 3px 10px; } .ctr .ctrbelow th:first-child, .ctr .ctrbelow td:first-child { text-align: left; padding-left: 0; }
 .ctr .ctrbelow td { text-align: right; padding: 2px 0 2px 10px; font-variant-numeric: tabular-nums; vertical-align: top; } .ctr .ctrbelow tr.up td { color: var(--muted); font-size: 11.5px; } .ctr .ctrbelow tr.up td:first-child { padding-left: 14px; } .ctr .ctrbelow tr.most td { font-weight: 600; } .ctr .ctrbelow p { margin: 4px 0; }
-.csm { max-width: 760px; } .csm h4 { margin: 12px 0 4px; font-size: 13px; } .csm .csmrow { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 90px; gap: 10px; align-items: center; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; color: inherit; text-align: left; cursor: pointer; }
+.csm h4 { margin: 12px 0 4px; font-size: 13px; } .csm .csmrow { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 90px; gap: 10px; align-items: center; width: 100%; padding: 3px 6px; margin: 0 -6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12.5px; color: inherit; text-align: left; cursor: pointer; }
 .csm .csmrow:hover, .csm .csmrow[aria-pressed="true"] { background: var(--accent-soft); } .csm .csmbar { display: flex; height: 12px; } .csm .csmbar i { height: 100%; } .csm .csmbar i:first-child { border-radius: 2px 0 0 2px; } .csm .csmn { text-align: right; font-variant-numeric: tabular-nums; }
 .ctr .ctrdil { display: block; padding-left: 14px; cursor: help; }
 .ctr .ctrtot { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 4px; font-weight: 600; }
@@ -1237,18 +1239,19 @@ canvas.gvol { width: 100%; height: 330px; display: block; } .gcap { font-size: 1
 .gpres button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; font: 12.5px var(--font); color: var(--text); cursor: pointer; } .gpres button:hover { background: var(--hover); }
 .gpower { font-size: 13px; border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; border-left: 3px solid var(--line); background: var(--panel-2); }
 .gpower.warn { border-left-color: var(--warn); background: var(--warn-soft); } .gpower.mid { border-left-color: var(--s4); } .gpower.ok { border-left-color: var(--accent); }
-.ghelp { font-size: 12.5px; color: var(--muted); max-width: 900px; margin-top: 4px; } .ghelp p { margin: 6px 0; } .ghelp b { color: var(--text); }
+.ghelp { font-size: 12.5px; color: var(--muted); margin-top: 4px; } .ghelp p { margin: 6px 0; } .ghelp b { color: var(--text); }
 .gbuild, .ginforoot { position: relative; } .ginfobtn { padding: 0 6px; margin-left: 2px; font-size: 12px; line-height: 22px; min-width: 24px; vertical-align: 1px; }
 .plkeypop.ginfopop { max-width: 560px; right: auto; } .gsavedin .mono { overflow-wrap: anywhere; }
 .ghelp details { margin-top: 6px; } .ghelp summary { cursor: pointer; color: var(--accent); } .ghelp ol { margin: 6px 0; padding-left: 20px; }
 tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 /* ---------- cell player (#player) ---------- */
 /* the Metabolism page: the map beside what is clicked, what it leaves out and the medium */
-.mmwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+.mmbar { margin-bottom: 14px; }       /* as under the other views' bars */
+.mmwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
 .mmmap { position: relative; padding: 0; overflow: hidden; }
-#mm-svg { display: block; width: 100%; height: calc(100vh - 190px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
+#mm-svg { display: block; width: 100%; height: calc(100vh - 204px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
 #mm-svg .mmr, #mm-svg .mmm { cursor: pointer; }
-#net-cv { display: block; width: 100%; height: calc(100vh - 190px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
+#net-cv { display: block; width: 100%; height: calc(100vh - 204px); min-height: 420px; cursor: grab; background: var(--panel); touch-action: none; }
 .mnov { padding: 14px; } .mncards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .mncard { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: var(--text); background: var(--panel-2);
   border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; min-height: 96px; }
@@ -1270,7 +1273,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .netbar .plfind { margin-left: auto; } .netbar .plfind input { width: 170px; }      /* the same size in use (its results open wider, under it) */
 .netbar .plfind .plotres { left: auto; right: 0; } .netbar #net-range { flex: 1 1 110px; min-width: 90px; } #mm-svg.dragging, #mm-svg.dragging .mmr, #mm-svg.dragging .mmm { cursor: grabbing; }
 .mmzoom { position: absolute; right: 10px; top: 10px; display: flex; gap: 4px; }
-.mmside { max-height: calc(100vh - 190px); overflow: auto; font-size: 13px; }
+.mmside { max-height: calc(100vh - 204px); overflow: auto; font-size: 13px; }
 .mmside h3 { font-size: 13px; margin: 12px 0 4px; } .mmside .mmsel h3 { margin-top: 0; }
 .mmlist { list-style: none; padding: 0; margin: 0; } .mmlist li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
 .mmlist .num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
@@ -1356,7 +1359,7 @@ tr.gprop { cursor: pointer; } tr.gprop:hover td { background: var(--hover); }
 .pllayout { display: grid; grid-template-columns: minmax(360px, var(--plw, 44%)) 14px minmax(0, 1fr); gap: 0; align-items: start; }
 /* the handles: drag to trade the drawings' width for the charts', and one drawing's height for the other's (kept in
    the browser; a double click gives the fitted size back) */
-.plgrip { position: sticky; top: calc(var(--head) + var(--plbarh, 76px)); height: calc(100vh - var(--head) - 86px);
+.plgrip { position: sticky; top: calc(var(--head) + var(--plbarh, 76px)); height: calc(100vh - var(--head) - 96px);
   cursor: col-resize; touch-action: none; display: flex; justify-content: center; }
 .plgrip::after, .plsplit::after { content: ""; background: var(--line); border-radius: 2px; transition: background .15s; }
 .plgrip::after { width: 2px; height: 100%; opacity: 0; } .plgrip:hover::after, .plgrip.on::after { opacity: 1; }
@@ -1370,8 +1373,10 @@ body.pldrag, body.pldrag * { user-select: none; }
 /* each drawing's height: measured (plFitLeft) so the column fits the window with everything else in it */
 .plleft .plcwrap { max-width: min(100%, calc(var(--plhc, 30vh) * 2.15)); }
 .plleft .plcellcv { max-width: 100%; height: var(--plhk, 30vh); }   /* the card's whole width, the column's fitted height */
-.plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; }
+.plright { min-width: 0; } .plright > .panel { margin-bottom: 14px; } .plright > .panel:last-child { margin-bottom: 0; }
 .plchrom, .plcell { position: relative; }
+.plscalebar { margin-right: 10px; white-space: nowrap; } .plscalebar[hidden] { display: none; }
+.plscalebar i { display: inline-block; height: 5px; margin-right: 5px; border: solid var(--text); border-width: 0 1.5px 1.5px; box-sizing: border-box; }
 .pllook { margin-left: 8px; vertical-align: middle; font-weight: 400; }
 /* the Process card: a process drawn as its own picture */
 .plprocchip { padding-left: 8px; gap: 2px; } .plprocchip .plchipname { max-width: none; margin: 0 4px; }
@@ -1398,7 +1403,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plorigins { display: grid; grid-template-columns: auto minmax(0, 330px) auto; gap: 3px 10px; align-items: center; justify-content: start; font-size: 12px; margin: 0 0 10px; } .plorigins b { font-variant-numeric: tabular-nums; } .plorigins svg { display: block; }
 .plgpos { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .plmore summary { cursor: pointer; font-size: 12px; color: var(--muted); } .plmore[open] summary { margin-bottom: 6px; } .plwhole { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
-.pltrk { margin: 0 0 10px; } .pltrk svg { display: block; max-width: 640px; }
+.pltrk { margin: 0 0 10px; } .pltrk svg { display: block; max-width: 1024px; }
 .plrsub { font-size: 12.5px; font-weight: 600; margin: 0 0 4px; } .plrsum { font-size: 12.5px; } .plrsum b { font-size: 15px; font-variant-numeric: tabular-nums; }
 .plrgauge { position: relative; height: 13px; margin: 20px 0 3px; border-radius: 4px; background: var(--line-2); } .plrgauge i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--s1); }
 .plrgauge u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--warn); } .plrgauge span { position: absolute; bottom: 17px; transform: translateX(-50%); font-size: 11px; line-height: 1.2; color: var(--warn); white-space: nowrap; }
@@ -1445,7 +1450,7 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plchline i { margin-right: 3px; } .plchline i.plln { width: 14px; height: 3px; border-radius: 2px; } .plchline i.plhl { height: 6px; opacity: .6; }
 .plchline i.plx { width: auto; height: auto; background: none; font-style: normal; font-weight: 700; font-size: 11px; }
 .plright .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-.plright .plstripcharts .plchart svg { height: clamp(56px, 7vh, 120px); }   /* taller on a taller window */
+.plright .plstripcharts .plchart svg { height: var(--plch, clamp(56px, 7vh, 120px)); }   /* taller on a taller window; and as tall as fills it (plFitRight) */
 @media (max-width: 1100px) { .pllayout { grid-template-columns: minmax(0, 1fr); } .plgrip, .plsplit { display: none; } .plleft { position: static; max-height: none; overflow: visible; } }
 .plstrip { padding: 8px 12px; margin-bottom: 14px; }
 .plcharts.plstripcharts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: auto; gap: 10px; }
@@ -1470,18 +1475,22 @@ body.pldrag, body.pldrag * { user-select: none; }
 .gnramp { display: inline-block; width: 110px !important; height: 10px; border-radius: 3px; vertical-align: -1px; } .gndot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; } .gnrunbar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .gnrunbar:has(> #gn-valsay:empty) > #gn-valsay { display: none; }
 .gnx { border: 0; background: none; color: var(--muted); font: 16px/1 var(--font); padding: 4px 7px; border-radius: 6px; cursor: pointer; } .gnx:hover { color: var(--text); background: var(--accent-soft); } .gnx[hidden] { display: none; } .gnfind .gnx { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); } .gnfind .gnsec { margin: 8px 10px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .gnfind .plotres { position: absolute; z-index: 30; left: 0; top: 100%; width: min(480px, 84vw); box-shadow: var(--shadow); }
-.gnwrap { display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); gap: 14px; } .gnwrap[data-view="rows"] { grid-template-columns: minmax(0, 1fr); }
+/* the whole genome and the close-up, with a handle between them (kept in the browser; a double click gives the fitted width back).
+   Fitted: the ring as large as shows whole with its key, up to a third or so of the page; the cards reach the window's foot */
+.gnwrap { display: grid; grid-template-columns: minmax(340px, min(var(--gnw, max(460px, min(52%, var(--gnfit, 36%)))), 100% - 394px)) 14px minmax(0, 1fr); gap: 0; } .gnwrap[data-view="rows"] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.plgrip.gngrip { position: static; height: auto; display: flex; } .gnwrap[data-view="rows"] .gngrip { display: none; }
 .gnbox { position: relative; } .gnwrap[data-view="rows"] #gn-over { position: absolute; left: 0; } .gnwrap:not([data-view="rows"]) .gnrowctl { display: none; } .gnrowctl { align-items: center; } .gnstep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; } .gnstep[hidden] { display: none; } .gnrowctl .gnstep { margin-right: 14px; } .gnbar:has(~ .gnwrap[data-view="rows"]) .gnstep { display: none; } .gnrowctl .pbtn:disabled { opacity: .4; cursor: default; }
 /* the rows: what they show and the buttons stay in reach while they are scrolled through */
 .gnwrap[data-view="rows"] > .panel:first-child { display: flex; flex-direction: column; } .gnwrap[data-view="rows"] > .panel:first-child .gnhead { position: sticky; top: var(--head); z-index: 5; background: var(--panel); padding: 8px 0; margin: -8px 0 0; } .gnwrap[data-view="rows"] #gn-key { order: 1; margin: 0 0 10px; } .gnwrap[data-view="rows"] .gnbox { order: 2; }
 .pltip.gnpin { max-width: min(440px, 92vw); padding: 10px 30px 10px 14px; } .gnpin .gnbtns { margin-left: 0; }
 .gnside { display: grid; gap: 14px; align-content: start; min-width: 0; }
+@media (min-width: 901px) { .gnwrap:not([data-view="rows"]) { min-height: calc(100vh - var(--head) - 112px); } .gnwrap:not([data-view="rows"]) .gnside { grid-template-rows: auto 1fr; align-content: stretch; } }
 .gnhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; } .gnhead h3 { margin: 0; font-size: 14px; } .gnbtns { margin-left: auto; display: inline-flex; gap: 6px; } .gnbtns a { text-decoration: none; }
 .gnwrap canvas { display: block; width: 100%; } #gn-zoom { cursor: grab; touch-action: pan-y; }
 .gnkey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--muted); } .gnkey i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; } .gnkey .gnband { width: 18px; background: color-mix(in srgb, var(--muted) 20%, transparent); border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent); } .gnkey .gnout { border: 1.5px dashed var(--muted); }
 .gnup { color: var(--up); } .gndown { color: var(--down); }
 :is(#gn-info, .gnpin) dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 16px; margin: 6px 0 0; font-size: 13px; } :is(#gn-info, .gnpin) dt { color: var(--muted); } :is(#gn-info, .gnpin) dd { margin: 0; overflow-wrap: anywhere; } :is(#gn-info, .gnpin) ul { margin: 0; padding: 0; list-style: none; } #gn-info p { margin: 0; }
-@media (max-width: 900px) { .gnwrap { grid-template-columns: minmax(0, 1fr); } :is(#gn-info, .gnpin) dl { grid-template-columns: minmax(0, 1fr); gap: 1px; } :is(#gn-info, .gnpin) dd { margin-bottom: 6px; } }
+@media (max-width: 900px) { .gnwrap { grid-template-columns: minmax(0, 1fr); gap: 14px; } .plgrip.gngrip { display: none; } :is(#gn-info, .gnpin) dl { grid-template-columns: minmax(0, 1fr); gap: 1px; } :is(#gn-info, .gnpin) dd { margin-bottom: 6px; } }
 .pltip { position: fixed; z-index: 60; max-width: 320px; padding: 5px 9px; font-size: 12px; line-height: 1.35; color: var(--text);
   background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.14); pointer-events: none; }
 .plcwrap { position: relative; }
@@ -1496,6 +1505,8 @@ body.pldrag, body.pldrag * { user-select: none; }
 .plleg .plksym { font-size: 11px; }
 .plmass { margin: 6px 0 12px; } .plmh { font-size: 13px; margin-bottom: 4px; }
 .plbarm { display: flex; height: 16px; border-radius: 4px; overflow: hidden; background: var(--line-2); } .plbarm span { display: block; height: 100%; }
+.plmach { width: 100%; } .plmach :is(th, td) { vertical-align: middle; white-space: nowrap; } .plmach :is(th, td):nth-child(3) { width: 60%; min-width: 56px; } .plmach :is(th, td):nth-child(4) { text-align: left; }
+@media (max-width: 600px) { .plmach :is(th, td) { padding-left: 4px; padding-right: 4px; } .gtable.plmach :is(th, td):first-child { min-width: 0; white-space: normal; } .gtable.plmach th { white-space: normal; } }
 .plgauge { height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; } .plgauge span { display: block; height: 100%; background: var(--accent); }
 .plcharts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .plplot { display: flex; gap: 4px; } .plplot svg { flex: 1; min-width: 0; cursor: pointer; touch-action: pan-y; } .plhov { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; } .plax { flex: 0 0 32px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-size: 10.5px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1700,6 +1711,8 @@ let results = [], active = -1, seq = 0, timer = null, lastMatch = {};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+// how wide a drawing W units wide may be drawn: it fills its card, up to where its words would be too large to read easily
+const grown = (W) => `${Math.round(1.6 * W)}px`;
 showDemo();
 // a value not recorded (null, undefined, NaN) prints as "—", never "0" (Number(null) is 0)
 const fmt = (n) => n == null || (typeof n === "number" && isNaN(n)) ? "—" : Number(n).toLocaleString();
@@ -5849,7 +5862,7 @@ function drawFlow(box, o, s) {
   box.innerHTML = `
     <div class="csub">Processes acting on this species, top to bottom in execution order within a time step (same order in ${fmt(o.ticks_with_this_order)} of ${fmt(o.n_ticks)} time steps). Arrow width: mean molecules per time step; hover for details.</div>
     <div class="legend"><span><i style="background:var(--made)"></i>${WORDS.made}</span><span><i style="background:var(--used)"></i>${WORDS.used}</span><span><i style="background:transparent;border:1.5px dashed var(--muted)"></i>request / allocation (no mass transfer)</span>${mt ? `<span><svg width="22" height="10" style="vertical-align:middle"><line x1="0" x2="22" y1="5" y2="5" stroke="${C.muted}" stroke-width="1.8" stroke-dasharray="5 4"/></svg> made and used in the same time step (no change in count)</span>` : ""}</div>
-    <div class="tablewrap"><div class="chart" id="flowhost" style="min-width:400px;max-width:${W}px"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow of ${esc(s.species)} through the processes in one time step">${g}</svg></div></div>`;
+    <div class="tablewrap"><div class="chart" id="flowhost" style="min-width:400px;max-width:${grown(W)}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow of ${esc(s.species)} through the processes in one time step">${g}</svg></div></div>`;
   const host = document.getElementById("flowhost"), tip = tooltip(host);
   host.querySelectorAll("[data-hit]").forEach((el) => {
     const h = hits.find((x) => x.k === +el.dataset.hit);
@@ -9500,7 +9513,8 @@ function plFitLeft() {
   // from where the column is now (at the page's top it starts below the follow bar; scrolled, it sticks higher up)
   const stick = parseFloat(getComputedStyle(left).top), now = left.getBoundingClientRect().top;
   const top = Number.isFinite(stick) ? Math.max(now, stick) : now;
-  const room = document.documentElement.clientHeight - top - 12, rest = left.scrollHeight - drawn;
+  const room = document.documentElement.clientHeight - top - 16, rest = left.scrollHeight - drawn;
+  left.dataset.rest = rest;
   const total = Math.max(140 * n, Math.floor(room - rest));
   // the chromosome's share: half, or as dragged
   const split = a && b ? (PL_LAYOUT.split == null ? 0.5 : PL_LAYOUT.split) : a ? 1 : 0;
@@ -9508,37 +9522,57 @@ function plFitLeft() {
   // changed only by more than 2 px: the column's heights round differently at each size, so a 1 px change can come
   // back as the other value, and the drawings would shake between them while playing (as the width does, below)
   const set = (el, k, v) => { const was = parseFloat(el.style.getPropertyValue(k)); if (!(Math.abs(was - v) <= 2)) el.style.setProperty(k, `${v}px`); };
-  // as wide as the drawings need to be that tall (their shapes: the chromosome 2.15 wide to 1 high, the cell 1 to
-  // 0.42), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width; or
+  // as wide as the drawings need to be that tall (their shapes: the chromosome 2.15 wide to 1 high, the cell
+  // plCellWide), within 44% to 60% of the page: on a large screen they fill the height rather than stop at the width; or
   // as wide as the reader dragged them, leaving each side at least 360 px
   const panel = (a || b).closest(".panel");
   if (grid && panel) {
     const cs = getComputedStyle(panel), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + (left.offsetWidth - panel.clientWidth);
     const W = grid.clientWidth - 14;
     const w = PL_LAYOUT.w != null ? Math.round(Math.min(W - 360, Math.max(360, PL_LAYOUT.w * W)))
-      : Math.round(Math.min(0.6 * W, Math.max(0.44 * W, Math.ceil(Math.max(a ? hc * 2.15 : 0, b ? (total - hc) / 0.42 : 0) + pad))));
+      : Math.round(Math.min(0.6 * W, Math.max(0.44 * W, Math.ceil(Math.max(a ? hc * 2.15 : 0, b ? plCellWide(total - hc) : 0) + pad))));
     set(grid, "--plw", w);
     // a chromosome held narrower than its height asks for is drawn shorter: the cell has the rest
     if (a && b) hc = Math.min(hc, Math.floor((w - pad) / 2.15));
   }
   if (a) set(left, "--plhc", Math.max(100, hc));
   if (b) set(left, "--plhk", Math.max(100, total - (a ? Math.max(100, hc) : 0)));
+  plFitRight(room);
+}
+// the words around the drawings are written after the drawings are sized: when they take more lines, or fewer, than the
+// sizes allowed for (a time point just loaded), the drawings are fitted again
+function plFitAgain() {
+  const left = document.querySelector(".plleft"); if (!left || getComputedStyle(left).position !== "sticky") return;
+  const drawn = ["#pl-chrom", "#pl-cellcv"].reduce((h, q) => h + ($(q) ? $(q).offsetHeight : 0), 0);
+  if (Math.abs(left.scrollHeight - drawn - left.dataset.rest) > 2) { cancelAnimationFrame(PLAYER.fitRaf);
+    PLAYER.fitRaf = requestAnimationFrame(() => { if ($("#pl-cellcv")) { plDrawChrom(); plCell(); } }); }
+}
+// the right column, when it is shorter than the window: its charts are drawn taller, to end where the left column does
+function plFitRight(room) {
+  const right = document.querySelector(".plright"), last = right && right.lastElementChild; if (!last || scrollY > 0) return;
+  const svgs = [...right.querySelectorAll(".plstripcharts .plchart svg")]; if (!svgs.length) return;
+  const rows = new Set(svgs.map((x) => Math.round(x.getBoundingClientRect().top))).size, now = svgs[0].getBoundingClientRect().height;
+  const free = room - (last.getBoundingClientRect().bottom - right.getBoundingClientRect().top);
+  const h = Math.round(Math.max(Math.min(120, Math.max(56, innerHeight * .07)), Math.min(240, now + Math.floor(free / rows))));
+  if (Math.abs(h - now) > 2) right.style.setProperty("--plch", `${h}px`);
 }
 // the two handles: a drag redraws as it goes; a double click gives the fitted size back
+// a handle dragged: move(the press) gives what each move does, then redraw; done once let go
+function gripDrag(el, move, redraw, done) {
+  if (!el) return;
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add("on"); document.body.classList.add("pldrag");
+    const go = move(e);
+    const mv = (ev) => { go(ev); redraw(); };
+    const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+      el.classList.remove("on"); document.body.classList.remove("pldrag"); done(); };
+    el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  });
+}
 function plGrips() {
   const grid = document.querySelector(".pllayout"); if (!grid) return;
   const redraw = () => { cancelAnimationFrame(PLAYER.gripRaf); PLAYER.gripRaf = requestAnimationFrame(() => { plDrawChrom(); plCell(); }); };
-  const drag = (el, move) => {
-    if (!el) return;
-    el.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add("on"); document.body.classList.add("pldrag");
-      const go = move(e);
-      const mv = (ev) => { go(ev); redraw(); };
-      const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
-        el.classList.remove("on"); document.body.classList.remove("pldrag"); plLayoutKeep(); };
-      el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
-    });
-  };
+  const drag = (el, move) => gripDrag(el, move, redraw, plLayoutKeep);
   const grip = grid.querySelector(".plgrip"), split = grid.querySelector(".plsplit");
   drag(grip, () => (ev) => { const r = grid.getBoundingClientRect(); PL_LAYOUT.w = Math.min(0.85, Math.max(0.15, (ev.clientX - r.left - 7) / (r.width - 14))); });
   drag(split, (e) => {
@@ -10415,7 +10449,7 @@ function plGeneOne(f, spots, FX) {
     // the stretch drawn: from the first unit's start to the last one's end (not the units' lengths added up; each
     // unit's own on hover over its arrow)
     html += `<div class="cat" style="margin:6px 0 2px"><b>${esc(genes.join(", "))}</b> · <span title="${g.spans.map((sp) => { const s = plGenomeSpan(sp.prom, sp.forward, sp.hi - sp.lo); return `${esc((plTu(sp.id) || {}).name || sp.id)}: ${fmt(sp.hi - sp.lo)} bp${s ? `, genome position ${fmt(s[0])} → ${fmt(s[1])}` : ""}`; }).join(" · ")}">${g.spans.length} transcription unit${g.spans.length > 1 ? "s" : ""}</span> · <span title="region drawn: from the start of the first unit to the end of the last">${fmt(len)} bp shown</span>${where}</div>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
   });
   return html + (groups.length > shown.length ? `<div class="cat">+${fmt(groups.length - shown.length)} more region${groups.length - shown.length > 1 ? "s" : ""} (follow a subunit to show its own)</div>` : "");
 }
@@ -10653,7 +10687,7 @@ function plRelayOf(D) {
 function plRelayCharts(D) {
   const R = plRelayOf(D), g = D.group, T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3);
   const reg = R.here.find((q) => q.reg), sens = R.here.filter((q) => !q.reg), lost = new Set(R.gone.flatMap((q) => [q.p.off.species, q.p.on.species]));
-  const side = (ms) => ms.map((m) => `${m.coeff === 1 ? "" : `${fmt(m.coeff)} `}${esc(R.say(m))}`).join(" + ");
+  const side = (ms) => ms.map((m) => `${m.coeff === 1 ? "" : `${fmt(m.coeff)} `}${plMol(m, R.say(m))}`).join(" + ");
   const eqs = D.equations.filter((e) => ![...e.left, ...e.right].some((m) => lost.has(m.species)));
   const strip = (q) => `<div class="plprocflow plrelay" data-rp="${q.k}" title="${esc(q.p.full)}: how many molecules are in each form, and the net number that changed form over the last minute of the run. The arrow's width follows that number, against the run's largest minute for this protein. Groups, not single molecules: the run records how many, not which.">
     <div class="plpool"><div class="cat">${esc(g.without)}</div><div><span>${esc(q.p.name)}</span><b data-form="off"></b></div>${R.idleOf(q.k).map((x) => `<div class="cat" title="${esc(x.d.name)}: takes no ${esc(g.name)} in the model"><span>${esc(x.d.name)} (off)</span><b data-idle="${x.j}"></b></div>`).join("")}</div>
@@ -10713,7 +10747,8 @@ function plOccCharts(D) {
   const R = plOccOf(D), T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), nm = esc(D.name), C = D.check;
   const same = D.n_units - D.raises - D.lowers, ticks = D.bound.filter((x) => x != null).length;
   const chk = (ok, all, yes, tip) => all ? `<p class="plprocnote"${ok === all ? "" : ` style="color:var(--warn)"`} title="${tip}">${ok === all ? "✓" : "⚠"} ${yes} at ${fmt(ok)} of ${fmt(all)} time steps</p>` : "";
-  return `<p class="plproceq">${D.inactive ? `chance a promoter is bound = active ÷ (active + inactive) molecules` : `always active in the model: every promoter is bound while there are any`}</p>
+  return `<p class="plproceq">${D.inactive ? "active form" : "transcription factor"}: ${plMol(D.active, D.active.short || D.active.name)}${D.inactive ? ` · inactive form: ${plMol(D.inactive, D.inactive.short || D.inactive.name)}` : ""}</p>
+    <p class="plproceq">${D.inactive ? `chance a promoter is bound = active ÷ (active + inactive) molecules` : `always active in the model: every promoter is bound while there are any`}</p>
     <div class="plprocflow" id="pl-occ" title="${nm} at the moment it binds in this time step. Bar: the share of its promoters bound; line across it: the chance the model gives each one.">
       <div class="plpool"><div class="cat">count</div><div title="${esc(D.active.name)}"><span>active</span><b data-occ="active"></b></div>${D.inactive ? `<div title="${esc(D.inactive.name)}"><span>inactive</span><b data-occ="inactive"></b></div>` : ""}</div>
       <div class="plflowmid"><div>chance <b data-occ="chance"></b> %</div><div class="pltrack"><svg viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="cat">bar: share bound · line: chance</div></div>
@@ -10938,7 +10973,7 @@ function plPiecesMap(D) {
   g += `<rect x="0" y="${y2 - 21}" width="${one ? 86 : 82}" height="15" fill="var(--panel)"/><text class="m" x="0" y="${y2 - 9}">${one ? "the mature RNA" : `${P.length} mature RNAs`}</text>`;
   g += P.map((p, k) => `<g>${say(p)}<rect x="${X(p.at).toFixed(1)}" y="${y2}" width="${Math.max(3, X(p.length)).toFixed(1)}" height="${h}" rx="3" fill="var(${R.col(p)})"/><path d="M${at[k].toFixed(1)} ${y2 + h}v5L${x[k].toFixed(1)} ${y2 + h + 13}" fill="none" stroke="var(--muted)" stroke-opacity=".5"/>
     <text x="${x[k].toFixed(1)}" y="${y2 + h + 24}" text-anchor="middle" font-style="italic">${esc(p.gene)}</text><text class="m" x="${x[k].toFixed(1)}" y="${y2 + h + 37}" text-anchor="middle">${esc(p.kind === "tRNA" ? p.name.replace(/^tRNA-/, "").replace(/\(.*/, "") : p.kind)}</text><text class="n" x="${x[k].toFixed(1)}" y="${y2 + h + 51}" text-anchor="middle" data-made></text></g>`).join("");
-  return `<svg viewBox="0 0 ${W} ${y2 + h + 56}" width="100%" style="max-width:${W}px" role="img" aria-label="Where ${esc(D.name)} is cut, and the mature RNAs cut from it">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${y2 + h + 56}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="Where ${esc(D.name)} is cut, and the mature RNAs cut from it">${g}</svg>`;
 }
 function plPiecesCharts(D) {
   const R = plPiecesOf(D), T = PLAYER.meta.time, n = T.length, min = (s) => +(s / 60).toPrecision(3), kinds = [...new Set(D.pieces.map((p) => p.kind))];
@@ -10949,9 +10984,9 @@ function plPiecesCharts(D) {
     <div class="plpcnow" id="pl-pcnow"><div><b data-pc="waiting"></b>finished, not cut yet</div><div><b data-pc="cut"></b>cut in this time step</div><div><b data-pc="min"></b><span data-pc-min></span></div></div>
     <div class="plrsub">Enzymes it needs</div>
     ${D.enzymes == null ? `<p class="plprocnote">Which enzymes it needs could not be read from this model build.</p>` : D.enzymes.length ? `<div class="plpcenz" id="pl-pcenz">${D.enzymes.map((e, k) => `<span><i data-eok="${k}" style="font-style:normal"></i> <a class="plink" href="#id=${encodeURIComponent(e.id)}">${esc(e.name)}</a> <b data-en="${k}"></b></span>`).join("")}</div>
-      <p class="plprocnote">In the model one molecule of each is enough: more do not make it faster.</p>` : `<p class="plprocnote">None: the model names no enzyme for cutting this RNA, so it is always cut.</p>`}
+      <p class="plprocnote">The model only checks that each enzyme is present. If all are, every waiting copy of this RNA is cut in that time step, however many enzymes there are.</p>` : `<p class="plprocnote">None: the model names no enzyme for cutting this RNA, so it is always cut.</p>`}
     <div class="plproccharts" style="margin-top:12px">
-      ${plProcChart({title: "This RNA: cut per minute", v: R.rate, col: "var(--accent)", key: "cut", marks: R.copied})}
+      ${plProcChart({title: "This RNA: cut per minute", v: R.rate, col: "var(--accent)", key: "cut", marks: R.copied, markSay: (k) => `a replication fork copied its genes: ${fmt(D.copies[k - 1])} → ${fmt(D.copies[k])} copies, at ${+(T[k] / 60).toPrecision(4)} min`})}
       ${plProcChart({title: `All ${fmt(D.kinds)} RNAs that are cut: per minute`, v: R.rateAll, col: "var(--muted)", key: "all", small: true})}
     <div class="plxax" title="one time axis for every chart above" style="font-size:11.5px"><span>${min(T[0])}</span><span>time (min)</span><span>${min(T[n - 1])}</span></div></div>
     ${R.copied.length ? `<p class="plprocnote"><i aria-hidden="true" style="display:inline-block;height:11px;border-left:2px dashed var(--warn);margin:0 5px 0 2px;vertical-align:-1px"></i>a replication fork copied its genes (${R.copied.map((k) => min(T[k])).join(", ")} min)</p>` : ""}
@@ -11121,6 +11156,8 @@ function plTrackCharts(D) {
     ${plWholeCharts(D, "Whole cell: all RNAs")}`;
 }
 // of the RNAs other than mRNA that a unit makes, how many were degraded at each time step: a chart each for those with any
+// kinds that end in the same word share it: "a X, b X" as "a, b X"
+const plKinds = (ks) => { const u = [...new Set(ks)], end = u[0].split(" ").pop(); return u.length > 1 && u.every((k) => k.endsWith(` ${end}`)) ? `${u.map((k) => k.slice(0, -end.length - 1)).join(", ")} ${end}` : u.join(", "); };
 const plFateSum = (v) => v.reduce((a, x) => x == null ? a : a + x, 0);
 function plFateCharts(D) {
   const R = D.fate && D.fate.rnas; if (!R) return "";
@@ -11252,7 +11289,7 @@ function plTrackMap(D, f) {
   const fate = plFateRows(D, endY + (done ? hang + 16 : 0), xs, xe, back, fits); g += fate.svg;
   const base = endY + (done ? hang + 4 : 0) + fate.h + 14, H = base + spare, bar = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter((b) => b * wide / U.length <= 130).pop();
   if (bar) { const b = bar * wide / U.length; g += `<path d="M${l} ${base - 9}v6M${l} ${base - 6}h${b.toFixed(1)}M${(l + b).toFixed(1)} ${base - 9}v6" stroke="${mute}" fill="none"/><text x="${(l + b + 6).toFixed(1)}" y="${base - 2}" font-size="10.5" fill="${mute}">${fmt(bar)} bp</text>`; }
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${esc(D.name)} to scale, a line for each copy, with the ${esc(D.what[1])} on it">${g}</svg>${on || !D.on || !f ? "" : `<p class="plprocnote">Positions not recorded at this time step.</p>`}`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="${esc(D.name)} to scale, a line for each copy, with the ${esc(D.what[1])} on it">${g}</svg>${on || !D.on || !f ? "" : `<p class="plprocnote">Positions not recorded at this time step.</p>`}`;
 }
 // under the ones finished, an mRNA's copies in the cell: intact, cut (dashed) and, in pieces, those removed in this time
 // step. As many lines as the run ever needs, so nothing below moves
@@ -11287,6 +11324,8 @@ function plTrackNow(D) {
   $("#pl-trkmap").innerHTML = plTrackMap(D, PLAYER.frames.get(i)); plTrackGlide(D, $("#pl-trkmap"));
 }
 // a link to another process's card, open on one thing in it
+// a molecule on a card: its name, linked to its page (as written where the Explorer has none)
+const plMol = (p, name) => noPage(p) || !p.id ? esc(name) : `<a class="plink" href="#id=${encodeURIComponent(p.id)}${p.compartment ? `&c=${encodeURIComponent(p.compartment)}` : ""}" title="${esc(p.name || name)}${p.name === p.id ? "" : ` (${esc(p.id)})`}: open its page">${esc(name)}</a>`;
 const plGoLinks = (key, xs) => xs.slice(0, 6).map((x) => `<a class="plink" href="#player" data-goproc="${esc(key)}" data-goid="${esc(x.id)}">${esc(x.name)}</a>`).join(", ") + (xs.length > 6 ? ` and ${fmt(xs.length - 6)} more` : "");
 document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("[data-goproc]"); if (!a) return; e.preventDefault();
   try { localStorage.setItem(`pl.proc.${a.dataset.goproc}`, a.dataset.goid); } catch (x) { /* not kept: it opens on the first */ }
@@ -11348,7 +11387,7 @@ function plTemplateMap(D) {
     g += `<text x="236" y="${y + 4}" font-size="12" font-weight="600" text-anchor="end" fill="${txt}">${k == null ? "–" : fmt(k)}</text>`;
     for (let q = 0; q < (k == null ? 0 : Math.ceil(k / R.per)); q++) { const x = 250 + 15 * q; g += `<g><title>${say}</title><ellipse cx="${x}" cy="${y + 2.2}" rx="5.2" ry="4" fill="${rib}"/><ellipse cx="${x}" cy="${y - 3}" rx="3.8" ry="2.7" fill="${rib}"/></g>`; }
     return g; };
-  return `<svg viewBox="0 0 ${W} 78" width="100%" style="max-width:${W}px" role="img" aria-label="the mRNAs with the gene of ${name}, finished and still being made, and the ${esc(D.what[1])} on them making it">
+  return `<svg viewBox="0 0 ${W} 78" width="100%" style="max-width:${grown(W)}" role="img" aria-label="the mRNAs with the gene of ${name}, finished and still being made, and the ${esc(D.what[1])} on them making it">
     <text x="128" y="11" font-size="10.5" text-anchor="end" fill="${mute}">mRNAs</text><text x="244" y="11" font-size="10.5" fill="${mute}">${esc(D.what[1])} making ${name}${R.per > 1 ? ` (1 drawn = ${fmt(R.per)})` : ""}</text>
     ${row(32, "finished", D.mrnas.full, R.whole, false)}${row(60, "being made", D.mrnas.nascent, D.nascent, true)}</svg>`;
 }
@@ -11377,7 +11416,7 @@ function plSoFar(v) {
   return PL_SOFAR.get(v);
 }
 // a chart: a line (gaps where not recorded) or a bar a time step (events), the y-scale from its lowest to highest value
-function plProcChart({title, about, soFar, v, col, bars, key, small, net, marks, line, lineCol = "var(--warn)"}) {      // line: a second one, on the same scale (what v has to reach, or what it is part of)
+function plProcChart({title, about, soFar, v, col, bars, key, small, net, marks, markSay, line, lineCol = "var(--warn)"}) {      // line: a second one, on the same scale (what v has to reach, or what it is part of); markSay(k): what the hover box says of the mark at k
   const n = v.length, X = (k) => (300 * k / Math.max(1, n - 1)).toFixed(1);
   const ok = [...v, ...(line || [])].filter((x) => x != null), H = small ? 30 : 50;
   // a net change can be far larger at a few time steps (a run starts away from balance): the scale then covers the
@@ -11396,7 +11435,7 @@ function plProcChart({title, about, soFar, v, col, bars, key, small, net, marks,
     ${line ? `<path d="${path(line)}" fill="none" stroke="${lineCol}" stroke-width="1" vector-effect="non-scaling-stroke"/>` : ""}
     <path d="${d}" fill="none" stroke="${col}" stroke-width="${bars ? Math.max(0.6, 300 / n) : 1.2}" vector-effect="non-scaling-stroke"/>
     ${neg ? `<path d="${neg}" fill="none" stroke="var(--used)" stroke-width="${Math.max(0.6, 300 / n)}" vector-effect="non-scaling-stroke"/>` : ""}
-    ${(marks || []).map((k) => `<line x1="${X(k)}" x2="${X(k)}" y1="0" y2="${H}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join("")}
+    ${(marks || []).map((k) => `<line${markSay ? ` data-mark="${k}" data-say="${esc(markSay(k))}"` : ""} x1="${X(k)}" x2="${X(k)}" y1="0" y2="${H}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`).join("")}
     <line class="plcur" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>${cut ? `<p class="plprocnote" style="margin:0 0 0 36px;font-size:10.5px">${fmt(cut.n)} time step${cut.n === 1 ? " goes" : "s go"} past this scale (${[cut.max > hi ? `up to +${fmt(cut.max)}` : "", cut.min < lo ? `down to −${fmt(-cut.min)}` : ""].filter(Boolean).join(", ")}${cut.n === 1 && ok[0] === (cut.max > hi ? cut.max : cut.min) ? ", the first" : ""}), cut at its edge</p>` : ""}</div>`;
 }
 // the Process card's charts, for one complex: its reaction as an equation; copies of the complex and reaction events
@@ -11412,7 +11451,7 @@ function plProcCharts(D) {
   // the subunits shown: all, or the eight scarcest for their share over the run, in the reaction's order
   const share = used.map((p) => { const v = (p.count || []).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length / p.coeff : Infinity; });
   const shown = bind ? side.map((_, k) => k) : used.length <= 8 ? used.map((_, k) => k) : used.map((_, k) => k).sort((a, b) => share[a] - share[b]).slice(0, 8).sort((a, b) => a - b);
-  const eq = `${used.map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")} ${bind ? "⇌" : "→"} ${[made, ...also].filter(Boolean).map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${esc(nm(p))}`).join(" + ")}${D.kd_M ? ` <span class="cat" style="white-space:nowrap" title="the model's dissociation constant (k_rev ÷ k_fwd): the free ligand concentration at which half the protein is bound">K<sub>d</sub> ${kdTxt(D.kd_M)}</span>` : ""}`;
+  const eq = `${used.map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${plMol(p, nm(p))}`).join(" + ")} ${bind ? "⇌" : "→"} ${[made, ...also].filter(Boolean).map((p) => `${p.coeff === 1 ? "" : `${fmt(p.coeff)} `}${plMol(p, nm(p))}`).join(" + ")}${D.kd_M ? ` <span class="cat" style="white-space:nowrap" title="the model's dissociation constant (k_rev ÷ k_fwd): the free ligand concentration at which half the protein is bound">K<sub>d</sub> ${kdTxt(D.kd_M)}</span>` : ""}`;
   const ok = D.check && D.check.agree === D.check.ticks;
   const chk = D.check ? `${ok ? "✓" : "⚠"} Reaction counts match the run's recorded change in each molecule at ${fmt(D.check.agree)} of ${fmt(D.check.ticks)} time steps` : "";
   const blank = D.events.every((x) => x == null);
@@ -11455,6 +11494,27 @@ function plLensFixed(D) {
   return (D._lens = {perC: Math.max(1, Math.ceil(mx(made && made.count) / 130)), perS: Math.max(1, Math.ceil(Math.max(0, ...free) / 330)), named});
 }
 function plShortName(t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+// the slice and the schematic say different things around the drawing: both keep the room of the one that says more, so the
+// cell is the same size in either. The other look is drawn once, unseen, to measure its words, and again when the
+// window, the columns or what is followed change
+function plLookKeep(cc) {
+  const R = PLAYER.lookRoom, p = $("#pl-cellfoot").parentElement;
+  [[cc, "words"], [p, "foot"]].forEach(([e, k]) => { e.style.minHeight = ""; R[k] = Math.max(R[k], e.offsetHeight); e.style.minHeight = `${R[k]}px`; });
+}
+function plLookRoom(FX) {
+  const cc = $("#pl-cellcounts"), ft = $("#pl-cellfoot"), m = PLAYER.meta;
+  if (!cc || !ft) return;
+  if (!plSliceCan(m) || getComputedStyle(document.querySelector(".plleft")).position !== "sticky") { PLAYER.lookRoom = null; cc.style.minHeight = ""; return; }
+  const key = [PLAYER.run, innerWidth, innerHeight, PL_LAYOUT.w, plKeyOf(), PL_KEY_WIDE.size ? 1 : 0].join("|");
+  if (!plFrameReady(PLAYER.i) || (PLAYER.lookRoom && PLAYER.lookRoom.key === key)) return;
+  PLAYER.lookRoom = {key, words: 0, foot: 0};
+  const now = plLook();
+  try {
+    PLAYER.lookAs = now === "slice" ? "schematic" : "slice";
+    const d = plCellDraw(FX);
+    cc.innerHTML = d.counts; ft.textContent = d.foot; plSteadyKey(cc, `pl-cellcounts-${plKeyOf()}`); plLookKeep(cc);
+  } finally { PLAYER.lookAs = null; }
+}
 function plCell() {
   const el = $("#pl-cell"); if (!el) return;
   const m = PLAYER.meta, cell = m.cell || {}, i = PLAYER.i, S = m.series, lab = (k) => m.labels[k] || k, un = (k) => m.units[k] || "";
@@ -11463,7 +11523,7 @@ function plCell() {
   // the cell drawn once and redrawn each tick (a canvas); what is said about it below it
   // always said under it: no run records where things are in the cell (its "How the cell is drawn" says more)
   if (!$("#pl-cellcv")) el.innerHTML = `<canvas id="pl-cellcv" class="plcellcv" role="img" aria-label="The cell at this time point: its chromosome and contents"></canvas>
-    <p class="plcap plcap1"><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are schematic: the run records counts, not locations.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model assigns it." : ""} Details: ⓘ on the card.">ⓘ Positions schematic${(cell.envelope || []).length ? "; compartments from the model" : ""}</span></p>`;
+    <p class="plcap plcap1"><span id="pl-cellbar" class="plscalebar" hidden></span><span id="pl-cellfoot" class="plfoot"></span><span class="plnote" title="Positions in the cell are schematic: the run records counts, not locations.${(cell.envelope || []).length ? " A followed protein is drawn in the compartment the model assigns it." : ""} Details: ⓘ on the card.">ⓘ Positions schematic${(cell.envelope || []).length ? "; compartments from the model" : ""}</span></p>`;
   const FX0 = plShownFirst();
   // how the cell is drawn: a slice through it, to scale (where the model declares one), or the schematic. Remembered
   // between visits
@@ -11473,6 +11533,7 @@ function plCell() {
       lk.innerHTML = !can ? "" : `<span class="seg pllook" role="group" aria-label="How the cell is drawn">${[["slice", "Slice", "a slice through the cell, one ribosome thick, drawn to scale"], ["schematic", "Schematic", "the cell's large populations, one mark for many"]]
         .map(([k, t, say]) => `<button type="button" data-look="${k}" aria-pressed="${now === k}" title="${say}">${t}</button>`).join("")}</span>`;
       lk.querySelectorAll("[data-look]").forEach((b) => { b.onclick = () => { try { localStorage.setItem("pl.look", b.dataset.look); } catch (e) { /* not kept */ } plCell(); }; }); } }
+  plLookRoom(FX0);
   const drawn = plCellDraw(FX0);
   { const ft = $("#pl-cellfoot"); if (ft) { ft.textContent = drawn.foot; ft.title = drawn.foot; } }
   { const nt = el.querySelector(".plnote"), said = plProcLens() && !FX0;           // following a process: what its marks are not
@@ -11486,6 +11547,8 @@ function plCell() {
       if (was !== String(tall)) requestAnimationFrame(() => { if ($("#pl-cellcv")) { plDrawChrom(); plCell(); } }); } }
   $("#pl-cellleg").innerHTML = drawn.key; plSteadyKey($("#pl-cellleg"), `pl-cellleg-${plKeyOf()}`);
   const cc = $("#pl-cellcounts");
+  if (PLAYER.lookRoom && cc && plFrameReady(i)) plLookKeep(cc);
+  requestAnimationFrame(plFitAgain);
   if (cc) { cc.innerHTML = drawn.counts; plSteadyKey(cc, `pl-cellcounts-${plKeyOf()}`);
     // one line for each one followed: its side notes and its full name on hover over the line
     cc.querySelectorAll(".plkm").forEach((r) => { const n = r.querySelector(".plkn");
@@ -11508,11 +11571,12 @@ function plCell() {
       <div class="plbarm">${parts.map((k, j) => v(k) == null ? "" : `<span style="width:${100 * v(k) / sum}%;background:var(${cols[j % 4]})" title="${esc(lab(k))}: ${num(v(k))} ${esc(un(k))}"></span>`).join("")}</div>
       <div class="plleg">${parts.map((k, j) => `<span><i style="background:var(${cols[j % 4]})"></i>${esc(lab(k))} <span class="pln" data-w="${widest(k)}">${num(v(k))}</span> ${esc(un(k))}</span>`).join("")}</div></div>`;
   }
-  if ((cell.machinery || []).length) html += `<table class="gtable plmach"><tbody>${cell.machinery.filter((k) => S[k]).map((k) => {
-      const x = v(k), top = mx(k);
-      return `<tr><td>${esc(lab(k))}</td><td class="num"><b>${num(x)}</b></td><td style="width:45%">${x == null || !top ? "" : `<div class="plgauge" title="value ÷ maximum in this run"><span style="width:${100 * x / top}%"></span></div>`}</td></tr>`; }).join("")}</tbody></table>`;
+  const whole = (x) => Number.isInteger(x) ? fmt(x) : num(x);      // counts: every digit, in thousands
+  if ((cell.machinery || []).length) html += `<table class="gtable plmach"><thead><tr><th></th><th class="num">now</th><th></th><th class="num">highest in this run</th></tr></thead><tbody>${cell.machinery.filter((k) => S[k]).map((k) => {
+      const x = v(k), top = S[k].some((y) => y != null) ? mx(k) : null;
+      return `<tr><td>${esc(lab(k))}</td><td class="num"><b>${whole(x)}</b></td><td>${x == null || !top ? "" : `<div class="plgauge" title="now ÷ highest in this run"><span style="width:${100 * x / top}%"></span></div>`}</td><td class="num cat">${whole(top)}</td></tr>`; }).join("")}</tbody></table>`;
   rest.innerHTML = html; plSteady(rest, "pl-cellrest");
-  plAbout("#pl-cellabout", [...drawn.about, (cell.machinery || []).length ? "Bars beside the machinery: value ÷ its maximum in this run." : ""]);
+  plAbout("#pl-cellabout", [...drawn.about, (cell.machinery || []).length ? "Bars in the cell state summary: each value now ÷ its own highest in this run, so a full bar is that highest value." : ""]);
 }
 
 // the cell at this tick, drawn: a capsule as long as its volume says (against the largest in the run), narrowing
@@ -11539,7 +11603,16 @@ function plSeptum(m, i) {
 }
 // the cell drawn as a slice: chosen (remembered), and possible where the model declares one and its cell is a rod of known
 // width with its volume in fL (so that the slice's share of the volume, and its things' sizes, can be drawn to scale)
-function plLook() { try { return localStorage.getItem("pl.look") === "schematic" ? "schematic" : "slice"; } catch (e) { return "slice"; } }
+function plLook() { if (PLAYER.lookAs) return PLAYER.lookAs; try { return localStorage.getItem("pl.look") === "schematic" ? "schematic" : "slice"; } catch (e) { return "slice"; } }
+function plRodLen(V, w) { return Math.max(w, (V - Math.PI * w ** 3 / 6) / (Math.PI * w ** 2 / 4) + w); }
+// how wide the cell's drawing needs to be, h px high: a cell drawn to scale fills that height only where the run's longest
+// cell fits the width too (the same for both looks, so that the columns stay put between them); else 1 to 0.42
+function plCellWide(h) {
+  const m = PLAYER.meta, c = (m && m.cell) || {};
+  if (!plSliceCan(m)) return h / 0.42;
+  const w = c.shape.width_um, V = Math.max(...m.series[c.volume].filter((x) => x != null));
+  return V > 0 ? (h - 10) * plRodLen(V, w) / w + 18 : h / 0.42;
+}
 function plSliceCan(m) { const c = (m && m.cell) || {};
   return !!(c.slice && c.slice.thickness_nm > 0 && c.shape && c.shape.kind === "rod" && c.shape.width_um > 0 && ["fL", "µm³", "um3"].includes((m.units || {})[c.volume] || "")); }
 // the share of the cell's volume in a slice t nm thick through its middle: the middle section's area × t ÷ the volume
@@ -11629,8 +11702,25 @@ function plSliceDna(m, fr, lobes, ends) {
   // the turned copy fills its disc from the origin's side as far as the forks' line
   [...roots, ...nodes.values()].forEach((N) => { if (!N.from) { if (!discs.includes(N)) discs.push(N); } else if (N.cap != null) { const x = N.cap;
     discs.push({cx: N.cx + N.side * (x - 1) / 2 * N.rx, cy: N.cy, rx: (1 + x) / 2 * N.rx, ry: (x > 0 ? 1 : Math.sqrt(1 - x * x)) * N.ry}); } });
+  // each copy being made and the one it opens from: still one region, joined where they meet
+  const joins = [...nodes.values()].filter((N) => N.from && N.cap != null).map((N) => { const x = N.cap, A = N.from;
+    return {A, B: {cx: N.cx + N.side * (x - 1) / 2 * N.rx, cy: N.cy, rx: (1 + x) / 2 * N.rx, ry: (x > 0 ? 1 : Math.sqrt(1 - x * x)) * N.ry}, u: N.from.round.u}; });
   const nodeOf = (d) => { let z = d; for (let n = 0; n < 20 && z != null; n++) { if (nodes.has(z)) return nodes.get(z); z = up(z); } return roots[0]; };
-  return {rounds, discs, strands, at: (d, x) => { const f = frac(x); return pos(down(nodeOf(d), f, 0), f); }, any: (j, z, pick) => { const f = 2 * Math.min(1, z) - 1; return pos(down(roots[j % nr], f, pick), f); }};
+  return {rounds, discs, roots, joins, strands, at: (d, x) => { const f = frac(x); return pos(down(nodeOf(d), f, 0), f); }, any: (j, z, pick) => { const f = 2 * Math.min(1, z) - 1; return pos(down(roots[j % nr], f, pick), f); }};
+}
+// the neck between two parts of the nucleoid: how high half of it is, as a share of theirs. One region while little is copied, two
+// lobes from about halfway, a thin bridge once all is, gone as the cell begins to pinch (apart: 0 to 1, as the two move apart).
+// Drawn after microscopy of growing cells (named in the card's notes): no run records the nucleoid's shape
+const PL_BRIDGE = 0.16;
+const plNeckCopying = (u) => PL_BRIDGE + (1 - PL_BRIDGE) * (1 - plEase((u - 0.25) / 0.75));
+const plNeckCopied = (apart) => PL_BRIDGE * (1 - plEase(apart / 0.12));
+// its outline, from the shoulder of one to the shoulder of the other: null where they already overlap by more
+function plNeck(A, B, share) {
+  if (!(share > 0.01)) return null;
+  if (A.cx > B.cx) [A, B] = [B, A];
+  const ax = A.cx + 0.66 * A.rx, bx = B.cx - 0.66 * B.rx, ya = 0.751 * A.ry, yb = 0.751 * B.ry; if (bx <= ax) return null;
+  const hn = Math.min(share * Math.min(A.ry, B.ry), (ya + yb) / 2), ym = 2 * hn - (ya + yb) / 2, xm = (ax + bx) / 2, cy = A.cy;
+  return {xm, cy, w: (bx - ax) / 2, hn, trace: (c) => { c.moveTo(ax, cy - ya); c.quadraticCurveTo(xm, cy - ym, bx, cy - yb); c.lineTo(bx, cy + yb); c.quadraticCurveTo(xm, cy + ym, ax, cy + ya); c.closePath(); }};
 }
 function plCellDraw(FX) {
   const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
@@ -11655,10 +11745,16 @@ function plCellDraw(FX) {
   const f = vol != null && vmax ? vol / vmax : null;
   // a rod, where the model declares one (its whole_cell CELL["shape"]: a capsule of fixed width, which grows by
   // lengthening) and its volume is in fL (µm³): as long as its volume makes it, L = (V − π·w³/6) / (π·w²/4) + w, and as
-  // wide as the model says, to one scale with the run's largest cell. Else as long as its volume is against the largest
+  // wide as the model says, to scale: the card's height for as long as its length fits the card, then smaller as it
+  // lengthens (a scale bar under it says how much). Else as long as its volume is against the largest
   const shp = cell.shape && cell.shape.kind === "rod" && cell.shape.width_um > 0 && ["fL", "µm³", "um3"].includes(m.units[cell.volume] || "") ? cell.shape : null;
-  const rodL = (V) => Math.max(shp.width_um, (V - Math.PI * shp.width_um ** 3 / 6) / (Math.PI * shp.width_um ** 2 / 4) + shp.width_um);
-  const scale = shp && vmax ? Math.min((W - 16) / rodL(vmax), (H - 12) / shp.width_um) : null;     // px per µm
+  const rodL = (V) => plRodLen(V, shp.width_um);
+  const toScale = plSliceCan(m);        // a model with a slice: its width to scale as well, in both looks
+  const scale = shp && vmax ? Math.min((W - 16) / rodL(toScale && vol != null ? vol : vmax), (H - 10) / shp.width_um) : null;     // px per µm
+  { const bar = $("#pl-cellbar"), on = toScale && scale && vol != null;       // a round length, about a quarter of the cell's width
+    if (bar) { bar.hidden = !on;
+      if (on) { const um = [1, 0.5, 0.2, 0.1, 0.05].find((x) => x <= shp.width_um / 4) || 0.05;
+        bar.innerHTML = `<i style="width:${(um * scale * k0).toFixed(1)}px"></i>${um} µm`; bar.title = "Scale bar: the cell is drawn to scale, and zooms out once it is too long for the card"; } } }
   const len = scale && vol != null ? rodL(vol) * scale : (W - 16) * (f == null ? 0.75 : Math.max(0.4, f));
   // the slice (the model's whole_cell CELL["slice"]): everything in it to scale, its width too. Followed molecules are
   // drawn over it, faded, every copy of them (at the slice's share most would not be seen)
@@ -11667,7 +11763,7 @@ function plCellDraw(FX) {
   const LENS = !FX && !plTemplate() ? plDrawn() : null;
   // else its width drawn larger than to scale, to fill the card's height (a stubbier rod; its length stays its volume's),
   // 5 px kept each side for what is drawn just outside it
-  const h = scale ? (SL ? Math.min(H - 10, shp.width_um * scale) : Math.max(shp.width_um * scale, H - 10)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
+  const h = scale ? (toScale ? Math.min(H - 10, shp.width_um * scale) : Math.max(shp.width_um * scale, H - 10)) : H - 12, r = h / 2, x0 = (W - len) / 2, y0 = (H - h) / 2, mid = W / 2;
   // how far the run says the cell has pinched (0 to 1; 1: the septum closed, the two daughters touching); for a model
   // that records no constriction, the septum drawn over the recorded stretch from the end of replication to division
   const sept = cell.division ? null : plSeptum(m, i);
@@ -11709,7 +11805,7 @@ function plCellDraw(FX) {
   if (SL) { const gr = c.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, css("--sl-cyto2")); gr.addColorStop(0.5, css("--sl-cyto1")); gr.addColorStop(1, css("--sl-cyto2")); c.fillStyle = gr; }
   else c.fillStyle = css("--accent-soft");
   capsule(); c.fill(); c.strokeStyle = wallCol; c.lineWidth = 2; c.stroke();
-  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width ${SL ? "to scale too" : "drawn wider"}` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
+  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width ${toScale ? "to scale too" : "drawn wider"}` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
@@ -11758,9 +11854,12 @@ function plCellDraw(FX) {
       onDna = (dom, coord, k = 0) => { const [x, y] = dna.at(dom, coord); if (!k) return [x, y];
         const step = ((m.replichores || [])[0] || 1) / 400, [ax, ay] = dna.at(dom, coord - step), [bx, by] = dna.at(dom, coord + step), dl = Math.hypot(bx - ax, by - ay) || 1;
         return [x - (by - ay) / dl * 5 * k, y + (bx - ax) / dl * 5 * k]; };
-      nuc = {keep: dna.discs.map((L) => ({cx: L.cx, cy: L.cy, rx: L.rx + 3, ry: L.ry + 3}))};   // the cytoplasm's marks keep off
+      const big = (L) => ({cx: L.cx, cy: L.cy, rx: L.rx * 1.06, ry: L.ry * 1.1});
+      const necks = [...dna.joins.map((J) => plNeck(big(J.A), big(J.B), plNeckCopying(J.u))),
+        ...(nn === 2 && dna.roots.length === 2 ? [plNeck(big(dna.roots[0]), big(dna.roots[1]), plNeckCopied(f))] : [])].filter(Boolean);
+      nuc = {keep: [...dna.discs.map((L) => ({cx: L.cx, cy: L.cy, rx: L.rx + 3, ry: L.ry + 3})), ...necks.map((K) => ({cx: K.xm, cy: K.cy, rx: K.w, ry: K.hn + 3}))]};   // the cytoplasm's marks keep off
       c.lineJoin = "round"; c.lineCap = "round"; c.fillStyle = css("--sl-nuc");
-      c.beginPath(); dna.discs.forEach((L) => { c.moveTo(L.cx + L.rx * 1.06, L.cy); c.ellipse(L.cx, L.cy, L.rx * 1.06, L.ry * 1.1, 0, 0, 2 * Math.PI); }); c.fill();   // as one shape: no darker where they overlap
+      c.beginPath(); dna.discs.forEach((L) => { c.moveTo(L.cx + L.rx * 1.06, L.cy); c.ellipse(L.cx, L.cy, L.rx * 1.06, L.ry * 1.1, 0, 0, 2 * Math.PI); }); necks.forEach((K) => K.trace(c)); c.fill();   // as one shape: no darker where they overlap
       const line = (pts, aside) => { c.beginPath(); pts.forEach(([x, y], k) => {
         if (aside) { const [ax, ay] = pts[Math.max(0, k - 1)], [bx, by] = pts[Math.min(pts.length - 1, k + 1)], dl = Math.hypot(bx - ax, by - ay) || 1; x -= (by - ay) / dl * aside; y += (bx - ax) / dl * aside; }
         if (k) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); };
@@ -12204,7 +12303,7 @@ function plCellDraw(FX) {
       const Ly = d.layer && fr && fr.layers ? fr.layers[d.layer] : null, listed = Ly && Ly.c ? Ly.c.length : null;
       const x = d.key ? v(d.key) : listed;
       const name = d.key ? lab(d.key) : layerName(d.layer);
-      if (x == null || !lobes.length) { key.push(`<span class="cat">${esc(name)}: ${x == null ? "not recorded at this time point" : "no nucleoid to draw them on"}</span>`); return; }
+      if (x == null || !lobes.length) { key.push(`<span class="cat">${esc(name)}: ${x == null ? (d.layer && !plFrameReady(i) ? "loading…" : "not recorded at this time point") : "no nucleoid to draw them on"}</span>`); return; }
       const n = inSlice(x), rr = Math.max(1.5, d.nm * pxNm / 2), say = say1(name, x, n);
       // which of those listed the slice shows: a fixed choice by what each is on (its unit and copy), so those shown stay
       // the same ones as they move; each at its recorded place. Where the run lists none, each at a place of its own
@@ -12231,9 +12330,8 @@ function plCellDraw(FX) {
         hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale)${at ? ` · this one ${fmt(Math.round(FK.c[j]))} bp from ${esc(m.chromosome.origin || "the origin")}, along its chromosome's DNA` : " · where on the chromosome: the Chromosome panel"}`); }
       key.push(`<span class="plk">${svg(12, `<circle cx="6" cy="6" r="3.6" fill="${css("--sl-fork")}"/>`)}${esc(lab(SL.forks))} <b>${fmt(nf)}</b></span>`);
     }
-    key.push(`<span class="cat">slice ${tNm} nm thick · ${pct} % of the cell's volume</span>`);
     sliceSay = ` · a slice ${tNm} nm thick through the cell (${pct} % of its volume)`;
-    sliceAbout = `Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included, in the manner of D. S. Goodsell's paintings of cells (Credits). It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. How the DNA is folded, and where each thing in the cytoplasm sits, are drawn for illustration: the run records counts, not places. On the DNA, each fork, RNA polymerase and bound factor is at its recorded position on its chromosome (oriC at the DNA's middle, each replichore out to one end), so they move as the run says. What replication has copied so far (on each chromosome, from oriC out to its forks) is drawn as two copies joined at the forks, each an old strand with a new one beside it in the Chromosome panel's colour for new DNA. The two move apart as the recorded forks advance, to where the two finished chromosomes will be; how far apart they are at each time step is drawn for illustration, since the run does not record it. Each keeps its place from time step to time step, so things come and go as their counts do.`;
+    sliceAbout = `Slice: a slice ${tNm} nm thick (about one ribosome) through the middle of the cell, drawn to scale, its width included, in the manner of D. S. Goodsell's paintings of cells (Credits). It holds ${pct} % of the cell's volume: its area, (L − w)·w + π·w²/4, × its thickness ÷ the volume. Each thing drawn is its recorded count × that share, rounded. Sizes across, from the model's declaration: ${sizes.join(", ")}. How the DNA is folded, and where each thing in the cytoplasm sits, are drawn for illustration: the run records counts, not places. The nucleoid's outline is illustrative too: one region that becomes two lobes as the chromosome is copied, a thin bridge once the run records two whole chromosomes, and two regions as the cell begins to pinch, after microscopy of growing cells (Bates & Kleckner 2005; Wang et al. 2005; Joshi et al. 2011; Fisher et al. 2013); when the bridge parts is not recorded, and those studies differ on it. On the DNA, each fork, RNA polymerase and bound factor is at its recorded position on its chromosome (oriC at the DNA's middle, each replichore out to one end), so they move as the run says. What replication has copied so far (on each chromosome, from oriC out to its forks) is drawn as two copies joined at the forks, each an old strand with a new one beside it in the Chromosome panel's colour for new DNA. The two move apart as the recorded forks advance, to where the two finished chromosomes will be; how far apart they are at each time step is drawn for illustration, since the run does not record it. Each keeps its place from time step to time step, so things come and go as their counts do.`;
   }
   const names = [], tagBoxes = [], ringBoxes = [];                         // the genes' rings, arrows and names, drawn over the rest; and where names are
   // groups: those followed that share their units, each a list; what: how a ring says whom it is for
@@ -12498,9 +12596,10 @@ function plCellDraw(FX) {
         // several share one line in the key, with what it stands for
         const std = F.rnas.filter((x) => x.counted_as), had = F.rnas.filter((x) => x.copies && !x.counted_as), lots = had.length > 1;
         if (lots) key.push(`<span class="plk">${G.wave(cS)}<span class="cat">1 line = <span class="pln">${fmt(perR)}</span>:</span></span>`);
-        had.forEach((x) => key.push(n(`${lots ? "" : G.wave(cS)}${esc(x.name)}`, x.copies)));
+        // its gene first, as on the unit and on the maturation card, unless its name already has it
+        had.forEach((x) => key.push(n(`${lots ? "" : G.wave(cS)}${x.gene && !x.name.includes(x.gene) ? `<em>${esc(x.gene)}</em> ` : ""}${esc(x.name)}`, x.copies)));
         // those the model counts as another gene's once cut: their own count stays at about 0, which is not how many there are
-        if (std.length) key.push(`<span class="plk" title="${std.map((x) => `${esc(x.name)}: counted as ${esc(x.counted_as)}'s`).join("; ")}. Several operons make the same rRNAs, and once cut the model counts each as one standard rRNA, whichever operon it came from"><span class="cat">its rRNAs: counted with another operon's once cut</span></span>`);
+        if (std.length) key.push(`<span class="plk" title="${std.map((x) => `${esc(x.name)}: counted as ${esc(x.counted_as)}'s`).join("; ")}. Several operons make the same RNAs. Once cut, the model adds them to one count for each kind, whichever operon they came from, so how many there are from this operon is not known"><span class="cat">${esc(plKinds(std.map((x) => x.kind || x.name)))}: not tracked by operon in this model</span></span>`);
         const gone = F.rnas.filter((x) => plFateSum(x.removed)), all = gone.length && gone[0].removed.map((_, t) => gone.some((x) => x.removed[t] == null) ? null : gone.reduce((z, x) => z + x.removed[t], 0));
         if (gone.length) key.push(`<span class="plk" title="degraded in this time step: ${gone.map((x) => `${esc(x.name)} ${x.removed[i] == null ? "not recorded" : fmt(x.removed[i])}`).join(", ")}">${G.wave(cS).replace("<path", cut)}${nOf(gone.length > 1 ? "degraded now, all" : "degraded now", all)}</span>`);
         if (perR > 1 && !lots) key.push(`<span class="cat">1 solid line = <span class="pln">${fmt(perR)}</span></span>`); } }
@@ -12577,7 +12676,7 @@ function plCellDraw(FX) {
     : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this time point`
     : `${lab(cell.volume)} ${plNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${plNum(v(cell.division))}` : ""}${LENS ? "" : sliceSay + septSay}`;
   if (LENS && septSay) about.push(septSay.replace(/^ · /, "").replace(/^s/, "S") + ".");          // following a process: every copy, not a slice
-  about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${plNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale with the run's largest cell (${plNum(rodL(vmax))} µm); ${SL ? "width to scale too. Centre: a nucleoid for each whole chromosome." : "width drawn wider than to scale. Centre: the Chromosome panel's drawing, scaled down."}`
+  about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${plNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale (the run's longest cell: ${plNum(rodL(vmax))} µm); ${toScale ? "width to scale too. It fills the card's height until it is too long for the card, then zooms out as it lengthens: see the scale bar." : "width drawn wider than to scale."} Centre: ${SL ? "a nucleoid for each whole chromosome." : "the Chromosome panel's drawing, scaled down."}`
     : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : plNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
     "Positions in the cell are schematic: the run records counts, not locations. Each mark keeps its position across time steps, so marks appear and disappear as counts change.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
@@ -12843,11 +12942,16 @@ function plChartMouse(host) {
     const off = () => { tip.hidden = true; mark(null); };
     svg.addEventListener("pointerdown", (e) => { if (e.button) return; e.preventDefault(); held = true; svg.setPointerCapture(e.pointerId); plStop(); go(at(e)); });
     svg.addEventListener("pointermove", (e) => { const i = at(e); if (held) go(i);
-      const say = plChartSay(svg, i); tip.hidden = !say || !!PL_PIN; mark(i); if (say && !PL_PIN) { tip.innerHTML = say; placeTip(tip, e); } });
+      const said = plChartSay(svg, i), say = said && said + plMarkSay(svg, i); tip.hidden = !say || !!PL_PIN; mark(i); if (say && !PL_PIN) { tip.innerHTML = say; placeTip(tip, e); } });
     ["pointerup", "pointercancel"].forEach((k) => svg.addEventListener(k, () => { held = false; }));
     svg.addEventListener("pointerleave", () => { if (!held) off(); });
     svg.addEventListener("lostpointercapture", () => { held = false; if (!svg.matches(":hover")) off(); });
   });
+}
+// what it says of a mark within a few pixels of the pointer (nobody can point at the very time step)
+function plMarkSay(svg, i) {
+  const px = svg.getBoundingClientRect().width / Math.max(1, PLAYER.meta.time.length - 1);
+  return [...svg.querySelectorAll("[data-say]")].filter((l) => Math.abs(+l.dataset.mark - i) * px <= 5).map((l) => `<div><i class="plrsw" style="background:var(--warn)"></i>${esc(l.dataset.say)}</div>`).join("");
 }
 // what a chart says at a time step: the time, and each of its series there ("—": not recorded)
 function plChartSay(svg, i) {
@@ -15250,7 +15354,7 @@ function showLoadersPipeline(d) {
       </tbody></table></div></section>
     <section class="panel"><h2>Loaders</h2>
       <div class="tablewrap"><table class="mtab"><thead><tr><th>Loader</th><th>Description</th><th>Reads</th><th>Used by</th></tr></thead><tbody>
-      ${L.map((x) => `<tr style="vertical-align:top"><td class="mono">${esc(x.name)}</td><td style="max-width:48ch">${esc(x.doc || "")}</td><td>${mono(x.files)}</td>
+      ${L.map((x) => `<tr style="vertical-align:top"><td class="mono">${esc(x.name)}</td><td>${esc(x.doc || "")}</td><td>${mono(x.files)}</td>
         <td>${[x.used_by.composite && `the cell's composite (<span class="mono">${esc((d.composite || {}).name || "")}</span>)`,
                x.used_by.processes.length && procLinks(x.used_by.processes), x.used_by.modules.length && mono(x.used_by.modules)].filter(Boolean).join("<br>")
              || `<span class="cat">not called by the model's own code</span>`}</td></tr>`).join("")}
@@ -15494,7 +15598,7 @@ async function showMap() {
         <h1>Process map</h1>${sideToggle(sideParam() === "b" ? "b" : "a")}
       </div>
       <p class="cat mapvs" id="mapvs" hidden></p>
-      <p class="psub" style="max-width:110ch;margin:-8px 0 16px">Inter-process molecular flux. Edge A → B: molecules produced by process A and consumed by process B, estimated from shared pools by proportional allocation and summed over species: <span class="mono">produced<sub>A</sub> × consumed<sub>B</sub> ÷ max(total produced, total consumed)</span>, from run totals, in molecules per time step (estimated, not traced). ${onlyProcesses() ? "All processes act on the same state at each time step and their changes are applied together, so edges imply no order within a time step." : "Processes execute top to bottom within a time step: edges on the right lead to a later process in the same time step, edges on the left to the next time step."} Shown: processes that changed molecule counts or unique molecules in this run (steps that only read, record or request are excluded), the largest edges (top N), and each process's largest edge in and out.</p>
+      <p class="psub" style="margin:-8px 0 16px">Inter-process molecular flux. Edge A → B: molecules produced by process A and consumed by process B, estimated from shared pools by proportional allocation and summed over species: <span class="mono">produced<sub>A</sub> × consumed<sub>B</sub> ÷ max(total produced, total consumed)</span>, from run totals, in molecules per time step (estimated, not traced). ${onlyProcesses() ? "All processes act on the same state at each time step and their changes are applied together, so edges imply no order within a time step." : "Processes execute top to bottom within a time step: edges on the right lead to a later process in the same time step, edges on the left to the next time step."} Shown: processes that changed molecule counts or unique molecules in this run (steps that only read, record or request are excluded), the largest edges (top N), and each process's largest edge in and out.</p>
       <div class="mapctl">
         <div class="seg" role="group" aria-label="Molecules">
           <button id="m-all" aria-pressed="${!MAP.only}">All molecules</button>
@@ -15919,18 +16023,46 @@ function gnRender() {
           <button type="button" data-gnview="ring">Ring</button><button type="button" data-gnview="rows">All genes</button></div>
           <span class="gnbtns gnrowctl"><span class="gnstep" hidden><button type="button" class="pbtn" data-gnstep="-1" aria-label="Previous transcription unit of this factor">‹</button><span></span><button type="button" class="pbtn" data-gnstep="1" aria-label="Next transcription unit of this factor">›</button></span><span id="gn-per" class="cat"></span><button type="button" class="pbtn" data-gnrow="-1" aria-label="Longer rows, less detail">−</button><button type="button" class="pbtn" data-gnrow="1" aria-label="Shorter rows, more detail">+</button></span></div>
         <div class="gnbox"><canvas id="gn-over" role="img"></canvas></div><div class="gnkey" id="gn-key"></div></section>
+      <div class="plgrip gngrip" role="separator" aria-orientation="vertical" title="Drag to make the whole genome wider or narrower · double-click for the fitted width"></div>
       <div class="gnside"><section class="panel"><div class="gnhead"><h3>Close-up</h3><span id="gn-where" class="cat"></span>
           <span class="gnbtns">${site("origin")}${site("terminus")}<button type="button" class="pbtn" data-gnzoom="2" aria-label="Zoom out">−</button><button type="button" class="pbtn" data-gnzoom="0.5" aria-label="Zoom in">+</button></span></div>
         <canvas id="gn-zoom" role="img" tabindex="0" aria-label="Close-up: genes and transcription units. Arrow keys move, plus and minus zoom."></canvas><div class="gnkey" id="gn-zkey"></div></section>
         <section class="panel" id="gn-info" aria-live="polite"></section></div></div>`;
-  gnWire(); gnAll();
+  gnWire(); gnGrip(); gnAll();
   const at = gnPicked(); if (at && GN.view === "rows") gnShowRow((at.from + at.to) / 2);
 }
 const gnAll = () => {
   content.querySelectorAll("[data-gnview]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.gnview === GN.view));
   content.querySelector(".gnwrap").dataset.view = GN.view;
-  gnInfo(); gnDraw(); gnKey(); gnSteps();
+  gnInfo(); gnDraw(); gnKey();
+  const over = $("#gn-over"), w = over.clientWidth; gnRoom(); if (over.clientWidth !== w) gnDraw();      // drawn first: the key takes its colours
+  gnSteps();
 };
+// the fitted width: the ring as large as the card's height lets it be, its heading and key (whose lines depend on the
+// width, so measured again once it has changed) kept in the card
+function gnRoom() {
+  const wrap = content.querySelector(".gnwrap"), over = $("#gn-over"), key = $("#gn-key");
+  if (!wrap || GN.view === "rows") return;
+  const card = key.parentElement, pad = getComputedStyle(card), full = parseFloat(getComputedStyle(wrap).minHeight);
+  wrap.style.removeProperty("--gnfit");                    // measured from the same width each time: the same answer each time
+  if (!full) return;                                       // one column: the ring has the page's width
+  for (let i = 0; i < 2; i++) {
+    const c = card.getBoundingClientRect(), o = over.getBoundingClientRect();
+    const rest = key.getBoundingClientRect().bottom - c.top - o.height + parseFloat(pad.paddingBottom) + parseFloat(pad.borderBottomWidth);
+    wrap.style.setProperty("--gnfit", `${Math.floor(full - rest + c.width - o.width)}px`);
+  }
+}
+// the share of the page's width the whole genome has (null: the fitted width)
+const GN_WIDE = "v2e-genome-w";
+function gnGrip() {
+  const wrap = content.querySelector(".gnwrap"), grip = wrap.querySelector(".gngrip");
+  let w = null; try { w = +localStorage.getItem(GN_WIDE) || null; } catch (e) { /* private window */ }
+  const put = () => w ? wrap.style.setProperty("--gnw", `${(w * 100).toFixed(2)}%`) : wrap.style.removeProperty("--gnw");
+  const keep = () => { try { if (w) localStorage.setItem(GN_WIDE, w); else localStorage.removeItem(GN_WIDE); } catch (e) { /* private window */ } };
+  put();
+  gripDrag(grip, () => (e) => { const r = wrap.getBoundingClientRect(); w = Math.max(340, Math.min(r.width - 394, e.clientX - r.left - 7)) / r.width; put(); }, gnSoon, keep);
+  grip.addEventListener("dblclick", () => { w = null; put(); keep(); gnRoom(); gnSoon(); });
+}
 const gnSoon = () => { cancelAnimationFrame(GN.raf); GN.raf = requestAnimationFrame(() => gnOpen() && gnDraw()); };
 function gnDraw() {
   GN.css = {}; const s = getComputedStyle(document.documentElement);
@@ -15977,7 +16109,7 @@ function gnGene(c, g, x0, x1, y, h, faded) {
 const gnSites = () => Object.values(GN.d.sites);
 
 function gnRing() {
-  const cv = $("#gn-over"), H = Math.min(cv.clientWidth, 470), [c, W] = gnCtx(cv, H), n = GN.d.length, col = GN.css;
+  const cv = $("#gn-over"), H = Math.min(cv.clientWidth, content.querySelector(".gngrip").offsetWidth ? Math.max(470, innerHeight - 260) : 470), [c, W] = gnCtx(cv, H), n = GN.d.length, col = GN.css;
   const x = W / 2, y = H / 2, R = H / 2 - 42, top = GN.d.sites.origin ? GN.d.sites.origin.at : 1;
   const A = (p) => (p - top) / n * 2 * Math.PI - Math.PI / 2, P = (p, r) => [x + r * Math.cos(A(p)), y + r * Math.sin(A(p))];
   GN.ring = {x, y, R, top};
@@ -16011,10 +16143,12 @@ function gnRing() {
   const at = gnPicked(); if (at) { const [a, b] = P((at.from + at.to) / 2, at.forward ? R + 8 : R - 8);
     c.lineWidth = 2; c.strokeStyle = col["--text"]; c.beginPath(); c.arc(a, b, 8, 0, 7); c.stroke(); }
   const lit = GN.d.genes.filter((g) => g.simulated && gnLit(g)).length;
-  c.fillStyle = col["--text"]; gnFont(c, 17, "600"); c.fillText(`${fmt(n)} bp`, x, y - 19);
+  gnFont(c, 12.5);
+  const sides = ["outside: + strand", "inside: − strand"], one = sides.join(" · "), tight = c.measureText(one).width > 2 * (R - 24), y1 = tight ? y - 9 : y;      // a small ring: a line each
+  c.fillStyle = col["--text"]; gnFont(c, 17, "600"); c.fillText(`${fmt(n)} bp`, x, y1 - 19);
   gnFont(c, 12.5); c.fillStyle = col["--muted"];
-  [`${fmt(lit)} genes ${GN.tf < 0 ? "in the model" : `linked to ${GN.d.tfs[GN.tf].name}`}`, "outside: + strand · inside: − strand", `numbers: ${n >= 2e6 ? "Mb" : "kb"}`]
-    .forEach((t, i) => c.fillText(t, x, y + 3 + 19 * i));
+  [`${fmt(lit)} genes ${GN.tf < 0 ? "in the model" : `linked to ${GN.d.tfs[GN.tf].name}`}`, ...(tight ? sides : [one]), `numbers: ${n >= 2e6 ? "Mb" : "kb"}`]
+    .forEach((t, i) => c.fillText(t, x, y1 + 3 + 19 * i));
 }
 
 // how much of the genome one row covers: as wide as the page has room for, then closer, until the units have room
@@ -16352,7 +16486,7 @@ function gnWire() {
   res.addEventListener("click", (e) => { const b = e.target.closest("[data-at]"); if (b) take(found[+b.dataset.at]); });
   content.querySelector(".gnfind").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTimeout(() => { if (!content.querySelector(".gnfind")?.contains(document.activeElement)) { res.hidden = true; gnBox(); } }, 150); });
 }
-addEventListener("resize", () => gnOpen() && gnSoon());
+addEventListener("resize", () => { if (gnOpen()) { gnRoom(); gnSoon(); } });
 // the rows are drawn as they come into view
 addEventListener("scroll", () => { if (!gnOpen() || GN.view !== "rows" || !GN.rows) return; const L = GN.rows, at = $("#gn-over").parentElement.getBoundingClientRect().top;
   if (Math.max(0, -at) < L.top || Math.min(L.H, innerHeight - at) > L.end) gnRows(); }, {passive: true});

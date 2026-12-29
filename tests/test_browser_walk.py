@@ -399,6 +399,96 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plStop()")
 
 
+#: what on the page stops short of the room it has because of a fixed width, given the selectors of what is meant to
+STOPS_SHORT = """(but) => { const out = [], main = document.querySelector('.main'); if (!main) return ['no page'];
+  const m = main.getBoundingClientRect(), pad = parseFloat(getComputedStyle(main).paddingRight), px = (v) => parseFloat(v) || 0;
+  for (const e of main.querySelectorAll('*')) {
+    const c = getComputedStyle(e), b = e.getBoundingClientRect();
+    if (e.style.maxWidth || b.width < 40 || b.height < 8 || c.display.startsWith('inline') || /absolute|fixed/.test(c.position) || e.closest('svg') && e.tagName !== 'svg' || e.closest(but)) continue;
+    const q = e.parentElement, k = getComputedStyle(q), room = q.getBoundingClientRect().right - px(k.paddingRight) - b.right;
+    if (/px$/.test(c.maxWidth) && b.width >= px(c.maxWidth) - 1 && room > 120 && e.tagName !== 'svg' && !e.querySelector(':scope > svg')) out.push([e.id || e.className || e.tagName, c.maxWidth, Math.round(room)]); }
+  for (const g of main.querySelectorAll('.grid')) {
+    const ends = [...g.children].filter((x) => x.offsetWidth && x.matches('.panel')).map((x) => x.getBoundingClientRect().right);
+    if (ends.length && m.right - pad - Math.max(...ends) > 24) out.push(['grid', Math.round(Math.max(...ends)), Math.round(m.right)]); }
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push(['wider than the window', document.documentElement.scrollWidth]);
+  return out; }"""
+
+
+def test_every_page_fills_a_window_of_any_width(page, with_run):
+    """At a laptop's, a monitor's and a television's width: no words, card, table or drawing stops short of the room it has
+    because of a fixed width (but the few test_page_width.py lists, which also covers those set on an element), each row of cards ends where the page does, and nothing is wider than the window."""
+    from test_page_width import DELIBERATE
+    p = page(with_run)
+    p.open(f"/?run={RUN}#browse=proteins", ".btab tbody tr a[href^='#id=']", timeout=FIRST_WAIT_MS)
+    first = p.pg.locator(".btab tbody tr a[href^='#id=']").first.get_attribute("href")
+    # the page itself is up (not the home page) and has stopped growing
+    drawn = """() => { const m = document.querySelector('.main'), home = document.querySelector('#landing'), n = m && !(home && home.offsetWidth) ? m.querySelectorAll('*').length : 0;
+      const same = n > 5 && n === window.__n && ![...m.querySelectorAll('p')].some((x) => x.offsetWidth && /^loading/i.test(x.innerText));
+      window.__still = same ? (window.__still || 0) + 1 : 0; window.__n = n; return window.__still >= 4; }"""
+    for hash_ in ("#browse=proteins", first, "#cell", "#recorded", "#map", "#media", "#how", "#measure", "#player", "#genome", "#metabolism"):
+        p.pg.goto("about:blank")
+        p.pg.goto(f"{p.base}/?run={RUN}{hash_}", wait_until="commit")
+        p.pg.wait_for_function(drawn, timeout=WAIT_MS, polling=150)
+        for width in (1366, 1920, 3840):
+            p.pg.set_viewport_size({"width": width, "height": 1000})
+            p.pg.wait_for_timeout(250)
+            assert p.pg.evaluate(STOPS_SHORT, ", ".join(DELIBERATE)) == [], (hash_, width)
+
+
+def test_the_cards_of_every_view_stand_as_far_below_its_bar(page, with_run):
+    p = page(with_run)
+    gaps = {}
+    for view, bar, card in (("player", ".plhead .plbar", ".plcell, .plchrom, .plstrip"), ("genome", ".gnbar", ".gnwrap .panel"), ("metabolism", ".mmbar", ".mmmap"), ("network", ".mmbar", ".mmmap")):
+        p.open(f"/?run={RUN}#{view}", f"{bar}, #landing", timeout=FIRST_WAIT_MS)
+        gap = p.pg.evaluate("""([bar, card]) => { const b = document.querySelector(bar), c = [...document.querySelectorAll(card)].filter((x) => x.offsetWidth);
+          return b && c.length ? Math.round(Math.min(...c.map((x) => x.getBoundingClientRect().top)) - b.getBoundingClientRect().bottom) : null; }""", [bar, card])
+        if gap is not None:                          # a view this model has
+            gaps[view] = gap
+    assert len(gaps) > 1 and len(set(gaps.values())) == 1 and min(gaps.values()) > 0, gaps
+
+
+def test_a_comparisons_results_fill_a_window_of_any_width(page, two_runs):
+    """The same on the results of a comparison of two variants, with a molecule's row open."""
+    from test_page_width import DELIBERATE
+    p = page(two_runs)
+    _compared(p)
+    p.pg.locator(".gtable tr[data-i] td:last-child").first.click()
+    p.pg.wait_for_selector(".ctr", timeout=WAIT_MS)
+    for width in (1366, 1920, 3840):
+        p.pg.set_viewport_size({"width": width, "height": 1000})
+        p.pg.wait_for_timeout(400)
+        assert p.pg.evaluate(STOPS_SHORT, ", ".join(DELIBERATE)) == [], width
+
+
+def test_the_cell_players_cards_fit_a_large_window(page, with_run):
+    """Loaded, with every line of words in: the drawings' column ends inside the window with nothing cut off, the charts'
+    column ends with it, and the page has nothing to scroll to. A lower window keeps the charts' own height."""
+    p = page(with_run)
+    p.pg.set_viewport_size({"width": 1920, "height": 1080})
+    p.open(f"/?run={RUN}#player", "#pl-cellcv", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("plFrameReady(PLAYER.i)", timeout=WAIT_MS)
+    ends = """() => { const l = document.querySelector('.plleft'), r = document.querySelector('.plright'), foot = (e) => e.lastElementChild.getBoundingClientRect().bottom;
+        return {left: foot(l), right: foot(r), cut: l.scrollHeight - l.clientHeight, page: document.documentElement.scrollHeight - innerHeight,
+                chart: r.querySelector('.plstripcharts svg').getBoundingClientRect().height}; }"""
+    p.pg.wait_for_function(f"() => {{ const e = ({ends})(); return e.cut <= 1 && e.page <= 0 && e.left <= innerHeight && e.left > innerHeight - 40; }}", timeout=WAIT_MS)
+    big = p.pg.evaluate(ends)
+    assert big["right"] <= 1080 and (big["left"] - big["right"] < 8 or big["chart"] >= 239), big       # as far as the charts may grow
+    # the line between the two drawings: about equal at first, moved by a drag either way, equal again on a double click
+    tall = "() => ['#pl-chrom', '#pl-cellcv'].map((q) => document.querySelector(q) ? document.querySelector(q).offsetHeight : 0)"
+    chrom, cell = p.pg.evaluate(tall)
+    if chrom:
+        assert abs(chrom - cell) < 0.15 * cell, (chrom, cell)
+        for by, more in ((-90, "h[1] > %d" % (cell + 50)), (150, "h[1] < %d" % (cell - 20))):
+            box = p.pg.locator(".plsplit").bounding_box()
+            x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            p.pg.mouse.move(x, y); p.pg.mouse.down(); p.pg.mouse.move(x, y + by, steps=5); p.pg.mouse.up()
+            p.pg.wait_for_function(f"() => {{ const h = ({tall})(); return {more}; }}", timeout=WAIT_MS)
+        p.pg.locator(".plsplit").dblclick()
+        p.pg.wait_for_function(f"() => Math.abs(({tall})()[1] - {cell}) < 8", timeout=WAIT_MS)
+    p.pg.set_viewport_size({"width": 1280, "height": 700})
+    p.pg.wait_for_function(f"() => ({ends})().chart < 60 && ({ends})().cut <= 1", timeout=WAIT_MS)
+
+
 def test_the_cell_player_draws_a_slice_of_the_cell_to_scale(page, with_run):
     """Where the model declares a slice, the cell is drawn as one, through its middle: each thing in it is its recorded
     count × the slice's share of the cell's volume, rounded, and exactly that many are drawn. The schematic, once
@@ -785,6 +875,51 @@ def test_the_genome_pages_box_finds_anything_with_a_place_on_the_genome(page, no
     assert "Nothing on the genome matches “no such thing <b>”" in p.text("#gn-res")
 
 
+def test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle(page, no_run):
+    """Dragging the handle widens one card and narrows the other, neither past its least width, and both drawings are made
+    again to fit; the share is kept over a reload, and a double click gives the fitted width back. No handle beside the rows."""
+    p = page(no_run)
+    size = """() => ['#gn-over', '#gn-zoom'].map((q) => { const c = document.querySelector(q), w = c.getBoundingClientRect().width;
+        return [Math.round(w), Math.abs(c.width / devicePixelRatio - w) < 2]; })"""
+
+    def drawn():
+        p.pg.wait_for_function(f"() => GN.d && ({size})().every((x) => x[1])", timeout=WAIT_MS)
+        return [w for w, _ in p.pg.evaluate(size)]
+
+    def drag(dx):
+        b = p.pg.locator(".gngrip").bounding_box()
+        x, y = b["x"] + b["width"] / 2, b["y"] + 120
+        p.pg.mouse.move(x, y)
+        p.pg.mouse.down()
+        p.pg.mouse.move(x + dx, y, steps=6)
+        p.pg.mouse.up()
+        return drawn()
+    p.open("/#genome", "#gn-info", timeout=FIRST_WAIT_MS)
+    over, zoom = drawn()
+    wider = drag(120)
+    assert abs(wider[0] - over - 120) <= 2 and abs(zoom - wider[1] - 120) <= 2, (over, zoom, wider)
+    ring = p.pg.evaluate("GN.ring.R")
+    p.pg.reload()
+    p.wait("#gn-info", timeout=FIRST_WAIT_MS)
+    assert drawn() == wider and p.pg.evaluate("GN.ring.R") == ring
+    least, most = drag(-3000), drag(3000)
+    assert 250 < least[0] < over and 300 < most[1] < zoom, (least, most)
+    p.pg.locator(".gngrip").dblclick()
+    assert drawn() == [over, zoom]
+    p.pg.set_viewport_size({"width": 1920, "height": 1080})           # a larger screen: a larger ring, all of it and its key in sight
+    p.pg.wait_for_function(f"() => ({size})()[0][0] > {over + 40}", timeout=WAIT_MS)
+    drawn()
+    foot = p.pg.evaluate("[document.querySelector('#gn-key').getBoundingClientRect().bottom, document.querySelector('.gnwrap').getBoundingClientRect().bottom]")
+    assert foot[0] < 1080 and 1000 < foot[1] <= 1080, foot
+    for w, h in ((1440, 900), (1920, 1080), (3840, 2160)):            # the ring takes its card's height: its key ends just above the card's foot
+        p.pg.set_viewport_size({"width": w, "height": h})
+        p.pg.wait_for_function("""() => { const k = document.querySelector('#gn-key').getBoundingClientRect().bottom, c = document.querySelector('.gnwrap').getBoundingClientRect().bottom;
+            return c - k >= 12 && c - k <= 48; }""", timeout=WAIT_MS)
+    p.pg.locator("[data-gnview=rows]").click()
+    p.pg.wait_for_function("GN.view === 'rows'")
+    assert not p.pg.locator(".gngrip").is_visible()
+
+
 def test_a_page_left_before_it_loaded_does_not_draw_over_the_next_one(page, no_run):
     """A molecule's, a reaction's and a process's page wait for the server. Back before the answer comes: the page returned to stays."""
     code, d = cf._get(no_run, "/api/genome")
@@ -898,6 +1033,25 @@ def test_genes_that_share_a_unit_are_grouped_on_the_genome_page(page, no_run):
                                               u([7, 8], 95, 104, false), u([6, 7], 2, 9, false), u([], 50, 51, true)]})
           .map((g) => [g.genes.sort((a, b) => a - b), g.from, g.to, g.forward, g.units.length]); })()""")
     assert sorted(got) == [[[0, 1, 2, 3], 10, 40, True, 3], [[6, 7, 8], 95, 109, False, 2]]
+
+
+def test_a_molecule_named_on_a_process_card_opens_its_page_and_back_returns_to_the_time_step(page, with_run):
+    """One the Explorer has a page for is a link; one it has none for is written as it is."""
+    p = page(with_run)
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=1&run={RUN}")
+    assert code == 200 and cat["rows"], cat
+    pid = cat["rows"][0]["id"]
+    p.open(f"/?run={RUN}#player", "#pl-follow", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("PLAYER.meta && plFrameReady(PLAYER.i)", timeout=WAIT_MS)
+    assert p.pg.evaluate("plMol({id: 'x', name: 'x', has_page: false}, 'a <b>')") == "a &lt;b&gt;"
+    p.pg.evaluate("""(id) => { plSeek(3); const d = document.createElement("p"); d.id = "t-mol";
+        d.innerHTML = plMol({id, name: "its name", has_page: true}, "short"); document.querySelector(".plright").prepend(d); }""", pid)
+    assert p.pg.get_attribute("#t-mol a.plink", "title") == f"its name ({pid}): open its page"
+    p.pg.click("#t-mol a.plink")
+    p.pg.wait_for_function("(id) => new URLSearchParams(location.hash.slice(1)).get('id') === id && !document.querySelector('#pl-follow')", arg=pid, timeout=WAIT_MS)
+    p.pg.go_back()
+    p.pg.wait_for_selector("#pl-follow", timeout=WAIT_MS)
+    assert p.pg.evaluate("PLAYER.i") == 3
 
 
 def test_metabolism_is_in_the_process_order_where_it_makes_and_uses_a_molecule_without_changing_its_count(page, with_run):
