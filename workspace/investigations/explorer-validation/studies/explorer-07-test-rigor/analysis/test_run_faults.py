@@ -38,3 +38,24 @@ def test_no_result_kept_rests_on_a_left_out_test():
     for p in (rf.HERE / "results").glob("*/*.json"):
         r = json.loads(p.read_text())
         assert not (r.get("outcome") == "caught" and r.get("failed") and set(r["failed"]) <= names), p.name
+
+
+def test_a_fault_is_tried_with_what_reaches_its_function_and_no_less(tmp_path, monkeypatch):
+    code = "K = 1\n\n\ndef f(x=2):\n    y = x + 1\n    return y\n\n\ndef g():\n    def h():\n        return 5\n    return h\n"
+    (tmp_path / "src/v").mkdir(parents=True)
+    (tmp_path / "src/v/m.py").write_text(code)
+    monkeypatch.setattr(rf, "HERE", tmp_path)
+    d = tmp_path / "results/v2ecoli"
+    d.mkdir(parents=True)
+    empty = {"lines": {}, "read": [], "unseen": []}
+    units = {"loads": {**empty, "lines": {"v/m.py": [1, 4, 9]}}, "runs_f": {**empty, "lines": {"v/m.py": [1, 4, 5, 9]}},
+             "runs_g": {**empty, "lines": {"v/m.py": [1, 4, 9, 10, 12]}}, "reads": {**empty, "read": ["v/m.py", "v/p.html"]},
+             "starts_its_own": {**empty, "unseen": [["python"]]}, "elsewhere": empty}
+    (d / "reach.json").write_text(json.dumps({"explorer_commit": rf.PLAN["explorer_commit"], "units": units}))
+    at = lambda old, file="src/v/m.py": rf.reaching("v2ecoli", {"file": file, "old": old}, tmp_path)
+    always = ["reads", "starts_its_own"]
+    assert at("return y") == ["runs_f", *always]                              # one line of a function: whatever runs the function
+    assert at("K = 1") == at("x=2") == ["loads", "runs_f", "runs_g", *always]   # run when the file is loaded
+    assert at("return 5") == always and at("return h") == ["runs_g", *always]
+    assert at("<b>", "src/v/p.html") == always
+    assert rf.reaching("no-model", {"file": "src/v/m.py", "old": "K = 1"}, tmp_path) is None

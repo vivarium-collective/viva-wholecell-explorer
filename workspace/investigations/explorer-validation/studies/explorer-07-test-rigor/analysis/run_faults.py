@@ -1,14 +1,18 @@
 """Run one stage of the study: put each fault into a disposable copy of the Explorer and see whether its tests notice.
 
     python run_faults.py <stage> --explorer <frozen copy> --work <new folder> [--mgen <viva-mgen checkout> [--mgen-clean <untouched copy>]]
-                         [--v2ecoli <v2ecoli checkout>] [--python <python>] [--ids S01,R003 | --part 2/8 | --control]
+                         [--v2ecoli <disposable copy of a v2ecoli checkout> --v2ecoli-clean <untouched copy>] [--python <python>] [--ids S01,R003 | --part 2/8 | --control]
 
-With --mgen-clean, viva-mgen is put back as it was before every run, so that nothing one fault wrote there reaches the next.
+With --mgen-clean, viva-mgen is put back as it was before every run, so that nothing one fault wrote there reaches the next;
+v2ecoli always is.
 --control runs the unchanged code instead, and --record runs it once while noting which lines, pages and requests the tests
-use (needs the coverage package in the folder named by --coverage). One result a fault goes to results/<stage>/<id>.json. Off GitHub every test runs
-under macOS's sandbox-exec, which refuses to write anywhere but the work folder, so that no fault can touch a real model.
+use (needs the coverage package in the folder named by --coverage). It takes each test file, and each checking program, by itself,
+so that a value one file worked out and kept is worked out again for the next. Once recorded, a fault is tried only with
+the files and programs that reach its code; the others cannot notice it. One result a fault goes to results/<stage>/<id>.json. Off GitHub every test runs
+under macOS's sandbox-exec, which refuses to write anywhere but the work folder and the disposable copy, so that no fault can touch a real model.
 """
 import argparse
+import ast
 import json
 import os
 import shutil
@@ -71,8 +75,8 @@ def read_junit(path: Path) -> tuple[int, list[str], list[list[str]], bool, list[
 def commands(stage: str, a, junit: Path, keep_going: bool, only: list[str] | None) -> tuple[list[list[str]], Path | None]:
     """What to run, and from which folder (None: the copy of the Explorer)."""
     if stage == "check-programs":
-        return [[a.python, "-m", "viva_wholecell_explorer.check_server", "--cache", "out/cache", "--no-record"],
-                [a.python, "-m", "viva_wholecell_explorer.check_browser", "--cache", "out/cache", "--workspace", "."]], a.v2ecoli
+        with_ = {"check_server": ["--no-record"], "check_browser": ["--workspace", "."]}
+        return [[a.python, "-m", f"viva_wholecell_explorer.{c}", "--cache", "out/cache", *with_[c]] for c in with_ if not only or c in only], a.v2ecoli
     return [[a.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={junit}", *([] if keep_going else ["-x"]),
              *(f"--deselect={t}" for t in PLAN["left_out_tests"]),
              *(only or PLAN["stages"][stage].get("tests", ["tests"]))]], None
@@ -84,16 +88,55 @@ def node(name: str) -> str:
     return f"{where.replace('.', '/')}.py::{test}"
 
 
+def place(fault: dict, code: str) -> tuple[list[int], bool]:
+    """The lines of the innermost function whose body holds the fault, and True; for code outside every function (or in a
+    function's first line or decorators, which run when the file is loaded), no lines and False."""
+    i = fault["start"] if "start" in fault else code.index(fault["old"])
+    j = fault["end"] if "end" in fault else i + len(fault["old"])
+    first, last = code.count("\n", 0, i) + 1, code.count("\n", 0, max(i, j - 1)) + 1
+    best = None
+    for f in ast.walk(ast.parse(code)):
+        if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) and f.body[0].lineno <= first and last <= f.end_lineno:
+            if f.body[0].lineno > f.lineno and (best is None or f.lineno > best.lineno):
+                best = f
+    return (list(range(best.body[0].lineno, best.end_lineno + 1)), True) if best else ([], False)
+
+
+def reaching(stage: str, fault: dict, explorer: Path) -> list[str] | None:
+    """The test files or programs that reach the fault's code, from the recording; None if there is no recording."""
+    p = HERE / "results" / stage / "reach.json"
+    if not p.is_file():
+        return None
+    kept = json.loads(p.read_text())
+    if kept["explorer_commit"] != PLAN["explorer_commit"]:
+        raise ValueError("the recording is of another version of the Explorer")
+    file = fault["file"].removeprefix("src/")
+    lines, inside = place(fault, (explorer / fault["file"]).read_text()) if file.endswith(".py") else ([], False)
+
+    def reached(u: dict) -> bool:
+        if u["unseen"] or file in u["read"]:
+            return True
+        ran = u["lines"].get(file, [])
+        return bool(set(ran) & set(lines)) if inside else bool(ran)
+    return [n for n, u in kept["units"].items() if reached(u)]
+
+
 def one(stage: str, fault: dict | None, name: str, a) -> dict:
     """Run the stage. A failure counts only if it happens again: some tests fail now and then with no fault at all."""
-    first = attempt(stage, fault, name, a)
+    chosen = None if fault is None or getattr(a, "all_tests", False) else reaching(stage, fault, a.explorer)
+    if chosen == []:
+        return keep({"id": name, "stage": stage, "explorer_commit": PLAN["explorer_commit"], "outcome": "survived", "how": None, "ran": 0,
+                     "failed": [], "seconds": 0, "github": a.github, "reached_by": []}, a)
+    first = attempt(stage, fault, name, a, chosen)
+    if chosen is not None:
+        first["reached_by"] = chosen
     if fault is None or first["outcome"] != "caught":
         return keep(first, a)
     if first["failed"] and stage != "check-programs" and all("::" in x and x.split("::")[0] for x in first["failed"]):
         again = attempt(stage, fault, name, a, [node(x) for x in first["failed"]])      # the failing test by itself
         if again["outcome"] == "caught":
             return keep({**first, "confirmed": "the same test failed again by itself"}, a)
-    again = attempt(stage, fault, name, a)
+    again = attempt(stage, fault, name, a, chosen)
     if again["outcome"] == "caught" and (again["failed"] == first["failed"] or again["how"] == first["how"] != "a test failed"):
         return keep({**first, "confirmed": "the whole stage failed again in the same way"}, a)
     if again["outcome"] == "survived":
@@ -123,6 +166,8 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
     env |= {"PYTHONPATH": str(code / "src"), "TMPDIR": str(box / "tmp"), "PYTHONDONTWRITEBYTECODE": "1"}
     if a.mgen_clean:
         subprocess.run(["rsync", "-a", "--delete", f"{a.mgen_clean}/", f"{a.mgen}/"], check=True)
+    if stage in ("v2ecoli", "check-programs"):      # its environment is never written to, so it need not be put back
+        subprocess.run(["rsync", "-a", "--delete", "--exclude=/.venv", f"{a.v2ecoli_clean}/", f"{a.v2ecoli}/"], check=True)
     where = subprocess.run([a.python, "-c", "import viva_wholecell_explorer as v; print(v.__file__)"], cwd=box, env=env,
                            capture_output=True, text=True).stdout.strip()
     if fault is None and not where.startswith(str(code)):
@@ -131,6 +176,9 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
         env["VIVA_MGEN_REPO"] = str(a.mgen)
     if stage in ("v2ecoli", "check-programs"):
         env["V2ECOLI_CACHE_DIR"] = str(a.v2ecoli / "out/cache")
+        env["PYTHONPATH"] += os.pathsep + str(a.v2ecoli)            # the model's code from the copy, not the checkout it came from
+        env["NUMBA_CACHE_DIR"] = str(a.work / "numba")              # the model's compiled functions, kept from run to run
+        (a.work / "numba").mkdir(exist_ok=True)
     if a.record:                                    # the tests' own copy of the page says which pages and functions it opened
         page = code / "src/viva_wholecell_explorer/static/index.html"
         page.write_text(page.read_text().replace("</body>", (HERE / "use" / "page.html").read_text() + "</body>"))
@@ -138,13 +186,15 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
         (box / "coveragerc").write_text(f"[run]\nbranch = False\nparallel = True\ndata_file = {box}/use/lines\n"
                                         f"source = {code}/src/viva_wholecell_explorer\nsigterm = True\n")
         env |= {"PYTHONPATH": os.pathsep.join([str(HERE / "use"), str(a.coverage), env["PYTHONPATH"]]),
-                "EXPLORER_USE_LOG": str(box / "use/used.jsonl"), "COVERAGE_PROCESS_START": str(box / "coveragerc")}
+                "EXPLORER_USE_LOG": str(box / "use/used.jsonl"), "EXPLORER_USE_SRC": str(code / "src"), "COVERAGE_PROCESS_START": str(box / "coveragerc")}
     junit, log = box / "junit.xml", box / "log"
     cmds, cwd = commands(stage, a, junit, fault is None, only)
     guard = []
     if not a.github:
         (box / "guard.sb").write_text(f'(version 1)\n(allow default)\n(deny file-write*)\n(allow file-write* (subpath "{box.resolve()}")'
-                                      ' (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))\n')
+                                      ' (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))\n'
+                                      + (f'(allow file-write* (subpath "{a.work / "numba"}") (subpath "{a.v2ecoli}"))\n'
+                                         f'(deny file-write* (subpath "{a.v2ecoli / ".venv"}"))\n' if a.v2ecoli else ""))
         guard = ["sandbox-exec", "-f", str(box / "guard.sb")]
     t0, codes, late = time.time(), [], False
     with open(log, "w") as out:
@@ -189,14 +239,42 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
         for c in (["combine", "-q"], ["json", "-q", "-o", str(box / "use/lines.json")]):
             subprocess.run([a.python, "-m", "coverage", *c, f"--rcfile={box / 'coveragerc'}"], env=env | {"PYTHONPATH": str(a.coverage)}, check=True)
         lines = json.loads((box / "use/lines.json").read_text())["files"]
-        used = {x for x in (box / "use/used.jsonl").read_text().splitlines()}
-        (HERE / "results" / stage).mkdir(parents=True, exist_ok=True)
-        (HERE / "results" / stage / "used.json").write_text(json.dumps({
-            "explorer_commit": PLAN["explorer_commit"],
-            "lines": {k.split("explorer/src/")[-1]: {"run": v["executed_lines"], "not_run": v["missing_lines"]} for k, v in lines.items()},
-            "used": [json.loads(x) for x in sorted(used)], "passed": passed}, indent=1) + "\n")
+        result["use"] = {"lines": {k.split("explorer/src/")[-1]: {"run": v["executed_lines"], "not_run": v["missing_lines"]} for k, v in lines.items()},
+                         "used": [json.loads(x) for x in sorted(set((box / "use/used.jsonl").read_text().splitlines()))], "passed": passed}
     shutil.rmtree(box, ignore_errors=True)
     return result
+
+
+def record(stage: str, a) -> int:
+    """Each test file or program by itself: what it reaches (reach.json), and all of them together (used.json)."""
+    every = (["check_server", "check_browser"] if stage == "check-programs" else
+             sorted(x for t in PLAN["stages"][stage].get("tests", ["tests"])
+                    for x in ([t] if t.endswith(".py") else [f"{t}/{p.name}" for p in (a.explorer / t).glob("test_*.py")])))
+    units, lines, used, passed, bad = {}, {}, {}, set(), []
+    for n in every:
+        r = attempt(stage, None, "record", a, [n])
+        u = r.pop("use")
+        print(f"recorded {n}: {r['outcome']} {r['how'] or ''}, {r['ran']} ran, {r['seconds']} s", flush=True)
+        if r["failed"] or (r["ran"] and r["outcome"] != "survived"):         # a file whose tests are all skipped runs none
+            bad.append(n)
+        units[n] = {"seconds": r["seconds"], "ran": r["ran"], "lines": {k: v["run"] for k, v in u["lines"].items() if v["run"]},
+                    "read": sorted({x["read"] for x in u["used"] if "read" in x}), "unseen": [x["unseen"] for x in u["used"] if "unseen" in x]}
+        for k, v in u["lines"].items():
+            both = lines.setdefault(k, [set(), set()])
+            both[0] |= set(v["run"])
+            both[1] |= set(v["run"]) | set(v["not_run"])
+        used |= {json.dumps(x, sort_keys=True): x for x in u["used"] if not {"read", "unseen"} & set(x)}
+        passed |= set(u["passed"])
+    if bad:
+        print("not kept, because the unchanged code did not pass:", ", ".join(bad))
+        return 1
+    d = HERE / "results" / stage
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "reach.json").write_text(json.dumps({"explorer_commit": PLAN["explorer_commit"], "units": units}) + "\n")
+    (d / "used.json").write_text(json.dumps({
+        "explorer_commit": PLAN["explorer_commit"], "lines": {k: {"run": sorted(r), "not_run": sorted(e - r)} for k, (r, e) in lines.items()},
+        "used": [used[k] for k in sorted(used)], "passed": sorted(passed)}, indent=1) + "\n")
+    return 0
 
 
 def outcome(stage: str, name: str) -> str | None:
@@ -221,7 +299,7 @@ def main() -> int:
     ap.add_argument("stage", choices=STAGES)
     for x in ("--explorer", "--work"):
         ap.add_argument(x, type=Path, required=True)
-    for x in ("--mgen", "--mgen-clean", "--v2ecoli"):
+    for x in ("--mgen", "--mgen-clean", "--v2ecoli", "--v2ecoli-clean"):
         ap.add_argument(x, type=Path)
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--ids")
@@ -229,17 +307,20 @@ def main() -> int:
     ap.add_argument("--control", action="store_true")
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--coverage", type=Path)
+    ap.add_argument("--all-tests", action="store_true", help="every test for every fault, whatever the recording says")
     a = ap.parse_args()
     a.github = os.environ.get("GITHUB_ACTIONS") == "true"
     a.work, a.explorer = a.work.resolve(), a.explorer.resolve()
-    a.mgen, a.mgen_clean, a.v2ecoli = (p and p.resolve() for p in (a.mgen, a.mgen_clean, a.v2ecoli))
+    a.mgen, a.mgen_clean, a.v2ecoli, a.v2ecoli_clean = (p and p.resolve() for p in (a.mgen, a.mgen_clean, a.v2ecoli, a.v2ecoli_clean))
+    if a.stage in ("v2ecoli", "check-programs") and not (a.v2ecoli and a.v2ecoli_clean and (a.v2ecoli / "DISPOSABLE").is_file()):
+        sys.exit("this stage writes in --v2ecoli and puts it back from --v2ecoli-clean: both must be copies, marked by a file DISPOSABLE")
     if not a.github and sys.platform != "darwin":
         sys.exit("off GitHub this needs macOS, whose sandbox-exec keeps a fault from writing outside the work folder")
     if (a.explorer / "COMMIT").read_text().strip() != PLAN["explorer_commit"]:
         sys.exit("the copy of the Explorer is not the frozen version (its COMMIT file says so)")
     a.work.mkdir(parents=True, exist_ok=True)
     if a.record:
-        return int(one(a.stage, None, "record", a)["outcome"] != "survived")
+        return record(a.stage, a)
     if a.control:                                   # one already passed on this version is not run again
         return int(any([outcome(a.stage, i) != "survived" and one(a.stage, None, i, a)["outcome"] != "survived"
                         for i in (f"control-{k + 1}" for k in range(PLAN["control_repeats"]))]))

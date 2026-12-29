@@ -32,6 +32,12 @@ control_repeats: 3          # the unchanged code must pass every stage this many
 # two ways, were tried again without it; their first results are kept in results_set_aside/. This can only lower the number caught.
 left_out_tests: ["tests/test_browser_walk.py::test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle"]
 
+# Added on 2026-12-29, before anything ran on the Mac: in its two stages a fault is tried only with the test files and checking
+# programs that reach its code, as recorded on the unchanged code (results/<stage>/reach.json). A file counts as reaching a fault
+# if it runs any line of the function the fault is in, reads the changed file as text, or starts a Python the recorder cannot
+# follow; a fault outside every function goes to every file that loads its module. A fault nothing reaches has survived, and
+# "reached_by" in its result says so. A few such faults are also tried with every test (--all-tests), to check the recording.
+
 counting:
   caught: "at least one test fails, cannot be loaded, or does not end within the time limit. How it was caught is recorded.
     A failure must happen again, in the same test, to count; one that does not is noted as failed_once_by_chance."
