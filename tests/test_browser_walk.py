@@ -399,6 +399,67 @@ def test_the_cell_player_plays_the_recorded_run(page, with_run):
     p.pg.evaluate("plStop()")
 
 
+#: what on the page stops short of the room it has because of a fixed width, given the selectors of what is meant to
+STOPS_SHORT = """(but) => { const out = [], main = document.querySelector('.main'); if (!main) return ['no page'];
+  const m = main.getBoundingClientRect(), pad = parseFloat(getComputedStyle(main).paddingRight), px = (v) => parseFloat(v) || 0;
+  for (const e of main.querySelectorAll('*')) {
+    const c = getComputedStyle(e), b = e.getBoundingClientRect();
+    if (e.style.maxWidth || b.width < 40 || b.height < 8 || c.display.startsWith('inline') || /absolute|fixed/.test(c.position) || e.closest('svg') && e.tagName !== 'svg' || e.closest(but)) continue;
+    const q = e.parentElement, k = getComputedStyle(q), room = q.getBoundingClientRect().right - px(k.paddingRight) - b.right;
+    if (/px$/.test(c.maxWidth) && b.width >= px(c.maxWidth) - 1 && room > 120 && e.tagName !== 'svg' && !e.querySelector(':scope > svg')) out.push([e.id || e.className || e.tagName, c.maxWidth, Math.round(room)]); }
+  for (const g of main.querySelectorAll('.grid')) {
+    const ends = [...g.children].filter((x) => x.offsetWidth && x.matches('.panel')).map((x) => x.getBoundingClientRect().right);
+    if (ends.length && m.right - pad - Math.max(...ends) > 24) out.push(['grid', Math.round(Math.max(...ends)), Math.round(m.right)]); }
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push(['wider than the window', document.documentElement.scrollWidth]);
+  return out; }"""
+
+
+def test_every_page_fills_a_window_of_any_width(page, with_run):
+    """At a laptop's, a monitor's and a television's width: no words, card, table or drawing stops short of the room it has
+    because of a fixed width (but the few test_page_width.py lists, which also covers those set on an element), each row of cards ends where the page does, and nothing is wider than the window."""
+    from test_page_width import DELIBERATE
+    p = page(with_run)
+    p.open(f"/?run={RUN}#browse=proteins", ".btab tbody tr a[href^='#id=']", timeout=FIRST_WAIT_MS)
+    first = p.pg.locator(".btab tbody tr a[href^='#id=']").first.get_attribute("href")
+    # the page itself is up (not the home page) and has stopped growing
+    drawn = """() => { const m = document.querySelector('.main'), home = document.querySelector('#landing'), n = m && !(home && home.offsetWidth) ? m.querySelectorAll('*').length : 0;
+      const same = n > 5 && n === window.__n && ![...m.querySelectorAll('p')].some((x) => x.offsetWidth && /^loading/i.test(x.innerText));
+      window.__still = same ? (window.__still || 0) + 1 : 0; window.__n = n; return window.__still >= 4; }"""
+    for hash_ in ("#browse=proteins", first, "#cell", "#recorded", "#map", "#media", "#how", "#measure", "#player", "#genome", "#metabolism"):
+        p.pg.goto("about:blank")
+        p.pg.goto(f"{p.base}/?run={RUN}{hash_}", wait_until="commit")
+        p.pg.wait_for_function(drawn, timeout=WAIT_MS, polling=150)
+        for width in (1366, 1920, 3840):
+            p.pg.set_viewport_size({"width": width, "height": 1000})
+            p.pg.wait_for_timeout(250)
+            assert p.pg.evaluate(STOPS_SHORT, ", ".join(DELIBERATE)) == [], (hash_, width)
+
+
+def test_the_cards_of_every_view_stand_as_far_below_its_bar(page, with_run):
+    p = page(with_run)
+    gaps = {}
+    for view, bar, card in (("player", ".plhead .plbar", ".plcell, .plchrom, .plstrip"), ("genome", ".gnbar", ".gnwrap .panel"), ("metabolism", ".mmbar", ".mmmap"), ("network", ".mmbar", ".mmmap")):
+        p.open(f"/?run={RUN}#{view}", f"{bar}, #landing", timeout=FIRST_WAIT_MS)
+        gap = p.pg.evaluate("""([bar, card]) => { const b = document.querySelector(bar), c = [...document.querySelectorAll(card)].filter((x) => x.offsetWidth);
+          return b && c.length ? Math.round(Math.min(...c.map((x) => x.getBoundingClientRect().top)) - b.getBoundingClientRect().bottom) : null; }""", [bar, card])
+        if gap is not None:                          # a view this model has
+            gaps[view] = gap
+    assert len(gaps) > 1 and len(set(gaps.values())) == 1 and min(gaps.values()) > 0, gaps
+
+
+def test_a_comparisons_results_fill_a_window_of_any_width(page, two_runs):
+    """The same on the results of a comparison of two variants, with a molecule's row open."""
+    from test_page_width import DELIBERATE
+    p = page(two_runs)
+    _compared(p)
+    p.pg.locator(".gtable tr[data-i] td:last-child").first.click()
+    p.pg.wait_for_selector(".ctr", timeout=WAIT_MS)
+    for width in (1366, 1920, 3840):
+        p.pg.set_viewport_size({"width": width, "height": 1000})
+        p.pg.wait_for_timeout(400)
+        assert p.pg.evaluate(STOPS_SHORT, ", ".join(DELIBERATE)) == [], width
+
+
 def test_the_cell_players_cards_fit_a_large_window(page, with_run):
     """Loaded, with every line of words in: the drawings' column ends inside the window with nothing cut off, the charts'
     column ends with it, and the page has nothing to scroll to. A lower window keeps the charts' own height."""
@@ -850,6 +911,10 @@ def test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle(page, n
     drawn()
     foot = p.pg.evaluate("[document.querySelector('#gn-key').getBoundingClientRect().bottom, document.querySelector('.gnwrap').getBoundingClientRect().bottom]")
     assert foot[0] < 1080 and 1000 < foot[1] <= 1080, foot
+    for w, h in ((1440, 900), (1920, 1080), (3840, 2160)):            # the ring takes its card's height: its key ends just above the card's foot
+        p.pg.set_viewport_size({"width": w, "height": h})
+        p.pg.wait_for_function("""() => { const k = document.querySelector('#gn-key').getBoundingClientRect().bottom, c = document.querySelector('.gnwrap').getBoundingClientRect().bottom;
+            return c - k >= 12 && c - k <= 48; }""", timeout=WAIT_MS)
     p.pg.locator("[data-gnview=rows]").click()
     p.pg.wait_for_function("GN.view === 'rows'")
     assert not p.pg.locator(".gngrip").is_visible()
