@@ -5,14 +5,14 @@ investigation: explorer-validation
 created: '2026-12-28'
 kind: confirmatory
 topic: software validation
-status: planned
-phase: Design
+status: running
+phase: Evaluate
 design_status: approved
 implementation_status: not_started
 simulation_status: not_run
-evaluation_status: not_evaluated
+evaluation_status: in_progress
 gate_status: pending
-execution_status: planned
+execution_status: running
 expert_review_status: approved
 confidence: Planned
 question: Would the current tests notice if the Explorer became wrong?
@@ -249,11 +249,11 @@ limitations:
 - 'Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer''s own tests,
   in separate pull requests.'
 - 'Under way: until every stage is done, the limits stay pending and no number here is a final result.'
-- 'Changed on 2026-12-29, after the second stage''s first results: one browser test (the Genome page''s width handle) fails by
-  chance on GitHub''s machines, often twice in a row, so the rule that a failure must happen again did not protect against it.
-  It is left out of every stage (left_out_tests in analysis/plan.yaml). The 36 faults that only it had caught, and one that
-  failed in two ways, are tried again without it; the first results are kept in analysis/results_set_aside/. The change can
-  only lower the number of faults caught.'
+- 'Changed on 2026-12-29, after the second stage''s first results: one browser test (the Genome page''s width handle)
+  fails by chance on GitHub''s machines, often twice in a row, so the rule that a failure must happen again did
+  not protect against it. It is left out of every stage (left_out_tests in analysis/plan.yaml). The 36 faults that
+  only it had caught, and one that failed in two ways, are tried again without it; the first results are kept in
+  analysis/results_set_aside/. The change can only lower the number of faults caught.'
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: They detect every fault that changes what a user sees.'
   if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request

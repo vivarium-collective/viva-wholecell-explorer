@@ -2,7 +2,7 @@ schema_version: 2
 name: explorer-validation
 title: Does the Whole-Cell Explorer show what a model and its runs contain, and nothing else?
 created: '2026-12-28'
-status: planned
+status: running
 question: Does the Whole-Cell Explorer show what a whole-cell model and its simulations contain, faithfully and
   completely, without inventing, guessing or altering anything, and can a scientist draw correct conclusions from
   it?
@@ -17,9 +17,9 @@ background: 'The Explorer follows three rules: the viewer holds no model-specifi
   notice a fault, and then checks the rules from outside, with references that do not use the Explorer''s code.'
 executive:
   what_is_this: Nine studies that validate the Whole-Cell Explorer on three whole-cell models.
-  verdict: No study has been run.
-  verdict_status: planning
-  verdict_detail: Designs and limits were approved on 2026-12-28.
+  verdict: No study has finished yet.
+  verdict_status: in-progress
+  verdict_detail: Designs and limits were approved on 2026-12-28. Study 7, on the existing tests, is under way; the other eight have not started. No limit is graded yet.
   decisions_needed:
   - question: When do the new simulations run (studies 2, 4, 5 and optionally 8)?
     context: Approved for the design; each start needs Rashmi's agreement.
