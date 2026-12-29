@@ -1113,11 +1113,18 @@ class CellSeries:
             elif q.get("unique"):
                 c = run.unique_counts(q["unique"])
                 if c is not None:
-                    # unique molecules can be checked over fewer ticks than the rest: past them, not
-                    # checked (null on the page), never extended
+                    # unique molecules can be checked over fewer ticks than the rest (not the one the cell
+                    # divided in): past them the model's own recorded count, where it is the ledger's at every
+                    # tick checked; else null on the page. Never extended
                     full = np.full(len(run.times), np.nan)
                     full[: len(c)] = c
-                    self.series[q["key"]] = full[ti]
+                    full = full[ti]
+                    rec = z[q["key"] + "@recorded"][rows] if q["key"] + "@recorded" in z.files else None
+                    if rec is not None:
+                        known = np.isfinite(full)
+                        if known.any() and np.array_equal(rec[known], full[known]):
+                            full = np.where(known, full, rec)
+                    self.series[q["key"]] = full
         self.units = {}
         for p in spec["panels"]:
             for x in p["series"]:
@@ -1126,7 +1133,13 @@ class CellSeries:
 
     @staticmethod
     def _key(qs) -> str:
-        return "|".join(f"{q['key']}={q['column']}:{q.get('reduce') or ''}" for q in qs if q.get("column"))
+        return "|".join(f"{q['key']}={q['column']}:{q.get('reduce') or ''}" for q in CellSeries._columns(qs))
+
+    @staticmethod
+    def _columns(qs) -> list:
+        """The columns to read: each quantity that is one, and the recorded count of each unique molecule, where declared."""
+        return [q for q in qs if q.get("column")] + [{"key": q["key"] + "@recorded", "column": q["recorded"]}
+                                                     for q in qs if q.get("unique") and q.get("recorded")]
 
     @classmethod
     def available(cls, run: RunLedger) -> bool:
@@ -1136,7 +1149,7 @@ class CellSeries:
     def _build(cls, run: RunLedger, path: Path, qs: list):
         import os
         import tempfile
-        cols = [q for q in qs if q.get("column")]
+        cols = cls._columns(qs)
         t = history_table(run, ["global_time"] + [q["column"] for q in cols])
         out = {"row_time": t["global_time"].to_numpy().astype(np.float64), "version": np.array(cls.VERSION),
                "columns": np.array(cls._key(qs))}
