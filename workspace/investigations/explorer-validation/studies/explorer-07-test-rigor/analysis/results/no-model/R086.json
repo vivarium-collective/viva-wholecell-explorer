@@ -1,0 +1,14 @@
+{
+ "id": "R086",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 628,
+ "failed": [
+  "tests.test_metabolic_network::test_classes_of_few_pathways_are_drawn_together_and_pathways_come_first"
+ ],
+ "seconds": 22.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

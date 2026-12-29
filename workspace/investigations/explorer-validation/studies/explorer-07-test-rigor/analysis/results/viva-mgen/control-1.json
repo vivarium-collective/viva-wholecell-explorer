@@ -1,0 +1,37 @@
+{
+ "id": "control-1",
+ "stage": "viva-mgen",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 120,
+ "failed": [],
+ "seconds": 400.7,
+ "github": true,
+ "skipped": [
+  [
+   "tests.test_browser_walk::test_the_cell_player_draws_a_slice_of_the_cell_to_scale",
+   "the model declares no slice of its cell"
+  ],
+  [
+   "tests.test_browser_walk::test_following_a_protein_in_the_slice_draws_every_copy",
+   "the model declares no slice of its cell"
+  ],
+  [
+   "tests.test_browser_walk::test_the_chat_reads_a_parameter_and_its_buttons_open_its_page_and_where_it_is_used",
+   "this model has no scalar parameters"
+  ],
+  [
+   "tests.test_compare::test_v2ecoli_beside_viva_mgen",
+   "needs a v2ecoli checkout (set VIVA_WHOLECELL_EXPLORER_MODEL_REPO)"
+  ],
+  [
+   "tests.test_conformance::test_v2ecoli_conforms",
+   "needs a v2ecoli checkout (set VIVA_WHOLECELL_EXPLORER_MODEL_REPO)"
+  ],
+  [
+   "tests.test_conformance::test_vecoli_conforms",
+   "set VECOLI_REPO and VECOLI_CACHE"
+  ]
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "id": "R075",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 600,
+ "failed": [
+  "tests.test_ledger_vivarium_core::test_a_generations_own_command_is_found_in_the_runs_nextflow_tasks"
+ ],
+ "seconds": 21.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

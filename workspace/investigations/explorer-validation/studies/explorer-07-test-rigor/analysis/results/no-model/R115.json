@@ -1,0 +1,14 @@
+{
+ "id": "R115",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 826,
+ "failed": [
+  "tests.test_polymerases::test_after_an_incomplete_list_a_new_polymerase_may_have_started_earlier_and_is_not_matched"
+ ],
+ "seconds": 24.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

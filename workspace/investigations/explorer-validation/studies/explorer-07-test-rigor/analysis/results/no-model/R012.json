@@ -1,0 +1,14 @@
+{
+ "id": "R012",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 1,
+ "failed": [
+  "tests.test_ask_parameter::test_a_name_gives_the_value_its_source_and_the_processes_it_reaches"
+ ],
+ "seconds": 3.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

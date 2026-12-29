@@ -1,0 +1,14 @@
+{
+ "id": "R004",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 23,
+ "failed": [
+  "tests.test_browser_ask::test_a_list_per_tick_is_refused_not_reduced"
+ ],
+ "seconds": 4.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

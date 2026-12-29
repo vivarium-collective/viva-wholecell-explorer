@@ -1,0 +1,14 @@
+{
+ "id": "S57",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 442,
+ "failed": [
+  "tests.test_chat_standalone::test_only_the_explorers_own_page_on_this_computer_may_start_a_turn"
+ ],
+ "seconds": 16.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

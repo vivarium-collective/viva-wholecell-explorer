@@ -1,0 +1,14 @@
+{
+ "id": "S04",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 651,
+ "failed": [
+  "tests.test_mgen_recording::test_a_list_leaves_blank_what_a_recording_did_not_cover"
+ ],
+ "seconds": 21.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "R114",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 824,
+ "failed": [
+  "tests.test_polymerases::test_direction_and_the_runs_usual_distance_tell_close_units_apart"
+ ],
+ "seconds": 26.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

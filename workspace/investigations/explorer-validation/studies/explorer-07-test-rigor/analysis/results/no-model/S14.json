@@ -1,0 +1,14 @@
+{
+ "id": "S14",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 731,
+ "failed": [
+  "tests.test_per_volume::test_each_runs_figures_are_divided_by_its_own_runs_volume"
+ ],
+ "seconds": 24.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "R188",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 681,
+ "failed": [
+  "tests.test_model_families::test_the_page_is_told_what_a_model_supports"
+ ],
+ "seconds": 22.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

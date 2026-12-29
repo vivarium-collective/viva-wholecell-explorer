@@ -1,0 +1,14 @@
+{
+ "id": "R006",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 26,
+ "failed": [
+  "tests.test_browser_ask::test_runs_from_different_model_data_are_not_subtracted"
+ ],
+ "seconds": 5.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

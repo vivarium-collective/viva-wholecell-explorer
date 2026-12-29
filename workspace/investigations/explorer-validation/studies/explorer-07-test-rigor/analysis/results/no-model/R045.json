@@ -1,0 +1,14 @@
+{
+ "id": "R045",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 74,
+ "failed": [
+  "tests.test_browser_behaviour::test_the_molecules_marked_are_the_ones_compare_variants_shows[3-3]"
+ ],
+ "seconds": 12.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

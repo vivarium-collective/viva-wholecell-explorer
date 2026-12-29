@@ -1,0 +1,14 @@
+{
+ "id": "R007",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 54,
+ "failed": [
+  "tests.test_browser_ask_plot::test_what_the_run_does_not_have_is_refused_by_name"
+ ],
+ "seconds": 6.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "R099",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 790,
+ "failed": [
+  "tests.test_player::test_each_group_of_sites_says_how_many_hold_each_form_and_each_origin_its_own"
+ ],
+ "seconds": 22.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

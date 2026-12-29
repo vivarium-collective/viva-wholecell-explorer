@@ -1,0 +1,14 @@
+{
+ "id": "R107",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 800,
+ "failed": [
+  "tests.test_player::test_the_change_in_what_is_on_a_unit_is_checked_against_its_starts_and_ends"
+ ],
+ "seconds": 23.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "R023",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 219,
+ "failed": [
+  "tests.test_browser_process::test_stale_cache_leaves_out_processes_not_the_explorer"
+ ],
+ "seconds": 16.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

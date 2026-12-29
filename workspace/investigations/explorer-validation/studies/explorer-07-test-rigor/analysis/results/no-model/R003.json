@@ -1,0 +1,14 @@
+{
+ "id": "R003",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 10,
+ "failed": [
+  "tests.test_browser_anomalies::test_generations_far_from_the_lineage_are_flagged"
+ ],
+ "seconds": 3.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

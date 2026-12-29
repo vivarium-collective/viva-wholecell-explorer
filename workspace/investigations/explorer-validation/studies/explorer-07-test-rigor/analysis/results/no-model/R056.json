@@ -1,0 +1,14 @@
+{
+ "id": "R056",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 111,
+ "failed": [
+  "tests.test_browser_differences::test_inputs_are_all_listed_fitted_values_only_when_they_moved_far"
+ ],
+ "seconds": 11.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "S19",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 966,
+ "failed": [],
+ "seconds": 34.3,
+ "github": true
+}

@@ -1,0 +1,14 @@
+{
+ "id": "R133",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 336,
+ "failed": [
+  "tests.test_browser_replays::test_deleting_a_replay_removes_its_folder_and_log_and_nothing_else"
+ ],
+ "seconds": 18.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

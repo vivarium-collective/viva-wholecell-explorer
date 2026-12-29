@@ -1,0 +1,14 @@
+{
+ "id": "R193",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 78,
+ "failed": [
+  "tests.test_browser_behaviour::test_the_words_say_how_a_molecule_differs_and_why_another_does_not"
+ ],
+ "seconds": 11.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

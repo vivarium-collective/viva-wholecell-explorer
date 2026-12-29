@@ -1,0 +1,14 @@
+{
+ "id": "S38",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 586,
+ "failed": [
+  "tests.test_genome_page::test_a_runs_mrna_is_given_by_gene_and_only_where_it_was_counted"
+ ],
+ "seconds": 21.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

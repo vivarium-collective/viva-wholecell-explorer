@@ -1,0 +1,14 @@
+{
+ "id": "R131",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 330,
+ "failed": [
+  "tests.test_browser_replays::test_an_unfinished_replay_folder_does_not_block_a_retry"
+ ],
+ "seconds": 17.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

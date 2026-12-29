@@ -203,6 +203,18 @@ def outcome(stage: str, name: str) -> str | None:
     return json.loads(p.read_text())["outcome"] if p.is_file() else None
 
 
+def to_do(stage: str, ids: str | None = None, part: str | None = None) -> list[dict]:
+    """The faults this stage still has to try, or one equal share of them. The shares are of all the faults, so that a fault
+    stays with the same job through every stage, whatever the others found."""
+    share = faults()
+    if part:
+        k, n = map(int, part.split("/"))
+        share = share[k - 1::n]
+    before = STAGES[:STAGES.index(stage)]
+    return [f for f in share if (not ids or f["id"] in ids.split(",")) and outcome(stage, f["id"]) not in ("caught", "survived")
+            and all(outcome(s, f["id"]) == "survived" for s in before)]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("stage", choices=STAGES)
@@ -227,19 +239,12 @@ def main() -> int:
     a.work.mkdir(parents=True, exist_ok=True)
     if a.record:
         return int(one(a.stage, None, "record", a)["outcome"] != "survived")
-    if a.control:
-        return int(any([one(a.stage, None, f"control-{k + 1}", a)["outcome"] != "survived" for k in range(PLAN["control_repeats"])]))
+    if a.control:                                   # one already passed on this version is not run again
+        return int(any([outcome(a.stage, i) != "survived" and one(a.stage, None, i, a)["outcome"] != "survived"
+                        for i in (f"control-{k + 1}" for k in range(PLAN["control_repeats"]))]))
     if [outcome(a.stage, f"control-{k + 1}") for k in range(PLAN["control_repeats"])] != ["survived"] * PLAN["control_repeats"]:
         sys.exit(f"the unchanged code has not yet passed {a.stage} {PLAN['control_repeats']} times")
-    before = STAGES[:STAGES.index(a.stage)]
-    todo = [f for f in faults() if outcome(a.stage, f["id"]) not in ("caught", "survived")
-            and all(outcome(s, f["id"]) == "survived" for s in before)]
-    if a.ids:
-        todo = [f for f in todo if f["id"] in a.ids.split(",")]
-    if a.part:
-        k, n = map(int, a.part.split("/"))
-        todo = todo[k - 1::n]
-    for f in todo:
+    for f in to_do(a.stage, a.ids, a.part):
         one(a.stage, f, f["id"], a)
     return 0
 

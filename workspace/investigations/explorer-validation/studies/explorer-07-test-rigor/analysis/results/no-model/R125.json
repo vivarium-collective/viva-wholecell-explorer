@@ -1,0 +1,14 @@
+{
+ "id": "R125",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 339,
+ "failed": [
+  "tests.test_browser_replays::test_where_a_replay_differs_reads_both_as_recorded"
+ ],
+ "seconds": 19.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

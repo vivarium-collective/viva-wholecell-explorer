@@ -1,0 +1,14 @@
+{
+ "id": "R105",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 809,
+ "failed": [
+  "tests.test_player::test_the_other_rnas_a_unit_makes_say_how_many_were_degraded_checked_against_the_runs_record"
+ ],
+ "seconds": 22.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

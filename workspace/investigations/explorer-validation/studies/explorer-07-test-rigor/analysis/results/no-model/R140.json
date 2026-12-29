@@ -1,0 +1,14 @@
+{
+ "id": "R140",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 320,
+ "failed": [
+  "tests.test_browser_recorded::test_columns_are_grouped_by_listener_and_tied_to_molecules_generally"
+ ],
+ "seconds": 16.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

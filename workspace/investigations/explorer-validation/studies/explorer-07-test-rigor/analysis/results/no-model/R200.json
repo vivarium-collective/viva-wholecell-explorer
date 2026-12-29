@@ -1,0 +1,14 @@
+{
+ "id": "R200",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 904,
+ "failed": [
+  "tests.test_totals::test_copies_on_promoters_come_from_the_record_that_agrees_or_there_is_no_total"
+ ],
+ "seconds": 30.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

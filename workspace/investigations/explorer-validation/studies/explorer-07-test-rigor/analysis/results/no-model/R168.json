@@ -1,0 +1,14 @@
+{
+ "id": "R168",
+ "stage": "no-model",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 367,
+ "failed": [
+  "tests.test_browser_run_lookup::test_where_the_active_rnaps_are_is_the_slice_mean_of_the_recorded_lists"
+ ],
+ "seconds": 20.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

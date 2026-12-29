@@ -9,15 +9,19 @@ A test named there counts only if it ran and passed in that model's recording ru
 """
 import fnmatch
 import json
+import re
 from pathlib import Path
 
 import yaml
 
 HERE = Path(__file__).resolve().parent
-STAGE = {"viva-mgen": "viva-mgen", "v2ecoli": "check-programs"}      # where each model is opened in a real browser
+STAGE = {"viva-mgen": "viva-mgen", "v2ecoli": "check-programs", "vEcoli": None}      # where each model is opened in a real
+                                                                                         # browser; no test opens vEcoli in one
 
 
-def used_by(stage: str) -> tuple[dict, dict]:
+def used_by(stage: str | None) -> tuple[dict, dict]:
+    if stage is None:
+        return {}, {k: set() for k in ("pages", "page_functions", "requests", "options", "commands", "chat_tools")}
     kept = json.loads((HERE / "results" / stage / "used.json").read_text())
     seen = {k: set() for k in ("pages", "page_functions", "requests", "options", "commands")}
     for u in kept["used"]:
@@ -42,8 +46,8 @@ def main() -> None:
     cells, commits = [], set()
     for model, stage in STAGE.items():
         kept, seen = used_by(stage)
-        commits.add(kept["explorer_commit"])
-        passed = set(kept.get("passed", []))
+        commits |= {kept["explorer_commit"]} if kept else set()
+        passed = {re.sub(r"  \(.*$", "", x) for x in kept.get("passed", [])}     # a check's name, without what it measured
         no = (said.get("not_supported") or {}).get(model) or {}
         for kind, entries in items.items():
             for item in entries:
