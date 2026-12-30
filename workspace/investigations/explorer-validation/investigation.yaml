@@ -19,7 +19,7 @@ executive:
   what_is_this: Nine studies that validate the Whole-Cell Explorer on three whole-cell models.
   verdict: No study has finished yet.
   verdict_status: in-progress
-  verdict_detail: Designs and limits were approved on 2026-12-28. Study 7, on the existing tests, is under way; the other eight have not started. Two of its limits have failed. The Explorer's own tests caught 21 of 64 faults planted in its code (12 of the 32 of the most serious kinds), where all were expected to be caught. One limit has passed (every skipped test says why) and the others are pending.
+  verdict_detail: Designs and limits were approved on 2026-12-28. Study 7, on the existing tests, is under way; the other eight have not started. Two of its limits have failed. The Explorer's own tests caught 21 of 64 faults planted in its code (12 of the 32 of the most serious kinds), where all were expected to be caught. One limit has passed (every skipped test says why) and the others are pending. The 97 of 200 random faults that the tests on GitHub missed are being tried against the v2ecoli tests since 2026-12-30.
   decisions_needed:
   - question: When do the new simulations run (studies 2, 4, 5 and optionally 8)?
     context: Approved for the design; each start needs Rashmi's agreement.
