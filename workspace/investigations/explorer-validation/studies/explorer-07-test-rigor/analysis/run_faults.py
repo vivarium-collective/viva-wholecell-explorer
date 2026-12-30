@@ -185,7 +185,10 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
         page.write_text(page.read_text().replace("</body>", (HERE / "use" / "page.html").read_text() + "</body>"))
         (box / "use").mkdir()
         (box / "coveragerc").write_text(f"[run]\nbranch = False\nparallel = True\ndata_file = {box}/use/lines\n"
-                                        f"source = {code}/src/viva_wholecell_explorer\nsigterm = True\n")
+                                        "source_pkgs = viva_wholecell_explorer\n  viva_wholecell_explorer_builders\nsigterm = True\n"
+                                        # programs the Explorer starts run a copy of it: their lines count as the original's
+                                        + "[paths]\n" + "".join(f"at{p} =\n  {code}/src/viva_wholecell_explorer{p}\n  */viva_wholecell_explorer{p}\n"
+                                                                 for p in ("", "_builders")))
         env |= {"PYTHONPATH": os.pathsep.join([str(HERE / "use"), str(a.coverage), env["PYTHONPATH"]]),
                 "EXPLORER_USE_LOG": str(box / "use/used.jsonl"), "EXPLORER_USE_SRC": str(code / "src"), "COVERAGE_PROCESS_START": str(box / "coveragerc")}
     junit, log = box / "junit.xml", box / "log"
