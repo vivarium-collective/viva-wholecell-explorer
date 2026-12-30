@@ -905,7 +905,16 @@ def test_the_whole_genome_and_the_close_up_share_their_width_by_a_handle(page, n
     least, most = drag(-3000), drag(3000)
     assert 250 < least[0] < over and 300 < most[1] < zoom, (least, most)
     p.pg.locator(".gngrip").dblclick()
-    assert drawn() == [over, zoom]
+    fitted = drawn()                            # the bar above may have settled since the first drawing, by a pixel or two
+    assert abs(fitted[0] - over) <= 2 and sum(fitted) == over + zoom, (over, zoom, fitted)
+    # less room, after the page was drawn (the run bar grew): the card is fitted again by itself, as a double click would
+    p.pg.evaluate("() => { const b = document.querySelector('#linbar'); b.style.minHeight = `${b.offsetHeight + 20}px`; }")
+    p.pg.wait_for_function(f"() => ({size})()[0][0] === {fitted[0] - 20}", timeout=WAIT_MS)
+    smaller = drawn()
+    p.pg.locator(".gngrip").dblclick()
+    assert drawn() == smaller
+    p.pg.evaluate("document.querySelector('#linbar').style.minHeight = ''")
+    p.pg.wait_for_function(f"() => ({size})()[0][0] === {fitted[0]}", timeout=WAIT_MS)
     p.pg.set_viewport_size({"width": 1920, "height": 1080})           # a larger screen: a larger ring, all of it and its key in sight
     p.pg.wait_for_function(f"() => ({size})()[0][0] > {over + 40}", timeout=WAIT_MS)
     drawn()
