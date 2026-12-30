@@ -179,7 +179,11 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
         env["PYTHONPATH"] += os.pathsep + str(a.v2ecoli)            # the model's code from the copy, not the checkout it came from
         env["PYTHONUTF8"] = "1"     # with the model loaded, the text encoding now and then becomes ASCII, and tests that read files fail
         env["NUMBA_CACHE_DIR"] = str(a.work / "numba")              # the model's compiled functions, kept from run to run
-        (a.work / "numba").mkdir(exist_ok=True)
+        # Libraries keep small lists in the home folder, where writing is refused; without these, every program the Explorer starts
+        # makes Matplotlib's list of fonts again, and a table takes 20 s instead of 10.
+        env |= {"MPLCONFIGDIR": str(a.work / "matplotlib"), "BIGRAPH_SCHEMA_CACHE_DIR": str(a.work / "bigraph")}
+        for d in ("numba", "matplotlib", "bigraph"):
+            (a.work / d).mkdir(exist_ok=True)
     if a.record:                                    # the tests' own copy of the page says which pages and functions it opened
         page = code / "src/viva_wholecell_explorer/static/index.html"
         page.write_text(page.read_text().replace("</body>", (HERE / "use" / "page.html").read_text() + "</body>"))
@@ -200,7 +204,8 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
                                       ' (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))\n'
                                       # Chrome makes a small folder of its own there, whatever TMPDIR says, and does not start without
                                       + f'(allow file-write* (regex #"^{t}/\\.?(com|org)\\.(google\\.Chrome|chromium)[^/]*"))\n'
-                                      + (f'(allow file-write* (subpath "{a.work / "numba"}") (subpath "{a.v2ecoli}"))\n'
+                                      + (f'(allow file-write* (subpath "{a.work / "numba"}") (subpath "{a.work / "matplotlib"}") (subpath "{a.work / "bigraph"}")'
+                                         f' (subpath "{a.v2ecoli}"))\n'
                                          f'(deny file-write* (subpath "{a.v2ecoli / ".venv"}"))\n' if a.v2ecoli else ""))
         guard = ["sandbox-exec", "-f", str(box / "guard.sb")]
     t0, codes, late = time.time(), [], False
@@ -284,15 +289,6 @@ def record(stage: str, a) -> int:
     return 0
 
 
-def warm(a) -> int:
-    """Once, with the unchanged code: check every run in the copy, and keep those checks (fingerprints of the runs' files, which
-    are kept under each folder's path) in the untouched copy, as they are in a checkout that is in use. Nothing else is kept."""
-    r = attempt("check-programs", None, "warm", a, ["check_browser"])
-    print("warm:", r["outcome"], r["failed"], r["seconds"], "s")
-    subprocess.run(["rsync", "-a", f"{a.v2ecoli}/out/browser/fingerprints/", f"{a.v2ecoli_clean}/out/browser/fingerprints/"], check=True)
-    return 0
-
-
 def outcome(stage: str, name: str) -> str | None:
     p = HERE / "results" / stage / f"{name}.json"
     return json.loads(p.read_text())["outcome"] if p.is_file() else None
@@ -323,7 +319,6 @@ def main() -> int:
     ap.add_argument("--control", action="store_true")
     ap.add_argument("--record", action="store_true")
     ap.add_argument("--coverage", type=Path)
-    ap.add_argument("--warm", action="store_true", help="once, before the controls: see warm()")
     ap.add_argument("--all-tests", action="store_true", help="every test for every fault, whatever the recording says")
     a = ap.parse_args()
     a.github = os.environ.get("GITHUB_ACTIONS") == "true"
@@ -336,8 +331,6 @@ def main() -> int:
     if (a.explorer / "COMMIT").read_text().strip() != PLAN["explorer_commit"]:
         sys.exit("the copy of the Explorer is not the frozen version (its COMMIT file says so)")
     a.work.mkdir(parents=True, exist_ok=True)
-    if a.warm:
-        return warm(a)
     if a.record:
         return record(a.stage, a)
     if a.control:                                   # one already passed on this version is not run again
