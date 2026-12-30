@@ -16028,7 +16028,7 @@ function gnRender() {
           <span class="gnbtns">${site("origin")}${site("terminus")}<button type="button" class="pbtn" data-gnzoom="2" aria-label="Zoom out">−</button><button type="button" class="pbtn" data-gnzoom="0.5" aria-label="Zoom in">+</button></span></div>
         <canvas id="gn-zoom" role="img" tabindex="0" aria-label="Close-up: genes and transcription units. Arrow keys move, plus and minus zoom."></canvas><div class="gnkey" id="gn-zkey"></div></section>
         <section class="panel" id="gn-info" aria-live="polite"></section></div></div>`;
-  gnWire(); gnGrip(); gnAll();
+  gnWire(); gnGrip(); gnAll(); gnRefit();
   const at = gnPicked(); if (at && GN.view === "rows") gnShowRow((at.from + at.to) / 2);
 }
 const gnAll = () => {
@@ -16051,6 +16051,14 @@ function gnRoom() {
     const rest = key.getBoundingClientRect().bottom - c.top - o.height + parseFloat(pad.paddingBottom) + parseFloat(pad.borderBottomWidth);
     wrap.style.setProperty("--gnfit", `${Math.floor(full - rest + c.width - o.width)}px`);
   }
+}
+// fitted again when the room or the lines around the ring change after it was drawn (the run bar above grows or wraps, the key
+// gets another line). The answer is the same for the same room, so this settles at once
+function gnRefit() {
+  const wrap = content.querySelector(".gnwrap");
+  GN.ro?.disconnect();
+  GN.ro = new ResizeObserver(() => { if (!wrap.isConnected) return GN.ro.disconnect(); const over = $("#gn-over"), w = over.clientWidth; gnRoom(); if (over.clientWidth !== w) gnSoon(); });
+  for (const el of [wrap, wrap.querySelector(".gnhead"), $("#gn-key")]) GN.ro.observe(el);
 }
 // the share of the page's width the whole genome has (null: the fitted width)
 const GN_WIDE = "v2e-genome-w";
