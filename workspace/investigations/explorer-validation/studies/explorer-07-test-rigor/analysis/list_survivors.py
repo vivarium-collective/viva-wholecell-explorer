@@ -9,9 +9,9 @@ HERE = Path(__file__).resolve().parent
 
 def main() -> None:
     done = [s for s in rf.STAGES if (HERE / "results" / s).is_dir()]
-    alive = [f for f in rf.faults() if all(rf.outcome(s, f["id"]) == "survived" for s in done)]
+    alive = [f for f in rf.faults() if {rf.outcome(s, f["id"]) for s in done} <= {"survived", None}]
     planted, rand = [f for f in alive if f["id"][0] == "S"], [f for f in alive if f["id"][0] == "R"]
-    out = [f"# Faults that got past {' and '.join(done)}", "", f"Written by list_survivors.py. {len(planted)} planted, {len(rand)} random.",
+    out = ["# Faults that got past every stage they were tried in", "", *(f"- {s}: {sum(rf.outcome(s, f['id']) is not None for f in planted)} of these planted faults tried, {sum(rf.outcome(s, f['id']) is not None for f in rand)} of the random ones" for s in done), "", f"Written by list_survivors.py. {len(planted)} planted, {len(rand)} random.",
            "", "| Fault | Kind | Models | What a user would see | Where |", "|---|---|---|---|---|"]
     out += [f"| {f['id']} | {f['class']} | {', '.join(f['models'])} | {f['what_changes']} | {f['where']} |".replace("\n", " ") for f in planted]
     out += ["", "| Fault | File and line | Change |", "|---|---|---|"]

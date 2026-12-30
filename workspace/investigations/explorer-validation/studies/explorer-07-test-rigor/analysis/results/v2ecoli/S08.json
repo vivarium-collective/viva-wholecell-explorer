@@ -1,0 +1,15 @@
+{
+ "id": "S08",
+ "stage": "v2ecoli",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 6,
+ "failed": [],
+ "seconds": 59.2,
+ "github": false,
+ "reached_by": [
+  "tests/test_text_encoding.py",
+  "tests/test_viewer_imports_no_model.py"
+ ]
+}

@@ -11,7 +11,7 @@ design_status: approved
 implementation_status: not_started
 simulation_status: not_run
 evaluation_status: in_progress
-gate_status: pending
+gate_status: failed
 execution_status: running
 expert_review_status: approved
 confidence: Planned
@@ -94,7 +94,9 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '12 of 32 caught; not: S02, S05, S07, S08, S33, S34, S35, S37, S40, S41, S42, S43, S44, S45, S46, S59,
+    S60, S62, S63, S64'
 - name: other-seeded-faults-caught
   description: All other seeded faults caught
   measure:
@@ -109,7 +111,9 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '9 of 32 caught; not: S09, S10, S11, S13, S15, S16, S17, S18, S19, S20, S25, S26, S27, S28, S31, S32,
+    S49, S50, S51, S52, S53, S54, S56'
 - name: random-faults-accounted-for
   description: Random faults caught by a test, or shown to change nothing a user could see
   measure:

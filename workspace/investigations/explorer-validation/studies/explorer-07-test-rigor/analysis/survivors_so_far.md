@@ -1,6 +1,11 @@
-# Faults that got past no-model and viva-mgen
+# Faults that got past every stage they were tried in
 
-Written by list_survivors.py. 44 planted, 97 random.
+- no-model: 43 of these planted faults tried, 97 of the random ones
+- viva-mgen: 43 of these planted faults tried, 97 of the random ones
+- v2ecoli: 43 of these planted faults tried, 0 of the random ones
+- check-programs: 43 of these planted faults tried, 0 of the random ones
+
+Written by list_survivors.py. 43 planted, 97 random.
 
 | Fault | Kind | Models | What a user would see | Where |
 |---|---|---|---|---|
@@ -18,7 +23,6 @@ Written by list_survivors.py. 44 planted, 97 random.
 | S18 | time-shift | v2ecoli | The time since the start of the lineage is too long by the length of the generation being played. | Cell player, multigeneration view, clock since the start of the first generation |
 | S19 | time-shift | v2ecoli | Every point of the transcription charts is drawn one bin too late. | Transcription unit page, charts over time |
 | S20 | time-shift | v2ecoli | Replication initiation is given one time step before the origins increased. | Whole-cell page, initiation marks and times |
-| S22 | time-shift | v2ecoli | The count of a transcription factor bound to promoters is one time step late, and so is its part of the protein total. | Transcription factor page, promoter-bound copies, and the protein total |
 | S25 | wrong-sign | v2ecoli, viva-mgen | A gene with more mRNA in the compared run is said to be higher in the open run. | Genome page comparing two runs, gene hover and details |
 | S26 | wrong-sign | v2ecoli | The difference labelled B − A is A − B: reactions faster in the compared run are coloured and signed as slower. | Metabolic maps, difference between two runs |
 | S27 | wrong-sign | v2ecoli | Glucose, oxygen and other nutrients taken up are listed as secreted, and waste as taken up. | Metabolic maps, side list 'Exchange (uptake / secretion) at this time point' |

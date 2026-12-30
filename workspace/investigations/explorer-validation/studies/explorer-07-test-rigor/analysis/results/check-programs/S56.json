@@ -1,0 +1,14 @@
+{
+ "id": "S56",
+ "stage": "check-programs",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 113,
+ "failed": [],
+ "seconds": 392.0,
+ "github": false,
+ "failed_once_by_chance": [
+  "FAIL  no page errors  (/?run=walk-run: console: Failed to load resource: net::ERR_NAME_NOT_RESOLVED; /?run=walk-run: console: Failed to load resource: net::ERR_NAME_NOT_RESOLVED; /?run=walk-run: console: Failed to load resource: net::ERR_NAME_NOT_RESOLVED)"
+ ]
+}
