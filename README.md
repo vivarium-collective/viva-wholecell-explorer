@@ -2,6 +2,7 @@
 
 [![tests](https://github.com/vivarium-collective/viva-wholecell-explorer/actions/workflows/tests.yml/badge.svg)](https://github.com/vivarium-collective/viva-wholecell-explorer/actions/workflows/tests.yml)
 [![release](https://img.shields.io/github/v/release/vivarium-collective/viva-wholecell-explorer)](https://github.com/vivarium-collective/viva-wholecell-explorer/releases)
+[![read-only workbench](https://img.shields.io/badge/read--only_workbench-live-2ea44f)](https://vivaworkbench.org/app/?data=https%3A%2F%2Fvivarium-collective.github.io%2Fviva-wholecell-explorer%2Fworkbench)
 [![license](https://img.shields.io/github/license/vivarium-collective/viva-wholecell-explorer)](LICENSE)
 
 **The Whole-Cell Explorer: an interactive browser for whole-cell models built with
@@ -70,7 +71,9 @@ change, by a person or an agent: [AGENTS.md](AGENTS.md).
 
 Nine studies will check whether the Explorer shows a model and its simulations for what they are. Their designs and pass
 limits are public; the results are added as the studies run.
-[Validation studies (in progress)](https://vivarium-collective.github.io/viva-wholecell-explorer/)
+Browse them in the
+[read-only workbench](https://vivaworkbench.org/app/?data=https%3A%2F%2Fvivarium-collective.github.io%2Fviva-wholecell-explorer%2Fworkbench),
+with nothing to install, or start from the [list of studies](https://vivarium-collective.github.io/viva-wholecell-explorer/).
 
 ## Licence and credits
 
