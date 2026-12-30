@@ -266,7 +266,7 @@ def record(stage: str, a) -> int:
     for n in every:
         r = attempt(stage, None, "record", a, [n])
         u = r.pop("use")
-        print(f"recorded {n}: {r['outcome']} {r['how'] or ''}, {r['ran']} ran, {r['seconds']} s", flush=True)
+        print(f"recorded {n}: {r['outcome']} {r['how'] or ''}, {r['ran']} ran, {r['seconds']} s{''.join(f'; {x}' for x in r['failed'])}", flush=True)
         if r["failed"] or (r["ran"] and r["outcome"] != "survived"):         # a file whose tests are all skipped runs none
             bad.append(n)
         units[n] = {"seconds": r["seconds"], "ran": r["ran"], "lines": {k: v["run"] for k, v in u["lines"].items() if v["run"]},
@@ -285,7 +285,7 @@ def record(stage: str, a) -> int:
     (d / "reach.json").write_text(json.dumps({"explorer_commit": PLAN["explorer_commit"], "units": units}) + "\n")
     (d / "used.json").write_text(json.dumps({
         "explorer_commit": PLAN["explorer_commit"], "lines": {k: {"run": sorted(r), "not_run": sorted(e - r)} for k, (r, e) in lines.items()},
-        "used": [used[k] for k in sorted(used)], "passed": sorted(passed)}, indent=1) + "\n")
+        "used": [used[k] for k in sorted(used)], "passed": sorted(passed)}, indent=1).replace(str(Path.home()), "~") + "\n")
     return 0
 
 

@@ -169,7 +169,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: passed
+  measured: 365 of 365 skipped tests say why
 - name: numerical-lines-run
   description: Lines of the numerical modules run by a test, or listed with the reason they are not
   measure:
