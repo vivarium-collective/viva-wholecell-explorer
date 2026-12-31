@@ -30,7 +30,7 @@ import pytest
 
 pw_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
-from test_browser_walk import browser  # noqa: E402,F401 -- the same browser fixture
+from test_browser_walk import launch_browser  # noqa: E402
 from viva_wholecell_explorer.workbench_viewers import VIEWER_ID  # noqa: E402
 
 MGEN = Path(os.environ["VIVA_MGEN_REPO"]).expanduser().resolve() if os.environ.get("VIVA_MGEN_REPO") else None
@@ -184,9 +184,26 @@ class WorkbenchPage:
     def open_card(self):
         self.pg.goto(self.base + "/", wait_until="domcontentloaded")
         # the card, by the title the workbench was given for it
-        self.pg.get_by_text(_card(self.base)["title"], exact=True).first.click()
+        link = self.pg.get_by_text(_card(self.base)["title"], exact=True).first
+        link.wait_for(state="visible", timeout=60_000)
         box = self.pg.locator(".viv-viewer-picker-search")
-        box.first.wait_for(timeout=60_000)
+        # The workbench front page keeps reflowing while its viewers load their models, so the
+        # rail link is intermittently not "stable" for a single Playwright click (the click's
+        # 30s visible/enabled/stable wait times out on a slow CI runner). Drive it by the
+        # outcome instead of one click landing on a stable frame: retry the click until the
+        # viewer picker actually opens.
+        deadline = time.time() + 60
+        while True:
+            try:
+                link.click(timeout=5_000)
+            except pw_api.Error:
+                pass
+            try:
+                box.first.wait_for(timeout=5_000)
+                break
+            except pw_api.Error:
+                if time.time() >= deadline:
+                    raise
         return box.locator("xpath=ancestor::*[.//button[normalize-space()='Open in panel']][1]")
 
     def explorer_frame(self):
@@ -211,7 +228,20 @@ class WorkbenchPage:
 
 
 @pytest.fixture
-def wb_page(browser, workbench):  # noqa: F811 -- the imported fixture
+def browser():
+    """A browser for each test. The workbench's page also loads a 3D viewer, which a machine without a graphics card
+    draws slowly; in a shared browser that work goes on after its page is closed, and the next test's page is hardly
+    ever drawn, so nothing on it is seen to appear or can be clicked."""
+    with pw_api.sync_playwright() as pw:
+        b = launch_browser(pw)
+        try:
+            yield b
+        finally:
+            b.close()
+
+
+@pytest.fixture
+def wb_page(browser, workbench):
     entry = _card(workbench)
     assert entry, "the workbench does not list the Explorer's card"
     p = WorkbenchPage(browser, workbench, entry["uid"])
