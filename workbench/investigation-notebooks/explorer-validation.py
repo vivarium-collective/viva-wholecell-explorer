@@ -248,14 +248,6 @@ def _render_one(address, config, runs_db, study_yaml, overrides=None):
         return _p.read_text(encoding='utf-8', errors='replace')
     return f'<p style="color:#6b7280">unsupported figure type: {address}</p>'
 
-# ## Study: `explorer-07-test-rigor`
-#
-# _study.yaml not found — skipped._
-
-# ## Study: `explorer-09-legibility`
-#
-# _study.yaml not found — skipped._
-
 # ## Study: `explorer-01-quantitative-fidelity`
 #
 # _study.yaml not found — skipped._
@@ -265,6 +257,10 @@ def _render_one(address, config, runs_db, study_yaml, overrides=None):
 # _study.yaml not found — skipped._
 
 # ## Study: `explorer-04-non-interference`
+#
+# _study.yaml not found — skipped._
+
+# ## Study: `explorer-09-legibility`
 #
 # _study.yaml not found — skipped._
 
@@ -281,6 +277,10 @@ def _render_one(address, config, runs_db, study_yaml, overrides=None):
 # _study.yaml not found — skipped._
 
 # ## Study: `explorer-02-comparing-runs`
+#
+# _study.yaml not found — skipped._
+
+# ## Study: `explorer-07-test-rigor`
 #
 # _study.yaml not found — skipped._
 
