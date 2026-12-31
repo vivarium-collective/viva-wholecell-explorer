@@ -1,0 +1,283 @@
+# The random faults that got past every test stage run on them so far, each with what it changes. Read by grade.py, which counts
+# only those with changes_nothing_visible: true, a reason, and how it was checked. user_would_see is from reading the code, not
+# from trying it. not_settled: neither shown to be visible nor to change nothing, so it counts as a miss.
+R002:
+  changes_nothing_visible: false
+  user_would_see: '"(1x)" after every single logged error'
+R005:
+  changes_nothing_visible: false
+  user_would_see: The chat tools say "the first value is 0" when it is not, and not when it is
+R010:
+  changes_nothing_visible: false
+  user_would_see: An answer's whole numbers are checked as if written with one decimal
+R016:
+  changes_nothing_visible: false
+  user_would_see: Reaction filters for types the model has none of
+R018:
+  changes_nothing_visible: false
+  user_would_see: No complex's limiting subunit is shown
+R019:
+  changes_nothing_visible: false
+  user_would_see: Twice the number of complexes "not recorded in this run"
+R021:
+  changes_nothing_visible: false
+  user_would_see: The amino acid parameters disappear from their list
+R022:
+  changes_nothing_visible: false
+  not_settled: May name the general source, not the uptake's own
+R026:
+  changes_nothing_visible: false
+  user_would_see: The "used, not made" filter lists nothing
+R029:
+  changes_nothing_visible: false
+  user_would_see: The "changed" filter of the process lists keeps every molecule
+R037:
+  changes_nothing_visible: false
+  user_would_see: A comparison offers only the few whole-cell quantities the model declares
+R038:
+  changes_nothing_visible: false
+  user_would_see: Quantities to compare are listed by column name, not by label
+R039:
+  changes_nothing_visible: false
+  user_would_see: A molecule's gene symbol is replaced by its id in comparison tables
+R040:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code that uses the value
+  reason: Only the HTTP status of an error reply changes (404 to 405). The page reads the reply's error text, which is the same, and
+    not its status.
+R041:
+  changes_nothing_visible: false
+  user_would_see: A comparison with undivided cells on one side is not marked incomplete
+R046:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code and running same_result.py
+  reason: The number only stands in for a missing q when rows are sorted. A real q is never above 1, so 2 and 3 both sort last, and
+    the number itself is not returned.
+R049:
+  changes_nothing_visible: false
+  not_settled: Matters only if a share is exactly 0
+R053:
+  changes_nothing_visible: false
+  user_would_see: Comparing contributions fails when one variant recorded none
+R054:
+  changes_nothing_visible: false
+  user_would_see: The check of transcription factor binding is skipped where it could be made
+R057:
+  changes_nothing_visible: false
+  user_would_see: The list of differences between two model builds fails when a factor's effects changed
+R062:
+  changes_nothing_visible: false
+  user_would_see: RNA genes on the genome link to no page, or to one that does not exist
+R063:
+  changes_nothing_visible: false
+  not_settled: Matters only for a process stored without an address
+R064:
+  changes_nothing_visible: false
+  not_settled: Matters only if one molecule is added as a single value
+R066:
+  changes_nothing_visible: false
+  user_would_see: Requests for exactly one molecule are left out of a recording
+R067:
+  changes_nothing_visible: false
+  user_would_see: Recording with options fails, or its record leaves the overrides out
+R069:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code that uses the value
+  reason: The two forms differ only if a recording starts at a time other than 0. record_run always builds a new simulation, whose clock
+    starts at 0 (process-bigraph sets it so); the viva-mgen recording checked starts at 0.
+R071:
+  changes_nothing_visible: false
+  user_would_see: A recorded viva-mgen run is said to be one step shorter than it was
+R074:
+  changes_nothing_visible: false
+  user_would_see: A vEcoli recording never ends
+R078:
+  changes_nothing_visible: false
+  not_settled: 'Matters for files that are not parquet: may be read, and fail'
+R080:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code that uses the value
+  reason: The changed test only matters for a listener that is not yet listed, and every listener with fields is listed just before.
+    It would differ only for a model that declares no listener field at all; the v2ecoli build read declares 224, and the viva-mgen
+    and vEcoli builders declare theirs.
+R082:
+  changes_nothing_visible: false
+  user_would_see: Reactions on the metabolic map show their id, not their name
+R083:
+  changes_nothing_visible: false
+  user_would_see: Metabolites on the metabolic map no longer open their pages
+R084:
+  changes_nothing_visible: false
+  user_would_see: Network regions outside the pathways are named and numbered wrongly
+R085:
+  changes_nothing_visible: false
+  user_would_see: The Metabolic network page fails, or its regions lose their numbers
+R087:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code and running same_result.py
+  reason: Fluxes are always a table of reactions by time steps. For an empty table the function goes on and still answers no.
+R088:
+  changes_nothing_visible: false
+  user_would_see: The Metabolic network loses its pathways
+R090:
+  changes_nothing_visible: false
+  user_would_see: The last time step of the network can show the one before it
+R092:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code that uses the value
+  reason: Only the frame number used when a request gives none. The page has one place that asks for frames, and it always gives the
+    number.
+R093:
+  changes_nothing_visible: false
+  user_would_see: Proteins being made are not named in the Cell player
+R094:
+  changes_nothing_visible: false
+  user_would_see: A complex's numbers in the Cell player fail where one form was not recorded
+R097:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code and running same_result.py
+  reason: The values are whole numbers, so 'below 1' adds only zeros to what 'below 0' adds.
+R098:
+  changes_nothing_visible: false
+  user_would_see: Nine units are listed for a factor, not eight
+R101:
+  changes_nothing_visible: false
+  user_would_see: The check of replication rounds counts rounds it could not check
+R104:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code and running same_result.py
+  reason: The number is only used to sort genes along a unit. Doubling it on the reverse strand keeps the order.
+R106:
+  changes_nothing_visible: false
+  user_would_see: The first time step of a transcription card is shown as not recorded
+R111:
+  changes_nothing_visible: false
+  user_would_see: The process card lists reactions by id, not by what they make
+R112:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code that uses the value
+  reason: Only the HTTP status of an error reply changes (404 to 405). The page reads the reply's error text, which is the same.
+R113:
+  changes_nothing_visible: false
+  user_would_see: '"Made" and "also made" are swapped on the process card'
+R122:
+  changes_nothing_visible: false
+  not_settled: A less clear message when a run has no record
+R123:
+  changes_nothing_visible: false
+  not_settled: The recorder of a sweep's replay is not closed; its effect on the recording was not traced
+R127:
+  changes_nothing_visible: false
+  user_would_see: An error, not a plain answer, for a run whose study has no database
+R129:
+  changes_nothing_visible: false
+  user_would_see: A replay plan names one generation too few
+R135:
+  changes_nothing_visible: false
+  user_would_see: A time step's trace shows the molecules granted at other time steps
+R136:
+  changes_nothing_visible: false
+  not_settled: Matters only when a run is verified in part
+R142:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code that uses the value
+  reason: Differs only for a folder name with two '=' signs. Only the generation and the agent id are read, and neither holds one.
+R143:
+  changes_nothing_visible: false
+  not_settled: May give another reason why nothing is shown
+R144:
+  changes_nothing_visible: false
+  user_would_see: An error instead of the reason why there is no trajectory
+R147:
+  changes_nothing_visible: false
+  user_would_see: A lineage's properties cannot be read
+R148:
+  changes_nothing_visible: false
+  user_would_see: No generation time for a run of exactly two recorded time steps
+R151:
+  changes_nothing_visible: false
+  not_settled: The status of a refusal (409 to 410); the list of comparisons shows a status
+R152:
+  changes_nothing_visible: false
+  user_would_see: 'The seed a user gives for a new recording is ignored: always 0'
+R154:
+  changes_nothing_visible: false
+  user_would_see: The model page leaves out the number of processes
+R155:
+  changes_nothing_visible: false
+  user_would_see: The trace of a time step is refused for every run
+R157:
+  changes_nothing_visible: false
+  user_would_see: Differences from main, or from another run, are looked up the wrong way round
+R159:
+  changes_nothing_visible: false
+  not_settled: Matters only for a changed part that has no page
+R160:
+  changes_nothing_visible: false
+  user_would_see: Recorded lists lose the description of what each entry is
+R162:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code that uses the value
+  reason: The value replaces a missing count, and is then multiplied by the weight of its time slice. Counts are missing for a whole
+    slice at a time, and such a slice has weight 0.
+R163:
+  changes_nothing_visible: false
+  not_settled: Matters only past 30 chromosome domains
+R165:
+  changes_nothing_visible: false
+  not_settled: Matters only where one ribosome list was recorded and not the other
+R167:
+  changes_nothing_visible: false
+  not_settled: Matters only for a run without the count of ribosomes per polymerase
+R169:
+  changes_nothing_visible: false
+  user_would_see: An mRNA's net change is counted from the second time step
+R170:
+  changes_nothing_visible: false
+  user_would_see: The fraction of time an mRNA is present is far above 1
+R171:
+  changes_nothing_visible: false
+  user_would_see: An equilibrium reaction's net total counts the last time step twice
+R172:
+  changes_nothing_visible: false
+  user_would_see: A complexation reaction's page fails when its events are not known
+R174:
+  changes_nothing_visible: false
+  user_would_see: '"Used by" says the column is not read by the model, for every mass fraction'
+R175:
+  changes_nothing_visible: false
+  user_would_see: The cell's starting volume is that of the second time step
+R176:
+  changes_nothing_visible: false
+  user_would_see: Lists per µm³ fail
+R178:
+  changes_nothing_visible: false
+  user_would_see: The number of parameters that differ is doubled
+R183:
+  changes_nothing_visible: false
+  user_would_see: Measurements missing from a model are put under the wrong listener
+R184:
+  changes_nothing_visible: false
+  user_would_see: Substances absent from the medium are listed first
+R185:
+  changes_nothing_visible: false
+  user_would_see: A reaction's page loses its parent and its other forms
+R186:
+  changes_nothing_visible: false
+  user_would_see: The split of a metabolite's use by reaction disappears
+R187:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code that uses the value
+  reason: With no processes the answer is an empty list of kinds instead of none. The page's one use of it treats both the same, and
+    the catalog is only marked unavailable when it has no processes.
+R191:
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code and running same_result.py
+  reason: Differs only for a variant none of whose samples recorded the molecule. Such a comparison is marked missing and its on/off
+    call is removed afterwards.
+R195:
+  changes_nothing_visible: false
+  not_settled: Matters only for tables of three dimensions, or of text
+R196:
+  changes_nothing_visible: false
+  user_would_see: A list of whole and decimal numbers in a database run cannot be read
