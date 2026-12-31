@@ -57,15 +57,30 @@ preregistered:
   declared_before_runs: true
   date: '2026-12-28'
   thresholds:
-    critical-faults-caught: 100%
-    other-seeded-faults-caught: 100%
-    random-faults-accounted-for: 100%
-    no-test-that-cannot-fail: '0'
-    feature-grid-tested: 100%
-    no-unexplained-skip: '0'
-    numerical-lines-run: 100%
-    round-2-gain-from-added-tests: 95% interval wholly above 2 percentage points (added and fixed on 2026-12-31,
-      before round 2 ran)
+    critical-faults-caught:
+      op: predicate
+      statement: 100%
+    other-seeded-faults-caught:
+      op: predicate
+      statement: 100%
+    random-faults-accounted-for:
+      op: predicate
+      statement: 100%
+    no-test-that-cannot-fail:
+      op: predicate
+      statement: '0'
+    feature-grid-tested:
+      op: predicate
+      statement: 100%
+    no-unexplained-skip:
+      op: predicate
+      statement: '0'
+    numerical-lines-run:
+      op: predicate
+      statement: 100%
+    round-2-gain-from-added-tests:
+      op: predicate
+      statement: the 95% interval lies wholly above 2 percentage points
   criteria:
   - test: critical-faults-caught
     prior: 'Expected if the hypothesis holds: 100%.'
@@ -85,6 +100,10 @@ preregistered:
     prior: 'Declared on 2026-12-31, before any fault of round 2 was tried. If the tests of pull request #144 help
       beyond the faults they were written for, they notice new faults that the other tests miss. Guess: 2 to 6 points,
       so it may well fail.'
+  note: 'Only the form of the limits listed under preregistered was changed on 2026-12-31, after the results: each
+    is now written exactly as in its test, because the workbench otherwise calls it "post-hoc". No limit was changed.
+    The limits of round 1 were committed in ec17b2e (2026-12-28 19:36), before its first results (bf1e705, 23:12);
+    that of round 2 in 1232da2 (2026-12-31 09:44), before its results (977830e, 11:15).'
 behavior_tests:
 - name: critical-faults-caught
   description: Seeded faults of the critical classes (invented value, wrong id or match, unwanted write) caught
@@ -255,11 +274,13 @@ readouts:
   note: Reported, not graded
   measured: 34 of 957 (3.6%; 95% interval 2.6% to 4.9%)
 visualizations:
-- name: 'PLANNED: Rigor of the existing tests'
-  status: planned
-  address: planned:explorer-07-test-rigor
+- name: Faults noticed by the Explorer's tests, by kind and by round
+  title: Faults noticed by the Explorer's tests, by kind and by round
+  status: rendered
+  address: html:viz/faults_noticed.html
+  caption: Counted from the result files by analysis/figure.py. Point at a square or a bar for its details.
   config:
-    title: 'PLANNED: faults caught and missed, by fault class'
+    title: Faults noticed by the Explorer's tests, by kind and by round
 controls:
   negative:
   - name: negative-control
@@ -311,6 +332,10 @@ limitations:
   #144. It has a limit of its own, for what #144 added, and does not change the limits of round 1.'
 - Round 2 does not judge the page's own code, the tests that need viva-mgen or v2ecoli, or which missed faults a
   user could see.
+- 'Only the form of the limits listed under preregistered was changed on 2026-12-31, after the results: each is
+  now written exactly as in its test, because the workbench otherwise calls it "post-hoc". No limit was changed.
+  The limits of round 1 were committed in ec17b2e (2026-12-28 19:36), before its first results (bf1e705, 23:12);
+  that of round 2 in 1232da2 (2026-12-31 09:44), before its results (977830e, 11:15).'
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: They detect every fault that changes what a user sees.'
   if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
@@ -409,3 +434,34 @@ runs:
       detail: '38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144'
       measured_value: '38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144'
       evaluated_by: analysis/grade.py
+discovery_implications:
+  remaining_uncertainties:
+  - Whether the browser checks notice the random faults of round 1 that every other test missed. That limit stays
+    open until they are tried.
+  - 'How many of the faults missed in round 2 a user could see: they have not been sorted.'
+  - Whether the few tests that have not been read yet can fail. The limits on the coverage list and on the lines
+    run by a test are not measured yet.
+  followup_study_proposals:
+  - id: tests-for-visible-misses
+    title: Write tests for the faults a user would see that no test notices yet
+    why: 'These are the planted fault S40 (a protein''s translation-efficiency percentile, issue #146) and the random
+      faults of round 1 that would show and that the tests of #144 do not notice.'
+    proposed_experiment: Add the tests to the Explorer in a separate pull request, and put each fault back to see
+      that its test fails. This does not change round 1's result.
+  - id: cover-least-tested-modules
+    title: Cover the modules where most faults were missed
+    why: 'In round 2 the most missed faults were in server, run_view and catalog, and no fault in replay_generation
+      was noticed (issue #145).'
+    proposed_experiment: Sort the missed faults in run_view and catalog into those a user would see and those that
+      change nothing, then write tests for the first. Check whether the tests that need a model already cover replay_generation.
+  - id: finish-round-1
+    title: Finish the limits of round 1 that are still open
+    why: The study cannot close while they are open, although its result is already "failed".
+    proposed_experiment: Try the browser checks on the random faults left, read the tests that may be unable to
+      fail, and measure the coverage list and the lines run. The browser checks take hours and need Rashmi's agreement
+      first.
+  - id: next-round
+    title: Try new random faults after the next large batch of tests, or before a release
+    why: Tests written knowing a fault cannot be judged by that fault.
+    proposed_experiment: A further round of this study with new faults and its own limit, fixed before the run.
+      Earlier rounds stay as they are.
