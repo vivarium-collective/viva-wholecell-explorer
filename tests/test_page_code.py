@@ -206,3 +206,13 @@ def test_an_efficiency_is_shown_with_its_place_only_where_it_was_measured(run, m
       const dd = host.querySelector("dd"); if (!dd) return [null, null];
       dd.querySelectorAll("button").forEach((b) => b.remove()); return [dd.textContent.trim(), dd.title];""")
     assert got == [shown, said]
+
+
+@pytest.mark.parametrize("each, how, t1, says", [(42, "mean", 2520, "average per 42 s"), (42, "sum", 2520, "total per 42 s"), (3, "mean", 150, "average per 2.5 s"),
+                                                 (1, "mean", 60, None)])                # one step a point: the recorded values
+def test_a_small_chart_says_what_each_point_is(run, each, how, t1, says):
+    got = run(f"""
+      const host = document.createElement("div"); document.body.append(host);
+      drawSpark(host, {{t0: 0, t1: {t1}, values: Array.from({{length: 60}}, (_, i) => i), how: "{how}", ticks_each: {each}}}, "count");
+      const note = host.querySelector(".lab .each"); return note && note.textContent;""")
+    assert got == says

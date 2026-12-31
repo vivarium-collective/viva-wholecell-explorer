@@ -281,6 +281,15 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
 TOTALS = {"column": "listeners__monomer_counts", "machinery": "listeners__unique_molecule_counts__{}",
           "bound": [["listeners__rna_synth_prob__bound_TF_indexes", "count"], ["listeners__rna_synth_prob__n_actual_bound", "step"]]}
 
+#: the unit of a recorded column, as the process that writes it declares its type (``float[fg]``, ``float[mM]`` ...)
+COLUMN_UNITS = {
+    "listeners__replication_data__critical_initiation_mass": "fg",        # chromosome_replication.py
+    "listeners__enzyme_kinetics__counts_to_molar": "mM",                  # metabolism.py
+    "listeners__fba_results__coefficient": "g·s/L",                       # metabolism.py
+    "listeners__ribosome_data__effective_elongation_rate": "aa/s",        # polypeptide_elongation.py
+    "listeners__ribosome_data__process_elongation_rate": "aa/s",          # polypeptide_elongation.py
+}
+
 #: what moves a transcription factor's copies on and off promoters, neither making nor removing any: binding, unbinding,
 #: and the chromosome step, which releases those on a promoter as it is replicated
 PROMOTER_MOVES = {"label": "moves on and off promoters (net)",

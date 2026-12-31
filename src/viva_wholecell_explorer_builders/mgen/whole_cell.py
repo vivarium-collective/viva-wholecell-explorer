@@ -64,5 +64,14 @@ CHROMOSOME = {"copied_fraction": "replicated_fraction", "segregated_fraction": "
 CELL = {"volume": "volume", "division": "contraction_progress", "machinery": ["ribosome_30S", "ribosome_50S", "rna_pol", "chromosome_copy"],
         "mass_parts": [], "mass_total": "dry_mass"}
 
+#: the unit of a recorded column, as the process that writes it describes its output
+COLUMN_UNITS = {
+    "listeners__physiology__mass": "fg",                  # processes/mass.py
+    "listeners__physiology__emergent_mass": "fg",         # processes/mass.py
+    "listeners__physiology__metabolite_mass": "fg",       # processes/mass.py
+    "listeners__physiology__volume": "fL",                # processes/mass.py
+    "listeners__division__septum_diameter": "nm",         # processes/cytokinesis.py
+}
+
 #: the model's own code: two runs whose commits differ only elsewhere ran the same model (viva_wholecell_explorer.versions)
 CODE = ["viva_mgen", "uv.lock"]
