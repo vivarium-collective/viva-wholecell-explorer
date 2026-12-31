@@ -1,0 +1,857 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"part": "plots",
+"stopped": null,
+"values": [
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "n collisions, 26160 s",
+"shown": "1,472,777",
+"server": 1472777,
+"right": true,
+"unit": "",
+"basis": "time (min) n collisionsn collisions | 1,472,777 t = 436.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "ion, 5280 s",
+"shown": "0.04314",
+"server": 0.04313691857377876,
+"right": true,
+"unit": "",
+"basis": "time (min) ionion | 0.04314 t = 88.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_043[c], 7620 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_043[c] (count)count | 0 count t = 127.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "ntp, 20040 s",
+"shown": "1.000e+9",
+"server": 1000006233,
+"right": true,
+"unit": "",
+"basis": "time (min) ntpntp | 1.000e+9 t = 334.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_225_DIMER[c], 28920 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_225_DIMER[c] (count)count | 0 count t = 482.4 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_392_393_21MER[c], 23940 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_392_393_21MER[c] (count)count | 0 count t = 399.0 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_112_DIMER[c], 12180 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_112_DIMER[c] (count)count | 0 count t = 202.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_115[c], 28020 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_115[c] (count)count | 0 count t = 466.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "growth rate, 15420 s",
+"shown": "2.239",
+"server": 2.2389614164505844,
+"right": true,
+"unit": "",
+"basis": "time (min) growth rategrowth rate | 2.239 t = 256.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_073_206_421_TETRAMER[c], 12900 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_073_206_421_TETRAMER[c] (count)count | 0 count t = 214.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_251_DIMER[c], 15960 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_251_DIMER[c] (count)count | 0 count t = 265.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_480_MONOMER[c], 16260 s",
+"shown": "14.63",
+"server": 14.630049118524113,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_480_MONOMER[c] (count)count | 14.63 count t = 271.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "nutrient scale, 30300 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": "time (min) nutrient scalenutrient scale | 1 t = 504.6 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "8, 15720 s",
+"shown": "—",
+"server": null,
+"right": true,
+"unit": "",
+"basis": "time (min) 88 | — t = 262.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "5, 22200 s",
+"shown": "-0.06000",
+"server": -0.06,
+"right": true,
+"unit": "",
+"basis": "time (min) 55 | -0.06000 t = 369.6 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_063_MONOMER[c], 15420 s",
+"shown": "16.29",
+"server": 16.290646975956236,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_063_MONOMER[c] (count)count | 16.29 count t = 256.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_082[c], 12720 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_082[c] (count)count | 0 count t = 212.4 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_079[c], 29460 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_079[c] (count)count | 0 count t = 490.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "vitamin, 1920 s",
+"shown": "0.06222",
+"server": 0.062224711446811715,
+"right": true,
+"unit": "",
+"basis": "time (min) vitaminvitamin | 0.06222 t = 32.4 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_367_DIMER[c], 23160 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_367_DIMER[c] (count)count | 0 count t = 385.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "dnaA free, 21240 s",
+"shown": "50",
+"server": 50,
+"right": true,
+"unit": "",
+"basis": "time (min) dnaA freednaA free | 50 t = 354.0 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "DNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX[c], 20460 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) DNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX[c] (count)count | 0 count t = 340.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "gyrase, 26160 s",
+"shown": "20",
+"server": 20,
+"right": true,
+"unit": "",
+"basis": "time (min) gyrasegyrase | 20 t = 436.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "MG_473_MONOMER[c], 25800 s",
+"shown": "133.2",
+"server": 133.17595475205448,
+"right": true,
+"unit": "count",
+"basis": "time (min) MG_473_MONOMER[c] (count)count | 133.2 count t = 430.2 min"
+}
+],
+"charts": [
+{
+"page": "Plots",
+"address": "plots=listeners__genome__n_collisions%3Blisteners__metabolism__mass_fractions__ion%3Bbulk%253AMG_043%255Bc%255D%3Blisteners__metabolism__ntp%3Bbulk%253AMG_225_DIMER%255Bc%255D%3Bbulk%253AMG_392_393_21MER%255Bc%255D",
+"title": "n collisions",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"n collisionsn collisions"
+],
+"aria": "n collisions over the run",
+"points": 541,
+"not_recorded": 1,
+"drawn": 540,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05176232839746575,
+"axis_off": 0.0014177856193668958,
+"axis_labels": [
+"0",
+"1.0M"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__genome__n_collisions%3Blisteners__metabolism__mass_fractions__ion%3Bbulk%253AMG_043%255Bc%255D%3Blisteners__metabolism__ntp%3Bbulk%253AMG_225_DIMER%255Bc%255D%3Bbulk%253AMG_392_393_21MER%255Bc%255D",
+"title": "ion",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"ionion"
+],
+"aria": "ion over the run",
+"points": 541,
+"not_recorded": 1,
+"drawn": 540,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05210730266335162,
+"axis_off": 0.0,
+"axis_labels": [
+"0.04",
+"0.06"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__genome__n_collisions%3Blisteners__metabolism__mass_fractions__ion%3Bbulk%253AMG_043%255Bc%255D%3Blisteners__metabolism__ntp%3Bbulk%253AMG_225_DIMER%255Bc%255D%3Bbulk%253AMG_392_393_21MER%255Bc%255D",
+"title": "MG_043[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_043[c] (count)count"
+],
+"aria": "MG_043[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__genome__n_collisions%3Blisteners__metabolism__mass_fractions__ion%3Bbulk%253AMG_043%255Bc%255D%3Blisteners__metabolism__ntp%3Bbulk%253AMG_225_DIMER%255Bc%255D%3Bbulk%253AMG_392_393_21MER%255Bc%255D",
+"title": "ntp",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"ntpntp"
+],
+"aria": "ntp over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.057048314679704504,
+"axis_off": 0.01710994609278771,
+"axis_labels": [
+"0",
+"500M",
+"1.0B"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__genome__n_collisions%3Blisteners__metabolism__mass_fractions__ion%3Bbulk%253AMG_043%255Bc%255D%3Blisteners__metabolism__ntp%3Bbulk%253AMG_225_DIMER%255Bc%255D%3Bbulk%253AMG_392_393_21MER%255Bc%255D",
+"title": "MG_225_DIMER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_225_DIMER[c] (count)count"
+],
+"aria": "MG_225_DIMER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__genome__n_collisions%3Blisteners__metabolism__mass_fractions__ion%3Bbulk%253AMG_043%255Bc%255D%3Blisteners__metabolism__ntp%3Bbulk%253AMG_225_DIMER%255Bc%255D%3Bbulk%253AMG_392_393_21MER%255Bc%255D",
+"title": "MG_392_393_21MER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_392_393_21MER[c] (count)count"
+],
+"aria": "MG_392_393_21MER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AMG_112_DIMER%255Bc%255D%3Bbulk%253AMG_115%255Bc%255D%3Blisteners__physiology__growth_rate%3Bbulk%253AMG_073_206_421_TETRAMER%255Bc%255D%3Bbulk%253AMG_251_DIMER%255Bc%255D%3Bbulk%253AMG_480_MONOMER%255Bc%255D",
+"title": "MG_112_DIMER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_112_DIMER[c] (count)count"
+],
+"aria": "MG_112_DIMER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AMG_112_DIMER%255Bc%255D%3Bbulk%253AMG_115%255Bc%255D%3Blisteners__physiology__growth_rate%3Bbulk%253AMG_073_206_421_TETRAMER%255Bc%255D%3Bbulk%253AMG_251_DIMER%255Bc%255D%3Bbulk%253AMG_480_MONOMER%255Bc%255D",
+"title": "MG_115[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_115[c] (count)count"
+],
+"aria": "MG_115[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": 0.02075471698114484,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AMG_112_DIMER%255Bc%255D%3Bbulk%253AMG_115%255Bc%255D%3Blisteners__physiology__growth_rate%3Bbulk%253AMG_073_206_421_TETRAMER%255Bc%255D%3Bbulk%253AMG_251_DIMER%255Bc%255D%3Bbulk%253AMG_480_MONOMER%255Bc%255D",
+"title": "growth rate",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"growth rategrowth rate"
+],
+"aria": "growth rate over the run",
+"points": 541,
+"not_recorded": 1,
+"drawn": 540,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345610467344784,
+"axis_off": null,
+"axis_labels": [
+"2",
+"3"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AMG_112_DIMER%255Bc%255D%3Bbulk%253AMG_115%255Bc%255D%3Blisteners__physiology__growth_rate%3Bbulk%253AMG_073_206_421_TETRAMER%255Bc%255D%3Bbulk%253AMG_251_DIMER%255Bc%255D%3Bbulk%253AMG_480_MONOMER%255Bc%255D",
+"title": "MG_073_206_421_TETRAMER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_073_206_421_TETRAMER[c] (count)count"
+],
+"aria": "MG_073_206_421_TETRAMER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AMG_112_DIMER%255Bc%255D%3Bbulk%253AMG_115%255Bc%255D%3Blisteners__physiology__growth_rate%3Bbulk%253AMG_073_206_421_TETRAMER%255Bc%255D%3Bbulk%253AMG_251_DIMER%255Bc%255D%3Bbulk%253AMG_480_MONOMER%255Bc%255D",
+"title": "MG_251_DIMER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_251_DIMER[c] (count)count"
+],
+"aria": "MG_251_DIMER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AMG_112_DIMER%255Bc%255D%3Bbulk%253AMG_115%255Bc%255D%3Blisteners__physiology__growth_rate%3Bbulk%253AMG_073_206_421_TETRAMER%255Bc%255D%3Bbulk%253AMG_251_DIMER%255Bc%255D%3Bbulk%253AMG_480_MONOMER%255Bc%255D",
+"title": "MG_480_MONOMER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_480_MONOMER[c] (count)count"
+],
+"aria": "MG_480_MONOMER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": 0.027397708578959623,
+"axis_labels": [
+"10",
+"20"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__nutrient_scale%3Blisteners__genome__segregated_map__8%3Blisteners__genome__linking_number__5%3Bbulk%253AMG_063_MONOMER%255Bc%255D%3Bbulk%253AMG_082%255Bc%255D%3Bbulk%253AMG_079%255Bc%255D",
+"title": "nutrient scale",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"nutrient scalenutrient scale"
+],
+"aria": "nutrient scale over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__nutrient_scale%3Blisteners__genome__segregated_map__8%3Blisteners__genome__linking_number__5%3Bbulk%253AMG_063_MONOMER%255Bc%255D%3Bbulk%253AMG_082%255Bc%255D%3Bbulk%253AMG_079%255Bc%255D",
+"title": "8",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"88"
+],
+"aria": "8 over the run",
+"points": 541,
+"not_recorded": 540,
+"drawn": 1,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": null,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__nutrient_scale%3Blisteners__genome__segregated_map__8%3Blisteners__genome__linking_number__5%3Bbulk%253AMG_063_MONOMER%255Bc%255D%3Bbulk%253AMG_082%255Bc%255D%3Bbulk%253AMG_079%255Bc%255D",
+"title": "5",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"55"
+],
+"aria": "5 over the run",
+"points": 541,
+"not_recorded": 1,
+"drawn": 540,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.035503591956995706,
+"axis_off": 0.0,
+"axis_labels": [
+"-0.06",
+"-0.04"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__nutrient_scale%3Blisteners__genome__segregated_map__8%3Blisteners__genome__linking_number__5%3Bbulk%253AMG_063_MONOMER%255Bc%255D%3Bbulk%253AMG_082%255Bc%255D%3Bbulk%253AMG_079%255Bc%255D",
+"title": "MG_063_MONOMER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_063_MONOMER[c] (count)count"
+],
+"aria": "MG_063_MONOMER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": 0.0009969191621337359,
+"axis_labels": [
+"20"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__nutrient_scale%3Blisteners__genome__segregated_map__8%3Blisteners__genome__linking_number__5%3Bbulk%253AMG_063_MONOMER%255Bc%255D%3Bbulk%253AMG_082%255Bc%255D%3Bbulk%253AMG_079%255Bc%255D",
+"title": "MG_082[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_082[c] (count)count"
+],
+"aria": "MG_082[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__nutrient_scale%3Blisteners__genome__segregated_map__8%3Blisteners__genome__linking_number__5%3Bbulk%253AMG_063_MONOMER%255Bc%255D%3Bbulk%253AMG_082%255Bc%255D%3Bbulk%253AMG_079%255Bc%255D",
+"title": "MG_079[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_079[c] (count)count"
+],
+"aria": "MG_079[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__mass_fractions__vitamin%3Bbulk%253AMG_367_DIMER%255Bc%255D%3Blisteners__genome__dnaA_free%3Bbulk%253ADNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX%255Bc%255D%3Blisteners__genome__gyrase%3Bbulk%253AMG_473_MONOMER%255Bc%255D",
+"title": "vitamin",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"vitaminvitamin"
+],
+"aria": "vitamin over the run",
+"points": 541,
+"not_recorded": 1,
+"drawn": 540,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.052107302663323196,
+"axis_off": 0.0,
+"axis_labels": [
+"0.075",
+"0.1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__mass_fractions__vitamin%3Bbulk%253AMG_367_DIMER%255Bc%255D%3Blisteners__genome__dnaA_free%3Bbulk%253ADNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX%255Bc%255D%3Blisteners__genome__gyrase%3Bbulk%253AMG_473_MONOMER%255Bc%255D",
+"title": "MG_367_DIMER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_367_DIMER[c] (count)count"
+],
+"aria": "MG_367_DIMER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__mass_fractions__vitamin%3Bbulk%253AMG_367_DIMER%255Bc%255D%3Blisteners__genome__dnaA_free%3Bbulk%253ADNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX%255Bc%255D%3Blisteners__genome__gyrase%3Bbulk%253AMG_473_MONOMER%255Bc%255D",
+"title": "dnaA free",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"dnaA freednaA free"
+],
+"aria": "dnaA free over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"49",
+"50",
+"51"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__mass_fractions__vitamin%3Bbulk%253AMG_367_DIMER%255Bc%255D%3Blisteners__genome__dnaA_free%3Bbulk%253ADNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX%255Bc%255D%3Blisteners__genome__gyrase%3Bbulk%253AMG_473_MONOMER%255Bc%255D",
+"title": "DNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"DNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX[c] (count)count"
+],
+"aria": "DNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__mass_fractions__vitamin%3Bbulk%253AMG_367_DIMER%255Bc%255D%3Blisteners__genome__dnaA_free%3Bbulk%253ADNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX%255Bc%255D%3Blisteners__genome__gyrase%3Bbulk%253AMG_473_MONOMER%255Bc%255D",
+"title": "gyrase",
+"series": "mgen_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"gyrasegyrase"
+],
+"aria": "gyrase over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03345519776837591,
+"axis_off": null,
+"axis_labels": [
+"19",
+"20",
+"21"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__metabolism__mass_fractions__vitamin%3Bbulk%253AMG_367_DIMER%255Bc%255D%3Blisteners__genome__dnaA_free%3Bbulk%253ADNA_POLYMERASE_CORE_BETA_CLAMP_GAMMA_COMPLEX%255Bc%255D%3Blisteners__genome__gyrase%3Bbulk%253AMG_473_MONOMER%255Bc%255D",
+"title": "MG_473_MONOMER[c]",
+"series": "mgen_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"MG_473_MONOMER[c] (count)count"
+],
+"aria": "MG_473_MONOMER[c] over the run",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05290396813923337,
+"axis_off": 0.004443237088111118,
+"axis_labels": [
+"100",
+"200"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

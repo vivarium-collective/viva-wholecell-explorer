@@ -51,7 +51,7 @@ ALTER = """window.__alter = (u, d) => {
   if (u.includes('catalog') && d.rows) d.rows.forEach((r, i) => { if (i % 2) for (const c of d.columns) if (typeof r[c.key] === 'number') r[c.key] = r[c.key] * 1.1 + 1; });
   if (u.includes('api/cell') && d.series) { d.series.volume.pop(); d.series.dry_mass[1000] *= 1.05; } }"""
 
-CHARTS = """() => [...document.querySelectorAll('.chost')].filter(h => h._series && h.querySelector('svg')).map((h, i) => {
+CHARTS = """() => [...document.querySelectorAll('.chost')].filter(h => h._series && h.querySelector('svg') && !h.querySelector('.chost')).map((h, i) => {
   h.dataset.study1 = i;
   const svg = h.querySelector('svg'), hit = svg.querySelector('.hit, #hit');
   const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect();
@@ -79,6 +79,7 @@ class Pages:
         self.base, self.run, self.replies = base.rstrip("/"), run, {}
         self.values, self.charts, self.rnd = [], [], random.Random(seed)
         self.asked, self.view, self.small, self.nothing = {}, "", [], []
+        self.there = []                                                     # kinds with few values: how many there are in all
 
     def open(self, address: str, wait: str):
         self.pg.goto("about:blank")
@@ -260,35 +261,37 @@ def molecules(P, model):
     for kind, n in cat.items():
         rows = P.reply("catalog", kind=kind, size="200", sort="start", dir="desc")["rows"]
         for row in P.rnd.sample(rows, min(n, len(rows))):
-            i = str(row["id"])
-            P.open("id=" + urllib.parse.quote(i, safe=""), "#run .ptitle, #run svg, #run .cat")
-            page = f"page of a molecule ({kind})"
-            r = P.reply("run-molecule", id=i)
-            text = P.pg.locator("#run").inner_text()
-            for s in r.get("species", []):
-                m = re.search(re.escape(s["species"]) + r" · initial → final: (\S+) → (\S+) \(net ([^)]+)\)", text)
-                if m:
-                    for k, x in zip(("initial", "final", "net"), m.groups()):
-                        P.value(page, f"count, {k}", s["species"], x.rstrip("."), s[k], unit="count per cell", basis=" ".join(text[m.start():m.end() + 160].split()))
-            got = P.pg.evaluate("""() => [...document.querySelectorAll('#run tr[title]')].map(t => [t.title.split(' — ')[0], [...t.querySelectorAll('[data-v]')].map(x => x.dataset.v), t.lastElementChild.innerText])""")
-            want = {w["path"]: w for s in r.get("species", [])[:1] for w in s["writers"]}
-            for path, bars, net in got:
-                if path in want and len(r["species"]) == 1:
-                    for b in bars:
-                        k, x = b.split(" ", 1)
-                        P.value(page, f"by process, {k}", f"{i}, {path}", x, abs(want[path][k]), unit="molecules", basis="cumulative over the run")
-                    P.value(page, "by process, net", f"{i}, {path}", net, want[path]["net"], unit="molecules", basis="cumulative over the run")
-            e = P.reply("expression", id=i) if kind == "proteins" else {}
-            c = ((e.get("monomer") or {}).get("run") or {})
-            m = re.search(r"count, initial → final\s+(\S+) → (\S+)", text)
-            if c and m:
-                P.value(page, "protein in all its forms, initial", i, m.group(1), c["first"], unit="count", basis="Protein counts include copies in complexes" if "include copies in complexes" in text else None)
-                P.value(page, "protein in all its forms, final", i, m.group(2), c["last"], unit="count", basis="Protein counts include copies in complexes" if "include copies in complexes" in text else None)
-            m = re.search(r"\bPROTEIN\n[\s\S]{0,60}?half-life\s+([\d.,]+) (min|h)", text)
-            if m and (e.get("monomer") or {}).get("half_life_min"):
-                P.value(page, "protein half-life", i, m.group(1), e["monomer"]["half_life_min"] / (60 if m.group(2) == "h" else 1), unit=m.group(2), basis="model input")
-            P.draw(page)
+            molecule(P, kind, str(row["id"]))
 
+
+def molecule(P, kind, i):
+    P.open("id=" + urllib.parse.quote(i, safe=""), "#run .ptitle, #run svg, #run .cat")
+    page = f"page of a molecule ({kind})"
+    r = P.reply("run-molecule", id=i)
+    text = P.pg.locator("#run").inner_text()
+    for s in r.get("species", []):
+        m = re.search(re.escape(s["species"]) + r" · initial → final: (\S+) → (\S+) \(net ([^)]+)\)", text)
+        if m:
+            for k, x in zip(("initial", "final", "net"), m.groups()):
+                P.value(page, f"count, {k}", s["species"], x.rstrip("."), s[k], unit="count per cell", basis=" ".join(text[m.start():m.end() + 160].split()))
+    got = P.pg.evaluate("""() => [...document.querySelectorAll('#run tr[title]')].map(t => [t.title.split(' — ')[0], [...t.querySelectorAll('[data-v]')].map(x => x.dataset.v), t.lastElementChild.innerText])""")
+    want = {w["path"]: w for s in r.get("species", [])[:1] for w in s["writers"]}
+    for path, bars, net in got:
+        if path in want and len(r["species"]) == 1:
+            for b in bars:
+                k, x = b.split(" ", 1)
+                P.value(page, f"by process, {k}", f"{i}, {path}", x, abs(want[path][k]), unit="molecules", basis="cumulative over the run")
+            P.value(page, "by process, net", f"{i}, {path}", net, want[path]["net"], unit="molecules", basis="cumulative over the run")
+    e = P.reply("expression", id=i) if kind == "proteins" else {}
+    c = ((e.get("monomer") or {}).get("run") or {})
+    m = re.search(r"count, initial → final\s+(\S+) → (\S+)", text)
+    if c and m:
+        P.value(page, "protein in all its forms, initial", i, m.group(1), c["first"], unit="count", basis="Protein counts include copies in complexes" if "include copies in complexes" in text else None)
+        P.value(page, "protein in all its forms, final", i, m.group(2), c["last"], unit="count", basis="Protein counts include copies in complexes" if "include copies in complexes" in text else None)
+    m = re.search(r"\bPROTEIN\n[\s\S]{0,60}?half-life\s+([\d.,]+) (min|h)", text)
+    if m and (e.get("monomer") or {}).get("half_life_min"):
+        P.value(page, "protein half-life", i, m.group(1), e["monomer"]["half_life_min"] / (60 if m.group(2) == "h" else 1), unit=m.group(2), basis="model input")
+    P.draw(page)
 
 def reactions(P, model):
     rows = P.reply("catalog", kind="reactions", size="200", f="t:metabolic,ran" if model == "v2ecoli" else "t:metabolic")["rows"]
@@ -480,7 +483,133 @@ def networks(P, model):
                         P.value(page, "largest net fluxes", f"{name}, step {i}", m.group(1), x, unit="mmol/L/s" if "at this time point (mmol/L/s)" in text else None, basis="net")
 
 
-PARTS = {"networks": networks, "views": views, "tables": tables, "molecules": molecules, "reactions": reactions, "cell": cell, "measurements": measurements, "lineage": lineage, "others": others}
+def everything(P, kind):
+    """Every row of one list, not only the first page of it."""
+    rows, k = [], 0
+    while k == 0 or k * 200 < r["total"]:
+        r = P.reply("catalog", kind=kind, size="200", page=str(k))
+        rows, k = rows + r["rows"], k + 1
+    return rows
+
+
+def more(P, model):
+    """More pages for the kinds of number that the other parts met fewer than 10 times. Every page opened here is read in full."""
+    enough = lambda page, kinds, have: all(sum(v["page"] == page and v["kind"] == k for v in P.values) >= 10 - have for k in kinds)
+    made = ("by process, made", "by process, used", "by process, net")
+    todo = {"v2ecoli": {"metabolites": made, "tus": (*made, "count, initial", "count, final", "count, net")},
+            "viva-mgen": {"tus": made, "complexes": ("count, initial", "count, final", "count, net", "chart, pointing at it")}}[model]
+    for kind, kinds in todo.items():
+        rows = everything(P, kind)
+        for row in P.rnd.sample(rows, len(rows)):
+            i = str(row["id"])
+            s = P.reply("run-molecule", id=i).get("species", [])
+            if kind != "complexes" and not (len(s) == 1 and s[0]["writers"]):
+                continue                                                    # the page gives changes by process only for a molecule that changed, in one compartment
+            molecule(P, kind, i)
+            if enough(f"page of a molecule ({kind})", kinds, 0):
+                break
+    if model == "viva-mgen":                                                # short lists: those rows, and how many there are
+        for kind in ("metabolites", "tfs", "parameters"):
+            rows = everything(P, kind)
+            for c in P.reply("catalog", kind=kind, size="200", page="0")["columns"]:
+                n = sum(isinstance(x.get(c["key"]), (int, float)) and not isinstance(x.get(c["key"]), bool) for x in rows)
+                if 0 < n < 10:
+                    P.there.append({"page": f"list of {kind}", "kind": c["label"], "values": n})
+        P.open("browse=metabolites", ".btab tbody tr")                      # the few values of a long list may be on its later pages
+        while P.pg.locator("#b-next:not([disabled])").count():
+            P.pg.click("#b-next")
+            P.pg.wait_for_timeout(1500)
+            P.keep()
+            r = [r for q, r in P.replies["catalog"] if r.get("kind") == "metabolites"][-1]
+            cells = P.pg.evaluate("() => [...document.querySelectorAll('.btab tbody tr')].map(t => [...t.children].map(c => c.innerText))")
+            for j, c in enumerate(r["columns"]):
+                if any(x["page"] == "list of metabolites" and x["kind"] == c["label"] for x in P.there):
+                    for x, row in zip(r["rows"], cells):
+                        if isinstance(x.get(c["key"]), (int, float)):
+                            P.value("list of metabolites", c["label"], str(x["id"]), row[j], x[c["key"]], unit=c["label"], basis="count per cell")
+        P.there.append({"page": "process map", "kind": "molecules per time step", "values": len(P.reply("process-map")["links"])})
+    P.open("network", "#net-range")
+    P.pg.wait_for_timeout(2500)
+    P.keep()
+    last = int(P.pg.evaluate("document.querySelector('#net-range').max"))
+    for i in P.rnd.sample(range(1, last + 1), 10):
+        P.pg.evaluate("i => { const e = document.querySelector('#net-range'); e.value = i; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }", i)
+        P.pg.wait_for_timeout(1500)
+        m = re.search(r"non-zero flux at this time point\s+([\d,]+) of ([\d,]+)", P.pg.evaluate("document.body.innerText"))
+        if m:
+            row = P.reply("metabolic-network-frames", i=str(i), n="1")["rows"][0]
+            P.value("whole metabolic network", "reactions with flux", f"step {i}", m.group(1), sum(bool(x) for x in row), unit="reactions", basis="at this time point")
+
+
+def morelines(P, model):
+    """More molecules across generations."""
+    d = json.loads(urllib.request.urlopen(P.base + "/api/runs").read())["lineages"][0]
+    P.run = urllib.parse.quote(f"recorded:{d['name']}:{P.rnd.randrange(1, 11)}")
+    P.view = "&view=multigen"
+    for i in P.rnd.sample([r["id"] for r in P.reply("catalog", kind="proteins", size="200")["rows"]], 6):
+        P.open("id=" + urllib.parse.quote(i, safe=""), ".chost svg")
+        P.pg.wait_for_timeout(1500)
+        P.keep()
+        P.draw("page of a molecule, across generations")
+
+
+def plots(P, model):
+    """The Plots page: recorded numbers, molecules and reactions drawn at random, six panels at a time."""
+    cols = [c["column"] for g in P.reply("recorded")["groups"] for c in g["columns"]]
+    kinds = ("metabolites", "proteins", "complexes", "tus")
+    ids = [str(r["id"]) for k in kinds for r in P.rnd.sample(P.reply("catalog", kind=k, size="200", sort="start", dir="desc")["rows"], 12)]
+    species = [s["species"] for i in ids for s in P.reply("run-molecule", id=i).get("species", [])[:1]]
+    rates = ["reaction:" + r["id"] for r in P.rnd.sample(P.reply("catalog", kind="reactions", size="200", f="t:metabolic,ran")["rows"], 6)] if model == "v2ecoli" else []
+    ask = P.rnd.sample(cols, min(10, len(cols))) + ["bulk:" + s for s in P.rnd.sample(species, min(14, len(species)))] + rates
+    P.rnd.shuffle(ask)
+    for k in range(0, len(ask), 6):
+        P.open("plots=" + urllib.parse.quote(";".join(urllib.parse.quote(c, safe="") for c in ask[k:k + 6]), safe=""), ".plotpanel .chost svg, .plotpanel svg")
+        P.pg.wait_for_timeout(2500)
+        P.keep()
+        P.draw("Plots")
+        P.pg.evaluate("localStorage.clear()")                               # the page keeps its panels: the next six alone, none read twice
+
+
+def variants(P, model):
+    """The Compare variants page, given two variants by hand as a user does. What the page shows against the reply; the statistics are study 2's."""
+    if model != "v2ecoli":
+        P.nothing.append("Compare variants needs two recordings; there is one, and the page refuses to compare it with itself")
+        return
+    sides = [["run:basal_s0"], ["run:with_aa_s0"]]
+    P.open("groups", "#g-run")
+    for i, runs in enumerate(sides):
+        for r in runs:
+            P.pg.select_option(f'[data-add="{i}"]', r)
+        P.pg.fill(f'[data-gname="{i}"]', f"variant {'AB'[i]}")
+    P.pg.click("#g-run")
+    P.pg.locator("#g-table .gtable tbody tr[data-i], #g-err:not(:empty)").first.wait_for(timeout=90000)
+    P.pg.wait_for_timeout(800)
+    P.keep()
+    r = P.replies["comparison"][-1][1]
+    unit = P.pg.evaluate("() => [...document.querySelectorAll('#g-table th')].map(t => t.innerText.replace(/\\s+/g, ' '))")
+    rows = P.pg.evaluate("() => [...document.querySelectorAll('#g-table tr[data-i]')].map(t => [+t.dataset.i, [...t.children].map(c => c.innerText)])")
+    for i, cells in P.rnd.sample(rows, min(20, len(rows))):
+        for j, g in enumerate(r["groups"]):
+            v = r["means"][j][i]
+            P.value("Compare variants", "mean of a molecule", f"{r['molecules'][i]}, {g['name']}", cells[1 + j], v, unit=unit[1 + j], basis=unit[1 + j])
+            if not P.values[-1]["right"] and read(cells[1 + j])[0] == float(f"{v:.3g}"):       # 3,292 shown as 3,290: three digits, which the page does not say
+                P.values[-1]["why"] = "shown to three digits without saying so"
+        x = cells[1 + len(r["groups"])]
+        if read(x):
+            P.value("Compare variants", "log2 fold change", r["molecules"][i], re.sub(r"[◆◇]", "", x), r["lfc"][0][i], unit=unit[-1], basis="log2 of (value + 1)")
+    props = P.pg.evaluate("() => [...document.querySelectorAll('tr.gprop')].map(t => [+t.dataset.prop, [...t.children].map(c => c.innerText)])")
+    for i, cells in props:
+        p = r["properties"][i]
+        for j, g in enumerate(r["groups"]):
+            v = next((x["mean"] for x in p["groups"] if x["name"] == g["name"]), None)
+            if v is not None:
+                P.value("Compare variants", "mean of a cell property", f"{p['key']}, {g['name']}", re.sub(r"\(\d+\)\s*$", "", cells[1 + j]), v, unit=p.get("unit") or None, basis="mean of the replicates")
+        e = (p.get("contrasts") or [{}])[0].get("estimate")
+        if e is not None and read(cells[-1].replace("×", "", 1)):
+            P.value("Compare variants", "change of a cell property", p["key"], cells[-1].replace("×", "", 1), e, unit=p["scale"], basis="ratio" if p["scale"] == "ratio" else "difference")
+
+
+PARTS = {"more": more, "morelines": morelines, "plots": plots, "variants": variants, "networks": networks, "views": views, "tables": tables, "molecules": molecules, "reactions": reactions, "cell": cell, "measurements": measurements, "lineage": lineage, "others": others}
 
 
 def main() -> None:
@@ -504,7 +633,7 @@ def main() -> None:
         b.close()
     if not P.values and not P.charts and not P.stopped:                     # never a silent pass
         P.nothing.append("no number and no chart was found on these pages")
-    a.out.write_text(json.dumps({"run": a.run, "model": a.model, "part": a.part, "stopped": P.stopped, "values": P.values, "charts": P.charts, "small": P.small, "nothing": P.nothing}, indent=0, ensure_ascii=False) + "\n")
+    a.out.write_text(json.dumps({"run": a.run, "model": a.model, "part": a.part, "stopped": P.stopped, "values": P.values, "charts": P.charts, "small": P.small, "nothing": P.nothing, "there": P.there}, indent=0, ensure_ascii=False) + "\n")
     wrong = [v for v in P.values if not v["right"]]
     print(a.run, a.part, len(P.values), "values,", len(wrong), "wrong;", len(P.charts), "charts", P.stopped or "", "; ".join(P.nothing))
 

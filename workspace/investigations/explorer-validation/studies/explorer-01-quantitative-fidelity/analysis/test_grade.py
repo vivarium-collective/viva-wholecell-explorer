@@ -107,6 +107,25 @@ def test_pages_not_covered_stay_open(made, change):
     assert v.pop("page-matches-server") == "pending" and set(v.values()) == {"passed"}
 
 
+@pytest.mark.parametrize("there,want", [(3, "passed"), (4, "pending")])
+def test_a_short_list_read_in_full_is_enough(made, there, want):
+    p = made[0]["run_a"]["pages"]
+    p["values"] += [value(kind="rare") for _ in range(3)]
+    p["there"] = [{"page": "p", "kind": "rare", "values": there}]
+    assert made[1]()["page-matches-server"] == want
+
+
+def test_a_page_left_to_another_study_does_not_hold_the_limit_open(made):
+    made[2]("pages_not_read.yaml", [{"page": "Chat", "left_to": "explorer-03"}])
+    assert made[1]()["page-matches-server"] == "passed"
+
+
+def test_rounding_that_is_not_stated_is_wrong_and_becomes_a_finding(made):
+    made[0]["run_a"]["pages"]["values"][3].update(right=False, why="shown to three digits without saying so")
+    assert failed(made[1]()) == ["page-matches-server"]
+    assert "rounding-not-stated" in [f["id"] for f in grade.findings(made[3], grade.grade(made[3]))["findings"]]
+
+
 @pytest.mark.parametrize("control", [{"found": 19}, {"found_but_not_altered": ["x"]}])
 def test_nothing_is_graded_unless_the_control_was_found(made, control):
     made[2]("results/control.json", {"altered": 20, "found": 20, "found_but_not_altered": [], **control})

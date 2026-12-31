@@ -1647,37 +1647,37 @@
 {
 "page": "page of a molecule (tus)",
 "kind": "chart, pointing at it",
-"where": "TU0-1186[c] count, 413 s",
+"where": "TU0-1186[c]: count, 413 s",
 "shown": "4",
 "server": 4,
 "right": true,
-"unit": "molecules",
+"unit": "",
 "basis": " | 4 t = 6.9 min"
 },
 {
 "page": "page of a molecule (tus)",
 "kind": "chart, pointing at it",
-"where": "TU0-1186[c]: count, 825 s",
-"shown": "4",
-"server": 4,
+"where": "transcripts of this unit completed (cumulative), 825 s",
+"shown": "3,714",
+"server": 3714,
 "right": true,
 "unit": "",
-"basis": " | 4 t = 13.8 min"
+"basis": " | 3,714 t = 13.8 min"
 },
 {
 "page": "page of a molecule (tus)",
 "kind": "chart, pointing at it",
-"where": "transcripts of this unit completed (cumulative), 1183 s",
-"shown": "5,913",
-"server": 5913,
+"where": "TU0-12821[c] transcripts: full-length, 1183 s",
+"shown": "1",
+"server": 1,
 "right": true,
 "unit": "",
-"basis": " | 5,913 t = 19.7 min"
+"basis": " | 1 t = 19.7 min"
 },
 {
 "page": "page of a molecule (tus)",
 "kind": "chart, pointing at it",
-"where": "TU0-12821[c] transcripts: full-length, 106 s",
+"where": "TU0-12821[c] transcripts: nascent, 106 s",
 "shown": "0",
 "server": 0,
 "right": true,
@@ -1687,22 +1687,12 @@
 {
 "page": "page of a molecule (tus)",
 "kind": "chart, pointing at it",
-"where": "TU0-12821[c] transcripts: nascent, 364 s",
-"shown": "0",
-"server": 0,
+"where": "transcripts of this unit completed (cumulative), 364 s",
+"shown": "1",
+"server": 1,
 "right": true,
 "unit": "",
-"basis": " | 0 t = 6.1 min"
-},
-{
-"page": "page of a molecule (tus)",
-"kind": "chart, pointing at it",
-"where": "transcripts of this unit completed (cumulative), 738 s",
-"shown": "5",
-"server": 5,
-"right": true,
-"unit": "",
-"basis": " | 5 t = 12.3 min"
+"basis": " | 1 t = 6.1 min"
 }
 ],
 "charts": [
@@ -3514,30 +3504,6 @@
 {
 "page": "page of a molecule (tus)",
 "address": "id=TU0-1186",
-"title": "TU0-1186[c] count",
-"series": "TU0-1186[c]",
-"unit": "molecules",
-"axis": [],
-"aria": "TU0-1186[c]: count over the run",
-"points": 1264,
-"not_recorded": 0,
-"drawn": 1264,
-"first": 0,
-"last": 1262,
-"in_reply": true,
-"multiple_of_reply": true,
-"off": 0.049923205265486104,
-"axis_off": 0.011132095791225538,
-"axis_labels": [
-"0",
-"5",
-"10",
-"15"
-]
-},
-{
-"page": "page of a molecule (tus)",
-"address": "id=TU0-1186",
 "title": "TU0-1186[c]: count",
 "series": "count",
 "unit": "",
@@ -4484,5 +4450,6 @@
 "text": "clcA mRNA\nfull transcript, one gene\ncount (mean)\n0.57\nfull-length · nascent\n0.45 · 0.12\nfraction of time at zero\n59%\ndegraded\n6\n(0.29 per min)\nhalf-life\n1.2 min"
 }
 ],
-"nothing": []
+"nothing": [],
+"there": []
 }

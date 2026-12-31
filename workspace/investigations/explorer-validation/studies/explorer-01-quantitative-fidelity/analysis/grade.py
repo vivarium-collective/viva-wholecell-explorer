@@ -94,10 +94,12 @@ def grade(here: Path) -> dict:
     n, kinds, still = Counter(m for m, _ in values), Counter((m, v["page"], v["kind"]) for m, v in values), []
     want = plan["page"]
     still += [f"{want['values']['at_least_per_model'] - n[m]} more values of {m}" for m in models if n[m] < want["values"]["at_least_per_model"]]
-    few = [f"{page}, {kind} ({m}): {k}" for (m, page, kind), k in sorted(kinds.items()) if k < want["values"]["at_least_per_page_and_kind"] and page not in ALL_READ]
-    still += [f"fewer than {want['values']['at_least_per_page_and_kind']} values of {len(few)} kinds"] if few else []
+    there = {(d["model"], x["page"], x["kind"]): x["values"] for d in got["pages"] for x in d.get("there", [])}      # a list with fewer than ten values is read in full
+    few = [f"{page}, {kind} ({m}): {k}" for (m, page, kind), k in sorted(kinds.items())
+           if k < min(want["values"]["at_least_per_page_and_kind"], there.get((m, page, kind), 10 ** 9)) and page not in ALL_READ]
+    still += [f"fewer than {want['values']['at_least_per_page_and_kind']} values of {len(few)} kinds: {'; '.join(few)}"] if few else []
     still += [f"{d['run']} {d['part']} stopped early" for d in got["pages"] if d["stopped"]]
-    unread = [x["page"] for x in load(here, "pages_not_read.yaml", [])]
+    unread = [x["page"] for x in load(here, "pages_not_read.yaml", []) if not x.get("left_to")]
     still += [f"pages not opened: {', '.join(unread)}"] if unread else []
     judge("page-matches-server", sum(not v["right"] for _, v in values), len(values), "numbers read on the pages differ", still, ", ".join(f"{m} {n[m]:,}" for m in models))
 
@@ -149,6 +151,10 @@ def findings(here: Path, got: dict) -> dict:
         d = charts(here, r["pages"])
         add("charts-of-averages", "every-step-drawn", f"{sum(sum(o['averages'].values()) for o in d.values())} of {sum(o['right'] + sum(o['averages'].values()) + len(o['wrong']) for o in d.values())} charts read draw averages over time windows only, not every step.",
             "; ".join(f"{m}: " + ", ".join(f"{k} {n}" for k, n in o["averages"].most_common()) for m, o in d.items() if o["averages"]) + ".")
+        off = Counter((v["page"], v["kind"], v["why"]) for d in r["pages"] for v in d["values"] if not v["right"] and v.get("why"))
+        for (page, kind, why), n in off.items():
+            add("rounding-not-stated", "page-matches-server", f"{page} shows a {kind} rounded to three digits without saying so.",
+                f"{n} of {sum(v['page'] == page and v['kind'] == kind for d in r['pages'] for v in d['values'])} read differ from the server's value in the digits shown.")
     if r["units"]:
         add("units-missing", "units-and-basis-stated", f"Units: {got['units-and-basis-stated'][1].split(';')[0]}.", got["units-and-basis-stated"][1] + ".")
     failed, still = [k for k, v in got.items() if v[0] == "failed"], [k for k, v in got.items() if v[0] == "pending"]

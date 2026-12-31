@@ -1,0 +1,1489 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"part": "more",
+"stopped": null,
+"values": [
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "MG_081[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_081[c] · initial → final: 0 → 0 (net 0). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "MG_081[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_081[c] · initial → final: 0 → 0 (net 0). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "MG_081[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_081[c] · initial → final: 0 → 0 (net 0). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_081, transcription",
+"shown": "-0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_081, transcription",
+"shown": "73",
+"server": 73.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_081, transcription",
+"shown": "+73",
+"server": 73.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_081, rna_decay",
+"shown": "73",
+"server": 73.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_081, rna_decay",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_081, rna_decay",
+"shown": "−73",
+"server": -73.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "MG_081[c] count, 19860 s",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 2 molecules t = 331.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "MG_319[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_319[c] · initial → final: 0 → 1 (net +1). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "MG_319[c]",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_319[c] · initial → final: 0 → 1 (net +1). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "MG_319[c]",
+"shown": "+1",
+"server": 1.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_319[c] · initial → final: 0 → 1 (net +1). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_319, transcription",
+"shown": "-0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_319, transcription",
+"shown": "42",
+"server": 42.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_319, transcription",
+"shown": "+42",
+"server": 42.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_319, rna_decay",
+"shown": "41",
+"server": 41.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_319, rna_decay",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_319, rna_decay",
+"shown": "−41",
+"server": -41.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "MG_319[c] count, 6480 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 108.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "MG_404[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_404[c] · initial → final: 0 → 1 (net +1). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "MG_404[c]",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_404[c] · initial → final: 0 → 1 (net +1). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "MG_404[c]",
+"shown": "+1",
+"server": 1.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_404[c] · initial → final: 0 → 1 (net +1). 0 2 4 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_404, transcription",
+"shown": "-0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_404, transcription",
+"shown": "36",
+"server": 36.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_404, transcription",
+"shown": "+36",
+"server": 36.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_404, rna_decay",
+"shown": "35",
+"server": 35.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_404, rna_decay",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_404, rna_decay",
+"shown": "−35",
+"server": -35.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "MG_404[c] count, 5100 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 1 molecules t = 85.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "MG_346[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_346[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "MG_346[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_346[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "MG_346[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_346[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_346, transcription",
+"shown": "-0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_346, transcription",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_346, transcription",
+"shown": "+2",
+"server": 2.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_346, rna_decay",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_346, rna_decay",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_346, rna_decay",
+"shown": "−2",
+"server": -2.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "MG_346[c] count, 31380 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 523.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "MG_362[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_362[c] · initial → final: 0 → 0 (net 0). 0 1 2 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "MG_362[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_362[c] · initial → final: 0 → 0 (net 0). 0 1 2 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "MG_362[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_362[c] · initial → final: 0 → 0 (net 0). 0 1 2 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_362, transcription",
+"shown": "-0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_362, transcription",
+"shown": "23",
+"server": 23.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_362, transcription",
+"shown": "+23",
+"server": 23.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "MG_362, rna_decay",
+"shown": "23",
+"server": 23.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "MG_362, rna_decay",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "MG_362, rna_decay",
+"shown": "−23",
+"server": -23.0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "MG_362[c] count, 14100 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 1 molecules t = 235.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_182_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_182_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_182_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_182_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_182_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_182_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_182_DIMER[c] count, 14520 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 242.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_425_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_425_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_425_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_425_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_425_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_425_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_425_DIMER[c] count, 7080 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 118.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_224_MONOMER_GDP[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_224_MONOMER_GDP[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_224_MONOMER_GDP[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_224_MONOMER_GDP[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_224_MONOMER_GDP[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_224_MONOMER_GDP[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_224_MONOMER_GDP[c] count, 13260 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 221.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_203_204_TETRAMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_203_204_TETRAMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_203_204_TETRAMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_203_204_TETRAMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_203_204_TETRAMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_203_204_TETRAMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_203_204_TETRAMER[c] count, 29340 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 489.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_265_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_265_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_265_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_265_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_265_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_265_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_265_DIMER[c] count, 24900 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 415.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_106_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_106_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_106_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_106_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_106_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_106_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_106_DIMER[c] count, 20340 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 339.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "RIBOSOME_30S[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "RIBOSOME_30S[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "RIBOSOME_30S[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "RIBOSOME_30S[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "RIBOSOME_30S[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "RIBOSOME_30S[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "RIBOSOME_30S[c] count, 21780 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 363.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_224_9MER_GTP[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_224_9MER_GTP[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_224_9MER_GTP[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_224_9MER_GTP[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_224_9MER_GTP[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_224_9MER_GTP[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_224_9MER_GTP[c] count, 17520 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 292.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_407_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_407_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_407_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_407_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_407_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_407_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_407_DIMER[c] count, 20040 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 334.0 min"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, initial",
+"where": "MG_089_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_089_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, final",
+"where": "MG_089_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_089_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "count, net",
+"where": "MG_089_DIMER[c]",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "count per cell",
+"basis": "MG_089_DIMER[c] · initial → final: 0 → 0 (net 0). 0 1 0 100 200 300 400 500 min count per cell + Plot CSV PNG Production and consumption by process No process changed this species' count during the run. Proce"
+},
+{
+"page": "page of a molecule (complexes)",
+"kind": "chart, pointing at it",
+"where": "MG_089_DIMER[c] count, 19920 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 0 molecules t = 332.0 min"
+},
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"where": "gtp",
+"shown": "1.0M",
+"server": 1000000.0,
+"right": true,
+"unit": "Start of run",
+"basis": "count per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"where": "gtp",
+"shown": "2,801",
+"server": 2800.5045045057777,
+"right": true,
+"unit": "End of run",
+"basis": "count per cell"
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"where": "gtp",
+"shown": "−997k",
+"server": -997199.4954954942,
+"right": true,
+"unit": "Net change",
+"basis": "count per cell"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 460",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 289",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 465",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 391",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 33",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 214",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 153",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 431",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 399",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 437",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+}
+],
+"charts": [
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_081",
+"title": "MG_081[c] count",
+"series": "MG_081[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_081[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.09211979055602271,
+"axis_off": 0.05249714904655889,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_319",
+"title": "MG_319[c] count",
+"series": "MG_319[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_319[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.07021611749486212,
+"axis_off": 0.025466486138014943,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_404",
+"title": "MG_404[c] count",
+"series": "MG_404[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_404[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.07993899982734476,
+"axis_off": 0.04031635831788094,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_346",
+"title": "MG_346[c] count",
+"series": "MG_346[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_346[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": 0.03962264150945316,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_362",
+"title": "MG_362[c] count",
+"series": "MG_362[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_362[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05895722508064338,
+"axis_off": 0.019334583571179564,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_182_DIMER",
+"title": "MG_182_DIMER[c] count",
+"series": "MG_182_DIMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_182_DIMER[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_425_DIMER",
+"title": "MG_425_DIMER[c] count",
+"series": "MG_425_DIMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_425_DIMER[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_224_MONOMER_GDP",
+"title": "MG_224_MONOMER_GDP[c] count",
+"series": "MG_224_MONOMER_GDP[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_224_MONOMER_GDP[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_203_204_TETRAMER",
+"title": "MG_203_204_TETRAMER[c] count",
+"series": "MG_203_204_TETRAMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_203_204_TETRAMER[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_265_DIMER",
+"title": "MG_265_DIMER[c] count",
+"series": "MG_265_DIMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_265_DIMER[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_106_DIMER",
+"title": "MG_106_DIMER[c] count",
+"series": "MG_106_DIMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_106_DIMER[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=RIBOSOME_30S",
+"title": "RIBOSOME_30S[c] count",
+"series": "RIBOSOME_30S[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of RIBOSOME_30S[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_224_9MER_GTP",
+"title": "MG_224_9MER_GTP[c] count",
+"series": "MG_224_9MER_GTP[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_224_9MER_GTP[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_407_DIMER",
+"title": "MG_407_DIMER[c] count",
+"series": "MG_407_DIMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_407_DIMER[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (complexes)",
+"address": "id=MG_089_DIMER",
+"title": "MG_089_DIMER[c] count",
+"series": "MG_089_DIMER[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MG_089_DIMER[c] over time",
+"points": 541,
+"not_recorded": 0,
+"drawn": 541,
+"first": 0,
+"last": 32400,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04932516053442271,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+}
+],
+"small": [
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_081",
+"points": 62,
+"says": "mRNA count over the run",
+"near": "",
+"text": "rplK\ncount (mean)\n0.58\nfraction of time at zero\n56%\n0\n540 min"
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_319",
+"points": 62,
+"says": "mRNA count over the run",
+"near": "",
+"text": "MG_319\ncount (mean)\n0.41\nfraction of time at zero\n67%\n0\n540 min"
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_404",
+"points": 62,
+"says": "mRNA count over the run",
+"near": "",
+"text": "atpE\ncount (mean)\n0.48\nfraction of time at zero\n60%\n0\n540 min"
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_346",
+"points": 62,
+"says": "mRNA count over the run",
+"near": "",
+"text": "yibK\ncount (mean)\n0.087\nfraction of time at zero\n91%\n0\n540 min"
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=MG_362",
+"points": 62,
+"says": "mRNA count over the run",
+"near": "",
+"text": "rplL\ncount (mean)\n0.35\nfraction of time at zero\n69%\n0\n540 min"
+}
+],
+"nothing": [],
+"there": [
+{
+"page": "list of metabolites",
+"kind": "Start of run",
+"values": 2
+},
+{
+"page": "list of metabolites",
+"kind": "End of run",
+"values": 2
+},
+{
+"page": "list of metabolites",
+"kind": "Net change",
+"values": 2
+},
+{
+"page": "list of tfs",
+"kind": "Activates",
+"values": 5
+},
+{
+"page": "list of tfs",
+"kind": "Represses",
+"values": 5
+},
+{
+"page": "list of tfs",
+"kind": "No fitted effect",
+"values": 5
+},
+{
+"page": "list of parameters",
+"kind": "Value",
+"values": 6
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"values": 5
+}
+]
+}

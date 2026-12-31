@@ -21,3 +21,9 @@ A mismatch that is not listed here stays a mismatch.
 6. **Two charts in one frame.** `compare_pages.py` read the label of the second chart for the first (TU0-1186 with amino acids: 1,873
    transcripts completed so far, read as the count, which is 4). Both labels were right on the page. The reader now takes the frame's
    first label, and the whole page run was repeated with it.
+7. **Three charts in one frame.** On the page of a tRNA, a frame holds three charts of its own (charged, uncharged, completed).
+   `compare_pages.py` compared the first one drawn with the frame's data, which is the second's (glyT-tRNA: 1,394 charged, read as the
+   uncharged count, 73). All three were right on the page. The reader now takes only frames that hold no other, and the whole page run
+   was repeated with it.
+8. **Short lists and pages added.** The first page run read fewer than ten values of 27 kinds of number. More pages were opened, drawn at
+   random in the same way; a list that has fewer than ten values in all is read in full. The Plots and Compare variants pages were added.

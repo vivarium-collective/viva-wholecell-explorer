@@ -5,16 +5,16 @@ investigation: explorer-validation
 created: '2026-12-28'
 kind: confirmatory
 topic: software validation
-status: planned
-phase: Design
+status: running
+phase: Evaluate
 design_status: approved
-implementation_status: not_started
-simulation_status: not_run
-evaluation_status: not_evaluated
-gate_status: pending
-execution_status: planned
+implementation_status: implemented
+simulation_status: partial
+evaluation_status: in_progress
+gate_status: failed
+execution_status: running
 expert_review_status: approved
-confidence: Planned
+confidence: Refuted
 question: Is every number the Explorer displays equal to the value recorded by the run or defined by the model?
 hypothesis: Displayed values differ from the raw data only by the rounding and unit conversion stated on the page.
 purpose:
@@ -105,7 +105,9 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '119 of 143,089,694 values differ (protein in all its forms: first and last 119); still to do: viva-mgen
+    against its own output'
 - name: continuous-values-match-raw
   description: Continuous quantities, server against raw
   measure:
@@ -120,7 +122,9 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '6,042 of 29,013,371 values differ (protein in all its forms: mean 131, whole cell: every step 3,545,
+    reaction rates: every step 2,359, reaction rates: mean 7); still to do: viva-mgen against its own output'
 - name: changes-shown-as-recorded
   description: For each species, the made, lost and net change shown, against the raw data. If the recording itself
     does not balance, the page must show that, not hide it
@@ -138,6 +142,7 @@ behavior_tests:
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: pending
+  measured: '0 of 51,483,404 values differ; still to do: viva-mgen against its own output'
 - name: page-matches-server
   description: 'Page against server, for every page and every kind of quantity that shows a number: at least 10
     random values each and 300 per model'
@@ -154,7 +159,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: 3 of 3,500 numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779)
 - name: every-step-drawn
   description: 'Plotted points against recorded steps, for every kind of chart: at least 50 charts per model'
   measure:
@@ -169,7 +175,9 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: 169 of 61,703,592 charts and steps served are short of the recording (147 of 676 charts draw averages
+    only, 0 draw a point wrongly; 22 series lack a recorded step)
 - name: units-and-basis-stated
   description: The unit and what is counted (free or total, per cell or per volume), for the same values
   measure:
@@ -184,28 +192,44 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass flagellum
+    mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter (viva-mgen), physiology
+    emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass (viva-mgen), physiology volume
+    (viva-mgen))'
 readouts:
 - name: counts_match_raw
   description: Molecule counts, server against raw, every species and every recorded step
   source: derived by the grading script
+  measured: '119 of 143,089,694 values differ (protein in all its forms: first and last 119); still to do: viva-mgen
+    against its own output'
 - name: continuous_values_match_raw
   description: Continuous quantities, server against raw
   source: derived by the grading script
+  measured: '6,042 of 29,013,371 values differ (protein in all its forms: mean 131, whole cell: every step 3,545,
+    reaction rates: every step 2,359, reaction rates: mean 7); still to do: viva-mgen against its own output'
 - name: changes_shown_as_recorded
   description: For each species, the made, lost and net change shown, against the raw data. If the recording itself
     does not balance, the page must show that, not hide it
   source: derived by the grading script
+  measured: '0 of 51,483,404 values differ; still to do: viva-mgen against its own output'
 - name: page_matches_server
   description: 'Page against server, for every page and every kind of quantity that shows a number: at least 10
     random values each and 300 per model'
   source: derived by the grading script
+  measured: 3 of 3,500 numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779)
 - name: every_step_drawn
   description: 'Plotted points against recorded steps, for every kind of chart: at least 50 charts per model'
   source: derived by the grading script
+  measured: 169 of 61,703,592 charts and steps served are short of the recording (147 of 676 charts draw averages
+    only, 0 draw a point wrongly; 22 series lack a recorded step)
 - name: units_and_basis_stated
   description: The unit and what is counted (free or total, per cell or per volume), for the same values
   source: derived by the grading script
+  measured: '8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass flagellum
+    mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter (viva-mgen), physiology
+    emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass (viva-mgen), physiology volume
+    (viva-mgen))'
 visualizations:
 - name: 'PLANNED: Quantitative fidelity'
   status: planned
@@ -232,9 +256,10 @@ simulation_set:
   status: planned
 - name: viva-mgen-by-itself
   base_model: viva_mgen.composites.mgen.mycoplasma_genitalium
-  condition: 'Added on 2026-12-31, before any run of this study (agreed with Rashmi). viva-mgen run twice without any part of
-    the Explorer: same seed and length as mgen_s0, saved by the emitter the model comes with. The only viva-mgen recording
-    was written by the Explorer''s own recorder, so it had no raw output to be checked against. No pass limit was changed.'
+  condition: 'Added on 2026-12-31, before any run of this study (agreed with Rashmi). viva-mgen run twice without
+    any part of the Explorer: same seed and length as mgen_s0, saved by the emitter the model comes with. The only
+    viva-mgen recording was written by the Explorer''s own recorder, so it had no raw output to be checked against.
+    No pass limit was changed.'
   applies_tests:
   - counts-match-raw
   - continuous-values-match-raw
@@ -244,24 +269,229 @@ planned_runs:
 - name: viva-mgen-by-itself-1
   status: planned
   n_steps: 32400
-  details: 'analysis/run_mgen_alone.py, seed 0, one-second steps, one row a minute.'
+  details: analysis/run_mgen_alone.py, seed 0, one-second steps, one row a minute.
 - name: viva-mgen-by-itself-2
   status: planned
   n_steps: 32400
-  details: 'The same again. The two must be identical in every value; if they are not, viva-mgen does not repeat itself, and they
-    cannot be used to check a recording.'
+  details: The same again. The two must be identical in every value; if they are not, viva-mgen does not repeat
+    itself, and they cannot be used to check a recording.
 implementation_requirements:
 - title: Write the independent reference and the grading script in analysis/
-  status: open
+  status: done
 limitations:
 - Shows agreement with the recording, not that the model's listener is right.
 - vEcoli's values are checked in explorer-05.
-- 'Which process changed a molecule is known only from the Explorer''s recorder, in both models. It is checked only as far as
-  the recorded changes must add up to the change in the model''s own output.'
+- Which process changed a molecule is known only from the Explorer's recorder, in both models. It is checked only
+  as far as the recorded changes must add up to the change in the model's own output.
 - viva-mgen's reaction fluxes are not kept by the model, so they can only be checked against the recorder's file.
-- 'Not yet run: no number here is a measurement.'
+- 'The Chat page is not opened here: a language model writes its answers, new each time. Its numbers are tested
+  in explorer-03 (chat-numbers-traceable, chat-answerable-correct). Decided by Rashmi on 2026-12-31, after the first
+  page results; none of them came from Chat. No limit was changed.'
+- 'Compare variants is read for v2ecoli only: viva-mgen has one recording, and the page needs two. Its statistics
+  are the subject of explorer-02.'
+- The numbers on the pages are a random sample, not all of them.
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: Displayed values differ from the raw data only by the rounding
     and unit conversion stated on the page.'
   if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
     with its own test, and the whole study is repeated at a new frozen commit.
+claim: 'Not yet: 5 of 6 limits failed. v2ecoli: of 59,088,811 molecule counts, 0 differ from the model''s own output.'
+result: 'v2ecoli: of 59,088,811 molecule counts, 0 differ from the model''s own output. v2ecoli: of 51,483,404 changes,
+  0 differ from the recording. Very small masses are rounded too early. The server rounds the whole-cell series
+  to six decimals. For the pilus mass that is coarser than the limit allows. Reaction rates near zero are lost.
+  Rates are kept in single precision, so a rate that is almost zero is shown as zero or slightly off. Molecules
+  tracked one by one end one step early. Their series stops one step before the run''s last recorded step. Some
+  protein totals are off. Totals that include molecules tracked one by one miss the last step. With amino acids,
+  one regulator is also counted both free and bound after the replication fork knocks it off the DNA. 3 of 3,500
+  numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779). 147 of 676 charts read draw averages over time
+  windows only, not every step. Compare variants shows a mean of a molecule rounded to three digits without saying
+  so. Units: 8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass flagellum
+  mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter (viva-mgen), physiology
+  emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass (viva-mgen), physiology volume
+  (viva-mgen)). The study is not finished: 1 limits are still open.'
+findings:
+- id: molecule-counts
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 'v2ecoli: of 59,088,811 molecule counts, 0 differ from the model''s own output.'
+  statement: 'v2ecoli: of 59,088,811 molecule counts, 0 differ from the model''s own output.'
+  evidence:
+    from_test: counts-match-raw
+    from_tests:
+    - counts-match-raw
+    observed: Every molecule and every step of two cell cycles, and molecules drawn at random over a lineage of
+      ten generations.
+- id: changes-by-process
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 'v2ecoli: of 51,483,404 changes, 0 differ from the recording.'
+  statement: 'v2ecoli: of 51,483,404 changes, 0 differ from the recording.'
+  evidence:
+    from_test: changes-shown-as-recorded
+    from_tests:
+    - changes-shown-as-recorded
+    observed: Which process made a change is known only from the Explorer's recorder; the changes add up, step by
+      step, to the model's own output.
+- id: small-masses-rounded
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: Very small masses are rounded too early. The server rounds the whole-cell series to six decimals. For
+    the pilus mass that is coarser than the limit allows.
+  statement: Very small masses are rounded too early. The server rounds the whole-cell series to six decimals. For
+    the pilus mass that is coarser than the limit allows.
+  evidence:
+    from_test: continuous-values-match-raw
+    from_tests:
+    - continuous-values-match-raw
+    observed: 'basal_s0, whole cell: every step: 2,335 of 48,032; with_aa_s0, whole cell: every step: 1,210 of 23,997.'
+- id: rates-single-precision
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: Reaction rates near zero are lost. Rates are kept in single precision, so a rate that is almost zero
+    is shown as zero or slightly off.
+  statement: Reaction rates near zero are lost. Rates are kept in single precision, so a rate that is almost zero
+    is shown as zero or slightly off.
+  evidence:
+    from_test: continuous-values-match-raw
+    from_tests:
+    - continuous-values-match-raw
+    observed: 'basal_s0, reaction rates: every step: 1,129 of 17,180,288; basal_s0, reaction rates: mean: 3 of 6,796;
+      with_aa_s0, reaction rates: every step: 1,230 of 8,583,348; with_aa_s0, reaction rates: mean: 4 of 6,796.'
+- id: unique-molecules-end-early
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: Molecules tracked one by one end one step early. Their series stops one step before the run's last recorded
+    step.
+  statement: Molecules tracked one by one end one step early. Their series stops one step before the run's last
+    recorded step.
+  evidence:
+    from_test: every-step-drawn
+    from_tests:
+    - every-step-drawn
+    observed: 'basal_s0, molecules tracked one by one: 11 of 27,808; with_aa_s0, molecules tracked one by one: 11
+      of 13,893.'
+- id: protein-totals
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: Some protein totals are off. Totals that include molecules tracked one by one miss the last step. With
+    amino acids, one regulator is also counted both free and bound after the replication fork knocks it off the
+    DNA.
+  statement: Some protein totals are off. Totals that include molecules tracked one by one miss the last step. With
+    amino acids, one regulator is also counted both free and bound after the replication fork knocks it off the
+    DNA.
+  evidence:
+    from_test: counts-match-raw
+    from_tests:
+    - counts-match-raw
+    observed: 'basal_s0, protein in all its forms: first and last: 59 of 8,618; basal_s0, protein in all its forms:
+      mean: 65 of 4,309; with_aa_s0, protein in all its forms: first and last: 60 of 8,618; with_aa_s0, protein
+      in all its forms: mean: 66 of 4,309.'
+- id: page-values
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 3 of 3,500 numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779).
+  statement: 3 of 3,500 numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779).
+  evidence:
+    from_test: page-matches-server
+    from_tests:
+    - page-matches-server
+    observed: 3 of 3,500 numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779).
+- id: charts-of-averages
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 147 of 676 charts read draw averages over time windows only, not every step.
+  statement: 147 of 676 charts read draw averages over time windows only, not every step.
+  evidence:
+    from_test: every-step-drawn
+    from_tests:
+    - every-step-drawn
+    observed: 'v2ecoli: small chart: target synthesis probability 44, small chart: initiations 34, small chart:
+      mRNA count 33, small chart: protein count 12, Fraction of RNA polymerases with a ribosome on their nascent
+      mRNA 1, Ribosomes per RNA polymerase 1, small chart: promoter-bound copies 1; viva-mgen: small chart: protein
+      count 12, small chart: mRNA count 9.'
+- id: rounding-not-stated
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: Compare variants shows a mean of a molecule rounded to three digits without saying so.
+  statement: Compare variants shows a mean of a molecule rounded to three digits without saying so.
+  evidence:
+    from_test: page-matches-server
+    from_tests:
+    - page-matches-server
+    observed: 3 of 40 read differ from the server's value in the digits shown.
+- id: units-missing
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 'Units: 8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass flagellum
+    mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter (viva-mgen), physiology
+    emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass (viva-mgen), physiology volume
+    (viva-mgen)).'
+  statement: 'Units: 8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass flagellum
+    mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter (viva-mgen), physiology
+    emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass (viva-mgen), physiology volume
+    (viva-mgen)).'
+  evidence:
+    from_test: units-and-basis-stated
+    from_tests:
+    - units-and-basis-stated
+    observed: '8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass flagellum
+      mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter (viva-mgen),
+      physiology emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass (viva-mgen),
+      physiology volume (viva-mgen)).'
+runs:
+- name: comparisons
+  canonical: true
+  status: running
+  kind: software test on existing recordings, no simulation
+  emitter:
+    kind: json
+    store: analysis/results, one file a recording and part
+  outcomes:
+    counts-match-raw:
+      result: FAIL
+      detail: '119 of 143,089,694 values differ (protein in all its forms: first and last 119); still to do: viva-mgen
+        against its own output'
+      measured_value: '119 of 143,089,694 values differ (protein in all its forms: first and last 119); still to
+        do: viva-mgen against its own output'
+      evaluated_by: analysis/grade.py
+    continuous-values-match-raw:
+      result: FAIL
+      detail: '6,042 of 29,013,371 values differ (protein in all its forms: mean 131, whole cell: every step 3,545,
+        reaction rates: every step 2,359, reaction rates: mean 7); still to do: viva-mgen against its own output'
+      measured_value: '6,042 of 29,013,371 values differ (protein in all its forms: mean 131, whole cell: every
+        step 3,545, reaction rates: every step 2,359, reaction rates: mean 7); still to do: viva-mgen against its
+        own output'
+      evaluated_by: analysis/grade.py
+    page-matches-server:
+      result: FAIL
+      detail: 3 of 3,500 numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779)
+      measured_value: 3 of 3,500 numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779)
+      evaluated_by: analysis/grade.py
+    every-step-drawn:
+      result: FAIL
+      detail: 169 of 61,703,592 charts and steps served are short of the recording (147 of 676 charts draw averages
+        only, 0 draw a point wrongly; 22 series lack a recorded step)
+      measured_value: 169 of 61,703,592 charts and steps served are short of the recording (147 of 676 charts draw
+        averages only, 0 draw a point wrongly; 22 series lack a recorded step)
+      evaluated_by: analysis/grade.py
+    units-and-basis-stated:
+      result: FAIL
+      detail: '8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass flagellum
+        mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter (viva-mgen),
+        physiology emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass (viva-mgen),
+        physiology volume (viva-mgen))'
+      measured_value: '8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass
+        flagellum mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter
+        (viva-mgen), physiology emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass
+        (viva-mgen), physiology volume (viva-mgen))'
+      evaluated_by: analysis/grade.py

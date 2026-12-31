@@ -1,0 +1,223 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "morelines",
+"stopped": null,
+"values": [
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "2-nitroimidazole exporter across generations, 19239 s",
+"shown": "7.000",
+"server": 7,
+"right": true,
+"unit": "count",
+"basis": "count | 7.000 count t = 320.7 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "muropeptide:H+ symporter across generations, 19060 s",
+"shown": "22.00",
+"server": 22,
+"right": true,
+"unit": "count",
+"basis": "count | 22.00 count t = 317.7 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "putative exporter SetC across generations, 1942 s",
+"shown": "5.000",
+"server": 5,
+"right": true,
+"unit": "count",
+"basis": "count | 5.000 count t = 32.4 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "acetylornithine deacetylase across generations, 26379 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "count | 0.000 count t = 439.7 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "putative transporter YdfJ across generations, 7528 s",
+"shown": "2.000",
+"server": 2,
+"right": true,
+"unit": "count",
+"basis": "count | 2.000 count t = 125.5 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "p-aminobenzoyl glutamate:H+ symporter across generations, 20494 s",
+"shown": "41.00",
+"server": 41,
+"right": true,
+"unit": "count",
+"basis": "count | 41.00 count t = 341.6 min"
+}
+],
+"charts": [
+{
+"page": "page of a molecule, across generations",
+"address": "id=B1791-MONOMER",
+"title": "2-nitroimidazole exporter across generations",
+"series": "2-nitroimidazole exporter",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "2-nitroimidazole exporter across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05105034960160992,
+"axis_off": 0.0015908341019610361,
+"axis_labels": [
+"0",
+"50",
+"100"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=AMPG-MONOMER",
+"title": "muropeptide:H+ symporter across generations",
+"series": "muropeptide:H+ symporter",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "muropeptide:H+ symporter across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.003714534457941454,
+"axis_labels": [
+"20",
+"40"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=B3659-MONOMER",
+"title": "putative exporter SetC across generations",
+"series": "putative exporter SetC",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "putative exporter SetC across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.035714285714306016,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ACETYLORNDEACET-MONOMER",
+"title": "acetylornithine deacetylase across generations",
+"series": "acetylornithine deacetylase",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "acetylornithine deacetylase across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.035714285714277594,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=B1543-MONOMER",
+"title": "putative transporter YdfJ across generations",
+"series": "putative transporter YdfJ",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "putative transporter YdfJ across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.04283084909337731,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ABGT-MONOMER",
+"title": "p-aminobenzoyl glutamate:H+ symporter across generations",
+"series": "p-aminobenzoyl glutamate:H+ symporter",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "p-aminobenzoyl glutamate:H+ symporter across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.07568238972813646,
+"axis_off": 0.02116063742388974,
+"axis_labels": [
+"0",
+"50",
+"100"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}
