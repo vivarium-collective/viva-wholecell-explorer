@@ -374,7 +374,7 @@ findings:
     from_test: random-faults-accounted-for
     from_tests:
     - random-faults-accounted-for
-    observed: 'Of the 86, judged by reading the code: 13 change nothing a user could see, 58 would show, and 15
+    observed: 'Of the 86, judged by reading the code: 14 change nothing a user could see, 57 would show, and 15
       are not settled.'
 - id: round-1-skipped-tests
   kind: computational

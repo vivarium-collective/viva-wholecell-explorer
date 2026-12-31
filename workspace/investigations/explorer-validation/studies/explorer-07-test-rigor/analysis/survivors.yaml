@@ -63,8 +63,10 @@ R054:
   changes_nothing_visible: false
   user_would_see: The check of transcription factor binding is skipped where it could be made
 R057:
-  changes_nothing_visible: false
-  user_would_see: The list of differences between two model builds fails when a factor's effects changed
+  changes_nothing_visible: true
+  checked_by: Claude, 2026-12-31, by reading the code and the ids in every model view on this computer
+  reason: The changed split differs only for a unit or factor id that itself contains "::", and no model view has one. First
+    read, wrongly, as making the list of differences fail; corrected when a test was written for it.
 R062:
   changes_nothing_visible: false
   user_would_see: RNA genes on the genome link to no page, or to one that does not exist
