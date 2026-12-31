@@ -141,7 +141,8 @@ class Pages:
         b = loc.locator("svg").first.bounding_box()
         x = c["hit"]["x"] + self.rnd.uniform(0.03, 0.97) * c["hit"]["w"]
         self.pg.mouse.move(b["x"] + x * b["width"] / c["w"], b["y"] + b["height"] * 0.5)
-        got = loc.evaluate("""h => { const x = h.querySelector('.xh, #xh'); const b = [...h.querySelectorAll('b')].filter(e => e.getClientRects().length && !e.closest('.clegend'));
+        got = loc.evaluate("""h => { const x = h.querySelector('.xh, #xh'); const own = [...h.querySelectorAll('.tip')].filter(e => e.getClientRects().length)[0] || h;   // a frame may hold a second chart, with a label of its own
+            const b = [...own.querySelectorAll('b')].filter(e => e.getClientRects().length && !e.closest('.clegend'));
             return x && x.getAttribute('visibility') === 'visible' && b.length ? [+x.getAttribute('x1'), b[b.length - 1].textContent, b[b.length - 1].parentElement.innerText] : null }""")
         if not got:
             return
@@ -382,6 +383,9 @@ def others(P, model):
             if k and k in r[tag]:
                 P.value("compartments", h, tag, x if read(x) else "0", r[tag][k], unit=h, basis="model build")
     rows = [x for x in P.reply("catalog", kind="parameters", size="200")["rows"] if isinstance(x.get("value"), (int, float))]
+    if any(x.get("href_id") for x in rows):
+        P.nothing.append("parameters have no page of their own here: they are on the page of the process that uses them")
+        rows = []
     for x in P.rnd.sample(rows, min(12, len(rows))):
         P.open("param=" + urllib.parse.quote(f"scalars:{x['id']}", safe=":"), "table tr")
         text = P.pg.evaluate("() => { const t = [...document.querySelectorAll('tr')].find(t => t.firstElementChild && t.firstElementChild.innerText === 'Value'); return t ? t.lastElementChild.innerText : null }")
@@ -438,7 +442,45 @@ def views(P, model):
             P.value("page of a process", "setting", f"{i}, {k}", rows[k], v, unit=None, basis="value fixed at the start")
 
 
-PARTS = {"views": views, "tables": tables, "molecules": molecules, "reactions": reactions, "cell": cell, "measurements": measurements, "lineage": lineage, "others": others}
+def networks(P, model):
+    """The metabolism map and the whole network at three time steps: the largest fluxes, the exchange, how many reactions carry flux."""
+    move = "([q, i]) => { const e = document.querySelector(q); e.value = i; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }"
+    for address, slider, page in (("metabolism", "#mm-range", "metabolism map"), ("network", "#net-range", "whole metabolic network")):
+        try:
+            P.open(address, slider)
+        except Exception:
+            P.nothing.append(f"{page}: no time course in this recording")
+            continue
+        P.pg.wait_for_timeout(2500)
+        P.keep()
+        last = int(P.pg.evaluate("q => document.querySelector(q).max", slider))
+        for i in P.rnd.sample(range(1, last + 1), 3):
+            P.pg.evaluate(move, [slider, i])
+            P.pg.wait_for_timeout(2500)
+            text = P.pg.evaluate("document.body.innerText")
+            if page == "metabolism map":
+                r = P.reply("metabolism-map", map="0")
+                for x in r["off"]:
+                    name = x["id"].replace(" (reverse)", " (reverse direction)")
+                    m = re.search(rf"^{re.escape(name)} →\n(\S+)$", text, re.M)
+                    if m:
+                        P.value(page, "largest fluxes not on the map", f"{x['id']}, step {i}", m.group(1), x["series"][i], unit="mmol/L/s" if "largest fluxes at this time point (mmol/L/s)" in text else None, basis="one direction")
+                for x in r["exchange"]:
+                    m = re.search(rf"^{re.escape(x['id'])}\n(uptake|secretion) (\S+)$", text, re.M)
+                    if m:
+                        P.value(page, "exchange", f"{x['id']}, step {i}", m.group(2), abs(x["series"][i]), unit="molecules per time step" if "Molecules per time step; uptake" in text else None, basis=m.group(1))
+            else:
+                r, row = P.reply("metabolic-network"), P.reply("metabolic-network-frames", i=str(i), n="1")["rows"][0]
+                m = re.search(r"non-zero flux at this time point\s+([\d,]+) of ([\d,]+)", text)
+                if m:
+                    P.value(page, "reactions with flux", f"step {i}", m.group(1), sum(bool(x) for x in row), unit="reactions", basis="at this time point")
+                for name, x in zip(r["active"], row):
+                    m = x and re.search(rf"^{re.escape(name)}\n([−\d]\S*)$", text[text.find("Largest |net flux|"):], re.M)
+                    if m:
+                        P.value(page, "largest net fluxes", f"{name}, step {i}", m.group(1), x, unit="mmol/L/s" if "at this time point (mmol/L/s)" in text else None, basis="net")
+
+
+PARTS = {"networks": networks, "views": views, "tables": tables, "molecules": molecules, "reactions": reactions, "cell": cell, "measurements": measurements, "lineage": lineage, "others": others}
 
 
 def main() -> None:

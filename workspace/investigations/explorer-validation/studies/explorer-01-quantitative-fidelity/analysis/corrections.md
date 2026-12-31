@@ -18,3 +18,6 @@ A mismatch that is not listed here stays a mismatch.
 5. **The lineage's clock.** In the raw output each generation's clock starts at 0. The first version compared it with the Explorer's, which
    runs on through the lineage, and called every step after the first generation wrong. The reference now lays the generations end to
    end, one second apart.
+6. **Two charts in one frame.** `compare_pages.py` read the label of the second chart for the first (TU0-1186 with amino acids: 1,873
+   transcripts completed so far, read as the count, which is 4). Both labels were right on the page. The reader now takes the frame's
+   first label, and the whole page run was repeated with it.
