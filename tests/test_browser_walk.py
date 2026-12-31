@@ -47,19 +47,20 @@ WAIT_MS = 60_000
 # the browser, the Explorer, and a page that keeps its errors
 # --------------------------------------------------------------------------- #
 
+def launch_browser(pw):
+    why = []
+    for channel in (None, "chrome"):                # Playwright's Chromium (CI), else the installed Chrome
+        try:
+            return pw.chromium.launch(channel=channel, headless=True)
+        except Exception as e:                      # noqa: BLE001 -- try the next, then say why neither started
+            why.append(f"{channel or 'chromium'}: {str(e).splitlines()[0][:120]}")
+    pytest.skip("no browser: " + "; ".join(why) + " (playwright install chromium)")
+
+
 @pytest.fixture(scope="module")
 def browser():
     with pw_api.sync_playwright() as pw:
-        b = None
-        why = []
-        for channel in (None, "chrome"):            # Playwright's Chromium (CI), else the installed Chrome
-            try:
-                b = pw.chromium.launch(channel=channel, headless=True)
-                break
-            except Exception as e:                  # noqa: BLE001 -- try the next, then say why neither started
-                why.append(f"{channel or 'chromium'}: {str(e).splitlines()[0][:120]}")
-        if b is None:
-            pytest.skip("no browser: " + "; ".join(why) + " (playwright install chromium)")
+        b = launch_browser(pw)
         try:
             yield b
         finally:

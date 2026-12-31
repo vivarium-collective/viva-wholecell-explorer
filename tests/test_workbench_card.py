@@ -30,7 +30,7 @@ import pytest
 
 pw_api = pytest.importorskip("playwright.sync_api", reason="needs Playwright (pip install playwright)")
 
-from test_browser_walk import browser  # noqa: E402,F401 -- the same browser fixture
+from test_browser_walk import launch_browser  # noqa: E402
 from viva_wholecell_explorer.workbench_viewers import VIEWER_ID  # noqa: E402
 
 MGEN = Path(os.environ["VIVA_MGEN_REPO"]).expanduser().resolve() if os.environ.get("VIVA_MGEN_REPO") else None
@@ -228,7 +228,20 @@ class WorkbenchPage:
 
 
 @pytest.fixture
-def wb_page(browser, workbench):  # noqa: F811 -- the imported fixture
+def browser():
+    """A browser for each test. The workbench's page also loads a 3D viewer, which a machine without a graphics card
+    draws slowly; in a shared browser that work goes on after its page is closed, and the next test's page is hardly
+    ever drawn, so nothing on it is seen to appear or can be clicked."""
+    with pw_api.sync_playwright() as pw:
+        b = launch_browser(pw)
+        try:
+            yield b
+        finally:
+            b.close()
+
+
+@pytest.fixture
+def wb_page(browser, workbench):
     entry = _card(workbench)
     assert entry, "the workbench does not list the Explorer's card"
     p = WorkbenchPage(browser, workbench, entry["uid"])
