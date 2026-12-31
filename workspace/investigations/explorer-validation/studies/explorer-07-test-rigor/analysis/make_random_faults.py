@@ -4,13 +4,14 @@
 """
 import ast
 import json
+import os
 import random
 import sys
 from pathlib import Path
 
 import yaml
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent / os.environ.get("STUDY7_ROUND", "")       # as in run_faults.py
 SWAP = {ast.Lt: "<=", ast.LtE: "<", ast.Gt: ">=", ast.GtE: ">", ast.Eq: "!=", ast.NotEq: "==", ast.Is: "is not", ast.IsNot: "is",
         ast.In: "not in", ast.NotIn: "in", ast.Add: "-", ast.Sub: "+", ast.Mult: "/", ast.Div: "*", ast.FloorDiv: "/",
         ast.And: "or", ast.Or: "and"}
@@ -69,13 +70,26 @@ def sites(src: str) -> list[tuple[int, int, str, str]]:
     return sorted(set(out))
 
 
+def known(plan: dict, file: str, src: str) -> list[tuple[int, int]]:
+    """Where the faults of earlier rounds are in this file: no new one goes there."""
+    out = []
+    for n in plan.get("not_the_places_of", []):
+        for f in json.loads((HERE / n).read_text()):
+            if f["file"] == file:
+                i = f["start"] if "start" in f else src.index(f["old"])
+                if src[i:i + len(f["old"])] != f["old"]:
+                    raise ValueError(f"{f['id']}: the code at its place has changed")
+                out.append((i, i + len(f["old"])))
+    return out
+
+
 def main() -> None:
     root, plan = Path(sys.argv[1]), yaml.safe_load((HERE / "plan.yaml").read_text())["random_faults"]
     rng, every = random.Random(plan["seed"]), {}
     for m in plan["modules"]:
         f = f"src/viva_wholecell_explorer/{m}.py"
         src = (root / f).read_text()
-        every[f] = (src, sites(src))
+        every[f] = (src, [s for s in sites(src) if not any(s[0] < j and i < s[1] for i, j in known(plan, f, src))])
 
     def parses(f, s):
         try:
@@ -101,7 +115,7 @@ def main() -> None:
     faults = []
     for k, (f, (i, j, new, what)) in enumerate(sorted(picked), 1):
         src = every[f][0]
-        faults.append({"id": f"R{k:03}", "class": "random", "file": f, "start": i, "end": j, "old": src[i:j], "new": new, "what": what,
+        faults.append({"id": f"{plan.get('id_starts_with', 'R')}{k:03}", "class": "random", "file": f, "start": i, "end": j, "old": src[i:j], "new": new, "what": what,
                        "line": src.count("\n", 0, i) + 1, "text": src.splitlines()[src.count("\n", 0, i)].strip()})
     (HERE / "random_faults.json").write_text(json.dumps(faults, indent=1, ensure_ascii=False) + "\n")
     print(f"{len(faults)} faults from {sum(len(g) for _, g in every.values())} places in {len(every)} modules")

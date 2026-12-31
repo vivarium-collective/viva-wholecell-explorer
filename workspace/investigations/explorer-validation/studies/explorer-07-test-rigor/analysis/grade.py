@@ -105,10 +105,41 @@ def grade(here: Path) -> dict:
     return out
 
 
+def grade_round_2(here: Path) -> dict:
+    """What the tests added in #144 notice, of new random faults, that the others do not."""
+    plan, faults = load(here, "plan.yaml"), load(here, "random_faults.json", [])
+    name, (first, second) = "round-2-gain-from-added-tests", plan["stages"]
+
+    def outcome(stage, i):
+        r = load(here, f"results/{stage}/{i}.json")
+        if r and r["explorer_commit"] != plan["explorer_commit"]:
+            raise SystemExit(f"round 2, {stage}/{i} was measured on another version of the Explorer")
+        return r["outcome"] if r else None
+
+    if any(outcome(s, f"control-{k + 1}") != "survived" for s in plan["stages"] for k in range(plan["control_repeats"])):
+        return {name: ("pending", None)}
+    a = {f["id"]: outcome(first, f["id"]) for f in faults}
+    b = {i: outcome(second, i) for i, x in a.items() if x == "survived"}
+    if not faults or not {*a.values(), *b.values()} <= {"caught", "survived"}:
+        return {name: ("pending", None)}
+    n, before, gain = len(faults), [i for i, x in a.items() if x == "caught"], [i for i, x in b.items() if x == "caught"]
+
+    def share(k, of=n):
+        lo, hi = wilson(k, of)
+        return f"{k} of {of} ({k / of:.1%}; 95% interval {lo:.1%} to {hi:.1%})"
+
+    at = {(f["file"], f["line"]) for f in load(here.parent, "random_faults.json", [])}
+    far = [f["id"] for f in faults if (f["file"], f["line"]) not in at]
+    return {name: ("passed" if wilson(len(gain), n)[0] > plan["limit"]["gain_above"] else "failed", share(len(gain)) + " noticed only with the tests of #144"),
+            "round-2-noticed-without-144": ("reported", share(len(before))),
+            "round-2-noticed-with-144": ("reported", share(len(before) + len(gain))),
+            "round-2-gain-away-from-round-1-lines": ("reported", share(len(set(gain) & set(far)), len(far)))}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry", action="store_true", help="print the grades; write nothing")
-    dry, got, path = ap.parse_args().dry, grade(HERE), HERE.parent / "study.yaml"
+    dry, got, path = ap.parse_args().dry, grade(HERE) | grade_round_2(HERE / "round2"), HERE.parent / "study.yaml"
     study = yaml.safe_load(path.read_text())
     for t in study["behavior_tests"]:
         t["result"], measured = got.get(t["name"], ("pending", None))

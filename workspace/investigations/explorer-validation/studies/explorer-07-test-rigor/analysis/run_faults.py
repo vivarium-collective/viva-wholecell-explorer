@@ -25,13 +25,14 @@ from pathlib import Path
 
 import yaml
 
-HERE = Path(__file__).resolve().parent
+ANALYSIS = Path(__file__).resolve().parent
+HERE = ANALYSIS / os.environ.get("STUDY7_ROUND", "")       # round 1 is this folder, round2 a folder in it: plan, faults, results
 PLAN = yaml.safe_load((HERE / "plan.yaml").read_text())
 STAGES = list(PLAN["stages"])
 
 
 def faults() -> list[dict]:
-    return [f for n in ("seeded_faults.json", "random_faults.json") for f in json.loads((HERE / n).read_text())]
+    return [f for n in ("seeded_faults.json", "random_faults.json") if (HERE / n).is_file() for f in json.loads((HERE / n).read_text())]
 
 
 def put_in(fault: dict, root: Path) -> None:
@@ -78,7 +79,7 @@ def commands(stage: str, a, junit: Path, keep_going: bool, only: list[str] | Non
         with_ = {"check_server": ["--no-record"], "check_browser": ["--workspace", "."]}
         return [[a.python, "-m", f"viva_wholecell_explorer.{c}", "--cache", "out/cache", *with_[c]] for c in with_ if not only or c in only], a.v2ecoli
     return [[a.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={junit}", *([] if keep_going else ["-x"]),
-             *(f"--deselect={t}" for t in PLAN["left_out_tests"]),
+             *(f"--deselect={t}" for t in PLAN["left_out_tests"] + PLAN["stages"][stage].get("leave_out", [])),
              *(only or PLAN["stages"][stage].get("tests", ["tests"]))]], None
 
 
@@ -186,14 +187,14 @@ def attempt(stage: str, fault: dict | None, name: str, a, only: list[str] | None
             (a.work / d).mkdir(exist_ok=True)
     if a.record:                                    # the tests' own copy of the page says which pages and functions it opened
         page = code / "src/viva_wholecell_explorer/static/index.html"
-        page.write_text(page.read_text().replace("</body>", (HERE / "use" / "page.html").read_text() + "</body>"))
+        page.write_text(page.read_text().replace("</body>", (ANALYSIS / "use" / "page.html").read_text() + "</body>"))
         (box / "use").mkdir()
         (box / "coveragerc").write_text(f"[run]\nbranch = False\nparallel = True\ndata_file = {box}/use/lines\n"
                                         "source_pkgs = viva_wholecell_explorer\n  viva_wholecell_explorer_builders\nsigterm = True\n"
                                         # programs the Explorer starts run a copy of it: their lines count as the original's
                                         + "[paths]\n" + "".join(f"at{p} =\n  {code}/src/viva_wholecell_explorer{p}\n  */viva_wholecell_explorer{p}\n"
                                                                  for p in ("", "_builders")))
-        env |= {"PYTHONPATH": os.pathsep.join([str(HERE / "use"), str(a.coverage), env["PYTHONPATH"]]),
+        env |= {"PYTHONPATH": os.pathsep.join([str(ANALYSIS / "use"), str(a.coverage), env["PYTHONPATH"]]),
                 "EXPLORER_USE_LOG": str(box / "use/used.jsonl"), "EXPLORER_USE_SRC": str(code / "src"), "COVERAGE_PROCESS_START": str(box / "coveragerc")}
     junit, log = box / "junit.xml", box / "log"
     cmds, cwd = commands(stage, a, junit, fault is None, only)

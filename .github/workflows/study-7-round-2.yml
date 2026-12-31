@@ -1,0 +1,51 @@
+# Runs study 7's round 2 on GitHub's machines, which are thrown away after each job. The copy in .github/workflows/ is the one
+# that runs, once for each push that changes analysis/round2/start_github.txt.
+name: Study 7, round 2
+on:
+  push:
+    branches: [investigation/explorer-validation]
+    paths: ['workspace/investigations/explorer-validation/studies/explorer-07-test-rigor/analysis/round2/start_github.txt']
+permissions:
+  contents: read
+env:
+  ANALYSIS: workspace/investigations/explorer-validation/studies/explorer-07-test-rigor/analysis
+  STUDY7_ROUND: round2
+jobs:
+  control: &job
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps: &steps
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - id: plan
+        run: |
+          echo "explorer=$(sed -n 's/^explorer_commit: \([0-9a-f]*\).*/\1/p' $ANALYSIS/round2/plan.yaml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: {ref: "${{ steps.plan.outputs.explorer }}", path: frozen, persist-credentials: false}
+      - uses: astral-sh/setup-uv@v5
+      - run: |
+          echo "${{ steps.plan.outputs.explorer }}" > frozen/COMMIT
+          uv venv --python 3.12 .venv
+          uv pip install -e "./frozen[test]" playwright inmoose pyyaml
+          .venv/bin/python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        if: matrix.part
+        with: {name: control, path: "${{ env.ANALYSIS }}/round2/results"}
+      - name: Run
+        run: |
+          run() { .venv/bin/python $ANALYSIS/run_faults.py "$1" --explorer frozen --work /tmp/work --python "$PWD/.venv/bin/python" "${@:2}"; }
+          if [ -n "${{ matrix.part }}" ]; then run without-144 --part ${{ matrix.part }}/24; run only-144 --part ${{ matrix.part }}/24
+          else run without-144 --control; run only-144 --control; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "${{ matrix.part && format('part-{0}', matrix.part) || 'control' }}", path: "${{ env.ANALYSIS }}/round2/results"}
+  faults:
+    needs: control
+    strategy:
+      fail-fast: false
+      max-parallel: 8            # leaves room for everybody else's checks
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps: *steps
