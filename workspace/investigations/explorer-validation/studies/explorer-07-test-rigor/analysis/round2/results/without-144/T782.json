@@ -1,0 +1,14 @@
+{
+ "id": "T782",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 57,
+ "failed": [
+  "tests.test_browser_ask_routes::test_a_run_is_opened_by_name_and_summarized"
+ ],
+ "seconds": 7.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

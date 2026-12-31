@@ -1,0 +1,14 @@
+{
+ "id": "T307",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 160,
+ "failed": [
+  "tests.test_browser_measurements::test_every_declared_measurement_is_listed_with_what_the_run_recorded_first"
+ ],
+ "seconds": 17.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

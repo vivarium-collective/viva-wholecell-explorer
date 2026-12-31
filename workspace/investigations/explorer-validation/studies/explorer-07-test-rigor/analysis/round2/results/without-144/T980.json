@@ -1,0 +1,14 @@
+{
+ "id": "T980",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 419,
+ "failed": [
+  "tests.test_browser_stores::test_field_names_map_to_the_one_listener_that_declares_them"
+ ],
+ "seconds": 17.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

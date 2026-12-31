@@ -1,0 +1,14 @@
+{
+ "id": "T321",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 647,
+ "failed": [
+  "tests.test_metabolism_map::test_a_drawn_reactions_flux_adds_the_models_in_the_direction_drawn"
+ ],
+ "seconds": 24.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

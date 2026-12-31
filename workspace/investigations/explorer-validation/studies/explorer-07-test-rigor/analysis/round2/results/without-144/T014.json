@@ -1,0 +1,14 @@
+{
+ "id": "T014",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 6,
+ "failed": [
+  "tests.test_browser_anomalies::test_a_clean_run_has_no_flags"
+ ],
+ "seconds": 4.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

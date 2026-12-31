@@ -1,0 +1,14 @@
+{
+ "id": "T571",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 309,
+ "failed": [
+  "tests.test_browser_record::test_a_conditions_cache_and_its_build_are_where_and_as_the_model_declares"
+ ],
+ "seconds": 17.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

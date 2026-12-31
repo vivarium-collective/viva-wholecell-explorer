@@ -1,0 +1,14 @@
+{
+ "id": "T957",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 879,
+ "failed": [
+  "tests.test_stats::test_agrees_with_limma_as_inmoose_ports_it[False-False]"
+ ],
+ "seconds": 33.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

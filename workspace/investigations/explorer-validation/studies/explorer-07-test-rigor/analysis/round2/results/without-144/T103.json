@@ -1,0 +1,14 @@
+{
+ "id": "T103",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 114,
+ "failed": [
+  "tests.test_browser_differences::test_a_table_row_says_how_it_was_set_up_differently_whether_or_not_it_was_recorded"
+ ],
+ "seconds": 15.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

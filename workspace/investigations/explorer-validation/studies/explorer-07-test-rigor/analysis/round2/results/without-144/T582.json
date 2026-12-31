@@ -1,0 +1,14 @@
+{
+ "id": "T582",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 301,
+ "failed": [
+  "tests.test_browser_record::test_a_recording_runs_the_recorder_on_the_model_and_lands_in_the_runs_folder"
+ ],
+ "seconds": 39.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

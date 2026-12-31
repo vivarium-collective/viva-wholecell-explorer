@@ -1,0 +1,14 @@
+{
+ "id": "T901",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 45,
+ "failed": [
+  "tests.test_right_values::test_a_list_per_volume_keeps_its_rows_and_names_the_run_without_a_volume"
+ ],
+ "seconds": 8.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

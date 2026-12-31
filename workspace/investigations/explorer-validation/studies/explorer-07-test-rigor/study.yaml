@@ -211,7 +211,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen before the run and approved by Rashmi on 2026-12-31; no paper is cited for it.
-  result: pending
+  result: passed
+  measured: '38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144'
 readouts:
 - name: critical_faults_caught
   description: Seeded faults of the critical classes (invented value, wrong id or match, unwanted write) caught
@@ -242,14 +243,17 @@ readouts:
   description: 'Round 2: new random faults noticed by the no-model tests without those of #144'
   source: derived by the grading script
   note: Reported, not graded
+  measured: 432 of 1000 (43.2%; 95% interval 40.2% to 46.3%)
 - name: round_2_noticed_with_144
   description: 'Round 2: new random faults noticed by the no-model tests with those of #144'
   source: derived by the grading script
   note: Reported, not graded
+  measured: 470 of 1000 (47.0%; 95% interval 43.9% to 50.1%)
 - name: round_2_gain_away_from_round_1_lines
   description: 'Round 2: the gain among faults that are not on a line that held a random fault of round 1'
   source: derived by the grading script
   note: Reported, not graded
+  measured: 34 of 957 (3.6%; 95% interval 2.6% to 4.9%)
 visualizations:
 - name: 'PLANNED: Rigor of the existing tests'
   status: planned
@@ -263,7 +267,7 @@ controls:
 falsifiability: A fault a user would see that no test catches.
 planned_runs:
 - name: round-2-new-random-faults
-  status: planned
+  status: completed
   n_steps: 0
   details: 'No simulation. 1,000 new random faults (analysis/round2/random_faults.json, seed 20261231) tried on
     GitHub with the no-model tests, without and then with those of pull request #144, on Explorer 7cab2af. Started
@@ -315,8 +319,9 @@ claim: 'Not yet: the Explorer''s own tests noticed 21 of 64 faults planted in it
 result: 'Round 1: the Explorer''s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most
   serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the
   tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not
-  been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. The study
-  is not finished: 5 limits are still open.'
+  been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. Round 2:
+  of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144. This limit
+  passed. The study is not finished: 4 limits are still open.'
 findings:
 - id: round-1-planted-faults
   kind: computational
@@ -357,6 +362,20 @@ findings:
     from_tests:
     - no-unexplained-skip
     observed: 365 of 365 skipped tests say why.
+- id: round-2-gain
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 'Round 2: of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests
+    of #144. This limit passed.'
+  statement: 'Round 2: of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the
+    tests of #144. This limit passed.'
+  evidence:
+    from_test: round-2-gain-from-added-tests
+    from_tests:
+    - round-2-gain-from-added-tests
+    observed: 'Noticed without those tests: 432 of 1000 (43.2%; 95% interval 40.2% to 46.3%). With them: 470 of
+      1000 (47.0%; 95% interval 43.9% to 50.1%).'
 runs:
 - name: fault-trials
   canonical: true
@@ -384,4 +403,9 @@ runs:
       result: PASS
       detail: 365 of 365 skipped tests say why
       measured_value: 365 of 365 skipped tests say why
+      evaluated_by: analysis/grade.py
+    round-2-gain-from-added-tests:
+      result: PASS
+      detail: '38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144'
+      measured_value: '38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144'
       evaluated_by: analysis/grade.py

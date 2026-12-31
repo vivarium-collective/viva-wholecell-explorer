@@ -1,0 +1,14 @@
+{
+ "id": "T281",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 665,
+ "failed": [
+  "tests.test_mgen_recording::test_a_snapshot_no_process_has_computed_is_blank_at_the_start"
+ ],
+ "seconds": 23.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

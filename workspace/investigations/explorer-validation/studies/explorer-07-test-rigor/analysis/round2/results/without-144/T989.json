@@ -1,0 +1,14 @@
+{
+ "id": "T989",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 426,
+ "failed": [
+  "tests.test_browser_stores::test_a_sqlite_emitter_database_is_known_by_its_tables_not_its_name"
+ ],
+ "seconds": 17.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

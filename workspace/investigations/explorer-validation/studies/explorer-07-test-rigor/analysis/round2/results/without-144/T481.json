@@ -1,0 +1,14 @@
+{
+ "id": "T481",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 828,
+ "failed": [
+  "tests.test_polymerases::test_a_runs_starts_are_by_copy_and_ticks_by_their_time"
+ ],
+ "seconds": 22.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

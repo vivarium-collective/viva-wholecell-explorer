@@ -1,0 +1,14 @@
+{
+ "id": "T454",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 786,
+ "failed": [
+  "tests.test_player::test_cutting_is_checked_against_those_waiting_and_against_the_nucleotides_trimmed"
+ ],
+ "seconds": 23.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

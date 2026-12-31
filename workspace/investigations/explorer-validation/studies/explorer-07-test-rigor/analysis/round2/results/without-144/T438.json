@@ -1,0 +1,14 @@
+{
+ "id": "T438",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 800,
+ "failed": [
+  "tests.test_player::test_the_change_in_what_is_on_a_unit_is_checked_against_its_starts_and_ends"
+ ],
+ "seconds": 26.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

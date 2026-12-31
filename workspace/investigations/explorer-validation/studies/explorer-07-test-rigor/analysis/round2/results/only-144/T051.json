@@ -1,0 +1,14 @@
+{
+ "id": "T051",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 67,
+ "failed": [
+  "tests.test_right_values::test_metabolisms_made_and_used_are_not_swapped"
+ ],
+ "seconds": 9.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

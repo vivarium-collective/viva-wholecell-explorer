@@ -1,0 +1,14 @@
+{
+ "id": "T747",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 334,
+ "failed": [
+  "tests.test_browser_replays::test_a_resumed_runs_first_generation_needs_its_starting_state"
+ ],
+ "seconds": 16.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

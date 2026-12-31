@@ -1,0 +1,14 @@
+{
+ "id": "T337",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 737,
+ "failed": [
+  "tests.test_player::test_what_a_model_declares_for_the_player_names_its_own_quantities[mgen]"
+ ],
+ "seconds": 22.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

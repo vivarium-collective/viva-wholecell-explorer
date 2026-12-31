@@ -1,0 +1,14 @@
+{
+ "id": "T852",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 369,
+ "failed": [
+  "tests.test_browser_run_lookup::test_growth_limits_are_read_for_one_molecule_from_the_listeners_lists"
+ ],
+ "seconds": 18.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

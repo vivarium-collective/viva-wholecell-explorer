@@ -1,0 +1,14 @@
+{
+ "id": "T066",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 69,
+ "failed": [
+  "tests.test_right_values::test_a_complex_names_its_scarcest_subunit_and_the_unrecorded_are_counted_once"
+ ],
+ "seconds": 12.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

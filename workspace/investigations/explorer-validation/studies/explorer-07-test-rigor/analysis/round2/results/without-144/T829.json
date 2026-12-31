@@ -1,0 +1,14 @@
+{
+ "id": "T829",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 363,
+ "failed": [
+  "tests.test_browser_run_lookup::test_fork_positions_come_from_the_runs_own_output"
+ ],
+ "seconds": 18.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

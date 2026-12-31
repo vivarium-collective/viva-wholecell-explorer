@@ -1,0 +1,14 @@
+{
+ "id": "T171",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 491,
+ "failed": [
+  "tests.test_comparisons::test_properties_are_tested_on_their_own_scale_with_q_across_them"
+ ],
+ "seconds": 20.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

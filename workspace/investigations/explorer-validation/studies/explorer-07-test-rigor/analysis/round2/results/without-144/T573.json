@@ -1,0 +1,14 @@
+{
+ "id": "T573",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 330,
+ "failed": [
+  "tests.test_browser_replays::test_an_unfinished_replay_folder_does_not_block_a_retry"
+ ],
+ "seconds": 16.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

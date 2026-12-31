@@ -1,0 +1,14 @@
+{
+ "id": "T229",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 583,
+ "failed": [
+  "tests.test_genome_page::test_a_stretch_is_given_by_its_two_ends_on_the_genome"
+ ],
+ "seconds": 22.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "T030",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 26,
+ "failed": [
+  "tests.test_browser_ask::test_runs_from_different_model_data_are_not_subtracted"
+ ],
+ "seconds": 5.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

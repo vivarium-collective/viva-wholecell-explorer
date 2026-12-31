@@ -1,0 +1,14 @@
+{
+ "id": "T313",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 19,
+ "failed": [
+  "tests.test_browser_ask::test_a_declared_field_the_run_did_not_keep_is_not_recorded_never_another"
+ ],
+ "seconds": 4.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

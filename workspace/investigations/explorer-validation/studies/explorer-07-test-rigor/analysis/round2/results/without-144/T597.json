@@ -1,0 +1,14 @@
+{
+ "id": "T597",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 650,
+ "failed": [
+  "tests.test_mgen_recording::test_a_ledger_of_real_number_changes_reads_as_the_model_keeps_it"
+ ],
+ "seconds": 21.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

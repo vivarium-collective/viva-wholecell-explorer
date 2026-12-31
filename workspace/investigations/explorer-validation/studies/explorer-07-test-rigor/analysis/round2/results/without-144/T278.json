@@ -1,0 +1,14 @@
+{
+ "id": "T278",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 648,
+ "failed": [
+  "tests.test_mgen_recording::test_the_recorder_credits_each_change_to_its_process_and_its_sums_close"
+ ],
+ "seconds": 25.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

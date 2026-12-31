@@ -1,0 +1,14 @@
+{
+ "id": "T367",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 761,
+ "failed": [
+  "tests.test_player::test_net_events_are_read_from_a_molecule_that_is_the_reactions_alone"
+ ],
+ "seconds": 25.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

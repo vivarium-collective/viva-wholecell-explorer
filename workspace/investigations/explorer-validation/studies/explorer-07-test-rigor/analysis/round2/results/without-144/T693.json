@@ -1,0 +1,14 @@
+{
+ "id": "T693",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 906,
+ "failed": [
+  "tests.test_totals::test_recorded_lists_are_read_as_the_model_says"
+ ],
+ "seconds": 33.7,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

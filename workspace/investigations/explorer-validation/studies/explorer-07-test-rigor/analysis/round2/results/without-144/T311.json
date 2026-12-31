@@ -1,0 +1,14 @@
+{
+ "id": "T311",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 28,
+ "failed": [
+  "tests.test_browser_ask::test_source_names_the_listener_and_field"
+ ],
+ "seconds": 5.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

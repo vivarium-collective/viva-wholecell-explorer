@@ -1,0 +1,14 @@
+{
+ "id": "T392",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 790,
+ "failed": [
+  "tests.test_player::test_each_group_of_sites_says_how_many_hold_each_form_and_each_origin_its_own"
+ ],
+ "seconds": 27.0,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

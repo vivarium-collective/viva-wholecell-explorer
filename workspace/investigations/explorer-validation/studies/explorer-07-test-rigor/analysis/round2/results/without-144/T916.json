@@ -1,0 +1,14 @@
+{
+ "id": "T916",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 374,
+ "failed": [
+  "tests.test_browser_run_lookup::test_metabolites_have_the_models_groups_as_tabs"
+ ],
+ "seconds": 18.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

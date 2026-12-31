@@ -1,0 +1,14 @@
+{
+ "id": "T050",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 496,
+ "failed": [
+  "tests.test_compartments::test_each_compartment_counts_its_molecules_by_kind_and_the_reactions_moving_into_or_out_of_it"
+ ],
+ "seconds": 23.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

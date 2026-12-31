@@ -1,0 +1,14 @@
+{
+ "id": "T342",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 746,
+ "failed": [
+  "tests.test_player::test_the_copies_family_tree_follows_the_run_and_the_models_numbering"
+ ],
+ "seconds": 26.5,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

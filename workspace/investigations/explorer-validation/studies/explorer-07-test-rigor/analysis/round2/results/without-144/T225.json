@@ -1,0 +1,14 @@
+{
+ "id": "T225",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 111,
+ "failed": [
+  "tests.test_browser_differences::test_inputs_are_all_listed_fitted_values_only_when_they_moved_far"
+ ],
+ "seconds": 15.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

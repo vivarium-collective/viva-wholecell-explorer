@@ -1,0 +1,14 @@
+{
+ "id": "T516",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 721,
+ "failed": [
+  "tests.test_parameter_links::test_a_units_mrna_is_counted_apart_from_its_genes"
+ ],
+ "seconds": 23.4,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

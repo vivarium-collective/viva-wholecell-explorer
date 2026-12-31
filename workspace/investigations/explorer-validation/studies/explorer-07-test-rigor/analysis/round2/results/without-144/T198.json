@@ -1,0 +1,14 @@
+{
+ "id": "T198",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 533,
+ "failed": [
+  "tests.test_contribution_steps::test_a_subunit_limits_a_complex_only_when_it_is_used_up"
+ ],
+ "seconds": 24.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "T976",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 885,
+ "failed": [
+  "tests.test_stats::test_confidence_interval_holds_the_fold_change_and_widens_with_confidence"
+ ],
+ "seconds": 31.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

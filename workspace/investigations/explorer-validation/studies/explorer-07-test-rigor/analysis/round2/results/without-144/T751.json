@@ -1,0 +1,14 @@
+{
+ "id": "T751",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 44,
+ "failed": [
+  "tests.test_browser_ask_causes::test_with_no_run_open_the_chat_answers_about_the_model_and_its_answer_is_checked"
+ ],
+ "seconds": 6.9,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

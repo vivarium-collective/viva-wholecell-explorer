@@ -1,0 +1,14 @@
+{
+ "id": "T781",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 487,
+ "failed": [
+  "tests.test_comparisons::test_the_server_compares_saves_lists_exports_and_deletes"
+ ],
+ "seconds": 20.8,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

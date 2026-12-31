@@ -1,0 +1,14 @@
+{
+ "id": "T490",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 17,
+ "failed": [
+  "tests.test_browser_ask::test_summary_is_a_few_numbers_with_their_times_and_a_citation"
+ ],
+ "seconds": 4.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

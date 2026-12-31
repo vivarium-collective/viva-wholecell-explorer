@@ -1,0 +1,14 @@
+{
+ "id": "T512",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 587,
+ "failed": [
+  "tests.test_genome_page::test_the_mean_of_all_genes_is_the_mean_of_each"
+ ],
+ "seconds": 25.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

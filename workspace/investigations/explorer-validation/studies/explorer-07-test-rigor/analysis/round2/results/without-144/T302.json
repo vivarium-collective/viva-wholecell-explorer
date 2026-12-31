@@ -1,0 +1,14 @@
+{
+ "id": "T302",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 726,
+ "failed": [
+  "tests.test_parquet_guard::test_vecoli_molecule_counts_and_their_ids_are_read_as_v2ecolis"
+ ],
+ "seconds": 26.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

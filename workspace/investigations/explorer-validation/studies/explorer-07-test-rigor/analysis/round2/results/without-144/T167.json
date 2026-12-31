@@ -1,0 +1,14 @@
+{
+ "id": "T167",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 74,
+ "failed": [
+  "tests.test_browser_behaviour::test_the_molecules_marked_are_the_ones_compare_variants_shows[3-3]"
+ ],
+ "seconds": 12.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

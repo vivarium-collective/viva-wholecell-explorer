@@ -1,0 +1,14 @@
+{
+ "id": "T881",
+ "stage": "only-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 43,
+ "failed": [
+  "tests.test_right_values::test_an_equilibrium_reactions_net_is_its_rate_over_each_steps_length"
+ ],
+ "seconds": 8.3,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,0 +1,14 @@
+{
+ "id": "T671",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 189,
+ "failed": [
+  "tests.test_browser_no_invented_values::test_every_point_drawn_is_a_recorded_value_at_a_recorded_time_and_the_reply_counts_them"
+ ],
+ "seconds": 18.6,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

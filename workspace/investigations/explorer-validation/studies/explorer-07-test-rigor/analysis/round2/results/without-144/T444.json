@@ -1,0 +1,14 @@
+{
+ "id": "T444",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 787,
+ "failed": [
+  "tests.test_player::test_a_proteins_fate_says_how_many_went_and_are_free_and_a_tick_not_kept_is_not_0"
+ ],
+ "seconds": 24.1,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}

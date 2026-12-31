@@ -1,0 +1,14 @@
+{
+ "id": "T962",
+ "stage": "without-144",
+ "explorer_commit": "7cab2afa9aa3b1d8c223f36cc9ad614b99aa4f29",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 482,
+ "failed": [
+  "tests.test_comparisons::test_results_name_groups_contrasts_and_how_they_were_made"
+ ],
+ "seconds": 22.2,
+ "github": true,
+ "confirmed": "the same test failed again by itself"
+}
