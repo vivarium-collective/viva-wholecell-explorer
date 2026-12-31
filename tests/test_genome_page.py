@@ -86,3 +86,9 @@ def test_the_mean_of_all_genes_is_the_mean_of_each():
     assert s.mrna_means() == {1: 0.0}
     s.a = {}
     assert s.mrna_means() is None
+
+def test_a_gene_with_no_page_of_its_own_opens_a_unit_it_is_on_that_has_one():
+    units = [_unit(0, [0, 1], 5, 10, True), _unit(1, [0, 1], 5, 10, True), _unit(2, [1], 5, 10, True)]
+    d, _ = _get(G, [_gene(0, 5, 10, True, (0, 1)), _gene(1, 5, 10, True, (0, 1, 2)), _gene(2, 5, 10, True, (0,))], units,
+                entries={"u1": {"name": "both"}, "u2": {"name": "one alone"}})
+    assert [g["page"] for g in d["genes"]] == ["u1", "u2", None]       # its own unit before a shared one; u0 has no page
