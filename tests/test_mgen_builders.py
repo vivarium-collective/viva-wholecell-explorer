@@ -84,3 +84,29 @@ def test_the_regulation_view_gives_no_value_the_model_does_not_have(built):
     assert all(t["basal_prob"] is None and t["ppgpp_fold"] is None for t in reg["tus"])
     assert all(m["translation_efficiency"] is None for m in reg["monomers"].values())
     assert len(reg["tus"]) == len(_rows("karr_gene_expression.csv"))
+
+
+def test_a_genes_rna_is_of_the_kind_the_model_gives_it(built):
+    entries = built["name_index"]["entries"]
+    kinds = {r["gene_id"]: r["rna_type"] or "mRNA" for r in _rows("karr_gene_expression.csv")}
+    assert len(set(kinds.values())) > 2
+    assert {g for g, k in kinds.items() if k == "mRNA"} == {g for g in kinds if entries[g]["kind"] == "mRNA"}
+
+
+def test_a_molecule_without_an_initial_count_has_no_total_rather_than_0(built):
+    entries = built["name_index"]["entries"].values()
+    unknown = [e for e in entries if all(c["count"] is None for c in e["compartments"])]
+    assert unknown and all(e["total_count"] is None for e in unknown)
+    assert all(e["total_count"] is not None for e in entries if any(c["count"] is not None for c in e["compartments"]))
+
+
+def test_a_proteins_half_life_is_the_time_half_of_it_takes_to_go(built):
+    import math
+    import subprocess
+    got = subprocess.run([str(builders.checkout_python(REPO)), "-c", "import json; from viva_mgen.expression_defaults import "
+                          "protein_decay_rates as r; print(json.dumps(r()))"], cwd=REPO, capture_output=True, text=True, check=True)
+    rate = json.loads(got.stdout.strip().splitlines()[-1])                    # per second, by gene symbol or id
+    symbol = {g["gene_id"]: g["symbol"] for g in _rows("genes.csv")}
+    left = [rate[k] * m["half_life_min"] * 60 for mid, m in built["regulation"]["monomers"].items() if m["half_life_min"]
+            for k in [next((x for x in (symbol.get(mid.removesuffix("_MONOMER")), mid.removesuffix("_MONOMER")) if x in rate), None)] if k]
+    assert len(left) > 100 and all(math.exp(-x) == pytest.approx(0.5) for x in left)

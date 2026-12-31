@@ -319,3 +319,19 @@ def test_a_count_of_distinct_things_is_not_summed_over_several_counterparts():
     assert got["several"]["vs_end"] is None and got["several"]["vs_nosum_end"]
     assert got["several"]["vs_start"] == sum(THEIRS[i][0] for i in ("B5", "B1", "B3"))     # the rest still sum
     assert got["one"]["vs_end"] == THEIRS["B2"][1] and "vs_nosum_end" not in got["one"]
+
+
+def test_a_key_shared_on_one_side_only_through_another_is_ambiguous():
+    pairs, amb_a, amb_b = M.one_to_one({"a1": {"k1"}, "a2": {"k2"}}, {"b": {"k1", "k2"}})          # b could be either
+    assert pairs == {} and amb_a == {"a1", "a2"} and amb_b == {"b"}
+
+
+def test_a_unit_with_a_gene_of_no_known_name_is_not_paired_by_the_others():
+    a = _a(proteins={"A_DnaA": "dnaA", "A_Q": ""}, tus={"A_TU": ["A_DnaA", "A_Q"]}, complexes={})
+    b = _b(tus={"B_TU1": ["B_dnaA"]})
+    assert M.match(a, b)["tus"]["pairs"] == {}
+
+
+def test_a_reaction_with_a_participant_of_no_known_match_is_not_paired_by_the_others():
+    a = _a(reactions={"A_R": {"ATP[c]": -1, "PYR[c]": 1, "ONLY_A[c]": 1}})
+    assert M.match(a, _b())["reactions"]["pairs"] == {}

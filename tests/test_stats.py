@@ -199,3 +199,10 @@ def test_the_methods_line_names_groups_value_and_test():
     for g in NAMES:
         assert f"{g} (n={GROUPS.count(g)})" in line
     assert "moderated t" in line and "Benjamini-Hochberg" in line
+
+
+def test_each_step_is_the_later_variant_against_the_one_before_it():
+    x = np.log2(np.array([10.0, 20.0, 80.0]) + 1)
+    r = stats.compare(np.array([[10.0], [20.0], [80.0]]), ["low", "mid", "high"], stats.steps(["low", "mid", "high"]))
+    got = dict(zip(r.contrasts, r.lfc[0]))
+    assert got == pytest.approx({"mid vs low": x[1] - x[0], "high vs mid": x[2] - x[1]}) and min(got.values()) > 0
