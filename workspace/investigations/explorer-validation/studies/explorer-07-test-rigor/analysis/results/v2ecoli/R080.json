@@ -1,0 +1,28 @@
+{
+ "id": "R080",
+ "stage": "v2ecoli",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 153,
+ "failed": [],
+ "seconds": 75.3,
+ "github": false,
+ "reached_by": [
+  "tests/test_browser_ask.py",
+  "tests/test_browser_ask_causes.py",
+  "tests/test_browser_ask_emitters.py",
+  "tests/test_browser_ask_routes.py",
+  "tests/test_browser_integrity.py",
+  "tests/test_browser_mcp.py",
+  "tests/test_browser_measurements.py",
+  "tests/test_browser_no_invented_values.py",
+  "tests/test_compare.py",
+  "tests/test_comparisons.py",
+  "tests/test_text_encoding.py",
+  "tests/test_viewer_imports_no_model.py",
+  "tests/test_viewer_names_no_model.py",
+  "tests/test_whole_cell_panels.py",
+  "tests/test_workbench_plugin.py"
+ ]
+}

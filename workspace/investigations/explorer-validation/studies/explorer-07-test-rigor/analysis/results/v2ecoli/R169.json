@@ -1,0 +1,20 @@
+{
+ "id": "R169",
+ "stage": "v2ecoli",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 105,
+ "failed": [],
+ "seconds": 174.8,
+ "github": false,
+ "reached_by": [
+  "tests/test_browser_integrity.py",
+  "tests/test_browser_no_invented_values.py",
+  "tests/test_browser_regulation.py",
+  "tests/test_server_connections.py",
+  "tests/test_text_encoding.py",
+  "tests/test_viewer_imports_no_model.py",
+  "tests/test_viewer_names_no_model.py"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "id": "R137",
+ "stage": "v2ecoli",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "caught",
+ "how": "a test failed",
+ "ran": 45,
+ "failed": [
+  "tests.test_browser_regulation::test_kinetic_listener_order_is_the_fba_order"
+ ],
+ "seconds": 35.8,
+ "github": false,
+ "reached_by": [
+  "tests/test_browser_integrity.py",
+  "tests/test_browser_no_invented_values.py",
+  "tests/test_browser_regulation.py",
+  "tests/test_text_encoding.py",
+  "tests/test_viewer_imports_no_model.py",
+  "tests/test_viewer_names_no_model.py"
+ ],
+ "confirmed": "the same test failed again by itself"
+}

@@ -1,11 +1,11 @@
 # Faults that got past every stage they were tried in
 
-- no-model: 43 of these planted faults tried, 97 of the random ones
-- viva-mgen: 43 of these planted faults tried, 97 of the random ones
-- v2ecoli: 43 of these planted faults tried, 0 of the random ones
+- no-model: 43 of these planted faults tried, 86 of the random ones
+- viva-mgen: 43 of these planted faults tried, 86 of the random ones
+- v2ecoli: 43 of these planted faults tried, 86 of the random ones
 - check-programs: 43 of these planted faults tried, 0 of the random ones
 
-Written by list_survivors.py. 43 planted, 97 random.
+Written by list_survivors.py. 43 planted, 86 random.
 
 | Fault | Kind | Models | What a user would see | Where |
 |---|---|---|---|---|
@@ -61,10 +61,8 @@ Written by list_survivors.py. 43 planted, 97 random.
 | R016 | catalog.py:304 | `Eq: == -> !=` |
 | R018 | catalog.py:375 | `Or: or -> and` |
 | R019 | catalog.py:390 | `Number: 1 -> 2` |
-| R020 | catalog.py:408 | `Add: + -> -` |
 | R021 | catalog.py:663 | `Is: is -> is not` |
 | R022 | catalog.py:675 | `Or: or -> and` |
-| R025 | catalog.py:919 | `Or: or -> and` |
 | R026 | catalog.py:1323 | `Number: 0 -> 1` |
 | R029 | catalog.py:1379 | `Number: 0 -> 1` |
 | R037 | comparison_routes.py:460 | `Or: or -> and` |
@@ -76,12 +74,10 @@ Written by list_survivors.py. 43 planted, 97 random.
 | R049 | contribution_steps.py:110 | `Gt: > -> >=` |
 | R053 | contributions.py:145 | `Call: any -> all` |
 | R054 | datachecks.py:130 | `Is: is -> is not` |
-| R055 | datachecks.py:136 | `Number: 1 -> 2` |
 | R057 | differences.py:170 | `Number: 1 -> 2` |
 | R062 | genome_routes.py:57 | `In: in -> not in` |
 | R063 | ledger.py:144 | `In: in -> not in` |
 | R064 | ledger.py:159 | `Number: 1 -> 2` |
-| R065 | ledger.py:214 | `Number: 0 -> 1` |
 | R066 | ledger.py:383 | `Number: 0 -> 1` |
 | R067 | ledger.py:768 | `Or: or -> and` |
 | R069 | ledger_mgen.py:316 | `Sub: - -> +` |
@@ -107,19 +103,12 @@ Written by list_survivors.py. 43 planted, 97 random.
 | R111 | player_routes.py:2023 | `Or: or -> and` |
 | R112 | player_routes.py:2030 | `Number: 404 -> 405` |
 | R113 | player_routes.py:2041 | `Is: is -> is not` |
-| R117 | recorded.py:82 | `Or: or -> and` |
-| R119 | regulation.py:643 | `IsNot: is not -> is` |
-| R120 | regulation.py:708 | `GtE: >= -> >` |
-| R121 | regulation.py:749 | `Is: is -> is not` |
 | R122 | replay_generation.py:258 | `Or: or -> and` |
 | R123 | replay_generation.py:452 | `IsNot: is not -> is` |
 | R127 | replays.py:375 | `Or: or -> and` |
 | R129 | replays.py:718 | `Number: 1 -> 2` |
 | R135 | run_view.py:269 | `Eq: == -> !=` |
 | R136 | run_view.py:376 | `Lt: < -> <=` |
-| R137 | run_view.py:744 | `Number: 1 -> 2` |
-| R138 | run_view.py:815 | `Or: or -> and` |
-| R139 | run_view.py:846 | `NotEq: != -> ==` |
 | R142 | run_view.py:1679 | `Number: 1 -> 2` |
 | R143 | samples.py:366 | `Or: or -> and` |
 | R144 | samples.py:393 | `Or: or -> and` |

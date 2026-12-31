@@ -1,0 +1,25 @@
+{
+ "id": "R063",
+ "stage": "v2ecoli",
+ "explorer_commit": "1a66caebf193a4a6010850e69cf56ae99496cb22",
+ "outcome": "survived",
+ "how": null,
+ "ran": 186,
+ "failed": [],
+ "seconds": 279.1,
+ "github": false,
+ "reached_by": [
+  "tests/test_browser_baseline.py",
+  "tests/test_browser_datachecks.py",
+  "tests/test_browser_integrity.py",
+  "tests/test_browser_ledger.py",
+  "tests/test_browser_no_invented_values.py",
+  "tests/test_browser_process.py",
+  "tests/test_browser_regulation.py",
+  "tests/test_browser_run_lookup.py",
+  "tests/test_ledger_vivarium_core.py",
+  "tests/test_listener_values_replace.py",
+  "tests/test_text_encoding.py",
+  "tests/test_viewer_names_no_model.py"
+ ]
+}
