@@ -198,7 +198,7 @@ def test_only_reactions_the_flux_solver_targets_are_counted_as_targets(run):
     ({"translation_efficiency": 2.5, "te_percentile": 0.996, "te_ranked": 1200, "te_source": {"kind": "measured"}},
      "2.5 (99th percentile)", "relative efficiency 2.5; higher than 99% of the 1,200 proteins with a measured efficiency"),
     ({"translation_efficiency": 1.5, "te_percentile": None, "te_ranked": 1200, "te_source": {"kind": "default (mean of measured)"}},
-     "1.5 (not measured: from the average of the measured ones)", "relative efficiency 1.5"),
+     "1.5 (not measured: average used)", "relative efficiency 1.5; not measured, so the model starts from the average of the measured ones"),
     ({"translation_efficiency": 1.5, "te_percentile": None, "te_ranked": 0, "te_source": None}, "1.5", "relative efficiency 1.5"),
     ({"translation_efficiency": None, "te_percentile": None}, None, None)])
 def test_an_efficiency_is_shown_with_its_place_only_where_it_was_measured(run, m, shown, said):

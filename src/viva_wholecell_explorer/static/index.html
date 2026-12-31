@@ -5205,9 +5205,9 @@ const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st",
 // a protein's translation efficiency, with its place among the measured ones; one that was not measured has no place
 function effRow(m) {
   if (m.translation_efficiency == null) return "";
-  const p = m.te_percentile == null ? null : Math.floor(100 * m.te_percentile + 1e-9), s = m.te_source;
-  const place = p != null ? `(${ordinal(p)} percentile)` : s && s.kind && s.kind !== "measured" ? "(not measured: from the average of the measured ones)" : "";
-  const more = p != null ? `; higher than ${p}% of the ${fmt(m.te_ranked)} proteins with a measured efficiency` : "";
+  const p = m.te_percentile == null ? null : Math.floor(100 * m.te_percentile + 1e-9), s = m.te_source, filled = p == null && s && s.kind && s.kind !== "measured";
+  const place = p != null ? `(${ordinal(p)} percentile)` : filled ? "(not measured: average used)" : "";
+  const more = p != null ? `; higher than ${p}% of the ${fmt(m.te_ranked)} proteins with a measured efficiency` : filled ? "; not measured, so the model starts from the average of the measured ones" : "";
   return `<dt>translation efficiency</dt><dd data-at="translation_efficiency" title="relative efficiency ${m.translation_efficiency}${more}">${num(m.translation_efficiency)}${place ? ` <span class="cat">${place}</span>` : ""}${srcBtn(s)}</dd>`;
 }
 // near 1, show enough digits that the fold differs from 1 (a fitted 1.00003 is not "×1.0000")
