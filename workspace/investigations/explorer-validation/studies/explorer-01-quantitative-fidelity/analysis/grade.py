@@ -36,7 +36,11 @@ def results(here: Path) -> dict:
 
 
 def steps_of(chart: dict, run: dict) -> set:
-    """The numbers of points that mean every step: the recorded steps, or those and the starting state."""
+    """The numbers of points that mean every step: the recorded steps, or those and the starting state. A chart of a list the model has
+    not written at its first steps starts at the first step that has one."""
+    none = run.get("no_list", {}).get(chart["title"])
+    if none and none["first_steps"] == none["in_all"] and chart["first"] == none["first_steps"] and chart["points"] == run["steps"] - none["in_all"]:
+        return {chart["points"]}
     n = [run["steps"]]
     if "generation" in chart["page"]:
         n = [*run.get("lineage", []), sum(run.get("lineage", []))]

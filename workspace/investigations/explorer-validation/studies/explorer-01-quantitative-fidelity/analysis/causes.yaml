@@ -8,13 +8,13 @@
 - id: rates-single-precision
   test: continuous-values-match-raw
   quantities: ["reaction rates: every step", "reaction rates: mean"]
-  title: Reaction rates near zero are lost
-  cause: Rates are kept in single precision, so a rate that is almost zero is shown as zero or slightly off.
+  title: Small net reaction rates lose precision
+  cause: The forward and reverse rates are rounded to single precision before one is taken from the other. Where the two nearly cancel, the net rate is off, or zero.
 - id: unique-molecules-end-early
   test: every-step-drawn
   quantities: ["molecules tracked one by one"]
   title: Molecules tracked one by one end one step early
-  cause: Their series stops one step before the run's last recorded step.
+  cause: Their series stops one step before the run's last recorded step, because that step could not be verified. The chart says so, but the step before is given as the final one.
 - id: protein-totals
   test: counts-match-raw
   quantities: ["protein in all its forms: first and last", "protein in all its forms: mean"]

@@ -27,3 +27,9 @@ A mismatch that is not listed here stays a mismatch.
    was repeated with it.
 8. **Short lists and pages added.** The first page run read fewer than ten values of 27 kinds of number. More pages were opened, drawn at
    random in the same way; a list that has fewer than ten values in all is read in full. The Plots and Compare variants pages were added.
+9. **A first step the model did not record.** Two charts of ribosomes on unfinished mRNA start at the second step. `grade.py` counted them
+   as charts of averages. The model's own list is empty at the first step (`count_steps.py` now reads this from the raw files), so there
+   is nothing to draw there. 145 charts of averages remain, not 147; the limit still fails.
+10. **Why reaction rates differ.** `causes.yaml` said that rates near zero were lost. Rounding the raw forward and reverse rates to
+   single precision before the subtraction gives exactly the same numbers of wrong values (1,129 and 1,230), so the cause is that, and
+   it also affects some large rates (2.5.1.19-RXN with amino acids: 4,731.261 shown, 4,731.251 recorded).

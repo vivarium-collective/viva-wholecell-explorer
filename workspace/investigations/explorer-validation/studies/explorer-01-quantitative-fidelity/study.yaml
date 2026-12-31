@@ -176,7 +176,7 @@ behavior_tests:
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: failed
-  measured: 169 of 61,703,592 charts and steps served are short of the recording (147 of 676 charts draw averages
+  measured: 167 of 61,703,592 charts and steps served are short of the recording (145 of 676 charts draw averages
     only, 0 draw a point wrongly; 22 series lack a recorded step)
 - name: units-and-basis-stated
   description: The unit and what is counted (free or total, per cell or per volume), for the same values
@@ -221,7 +221,7 @@ readouts:
 - name: every_step_drawn
   description: 'Plotted points against recorded steps, for every kind of chart: at least 50 charts per model'
   source: derived by the grading script
-  measured: 169 of 61,703,592 charts and steps served are short of the recording (147 of 676 charts draw averages
+  measured: 167 of 61,703,592 charts and steps served are short of the recording (145 of 676 charts draw averages
     only, 0 draw a point wrongly; 22 series lack a recorded step)
 - name: units_and_basis_stated
   description: The unit and what is counted (free or total, per cell or per volume), for the same values
@@ -298,17 +298,18 @@ conclusion_logic:
 claim: 'Not yet: 5 of 6 limits failed. v2ecoli: of 59,088,811 molecule counts, 0 differ from the model''s own output.'
 result: 'v2ecoli: of 59,088,811 molecule counts, 0 differ from the model''s own output. v2ecoli: of 51,483,404 changes,
   0 differ from the recording. Very small masses are rounded too early. The server rounds the whole-cell series
-  to six decimals. For the pilus mass that is coarser than the limit allows. Reaction rates near zero are lost.
-  Rates are kept in single precision, so a rate that is almost zero is shown as zero or slightly off. Molecules
-  tracked one by one end one step early. Their series stops one step before the run''s last recorded step. Some
-  protein totals are off. Totals that include molecules tracked one by one miss the last step. With amino acids,
-  one regulator is also counted both free and bound after the replication fork knocks it off the DNA. 3 of 3,500
-  numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779). 147 of 676 charts read draw averages over time
-  windows only, not every step. Compare variants shows a mean of a molecule rounded to three digits without saying
-  so. Units: 8 of 34 say no unit or no basis (no unit: enzyme kinetics counts to molar (v2ecoli), mass flagellum
-  mass (v2ecoli), replication data critical initiation mass (v2ecoli), division septum diameter (viva-mgen), physiology
-  emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite mass (viva-mgen), physiology volume
-  (viva-mgen)). The study is not finished: 1 limits are still open.'
+  to six decimals. For the pilus mass that is coarser than the limit allows. Small net reaction rates lose precision.
+  The forward and reverse rates are rounded to single precision before one is taken from the other. Where the two
+  nearly cancel, the net rate is off, or zero. Molecules tracked one by one end one step early. Their series stops
+  one step before the run''s last recorded step, because that step could not be verified. The chart says so, but
+  the step before is given as the final one. Some protein totals are off. Totals that include molecules tracked
+  one by one miss the last step. With amino acids, one regulator is also counted both free and bound after the replication
+  fork knocks it off the DNA. 3 of 3,500 numbers read on the pages differ (v2ecoli 2,721, viva-mgen 779). 145 of
+  676 charts read draw averages over time windows only, not every step. Compare variants shows a mean of a molecule
+  rounded to three digits without saying so. Units: 8 of 34 say no unit or no basis (no unit: enzyme kinetics counts
+  to molar (v2ecoli), mass flagellum mass (v2ecoli), replication data critical initiation mass (v2ecoli), division
+  septum diameter (viva-mgen), physiology emergent mass (viva-mgen), physiology mass (viva-mgen), physiology metabolite
+  mass (viva-mgen), physiology volume (viva-mgen)). The study is not finished: 1 limits are still open.'
 findings:
 - id: molecule-counts
   kind: computational
@@ -351,10 +352,10 @@ findings:
   kind: computational
   tier: observation
   status: confirmed
-  summary: Reaction rates near zero are lost. Rates are kept in single precision, so a rate that is almost zero
-    is shown as zero or slightly off.
-  statement: Reaction rates near zero are lost. Rates are kept in single precision, so a rate that is almost zero
-    is shown as zero or slightly off.
+  summary: Small net reaction rates lose precision. The forward and reverse rates are rounded to single precision
+    before one is taken from the other. Where the two nearly cancel, the net rate is off, or zero.
+  statement: Small net reaction rates lose precision. The forward and reverse rates are rounded to single precision
+    before one is taken from the other. Where the two nearly cancel, the net rate is off, or zero.
   evidence:
     from_test: continuous-values-match-raw
     from_tests:
@@ -366,9 +367,11 @@ findings:
   tier: observation
   status: confirmed
   summary: Molecules tracked one by one end one step early. Their series stops one step before the run's last recorded
-    step.
+    step, because that step could not be verified. The chart says so, but the step before is given as the final
+    one.
   statement: Molecules tracked one by one end one step early. Their series stops one step before the run's last
-    recorded step.
+    recorded step, because that step could not be verified. The chart says so, but the step before is given as the
+    final one.
   evidence:
     from_test: every-step-drawn
     from_tests:
@@ -407,16 +410,15 @@ findings:
   kind: computational
   tier: observation
   status: confirmed
-  summary: 147 of 676 charts read draw averages over time windows only, not every step.
-  statement: 147 of 676 charts read draw averages over time windows only, not every step.
+  summary: 145 of 676 charts read draw averages over time windows only, not every step.
+  statement: 145 of 676 charts read draw averages over time windows only, not every step.
   evidence:
     from_test: every-step-drawn
     from_tests:
     - every-step-drawn
     observed: 'v2ecoli: small chart: target synthesis probability 44, small chart: initiations 34, small chart:
-      mRNA count 33, small chart: protein count 12, Fraction of RNA polymerases with a ribosome on their nascent
-      mRNA 1, Ribosomes per RNA polymerase 1, small chart: promoter-bound copies 1; viva-mgen: small chart: protein
-      count 12, small chart: mRNA count 9.'
+      mRNA count 33, small chart: protein count 12, small chart: promoter-bound copies 1; viva-mgen: small chart:
+      protein count 12, small chart: mRNA count 9.'
 - id: rounding-not-stated
   kind: computational
   tier: observation
@@ -479,9 +481,9 @@ runs:
       evaluated_by: analysis/grade.py
     every-step-drawn:
       result: FAIL
-      detail: 169 of 61,703,592 charts and steps served are short of the recording (147 of 676 charts draw averages
+      detail: 167 of 61,703,592 charts and steps served are short of the recording (145 of 676 charts draw averages
         only, 0 draw a point wrongly; 22 series lack a recorded step)
-      measured_value: 169 of 61,703,592 charts and steps served are short of the recording (147 of 676 charts draw
+      measured_value: 167 of 61,703,592 charts and steps served are short of the recording (145 of 676 charts draw
         averages only, 0 draw a point wrongly; 22 series lack a recorded step)
       evaluated_by: analysis/grade.py
     units-and-basis-stated:

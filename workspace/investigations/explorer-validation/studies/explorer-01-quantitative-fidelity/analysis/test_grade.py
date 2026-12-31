@@ -78,6 +78,14 @@ def test_averages_beside_every_step_a_starting_point_and_blanks_are_fine(made):
     assert failed(made[1]()) == []
 
 
+@pytest.mark.parametrize("empty,want", [(1, []), (0, ["every-step-drawn"])])
+def test_a_first_step_is_missing_only_if_the_model_recorded_none(made, empty, want):
+    data, save, put, _ = made
+    put("results/steps.json", {r: {"steps": 100, "no_list": {"of a list": {"first_steps": empty, "in_all": empty}}} for r in MODELS})
+    data["run_a"]["pages"]["charts"].append(chart(99, title="of a list", first=1, address="id=list"))
+    assert failed(save()) == want
+
+
 def test_a_missing_unit_or_basis(made):
     made[0]["run_b"]["units"]["columns"][0]["stated"] = False
     assert failed(made[1]()) == ["units-and-basis-stated"]

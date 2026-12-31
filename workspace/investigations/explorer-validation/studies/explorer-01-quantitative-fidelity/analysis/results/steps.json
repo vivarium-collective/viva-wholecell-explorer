@@ -1,6 +1,23 @@
 {
 "basal_s0": {
 "steps": 2528,
+"no_list": {
+"Ribosomes per RNA polymerase": {
+"column": "listeners__rnap_data__active_rnap_n_bound_ribosomes",
+"first_steps": 1,
+"in_all": 1
+},
+"Fraction of RNA polymerases with a ribosome on their nascent mRNA": {
+"column": "listeners__rnap_data__active_rnap_n_bound_ribosomes",
+"first_steps": 1,
+"in_all": 1
+},
+"Ribosomes on nascent mRNA": {
+"column": "listeners__rnap_data__active_rnap_n_bound_ribosomes",
+"first_steps": 1,
+"in_all": 1
+}
+},
 "lineage": [
 2528,
 2752,
@@ -16,7 +33,24 @@
 ]
 },
 "with_aa_s0": {
-"steps": 1263
+"steps": 1263,
+"no_list": {
+"Ribosomes per RNA polymerase": {
+"column": "listeners__rnap_data__active_rnap_n_bound_ribosomes",
+"first_steps": 1,
+"in_all": 1
+},
+"Fraction of RNA polymerases with a ribosome on their nascent mRNA": {
+"column": "listeners__rnap_data__active_rnap_n_bound_ribosomes",
+"first_steps": 1,
+"in_all": 1
+},
+"Ribosomes on nascent mRNA": {
+"column": "listeners__rnap_data__active_rnap_n_bound_ribosomes",
+"first_steps": 1,
+"in_all": 1
+}
+}
 },
 "mgen_s0": {
 "steps": 540,
