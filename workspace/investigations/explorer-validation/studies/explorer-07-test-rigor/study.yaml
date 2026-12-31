@@ -443,11 +443,12 @@ discovery_implications:
     run by a test are not measured yet.
   followup_study_proposals:
   - id: tests-for-visible-misses
-    title: Write tests for the faults a user would see that no test notices yet
-    why: 'These are the planted fault S40 (a protein''s translation-efficiency percentile, issue #146) and the random
-      faults of round 1 that would show and that the tests of #144 do not notice.'
-    proposed_experiment: Add the tests to the Explorer in a separate pull request, and put each fault back to see
-      that its test fails. This does not change round 1's result.
+    title: 'Done: tests for the faults a user would see that no test noticed'
+    why: 'These were the planted fault S40 (a protein''s translation-efficiency percentile, issue #146) and the
+      random faults of round 1 that would show and that the tests of #144 do not notice.'
+    proposed_experiment: 'Done on 2026-12-31 in pull request #148. Each fault was put back: the new tests notice
+      S40 and 22 of the 24 random ones; the other two need no test. S40 led to a correction of the percentile itself.
+      Round 1''s result does not change.'
   - id: cover-least-tested-modules
     title: Cover the modules where most faults were missed
     why: 'In round 2 the most missed faults were in server, run_view and catalog, and no fault in replay_generation
