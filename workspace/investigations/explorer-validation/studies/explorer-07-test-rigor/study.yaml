@@ -14,7 +14,7 @@ evaluation_status: in_progress
 gate_status: failed
 execution_status: running
 expert_review_status: approved
-confidence: Planned
+confidence: Refuted
 question: Would the current tests notice if the Explorer became wrong?
 hypothesis: They detect every fault that changes what a user sees.
 purpose:
@@ -311,3 +311,77 @@ conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: They detect every fault that changes what a user sees.'
   if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
     with its own test, and the whole study is repeated at a new frozen commit.
+claim: 'Not yet: the Explorer''s own tests noticed 21 of 64 faults planted in its code.'
+result: 'Round 1: the Explorer''s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most
+  serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the
+  tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not
+  been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. The study
+  is not finished: 5 limits are still open.'
+findings:
+- id: round-1-planted-faults
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 'Round 1: the Explorer''s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the
+    most serious kinds. All were expected to be noticed, so both limits failed.'
+  statement: 'Round 1: the Explorer''s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the
+    most serious kinds. All were expected to be noticed, so both limits failed.'
+  evidence:
+    from_test: critical-faults-caught
+    from_tests:
+    - critical-faults-caught
+    observed: 'Noticed, by kind of fault: missing as zero 4 of 8, wrong unit 2 of 8, time shift 4 of 8, wrong sign
+      2 of 8, swapped id 3 of 8, wrong match 2 of 8, wrong category 1 of 8, unwanted write 3 of 8.'
+- id: round-1-random-faults
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 'Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more.
+    86 were not noticed, and the browser checks have not been tried on them, so this limit is still open.'
+  statement: 'Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more.
+    86 were not noticed, and the browser checks have not been tried on them, so this limit is still open.'
+  evidence:
+    from_test: random-faults-accounted-for
+    from_tests:
+    - random-faults-accounted-for
+    observed: 'Of the 86, judged by reading the code: 13 change nothing a user could see, 58 would show, and 15
+      are not settled.'
+- id: round-1-skipped-tests
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 'Round 1: every skipped test says why it is skipped.'
+  statement: 'Round 1: every skipped test says why it is skipped.'
+  evidence:
+    from_test: no-unexplained-skip
+    from_tests:
+    - no-unexplained-skip
+    observed: 365 of 365 skipped tests say why.
+runs:
+- name: fault-trials
+  canonical: true
+  status: running
+  kind: software test, no simulation
+  emitter:
+    kind: json
+    store: analysis/results and analysis/round2/results, one file a fault
+  outcomes:
+    critical-faults-caught:
+      result: FAIL
+      detail: '12 of 32 caught; not: S02, S05, S07, S08, S33, S34, S35, S37, S40, S41, S42, S43, S44, S45, S46,
+        S59, S60, S62, S63, S64'
+      measured_value: '12 of 32 caught; not: S02, S05, S07, S08, S33, S34, S35, S37, S40, S41, S42, S43, S44, S45,
+        S46, S59, S60, S62, S63, S64'
+      evaluated_by: analysis/grade.py
+    other-seeded-faults-caught:
+      result: FAIL
+      detail: '9 of 32 caught; not: S09, S10, S11, S13, S15, S16, S17, S18, S19, S20, S25, S26, S27, S28, S31, S32,
+        S49, S50, S51, S52, S53, S54, S56'
+      measured_value: '9 of 32 caught; not: S09, S10, S11, S13, S15, S16, S17, S18, S19, S20, S25, S26, S27, S28,
+        S31, S32, S49, S50, S51, S52, S53, S54, S56'
+      evaluated_by: analysis/grade.py
+    no-unexplained-skip:
+      result: PASS
+      detail: 365 of 365 skipped tests say why
+      measured_value: 365 of 365 skipped tests say why
+      evaluated_by: analysis/grade.py

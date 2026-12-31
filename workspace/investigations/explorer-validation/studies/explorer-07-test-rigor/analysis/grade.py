@@ -136,6 +136,66 @@ def grade_round_2(here: Path) -> dict:
             "round-2-gain-away-from-round-1-lines": ("reported", share(len(set(gain) & set(far)), len(far)))}
 
 
+def findings(here: Path, got: dict) -> dict:
+    """What the study shows so far, in words, every number from the results: its claim, its result and its findings."""
+    plan, seeded, rand = load(here, "plan.yaml"), load(here, "seeded_faults.json", []), load(here, "random_faults.json", [])
+    stages = list(plan["stages"])
+
+    def caught_at(f):
+        for s in stages:
+            if (load(here, f"results/{s}/{f['id']}.json") or {}).get("outcome") == "caught":
+                return s
+        return None
+
+    out, where = [], {f["id"]: caught_at(f) for f in seeded + rand}
+
+    def add(id_, test, summary, observed):
+        out.append({"id": id_, "kind": "computational", "tier": "observation", "status": "confirmed", "summary": summary, "statement": summary,
+                    "evidence": {"from_test": test, "from_tests": [test], "observed": observed}})
+
+    limits = ("critical-faults-caught", "other-seeded-faults-caught")
+    if any(got.get(t, ("pending",))[0] == "pending" for t in limits):
+        return {}
+    k = sum(where[f["id"]] is not None for f in seeded)
+    serious = [f for f in seeded if f["class"] in plan["critical_classes"]]
+    ks = sum(where[f["id"]] is not None for f in serious)
+    kinds = {}
+    for f in seeded:
+        kinds.setdefault(f["class"], []).append(where[f["id"]] is not None)
+    add("round-1-planted-faults", limits[0], f"Round 1: the Explorer's tests noticed {k} of {len(seeded)} faults planted in its code, and {ks} of the "
+        f"{len(serious)} of the most serious kinds. All were expected to be noticed, so {'both limits' if all(got[t][0] == 'failed' for t in limits) else 'at least one limit'} failed.",
+        "Noticed, by kind of fault: " + ", ".join(f"{c.replace('-', ' ')} {sum(v)} of {len(v)}" for c, v in kinds.items()) + ".")
+    tried = [f for f in rand if where[f["id"]] or (load(here, f"results/v2ecoli/{f['id']}.json") or {}).get("outcome") == "survived"]
+    if len(tried) == len(rand):
+        by = {s: sum(where[f["id"]] == s for f in rand) for s in stages}
+        left = [f["id"] for f in rand if where[f["id"]] is None]
+        github, unread = by["no-model"] + by["viva-mgen"], load(here, "survivors.yaml", {})
+        nothing = sum((unread.get(i) or {}).get("changes_nothing_visible") is True for i in left)
+        shows = sum(bool((unread.get(i) or {}).get("user_would_see")) for i in left)
+        waiting = sum(not (load(here, f"results/{stages[-1]}/{i}.json") or {}).get("outcome") for i in left)
+        add("round-1-random-faults", "random-faults-accounted-for", f"Round 1: of {len(rand)} random code changes, the tests on GitHub noticed {github} and the "
+            f"v2ecoli tests {by['v2ecoli']} more" + (f"; the browser checks noticed {by['check-programs']} more" if by["check-programs"] else "") + f". {len(left)} were not noticed"
+            + (f", and the browser checks have not been tried on {'them' if waiting == len(left) else f'{waiting} of them'}, so this limit is still open." if waiting else "."),
+            f"Of the {len(left)}, judged by reading the code: {nothing} change nothing a user could see, {shows} would show, and {len(left) - nothing - shows} are not settled.")
+    t = "no-unexplained-skip"
+    if got.get(t, ("",))[0] in ("passed", "failed"):
+        add("round-1-skipped-tests", t, f"Round 1: every skipped test says why it is skipped." if got[t][0] == "passed" else f"Round 1: {got[t][1]}.", got[t][1] + ".")
+    t = "round-2-gain-from-added-tests"
+    if got.get(t, ("pending",))[0] != "pending":
+        add("round-2-gain", t, f"Round 2: of new random faults, {got[t][1]}. This limit {got[t][0]}.",
+            f"Noticed without those tests: {got['round-2-noticed-without-144'][1]}. With them: {got['round-2-noticed-with-144'][1]}.")
+    claim = (f"Not yet: the Explorer's own tests noticed {k} of {len(seeded)} faults planted in its code." if k < len(seeded) else
+             f"The Explorer's own tests noticed all {k} faults planted in its code.")
+    still = [x for x, v in got.items() if v[0] == "pending"]
+    return {"claim": claim, "result": " ".join(f["summary"] for f in out) + (f" The study is not finished: {len(still)} limits are still open." if still else ""),
+            "findings": out,
+            # the workbench shows the grades of one run only, so all the rounds are under one name
+            "runs": [{"name": "fault-trials", "canonical": True, "status": "running" if still else "completed", "kind": "software test, no simulation",
+                      "emitter": {"kind": "json", "store": "analysis/results and analysis/round2/results, one file a fault"},
+                      "outcomes": {x: {"result": "PASS" if v[0] == "passed" else "FAIL", "detail": v[1], "measured_value": v[1], "evaluated_by": "analysis/grade.py"}
+                                   for x, v in got.items() if v[0] in ("passed", "failed")}}]}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry", action="store_true", help="print the grades; write nothing")
@@ -153,6 +213,7 @@ def main() -> None:
         if got.get(k, ("",))[0] == "reported":
             r["measured"] = got[k][1]
             print(f"{k}: {got[k][1]}")
+    study |= findings(HERE, {t["name"]: ("pending", None) for t in study["behavior_tests"]} | got)
     results = {t["result"] for t in study["behavior_tests"]}
     started = (HERE / "results").is_dir()
     done = "pending" not in results
@@ -161,6 +222,7 @@ def main() -> None:
     study["evaluation_status"] = "evaluated" if done else "in_progress" if started else "not_evaluated"
     study["execution_status"] = "completed" if done else "running" if started else "planned"
     study["gate_status"] = "failed" if "failed" in results else "passed" if done else "pending"
+    study["confidence"] = "Refuted" if "failed" in results else "Investigating" if started else "Planned"     # one failed limit is enough
     if done:
         study["verdict"] = "refuted" if "failed" in results else "supported"
         study["confidence"] = "Refuted" if "failed" in results else "Accepted"
