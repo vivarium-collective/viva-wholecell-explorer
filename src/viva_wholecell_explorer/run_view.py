@@ -9,7 +9,6 @@ what partitioned processes requested, were granted, and used.
 from __future__ import annotations
 
 import collections
-import functools
 
 import json
 import re
@@ -132,6 +131,7 @@ class RunLedger:
         self.times = all_times[all_times <= self.verified_until]
         # unique molecules can be checked over less of the run than bulk ones
         self._n_unique = int((all_times <= min(self.unique_verified_until, self.verified_until)).sum())
+        self._n_unique_known = None
         # only the step the cell divided in is left, and no step failed: the model's own counts may cover it
         self._last_step_open = (self.checked_every_tick and bool((z["tick_check_unique"] != 0).all())
                                 and self._n_unique == len(self.times) - 1)
@@ -162,11 +162,14 @@ class RunLedger:
                 setattr(self, k, z[k])
             self.unique_types = self.meta["unique_types"]
 
-    @functools.cached_property
+    @property
     def n_unique_ticks(self) -> int:
         """How many ticks the unique molecules are checked for: those the recorder checked, and the one the cell
         divided in (which the recorder cannot check: the cell is gone) when the model's own counts confirm it."""
-        return self._n_unique + int(self._last_step_open and self._model_confirms_last_step())
+        n = self._n_unique_known                      # set once worked out: another thread never reads a half answer
+        if n is None:
+            n = self._n_unique_known = self._n_unique + int(self._last_step_open and self._model_confirms_last_step())
+        return n
 
     def _model_confirms_last_step(self) -> bool:
         """Whether the model's own count of every kind of unique molecule, recorded each tick (the column its
