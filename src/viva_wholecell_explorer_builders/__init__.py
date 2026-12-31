@@ -14,7 +14,7 @@ A builder writes one view file: JSON with a header (``view``, ``schema``, ``fami
 VIEWS = {
     "process_catalog": ("viva_wholecell_explorer_builders.v2ecoli.process_catalog", 7),
     "name_index": ("viva_wholecell_explorer_builders.v2ecoli.name_index", 5),     # 5: a metabolite's "formula"
-    "regulation": ("viva_wholecell_explorer_builders.v2ecoli.regulation", 5),
+    "regulation": ("viva_wholecell_explorer_builders.v2ecoli.regulation", 6),     # 6: percentiles of measured efficiencies only
     "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 7),     # 7: the genome's "other_genes"
     "parca_sources": ("viva_wholecell_explorer_builders.v2ecoli.parca_sources", 1),
     "cache_check": ("viva_wholecell_explorer_builders.v2ecoli.cache_check", 1),

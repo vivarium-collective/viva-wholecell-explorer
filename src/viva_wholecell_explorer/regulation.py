@@ -160,6 +160,7 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
         m = reg["monomers"][r["monomer"]]
         out["monomer"] = {k: m[k] for k in ("id", "half_life_min", "length",
                                              "translation_efficiency", "te_percentile")}
+        out["monomer"]["te_ranked"] = reg.get("te_ranked")       # how many proteins the percentile is among
         ms = (src.get("monomers") or {}).get(r["monomer"]) or {}
         out["monomer"]["half_life_source"] = ms.get("half_life")
         out["monomer"]["te_source"] = ms.get("te")

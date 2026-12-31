@@ -151,6 +151,7 @@ def test_a_recording_of_viva_mgen_checks_every_bin_and_names_species_as_its_inde
     meta = run.meta
     assert meta["closure"]["verified"] and meta["tick_checks"]["bulk_failed"] == 0
     assert meta["unparsed_update_items"] == 0 and len(run.times) == meta["n_ticks"]
+    assert meta["simulated_s"] == run.times[-1] - meta["start_time_s"]
     # species are the name index's, except the keys viva-mgen shares between genes (listed)
     from viva_wholecell_explorer_builders.mgen import build_sha256
     assert meta["sim_data_sha256"] == build_sha256(REPO / "datasets")
