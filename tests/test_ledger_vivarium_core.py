@@ -85,6 +85,27 @@ def test_vivarium_core_changes_are_attributed_and_every_tick_checks():
     assert len(checks["bulk"]) >= ticks - 1 and checks["bulk"].all()
 
 
+def test_a_recording_stops_at_the_time_asked_for(tmp_path, monkeypatch):
+    """In stretches of 2 s, the last one shorter: every second once, and none after."""
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from viva_wholecell_explorer import ledger_vecoli
+    for name in ("ecoli", "ecoli.processes", "ecoli.processes.cell_division"):
+        monkeypatch.setitem(sys.modules, name, ModuleType(name))
+    sys.modules["ecoli.processes.cell_division"].DivisionDetected = type("DivisionDetected", (Exception,), {})
+    engine, asked = FakeEngine({"maker": Base([(0, 3)])}, [10, 4]), []
+
+    def update(step, run=engine.update):
+        assert step > 0, "still running after the time asked for"
+        asked.append(step)
+        run(step)
+    engine.update = update
+    monkeypatch.setattr(ledger_vecoli.Recording, "finish", lambda self, out_dir, **kw: {"duration": kw["duration"]})
+    sim = SimpleNamespace(ecoli_experiment=engine, run=lambda: sim.update_experiment(5.0))
+    assert ledger_vecoli._record(sim, tmp_path, tmp_path, 0, 1, 2.0, lambda *a: None, {}) == {"duration": 5.0}
+    assert asked == [2.0, 2.0, 1.0] and engine.global_time == 5.0
+
+
 def _task(root, name, opts):
     d = root / "nextflow" / "nextflow_workdirs" / name
     d.mkdir(parents=True)

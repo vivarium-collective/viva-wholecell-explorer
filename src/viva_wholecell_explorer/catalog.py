@@ -213,7 +213,9 @@ def proteins(index, reg, run=None, series=None):
     cols += [col("tu", "Transcription unit", "clip"), col("regulators", "Regulators", "clip"),
              col("half_life", "Half-life (min)", "num"), col("hl_kind", "from", "text",
                                                             help="where the half-life comes from"),
-             col("te_pct", "Translation efficiency (percentile)", "num")]
+             col("te_pct", "Translation efficiency (percentile)", "num",
+                 help="the % of proteins with a measured translation efficiency that have a lower one; empty where the "
+                      "protein's own was not measured")]
     tus, cis = reg["tus"], reg["cistrons"]
     tfs = reg["tfs"]
     src = (reg.get("sources") or {}).get("monomers") or {}
@@ -238,7 +240,7 @@ def proteins(index, reg, run=None, series=None):
              "n_tu": len(tu_ids), "regulators": ", ".join(regs), "n_regulators": len(regs),
              "half_life": round(m["half_life_min"], 1) if m.get("half_life_min") else None,
              "hl_kind": HL_SHORT.get(hl.get("kind", ""), hl.get("kind", "")),
-             "te_pct": round(100 * m["te_percentile"]) if m.get("te_percentile") is not None else None,
+             "te_pct": int(100 * m["te_percentile"] + 1e-9) if m.get("te_percentile") is not None else None,
              "ctags": _tags(e), "compartments": ", ".join(comps.get(t, t) for t in _tags(e))}
         if change is not None:
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})

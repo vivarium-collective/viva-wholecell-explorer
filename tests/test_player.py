@@ -852,6 +852,14 @@ def test_a_round_by_sites_is_checked_against_when_its_origins_sites_had_all_been
     assert _rounds_reply("ro-j", settings={"BY_SITES": "0"}, sites=[full] * 10)[1]["trigger"]["by"] == "share"
 
 
+def test_a_round_is_not_checked_where_a_time_step_its_sites_were_to_be_full_at_was_not_recorded():
+    full = [(d, 1) for d in (1, 1, 2, 2)]
+    env = {"BY_SITES": "1", "HOLD": "2", "WAIT": "2"}
+    _, D = _rounds_reply("ro-k", forks=[None, *_RO_FORKS[1:]], settings=env, sites=[None] + [full] * 9)
+    assert D["trigger"]["origins"][0] is None and D["trigger"]["origins"][1] == [[1, 2, 2], [2, 2, 2]]
+    assert D["check"] is None
+
+
 def test_without_fork_places_the_rounds_say_so_and_without_an_id_only_name_what_to_follow():
     from unittest import mock
     with mock.patch.dict(_RO_CHROM, {"forks": {"coordinate": "gone", "domain": "d"}}):

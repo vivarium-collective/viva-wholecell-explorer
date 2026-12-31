@@ -131,6 +131,17 @@ def test_replicates_are_averaged_and_one_without_changes_is_named():
     assert "terms" not in c and c["missing"] == [{"label": "bare", "lineage": None, "why": "did not store changes by process"}]
 
 
+def test_a_molecule_one_variant_did_not_record_has_no_difference_to_split():
+    s = samples.settings({"per": "cell"})
+    read = lambda x: samples.run_values(RUNS[x["run"]], s)                                                      # noqa: E731
+    spec = {"name": "t", "groups": [{"name": n, "samples": [{"run": n}]} for n in ("many", "few")], "value": {"per": "cell"},
+            "design": {"preset": "reference", "reference": "few"}, "stats": {"min_mean": 1e-9}}
+    res = comparisons.compute(spec, read)
+    without = lambda x: {k: v for k, v in read(x).items() if x["run"] == "many" or k != "A[c]"}                 # noqa: E731
+    c = contributions.explain(res, "A[c]", lambda x: contributions.shares(RUNS[x["run"]], s, None), without, REG)["contrasts"][0]
+    assert "terms" not in c and "difference" not in c and c["missing"] == []
+
+
 def test_a_run_that_stores_no_changes_says_so_and_an_unknown_molecule_is_an_error():
     with pytest.raises(contributions.NoLedger):
         contributions.shares(SimpleNamespace(writers=[], times=[1.0]), samples.settings(None), None)

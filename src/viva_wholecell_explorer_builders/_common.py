@@ -4,7 +4,17 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+from bisect import bisect_left
 from pathlib import Path
+
+
+def percentiles(values: dict, measured) -> dict:
+    """id -> the share of the ``measured`` ids whose value is strictly lower (0 to 1), for each measured id. Equal
+    values get the same share, whatever their order. An id that is not measured gets none and is not counted: a value
+    the model filled in says nothing about where the molecule stands."""
+    ranked = {i: values[i] for i in measured if values.get(i) is not None}
+    low_to_high = sorted(ranked.values())
+    return {i: bisect_left(low_to_high, v) / len(ranked) for i, v in ranked.items()}
 
 
 def find_cell(state: dict):
