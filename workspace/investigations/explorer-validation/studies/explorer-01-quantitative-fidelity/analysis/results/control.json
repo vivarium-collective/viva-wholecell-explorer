@@ -1,0 +1,147 @@
+{
+ "altered": 20,
+ "found": 20,
+ "found_but_not_altered": [],
+ "values": [
+  {
+   "column": "bulk__count",
+   "time": 2463.0,
+   "molecule": "METOH[e]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 1543.0,
+   "molecule": "THRESYN-MONOMER[c]",
+   "was": 8445,
+   "is": 8446
+  },
+  {
+   "column": "bulk__count",
+   "time": 118.0,
+   "molecule": "CPLX0-8110[c]",
+   "was": 5,
+   "is": 6
+  },
+  {
+   "column": "bulk__count",
+   "time": 2428.0,
+   "molecule": "CPD0-1480[e]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 631.0,
+   "molecule": "THIE-MONOMER[c]",
+   "was": 2434,
+   "is": 2435
+  },
+  {
+   "column": "bulk__count",
+   "time": 1836.0,
+   "molecule": "CPD0-1335[e]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 479.0,
+   "molecule": "CPD-16551[p]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 2516.0,
+   "molecule": "RNA0-394[c]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 596.0,
+   "molecule": "G0-17034_RNA[c]",
+   "was": 0,
+   "is": 1
+  },
+  {
+   "column": "bulk__count",
+   "time": 2079.0,
+   "molecule": "BARA-MONOMER[i]",
+   "was": 1,
+   "is": 2
+  },
+  {
+   "column": "listeners__mass__cytosol_mass",
+   "time": 2105.0,
+   "molecule": null,
+   "was": 1893.5659667792459,
+   "is": 1895.459532746025
+  },
+  {
+   "column": "listeners__ribosome_data__process_elongation_rate",
+   "time": 2439.0,
+   "molecule": null,
+   "was": 17.75068032863458,
+   "is": 17.768431008963212
+  },
+  {
+   "column": "listeners__mass__growth",
+   "time": 2261.0,
+   "molecule": null,
+   "was": 0.10831802744883134,
+   "is": 0.10842634547628016
+  },
+  {
+   "column": "listeners__rna_degradation_listener__fract_endo_rrna_counts",
+   "time": 1021.0,
+   "molecule": null,
+   "was": 0.017099443981463108,
+   "is": 0.01711654342544457
+  },
+  {
+   "column": "listeners__replication_data__critical_mass_per_oriC",
+   "time": 1859.0,
+   "molecule": null,
+   "was": 0.9736076905170258,
+   "is": 0.9745812982075427
+  },
+  {
+   "column": "listeners__ribosome_data__max_p",
+   "time": 1636.0,
+   "molecule": null,
+   "was": 0.0012075249952915143,
+   "is": 0.0012087325202868057
+  },
+  {
+   "column": "listeners__rna_degradation_listener__fract_endo_rrna_counts",
+   "time": 511.0,
+   "molecule": null,
+   "was": 0.017947723491768645,
+   "is": 0.017965671215260413
+  },
+  {
+   "column": "listeners__ribosome_data__effective_elongation_rate",
+   "time": 2104.0,
+   "molecule": null,
+   "was": 15.319838401020625,
+   "is": 15.335158239421645
+  },
+  {
+   "column": "listeners__mass__cytosol_mass",
+   "time": 586.0,
+   "molecule": null,
+   "was": 1367.6275364533349,
+   "is": 1368.9951639897881
+  },
+  {
+   "column": "listeners__mass__protein_mass_fold_change",
+   "time": 2290.0,
+   "molecule": null,
+   "was": 1.6674109803911885,
+   "is": 1.6690783913715794
+  }
+ ]
+}

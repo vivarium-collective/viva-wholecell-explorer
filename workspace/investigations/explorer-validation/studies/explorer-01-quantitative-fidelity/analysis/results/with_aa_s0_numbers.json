@@ -1,0 +1,352 @@
+{
+ "run": "with_aa_s0",
+ "model": "v2ecoli",
+ "parts": [
+  "whole_cell",
+  "every_number",
+  "rates",
+  "genome"
+ ],
+ "checks": [
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "whole cell: time",
+   "against": "the model's own output",
+   "compared": 1263,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "whole cell: every step",
+   "against": "the model's own output",
+   "compared": 23997,
+   "wrong": 1210,
+   "blank": 0,
+   "largest_relative_difference": 1.2560758779095567e-05,
+   "examples": [
+    {
+     "where": "mass_pilus, value 0",
+     "shown": 0.038142,
+     "raw": 0.03814236828134186
+    },
+    {
+     "where": "mass_pilus, value 1",
+     "shown": 0.038142,
+     "raw": 0.03814236828134186
+    },
+    {
+     "where": "mass_pilus, value 2",
+     "shown": 0.038142,
+     "raw": 0.03814236828134186
+    }
+   ]
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "whole cell: every step",
+   "against": "the model's own output",
+   "compared": 6315,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "recorded numbers: time",
+   "against": "the model's own output",
+   "compared": 1263,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "recorded numbers: every step",
+   "against": "the model's own output",
+   "compared": 156612,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": [],
+   "raw_columns_not_listed": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "recorded numbers: first, last, lowest, highest, mean",
+   "against": "the model's own output",
+   "compared": 620,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "reaction rates: every step",
+   "against": "the model's own output",
+   "compared": 8583348,
+   "wrong": 1230,
+   "blank": 0,
+   "largest_relative_difference": 1.0,
+   "examples": [
+    {
+     "where": "2.5.1.19-RXN, value 4",
+     "shown": 4731.260717716374,
+     "raw": 4731.25142518764
+    },
+    {
+     "where": "2.5.1.19-RXN, value 6",
+     "shown": 3560.770988022079,
+     "raw": 3560.7758971480193
+    },
+    {
+     "where": "2.5.1.19-RXN, value 9",
+     "shown": 6354.066335262338,
+     "raw": 6354.056135609037
+    },
+    {
+     "where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER, value 17",
+     "shown": 948.6162696931278,
+     "raw": 948.5769104082851
+    },
+    {
+     "where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER, value 20",
+     "shown": -3315.1667449965607,
+     "raw": -3315.132241171669
+    },
+    {
+     "where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER, value 21",
+     "shown": 222.2516448671231,
+     "raw": 222.26294067859428
+    },
+    {
+     "where": "BRANCHED-CHAINAMINOTRANSFERILEU-RXN, value 112",
+     "shown": -50.65807066881098,
+     "raw": -50.658216892491794
+    },
+    {
+     "where": "BRANCHED-CHAINAMINOTRANSFERILEU-RXN, value 113",
+     "shown": -27.147818121113232,
+     "raw": -27.1479552547236
+    },
+    {
+     "where": "BRANCHED-CHAINAMINOTRANSFERVAL-RXN, value 524",
+     "shown": -97.40257394280161,
+     "raw": -97.40267463853469
+    },
+    {
+     "where": "BRANCHED-CHAINAMINOTRANSFERVAL-RXN, value 530",
+     "shown": -100.03199438852153,
+     "raw": -100.03213950060703
+    },
+    {
+     "where": "BRANCHED-CHAINAMINOTRANSFERVAL-RXN, value 561",
+     "shown": 38.373807200650845,
+     "raw": 38.37358621622523
+    },
+    {
+     "where": "DEOXYRIBOSE-P-ALD-RXN, value 5",
+     "shown": -1058.024077384849,
+     "raw": -1058.0253833768502
+    },
+    {
+     "where": "DEOXYRIBOSE-P-ALD-RXN, value 6",
+     "shown": -917.7543686330246,
+     "raw": -917.7555263080491
+    },
+    {
+     "where": "DEOXYRIBOSE-P-ALD-RXN, value 7",
+     "shown": -803.0689600976693,
+     "raw": -803.070069679763
+    },
+    {
+     "where": "KETOGLUTREDUCT-RXN, value 31",
+     "shown": 0.0,
+     "raw": -2.291428183860447e-12
+    },
+    {
+     "where": "KETOGLUTREDUCT-RXN, value 74",
+     "shown": 0.0,
+     "raw": -2.418045680207197e-09
+    },
+    {
+     "where": "KETOGLUTREDUCT-RXN, value 616",
+     "shown": 0.0,
+     "raw": -2.411989929365434e-13
+    },
+    {
+     "where": "O-SUCCHOMOSERLYASE-RXN, value 483",
+     "shown": 0.0,
+     "raw": -2.828172322748919e-14
+    },
+    {
+     "where": "O-SUCCHOMOSERLYASE-RXN, value 1011",
+     "shown": 0.0,
+     "raw": 7.229951967500345e-14
+    },
+    {
+     "where": "O-SUCCHOMOSERLYASE-RXN, value 1079",
+     "shown": 0.0,
+     "raw": -3.726768170875071e-13
+    },
+    {
+     "where": "PSERTRANSAMPYR-RXN, value 35",
+     "shown": -30.35044459622958,
+     "raw": -30.350484317415383
+    },
+    {
+     "where": "PSERTRANSAMPYR-RXN, value 37",
+     "shown": -32.7231630098251,
+     "raw": -32.723123363665465
+    },
+    {
+     "where": "PSERTRANSAMPYR-RXN, value 39",
+     "shown": -26.28772911240975,
+     "raw": -26.287687130561558
+    },
+    {
+     "where": "RXN-10856, value 10",
+     "shown": 0.0,
+     "raw": 1.0775707660760751e-14
+    },
+    {
+     "where": "RXN0-4641, value 554",
+     "shown": 0.0,
+     "raw": 5.266513212508501e-13
+    },
+    {
+     "where": "RXN0-4641, value 555",
+     "shown": 0.0,
+     "raw": -5.854514335336081e-14
+    },
+    {
+     "where": "RXN0-4641, value 558",
+     "shown": 0.0,
+     "raw": 5.863016646788925e-14
+    },
+    {
+     "where": "RXN0-7075, value 1",
+     "shown": 0.0,
+     "raw": -2.3017877055876702e-10
+    },
+    {
+     "where": "RXN0-7075, value 2",
+     "shown": 0.0,
+     "raw": 5.096821250932573e-12
+    },
+    {
+     "where": "RXN0-7075, value 6",
+     "shown": 0.0,
+     "raw": -2.267649052531211e-12
+    },
+    {
+     "where": "SUCCCOASYN-RXN, value 90",
+     "shown": 2460.4982364820607,
+     "raw": 2460.5036929334697
+    },
+    {
+     "where": "SUCCCOASYN-RXN, value 92",
+     "shown": -314.4216916105652,
+     "raw": -314.41035064757267
+    },
+    {
+     "where": "SUCCCOASYN-RXN, value 127",
+     "shown": -1921.1255608107895,
+     "raw": -1921.118171437709
+    },
+    {
+     "where": "URA-PHOSPH-RXN, value 1",
+     "shown": 28.059942348767777,
+     "raw": 28.05999999999994
+    },
+    {
+     "where": "URA-PHOSPH-RXN, value 2",
+     "shown": 28.059946705573793,
+     "raw": 28.05999999999991
+    },
+    {
+     "where": "URA-PHOSPH-RXN, value 3",
+     "shown": 28.059958646583482,
+     "raw": 28.059999999999995
+    }
+   ],
+   "reactions_without_a_rate": 0
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "reaction rates: mean",
+   "against": "the model's own output",
+   "compared": 6796,
+   "wrong": 4,
+   "blank": 0,
+   "largest_relative_difference": 1.0,
+   "examples": [
+    {
+     "where": "2TRANSKETO-RXN",
+     "shown": -564.3328696892007,
+     "raw": -564.3336187153465
+    },
+    {
+     "where": "RXN0-4641",
+     "shown": 0.0,
+     "raw": 3.513290762675591e-15
+    },
+    {
+     "where": "RXN0-7075",
+     "shown": 0.0,
+     "raw": -1.8252529352605914e-13
+    },
+    {
+     "where": "TRANSALDOL-RXN",
+     "shown": 300.2277654166365,
+     "raw": 300.2288318328435
+    }
+   ]
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "genome: direction of each gene",
+   "against": "the model's own output",
+   "compared": 4538,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "genome: length of each gene",
+   "against": "the model's own output",
+   "compared": 4538,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "genome: start of each gene from oriC",
+   "against": "the model's own output",
+   "compared": 4538,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "genome: every gene of the model is there",
+   "against": "the model's own output",
+   "compared": 1,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  }
+ ]
+}

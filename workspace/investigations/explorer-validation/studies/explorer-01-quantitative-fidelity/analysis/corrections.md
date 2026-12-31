@@ -1,0 +1,17 @@
+# Corrections of the reference
+
+Mistakes of `reference.py` or `compare_server.py`, found because a value differed, and corrected there. No limit was changed.
+A mismatch that is not listed here stays a mismatch.
+
+1. **Ribosomes on each protein's mRNA, mean.** The model has not written this list at the first step: its list is empty. The reference
+   counted it as zero ribosomes; the mean is now over the steps that have a list. With that, all 4,309 proteins agree in both recordings.
+2. **DnaA in all its forms.** The model's `monomer_counts` gives 319,843 copies at the first step of `basal_s0`; the raw molecule counts
+   give 133 (free, with ATP, with ADP). The list counts products of the hydrolysis of DnaA-ATP as DnaA. The reference is now the raw
+   counts plus the copies on promoters. Those are added up from the recorded changes of the three steps that move them (binding,
+   unbinding, and the replication fork knocking them off), because the model's own list of bound factors is written before the
+   fork's. This part rests on the recorder's file.
+3. **Withdrawn: PD00423 in all its forms.** With amino acids the Explorer's total differs from the model's list (67 against 63 at the last
+   step). A first reading blamed the list. The recorded changes show the list is right: at the last step the fork knocks two factors,
+   four copies, off their promoters, and the Explorer counts them both free and bound. It stays a mismatch.
+4. **Steps left out.** The first version compared molecules tracked one by one only over the steps shown. Steps the run recorded and the
+   reply does not hold are now counted, under `every-step-drawn`.

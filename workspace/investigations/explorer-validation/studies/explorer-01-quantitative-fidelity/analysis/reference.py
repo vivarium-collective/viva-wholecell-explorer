@@ -60,6 +60,11 @@ class Raw:
                 out[k] = r
         return out
 
+    def written(self, column) -> np.ndarray:
+        """Which steps have a list at all."""
+        import pyarrow.compute as pc
+        return np.concatenate([pc.list_value_length(self._pq.read_table(f, columns=[column]).column(0)).to_numpy() for f in self.files]) > 0
+
     def scalars(self) -> list:
         return [n for n in self.schema.names if re.match(r"(u?int|float|double|bool)", str(self.schema.field(n).type))]
 
@@ -129,6 +134,7 @@ class Build:
         self.monomer_half_life = dict(zip(self.monomers, (np.log(2) / plain(mono["deg_rate"]) / 60).tolist()))
         self.efficiency = dict(zip(self.monomers, plain(tl.translation_efficiencies_by_monomer).tolist()))
         self.reactions = sorted(me.reaction_stoich)
+        self.factors = [str(x) for x in s.process.transcription_regulation.tf_ids]
 
 
 def viva_mgen_alone(path, genes_csv) -> "tuple[np.ndarray, dict, dict]":
