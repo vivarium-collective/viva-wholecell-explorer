@@ -43,6 +43,16 @@ v2ecoli checkout are yours to run before a pull request.
 To walk the pages locally: `VIVA_MGEN_REPO=<viva-mgen checkout> python -m pytest tests/test_browser_walk.py`
 (Playwright's Chromium, `playwright install chromium`, or else the installed Chrome).
 
+A third job, *workbench (main): viva-mgen*, checks the Explorer as a workbench card, against the
+workbench's latest `main` rather than a release, so a workbench change that breaks the card shows on the
+next pull request here. The workbench serves viva-mgen's workspace; `tests/test_workbench_card.py` checks
+the card is listed, starts the Explorer under the workbench's address, and opens it in the workbench's
+panel and in a new tab, failing on any error in the Explorer's page (another viewer's error on the
+workbench's page is printed, not failed). Locally, it needs a viva-mgen checkout whose `.venv` has the
+workbench and this Explorer (`uv sync --extra workspace --extra explorer`, then `uv pip install -e
+<this checkout>`); the workbench runs with a home folder of its own, so it adds nothing to your list of
+workspaces.
+
 Before a pull request, also run the two end-to-end
 checks against a v2ecoli checkout:
 

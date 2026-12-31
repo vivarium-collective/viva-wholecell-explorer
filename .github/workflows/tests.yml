@@ -10,6 +10,11 @@ on:
   push:
     branches: [main]
 
+env:
+  # viva-mgen, for the two jobs that use it: pinned, so a change there cannot turn an Explorer pull request
+  # red; move it in its own pull request
+  VIVA_MGEN_REF: 7899b86eabf483ac768600072f769282334353cd    # viva-mgen main, 2026-12-21 (#84)
+
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -39,8 +44,6 @@ jobs:
   model-mgen:
     name: "model: viva-mgen"
     runs-on: ubuntu-latest
-    env:
-      VIVA_MGEN_REF: 51be70f00059c30da50836668409c80dd6f677ce    # viva-mgen main, 2026-12-12 (#82)
     steps:
       - uses: actions/checkout@v4
       - name: Check out viva-mgen
@@ -73,3 +76,39 @@ jobs:
           name: walk-shots
           path: walk-shots
           if-no-files-found: ignore
+
+  # The Explorer as a workbench card, against the workbench's latest main (not a release: a workbench change
+  # that breaks the card shows on the next Explorer pull request). The workbench serves viva-mgen's
+  # workspace, whose card is viva-mgen's; tests/test_workbench_card.py checks the card is listed, starts the
+  # Explorer under the workbench's address, and opens it in the panel and in a new tab, with no error in the
+  # Explorer's page.
+  workbench-main:
+    name: "workbench (main): viva-mgen"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out viva-mgen
+        uses: actions/checkout@v4
+        with:
+          repository: vivarium-collective/viva-mgen
+          ref: ${{ env.VIVA_MGEN_REF }}
+          path: viva-mgen
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+      - name: viva-mgen's environment, with the workbench from its main and this Explorer
+        run: |
+          cd viva-mgen
+          uv sync --frozen --extra workspace --extra explorer
+          uv pip install --python .venv/bin/python \
+            "vivarium-workbench @ git+https://github.com/vivarium-collective/vivarium-workbench.git@main" -e ..
+          # fails here if either is missing: the test would only skip
+          .venv/bin/python -c "import importlib.metadata as m, vivarium_workbench, viva_wholecell_explorer; print('vivarium-workbench', m.version('vivarium-workbench'))"
+      - name: The Explorer, pytest and a browser
+        run: |
+          uv venv --python 3.12
+          uv pip install -e ".[test]" playwright
+          .venv/bin/python -m playwright install --with-deps chromium
+      - name: Open the Explorer from its workbench card
+        env:
+          VIVA_MGEN_REPO: ${{ github.workspace }}/viva-mgen
+        run: .venv/bin/python -m pytest -q -rs -s tests/test_workbench_card.py
