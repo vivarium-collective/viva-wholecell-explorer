@@ -1,0 +1,253 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"part": "networks",
+"stopped": null,
+"values": [
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 461",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "ENO, step 461",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_h2o_e, step 461",
+"shown": "23.67",
+"server": 23.67,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_h_e, step 461",
+"shown": "29.73",
+"server": 29.73,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_lac_DASH_L_e, step 461",
+"shown": "34.88",
+"server": 34.88,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GAPD, step 461",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "PGK, step 461",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "PGM, step 461",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 442",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "ENO, step 442",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_h2o_e, step 442",
+"shown": "23.67",
+"server": 23.67,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_h_e, step 442",
+"shown": "29.73",
+"server": 29.73,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_lac_DASH_L_e, step 442",
+"shown": "34.88",
+"server": 34.88,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GAPD, step 442",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "PGK, step 442",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "PGM, step 442",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 397",
+"shown": "222",
+"server": 222,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "ENO, step 397",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_h2o_e, step 397",
+"shown": "23.67",
+"server": 23.67,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_h_e, step 397",
+"shown": "29.73",
+"server": 29.73,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "EX_lac_DASH_L_e, step 397",
+"shown": "34.88",
+"server": 34.88,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GAPD, step 397",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "PGK, step 397",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "PGM, step 397",
+"shown": "39.89",
+"server": 39.89,
+"right": true,
+"unit": null,
+"basis": "net"
+}
+],
+"charts": [],
+"small": [],
+"nothing": [
+"metabolism map: no time course in this recording"
+]
+}

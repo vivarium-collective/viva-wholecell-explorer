@@ -1,0 +1,4 @@
+# Pages that show numbers and that compare_pages.py does not open. While any is listed, "every page" is not covered and that limit cannot pass.
+- {page: Plots, why: "shows the series a user adds; the same chart code, not opened here"}
+- {page: Compare variants, why: "its statistics are the subject of study 2"}
+- {page: Chat, why: "answers a question through the server; not opened here"}

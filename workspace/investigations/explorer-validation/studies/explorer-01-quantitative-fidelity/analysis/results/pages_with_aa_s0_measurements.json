@@ -1,0 +1,2575 @@
+{
+"run": "with_aa_s0",
+"model": "v2ecoli",
+"part": "measurements",
+"stopped": null,
+"values": [
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__did_initialize",
+"shown": "5,457",
+"server": 5457.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__did_initialize"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__did_initialize",
+"shown": "8,733",
+"server": 8733.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__did_initialize"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__dry_mass",
+"shown": "841",
+"server": 840.5875313949623,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__dry_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__dry_mass",
+"shown": "1,638",
+"server": 1637.5009544633717,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__dry_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__promoter_high_free",
+"shown": "8",
+"server": 8.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__promoter_high_free"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__replication_data__promoter_high_free",
+"shown": "16",
+"server": 16.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__promoter_high_free"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__oriC_high_bound_atp",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__oriC_high_bound_atp"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rna_synth_prob__max_p",
+"shown": "0.00511",
+"server": 0.005111723083855489,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_synth_prob__max_p"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rna_synth_prob__max_p",
+"shown": "0.00382",
+"server": 0.003820340410039365,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_synth_prob__max_p"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__growth_limits__rela_conc",
+"shown": "0.0522",
+"server": 0.05215201395254079,
+"right": true,
+"unit": "µM",
+"basis": "listeners__growth_limits__rela_conc"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__growth_limits__rela_conc",
+"shown": "0.0258",
+"server": 0.025806055307463802,
+"right": true,
+"unit": "µM",
+"basis": "listeners__growth_limits__rela_conc"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rnap_data__did_stall",
+"shown": "157",
+"server": 157.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__did_stall"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rnap_data__did_stall",
+"shown": "316",
+"server": 316.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__did_stall"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__rRNA5S_initiated",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA5S_initiated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__rRNA5S_initiated",
+"shown": "52",
+"server": 52.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA5S_initiated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__max_p",
+"shown": "0.000477",
+"server": 0.0004774411087715528,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__max_p"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__max_p",
+"shown": "0.000308",
+"server": 0.00030801754581228437,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__max_p"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rnap_data__did_initialize",
+"shown": "213",
+"server": 213.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__did_initialize"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rnap_data__did_initialize",
+"shown": "285",
+"server": 285.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__did_initialize"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__flagellum_mass",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__flagellum_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__water_mass",
+"shown": "1,961",
+"server": 1961.3644324213706,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__water_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__water_mass",
+"shown": "3,815",
+"server": 3815.1263383611863,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__water_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__inner_membrane_mass",
+"shown": "24.5",
+"server": 24.455489138301072,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__inner_membrane_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__inner_membrane_mass",
+"shown": "43.7",
+"server": 43.66412069798583,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__inner_membrane_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__effective_elongation_rate",
+"shown": "21.5",
+"server": 21.45444006492001,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__effective_elongation_rate"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__effective_elongation_rate",
+"shown": "21.5",
+"server": 21.519834670908345,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__effective_elongation_rate"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__protein_mass_fraction",
+"shown": "0.447",
+"server": 0.4472239674520023,
+"right": true,
+"unit": "",
+"basis": "listeners__mass__protein_mass_fraction"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__protein_mass_fraction",
+"shown": "0.401",
+"server": 0.40093628523792985,
+"right": true,
+"unit": "",
+"basis": "listeners__mass__protein_mass_fraction"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__actual_elongations",
+"shown": "925k",
+"server": 925330.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__actual_elongations"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__actual_elongations",
+"shown": "1.8M",
+"server": 1785845.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__actual_elongations"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__log_likelihood",
+"shown": "0 · zero unless initiation runs in Poisson mode",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__log_likelihood"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__growth_limits__spot_syn",
+"shown": "0.158",
+"server": 0.15762946217155455,
+"right": true,
+"unit": "µM/s",
+"basis": "listeners__growth_limits__spot_syn"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__growth_limits__spot_syn",
+"shown": "0.14",
+"server": 0.14029110067148504,
+"right": true,
+"unit": "µM/s",
+"basis": "listeners__growth_limits__spot_syn"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__dnaA_binding__chromosome__occupied",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__dnaA_binding__chromosome__occupied"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__dnaA_binding__dnaap__n_bound",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__dnaA_binding__dnaap__n_bound"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__oriC_high_bound_adp",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__oriC_high_bound_adp"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__outer_membrane_mass",
+"shown": "30.6",
+"server": 30.564355800897935,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__outer_membrane_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__outer_membrane_mass",
+"shown": "50.3",
+"server": 50.26488201505274,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__outer_membrane_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__fba_results__objective_value",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__fba_results__objective_value"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__fba_results__objective_value",
+"shown": "0.984",
+"server": 0.984051754094719,
+"right": true,
+"unit": "",
+"basis": "listeners__fba_results__objective_value"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__full_chromosome",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__full_chromosome"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__unique_molecule_counts__full_chromosome",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__full_chromosome"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__gene",
+"shown": "12.1k",
+"server": 12105.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__gene"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__unique_molecule_counts__gene",
+"shown": "22.5k",
+"server": 22472.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__gene"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__cytosol_mass",
+"shown": "2,692",
+"server": 2691.84296004478,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__cytosol_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__cytosol_mass",
+"shown": "5,257",
+"server": 5256.912964263241,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__cytosol_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rna_degradation_listener__fract_endo_rrna_counts",
+"shown": "0.0131",
+"server": 0.013126097350808882,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_degradation_listener__fract_endo_rrna_counts"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rna_degradation_listener__fract_endo_rrna_counts",
+"shown": "0.00987",
+"server": 0.009868174334175027,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_degradation_listener__fract_endo_rrna_counts"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rnap_data__n_total_collisions",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__n_total_collisions"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rnap_data__n_total_collisions",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__n_total_collisions"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__rna_mass",
+"shown": "144",
+"server": 143.51814050072463,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__rna_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__rna_mass",
+"shown": "272",
+"server": 272.2669421130299,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__rna_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__dnaA_binding__oric__low_affinity_occupied",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__dnaA_binding__oric__low_affinity_occupied"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__rRNA23S_init_prob",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA23S_init_prob"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__rRNA23S_init_prob",
+"shown": "0.154",
+"server": 0.1543859649122807,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA23S_init_prob"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__dna_mass",
+"shown": "12.7",
+"server": 12.7151168898309,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__dna_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__dna_mass",
+"shown": "23.6",
+"server": 23.60400520449728,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__dna_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__extracellular_mass",
+"shown": "3.61",
+"server": 3.6055371607853273,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__extracellular_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__extracellular_mass",
+"shown": "5.78",
+"server": 5.781186426527499,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__extracellular_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__growth_limits__active_ribosome_allocated",
+"shown": "43.1k",
+"server": 43130.0,
+"right": true,
+"unit": "",
+"basis": "listeners__growth_limits__active_ribosome_allocated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__growth_limits__active_ribosome_allocated",
+"shown": "83k",
+"server": 82986.0,
+"right": true,
+"unit": "",
+"basis": "listeners__growth_limits__active_ribosome_allocated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rnap_data__termination_loss",
+"shown": "5,566",
+"server": 5566.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__termination_loss"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rnap_data__termination_loss",
+"shown": "9,843",
+"server": 9843.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__termination_loss"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__active_replisome",
+"shown": "6",
+"server": 6.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__active_replisome"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__unique_molecule_counts__active_replisome",
+"shown": "12",
+"server": 12.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__active_replisome"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__oriC_low_bound_atp",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__oriC_low_bound_atp"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__enzyme_kinetics__counts_to_molar",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": "",
+"basis": "listeners__enzyme_kinetics__counts_to_molar"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__enzyme_kinetics__counts_to_molar",
+"shown": "3.35e-7",
+"server": 3.351435754216078e-07,
+"right": true,
+"unit": "",
+"basis": "listeners__enzyme_kinetics__counts_to_molar"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__cell_mass",
+"shown": "2,802",
+"server": 2801.951963816333,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__cell_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__cell_mass",
+"shown": "5,453",
+"server": 5452.627292824558,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__cell_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__tRna_mass",
+"shown": "19",
+"server": 18.954207847355264,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__tRna_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__tRna_mass",
+"shown": "34.5",
+"server": 34.5080713093312,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__tRna_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__DnaA_box",
+"shown": "876",
+"server": 876.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__DnaA_box"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__unique_molecule_counts__DnaA_box",
+"shown": "1,638",
+"server": 1638.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__DnaA_box"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__projection_mass",
+"shown": "2.48",
+"server": 2.4832820730912304,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__projection_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__projection_mass",
+"shown": "4.24",
+"server": 4.243880622121161,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__projection_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__dnaA_binding__free_DnaA_ATP_nM",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "nM",
+"basis": "listeners__dnaA_binding__free_DnaA_ATP_nM"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__rRNA16S_init_prob",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA16S_init_prob"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__rRNA16S_init_prob",
+"shown": "0.154",
+"server": 0.1543859649122807,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA16S_init_prob"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__dnaA_binding__total_DnaA_bound",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__dnaA_binding__total_DnaA_bound"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rna_maturation_listener__total_maturation_events",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_maturation_listener__total_maturation_events"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rna_maturation_listener__total_maturation_events",
+"shown": "160",
+"server": 160.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_maturation_listener__total_maturation_events"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rna_synth_prob__total_rna_init",
+"shown": "213",
+"server": 213.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_synth_prob__total_rna_init"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rna_synth_prob__total_rna_init",
+"shown": "285",
+"server": 285.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_synth_prob__total_rna_init"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rnap_data__actual_elongations",
+"shown": "249k",
+"server": 248803.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__actual_elongations"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rnap_data__actual_elongations",
+"shown": "351k",
+"server": 351116.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__actual_elongations"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__likelihood__total",
+"shown": "0 · zero unless initiation runs in Poisson mode",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__likelihood__total"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__ribosomes_initialized",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__ribosomes_initialized"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__dnaA_binding__dnaap__n_total",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__dnaA_binding__dnaap__n_total"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__termination_loss",
+"shown": "50k",
+"server": 50008.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__termination_loss"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__termination_loss",
+"shown": "93.9k",
+"server": 93912.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__termination_loss"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__rRNA5S_init_prob",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA5S_init_prob"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__rRNA5S_init_prob",
+"shown": "0.182",
+"server": 0.1824561403508772,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA5S_init_prob"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__free_DnaA_boxes",
+"shown": "876",
+"server": 876.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__free_DnaA_boxes"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__replication_data__free_DnaA_boxes",
+"shown": "1,638",
+"server": 1638.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__free_DnaA_boxes"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__mRna_mass",
+"shown": "5.28",
+"server": 5.2783243892210745,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__mRna_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__mRna_mass",
+"shown": "14.4",
+"server": 14.385796339369877,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__mRna_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__likelihood__transcript_init",
+"shown": "0 · zero unless initiation runs in Poisson mode",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__likelihood__transcript_init"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__oriC_high_free",
+"shown": "12",
+"server": 12.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__oriC_high_free"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__replication_data__oriC_high_free",
+"shown": "24",
+"server": 24.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__oriC_high_free"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__total_rRNA_initiated",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__total_rRNA_initiated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__total_rRNA_initiated",
+"shown": "44",
+"server": 44.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__total_rRNA_initiated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__total_rRNA_init_prob",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__total_rRNA_init_prob"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__total_rRNA_init_prob",
+"shown": "0.154",
+"server": 0.1543859649122807,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__total_rRNA_init_prob"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__dnaA_binding__oric__n_bound",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__dnaA_binding__oric__n_bound"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__chromosome_domain",
+"shown": "7",
+"server": 7.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__chromosome_domain"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__unique_molecule_counts__chromosome_domain",
+"shown": "15",
+"server": 15.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__chromosome_domain"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__process_elongation_rate",
+"shown": "23.2",
+"server": 23.219159474007164,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__process_elongation_rate"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__process_elongation_rate",
+"shown": "23.4",
+"server": 23.376410090501842,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__process_elongation_rate"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rnap_data__log_likelihood",
+"shown": "0 · zero unless initiation runs in Poisson mode",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__log_likelihood"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__transcript_elongation_listener__count_NTPs_used",
+"shown": "249k",
+"server": 248803.0,
+"right": true,
+"unit": "",
+"basis": "listeners__transcript_elongation_listener__count_NTPs_used"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__transcript_elongation_listener__count_NTPs_used",
+"shown": "351k",
+"server": 351116.0,
+"right": true,
+"unit": "",
+"basis": "listeners__transcript_elongation_listener__count_NTPs_used"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__rna_mass_fraction",
+"shown": "0.171",
+"server": 0.1707355095578863,
+"right": true,
+"unit": "",
+"basis": "listeners__mass__rna_mass_fraction"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__rna_mass_fraction",
+"shown": "0.166",
+"server": 0.1662697913982316,
+"right": true,
+"unit": "",
+"basis": "listeners__mass__rna_mass_fraction"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__critical_mass_per_oriC",
+"shown": "0.718",
+"server": 0.7184492214913676,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__critical_mass_per_oriC"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__replication_data__critical_mass_per_oriC",
+"shown": "0.699",
+"server": 0.6987410876121286,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__critical_mass_per_oriC"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__smallMolecule_mass",
+"shown": "308",
+"server": 308.4233832232676,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__smallMolecule_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__smallMolecule_mass",
+"shown": "685",
+"server": 685.0964573897355,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__smallMolecule_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__active_ribosome",
+"shown": "38.9k",
+"server": 38905.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__active_ribosome"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__unique_molecule_counts__active_ribosome",
+"shown": "74.7k",
+"server": 74729.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__active_ribosome"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__total_rna_init",
+"shown": "213",
+"server": 213.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__total_rna_init"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__total_rna_init",
+"shown": "285",
+"server": 285.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__total_rna_init"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__likelihood__polypeptide_init",
+"shown": "0 · zero unless initiation runs in Poisson mode",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__likelihood__polypeptide_init"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__dnaA_binding__chromosome__occupied_count",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__dnaA_binding__chromosome__occupied_count"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__periplasm_mass",
+"shown": "35.6",
+"server": 35.60387708514471,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__periplasm_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__periplasm_mass",
+"shown": "69.7",
+"server": 69.73333820584756,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__periplasm_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rna_degradation_listener__fraction_active_endoRNases",
+"shown": "0.0665",
+"server": 0.06650750595475427,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_degradation_listener__fraction_active_endoRNases"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rna_degradation_listener__fraction_active_endoRNases",
+"shown": "0.0585",
+"server": 0.05845424879189892,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_degradation_listener__fraction_active_endoRNases"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__total_DnaA_boxes",
+"shown": "876",
+"server": 876.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__total_DnaA_boxes"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__replication_data__total_DnaA_boxes",
+"shown": "1,638",
+"server": 1638.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__total_DnaA_boxes"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rna_degradation_listener__diff_relative_first_order_decay",
+"shown": "4.16",
+"server": 4.156955441298836,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_degradation_listener__diff_relative_first_order_decay"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rna_degradation_listener__diff_relative_first_order_decay",
+"shown": "13",
+"server": 13.018000597690792,
+"right": true,
+"unit": "",
+"basis": "listeners__rna_degradation_listener__diff_relative_first_order_decay"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__promoter_high_bound_atp",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__promoter_high_bound_atp"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__chromosomal_high_bound_atp",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__chromosomal_high_bound_atp"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__rRNA23S_initiated",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA23S_initiated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__rRNA23S_initiated",
+"shown": "44",
+"server": 44.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__rRNA23S_initiated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__replication_data__promoter_high_bound_adp",
+"shown": "0 · written by steps not in this model",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__replication_data__promoter_high_bound_adp"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__chromosomal_segment",
+"shown": "0 · none: supercoiling is off",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__chromosomal_segment"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__oriC",
+"shown": "4",
+"server": 4.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__oriC"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__unique_molecule_counts__oriC",
+"shown": "8",
+"server": 8.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__oriC"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__unique_molecule_counts__RNA",
+"shown": "9,662",
+"server": 9662.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__RNA"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__unique_molecule_counts__RNA",
+"shown": "21.9k",
+"server": 21941.0,
+"right": true,
+"unit": "",
+"basis": "listeners__unique_molecule_counts__RNA"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__ribosome_data__num_trpA_terminated",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__num_trpA_terminated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__ribosome_data__num_trpA_terminated",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__ribosome_data__num_trpA_terminated"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__instantaneous_growth_rate",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__mass__instantaneous_growth_rate"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__instantaneous_growth_rate",
+"shown": "0.000451",
+"server": 0.00045050185342136923,
+"right": true,
+"unit": "",
+"basis": "listeners__mass__instantaneous_growth_rate"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rnap_data__n_headon_collisions",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__n_headon_collisions"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rnap_data__n_headon_collisions",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__n_headon_collisions"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__dry_mass_fold_change",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": "",
+"basis": "listeners__mass__dry_mass_fold_change"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__dry_mass_fold_change",
+"shown": "1.95",
+"server": 1.9480433545640687,
+"right": true,
+"unit": "",
+"basis": "listeners__mass__dry_mass_fold_change"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__fba_results__coefficient",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__fba_results__coefficient"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__fba_results__coefficient",
+"shown": "330",
+"server": 330.34494700961983,
+"right": true,
+"unit": "",
+"basis": "listeners__fba_results__coefficient"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__mass__pilus_mass",
+"shown": "0.0381",
+"server": 0.03814236828134186,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__pilus_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__mass__pilus_mass",
+"shown": "0.0507",
+"server": 0.05073226214825307,
+"right": true,
+"unit": "fg",
+"basis": "listeners__mass__pilus_mass"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__fba_results__translation_gtp",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__fba_results__translation_gtp"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__fba_results__translation_gtp",
+"shown": "7.5M",
+"server": 7500549.0,
+"right": true,
+"unit": "",
+"basis": "listeners__fba_results__translation_gtp"
+},
+{
+"page": "measurements",
+"kind": "recorded number, first",
+"where": "listeners__rnap_data__n_removed_ribosomes",
+"shown": "0",
+"server": 0.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__n_removed_ribosomes"
+},
+{
+"page": "measurements",
+"kind": "recorded number, last",
+"where": "listeners__rnap_data__n_removed_ribosomes",
+"shown": "114",
+"server": 114.0,
+"right": true,
+"unit": "",
+"basis": "listeners__rnap_data__n_removed_ribosomes"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "coefficient, 810 s",
+"shown": "330.4",
+"server": 330.3513068493693,
+"right": true,
+"unit": "",
+"basis": " | 330.4 t = 13.5 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "objective value, 439 s",
+"shown": "0.5157",
+"server": 0.5157101005458349,
+"right": true,
+"unit": "",
+"basis": " | 0.5157 t = 7.3 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "translation gtp, 650 s",
+"shown": "5.420e+6",
+"server": 5420032.8,
+"right": true,
+"unit": "",
+"basis": " | 5.420e+6 t = 10.8 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "count NTPs used, 987 s",
+"shown": "3.260e+5",
+"server": 325990,
+"right": true,
+"unit": "",
+"basis": " | 3.260e+5 t = 16.5 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "diff relative first order decay, 1139 s",
+"shown": "11.91",
+"server": 11.91276903339096,
+"right": true,
+"unit": "",
+"basis": " | 11.91 t = 19.0 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "fract endo rrna counts, 1026 s",
+"shown": "0.01008",
+"server": 0.010081260993669752,
+"right": true,
+"unit": "",
+"basis": " | 0.01008 t = 17.1 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "fraction active endoRNases, 1034 s",
+"shown": "0.06133",
+"server": 0.0613268152059126,
+"right": true,
+"unit": "",
+"basis": " | 0.06133 t = 17.2 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "fragment bases digested, 861 s",
+"shown": "8.667e+4",
+"server": 86667,
+"right": true,
+"unit": "",
+"basis": " | 8.667e+4 t = 14.3 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "nucleotides from degradation, 434 s",
+"shown": "6.692e+4",
+"server": 66916,
+"right": true,
+"unit": "",
+"basis": " | 6.692e+4 t = 7.2 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "rRNA5S init prob, 1060 s",
+"shown": "0.2286",
+"server": 0.22857142857142854,
+"right": true,
+"unit": "",
+"basis": " | 0.2286 t = 17.7 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "process elongation rate, 714 s",
+"shown": "23.29",
+"server": 23.291044837547215,
+"right": true,
+"unit": "",
+"basis": " | 23.29 t = 11.9 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "did initialize, 1011 s",
+"shown": "7049",
+"server": 7049,
+"right": true,
+"unit": "",
+"basis": " | 7049 t = 16.8 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "rRNA16S initiated, 1049 s",
+"shown": "40.00",
+"server": 40,
+"right": true,
+"unit": "",
+"basis": " | 40.00 t = 17.5 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "rRNA23S init prob, 324 s",
+"shown": "0.1027",
+"server": 0.10267857142857142,
+"right": true,
+"unit": "",
+"basis": " | 0.1027 t = 5.4 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "did terminate, 720 s",
+"shown": "5856",
+"server": 5856,
+"right": true,
+"unit": "",
+"basis": " | 5856 t = 12.0 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "effective elongation rate, 638 s",
+"shown": "21.42",
+"server": 21.418645822894746,
+"right": true,
+"unit": "",
+"basis": " | 21.42 t = 10.6 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "max p, 484 s",
+"shown": "0.0005071",
+"server": 0.0005071005585585094,
+"right": true,
+"unit": "",
+"basis": " | 0.0005071 t = 8.1 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "actual elongations, 800 s",
+"shown": "1.402e+6",
+"server": 1401896,
+"right": true,
+"unit": "",
+"basis": " | 1.402e+6 t = 13.3 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "total rRNA init prob, 1212 s",
+"shown": "0.1132",
+"server": 0.11320754716981132,
+"right": true,
+"unit": "",
+"basis": " | 0.1132 t = 20.2 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "total rRNA initiated, 987 s",
+"shown": "45.00",
+"server": 45,
+"right": true,
+"unit": "",
+"basis": " | 45.00 t = 16.5 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "num trpA terminated, 447 s",
+"shown": "3.000",
+"server": 3,
+"right": true,
+"unit": "",
+"basis": " | 3.000 t = 7.4 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "rRNA23S initiated, 1097 s",
+"shown": "37.00",
+"server": 37,
+"right": true,
+"unit": "",
+"basis": " | 37.00 t = 18.3 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "termination loss, 915 s",
+"shown": "7.607e+4",
+"server": 76068,
+"right": true,
+"unit": "",
+"basis": " | 7.607e+4 t = 15.2 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "active ribosome allocated, 461 s",
+"shown": "5.490e+4",
+"server": 54899,
+"right": true,
+"unit": "",
+"basis": " | 5.490e+4 t = 7.7 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "ppgpp conc, 591 s",
+"shown": "19.90",
+"server": 19.89685905780864,
+"right": true,
+"unit": "µM",
+"basis": "µM | 19.90 µM t = 9.8 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "rela conc, 538 s",
+"shown": "0.03641",
+"server": 0.036409438665143394,
+"right": true,
+"unit": "µM",
+"basis": "µM | 0.03641 µM t = 9.0 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "ribosome conc, 764 s",
+"shown": "26.76",
+"server": 26.762383944432074,
+"right": true,
+"unit": "µM",
+"basis": "µM | 26.76 µM t = 12.7 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "spot conc, 272 s",
+"shown": "0.05525",
+"server": 0.05525307853483418,
+"right": true,
+"unit": "µM",
+"basis": "µM | 0.05525 µM t = 4.5 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "spot deg, 391 s",
+"shown": "0.1550",
+"server": 0.15499116100472443,
+"right": true,
+"unit": "µM/s",
+"basis": "µM/s | 0.1550 µM/s t = 6.5 min"
+},
+{
+"page": "one listener",
+"kind": "chart, pointing at it",
+"where": "spot syn, 572 s",
+"shown": "0.1361",
+"server": 0.1360991981861432,
+"right": true,
+"unit": "µM/s",
+"basis": "µM/s | 0.1361 µM/s t = 9.5 min"
+}
+],
+"charts": [
+{
+"page": "one listener",
+"address": "recorded=listeners__fba_results__coefficient",
+"title": "coefficient",
+"series": "coefficient",
+"unit": "",
+"axis": [],
+"aria": "coefficient over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.07550295747292424,
+"axis_off": 0.02312395821635249,
+"axis_labels": [
+"0",
+"200"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__fba_results__coefficient",
+"title": "objective value",
+"series": "objective value",
+"unit": "",
+"axis": [],
+"aria": "objective value over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05085646174412517,
+"axis_off": 0.002887129564427937,
+"axis_labels": [
+"0",
+"0.5",
+"1"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__fba_results__coefficient",
+"title": "translation gtp",
+"series": "translation gtp",
+"unit": "",
+"axis": [],
+"aria": "translation gtp over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.052324249623517005,
+"axis_off": 0.00885923104955566,
+"axis_labels": [
+"0",
+"5.0M"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__transcript_elongation_listener__count_NTPs_used",
+"title": "count NTPs used",
+"series": "count NTPs used",
+"unit": "",
+"axis": [],
+"aria": "count NTPs used over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050876702540463725,
+"axis_off": 0.0,
+"axis_labels": [
+"300k",
+"400k"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__rna_degradation_listener__diff_relative_first_order_decay",
+"title": "diff relative first order decay",
+"series": "diff relative first order decay",
+"unit": "",
+"axis": [],
+"aria": "diff relative first order decay over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05093117879788167,
+"axis_off": 0.0012555014414061816,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__rna_degradation_listener__diff_relative_first_order_decay",
+"title": "fract endo rrna counts",
+"series": "fract endo rrna counts",
+"unit": "",
+"axis": [],
+"aria": "fract endo rrna counts over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05244537544903238,
+"axis_off": 0.0,
+"axis_labels": [
+"0.01",
+"0.012"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__rna_degradation_listener__diff_relative_first_order_decay",
+"title": "fraction active endoRNases",
+"series": "fraction active endoRNases",
+"unit": "",
+"axis": [],
+"aria": "fraction active endoRNases over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.052425846932351305,
+"axis_off": 0.0,
+"axis_labels": [
+"0.075",
+"0.1",
+"0.125"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__rna_degradation_listener__diff_relative_first_order_decay",
+"title": "fragment bases digested",
+"series": "fragment bases digested",
+"unit": "",
+"axis": [],
+"aria": "fragment bases digested over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05153584742190276,
+"axis_off": 0.0033585443413528537,
+"axis_labels": [
+"0",
+"100k",
+"200k"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__rna_degradation_listener__diff_relative_first_order_decay",
+"title": "nucleotides from degradation",
+"series": "nucleotides from degradation",
+"unit": "",
+"axis": [],
+"aria": "nucleotides from degradation over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05244464423515183,
+"axis_off": 0.002564650671416757,
+"axis_labels": [
+"0",
+"100k"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "rRNA5S init prob",
+"series": "rRNA5S init prob",
+"unit": "",
+"axis": [],
+"aria": "rRNA5S init prob over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05271852288633738,
+"axis_off": 0.004742397838029433,
+"axis_labels": [
+"0",
+"0.2"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "process elongation rate",
+"series": "process elongation rate",
+"unit": "",
+"axis": [],
+"aria": "process elongation rate over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051238090711919426,
+"axis_off": 0.0,
+"axis_labels": [
+"23.3"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "did initialize",
+"series": "did initialize",
+"unit": "",
+"axis": [],
+"aria": "did initialize over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05025525066699288,
+"axis_off": 0.0008174747862597087,
+"axis_labels": [
+"4,000",
+"6,000",
+"8,000"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "rRNA16S initiated",
+"series": "rRNA16S initiated",
+"unit": "",
+"axis": [],
+"aria": "rRNA16S initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050362334711365975,
+"axis_off": 0.0021802605104994655,
+"axis_labels": [
+"0",
+"25",
+"50"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "rRNA23S init prob",
+"series": "rRNA23S init prob",
+"unit": "",
+"axis": [],
+"aria": "rRNA23S init prob over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050488358570945024,
+"axis_off": 0.000822525744382574,
+"axis_labels": [
+"0",
+"0.1",
+"0.2"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "did terminate",
+"series": "did terminate",
+"unit": "",
+"axis": [],
+"aria": "did terminate over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05158463628561094,
+"axis_off": 0.002083409533170766,
+"axis_labels": [
+"4,000",
+"6,000",
+"8,000"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "effective elongation rate",
+"series": "effective elongation rate",
+"unit": "",
+"axis": [],
+"aria": "effective elongation rate over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05326196106253178,
+"axis_off": 0.0,
+"axis_labels": [
+"21.4",
+"21.5"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "max p",
+"series": "max p",
+"unit": "",
+"axis": [],
+"aria": "max p over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05127680678209501,
+"axis_off": 0.0,
+"axis_labels": [
+"0.0004",
+"0.0006"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "actual elongations",
+"series": "actual elongations",
+"unit": "",
+"axis": [],
+"aria": "actual elongations over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050593254761466255,
+"axis_off": 0.0,
+"axis_labels": [
+"1.0M",
+"1.5M"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "total rRNA init prob",
+"series": "total rRNA init prob",
+"unit": "",
+"axis": [],
+"aria": "total rRNA init prob over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050488358570945024,
+"axis_off": 0.000822525744382574,
+"axis_labels": [
+"0",
+"0.1",
+"0.2"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "total rRNA initiated",
+"series": "total rRNA initiated",
+"unit": "",
+"axis": [],
+"aria": "total rRNA initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050362334711365975,
+"axis_off": 0.0021802605104994655,
+"axis_labels": [
+"0",
+"25",
+"50"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "num trpA terminated",
+"series": "num trpA terminated",
+"unit": "",
+"axis": [],
+"aria": "num trpA terminated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050767437394320325,
+"axis_off": 0.013876474455756238,
+"axis_labels": [
+"0",
+"10"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "rRNA23S initiated",
+"series": "rRNA23S initiated",
+"unit": "",
+"axis": [],
+"aria": "rRNA23S initiated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050362334711365975,
+"axis_off": 0.0021802605104994655,
+"axis_labels": [
+"0",
+"25",
+"50"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__ribosome_data__actual_elongations",
+"title": "termination loss",
+"series": "termination loss",
+"unit": "",
+"axis": [],
+"aria": "termination loss over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05025525066699288,
+"axis_off": 0.0,
+"axis_labels": [
+"60k",
+"80k"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__growth_limits__active_ribosome_allocated",
+"title": "active ribosome allocated",
+"series": "active ribosome allocated",
+"unit": "",
+"axis": [],
+"aria": "active ribosome allocated over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.054116326323690345,
+"axis_off": 0.0,
+"axis_labels": [
+"60k",
+"80k"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__growth_limits__active_ribosome_allocated",
+"title": "ppgpp conc",
+"series": "ppgpp conc",
+"unit": "µM",
+"axis": [
+"µM"
+],
+"aria": "ppgpp conc over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05320622741847103,
+"axis_off": 0.004463774252599251,
+"axis_labels": [
+"19",
+"20"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__growth_limits__active_ribosome_allocated",
+"title": "rela conc",
+"series": "rela conc",
+"unit": "µM",
+"axis": [
+"µM"
+],
+"aria": "rela conc over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05025525066699288,
+"axis_off": 0.0,
+"axis_labels": [
+"0.03",
+"0.04",
+"0.05"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__growth_limits__active_ribosome_allocated",
+"title": "ribosome conc",
+"series": "ribosome conc",
+"unit": "µM",
+"axis": [
+"µM"
+],
+"aria": "ribosome conc over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05221144321959059,
+"axis_off": 0.0014857350454775542,
+"axis_labels": [
+"27",
+"28"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__growth_limits__active_ribosome_allocated",
+"title": "spot conc",
+"series": "spot conc",
+"unit": "µM",
+"axis": [
+"µM"
+],
+"aria": "spot conc over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05047237597305099,
+"axis_off": 0.0,
+"axis_labels": [
+"0.05",
+"0.055",
+"0.06"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__growth_limits__active_ribosome_allocated",
+"title": "spot deg",
+"series": "spot deg",
+"unit": "µM/s",
+"axis": [
+"µM/s"
+],
+"aria": "spot deg over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050366062986256566,
+"axis_off": 0.0,
+"axis_labels": [
+"0.16",
+"0.18"
+]
+},
+{
+"page": "one listener",
+"address": "recorded=listeners__growth_limits__active_ribosome_allocated",
+"title": "spot syn",
+"series": "spot syn",
+"unit": "µM/s",
+"axis": [
+"µM/s"
+],
+"aria": "spot syn over the run",
+"points": 1263,
+"not_recorded": 0,
+"drawn": 1263,
+"first": 0,
+"last": 1262,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05047237597299414,
+"axis_off": 0.0,
+"axis_labels": [
+"0.14"
+]
+}
+],
+"small": [],
+"nothing": []
+}

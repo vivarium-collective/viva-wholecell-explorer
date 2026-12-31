@@ -1,0 +1,1511 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "views",
+"stopped": null,
+"values": [
+{
+"page": "genome",
+"kind": "first base",
+"where": "EG10609",
+"shown": "3,399,978",
+"server": 3399978,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "EG10609",
+"shown": "3,398,875",
+"server": 3398875,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "EG10609",
+"shown": "1,104",
+"server": 1104,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "EG10609",
+"shown": "525,881",
+"server": 525881,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "G7682",
+"shown": "3,380,743",
+"server": 3380743,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "G7682",
+"shown": "3,382,110",
+"server": 3382110,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "G7682",
+"shown": "1,368",
+"server": 1368,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "G7682",
+"shown": "545,116",
+"server": 545116,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "EG10562",
+"shown": "3,553,085",
+"server": 3553085,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "EG10562",
+"shown": "3,555,790",
+"server": 3555790,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "EG10562",
+"shown": "2,706",
+"server": 2706,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "EG10562",
+"shown": "372,774",
+"server": 372774,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "EG10315",
+"shown": "4,548,808",
+"server": 4548808,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "EG10315",
+"shown": "4,549,710",
+"server": 4549710,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "EG10315",
+"shown": "903",
+"server": 903,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "EG10315",
+"shown": "622,948",
+"server": 622948,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "EG30063",
+"shown": "2,313,084",
+"server": 2313084,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "EG30063",
+"shown": "2,313,176",
+"server": 2313176,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "EG30063",
+"shown": "93",
+"server": 93,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "EG30063",
+"shown": "1,612,775",
+"server": 1612775,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "EG11828",
+"shown": "4,041,433",
+"server": 4041433,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "EG11828",
+"shown": "4,040,906",
+"server": 4040906,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "EG11828",
+"shown": "528",
+"server": 528,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "EG11828",
+"shown": "115,573",
+"server": 115573,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "G7037",
+"shown": "1,998,479",
+"server": 1998479,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "G7037",
+"shown": "1,997,811",
+"server": 1997811,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "G7037",
+"shown": "669",
+"server": 669,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "G7037",
+"shown": "1,927,380",
+"server": 1927380,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "G6979",
+"shown": "1,877,532",
+"server": 1877532,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "G6979",
+"shown": "1,877,278",
+"server": 1877278,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "G6979",
+"shown": "255",
+"server": 255,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "G6979",
+"shown": "2,048,327",
+"server": 2048327,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "EG12229",
+"shown": "3,637,410",
+"server": 3637410,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "EG12229",
+"shown": "3,636,208",
+"server": 3636208,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "EG12229",
+"shown": "1,203",
+"server": 1203,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "EG12229",
+"shown": "288,449",
+"server": 288449,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "genome",
+"kind": "first base",
+"where": "EG12134",
+"shown": "850,097",
+"server": 850097,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "last base",
+"where": "EG12134",
+"shown": "849,210",
+"server": 849210,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "length",
+"where": "EG12134",
+"shown": "888",
+"server": 888,
+"right": true,
+"unit": "bp",
+"basis": "position on the chromosome"
+},
+{
+"page": "genome",
+"kind": "distance from the origin",
+"where": "EG12134",
+"shown": "1,565,889",
+"server": 1565889,
+"right": true,
+"unit": "bp",
+"basis": "from oriC"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 648",
+"shown": "436.3",
+"server": 436.342955,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "protein_mass, step 648",
+"shown": "216.1",
+"server": 216.070575,
+"right": true,
+"unit": "fg",
+"basis": "protein"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "small_molecule_mass, step 648",
+"shown": "153.1",
+"server": 153.114594,
+"right": true,
+"unit": "fg",
+"basis": "small molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_mass, step 648",
+"shown": "59",
+"server": 58.997725,
+"right": true,
+"unit": "fg",
+"basis": "RNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dna_mass, step 648",
+"shown": "8.16",
+"server": 8.160061,
+"right": true,
+"unit": "fg",
+"basis": "DNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 648",
+"shown": "1.321",
+"server": 1.321454,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "n_oric, step 648",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "oriC"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replisomes, step 648",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "replisomes (forks)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosomes, step 648",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "full chromosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ppgpp, step 648",
+"shown": "50.49",
+"server": 50.493172,
+"right": true,
+"unit": "µM",
+"basis": "ppGpp"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "elongation_rate, step 648",
+"shown": "17.86",
+"server": 17.856157,
+"right": true,
+"unit": "aa/s",
+"basis": "effective elongation rate"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "trna_charged, step 648",
+"shown": "0.97",
+"server": 0.969975,
+"right": true,
+"unit": null,
+"basis": "charged fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_ribosomes, step 648",
+"shown": "16,027",
+"server": 16027.0,
+"right": true,
+"unit": null,
+"basis": "translating ribosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_rnap, step 648",
+"shown": "827",
+"server": 827.0,
+"right": true,
+"unit": null,
+"basis": "transcribing RNAPs"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 931",
+"shown": "467.7",
+"server": 467.716595,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "protein_mass, step 931",
+"shown": "230.8",
+"server": 230.774871,
+"right": true,
+"unit": "fg",
+"basis": "protein"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "small_molecule_mass, step 931",
+"shown": "164.8",
+"server": 164.824359,
+"right": true,
+"unit": "fg",
+"basis": "small molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_mass, step 931",
+"shown": "63.4",
+"server": 63.39756,
+"right": true,
+"unit": "fg",
+"basis": "RNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dna_mass, step 931",
+"shown": "8.72",
+"server": 8.719806,
+"right": true,
+"unit": "fg",
+"basis": "DNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 931",
+"shown": "1.417",
+"server": 1.416557,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "n_oric, step 931",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "oriC"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replisomes, step 931",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "replisomes (forks)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosomes, step 931",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "full chromosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ppgpp, step 931",
+"shown": "52.21",
+"server": 52.212961,
+"right": true,
+"unit": "µM",
+"basis": "ppGpp"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "elongation_rate, step 931",
+"shown": "17.58",
+"server": 17.577568,
+"right": true,
+"unit": "aa/s",
+"basis": "effective elongation rate"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "trna_charged, step 931",
+"shown": "0.9699",
+"server": 0.96992,
+"right": true,
+"unit": null,
+"basis": "charged fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_ribosomes, step 931",
+"shown": "17,444",
+"server": 17444.0,
+"right": true,
+"unit": null,
+"basis": "translating ribosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_rnap, step 931",
+"shown": "846",
+"server": 846.0,
+"right": true,
+"unit": null,
+"basis": "transcribing RNAPs"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 1258",
+"shown": "504.5",
+"server": 504.471221,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "protein_mass, step 1258",
+"shown": "249",
+"server": 248.967694,
+"right": true,
+"unit": "fg",
+"basis": "protein"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "small_molecule_mass, step 1258",
+"shown": "177.7",
+"server": 177.70902,
+"right": true,
+"unit": "fg",
+"basis": "small molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_mass, step 1258",
+"shown": "68.43",
+"server": 68.427928,
+"right": true,
+"unit": "fg",
+"basis": "RNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dna_mass, step 1258",
+"shown": "9.367",
+"server": 9.366579,
+"right": true,
+"unit": "fg",
+"basis": "DNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 1258",
+"shown": "1.528",
+"server": 1.527864,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "n_oric, step 1258",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "oriC"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replisomes, step 1258",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "replisomes (forks)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosomes, step 1258",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "full chromosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ppgpp, step 1258",
+"shown": "53.85",
+"server": 53.852352,
+"right": true,
+"unit": "µM",
+"basis": "ppGpp"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "elongation_rate, step 1258",
+"shown": "17.09",
+"server": 17.091935,
+"right": true,
+"unit": "aa/s",
+"basis": "effective elongation rate"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "trna_charged, step 1258",
+"shown": "0.9693",
+"server": 0.969272,
+"right": true,
+"unit": null,
+"basis": "charged fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_ribosomes, step 1258",
+"shown": "18,806",
+"server": 18806.0,
+"right": true,
+"unit": null,
+"basis": "translating ribosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_rnap, step 1258",
+"shown": "869",
+"server": 869.0,
+"right": true,
+"unit": null,
+"basis": "transcribing RNAPs"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 919",
+"shown": "466.4",
+"server": 466.359887,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "protein_mass, step 919",
+"shown": "230.1",
+"server": 230.129588,
+"right": true,
+"unit": "fg",
+"basis": "protein"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "small_molecule_mass, step 919",
+"shown": "164.3",
+"server": 164.328743,
+"right": true,
+"unit": "fg",
+"basis": "small molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_mass, step 919",
+"shown": "63.21",
+"server": 63.205483,
+"right": true,
+"unit": "fg",
+"basis": "RNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dna_mass, step 919",
+"shown": "8.696",
+"server": 8.696073,
+"right": true,
+"unit": "fg",
+"basis": "DNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 919",
+"shown": "1.412",
+"server": 1.412407,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "n_oric, step 919",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "oriC"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replisomes, step 919",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "replisomes (forks)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosomes, step 919",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "full chromosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ppgpp, step 919",
+"shown": "52.7",
+"server": 52.696275,
+"right": true,
+"unit": "µM",
+"basis": "ppGpp"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "elongation_rate, step 919",
+"shown": "17.71",
+"server": 17.709858,
+"right": true,
+"unit": "aa/s",
+"basis": "effective elongation rate"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "trna_charged, step 919",
+"shown": "0.9718",
+"server": 0.97178,
+"right": true,
+"unit": null,
+"basis": "charged fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_ribosomes, step 919",
+"shown": "17,234",
+"server": 17234.0,
+"right": true,
+"unit": null,
+"basis": "translating ribosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_rnap, step 919",
+"shown": "856",
+"server": 856.0,
+"right": true,
+"unit": null,
+"basis": "transcribing RNAPs"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 698",
+"shown": "441.8",
+"server": 441.782503,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "protein_mass, step 698",
+"shown": "218.7",
+"server": 218.653582,
+"right": true,
+"unit": "fg",
+"basis": "protein"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "small_molecule_mass, step 698",
+"shown": "155.1",
+"server": 155.105684,
+"right": true,
+"unit": "fg",
+"basis": "small molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_mass, step 698",
+"shown": "59.76",
+"server": 59.764279,
+"right": true,
+"unit": "fg",
+"basis": "RNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dna_mass, step 698",
+"shown": "8.259",
+"server": 8.258958,
+"right": true,
+"unit": "fg",
+"basis": "DNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 698",
+"shown": "1.338",
+"server": 1.337996,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "n_oric, step 698",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "oriC"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replisomes, step 698",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "replisomes (forks)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosomes, step 698",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "full chromosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ppgpp, step 698",
+"shown": "48.07",
+"server": 48.070325,
+"right": true,
+"unit": "µM",
+"basis": "ppGpp"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "elongation_rate, step 698",
+"shown": "18.23",
+"server": 18.232951,
+"right": true,
+"unit": "aa/s",
+"basis": "effective elongation rate"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "trna_charged, step 698",
+"shown": "0.9704",
+"server": 0.970391,
+"right": true,
+"unit": null,
+"basis": "charged fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_ribosomes, step 698",
+"shown": "16,282",
+"server": 16282.0,
+"right": true,
+"unit": null,
+"basis": "translating ribosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_rnap, step 698",
+"shown": "823",
+"server": 823.0,
+"right": true,
+"unit": null,
+"basis": "transcribing RNAPs"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dry_mass, step 2033",
+"shown": "587",
+"server": 586.990485,
+"right": true,
+"unit": "fg",
+"basis": "dry mass"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "protein_mass, step 2033",
+"shown": "291.2",
+"server": 291.217039,
+"right": true,
+"unit": "fg",
+"basis": "protein"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "small_molecule_mass, step 2033",
+"shown": "206.6",
+"server": 206.582203,
+"right": true,
+"unit": "fg",
+"basis": "small molecules"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "rna_mass, step 2033",
+"shown": "79.64",
+"server": 79.637771,
+"right": true,
+"unit": "fg",
+"basis": "RNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "dna_mass, step 2033",
+"shown": "9.553",
+"server": 9.553473,
+"right": true,
+"unit": "fg",
+"basis": "DNA"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "volume, step 2033",
+"shown": "1.778",
+"server": 1.778029,
+"right": true,
+"unit": "fL",
+"basis": "volume"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "n_oric, step 2033",
+"shown": "4",
+"server": 4.0,
+"right": true,
+"unit": null,
+"basis": "oriC"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "replisomes, step 2033",
+"shown": "4",
+"server": 4.0,
+"right": true,
+"unit": null,
+"basis": "replisomes (forks)"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "chromosomes, step 2033",
+"shown": "2",
+"server": 2.0,
+"right": true,
+"unit": null,
+"basis": "full chromosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "ppgpp, step 2033",
+"shown": "74.86",
+"server": 74.858536,
+"right": true,
+"unit": "µM",
+"basis": "ppGpp"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "elongation_rate, step 2033",
+"shown": "15.08",
+"server": 15.076228,
+"right": true,
+"unit": "aa/s",
+"basis": "effective elongation rate"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "trna_charged, step 2033",
+"shown": "0.9736",
+"server": 0.973608,
+"right": true,
+"unit": null,
+"basis": "charged fraction"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_ribosomes, step 2033",
+"shown": "21,557",
+"server": 21557.0,
+"right": true,
+"unit": null,
+"basis": "translating ribosomes"
+},
+{
+"page": "cell player",
+"kind": "reading at one time step",
+"where": "active_rnap, step 2033",
+"shown": "868",
+"server": 868.0,
+"right": true,
+"unit": null,
+"basis": "transcribing RNAPs"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "polypeptide initiation → polypeptide elongation",
+"shown": "1,526",
+"server": 1525.6040348101267,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "protein degradation → polypeptide elongation",
+"shown": "29.3k",
+"server": 29328.335425381538,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "metabolism → equilibrium",
+"shown": "7.7",
+"server": 7.660983703414336,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "transcript elongation → polypeptide elongation",
+"shown": "6.1",
+"server": 6.1319327195462865,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "polypeptide initiation → chromosome structure",
+"shown": "61",
+"server": 60.57120253164557,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "polypeptide elongation → protein degradation",
+"shown": "127",
+"server": 127.2497769322564,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "polypeptide elongation → polypeptide initiation",
+"shown": "3,051",
+"server": 3051.0553900181017,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "metabolism → transcript elongation",
+"shown": "56.7k",
+"server": 56733.46996045755,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "transcript elongation → transcript initiation",
+"shown": "50",
+"server": 49.5104938705411,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "polypeptide elongation → tf binding",
+"shown": "14",
+"server": 14.09174261084268,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "transcript elongation → rna maturation",
+"shown": "35",
+"server": 35.20422613699139,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "process map",
+"kind": "molecules per time step",
+"where": "polypeptide elongation → complexation",
+"shown": "766",
+"server": 765.6591956550583,
+"right": true,
+"unit": "molecules per time step",
+"basis": "estimated, not traced"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-polypeptide-elongation_evolver, basal_elongation_rate",
+"shown": "22",
+"server": 22,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-polypeptide-elongation_evolver, degradation_index",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-polypeptide-elongation_evolver, gtpPerElongation",
+"shown": "4.2",
+"server": 4.2,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-polypeptide-elongation_evolver, gtp_brake_h",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-polypeptide-elongation_evolver, gtp_brake_ki",
+"shown": "90",
+"server": 90.0,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-polypeptide-elongation_evolver, import_constraint_threshold",
+"shown": "1.0×10⁻⁵",
+"server": 1e-05,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-transcript-initiation, active_rnap_foorprint_size",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-transcript-initiation, transcript_init_prob_scale",
+"shown": "1",
+"server": 1.0,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-metabolism, cell_dry_mass_fraction",
+"shown": "0.3",
+"server": 0.30000000000000004,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-metabolism, import_constraint_threshold",
+"shown": "1.0×10⁻⁵",
+"server": 1e-05,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-metabolism, kinetic_objective_weight",
+"shown": "1.0×10⁻⁷",
+"server": 1e-07,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-metabolism, kinetic_objective_weight_in_range",
+"shown": "0.01",
+"server": 0.01,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ecoli-metabolism, secretion_penalty_coeff",
+"shown": "1.0×10⁻³",
+"server": 0.001,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+},
+{
+"page": "page of a process",
+"kind": "setting",
+"where": "agents/0/ribosome_data_listener, n_monomers",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": null,
+"basis": "value fixed at the start"
+}
+],
+"charts": [],
+"small": [],
+"nothing": []
+}

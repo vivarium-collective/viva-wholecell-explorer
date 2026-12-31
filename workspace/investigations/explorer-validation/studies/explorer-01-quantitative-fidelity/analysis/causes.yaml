@@ -1,0 +1,23 @@
+# Why each kind of mismatch happens, found by reading the Explorer's code and the raw values. The numbers come from the results.
+# Agreed with Rashmi on 2026-12-31: all of these count as errors of the Explorer.
+- id: small-masses-rounded
+  test: continuous-values-match-raw
+  quantities: ["whole cell: every step"]
+  title: Very small masses are rounded too early
+  cause: The server rounds the whole-cell series to six decimals. For the pilus mass that is coarser than the limit allows.
+- id: rates-single-precision
+  test: continuous-values-match-raw
+  quantities: ["reaction rates: every step", "reaction rates: mean"]
+  title: Reaction rates near zero are lost
+  cause: Rates are kept in single precision, so a rate that is almost zero is shown as zero or slightly off.
+- id: unique-molecules-end-early
+  test: every-step-drawn
+  quantities: ["molecules tracked one by one"]
+  title: Molecules tracked one by one end one step early
+  cause: Their series stops one step before the run's last recorded step.
+- id: protein-totals
+  test: counts-match-raw
+  quantities: ["protein in all its forms: first and last", "protein in all its forms: mean"]
+  title: Some protein totals are off
+  cause: Totals that include molecules tracked one by one miss the last step. With amino acids, one regulator is also counted
+    both free and bound after the replication fork knocks it off the DNA.

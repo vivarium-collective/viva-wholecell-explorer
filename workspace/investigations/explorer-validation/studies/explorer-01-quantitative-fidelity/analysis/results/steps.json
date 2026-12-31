@@ -1,0 +1,25 @@
+{
+"basal_s0": {
+"steps": 2528,
+"lineage": [
+2528,
+2752,
+2814,
+2670,
+2522,
+2779,
+2846,
+2768,
+2925,
+2715,
+47
+]
+},
+"with_aa_s0": {
+"steps": 1263
+},
+"mgen_s0": {
+"steps": 540,
+"from": "the recorder's file: the model alone has not been run yet"
+}
+}

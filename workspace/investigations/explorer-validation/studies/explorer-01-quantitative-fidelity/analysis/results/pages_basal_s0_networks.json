@@ -1,0 +1,771 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "networks",
+"stopped": null,
+"values": [
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN0-601-PROTON//PROTON.15. (reverse), step 1001",
+"shown": "29.57",
+"server": 29.57,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-218, step 1001",
+"shown": "14.78",
+"server": 14.78,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-145, step 1001",
+"shown": "7.917",
+"server": 7.917,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER (reverse), step 1001",
+"shown": "0.6448",
+"server": 0.6448,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-11811[CCO-CYTOSOL]-AMMONIA/PROTON//AMMONIUM.38. (reverse), step 1001",
+"shown": "0.5965",
+"server": 0.5965,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-20084 (reverse), step 1001",
+"shown": "0.5732",
+"server": 0.5732,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ADENYL-KIN-RXN, step 1001",
+"shown": "0.5509",
+"server": 0.5509,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "1.5.1.20-RXN-5-METHYL-THF/NADP//METHYLENE-THF/NADPH/PROTON.46., step 1001",
+"shown": "0.6955",
+"server": 0.6955,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-22438-5-METHYL-THF/NAD//METHYLENE-THF/NADH/PROTON.44. (reverse), step 1001",
+"shown": "0.6955",
+"server": 0.6955,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER, step 1001",
+"shown": "0.4471",
+"server": 0.4471,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "AMMONIUM[c], step 1001",
+"shown": "616,100",
+"server": 616100.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "CARBON-DIOXIDE[p], step 1001",
+"shown": "198,500",
+"server": 198500.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "GLC[p], step 1001",
+"shown": "492,200",
+"server": 492200.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "K+[p], step 1001",
+"shown": "19,490",
+"server": 19490.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "MG+2[p], step 1001",
+"shown": "866",
+"server": 865.7,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "PROTON[p], step 1001",
+"shown": "536,700",
+"server": 536700.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "Pi[p], step 1001",
+"shown": "77,550",
+"server": 77550.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "WATER[p], step 1001",
+"shown": "6,872,000",
+"server": 6872000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN0-601-PROTON//PROTON.15. (reverse), step 404",
+"shown": "30.01",
+"server": 30.01,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-218, step 404",
+"shown": "15",
+"server": 15.0,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-145, step 404",
+"shown": "7.441",
+"server": 7.441,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER (reverse), step 404",
+"shown": "0.7243",
+"server": 0.7243,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-11811[CCO-CYTOSOL]-AMMONIA/PROTON//AMMONIUM.38. (reverse), step 404",
+"shown": "0.6812",
+"server": 0.6812,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-20084 (reverse), step 404",
+"shown": "0.6565",
+"server": 0.6565,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ADENYL-KIN-RXN, step 404",
+"shown": "0.601",
+"server": 0.601,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "1.5.1.20-RXN-5-METHYL-THF/NADP//METHYLENE-THF/NADPH/PROTON.46., step 404",
+"shown": "0.3724",
+"server": 0.3724,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER, step 404",
+"shown": "0.419",
+"server": 0.419,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "PEPCARBOX-RXN (reverse), step 404",
+"shown": "0.4133",
+"server": 0.4133,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "AMMONIUM[c], step 404",
+"shown": "576,000",
+"server": 576000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "FE+2[p], step 404",
+"shown": "669",
+"server": 669.1,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "GLC[p], step 404",
+"shown": "317,300",
+"server": 317300.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "K+[p], step 404",
+"shown": "18,490",
+"server": 18490.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "OXYGEN-MOLECULE[p], step 404",
+"shown": "34,410",
+"server": 34410.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "PROTON[p], step 404",
+"shown": "535,700",
+"server": 535700.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "Pi[p], step 404",
+"shown": "54,270",
+"server": 54270.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "WATER[p], step 404",
+"shown": "5,602,000",
+"server": 5602000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN0-601-PROTON//PROTON.15. (reverse), step 964",
+"shown": "29.71",
+"server": 29.71,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-218, step 964",
+"shown": "14.86",
+"server": 14.86,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "TRANS-RXN-145, step 964",
+"shown": "8.155",
+"server": 8.155,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER (reverse), step 964",
+"shown": "0.6394",
+"server": 0.6394,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-11811[CCO-CYTOSOL]-AMMONIA/PROTON//AMMONIUM.38. (reverse), step 964",
+"shown": "0.5809",
+"server": 0.5809,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-20084 (reverse), step 964",
+"shown": "0.5584",
+"server": 0.5584,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ADENYL-KIN-RXN, step 964",
+"shown": "0.5406",
+"server": 0.5406,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "1.5.1.20-RXN-5-METHYL-THF/NADP//METHYLENE-THF/NADPH/PROTON.46., step 964",
+"shown": "0.7019",
+"server": 0.7019,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "RXN-22438-5-METHYL-THF/NAD//METHYLENE-THF/NADH/PROTON.44. (reverse), step 964",
+"shown": "0.7019",
+"server": 0.7019,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "largest fluxes not on the map",
+"where": "ASPAMINOTRANS-RXN__ASPAMINOTRANS-DIMER, step 964",
+"shown": "0.4459",
+"server": 0.4459,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "one direction"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "AMMONIUM[c], step 964",
+"shown": "604,700",
+"server": 604700.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "CARBON-DIOXIDE[p], step 964",
+"shown": "215,800",
+"server": 215800.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "GLC[p], step 964",
+"shown": "499,400",
+"server": 499400.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "K+[p], step 964",
+"shown": "21,440",
+"server": 21440.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "MG+2[p], step 964",
+"shown": "953",
+"server": 953.3,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "PROTON[p], step 964",
+"shown": "521,400",
+"server": 521400.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "secretion"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "Pi[p], step 964",
+"shown": "81,020",
+"server": 81020.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "metabolism map",
+"kind": "exchange",
+"where": "WATER[p], step 964",
+"shown": "7,016,000",
+"server": 7016000.0,
+"right": true,
+"unit": "molecules per time step",
+"basis": "uptake"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 2431",
+"shown": "579",
+"server": 579,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "2PGADEHYDRAT-RXN, step 2431",
+"shown": "0.589",
+"server": 0.589,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GAPOXNPHOSPHN-RXN, step 2431",
+"shown": "0.5902",
+"server": 0.5902,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "INORGPYROPHOSPHAT-RXN, step 2431",
+"shown": "0.5757",
+"server": 0.5757,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-145, step 2431",
+"shown": "6.594",
+"server": 6.594,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-218, step 2431",
+"shown": "13.07",
+"server": 13.07,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN0-601, step 2431",
+"shown": "26.14",
+"server": 26.14,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 43",
+"shown": "447",
+"server": 447,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "ADENYL-KIN-RXN, step 43",
+"shown": "0.5468",
+"server": 0.5468,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GAPOXNPHOSPHN-RXN, step 43",
+"shown": "0.4953",
+"server": 0.4953,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "INORGPYROPHOSPHAT-RXN, step 43",
+"shown": "0.6153",
+"server": 0.6153,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "RXN-20084, step 43",
+"shown": "0.5788",
+"server": 0.5788,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-145, step 43",
+"shown": "6.436",
+"server": 6.436,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-218, step 43",
+"shown": "13.75",
+"server": 13.75,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN0-601, step 43",
+"shown": "27.5",
+"server": 27.5,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 2120",
+"shown": "579",
+"server": 579,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "2PGADEHYDRAT-RXN, step 2120",
+"shown": "0.614",
+"server": 0.614,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "GAPOXNPHOSPHN-RXN, step 2120",
+"shown": "0.6151",
+"server": 0.6151,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "INORGPYROPHOSPHAT-RXN, step 2120",
+"shown": "0.5577",
+"server": 0.5577,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-145, step 2120",
+"shown": "5.553",
+"server": 5.553,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN-218, step 2120",
+"shown": "11.93",
+"server": 11.93,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+},
+{
+"page": "whole metabolic network",
+"kind": "largest net fluxes",
+"where": "TRANS-RXN0-601, step 2120",
+"shown": "23.87",
+"server": 23.87,
+"right": true,
+"unit": "mmol/L/s",
+"basis": "net"
+}
+],
+"charts": [],
+"small": [],
+"nothing": []
+}
