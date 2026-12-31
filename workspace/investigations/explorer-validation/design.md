@@ -50,6 +50,8 @@ Every page and function of the Explorer is checked by at least one study. `cover
 
 **Material.** v2ecoli in minimal medium and with amino acids (one recording each), and one multigeneration lineage; one viva-mgen cell cycle. vEcoli's values are checked in study 5.
 
+*Added on 2026-12-31, before any run (agreed with Rashmi):* two runs of viva-mgen by itself, without any part of the Explorer, same seed and length as the recording, saved by the emitter the model comes with. The recording was written by the Explorer's own recorder, so it had no raw output to be checked against. If the two runs are not identical they cannot be used, and the study will say so. No pass limit was changed.
+
 **Method.** Compare three layers: raw files, the server's replies, and the text and plotted points in a real browser. Quantities: molecule counts, changes by process, masses, fluxes, gene expression, genome positions, parameters and units.
 
 | Test | Limit | Kind |
@@ -279,6 +281,7 @@ Two people judge each wrong answer's cause separately. If they disagree, it coun
 
 | Simulations | Study | State |
 |---|---|---|
+| 2 runs of viva-mgen by itself | 1 | agreed on 2026-12-31 |
 | 6 lineages (3 seeds, 2 conditions) | 2, part B | in the design; not started |
 | 6 seeds of one condition | 2, part B | existing sets to be checked first |
 | Short runs with and without the recorder, 2 per model, and one replay | 4 | not started |
