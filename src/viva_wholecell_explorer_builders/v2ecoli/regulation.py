@@ -29,6 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
+from viva_wholecell_explorer_builders._common import percentiles
 from viva_wholecell_explorer_builders.v2ecoli.names import base_of
 from viva_wholecell_explorer_builders.v2ecoli.simdata import load_sim_data
 
@@ -164,7 +165,6 @@ def build_regulation(sim_data) -> dict:
         })
 
     te = np.asarray(tl.translation_efficiencies_by_monomer, float)
-    te_rank = (np.argsort(np.argsort(te)) + 1) / len(te)
     c2m = np.asarray(sim_data.relation.cistron_to_monomer_mapping)
     monomers = {}
     for m in range(len(mon)):
@@ -175,7 +175,7 @@ def build_regulation(sim_data) -> dict:
             "half_life_min": _half_life_min(mon["deg_rate"][m]),
             "length": int(mon["length"][m]),
             "translation_efficiency": float(te[m]),
-            "te_percentile": float(te_rank[m]),
+            "te_percentile": None,              # rank_efficiencies, once it is known which were measured
         }
 
     tfs = []
@@ -435,4 +435,17 @@ def build(cache_dir, repo_root=None, ref="main") -> dict:
         reg["sources"] = provenance.build(sd, reg)
     except ImportError:                 # a model without v2ecoli's ParCa provenance (vEcoli): values, no sources
         reg["sources"] = {}
+    rank_efficiencies(reg)
     return reg
+
+
+def rank_efficiencies(reg: dict) -> None:
+    """Each protein's ``te_percentile`` among the proteins whose translation efficiency was measured, and how many
+    those are (``te_ranked``). None for a protein the model gave the average, and for all of them where the model does
+    not say which were measured (no ``sources``)."""
+    src = reg["sources"].get("monomers") or {}
+    measured = [i for i in reg["monomers"] if ((src.get(i) or {}).get("te") or {}).get("kind") == "measured"]
+    pct = percentiles({i: m["translation_efficiency"] for i, m in reg["monomers"].items()}, measured)
+    for i, m in reg["monomers"].items():
+        m["te_percentile"] = pct.get(i)
+    reg["te_ranked"] = len(pct)

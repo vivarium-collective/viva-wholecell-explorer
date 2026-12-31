@@ -3,6 +3,7 @@ thing is matched to which, each on a small made-up reply worked out by hand. Nee
 (``pip install playwright``, ``playwright install chromium``)."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -191,3 +192,17 @@ def test_only_reactions_the_flux_solver_targets_are_counted_as_targets(run):
       equation = () => ""; checksHTML = () => ""; rxExtra = () => ""; renderReactions();
       return [...box.querySelectorAll('[data-k="kin"]')].map((b) => [b.dataset.v, b.querySelector(".n").textContent]);""")
     assert got == [["lit", "3"], ["fba", "1"]]
+
+
+@pytest.mark.parametrize("m, shown, said", [
+    ({"translation_efficiency": 2.5, "te_percentile": 0.996, "te_ranked": 1200, "te_source": {"kind": "measured"}},
+     "2.5 (99th percentile)", "relative efficiency 2.5; higher than 99% of the 1,200 proteins with a measured efficiency"),
+    ({"translation_efficiency": 1.5, "te_percentile": None, "te_ranked": 1200, "te_source": {"kind": "default (mean of measured)"}},
+     "1.5 (not measured: from the average of the measured ones)", "relative efficiency 1.5"),
+    ({"translation_efficiency": 1.5, "te_percentile": None, "te_ranked": 0, "te_source": None}, "1.5", "relative efficiency 1.5"),
+    ({"translation_efficiency": None, "te_percentile": None}, None, None)])
+def test_an_efficiency_is_shown_with_its_place_only_where_it_was_measured(run, m, shown, said):
+    got = run(f"""const host = document.createElement("dl"); host.innerHTML = effRow({json.dumps(m)});
+      const dd = host.querySelector("dd"); if (!dd) return [null, null];
+      dd.querySelectorAll("button").forEach((b) => b.remove()); return [dd.textContent.trim(), dd.title];""")
+    assert got == [shown, said]

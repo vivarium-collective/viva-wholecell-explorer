@@ -222,6 +222,41 @@ def test_the_parameters_that_differ_are_counted_once_each(monkeypatch):
     assert code == 200 and (differ[one], differ[two], differ[same]) == (2, 1, 0)
 
 
+def _efficiencies(order):
+    """Four measured proteins, two of them alike, and two the model gave the average; in the order asked for."""
+    from viva_wholecell_explorer_builders.v2ecoli.regulation import rank_efficiencies
+    te = {"low": (0.5, "measured"), "a": (2.0, "measured"), "b": (2.0, "measured"), "high": (3.0, "measured"),
+          "filled": (1.875, "default (mean of measured)"), "filled too": (1.875, "default (mean of measured)")}
+    reg = {"monomers": {i: {"translation_efficiency": te[i][0]} for i in order(te)},
+           "sources": {"monomers": {i: {"te": {"kind": k}} for i, (_, k) in te.items()}}}
+    rank_efficiencies(reg)
+    return reg
+
+
+@pytest.mark.parametrize("order", [list, lambda te: list(te)[::-1], sorted])
+def test_an_efficiency_is_ranked_among_the_measured_ones_and_equal_ones_alike(order):
+    reg = _efficiencies(order)
+    assert {i: m["te_percentile"] for i, m in reg["monomers"].items()} == {
+        "low": 0, "a": 0.25, "b": 0.25, "high": 0.75, "filled": None, "filled too": None}
+    assert reg["te_ranked"] == 4
+
+
+def test_no_efficiency_is_ranked_where_the_model_does_not_say_which_were_measured():
+    from viva_wholecell_explorer_builders.v2ecoli.regulation import rank_efficiencies
+    reg = {"monomers": {"a": {"translation_efficiency": 1.0}, "b": {"translation_efficiency": 2.0}}, "sources": {}}
+    rank_efficiencies(reg)
+    assert [m["te_percentile"] for m in reg["monomers"].values()] == [None, None] and reg["te_ranked"] == 0
+
+
+def test_the_protein_list_gives_a_percentile_only_to_the_measured_ones():
+    reg = _efficiencies(list)
+    for k, m in enumerate(reg["monomers"].values()):
+        m.update(cistron=k, half_life_min=20.0)
+    reg.update(tus=[], tfs=[], cistrons=[{"tus": [], "gene_id": i} for i in reg["monomers"]])
+    rows = catalog.proteins(NS(entries={}, meta={}, reactions={}), reg)[1]
+    assert {r["id"]: r["te_pct"] for r in rows} == {"low": 0, "a": 25, "b": 25, "high": 75, "filled": None, "filled too": None}
+
+
 # ---- recordings ------------------------------------------------------------------------------------------------
 
 def test_a_request_for_one_molecule_is_recorded_and_one_for_none_is_not():
