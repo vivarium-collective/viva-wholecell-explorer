@@ -824,3 +824,10 @@ def test_a_model_module_is_never_handed_out_half_loaded(tmp_path, monkeypatch):
         t.join()
     assert not errors
     assert len(seen) == n and len({id(x) for x in seen}) == 1
+
+
+def test_a_run_whose_study_is_gone_or_has_no_database_has_no_workbench_record(tmp_path):
+    wrun = _workbench_study(tmp_path, {"spec_id": "x.y", "origin": "study"})
+    assert replays.workbench_record({**wrun, "study": "gone"}) is None
+    (tmp_path / "workspace" / "studies" / "s1" / "runs.db").unlink()
+    assert replays.workbench_record(wrun) is None
