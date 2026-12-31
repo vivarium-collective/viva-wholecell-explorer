@@ -174,7 +174,7 @@ R129:
   user_would_see: A replay plan names one generation too few
 R135:
   changes_nothing_visible: false
-  user_would_see: A time step's trace shows the molecules granted at other time steps
+  user_would_see: A time step's trace shows granted molecules under the wrong process
 R136:
   changes_nothing_visible: false
   not_settled: Matters only when a run is verified in part
