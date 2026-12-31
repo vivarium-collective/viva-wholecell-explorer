@@ -108,3 +108,25 @@ def test_results_from_another_version_are_refused(made):
 def test_the_interval_is_wilsons():
     lo, hi = grade.wilson(9, 10)
     assert (round(lo, 4), round(hi, 4)) == (0.5958, 0.9821)          # Wilson score interval for 9 of 10, worked by hand
+
+
+def test_a_study_on_hold_says_so_and_keeps_its_grades(tmp_path, monkeypatch):
+    study = yaml.safe_load((Path(grade.__file__).parent.parent / "study.yaml").read_text())
+    here = tmp_path / "analysis"
+    here.mkdir()
+    (here / "results").mkdir()
+    (tmp_path / "study.yaml").write_text(yaml.safe_dump(study))
+    monkeypatch.setattr(grade, "HERE", here)
+    monkeypatch.setattr("sys.argv", ["grade.py"])
+    grades = {"critical-faults-caught": ("failed", "1 of 2")}
+    monkeypatch.setattr(grade, "grade", lambda d: dict(grades))
+    monkeypatch.setattr(grade, "grade_round_2", lambda d: {})
+    monkeypatch.setattr(grade, "findings", lambda d, got: {"result": "Round 1."})
+    seen = {}
+    for hold in ({"since": "2026-12-31", "reason": "Others first."}, None):
+        (here / "plan.yaml").write_text(yaml.safe_dump({"stages": []} | ({"on_hold": hold} if hold else {})))
+        grade.main()
+        seen[bool(hold)] = yaml.safe_load((tmp_path / "study.yaml").read_text())
+    assert seen[True]["parked"] is True and seen[True]["result"] == "On hold since 2026-12-31. Others first. Round 1."
+    assert "parked" not in seen[False] and seen[False]["result"] == "Round 1."
+    assert seen[True]["gate_status"] == seen[False]["gate_status"] == "failed" and seen[True]["confidence"] == "Refuted"

@@ -61,7 +61,7 @@ def main() -> int:
         question=e(inv["question"]), verdict=e(inv["executive"]["verdict"]), detail=e(inv["executive"]["verdict_detail"]),
         inv=inv["name"], repo=REPO, studies="\n".join(
             f'<li>Study {int(s["name"].split("-")[1])}. <a href="workbench/studies/{s["name"]}/">{e(s["title"])}</a> '
-            f'<span class="state">({e(s["status"])})</span><br>{e(s["question"])}'
+            f'<span class="state">({"on hold" if s.get("parked") else e(s["status"])})</span><br>{e(s["question"])}'
             f'<details><summary>{len(s["behavior_tests"])} pass limits</summary><ul>'
             + "".join(f'<li>{e(t["description"])}: <strong>{e(t["pass_if"]["statement"])}</strong></li>' for t in s["behavior_tests"])
             + "</ul></details></li>" for s in specs)))

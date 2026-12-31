@@ -341,12 +341,14 @@ conclusion_logic:
   if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
     with its own test, and the whole study is repeated at a new frozen commit.
 claim: 'Not yet: the Explorer''s own tests noticed 21 of 64 faults planted in its code.'
-result: 'Round 1: the Explorer''s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most
-  serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the
-  tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not
-  been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. Round 2:
-  of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144. This limit
-  passed. The study is not finished: 4 limits are still open.'
+result: 'On hold since 2026-12-31. The study has shown where the tests are weak, and tests were added in pull requests
+  #144, #148, #149 and #150. No other study relies on those tests, so the others go first. A later round, with new
+  faults, can then cover the tests they lead to as well. Round 1: the Explorer''s tests noticed 21 of 64 faults
+  planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits
+  failed. Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86
+  were not noticed, and the browser checks have not been tried on them, so this limit is still open. Round 1: every
+  skipped test says why it is skipped. Round 2: of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%)
+  noticed only with the tests of #144. This limit passed. The study is not finished: 4 limits are still open.'
 findings:
 - id: round-1-planted-faults
   kind: computational
@@ -466,3 +468,4 @@ discovery_implications:
     why: Tests written knowing a fault cannot be judged by that fault.
     proposed_experiment: A further round of this study with new faults and its own limit, fixed before the run.
       Earlier rounds stay as they are.
+parked: true

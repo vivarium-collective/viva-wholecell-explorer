@@ -226,6 +226,11 @@ def main() -> None:
     if done:
         study["verdict"] = "refuted" if "failed" in results else "supported"
         study["confidence"] = "Refuted" if "failed" in results else "Accepted"
+    hold = load(HERE, "plan.yaml").get("on_hold")
+    study.pop("parked", None)
+    if hold and not done:                           # the workbench's word for it; a failed limit still shows as refuted
+        study["parked"] = True                      # execution_status stays "running": the workbench reads any word it does not know as completed
+        study["result"] = f"On hold since {hold['since']}. {hold['reason']} " + study.get("result", "")
     if not dry:
         class Dumper(yaml.SafeDumper):
             pass

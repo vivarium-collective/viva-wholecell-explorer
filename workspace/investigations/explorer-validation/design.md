@@ -1,6 +1,6 @@
 # Validating the Whole-Cell Explorer: nine study designs
 
-**Status: designs approved by Rashmi, 2026-12-28. No study has been run.** The limits that are graded are those in each study's `study.yaml`; this page is the overview.
+**Status: designs approved by Rashmi, 2026-12-28. Study 7 has been started and is on hold; study 1 is being prepared; the others have not started.** The limits that are graded are those in each study's `study.yaml`; this page is the overview.
 Every limit below was chosen before any result was seen. They are committed before the first run and are not changed afterwards.
 
 ## The investigation
@@ -26,8 +26,9 @@ Every limit below was chosen before any result was seen. They are committed befo
 
 ### Order
 
-7 and 9A/B, then 1, 3, 4, then **a review with Rashmi**, then 5, 8, 6, 2, 9C.
-Study 7 is first because it says how far the existing tests can be trusted. Study 2 is late because its conclusions rest on 1 and 3.
+1, 3, 4, then **a review with Rashmi**, then 9A/B, 5, 8, 6, 2, 9C, and last the next round of 7. Study 2 is late because its conclusions rest on 1 and 3.
+
+Changed on 2026-12-31 (Rashmi). Study 7 was first, because it says how far the existing tests can be trusted. Its first two rounds have shown where they are weak, and no other study relies on them, so the rest go first. Study 1 comes before 9 because a wrong number matters more than layout. No limit was changed. The version to test in the studies that had not started is now `4c75a9a`, `main` on that day; study 7 keeps the versions it was run on.
 
 ---
 

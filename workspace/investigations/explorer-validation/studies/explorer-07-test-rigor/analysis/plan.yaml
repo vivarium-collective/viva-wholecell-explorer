@@ -48,3 +48,9 @@ counting:
 end_to_end: "the request came from a real browser, or went to an Explorer started as a program of its own; requests that a test
   makes inside its own process do not count"
 critical_classes: [missing-as-zero, swapped-id, wrong-match, unwanted-write]
+
+# Rashmi's decision. Remove this entry when the study goes on: grade.py reads it. It changes no limit, result or grade.
+on_hold:
+  since: "2026-12-31"
+  reason: "The study has shown where the tests are weak, and tests were added in pull requests #144, #148, #149 and #150. No other
+    study relies on those tests, so the others go first. A later round, with new faults, can then cover the tests they lead to as well."

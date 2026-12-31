@@ -44,7 +44,7 @@ conditions:
   variants: []
   model_settings:
   - name: explorer_commit
-    value: 1a66caebf193a4a6010850e69cf56ae99496cb22
+    value: 4c75a9a35a76217653e0f83781d3b25d130299f8
     description: The frozen commit of Explorer main under test, recorded before the first run.
 pipeline_gate:
   prerequisites:
