@@ -1428,3 +1428,54 @@ def test_the_tick_a_cell_divided_in_has_the_recorded_count_where_it_is_the_ledge
     got = run_view.CellSeries(Run(), spec).series["machines"]
     assert list(got[:3]) == list(ledger)
     assert got[3] == last if agrees else np.isnan(got[3])
+
+
+def test_the_first_tick_of_a_unit_is_given_where_it_was_recorded():
+    _, D = _track_reply("tk-first", id="B")
+    assert D["wanted"][:3] == [.25, .25, .5] and D["given"][:3] == [.25, .25, .4] and D["started"][0] is None
+
+
+def _assembly_reply(**qs):
+    """Two reactions of an assembly: A + 2 B -> AB2 + pi, and AB2 -> X."""
+    from types import SimpleNamespace
+    from unittest import mock
+
+    import numpy as np
+    part = lambda i, coeff=1: {"id": i, "name": f"the {i}", "species": f"{i}[c]", "coeff": coeff}     # noqa: E731
+    eqs = {"r1": {"left": [part("A"), part("B", 2)], "right": [part("pi"), part("AB2")]}, "r2": {"left": [part("AB2")], "right": [part("X")]}}
+    stoich = {"r1": {"stoich": {"A[c]": -1, "B[c]": -2, "pi[c]": 1, "AB2[c]": 1}}, "r2": {"stoich": {"AB2[c]": -1, "X[c]": 1}}}
+    h = SimpleNamespace(_run=lambda qs: SimpleNamespace(name="asm"), _same_layout=lambda run: True, _model_name=lambda: "m",
+                        _json=lambda body, status=200: (status, body),
+                        index=SimpleNamespace(reaction=eqs.get, reactions=stoich, entries={"pi": {"kind": "metabolite"}}))
+    P = {"key": "k", "label": "Assembly", "picture": "assembly", "reactions": "complexation"}
+    E = {"ev": np.array([[1, 0], [2, 1], [0, 0]]), "rec": np.array([[True, True], [True, True], [False, False]])}
+    with mock.patch.multiple(player_routes, _process=lambda h, k: P, _spec=lambda h: {}, _reactions_of=lambda h, P: ["r1", "r2"],
+                             _series=lambda *a: SimpleNamespace(time=[0.0, 1.0, 2.0]), _events=lambda *a: E), \
+            mock.patch.object(player_routes.run_view.CellSeries, "available", lambda run: True):
+        return player_routes.process(h, {"key": "k", **qs})
+
+
+def test_a_processs_reactions_are_listed_by_what_they_make_the_most_made_first():
+    status, D = _assembly_reply()
+    assert status == 200 and [(r["id"], r["made"], r["formed"]) for r in D["reactions"]] == [("r1", "the AB2", 3), ("r2", "the X", 1)]
+
+
+def test_a_reactions_molecules_are_used_made_or_also_made():
+    _, D = _assembly_reply(id="r1")
+    assert {p["id"]: p["role"] for p in D["parts"]} == {"A": "used", "B": "used", "AB2": "made", "pi": "also"}
+    assert {p["id"]: p["small"] for p in D["parts"]} == {"A": False, "B": False, "AB2": False, "pi": True}
+    assert D["events"] == [1, 2, None] and D["rest"] == [0, -1, None]                      # what the other reaction takes of it
+
+
+def test_the_proteins_being_made_are_named_by_the_models_index():
+    from types import SimpleNamespace
+    from unittest import mock
+    h = SimpleNamespace(_run=lambda qs: SimpleNamespace(name="named"), _json=lambda body, status=200: (status, body),
+                        index=SimpleNamespace(entries={"P1": {"short": "Prt", "gene": {"symbol": "prt"}}}),
+                        regulation=lambda: {"monomers": {"P0": {"index": 0, "cistron": 0}, "P1": {"index": 1, "cistron": 1}}, "cistrons": [{"gene_id": "g0"}, {"gene_id": "g1"}]})
+    kept = {0: {"i": 0, "rna": [], "ribo": [["77", 1, 30], ["77", 1, 90]]}, 1: {"i": 1, "rna": [], "ribo": [["78", 0, 5]]}}
+    with mock.patch.multiple(player_routes, _spec=lambda h: {"per_molecule": {"x": 1}}, _series=lambda *a: SimpleNamespace(time=[0.0, 1.0, 2.0])), \
+            mock.patch.dict(player_routes._MOLECULES, {("named", frozenset({3})): kept}):
+        _, D = player_routes.molecules(h, {"units": "3", "i": "0", "n": "3"})
+    assert D["proteins"] == {"0": {"id": "P0", "name": "P0", "gene": "g0"}, "1": {"id": "P1", "name": "Prt", "gene": "prt"}}
+    assert D["frames"][2] == {"i": 2, "not_recorded": True}
