@@ -724,7 +724,7 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
       <div class="ctr-meta">
         <div class="ctr-meta-row"><span class="ctr-meta-k">Model</span> <code>explorer-07-test-rigor</code><a class="ov-tablink" href="#" onclick="_setStudyTab('compose');return false;">model →</a></div>
         
-        <div class="ctr-meta-row"><span class="ctr-meta-k">Measures</span> <span class="ctr-meta-item">7 behavior tests</span><a class="ov-tablink" href="#" onclick="_setStudyTab('audit');return false;">see Tests →</a></div>
+        <div class="ctr-meta-row"><span class="ctr-meta-k">Measures</span> <span class="ctr-meta-item">8 behavior tests</span><a class="ov-tablink" href="#" onclick="_setStudyTab('audit');return false;">see Tests →</a></div>
         
       </div>
     </div>
@@ -1821,6 +1821,85 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
       
     </li>
     
+    
+    
+    
+    
+    
+    
+    
+    <li class="expected-behavior-item" id="bt-round-2-gain-from-added-tests"
+        data-test-kind="behavioral"
+        
+        data-pytest-node="round-2-gain-from-added-tests"
+        data-classification="hard"
+        data-result="pending"
+        style="margin: 0 0 10px 0; padding: 10px 12px; border-left: 4px solid #cbd5e1; background: #f8fafc; border-radius: 4px;">
+      
+        
+      <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #f1f5f9; color: #475569">⏳ pending</span>
+        <span class="classification-pill classification-hard">hard</span>
+        <strong style="font-size: 0.9em;">round-2-gain-from-added-tests</strong>
+        
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="round-2-gain-from-added-tests" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
+      </div>
+      <div style="margin-top: 6px; font-size: 0.95em;">Round 2: share of 1,000 new random faults noticed only with the tests added in pull request #144</div>
+      
+      
+      <details style="margin-top: 6px; font-size: 0.82em;">
+        <summary class="muted" style="cursor: pointer;">Assertion</summary>
+        
+        <pre style="background:#fff; padding:8px; margin:4px 0 0 0; border:1px solid #e2e8f0; border-radius:3px; overflow-x:auto;">measure: {"description": "Faults the no-model tests miss without the tests of #144 and notice with them, as a share of all 1,000, with a 95% Wilson interval", "kind": "derived", "source": "grading script in this study\u0027s analysis/, from analysis/round2/results", "statistic": "round_2_gain_from_added_tests"}
+pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 percentage points"}</pre>
+      </details>
+      
+      
+      
+      
+      <details class="study-bt-grading" data-test-name="round-2-gain-from-added-tests" style="margin-top:6px; font-size:0.82em">
+        <summary class="muted" style="cursor:pointer; color:#2563eb">✎ Edit grading</summary>
+        <form class="study-bt-grading-form" onsubmit="return _submitStudyBehaviorTestGrading(this)"
+              data-name="round-2-gain-from-added-tests"
+              style="display:flex;flex-direction:column;gap:8px;max-width:620px;margin-top:8px;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:4px">
+          <label style="color:#475569">Measure
+            <span class="muted" style="font-weight:normal">— a measure/observable name defined on this study's composite (e.g. <code>final_biomass</code>)</span><br>
+            <input name="measure" value=""
+                   placeholder="measure name on the composite module"
+                   style="width:100%;font-size:0.9em;padding:3px 6px"></label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+            <label style="color:#475569">Passes if<br>
+              <select name="op" class="study-bt-grading-op" onchange="_studyBtGradingToggle(this)" style="font-size:0.9em;padding:3px 6px">
+                <option value="&lt;=">≤ at most</option>
+                <option value="&gt;=">≥ at least</option>
+                <option value="band">within band [low, high]</option>
+                <option value="tol">within tolerance (target ± tol)</option>
+              </select></label>
+            <label class="study-bt-grading-f-value" style="color:#475569">value<br>
+              <input name="value" type="number" step="any" style="width:120px;font-size:0.9em;padding:3px 6px"></label>
+            <label class="study-bt-grading-f-low" style="color:#475569;display:none">low<br>
+              <input name="low" type="number" step="any" style="width:100px;font-size:0.9em;padding:3px 6px"></label>
+            <label class="study-bt-grading-f-high" style="color:#475569;display:none">high<br>
+              <input name="high" type="number" step="any" style="width:100px;font-size:0.9em;padding:3px 6px"></label>
+            <label class="study-bt-grading-f-target" style="color:#475569;display:none">target<br>
+              <input name="target" type="number" step="any" style="width:100px;font-size:0.9em;padding:3px 6px"></label>
+            <label class="study-bt-grading-f-tol" style="color:#475569;display:none">tolerance<br>
+              <input name="tolerance" type="number" step="any" style="width:100px;font-size:0.9em;padding:3px 6px"></label>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button type="submit" class="action-btn" style="font-size:0.82em">Save grading</button>
+            <span class="muted" style="font-size:0.78em">then click “Run tests” above to grade against the latest run</span>
+          </div>
+          <div class="study-bt-grading-status muted" style="font-size:0.8em"></div>
+        </form>
+      </details>
+      
+      
+      
+      
+    </li>
+    
   </ul>
   
 
@@ -2000,7 +2079,7 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span class="gate-status-not_started" style="padding:2px 12px;border-radius:9999px;font-weight:700;font-size:0.85em">not_started</span>
         <span class="muted small">evaluated by code</span>
-        <span class="muted small">0/7 passed</span>
+        <span class="muted small">0/8 passed</span>
       </div>
       
     </div>
@@ -2048,7 +2127,7 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
       <h3 class="overview-label">Limitations</h3>
       <p class="muted" style="margin:0 0 6px 0;font-size:0.85em">What this study explicitly does NOT validate (prevents overclaim).</p>
       <ul style="margin:0 0 0 18px;padding:0;font-size:0.93em">
-        <li style="margin:2px 0">Faults of a kind nobody thought of stay undetected.</li><li style="margin:2px 0">Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer&#39;s own tests, in separate pull requests.</li><li style="margin:2px 0">Under way: until every stage is done, the limits stay pending and no number here is a final result.</li><li style="margin:2px 0">Changed on 2026-12-29, after the second stage&#39;s first results: one browser test (the Genome page&#39;s width handle) fails by chance on GitHub&#39;s machines, often twice in a row, so the rule that a failure must happen again did not protect against it. It is left out of every stage (left_out_tests in analysis/plan.yaml). The 36 faults that only it had caught, and one that failed in two ways, are tried again without it; the first results are kept in analysis/results_set_aside/. The change can only lower the number of faults caught.</li>
+        <li style="margin:2px 0">Faults of a kind nobody thought of stay undetected.</li><li style="margin:2px 0">Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer&#39;s own tests, in separate pull requests.</li><li style="margin:2px 0">Under way: until every stage is done, the limits stay pending and no number here is a final result.</li><li style="margin:2px 0">Changed on 2026-12-29, after the second stage&#39;s first results: one browser test (the Genome page&#39;s width handle) fails by chance on GitHub&#39;s machines, often twice in a row, so the rule that a failure must happen again did not protect against it. It is left out of every stage (left_out_tests in analysis/plan.yaml). The 36 faults that only it had caught, and one that failed in two ways, are tried again without it; the first results are kept in analysis/results_set_aside/. The change can only lower the number of faults caught.</li><li style="margin:2px 0">The study is done in rounds. Round 1 is the frozen version of 2026-12-28, and its results stay as they are. A later round tries new faults on a newer version, after a large batch of new tests or before a release, and is shown beside the earlier ones. Round 2 (added on 2026-12-31) tries 1,000 new random faults on main with pull request #144. It has a limit of its own, for what #144 added, and does not change the limits of round 1.</li><li style="margin:2px 0">Round 2 does not judge the page&#39;s own code, the tests that need viva-mgen or v2ecoli, or which missed faults a user could see.</li>
       </ul>
     </div>
     
@@ -2125,7 +2204,7 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "042946819dba55a238d57a4a2fff51c868eff9ed", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/042946819dba55a238d57a4a2fff51c868eff9ed", "branch": "investigation/explorer-validation", "generated_at": "2026-12-31 14:15 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "1232da2507eff076ad7988e4379d95780049beec", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/1232da2507eff076ad7988e4379d95780049beec", "branch": "investigation/explorer-validation", "generated_at": "2026-12-31 14:45 UTC"} };</script>
 <script src="/viva-wholecell-explorer/workbench/assets/data-source.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/backend-features.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/rerun-link.js"></script>
