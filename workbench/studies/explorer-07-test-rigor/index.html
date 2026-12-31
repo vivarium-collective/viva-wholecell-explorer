@@ -704,7 +704,7 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
 
     <div class="ctr-block">
       <h2 class="overview-label ctr-h">Claim</h2>
-      <p class="ctr-text" data-edit-kind="study" data-edit-field="claim" data-edit-value="" data-edit-multiline data-edit-label="Claim">Would the current tests notice if the Explorer became wrong?</p>
+      <p class="ctr-text" data-edit-kind="study" data-edit-field="claim" data-edit-value="Not yet: the Explorer&#39;s own tests noticed 21 of 64 faults planted in its code." data-edit-multiline data-edit-label="Claim">Not yet: the Explorer&#39;s own tests noticed 21 of 64 faults planted in its code.</p>
       
     </div>
 
@@ -737,19 +737,193 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
     <div class="ctr-block">
       <h2 class="overview-label ctr-h">Result</h2>
       
-      <p class="ctr-text" data-edit-kind="study" data-edit-field="result" data-edit-value="" data-edit-multiline data-edit-label="Result"></p>
+      <p class="ctr-text" data-edit-kind="study" data-edit-field="result" data-edit-value="Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. The study is not finished: 5 limits are still open." data-edit-multiline data-edit-label="Result">Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. The study is not finished: 5 limits are still open.</p>
+      
+      
+      <div class="ov-metrics">
+        
+        <div class="ov-metric ov-metric-fail">
+          <div class="ov-metric-v">FAIL</div>
+          <div class="ov-metric-k">critical-faults-caught</div>
+        </div>
+        
+        <div class="ov-metric ov-metric-fail">
+          <div class="ov-metric-v">FAIL</div>
+          <div class="ov-metric-k">other-seeded-faults-caught</div>
+        </div>
+        
+        <div class="ov-metric ov-metric-pass">
+          <div class="ov-metric-v">PASS</div>
+          <div class="ov-metric-k">no-unexplained-skip</div>
+        </div>
+        
+      </div>
+      
+      
+      
+      
+    <div class="overview-section findings-section">
+      <h2 class="overview-label">🔬 Findings — what this study taught us</h2>
       
       
       
       
       
+      
+      
+      
+      <div class="finding-card finding-kind-computational finding-status-confirmed" id="finding-round-1-planted-faults">
+        <details class="finding-details">
+          <summary class="finding-row">
+            <span class="finding-status-glyph">◆</span>
+            <span class="finding-claim finding-statement" data-edit-kind="study" data-edit-field="findings[round-1-planted-faults].statement" data-edit-value="Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed." data-edit-multiline data-edit-label="Finding round-1-planted-faults">Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed.</span>
+            
+            <span class="finding-chip">via <code>critical-faults-caught</code></span>
+            
+          </summary>
+          <div class="finding-drawer">
+            <div class="finding-header">
+              <span class="finding-id">round-1-planted-faults</span>
+              <span class="finding-kind">computational</span>
+              <span class="finding-status-text">confirmed literature</span>
+            </div>
+            
+            
+            <div class="finding-evidence">
+              <strong>observed:</strong> Noticed, by kind of fault: missing as zero 4 of 8, wrong unit 2 of 8, time shift 4 of 8, wrong sign 2 of 8, swapped id 3 of 8, wrong match 2 of 8, wrong category 1 of 8, unwanted write 3 of 8. · 
+              
+              via test <a href="#bt-critical-faults-caught" onclick="_gotoStudyTab('audit','bt-critical-faults-caught');return false;"><code>critical-faults-caught</code></a> · 
+              
+              
+              
+            </div>
+            
+            
+            
+            
+            
+            
+            <div class="pass_if-band muted small" style="font-size:0.82em;padding:2px 10px">judged against <code>pass_if: op: predicate · statement: 100%</code></div>
+            
+            
+            
+            
+            
+            
+          </div>
+        </details>
+      </div>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <div class="finding-card finding-kind-computational finding-status-confirmed" id="finding-round-1-random-faults">
+        <details class="finding-details">
+          <summary class="finding-row">
+            <span class="finding-status-glyph">◆</span>
+            <span class="finding-claim finding-statement" data-edit-kind="study" data-edit-field="findings[round-1-random-faults].statement" data-edit-value="Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open." data-edit-multiline data-edit-label="Finding round-1-random-faults">Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open.</span>
+            
+            <span class="finding-chip">via <code>random-faults-accounted-for</code></span>
+            
+          </summary>
+          <div class="finding-drawer">
+            <div class="finding-header">
+              <span class="finding-id">round-1-random-faults</span>
+              <span class="finding-kind">computational</span>
+              <span class="finding-status-text">confirmed literature</span>
+            </div>
+            
+            
+            <div class="finding-evidence">
+              <strong>observed:</strong> Of the 86, judged by reading the code: 13 change nothing a user could see, 58 would show, and 15 are not settled. · 
+              
+              via test <a href="#bt-random-faults-accounted-for" onclick="_gotoStudyTab('audit','bt-random-faults-accounted-for');return false;"><code>random-faults-accounted-for</code></a> · 
+              
+              
+              
+            </div>
+            
+            
+            
+            
+            
+            
+            <div class="pass_if-band muted small" style="font-size:0.82em;padding:2px 10px">judged against <code>pass_if: op: predicate · statement: 100%</code></div>
+            
+            
+            
+            
+            
+            
+          </div>
+        </details>
+      </div>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <div class="finding-card finding-kind-computational finding-status-confirmed" id="finding-round-1-skipped-tests">
+        <details class="finding-details">
+          <summary class="finding-row">
+            <span class="finding-status-glyph">◆</span>
+            <span class="finding-claim finding-statement" data-edit-kind="study" data-edit-field="findings[round-1-skipped-tests].statement" data-edit-value="Round 1: every skipped test says why it is skipped." data-edit-multiline data-edit-label="Finding round-1-skipped-tests">Round 1: every skipped test says why it is skipped.</span>
+            
+            <span class="finding-chip">via <code>no-unexplained-skip</code></span>
+            
+          </summary>
+          <div class="finding-drawer">
+            <div class="finding-header">
+              <span class="finding-id">round-1-skipped-tests</span>
+              <span class="finding-kind">computational</span>
+              <span class="finding-status-text">confirmed literature</span>
+            </div>
+            
+            
+            <div class="finding-evidence">
+              <strong>observed:</strong> 365 of 365 skipped tests say why. · 
+              
+              via test <a href="#bt-no-unexplained-skip" onclick="_gotoStudyTab('audit','bt-no-unexplained-skip');return false;"><code>no-unexplained-skip</code></a> · 
+              
+              
+              
+            </div>
+            
+            
+            
+            
+            
+            
+            <div class="pass_if-band muted small" style="font-size:0.82em;padding:2px 10px">judged against <code>pass_if: op: predicate · statement: 0</code></div>
+            
+            
+            
+            
+            
+            
+          </div>
+        </details>
+      </div>
+      
+      
+    </div>
+    
       
       
       
       <div class="ctr-meta ctr-assess">
         
         <div class="ctr-meta-row"><span class="ctr-meta-k">Confidence</span>
-          <span class="ctr-badge ctr-badge-planned">Planned</span>
+          <span class="ctr-badge ctr-badge-refuted">Refuted</span>
           
           
         </div>
@@ -867,6 +1041,13 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
         <div class="viv-loading"><span class="viv-loading-spin" aria-hidden="true"></span><span>Loading configuration…</span></div></div>
       
       
+      
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:0.8em">
+        
+        
+        
+        <span class="cond-pill"><span class="cond-pill-k">status</span>=running</span>
+      </div>
       
     </div>
     
@@ -1280,12 +1461,12 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
         
         data-pytest-node="critical-faults-caught"
         data-classification="hard"
-        data-result="pending"
+        data-result="FAIL"
         style="margin: 0 0 10px 0; padding: 10px 12px; border-left: 4px solid #cbd5e1; background: #f8fafc; border-radius: 4px;">
       
         
       <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #f1f5f9; color: #475569">⏳ pending</span>
+        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #fee2e2; color: #991b1b">✗ FAIL</span>
         <span class="classification-pill classification-hard">hard</span>
         <strong style="font-size: 0.9em;">critical-faults-caught</strong>
         
@@ -1293,6 +1474,20 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
         <button type="button" class="action-btn study-behavior-test-del" data-name="critical-faults-caught" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Seeded faults of the critical classes (invented value, wrong id or match, unwanted write) caught</div>
+      
+      <div style="margin-top:6px;font-size:0.85em;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:3px">
+        <strong>Latest result:</strong>
+        
+        
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">detail: 12 of 32 caught; not: S02, S05, S07, S08, S33, S34, S35, S37, S40, S41, S42, S43, S44, S45, S46, S59, S60, S62, S63, S64</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">measured_value: 12 of 32 caught; not: S02, S05, S07, S08, S33, S34, S35, S37, S40, S41, S42, S43, S44, S45, S46, S59, S60, S62, S63, S64</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">evaluated_by: analysis/grade.py</code>
+          
+        
+      </div>
       
       
       <details style="margin-top: 6px; font-size: 0.82em;">
@@ -1359,12 +1554,12 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
         
         data-pytest-node="other-seeded-faults-caught"
         data-classification="hard"
-        data-result="pending"
+        data-result="FAIL"
         style="margin: 0 0 10px 0; padding: 10px 12px; border-left: 4px solid #cbd5e1; background: #f8fafc; border-radius: 4px;">
       
         
       <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #f1f5f9; color: #475569">⏳ pending</span>
+        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #fee2e2; color: #991b1b">✗ FAIL</span>
         <span class="classification-pill classification-hard">hard</span>
         <strong style="font-size: 0.9em;">other-seeded-faults-caught</strong>
         
@@ -1372,6 +1567,20 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
         <button type="button" class="action-btn study-behavior-test-del" data-name="other-seeded-faults-caught" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">All other seeded faults caught</div>
+      
+      <div style="margin-top:6px;font-size:0.85em;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:3px">
+        <strong>Latest result:</strong>
+        
+        
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">detail: 9 of 32 caught; not: S09, S10, S11, S13, S15, S16, S17, S18, S19, S20, S25, S26, S27, S28, S31, S32, S49, S50, S51, S52, S53, S54, S56</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">measured_value: 9 of 32 caught; not: S09, S10, S11, S13, S15, S16, S17, S18, S19, S20, S25, S26, S27, S28, S31, S32, S49, S50, S51, S52, S53, S54, S56</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">evaluated_by: analysis/grade.py</code>
+          
+        
+      </div>
       
       
       <details style="margin-top: 6px; font-size: 0.82em;">
@@ -1675,12 +1884,12 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
         
         data-pytest-node="no-unexplained-skip"
         data-classification="hard"
-        data-result="pending"
+        data-result="PASS"
         style="margin: 0 0 10px 0; padding: 10px 12px; border-left: 4px solid #cbd5e1; background: #f8fafc; border-radius: 4px;">
       
         
       <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #f1f5f9; color: #475569">⏳ pending</span>
+        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #d1fae5; color: #065f46">✓ PASS</span>
         <span class="classification-pill classification-hard">hard</span>
         <strong style="font-size: 0.9em;">no-unexplained-skip</strong>
         
@@ -1688,6 +1897,20 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
         <button type="button" class="action-btn study-behavior-test-del" data-name="no-unexplained-skip" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Skipped tests without a stated reason</div>
+      
+      <div style="margin-top:6px;font-size:0.85em;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:3px">
+        <strong>Latest result:</strong>
+        
+        
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">detail: 365 of 365 skipped tests say why</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">measured_value: 365 of 365 skipped tests say why</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">evaluated_by: analysis/grade.py</code>
+          
+        
+      </div>
       
       
       <details style="margin-top: 6px; font-size: 0.82em;">
@@ -2077,9 +2300,9 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
         evaluator's result from the behavior-test outcomes — the evaluation the
         conclusion rests on.</p>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span class="gate-status-not_started" style="padding:2px 12px;border-radius:9999px;font-weight:700;font-size:0.85em">not_started</span>
+        <span class="gate-status-failed" style="padding:2px 12px;border-radius:9999px;font-weight:700;font-size:0.85em">failed</span>
         <span class="muted small">evaluated by code</span>
-        <span class="muted small">0/8 passed</span>
+        <span class="muted small">1/8 passed · 2 failed</span>
       </div>
       
     </div>
@@ -2142,6 +2365,27 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
     
     
     
+    <div class="decide-section">
+      <h3 class="overview-label">Latest run outcomes</h3>
+      <div style="font-size:0.88em;color:#64748b;margin-bottom:8px">
+        baseline · seed ? ·
+        ?s simulated ·
+        ? history rows ·
+        started ?
+      </div>
+      
+      
+      
+      <p class="muted" style="margin:0;font-size:0.9em">
+        <strong>3</strong> test outcomes
+        — <span style="color:#065f46;font-weight:600">1 PASS</span> ·
+        <span style="color:#991b1b;font-weight:600">2 FAIL</span>.
+        Per-test outcomes (measured value · evaluator · band) are canonical on the
+        <a onclick="_setStudyTab('audit')" style="cursor:pointer;color:#3b82f6;text-decoration:underline">Tests (in Audit) →</a>.
+      </p>
+      
+    </div>
+    
     
 
   </div>
@@ -2149,6 +2393,25 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
   
   <div class="overview-section" id="study-findings-authoring">
     <h2 class="overview-label">Record a finding</h2>
+    
+    <ul class="synthesis-list" style="margin:0 0 12px">
+      
+      <li style="display:flex;align-items:flex-start;gap:8px">
+        <button type="button" class="action-btn study-finding-del" data-id="round-1-planted-faults" title="Delete finding" style="font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
+        <span>Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed. <span class="muted small">(confirmed)</span></span>
+      </li>
+      
+      <li style="display:flex;align-items:flex-start;gap:8px">
+        <button type="button" class="action-btn study-finding-del" data-id="round-1-random-faults" title="Delete finding" style="font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
+        <span>Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open. <span class="muted small">(confirmed)</span></span>
+      </li>
+      
+      <li style="display:flex;align-items:flex-start;gap:8px">
+        <button type="button" class="action-btn study-finding-del" data-id="round-1-skipped-tests" title="Delete finding" style="font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
+        <span>Round 1: every skipped test says why it is skipped. <span class="muted small">(confirmed)</span></span>
+      </li>
+      
+    </ul>
     
     <form class="study-finding-add-form" onsubmit="return _submitStudyFindingAdd(this)" style="display:flex;flex-direction:column;gap:8px;max-width:680px">
       <textarea name="statement" required rows="2" placeholder="What did this study show? (one sentence)"
@@ -2204,7 +2467,7 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "1232da2507eff076ad7988e4379d95780049beec", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/1232da2507eff076ad7988e4379d95780049beec", "branch": "investigation/explorer-validation", "generated_at": "2026-12-31 14:45 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "c0881a2c2baa2f3629aedb0aa6c1d826b03dc881", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/c0881a2c2baa2f3629aedb0aa6c1d826b03dc881", "branch": "investigation/explorer-validation", "generated_at": "2026-12-31 14:59 UTC"} };</script>
 <script src="/viva-wholecell-explorer/workbench/assets/data-source.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/backend-features.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/rerun-link.js"></script>
