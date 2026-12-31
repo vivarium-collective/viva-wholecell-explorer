@@ -58,12 +58,24 @@ preregistered:
   declared_before_runs: true
   date: '2026-12-28'
   thresholds:
-    additions-listed: 100%
-    additions-in-right-category: 100%
-    undeclared-shown-as-unknown: 100%, and 0 guessed
-    baseline-categories-unchanged: '0'
-    no-viewer-change-needed: '0'
-    new-process-credited: 0 differences
+    additions-listed:
+      op: predicate
+      statement: 100%
+    additions-in-right-category:
+      op: predicate
+      statement: 100%
+    undeclared-shown-as-unknown:
+      op: predicate
+      statement: 100%, and 0 guessed
+    baseline-categories-unchanged:
+      op: predicate
+      statement: '0'
+    no-viewer-change-needed:
+      op: predicate
+      statement: '0'
+    new-process-credited:
+      op: predicate
+      statement: 0 differences
   criteria:
   - test: additions-listed
     prior: 'Expected if the hypothesis holds: 100%.'
@@ -77,6 +89,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: 0.'
   - test: new-process-credited
     prior: 'Expected if the hypothesis holds: 0 differences.'
+  note: 'The form in which the limits are listed here was changed on 2026-12-31, before any run of this study: each
+    is now written exactly as in its test, as the workbench compares them. No limit was changed.'
 behavior_tests:
 - name: additions-listed
   description: Declared additions listed and found by search

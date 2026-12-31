@@ -69,15 +69,33 @@ preregistered:
   declared_before_runs: true
   date: '2026-12-28'
   thresholds:
-    coverage-list-complete: '0'
-    everything-listed-is-used: 100% used, and 100% as expected
-    every-control-used: 100%
-    conformance-passes: all checks pass for 3 of 3 models
-    feature-grid-complete: 100%, and 0 silently empty pages
-    values-match-raw-each-model: 0 mismatches
-    no-wrong-model-wording: 0 cases
-    no-new-model-names-in-viewer: no more than the count recorded in tests/model_literals.json
-    no-page-errors: '0'
+    coverage-list-complete:
+      op: predicate
+      statement: '0'
+    everything-listed-is-used:
+      op: predicate
+      statement: 100% used, and 100% as expected
+    every-control-used:
+      op: predicate
+      statement: 100%
+    conformance-passes:
+      op: predicate
+      statement: all checks pass for 3 of 3 models
+    feature-grid-complete:
+      op: predicate
+      statement: 100%, and 0 silently empty pages
+    values-match-raw-each-model:
+      op: predicate
+      statement: 0 mismatches
+    no-wrong-model-wording:
+      op: predicate
+      statement: 0 cases
+    no-new-model-names-in-viewer:
+      op: predicate
+      statement: no more than the count recorded in tests/model_literals.json
+    no-page-errors:
+      op: predicate
+      statement: '0'
   criteria:
   - test: coverage-list-complete
     prior: 'Expected if the hypothesis holds: 0.'
@@ -97,6 +115,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: no more than the count recorded in tests/model_literals.json.'
   - test: no-page-errors
     prior: 'Expected if the hypothesis holds: 0.'
+  note: 'The form in which the limits are listed here was changed on 2026-12-31, before any run of this study: each
+    is now written exactly as in its test, as the workbench compares them. No limit was changed.'
 behavior_tests:
 - name: coverage-list-complete
   description: Pages, requests, chat tools, options, commands and README features in the code of the frozen commit

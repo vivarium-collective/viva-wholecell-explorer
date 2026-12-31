@@ -61,14 +61,30 @@ preregistered:
   declared_before_runs: true
   date: '2026-12-28'
   thresholds:
-    no-overlap-or-cut-off: '0'
-    no-sideways-scroll: '0'
-    no-tiny-text: 0 cases
-    contrast-sufficient: '>= 4.5:1 for all text; >= 3:1 for all large text and graphics'
-    not-by-colour-alone: 0 cases
-    keyboard-usable: 100%
-    no-error-caused-by-page: '0'
-    wrong-answers-explained: 100%
+    no-overlap-or-cut-off:
+      op: predicate
+      statement: '0'
+    no-sideways-scroll:
+      op: predicate
+      statement: '0'
+    no-tiny-text:
+      op: predicate
+      statement: 0 cases
+    contrast-sufficient:
+      op: predicate
+      statement: '>= 4.5:1 for all text; >= 3:1 for all large text and graphics'
+    not-by-colour-alone:
+      op: predicate
+      statement: 0 cases
+    keyboard-usable:
+      op: predicate
+      statement: 100%
+    no-error-caused-by-page:
+      op: predicate
+      statement: '0'
+    wrong-answers-explained:
+      op: predicate
+      statement: 100%
   criteria:
   - test: no-overlap-or-cut-off
     prior: 'Expected if the hypothesis holds: 0.'
@@ -86,6 +102,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: 0.'
   - test: wrong-answers-explained
     prior: 'Expected if the hypothesis holds: 100%.'
+  note: 'The form in which the limits are listed here was changed on 2026-12-31, before any run of this study: each
+    is now written exactly as in its test, as the workbench compares them. No limit was changed.'
 behavior_tests:
 - name: no-overlap-or-cut-off
   description: 'Part A: overlapping or cut-off text, labels or controls'

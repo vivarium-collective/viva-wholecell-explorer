@@ -61,13 +61,27 @@ preregistered:
   declared_before_runs: true
   date: '2026-12-28'
   thresholds:
-    fold-change-matches: absolute difference <= 1e-6 for every molecule
-    contributions-add-up: relative residual <= 1e-6 for every molecule
-    no-significance-from-one-replicate: 0 offered
-    comparison-outputs-agree: 0 values that differ between them
-    moderated-t-matches-limma: relative difference <= 1e-3 for every molecule, and the same calls at q < 0.05
-    false-positives-controlled: median share of molecules called at q < 0.05 is <= 5%
-    unsuitable-comparison-warned: a warning in 6 of 6
+    fold-change-matches:
+      op: predicate
+      statement: absolute difference <= 1e-6 for every molecule
+    contributions-add-up:
+      op: predicate
+      statement: relative residual <= 1e-6 for every molecule
+    no-significance-from-one-replicate:
+      op: predicate
+      statement: 0 offered
+    comparison-outputs-agree:
+      op: predicate
+      statement: 0 values that differ between them
+    moderated-t-matches-limma:
+      op: predicate
+      statement: relative difference <= 1e-3 for every molecule, and the same calls at q < 0.05
+    false-positives-controlled:
+      op: predicate
+      statement: median share of molecules called at q < 0.05 is <= 5%
+    unsuitable-comparison-warned:
+      op: predicate
+      statement: a warning in 6 of 6
   criteria:
   - test: fold-change-matches
     prior: 'Expected if the hypothesis holds: absolute difference <= 1e-6 for every molecule.'
@@ -84,6 +98,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: median share of molecules called at q < 0.05 is <= 5%.'
   - test: unsuitable-comparison-warned
     prior: 'Expected if the hypothesis holds: a warning in 6 of 6.'
+  note: 'The form in which the limits are listed here was changed on 2026-12-31, before any run of this study: each
+    is now written exactly as in its test, as the workbench compares them. No limit was changed.'
 behavior_tests:
 - name: fold-change-matches
   description: 'Part A: log2 fold change of every tested molecule, against the independent script'

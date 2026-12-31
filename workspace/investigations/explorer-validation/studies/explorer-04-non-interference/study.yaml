@@ -65,14 +65,30 @@ preregistered:
   declared_before_runs: true
   date: '2026-12-28'
   thresholds:
-    sources-unchanged: '0'
-    writes-only-where-declared: '0'
-    git-status-unchanged: identical
-    path-escape-refused: 0 succeed
-    foreign-requests-refused: 0 accepted
-    recorder-does-not-alter-simulation: identical
-    replay-verdict-correct: 6 of 6
-    interrupted-write-is-safe: '0'
+    sources-unchanged:
+      op: predicate
+      statement: '0'
+    writes-only-where-declared:
+      op: predicate
+      statement: '0'
+    git-status-unchanged:
+      op: predicate
+      statement: identical
+    path-escape-refused:
+      op: predicate
+      statement: 0 succeed
+    foreign-requests-refused:
+      op: predicate
+      statement: 0 accepted
+    recorder-does-not-alter-simulation:
+      op: predicate
+      statement: identical
+    replay-verdict-correct:
+      op: predicate
+      statement: 6 of 6
+    interrupted-write-is-safe:
+      op: predicate
+      statement: '0'
   criteria:
   - test: sources-unchanged
     prior: 'Expected if the hypothesis holds: 0.'
@@ -90,6 +106,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: 6 of 6.'
   - test: interrupted-write-is-safe
     prior: 'Expected if the hypothesis holds: 0.'
+  note: 'The form in which the limits are listed here was changed on 2026-12-31, before any run of this study: each
+    is now written exactly as in its test, as the workbench compares them. No limit was changed.'
 behavior_tests:
 - name: sources-unchanged
   description: Files changed, added or removed in model code, builds or existing runs

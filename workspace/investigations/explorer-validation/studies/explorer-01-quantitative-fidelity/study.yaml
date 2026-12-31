@@ -58,12 +58,24 @@ preregistered:
   declared_before_runs: true
   date: '2026-12-28'
   thresholds:
-    counts-match-raw: 0 mismatches
-    continuous-values-match-raw: relative difference <= 1e-6 for every value
-    changes-shown-as-recorded: 0 differences (whole counts); relative difference <= 1e-6 (continuous counts)
-    page-matches-server: 0 differences beyond the displayed rounding
-    every-step-drawn: every recorded step drawn and no point added
-    units-and-basis-stated: 0 wrong and 0 missing without saying so
+    counts-match-raw:
+      op: predicate
+      statement: 0 mismatches
+    continuous-values-match-raw:
+      op: predicate
+      statement: relative difference <= 1e-6 for every value
+    changes-shown-as-recorded:
+      op: predicate
+      statement: 0 differences (whole counts); relative difference <= 1e-6 (continuous counts)
+    page-matches-server:
+      op: predicate
+      statement: 0 differences beyond the displayed rounding
+    every-step-drawn:
+      op: predicate
+      statement: every recorded step drawn and no point added
+    units-and-basis-stated:
+      op: predicate
+      statement: 0 wrong and 0 missing without saying so
   criteria:
   - test: counts-match-raw
     prior: 'Expected if the hypothesis holds: 0 mismatches.'
@@ -78,6 +90,8 @@ preregistered:
     prior: 'Expected if the hypothesis holds: every recorded step drawn and no point added.'
   - test: units-and-basis-stated
     prior: 'Expected if the hypothesis holds: 0 wrong and 0 missing without saying so.'
+  note: 'The form in which the limits are listed here was changed on 2026-12-31, before any run of this study: each
+    is now written exactly as in its test, as the workbench compares them. No limit was changed.'
 behavior_tests:
 - name: counts-match-raw
   description: Molecule counts, server against raw, every species and every recorded step
