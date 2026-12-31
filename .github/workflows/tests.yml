@@ -39,7 +39,8 @@ jobs:
   # The Explorer on a real model, end to end: viva-mgen (public, its model data in its repository) is checked
   # out at a pinned commit, the tests that need it run (its builders, a recording of it, its conformance), and
   # a headless browser clicks through the pages with no run and with a short recorded run
-  # (tests/test_browser_walk.py). Pinned, so a change in viva-mgen cannot turn an Explorer pull request red:
+  # (tests/test_browser_walk.py). The tests of the page's own code need the browser only, so they run here too
+  # (tests/test_page_code.py). Pinned, so a change in viva-mgen cannot turn an Explorer pull request red:
   # move the pin in its own pull request.
   model-mgen:
     name: "model: viva-mgen"
@@ -67,7 +68,7 @@ jobs:
           EXPLORER_WALK_SHOTS: ${{ github.workspace }}/walk-shots
         run: >-
           .venv/bin/python -m pytest -q -rs
-          tests/test_browser_walk.py tests/test_mgen_builders.py tests/test_mgen_recording.py
+          tests/test_page_code.py tests/test_browser_walk.py tests/test_mgen_builders.py tests/test_mgen_recording.py
           tests/test_compare.py tests/test_conformance.py
       - name: Keep the screenshots of a failed page
         if: failure()

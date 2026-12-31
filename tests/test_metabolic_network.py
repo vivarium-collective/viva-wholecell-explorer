@@ -325,3 +325,11 @@ def test_a_reactions_line_joins_the_substrate_and_product_that_share_the_most_ca
     assert lines["GDH"] == ("AKG", "GLU")
     unnamed = {r: (a, b) for a, b, r in network_map._pairs(net, list(st), {}, shared, set(), carbon)}
     assert unnamed["VPT"] in {("VAL", "KIV"), ("PYR", "ALA")} and unnamed["GDH"] == ("AKG", "GLU")
+
+
+def test_beside_a_pathway_list_the_other_reactions_are_one_section_and_not_numbered():
+    group = lambda i, kind, rx, **k: {"id": i, "name": i, "kind": kind, "reactions": rx, **k}
+    secs = network.sections([group("P", "pathway", ["R1"], section="Glycolysis"), group("c1", "connected", ["R2"], section="Not in a pathway"),
+                             group("c2", "connected", ["R3"], section="Not in a pathway")])
+    assert {s["name"]: s["reactions"] for s in secs} == {"Glycolysis": ["R1"], "Not in a pathway": ["R2", "R3"]}
+    assert all("short" not in s for s in secs)

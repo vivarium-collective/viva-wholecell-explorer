@@ -131,3 +131,10 @@ def test_values_are_kept_on_disk_until_the_lineage_or_its_complete_generations_c
     _lineage(tmp_path / "lin", divided=(True, True))         # the summary is written; the data files did not change
     assert routes._lineage_values(h, x, s)[0] == {"X[c]": 60.0} and len(calls) == 2
     assert routes._lineage_values(h, x, samples.settings({"at": "division"}))[0] == {"X[c]": 65.0}     # its own file
+
+
+def test_a_side_with_one_complete_lineage_is_compared_over_complete_generations(tmp_path, monkeypatch):
+    monkeypatch.setattr(routes, "_volume", lambda h, lin: (VOL, "fL"))
+    sides = _sides(_lineage(tmp_path / "a"), _lineage(tmp_path / "b"))
+    sides["groups"][0]["samples"].append({"lineage": str(_lineage(tmp_path / "cut", divided=(None, None)))})
+    assert routes.side_spec(None, sides)["value"] == routes.side_spec(None, _sides(tmp_path / "a", tmp_path / "b"))["value"]

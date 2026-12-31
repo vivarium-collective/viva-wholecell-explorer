@@ -499,3 +499,44 @@ def test_the_methods_name_each_single_runs_generation_beside_lineages():
                                   "The generations window applies to lineages only"]
     assert comparison_routes._single_runs(h, {"groups": [spec["groups"][1], spec["groups"][2]]}) == []     # runs only
     assert comparison_routes._single_runs(h, {"groups": [spec["groups"][0]]}) == []                         # lineages only
+
+
+def test_a_molecule_a_replicate_did_not_record_is_left_out_of_its_mean_not_counted_as_zero():
+    vals = {"a1": {"M[c]": 100.0, "N[c]": 50.0}, "a2": {"N[c]": 50.0}, "a3": {"M[c]": 110.0, "N[c]": 50.0},
+            "b1": {"M[c]": 100.0, "N[c]": 50.0}, "b2": {"M[c]": 105.0, "N[c]": 50.0}}
+    spec = {"name": "t", "groups": [{"name": g, "samples": [{"run": r} for r in sorted(vals) if r[0] == g]} for g in "ab"]}
+    res = cmp_mod.compute(spec, lambda x: vals[x["run"]])
+    i, a = res["molecules"].index("M[c]"), [g["name"] for g in res["groups"]].index("a")
+    assert res["means"][a][i] == pytest.approx(105) and res["n"][a][i] == 2
+    assert [s["molecules"] for s in res["groups"][a]["samples"]] == [2, 1, 2]
+
+
+def test_only_a_molecule_that_could_not_be_tested_differs_by_its_fold_change_alone():
+    from types import SimpleNamespace
+    status = np.array([[stats.NO_VARIANCE], [stats.NO_VARIANCE], [stats.TOO_RARE], [stats.MISSING]], dtype=object)
+    r = SimpleNamespace(status=status, lfc=np.array([[-2.0], [0.4], [3.0], [np.nan]]), called=lambda: np.zeros((4, 1), int))
+    assert cmp_mod.differing(r)[:, 0].tolist() == [-1, 0, 0, 0]
+
+
+def test_what_is_read_from_a_lineage_is_kept_in_the_index_folder_not_beside_it(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from viva_wholecell_explorer import comparison_routes
+    monkeypatch.setattr(comparison_routes, "_volume", lambda h, lin: None)
+    monkeypatch.setattr(comparison_routes, "_wanted", lambda h: [])
+    lin, idx = _lineage(tmp_path / "lin"), tmp_path / "idx"
+    before = sorted(p.name for p in lin.rglob("*"))
+    h = SimpleNamespace(models=SimpleNamespace(default=SimpleNamespace(index_dir=str(idx))))
+    got, _ = comparison_routes._lineage_values(h, {"lineage": str(lin)}, samples_mod.settings(None))
+    assert got["X[c]"] == pytest.approx(_expect()["X[c]"])
+    assert sorted(p.name for p in lin.rglob("*")) == before and list((idx / "means").glob("*.json"))
+
+
+def test_the_quantities_to_compare_include_what_the_catalog_lists_by_name_and_unit():
+    from types import SimpleNamespace
+
+    from viva_wholecell_explorer import comparison_routes
+    field = {"listener": "mass", "column": "listeners__mass__zz_mass", "area": "Cell", "array": False}
+    h = SimpleNamespace(_family=lambda: None, catalog=lambda: {"processes": {}, "listener_fields": [field]})
+    got = {f["key"]: f for f in comparison_routes.fields(h)}
+    assert got["col:listeners__mass__zz_mass"]["unit"] == "fg" and got["col:listeners__mass__zz_mass"]["label"] == "zz mass"
