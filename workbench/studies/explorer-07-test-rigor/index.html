@@ -737,7 +737,7 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
     <div class="ctr-block">
       <h2 class="overview-label ctr-h">Result</h2>
       
-      <p class="ctr-text" data-edit-kind="study" data-edit-field="result" data-edit-value="Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. The study is not finished: 5 limits are still open." data-edit-multiline data-edit-label="Result">Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. The study is not finished: 5 limits are still open.</p>
+      <p class="ctr-text" data-edit-kind="study" data-edit-field="result" data-edit-value="Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. Round 2: of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144. This limit passed. The study is not finished: 4 limits are still open." data-edit-multiline data-edit-label="Result">Round 1: the Explorer&#39;s tests noticed 21 of 64 faults planted in its code, and 12 of the 32 of the most serious kinds. All were expected to be noticed, so both limits failed. Round 1: of 200 random code changes, the tests on GitHub noticed 103 and the v2ecoli tests 11 more. 86 were not noticed, and the browser checks have not been tried on them, so this limit is still open. Round 1: every skipped test says why it is skipped. Round 2: of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144. This limit passed. The study is not finished: 4 limits are still open.</p>
       
       
       <div class="ov-metrics">
@@ -755,6 +755,11 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
         <div class="ov-metric ov-metric-pass">
           <div class="ov-metric-v">PASS</div>
           <div class="ov-metric-k">no-unexplained-skip</div>
+        </div>
+        
+        <div class="ov-metric ov-metric-pass">
+          <div class="ov-metric-v">PASS</div>
+          <div class="ov-metric-k">round-2-gain-from-added-tests</div>
         </div>
         
       </div>
@@ -904,6 +909,56 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
             
             
             <div class="pass_if-band muted small" style="font-size:0.82em;padding:2px 10px">judged against <code>pass_if: op: predicate · statement: 0</code></div>
+            
+            
+            
+            
+            
+            
+          </div>
+        </details>
+      </div>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <div class="finding-card finding-kind-computational finding-status-confirmed" id="finding-round-2-gain">
+        <details class="finding-details">
+          <summary class="finding-row">
+            <span class="finding-status-glyph">◆</span>
+            <span class="finding-claim finding-statement" data-edit-kind="study" data-edit-field="findings[round-2-gain].statement" data-edit-value="Round 2: of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144. This limit passed." data-edit-multiline data-edit-label="Finding round-2-gain">Round 2: of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144. This limit passed.</span>
+            
+            <span class="finding-chip">via <code>round-2-gain-from-added-tests</code></span>
+            
+          </summary>
+          <div class="finding-drawer">
+            <div class="finding-header">
+              <span class="finding-id">round-2-gain</span>
+              <span class="finding-kind">computational</span>
+              <span class="finding-status-text">confirmed literature</span>
+            </div>
+            
+            
+            <div class="finding-evidence">
+              <strong>observed:</strong> Noticed without those tests: 432 of 1000 (43.2%; 95% interval 40.2% to 46.3%). With them: 470 of 1000 (47.0%; 95% interval 43.9% to 50.1%). · 
+              
+              via test <a href="#bt-round-2-gain-from-added-tests" onclick="_gotoStudyTab('audit','bt-round-2-gain-from-added-tests');return false;"><code>round-2-gain-from-added-tests</code></a> · 
+              
+              
+              
+            </div>
+            
+            
+            
+            
+            
+            
+            <div class="pass_if-band muted small" style="font-size:0.82em;padding:2px 10px">judged against <code>pass_if: op: predicate · statement: the 95% interval lies wholly above 2 percentage points</code></div>
             
             
             
@@ -2056,12 +2111,12 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
         
         data-pytest-node="round-2-gain-from-added-tests"
         data-classification="hard"
-        data-result="pending"
+        data-result="PASS"
         style="margin: 0 0 10px 0; padding: 10px 12px; border-left: 4px solid #cbd5e1; background: #f8fafc; border-radius: 4px;">
       
         
       <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #f1f5f9; color: #475569">⏳ pending</span>
+        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #d1fae5; color: #065f46">✓ PASS</span>
         <span class="classification-pill classification-hard">hard</span>
         <strong style="font-size: 0.9em;">round-2-gain-from-added-tests</strong>
         
@@ -2069,6 +2124,20 @@ pass_if: {"op": "predicate", "statement": "100%"}</pre>
         <button type="button" class="action-btn study-behavior-test-del" data-name="round-2-gain-from-added-tests" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Round 2: share of 1,000 new random faults noticed only with the tests added in pull request #144</div>
+      
+      <div style="margin-top:6px;font-size:0.85em;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:3px">
+        <strong>Latest result:</strong>
+        
+        
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">detail: 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">measured_value: 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">evaluated_by: analysis/grade.py</code>
+          
+        
+      </div>
       
       
       <details style="margin-top: 6px; font-size: 0.82em;">
@@ -2302,7 +2371,7 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span class="gate-status-failed" style="padding:2px 12px;border-radius:9999px;font-weight:700;font-size:0.85em">failed</span>
         <span class="muted small">evaluated by code</span>
-        <span class="muted small">1/8 passed · 2 failed</span>
+        <span class="muted small">2/8 passed · 2 failed</span>
       </div>
       
     </div>
@@ -2377,8 +2446,8 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
       
       
       <p class="muted" style="margin:0;font-size:0.9em">
-        <strong>3</strong> test outcomes
-        — <span style="color:#065f46;font-weight:600">1 PASS</span> ·
+        <strong>4</strong> test outcomes
+        — <span style="color:#065f46;font-weight:600">2 PASS</span> ·
         <span style="color:#991b1b;font-weight:600">2 FAIL</span>.
         Per-test outcomes (measured value · evaluator · band) are canonical on the
         <a onclick="_setStudyTab('audit')" style="cursor:pointer;color:#3b82f6;text-decoration:underline">Tests (in Audit) →</a>.
@@ -2409,6 +2478,11 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
       <li style="display:flex;align-items:flex-start;gap:8px">
         <button type="button" class="action-btn study-finding-del" data-id="round-1-skipped-tests" title="Delete finding" style="font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
         <span>Round 1: every skipped test says why it is skipped. <span class="muted small">(confirmed)</span></span>
+      </li>
+      
+      <li style="display:flex;align-items:flex-start;gap:8px">
+        <button type="button" class="action-btn study-finding-del" data-id="round-2-gain" title="Delete finding" style="font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
+        <span>Round 2: of new random faults, 38 of 1000 (3.8%; 95% interval 2.8% to 5.2%) noticed only with the tests of #144. This limit passed. <span class="muted small">(confirmed)</span></span>
       </li>
       
     </ul>
@@ -2467,7 +2541,7 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "c0881a2c2baa2f3629aedb0aa6c1d826b03dc881", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/c0881a2c2baa2f3629aedb0aa6c1d826b03dc881", "branch": "investigation/explorer-validation", "generated_at": "2026-12-31 14:59 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "977830e0d94296b9b21b6ce812b99bf5db8991a0", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/977830e0d94296b9b21b6ce812b99bf5db8991a0", "branch": "investigation/explorer-validation", "generated_at": "2026-12-31 16:16 UTC"} };</script>
 <script src="/viva-wholecell-explorer/workbench/assets/data-source.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/backend-features.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/rerun-link.js"></script>
