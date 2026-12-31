@@ -258,7 +258,8 @@ def lineage(folder, ask, C, molecules, seed):
     gens = sorted({int(re.search(r"generation=(\d+)", str(p)).group(1)) for p in Path(folder).glob("*/history/*/*/*/generation=*")})
     cells = [c for c in (ref.gen_files(folder, g) for g in gens) if c]
     raws = [ref.Raw(c) for c in cells]
-    times = np.concatenate([r.times for r in raws])
+    starts = np.cumsum([0] + [int(r.times[-1] - r.times[0]) + 1 for r in raws])                  # each generation's own clock starts at 0
+    times = np.concatenate([r.times + s for r, s in zip(raws, starts)])
     ids = raws[0]._pq.read_table(raws[0].files[0], columns=["bulk__id"]).column(0)[0].as_py()
     pick = sorted(random.Random(seed).sample([i for i in ids if "TU" not in i], molecules))
     at = [ids.index(i) for i in pick]

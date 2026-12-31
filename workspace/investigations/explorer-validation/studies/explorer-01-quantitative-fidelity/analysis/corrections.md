@@ -15,3 +15,6 @@ A mismatch that is not listed here stays a mismatch.
    four copies, off their promoters, and the Explorer counts them both free and bound. It stays a mismatch.
 4. **Steps left out.** The first version compared molecules tracked one by one only over the steps shown. Steps the run recorded and the
    reply does not hold are now counted, under `every-step-drawn`.
+5. **The lineage's clock.** In the raw output each generation's clock starts at 0. The first version compared it with the Explorer's, which
+   runs on through the lineage, and called every step after the first generation wrong. The reference now lays the generations end to
+   end, one second apart.
