@@ -2262,7 +2262,7 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
         <span class="gate-current-tag">you are here</span>
       </span>
       
-      <span class="status-step  gate-status-passed-with-conditions">
+      <span class="status-step  gate-status-not-assessed">
         <span class="dot"></span>3 · Evidence
         <span class="step-val">in_progress</span>
         
@@ -2419,7 +2419,7 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
       <h3 class="overview-label">Limitations</h3>
       <p class="muted" style="margin:0 0 6px 0;font-size:0.85em">What this study explicitly does NOT validate (prevents overclaim).</p>
       <ul style="margin:0 0 0 18px;padding:0;font-size:0.93em">
-        <li style="margin:2px 0">Faults of a kind nobody thought of stay undetected.</li><li style="margin:2px 0">Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer&#39;s own tests, in separate pull requests.</li><li style="margin:2px 0">Under way: until every stage is done, the limits stay pending and no number here is a final result.</li><li style="margin:2px 0">Changed on 2026-12-29, after the second stage&#39;s first results: one browser test (the Genome page&#39;s width handle) fails by chance on GitHub&#39;s machines, often twice in a row, so the rule that a failure must happen again did not protect against it. It is left out of every stage (left_out_tests in analysis/plan.yaml). The 36 faults that only it had caught, and one that failed in two ways, are tried again without it; the first results are kept in analysis/results_set_aside/. The change can only lower the number of faults caught.</li><li style="margin:2px 0">The study is done in rounds. Round 1 is the frozen version of 2026-12-28, and its results stay as they are. A later round tries new faults on a newer version, after a large batch of new tests or before a release, and is shown beside the earlier ones. Round 2 (added on 2026-12-31) tries 1,000 new random faults on main with pull request #144. It has a limit of its own, for what #144 added, and does not change the limits of round 1.</li><li style="margin:2px 0">Round 2 does not judge the page&#39;s own code, the tests that need viva-mgen or v2ecoli, or which missed faults a user could see.</li>
+        <li style="margin:2px 0">Faults of a kind nobody thought of stay undetected.</li><li style="margin:2px 0">Expected to fail at first: the list of gaps is the useful result. New tests go in the Explorer&#39;s own tests, in separate pull requests.</li><li style="margin:2px 0">Under way: until every stage is done, the limits stay pending and no number here is a final result.</li><li style="margin:2px 0">Changed on 2026-12-29, after the second stage&#39;s first results: one browser test (the Genome page&#39;s width handle) fails by chance on GitHub&#39;s machines, often twice in a row, so the rule that a failure must happen again did not protect against it. It is left out of every stage (left_out_tests in analysis/plan.yaml). The 36 faults that only it had caught, and one that failed in two ways, are tried again without it; the first results are kept in analysis/results_set_aside/. The change can only lower the number of faults caught.</li><li style="margin:2px 0">The study is done in rounds. Round 1 is the frozen version of 2026-12-28, and its results stay as they are. A later round tries new faults on a newer version, after a large batch of new tests or before a release, and is shown beside the earlier ones. Round 2 (added on 2026-12-31) tries 1,000 new random faults on main with pull request #144. It has a limit of its own, for what #144 added, and does not change the limits of round 1.</li><li style="margin:2px 0">Round 2 does not judge the page&#39;s own code, the tests that need viva-mgen or v2ecoli, or which missed faults a user could see.</li><li style="margin:2px 0">Only the form of the limits listed under preregistered was changed on 2026-12-31, after the results: each is now written exactly as in its test, because the workbench otherwise calls it &#34;post-hoc&#34;. No limit was changed. The limits of round 1 were committed in ec17b2e (2026-12-28 19:36), before its first results (bf1e705, 23:12); that of round 2 in 1232da2 (2026-12-31 09:44), before its results (977830e, 11:15).</li>
       </ul>
     </div>
     
@@ -2514,6 +2514,110 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
 
     
     
+    
+    <div class="overview-section" id="discovery-implications-section" style="margin-top:18px">
+      <h3 class="overview-label">Discovery implications</h3>
+      <p class="muted" style="margin:0 0 10px 0;font-size:0.88em">Where this study's results leave the mechanism model — and what to investigate next.</p>
+
+      
+      <div class="di-uncertainties">
+        
+        
+        <div class="di-unc di-unc-remaining">
+          <h4>● Remaining uncertainties</h4>
+          <ul><li>Whether the browser checks notice the random faults of round 1 that every other test missed. That limit stays open until they are tried.</li><li>How many of the faults missed in round 2 a user could see: they have not been sorted.</li><li>Whether the few tests that have not been read yet can fail. The limits on the coverage list and on the lines run by a test are not measured yet.</li></ul>
+        </div>
+        
+      </div>
+      
+
+      
+
+      
+
+      
+      
+      
+      <div class="di-group">
+        <h3>Follow-up study proposals
+          <span class="muted" style="font-weight:normal;font-size:0.82em">(discovered)</span>
+          <span class="muted" style="font-weight:normal;font-size:0.85em">(4)</span></h3>
+        <p class="muted" style="margin:0 0 8px 0;font-size:0.85em">Click <strong>➕ Add to investigation</strong> to spawn a new study node in the investigation graph.</p>
+        <div class="followup-list">
+          
+          
+          <div class="di-card di-fup-card">
+            <div class="followup-header">
+              <strong class="followup-title">Write tests for the faults a user would see that no test notices yet</strong>
+              
+              
+              
+              
+            </div>
+            <div class="di-card-why">Add the tests to the Explorer in a separate pull request, and put each fault back to see that its test fails. This does not change round 1&#39;s result.</div>
+            
+            <div class="followup-actions" style="margin-top:8px">
+              <button class="btn-seed-followup"
+                      onclick="_seedFollowupProposal('explorer-07-test-rigor', "tests-for-visible-misses")">➕ Add to investigation</button>
+            </div>
+          </div>
+          
+          
+          <div class="di-card di-fup-card">
+            <div class="followup-header">
+              <strong class="followup-title">Cover the modules where most faults were missed</strong>
+              
+              
+              
+              
+            </div>
+            <div class="di-card-why">Sort the missed faults in run_view and catalog into those a user would see and those that change nothing, then write tests for the first. Check whether the tests that need a model already cover replay_generation.</div>
+            
+            <div class="followup-actions" style="margin-top:8px">
+              <button class="btn-seed-followup"
+                      onclick="_seedFollowupProposal('explorer-07-test-rigor', "cover-least-tested-modules")">➕ Add to investigation</button>
+            </div>
+          </div>
+          
+          
+          <div class="di-card di-fup-card">
+            <div class="followup-header">
+              <strong class="followup-title">Finish the limits of round 1 that are still open</strong>
+              
+              
+              
+              
+            </div>
+            <div class="di-card-why">Try the browser checks on the random faults left, read the tests that may be unable to fail, and measure the coverage list and the lines run. The browser checks take hours and need Rashmi&#39;s agreement first.</div>
+            
+            <div class="followup-actions" style="margin-top:8px">
+              <button class="btn-seed-followup"
+                      onclick="_seedFollowupProposal('explorer-07-test-rigor', "finish-round-1")">➕ Add to investigation</button>
+            </div>
+          </div>
+          
+          
+          <div class="di-card di-fup-card">
+            <div class="followup-header">
+              <strong class="followup-title">Try new random faults after the next large batch of tests, or before a release</strong>
+              
+              
+              
+              
+            </div>
+            <div class="di-card-why">A further round of this study with new faults and its own limit, fixed before the run. Earlier rounds stay as they are.</div>
+            
+            <div class="followup-actions" style="margin-top:8px">
+              <button class="btn-seed-followup"
+                      onclick="_seedFollowupProposal('explorer-07-test-rigor', "next-round")">➕ Add to investigation</button>
+            </div>
+          </div>
+          
+        </div>
+      </div>
+      
+    </div>
+    
 
     
     
@@ -2541,7 +2645,7 @@ pass_if: {"op": "predicate", "statement": "the 95% interval lies wholly above 2 
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "977830e0d94296b9b21b6ce812b99bf5db8991a0", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/977830e0d94296b9b21b6ce812b99bf5db8991a0", "branch": "investigation/explorer-validation", "generated_at": "2026-12-31 16:16 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "02f28618ec6d9209b7358b01f77ef5fdee0e8405", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/02f28618ec6d9209b7358b01f77ef5fdee0e8405", "branch": "investigation/explorer-validation", "generated_at": "2026-12-31 17:31 UTC"} };</script>
 <script src="/viva-wholecell-explorer/workbench/assets/data-source.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/backend-features.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/rerun-link.js"></script>
