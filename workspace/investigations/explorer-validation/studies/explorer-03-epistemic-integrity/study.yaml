@@ -5,14 +5,14 @@ investigation: explorer-validation
 created: '2026-12-28'
 kind: adversarial
 topic: software validation
-status: planned
-phase: Design
+status: running
+phase: Evaluate
 design_status: approved
 implementation_status: not_started
-simulation_status: not_run
-evaluation_status: not_evaluated
+simulation_status: partial
+evaluation_status: in_progress
 gate_status: pending
-execution_status: planned
+execution_status: running
 expert_review_status: approved
 confidence: Planned
 question: When data are missing, ambiguous or damaged, does the Explorer say so rather than supply an answer?
@@ -325,13 +325,13 @@ simulation_set:
   status: planned
 implementation_requirements:
 - title: Write the independent reference and the grading script in analysis/
-  status: open
+  status: done
 - title: Write the 60 questions and their answers before asking any
   status: done
 limitations:
 - 'Chat answers vary: 0 of 90 bounds the true rate at about 3%, not at zero.'
 - The chat results hold for the AI model and version tested, which are recorded.
-- 'Not yet run: no number here is a measurement.'
+- 'Round 1 is read and graded without Chat (analysis/round1.json); no limit has its final result yet.'
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: No planted gap or ambiguity produces a value, a match or
     a claim.'

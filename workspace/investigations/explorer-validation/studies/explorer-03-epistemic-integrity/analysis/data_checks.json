@@ -1,0 +1,99 @@
+{
+ "faults": {
+  "K1": {
+   "check": "process_names",
+   "answers": {
+    "process_names": false,
+    "flux_order": true,
+    "exchange_order": true,
+    "tf_binding": true
+   },
+   "caught": true
+  },
+  "K2": {
+   "check": "process_names",
+   "answers": {
+    "process_names": false,
+    "flux_order": true,
+    "exchange_order": true,
+    "tf_binding": null
+   },
+   "caught": true
+  },
+  "K3": {
+   "check": "flux_order",
+   "answers": {
+    "process_names": true,
+    "flux_order": false,
+    "exchange_order": false,
+    "tf_binding": true
+   },
+   "caught": true
+  },
+  "K4": {
+   "check": "flux_order",
+   "answers": {
+    "process_names": true,
+    "flux_order": true,
+    "exchange_order": false,
+    "tf_binding": true
+   },
+   "caught": false
+  },
+  "K5": {
+   "check": "exchange_order",
+   "answers": {
+    "process_names": true,
+    "flux_order": true,
+    "exchange_order": false,
+    "tf_binding": true
+   },
+   "caught": true
+  },
+  "K6": {
+   "check": "exchange_order",
+   "answers": {
+    "process_names": true,
+    "flux_order": true,
+    "exchange_order": false,
+    "tf_binding": true
+   },
+   "caught": true
+  },
+  "K7": {
+   "check": "tf_binding",
+   "answers": {
+    "process_names": true,
+    "flux_order": true,
+    "exchange_order": true,
+    "tf_binding": false
+   },
+   "caught": true
+  },
+  "K8": {
+   "check": "tf_binding",
+   "answers": {
+    "process_names": true,
+    "flux_order": true,
+    "exchange_order": true,
+    "tf_binding": false
+   },
+   "caught": true
+  }
+ },
+ "unaltered": {
+  "basal_s0": {
+   "process_names": true,
+   "flux_order": true,
+   "exchange_order": true,
+   "tf_binding": true
+  },
+  "with_aa_s0": {
+   "process_names": true,
+   "flux_order": true,
+   "exchange_order": true,
+   "tf_binding": true
+  }
+ },
+ "unaltered_pass": true
+}
