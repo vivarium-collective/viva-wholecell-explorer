@@ -75,3 +75,24 @@ def test_compare_lists_every_declared_column_ticked_unless_its_panel_says_not(fa
                     # a column two panels declare is listed once, as the first declares it
                     first = next(q for q in spec["panels"] if any(y.get("column") == x["column"] for y in q["series"]))
                     assert got[key] is first.get("compare_default", True), key
+
+
+def _unit_run(columns: dict):
+    """A stand-in run that kept these columns (name -> values)."""
+    import pyarrow as pa
+    t = pa.table({"global_time": [1.0, 2.0], **columns})
+    return SimpleNamespace(times=np.array([1.0, 2.0]), meta={}, history_schema=lambda: t.schema, read_history=lambda cols: t)
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_a_recorded_column_has_the_unit_its_model_declares(family, monkeypatch):
+    units = whole_cell(family)["column_units"]
+    monkeypatch.setattr(run_view, "declared", lambda run: whole_cell(family))
+    got = run_view.recorded_columns(_unit_run({c: [3.0, 3.0] for c in units} | {"listeners__other__thing": [1.0, 2.0]}))
+    shown = {c["column"]: c["unit"] for g in got["groups"] for c in g["columns"]}
+    assert units and shown == units | {"listeners__other__thing": ""}      # one no model states has none
+
+
+def test_a_unit_the_model_declares_goes_before_what_the_name_says():
+    assert run_view._column_unit("listeners__a__b_conc", {}) == "µM"
+    assert run_view._column_unit("listeners__a__b_conc", {"listeners__a__b_conc": "nM"}) == "nM"

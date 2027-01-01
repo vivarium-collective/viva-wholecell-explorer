@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from viva_wholecell_explorer import builders
+from viva_wholecell_explorer import builders, run_view
 from viva_wholecell_explorer_builders.v2ecoli.names import base_of  # noqa: F401
 from viva_wholecell_explorer_builders.v2ecoli.regulation import TF_TYPE_LABEL  # noqa: F401
 
@@ -139,7 +139,8 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
         return row
 
     out = {"entity": eid, "monomer": None, "tus": [tu_row(u) for u in r["tus"]],
-           "cistrons": [], "tf": None, "subunits": None, "has_run": series is not None}
+           "cistrons": [], "tf": None, "subunits": None, "has_run": series is not None,
+           "time": series.times.tolist() if series is not None else None}       # of every "steps" list below
     for c in r["cistrons"]:
         cc = reg["cistrons"][c]
         row = {"id": cc["id"], "gene_id": cc["gene_id"], "half_life_min": cc["half_life_min"],
@@ -212,6 +213,11 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
 # --------------------------------------------------------------------------- #
 # per-tick expression from a recorded run's listeners
 # --------------------------------------------------------------------------- #
+
+def whole(x: float):
+    """A count as a whole number, anything else as it is."""
+    return int(x) if x == int(x) else x
+
 
 class ExpressionSeries:
     """Per-tick expression listeners for a run, one ``.npy`` per quantity,
@@ -570,7 +576,8 @@ class ExpressionSeries:
             return None
         return {"time": self.times.tolist(), "made": np.cumsum(np.where(hf, f, 0)).astype(int).tolist()}
 
-    def _bins(self, s, have, n_bins, how="mean"):
+    def _bins(self, s, have, n_bins, how="mean", steps=False):
+        """A series in time windows; with ``steps``, also its value at every recorded step, which a small chart draws."""
         if not have.any():
             return None
         edges = np.linspace(0, len(s), n_bins + 1).astype(int)
@@ -580,8 +587,11 @@ class ExpressionSeries:
             vals.append(None if not seg.size else float(seg.mean() if how == "mean" else seg.sum()))
         t = self.times
         end = min(len(s), len(t))                   # a series can end before the run (a shorter check)
-        return {"t0": float(t[0]) if len(t) else 0.0, "t1": float(t[end - 1]) if end else 0.0,
-                "values": vals, "how": how}
+        out = {"t0": float(t[0]) if len(t) else 0.0, "t1": float(t[end - 1]) if end else 0.0,
+               "values": vals, "how": how}
+        if steps:
+            out["steps"] = [whole(x) if h else None for x, h in zip(s[:end].tolist(), have[:end])]
+        return out
 
     def tu(self, u, atten_pos, n_bins):
         if "target_synth" not in self.a:
@@ -590,9 +600,9 @@ class ExpressionSeries:
         k, _ = self._series("init", u)
         minutes = have.sum() / 60.0
         out = {
-            "synth_prob": self._bins(p, have, n_bins),
+            "synth_prob": self._bins(p, have, n_bins, steps=True),
             "synth_prob_mean": float(p[have].mean()) if have.any() else None,
-            "initiations": self._bins(k, have, n_bins, "sum"),
+            "initiations": self._bins(k, have, n_bins, "sum", steps=True),
             "initiations_total": int(k[have].sum()),
             "initiations_per_min": float(k[have].sum() / minutes) if minutes else None,
         }
@@ -618,7 +628,7 @@ class ExpressionSeries:
             # the overcrowding cap: a promoter crowded with polymerases takes fewer, and the other
             # units are scaled up to make it up; "cut" counts ticks this unit lost over 1%
             q, _ = self._series("actual_synth", u)
-            out["actual_prob"] = self._bins(q, have, n_bins)
+            out["actual_prob"] = self._bins(q, have, n_bins, steps=True)
             out["actual_prob_mean"] = float(q[have].mean()) if have.any() else None
             out["ticks"] = int(have.sum())
             if "overcrowded" in self.a:          # recorded by transcript initiation, each tick
@@ -672,7 +682,7 @@ class ExpressionSeries:
 
     def _rna_copies(self, pos, n_bins, every, full, partial):
         s, have = self._series(every, pos)
-        return {"count": self._bins(s, have, n_bins), "first": float(s[have][0]) if have.any() else None,
+        return {"count": self._bins(s, have, n_bins, steps=True), "first": float(s[have][0]) if have.any() else None,
                 "last": float(s[have][-1]) if have.any() else None,
                 "mean": float(s[have].mean()) if have.any() else None,
                 "zero_frac": float((s[have] == 0).mean()) if have.any() else None,
@@ -739,7 +749,9 @@ class ExpressionSeries:
         the start of the next tick, so the count bound after tick k is what
         tf_unbinding releases in tick k+1 (exact, including tick 0's initial
         state and promoters lost to replication after tf_binding ran). The
-        last tick has no next one and uses minus tf_binding's change instead.
+        last tick has no next one: there it is minus the change made by every other
+        process the model says moves copies on and off promoters (tf_binding, and
+        what frees them as a replication fork passes).
         """
         sid = self.reg["tfs"][j].get("species")
         n = len(self.run.times)
@@ -749,7 +761,9 @@ class ExpressionSeries:
         bound = self.run.writer_delta(sid, "ecoli-tf-binding")
         if released is None or bound is None:
             return np.zeros(n)
-        return np.append(released[1:], -bound[-1])
+        moves = (run_view.declared(self.run).get("promoter_moves") or {}).get("processes") or []
+        others = [self.run.writer_delta(sid, w) for w in moves if w not in ("ecoli-tf-unbinding", "ecoli-tf-binding")]
+        return np.append(released[1:], 0.0 - bound[-1] - sum(float(d[-1]) for d in others if d is not None))
 
     def protein_total(self, mon: str):
         """Every copy of a protein after each tick, and where it is: free, in
@@ -835,14 +849,16 @@ class ExpressionSeries:
     def protein(self, mon, n_bins):
         s, parts = self.protein_total(mon)
         have = np.ones(len(s), bool)
-        return {"count": self._bins(s, have, n_bins), "first": float(s[0]) if len(s) else None,
+        return {"count": self._bins(s, have, n_bins, steps=True), "first": float(s[0]) if len(s) else None,
                 "last": float(s[-1]) if len(s) else None, "mean": float(s.mean()) if len(s) else None,
+                # how long before the run's end the last value is (a total with machinery ends where that was checked)
+                "ends_before_s": float(self.times[-1] - self.times[len(s) - 1]) if len(s) else None,
                 "parts": [p for p in parts if p["mean"] > 0][:8]}
 
     def tf_bound(self, j, n_bins):
         s = self.bound_per_tick(j)
         have = np.ones(len(s), bool)
-        out = {"count": self._bins(s, have, n_bins),
+        out = {"count": self._bins(s, have, n_bins, steps=True),
                "mean": float(s.mean()) if len(s) else None, "max": float(s.max()) if len(s) else None}
         # tf_binding's own numbers each tick: promoter copies it could bind, the chance each is
         # bound, and how many it bound (no more than its free active copies)

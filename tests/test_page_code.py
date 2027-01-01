@@ -60,6 +60,24 @@ def test_a_concentration_is_written_in_the_unit_it_is_scaled_to(run):
     assert got == ["0.5 M", "2.5 mM", "2.5 µM", "2.5 nM", "—"]
 
 
+def test_a_small_chart_draws_every_recorded_step_at_its_time_and_leaves_gaps(run):
+    got = run("""
+      const host = document.createElement("div"); document.body.append(host);
+      const steps = Array.from({length: 2000}, (_, i) => i % 7), time = steps.map((_, i) => i < 1000 ? i : 2 * i - 1000);
+      steps[5] = null; drawSpark(host, {steps}, time, "count");
+      const d = host.querySelectorAll("path")[1].getAttribute("d");
+      return {points: d.match(/[ML]/g).length, lines: d.match(/M/g).length, middle: +d.match(/[ML][^ML]+/g)[999].slice(1).split(",")[0], end: time[1999], label: host.querySelector(".lab").textContent};""")
+    assert (got["points"], got["lines"]) == (1999, 2)                                # one step not recorded: a gap
+    assert got["middle"] == pytest.approx(1000 * 1000 / got["end"], abs=0.1)         # by time, not by number
+    assert "average" not in got["label"]
+
+
+def test_a_tiny_chart_of_a_reaction_draws_every_recorded_step(run):
+    assert run("""
+      const host = document.createElement("div"); document.body.append(host); drawMini(host, Array.from({length: 2528}, (_, i) => i % 5), "--made");
+      return host.querySelector("path").getAttribute("d").match(/[ML]/g).length;""") == 2528
+
+
 def test_a_transcription_units_bins_start_at_their_time_and_are_given_per_minute(run):
     got = run("""
       const r = {initiations: {t0: 100, t1: 220, values: [4, null, 6]}, finished: {t0: 100, t1: 220, values: [2, 0, 1]}, initiations_total: 10};
@@ -206,3 +224,10 @@ def test_an_efficiency_is_shown_with_its_place_only_where_it_was_measured(run, m
       const dd = host.querySelector("dd"); if (!dd) return [null, null];
       dd.querySelectorAll("button").forEach((b) => b.remove()); return [dd.textContent.trim(), dd.title];""")
     assert got == [shown, said]
+
+
+def test_a_mean_in_the_results_table_is_whole_from_1000_and_four_digits_below(run):
+    values = [4056123.4, 209583.4, 3292.4, 999.96, 12.3456, 0.00123456, 0]
+    want = [f"{round(v):,}" if v >= 1000 else float(f"{v:.4g}") for v in values]
+    got = run(f"return {json.dumps(values)}.map(gMean)")
+    assert [g if isinstance(w, str) else float(g) for g, w in zip(got, want)] == want

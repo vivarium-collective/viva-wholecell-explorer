@@ -408,3 +408,13 @@ def test_converting_a_database_works_only_in_the_explorers_own_folder(tmp_path, 
 def test_a_list_of_whole_and_decimal_numbers_is_kept_whole(vals, kind):
     col = stores._sqlite_column(vals)
     assert str(col.type.value_type) == kind and col.to_pylist() == vals
+
+
+def test_a_small_chart_gets_the_value_of_every_recorded_step():
+    from viva_wholecell_explorer.regulation import ExpressionSeries
+    s = ExpressionSeries.__new__(ExpressionSeries)
+    s.times = np.arange(130, dtype=float)
+    vals, have = np.arange(130) / 2, np.arange(130) != 7
+    got = s._bins(vals, have, 60, steps=True)["steps"]
+    assert got == [None if i == 7 else i / 2 for i in range(130)]
+    assert "steps" not in s._bins(vals, have, 60)

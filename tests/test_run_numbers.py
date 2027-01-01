@@ -3,12 +3,13 @@ made-up recording of six time steps. Needs no model."""
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace as NS
 
 import numpy as np
 import pytest
 
-from viva_wholecell_explorer import run_view
+from viva_wholecell_explorer import regulation, run_view
 
 ASK, DO, MET, Q = 0, 1, 2, 3                                          # the four steps that change or ask for molecules
 STEPS = ["agents/0/p_requester", "agents/0/p_evolver", "agents/0/ecoli-metabolism", "agents/0/q"]
@@ -79,6 +80,73 @@ def test_the_step_a_cell_divided_in_is_shown_when_its_updates_were_checked(tmp_p
 def test_unique_molecules_are_counted_up_to_their_own_last_check(tmp_path):
     r = _run(tmp_path)
     assert r.n_unique_ticks == 6 and r.unique_counts("X").tolist() == [4, 6, 6, 5, 5, 6]
+
+
+def _with_own_counts(tmp_path, counts, column="n_X", **files):
+    """A recording whose sixth step the recorder could not check, and the model's own count of X after each step."""
+    out = tmp_path / "own.npz"
+    np.savez(out, columns=np.array(["global_time", column]), values=np.column_stack([np.arange(1.0, 7.0), counts]))
+    return _run(tmp_path, _checked_until(2.0) | {"measurements": str(out)}, **({**_ticks([1] * 5), **files}))
+
+
+@pytest.mark.parametrize("counts, column, checked", [
+    ([4, 6, 6, 5, 5, 6], "n_X", 6),                                 # the model counted the same at every step
+    ([4, 6, 6, 5, 5, 7], "n_X", 5),                                 # not at the last one
+    ([4, 7, 6, 5, 5, 6], "n_X", 5),                                 # not at an earlier one: its count is of something else
+    ([4, 6, 6, 5, 5, 6], "other", 5)])                              # it did not record it
+def test_the_step_a_cell_divided_in_counts_when_the_models_own_counts_confirm_it(tmp_path, monkeypatch, counts, column, checked):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"totals": {"machinery": "n_{}"}})
+    r = _with_own_counts(tmp_path, counts, column)
+    assert r.n_unique_ticks == checked and r.unique_counts("X").tolist() == [4, 6, 6, 5, 5, 6][:checked]
+    assert r.unique("X")["time"][-1] == checked
+
+
+def test_two_pages_asking_at_once_get_the_same_last_step(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"totals": {"machinery": "n_{}"}})
+    r = _with_own_counts(tmp_path, [4, 6, 6, 5, 5, 6])
+    asked, read = [], r._model_confirms_last_step
+
+    def while_another_asks():
+        if not asked:                                               # a second page asks before the first has its answer
+            asked.append(None)
+            with ThreadPoolExecutor(1) as other:
+                asked[0] = other.submit(lambda: r.n_unique_ticks).result(timeout=20)
+        return read()
+
+    monkeypatch.setattr(r, "_model_confirms_last_step", while_another_asks)
+    assert r.n_unique_ticks == 6 and asked == [6]
+
+
+def test_a_step_that_failed_its_check_is_never_confirmed_afterwards(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"totals": {"machinery": "n_{}"}})
+    r = _with_own_counts(tmp_path, [4, 6, 6, 5, 5, 6], **_ticks([1] * 5, [1, 1, 1, 1, 0]))
+    assert r.n_unique_ticks == 4
+
+
+def _series(run, **reg):
+    s = regulation.ExpressionSeries.__new__(regulation.ExpressionSeries)
+    s.run, s.reg, s.times = run, {"membership": {}, "machinery": {}, "tf_parts": {}, "tfs": []} | reg, np.asarray(run.times, float)
+    return s
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_a_proteins_last_total_is_the_runs_last_or_says_how_long_before_it(tmp_path, monkeypatch, confirmed):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"totals": {"machinery": "n_{}"}} if confirmed else {})
+    r = _with_own_counts(tmp_path, [4, 6, 6, 5, 5, 6])
+    got = _series(r, membership={"A": [["A[c]", 1.0]]}, machinery={"A": {"X": 2.0}}).protein("A", 2)
+    total = r.bulk_counts("A[c]") + 2 * np.array([4, 6, 6, 5, 5, 6])
+    assert (got["last"], got["ends_before_s"]) == ((total[5], 0.0) if confirmed else (total[4], 1.0))
+
+
+@pytest.mark.parametrize("freed_at", [2, 3])                        # an earlier step, and the last
+def test_copies_a_fork_frees_from_promoters_are_not_counted_as_bound(monkeypatch, freed_at):
+    bound, freed = np.array([5, 4, 6, 7]), np.zeros(4)
+    freed[freed_at] = 2
+    left = bound - freed                                            # what each next step releases
+    of = {"ecoli-tf-binding": -bound, "ecoli-tf-unbinding": np.append(0, left[:-1]), "fork": freed}
+    monkeypatch.setattr(run_view, "declared", lambda run: {"promoter_moves": {"processes": [*of, "absent"]}})
+    s = _series(NS(times=np.arange(4), writer_delta=lambda sid, w: of.get(w)), tfs=[{"id": "T", "species": "T[c]"}])
+    assert s.bound_per_tick(0).tolist() == left.tolist()
 
 
 def test_whole_molecules_stay_whole_and_real_amounts_real(tmp_path):
@@ -289,3 +357,49 @@ def test_a_resumed_lineage_goes_on_where_the_first_part_stopped(tmp_path):
     assert s["values"] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] and s["time"] == [0, 60, 120, 121, 181, 182, 242, 302, 303, 363]
     assert [(g["gen"], g["start_t"], g["end_t"]) for g in s["generations"]] == [(1, 0, 120), (2, 121, 181), (3, 182, 302), (4, 303, 363)]
     assert s["segments"] == [182] and s["divisions"] == [121, 182, 303]
+
+
+# ---- numbers keep the precision they were recorded in -----------------------------------------------------------
+
+@pytest.mark.parametrize("v", [0.0281744138, 1.23456789e-7, 20_123_456_789, -3.5, 0])
+def test_a_number_is_sent_as_recorded_however_small_or_large(v):
+    assert run_view.sent(np.float64(v)) == v
+
+
+def _fluxes(tmp_path, monkeypatch, forward, reverse, **meta):
+    """A recording with one reaction and its reverse, their recorded fluxes, and what the model says of them."""
+    import pyarrow as pa
+    r = _run(tmp_path, {"parquet_dir": str(tmp_path), **meta})
+    n = len(forward)
+    col = "listeners__fba_results__"
+    t = pa.table({"global_time": r.times, col + "reaction_fluxes": [list(x) for x in zip(forward, reverse)],
+                  "listeners__enzyme_kinetics__counts_to_molar": np.ones(n), col + "external_exchange_fluxes": [[0.0]] * n,
+                  col + "coefficient": np.ones(n), col + "media_id": ["m"] * n})
+    monkeypatch.setattr(run_view, "history_table", lambda run, columns: t)
+    monkeypatch.setattr(run_view, "model_facts", lambda run: {"metabolism": {
+        "reaction_stoich": {"R": {"A[c]": 1}, "R (reverse)": {"A[c]": -1}}, "exchange_molecules": ["A[c]"]}})
+    return r
+
+
+FORWARD = np.array([1 / 3, 2 / 3, 1.1, 1.7, 0.1, 0.0])
+REVERSE = FORWARD - np.array([1e-9, 2e-9, 0.0, 3e-9, 1e-10, 0.0])          # nearly cancels: lost in single precision
+
+
+def test_a_reaction_and_its_reverse_that_nearly_cancel_leave_the_recorded_difference(tmp_path, monkeypatch):
+    r = _fluxes(tmp_path, monkeypatch, FORWARD, REVERSE)
+    assert run_view.ReactionRates(r).series("R")["rate"] == (FORWARD - REVERSE).tolist()
+
+
+@pytest.mark.parametrize("output_kept", [True, False])
+def test_rates_kept_in_single_precision_are_read_again_where_the_output_is_there(tmp_path, monkeypatch, output_kept):
+    r = _fluxes(tmp_path, monkeypatch, FORWARD, REVERSE)
+    f = r.dir / run_view.MetabolismFluxes.FILE
+    run_view.MetabolismFluxes(r)
+    with np.load(f) as z:
+        old = {k: z[k] for k in z.files if k != "version"}
+    np.savez(f, **old | {"flux_t": old["flux_t"].astype(np.float32)})
+    if not output_kept:
+        r.meta["parquet_dir"] = str(tmp_path / "gone")
+    got = run_view.MetabolismFluxes(r).flux_t
+    want = np.array([FORWARD, REVERSE])
+    assert np.array_equal(got, want if output_kept else want.astype(np.float32))

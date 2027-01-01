@@ -1741,7 +1741,7 @@ class Handler(BaseHTTPRequestHandler):
         cs = self._cell_cache.get(run.name)
         if cs is None:
             cs = self._cell_cache[run.name] = run_view.CellSeries(run, spec)
-        rnd = lambda a: [None if not np.isfinite(v) else round(float(v), 6) for v in a]
+        rnd = lambda a: [None if not np.isfinite(v) else run_view.sent(v) for v in a]
         return {"run": run.name, "summary": run.summary(), "time": rnd(cs.time),
                 "series": {k: rnd(v) for k, v in cs.series.items()}, "units": cs.units,
                 "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided")),
@@ -4235,14 +4235,6 @@ class Handler(BaseHTTPRequestHandler):
             out["enzymes"] = self._reaction_enzymes(run, r, series)
         return out, 200
 
-    @staticmethod
-    def _bins(v, n=48):
-        v = np.asarray(v, float)
-        if not len(v):
-            return []
-        edges = np.linspace(0, len(v), min(n, len(v)) + 1).astype(int)
-        return [float(v[a:b].mean()) for a, b in zip(edges[:-1], edges[1:])]
-
     def _reaction_participants(self, run, r, series):
         """Each molecule's count over the run and, for an FBA reaction, its
         share of all FBA flux making / using that molecule over the run
@@ -4262,7 +4254,7 @@ class Handler(BaseHTTPRequestHandler):
                 row = {"species": p["species"], "id": p["id"], "short": p["short"], "side": side,
                        "coeff": p.get("coeff", 1), "compartment": p["compartment"], "has_page": p.get("has_page", True)}
                 if c is not None and len(c):
-                    row.update(first=float(c[0]), last=float(c[-1]), spark=self._bins(c))
+                    row.update(first=float(c[0]), last=float(c[-1]), spark=[regulation_mod.whole(float(x)) for x in c])
                 if series and mf is not None:
                     sp = mf.split(p["species"], top=100000)
                     if sp:
@@ -4286,7 +4278,7 @@ class Handler(BaseHTTPRequestHandler):
             if cnt is None:
                 continue
             row = {"species": c["species"], "id": c["id"], "short": c["short"],
-                   "first": float(cnt[0]), "last": float(cnt[-1]), "mean": float(cnt.mean()), "spark": self._bins(cnt)}
+                   "first": float(cnt[0]), "last": float(cnt[-1]), "mean": float(cnt.mean()), "spark": [regulation_mod.whole(float(x)) for x in cnt]}
             if kcat and series and len(r["catalysts"]) == 1:
                 cap = kcat * cnt[: len(series["rate"])]
                 with np.errstate(divide="ignore", invalid="ignore"):

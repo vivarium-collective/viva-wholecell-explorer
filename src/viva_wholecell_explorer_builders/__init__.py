@@ -69,6 +69,8 @@ def whole_cell(family: "str | None") -> "dict | None":
                     "code": getattr(m, "CODE", None),
                     # each molecule on its own, when a recording keeps them (None where the model declares none)
                     "per_molecule": getattr(m, "PER_MOLECULE", None),
+                    # recorded column -> its unit, where the model's code states one ({} where it declares none)
+                    "column_units": dict(getattr(m, "COLUMN_UNITS", {})),
                     # what "Record a run" can turn on (None where the model declares nothing)
                     "record": getattr(m, "RECORD", None),
                     # the Metabolism page's maps and mapping, their files found beside the module (None: none)
