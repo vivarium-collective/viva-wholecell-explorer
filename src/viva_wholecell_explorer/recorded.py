@@ -103,6 +103,7 @@ class RecordedRun:
             raise KeyError(f"{lm['label']} has no generation {generation}")
         g = gens[generation]
         self.generation = generation
+        self.ends = g.get("ends")             # whether its output reaches its division (endings.py)
         from viva_wholecell_explorer.anomalies import generation_flags
         # what the lineage's summary says is unusual about this generation, shown on its pages too
         self.gen_flags = generation_flags(list(gens.values()), lm["max_min"]).get(generation, [])
@@ -246,7 +247,7 @@ class RecordedRun:
         return {
             "name": self.name, "seed": m["seed"], "simulated_s": m["simulated_s"],
             "verified_until_s": self.verified_until, "last_recorded_s": self.last_recorded,
-            "divided": m["divided"], "n_ticks": len(self.times),
+            "divided": m["divided"], "ends": self.ends, "n_ticks": len(self.times),
             "sim_data_sha256": m["sim_data_sha256"], "cache_dir": m["cache_dir"],
             "git_commit": m["git_commit"], "created": None,
             "closure_verified": None, "n_checkpoints": 0, "ledger_version": 0,
