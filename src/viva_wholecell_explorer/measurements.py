@@ -394,6 +394,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
     "declared": bool}; each listener {name, label, area, writers, fields:
     [{column, label, unit, array, recorded, first, last, constant, links}]}."""
     from viva_wholecell_explorer.run_view import _column_label, _column_unit
+    units = (catalog or {}).get("column_units")          # the catalog's own model's; without one, the Explorer's
     reasons = ((catalog or {}).get("zero_reasons") or {}).get("reasons") or []   # the model's own
     listeners: dict = {}
     # the area a model's own builder puts a listener in (``listener_fields[].area``): one of the general
@@ -411,7 +412,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
 
     for f in (catalog or {}).get("listener_fields") or []:
         lst(f["listener"])["fields"][f["column"]] = {
-            "column": f["column"], "label": _column_label(f["column"]), "unit": _column_unit(f["column"]),
+            "column": f["column"], "label": _column_label(f["column"]), "unit": _column_unit(f["column"], units),
             "array": f["array"], "recorded": False}
     for p in ((catalog or {}).get("processes") or {}).values():
         for name in p.get("writes_listeners") or []:
@@ -450,7 +451,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
                 f["derived"] = how                # the run computed it; placed here by its name
         for col in recorded.get("vectors") or []:
             f = lst(listener_of(col))["fields"].setdefault(col, {
-                "column": col, "label": _column_label(col), "unit": _column_unit(col), "array": True})
+                "column": col, "label": _column_label(col), "unit": _column_unit(col, units), "array": True})
             f.update(recorded=True, array=True, no_unit=not f["unit"] and col in (recorded.get("vectors_no_unit") or []))
     for L0 in listeners.values():
         # a store declared with no fields listed is not itself a field, once the run shows what it holds

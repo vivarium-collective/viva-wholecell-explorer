@@ -26,8 +26,8 @@ _LOCK = threading.Lock()
 
 
 def _spec(h):
-    from viva_wholecell_explorer_builders import whole_cell
-    return whole_cell(h._family())
+    from viva_wholecell_explorer import units
+    return units.spec_for(h)
 
 
 def _series(h, run, spec):
@@ -1282,8 +1282,9 @@ def _rounds(h, run, P, qs):
     ``full``, the tick from which its sites had been full, None where they were not. ``check``: how many of the rounds
     that started in the run did so when the trigger says (None: it cannot be told)."""
     head = {"key": P["key"], "label": P["label"], "picture": P["picture"]}
-    chrom = (_spec(h) or {}).get("chromosome") or {}
-    cs = _series(h, run, _spec(h))
+    spec = _spec(h) or {}
+    chrom = spec.get("chromosome") or {}
+    cs = _series(h, run, spec)
     times, n = cs.time, len(cs.time)
     rounds = _rounds_of(run, chrom, times)
     if rounds is None:
@@ -1307,7 +1308,7 @@ def _rounds(h, run, P, qs):
             rows = [at.get(float(x)) for x in times]
             ok = [r is not None and np.isfinite(share[r]) and np.isfinite(need[r]) and need[r] > 0 for r in rows]
             reached = [i for i in range(n) if ok[i] and share[rows[i]] >= 1]
-            trigger = {"by": "share", "what": how["what"], "unit": how["unit"], "reached": reached,
+            trigger = {"by": "share", "what": how["what"], "unit": (spec.get("column_units") or {}).get(how["needed"], ""), "reached": reached,
                        "share": [run_view.sent(share[r]) if y else None for r, y in zip(rows, ok)],
                        "per": [float(f"{share[r] * need[r]:.6g}") if y else None for r, y in zip(rows, ok)],
                        "needed": [float(f"{need[r]:.6g}") if y else None for r, y in zip(rows, ok)]}

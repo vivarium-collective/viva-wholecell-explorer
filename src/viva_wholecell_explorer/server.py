@@ -37,6 +37,7 @@ import numpy as np
 from viva_wholecell_explorer.name_index import REACTION_TYPES, NameIndex, load_or_build
 from viva_wholecell_explorer import catalog as catalog_mod
 from viva_wholecell_explorer import builders, process_catalog
+from viva_wholecell_explorer import units as units_mod
 from viva_wholecell_explorer import run_view as run_view_mod
 from viva_wholecell_explorer import checkout as checkout_mod
 from viva_wholecell_explorer import regulation as regulation_mod
@@ -201,7 +202,8 @@ class Model:
                                skip_verify=self._skip(code), settings=self.settings)
             if got["state"] == "ready":
                 self.catalog_error = None
-                self._cat = dict(got["view"], built_by=code if code["other"] else None)
+                self._cat = dict(got["view"], built_by=code if code["other"] else None,
+                                 column_units=units_mod.of(code["checkout"]))
                 return self._cat
             if got["state"] == "building":           # not kept: asked again until it is built
                 self.catalog_error = {"kind": "building", "message": f"building with {code['name']}'s code",
@@ -1748,8 +1750,7 @@ class Handler(BaseHTTPRequestHandler):
         run = self._run(qs)
         if run is None:
             return self._no_run(qs)
-        from viva_wholecell_explorer_builders import whole_cell
-        spec = whole_cell(self._family())
+        spec = units_mod.spec_for(self)
         if spec is None:
             return {"error": f"{self._model_name()} declares no whole-cell quantities", "run": run.name}, 404
         if not run_view.CellSeries.available(run):
@@ -2399,7 +2400,9 @@ class Handler(BaseHTTPRequestHandler):
         hit = self._ribo_cache.get(run.name)
         if hit is None:
             hit = self._ribo_cache[run.name] = self._ribosomes_read(run)
-        return ({"run": run.name, **hit} if not hit.get("none") else hit), 200
+        units = run_view.declared(run).get("column_units") or {}
+        return ({"run": run.name, "units": {k: units.get(c, "") for k, c in self.RIBO_COLS.items()}, **hit}
+                if not hit.get("none") else hit), 200
 
     def _baseline_run(self, qs):
         """The closest run of the baseline model to compare how the open run came out: recorded from
@@ -3548,8 +3551,8 @@ class Handler(BaseHTTPRequestHandler):
         got = None
         try:
             run = self._run({"run": run_name})
-            from viva_wholecell_explorer_builders import whole_cell
-            spec = whole_cell(getattr(self._model_of(run), "family", None)) if run is not None else None
+            model = self._model_of(run) if run is not None else None
+            spec = units_mod.whole_cell(getattr(model, "family", None), units_mod.repo_of(model)) if run is not None else None
             if spec is not None and run_view.CellSeries.available(run):
                 cs = self._cell_cache.get(run.name)
                 if cs is None:

@@ -57,25 +57,27 @@ def _stamp(x: dict) -> float:
 
 def _volume(h, lineage) -> "tuple | None":
     """(column, unit) of the volume the lineage's model declares (its whole-cell spec), or None."""
-    from viva_wholecell_explorer_builders import whole_cell
-    family = None
+    from viva_wholecell_explorer import units
+    family, repo = None, None
     meta = lineages_mod.lineage_meta(lineage) or {}
     cache = meta.get("cache_dir")
     if cache and Path(cache).is_absolute() and h.models is not None:
         key = h.models.key_of(Path(cache).resolve())
         if key not in (None, "this"):
-            family = getattr(h.models.compared[key], "family", None)
+            family, repo = getattr(h.models.compared[key], "family", None), units.repo_of(h.models.compared[key])
     if family is None:
-        family = h._family()
-    return samples_mod.volume_column(whole_cell(family)) if family else None
+        family, repo = h._family(), units.repo_of(getattr(h, "model", None))
+    return samples_mod.volume_column(units.whole_cell(family, repo)) if family else None
 
 
 def _run_decl(h, run) -> "tuple | None":
     """(column, unit) of the volume a run's model declares, or None."""
-    from viva_wholecell_explorer_builders import whole_cell
-    family = getattr(h.models.for_run(run), "family", None) if h.models is not None else None
-    family = family or h._family()
-    return samples_mod.volume_column(whole_cell(family)) if family else None
+    from viva_wholecell_explorer import units
+    model = h.models.for_run(run) if h.models is not None else None
+    family = getattr(model, "family", None)
+    if not family:
+        family, model = h._family(), getattr(h, "model", None)
+    return samples_mod.volume_column(units.whole_cell(family, units.repo_of(model))) if family else None
 
 
 _HAS_VOLUME: dict = {}              # run name -> whether it kept its volume
@@ -105,9 +107,9 @@ def _gens(x: dict, settings: dict) -> tuple:
 
 def _declared(h) -> dict:
     """What the model's ``whole_cell`` module declares; {} for none."""
-    from viva_wholecell_explorer_builders import whole_cell
+    from viva_wholecell_explorer import units
     family = h._family() if getattr(h, "models", None) is not None and hasattr(h, "_family") else None
-    return (whole_cell(family) or {}) if family else {}
+    return (units.spec_for(h) or {}) if family else {}
 
 
 def model_versions(h, spec: dict) -> dict:
@@ -361,14 +363,15 @@ def _fluxes(h, run):
     return mf
 
 
-def _cell_mean(h, run, key: str) -> "float | None":
-    """A run's mean of one of the quantities its model declares; None without it."""
+def _cell_mean(h, run, key: str) -> "tuple | None":
+    """(a run's mean of one of the quantities its model declares, its unit); None without it."""
     from viva_wholecell_explorer import player_routes
     spec = _declared(h)
     if not spec or not run_view.CellSeries.available(run):
         return None
-    v = player_routes._series(h, run, spec).series.get(key)
-    return float(np.nanmean(v)) if v is not None and np.isfinite(v).any() else None
+    cs = player_routes._series(h, run, spec)
+    v = cs.series.get(key)
+    return (float(np.nanmean(v)), cs.units.get(key) or "") if v is not None and np.isfinite(v).any() else None
 
 
 def _steps(h, res: dict, species: str, contrast: str, process: str) -> dict:
@@ -439,18 +442,17 @@ def fields(h) -> list:
     model's whole-cell spec declares (``default`` True, unless its panel says ``compare_default`` False); every single-number field its listeners record (by
     area). Array fields (one value per gene, say) are not offered: they are not one number per tick."""
     from viva_wholecell_explorer import measurements as measurements_mod
-    from viva_wholecell_explorer_builders import whole_cell
+    from viva_wholecell_explorer import units
     out = [{"key": k, "label": lab, "unit": u, "group": "Every lineage", "default": True}
            for k, (lab, u) in samples_mod.GEN_PROPERTIES.items()]
     seen = set()
-    family = h._family()
-    spec = whole_cell(family) if family else None
+    spec = units.spec_for(h) if h._family() else None
     for p in (spec or {}).get("panels") or []:
         for x in p.get("series") or []:
             if x.get("column") and x["column"] not in seen and (not x.get("reduce") or x["reduce"] in samples_mod.REDUCE):
                 seen.add(x["column"])
                 key = "col:" + x["column"] + (f"|{x['reduce']}" if x.get("reduce") else "")
-                out.append({"key": key, "label": x.get("label") or x["key"], "unit": p.get("unit", ""),
+                out.append({"key": key, "label": x.get("label") or x["key"], "unit": x.get("unit", ""),
                             "group": "The whole cell (declared by the model)",
                             "default": p.get("compare_default", True),     # listed, not ticked, where the model says
                             **({"note": f"{x['reduce']} over the array it records, as the model declares"} if x.get("reduce") else {})})

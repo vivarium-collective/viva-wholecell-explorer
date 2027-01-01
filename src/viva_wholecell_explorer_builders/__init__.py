@@ -17,6 +17,7 @@ VIEWS = {
     "regulation": ("viva_wholecell_explorer_builders.v2ecoli.regulation", 6),     # 6: percentiles of measured efficiencies only
     "model_facts": ("viva_wholecell_explorer_builders.v2ecoli.model_facts", 7),     # 7: the genome's "other_genes"
     "parca_sources": ("viva_wholecell_explorer_builders.v2ecoli.parca_sources", 1),
+    "units": ("viva_wholecell_explorer_builders.v2ecoli.units", 1),           # each recorded column's unit
     "cache_check": ("viva_wholecell_explorer_builders.v2ecoli.cache_check", 1),
     "workflow_branch": ("viva_wholecell_explorer_builders.v2ecoli.workflow_branch", 1),
     "model_identity": ("viva_wholecell_explorer_builders.v2ecoli.model_identity", 1),
@@ -25,7 +26,7 @@ VIEWS = {
     "model_pipeline": ("viva_wholecell_explorer_builders.mgen.model_pipeline", 1),
 }
 #: views of the model's code alone, the same for every model build: built without a cache
-CODE_ONLY = {"parca_sources", "workflow_branch"}
+CODE_ONLY = {"parca_sources", "workflow_branch", "units"}
 # family -> the model package it reads. vEcoli shares v2ecoli's ParCa lineage (sim_data, flat files), so
 # the v2ecoli model-page builders read it too (they load sim_data through either model's loader)
 FAMILIES = {"v2ecoli": "v2ecoli", "vecoli": "ecoli", "mgen": "viva_mgen"}
@@ -69,8 +70,6 @@ def whole_cell(family: "str | None") -> "dict | None":
                     "code": getattr(m, "CODE", None),
                     # each molecule on its own, when a recording keeps them (None where the model declares none)
                     "per_molecule": getattr(m, "PER_MOLECULE", None),
-                    # recorded column -> its unit, where the model's code states one ({} where it declares none)
-                    "column_units": dict(getattr(m, "COLUMN_UNITS", {})),
                     # what "Record a run" can turn on (None where the model declares nothing)
                     "record": getattr(m, "RECORD", None),
                     # the Metabolism page's maps and mapping, their files found beside the module (None: none)

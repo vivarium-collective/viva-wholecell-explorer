@@ -116,7 +116,7 @@ def test_a_declared_network_names_its_cofactors_and_where_its_pathways_are_made(
     if not spec:
         pytest.skip(f"{family} declares no metabolic network")
     assert spec["cofactors"] and len(set(spec["cofactors"])) == len(spec["cofactors"])
-    assert spec.get("flux_unit")
+    assert spec.get("flux_column")
     pw = spec.get("pathways")
     if pw:
         assert pw["file"] and "{index_dir}" in pw["make"], "the page says how to make the list, into its own folder"

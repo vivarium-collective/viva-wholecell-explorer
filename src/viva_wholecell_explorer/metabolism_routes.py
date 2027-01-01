@@ -24,8 +24,8 @@ _LOCK = threading.Lock()
 
 
 def _spec(h):
-    from viva_wholecell_explorer_builders import whole_cell
-    return (whole_cell(h._family()) or {}).get("metabolism_map")
+    from viva_wholecell_explorer import units
+    return (units.spec_for(h) or {}).get("metabolism_map")
 
 
 def _read(path: Path):
