@@ -25,14 +25,15 @@ NAMED_PROCESSES = {
     "ecoli-transcript-initiation": "transcription initiations",
 }
 
-# The flux check samples this many of the metabolites in the reaction network, spread evenly
-# over them (none named: which metabolites a model has, and what it does with them, is its own
-# business). Each must have its recorded change rebuilt by the fluxes to within rounding
-# (MetabolismFluxes' rounding_tol), but a change metabolism makes outside its FBA reactions
-# (ATP maintenance: ATP, ADP, Pi, H+, water) is a remainder on a few, so a few may miss. A wrong
-# reaction order, sign or unit leaves a remainder on a large share: rolled by one reaction, 22%
-# of 5,032 species (a 40 s recording), against 0.1% when the order is right.
-FLUX_SAMPLE = 200
+# The flux check tests every metabolite that metabolism changes by more than rounding
+# (MetabolismFluxes.moved; none named: which metabolites a model has, and what it does with them,
+# is its own business). The rest are made as fast as they are used, so their fluxes add up to
+# nothing in any sign, and testing them says nothing about it: with every rate reversed, a sample of
+# the whole network still balanced for 197 of 202. Each must have its recorded change rebuilt by the
+# fluxes to within rounding (rounding_tol), but a change metabolism makes outside its FBA reactions
+# (ATP maintenance: ATP, ADP, Pi, H+, water) is a remainder on a few, so a few may miss: 5 of 194 in
+# a whole generation and 5 of 172 in its first 60 s. Reversed, 192 of those 194 miss; rolled by one
+# reaction, 808 of 811.
 FLUX_MAX_MISSING = 0.05
 
 
@@ -70,17 +71,16 @@ def check_ids_once(run, ctx) -> tuple:
 
 def check_flux_order(run, ctx) -> tuple:
     """The reaction fluxes, read in the model's sorted reaction order, rebuild metabolism's
-    recorded change to nearly every metabolite in a sample of the network within rounding.
-    A wrong order, sign or unit cannot."""
-    import numpy as np
+    recorded change to nearly every metabolite it changes, within rounding. A wrong order, sign
+    or unit cannot."""
     mf = ctx.get("fluxes")
     if mf is None:
         return None, "no flux output for this run"
+    if not hasattr(mf.run, "offsets"):
+        return None, "no recorded change by metabolism to test the fluxes against in this run"
     ids = {i: sp for sp, i in mf.run.species_index.items()}
-    in_network = [ids[i] for i in np.unique(mf.s_species) if i in ids]
-    step = max(1, len(in_network) // FLUX_SAMPLE)
     tested, missing = 0, []
-    for sp in in_network[::step]:
+    for sp in (ids[i] for i in mf.moved() if i in ids):
         s = mf.split(sp)
         if s is None or s["remainder"] is None:
             continue
@@ -89,14 +89,14 @@ def check_flux_order(run, ctx) -> tuple:
         if rem["max_abs_per_tick"] > rem["rounding_tol"]:
             missing.append((rem["max_abs_per_tick"], sp))
     if not tested:
-        return None, "no metabolite with a recorded change to test in this run"
+        return None, "no metabolite changed by metabolism beyond rounding in this run"
     if len(missing) > FLUX_MAX_MISSING * tested:
         err, sp = max(missing)
         return False, (f"flux-balance residual (change left unexplained by the fluxes) above rounding tolerance for {len(missing)} of {tested} "
-                       f"metabolites (max {err:,.0f} molecules per time step, {sp}): the reaction order or "
-                       "units may have changed")
-    return True, (f"fluxes reproduce metabolism's change for {tested - len(missing)} of {tested} sampled "
-                  "metabolites within rounding tolerance")
+                       f"metabolites (max {err:,.0f} molecules per time step, {sp}): the reaction order, "
+                       "sign or units may have changed")
+    return True, (f"fluxes reproduce metabolism's change within rounding tolerance for {tested - len(missing)} of the "
+                  f"{tested} metabolites it changes")
 
 
 def check_exchange_order(run, ctx) -> tuple:
@@ -162,7 +162,7 @@ CHECKS = [
     # id, what it checks, the pages that depend on it, function
     ("process_names", "process names resolved", ["metabolism", "tf"], check_process_names),
     ("ids_once", "each molecule listed once", ["molecules"], check_ids_once),
-    ("flux_order", "reaction flux order", ["metabolism", "reaction"], check_flux_order),
+    ("flux_order", "reaction flux order and sign", ["metabolism", "reaction"], check_flux_order),
     ("exchange_order", "exchange flux order and sign", ["uptake"], check_exchange_order),
     ("tf_binding", "transcription-factor binding consistency", ["tf"], check_tf_binding),
 ]

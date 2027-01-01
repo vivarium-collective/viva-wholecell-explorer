@@ -23,7 +23,7 @@ from viva_wholecell_explorer import molecule_ids
 def _checked(run, files):
     """A run's parquet history files, as it wrote them (integrity.check_parquet), or ChangedOutput."""
     from viva_wholecell_explorer.integrity import check_parquet
-    return check_parquet(run.meta["parquet_dir"], files)
+    return check_parquet(run.meta["parquet_dir"], files, name=getattr(run, "name", None))
 
 def _generation_files(files, meta: dict) -> list:
     """The recorded cell's history files: its generation and agent, not the
@@ -214,6 +214,17 @@ class RunLedger:
             return False
         return all(np.array_equal(t[c].to_numpy(zero_copy_only=False), self._unique_series(u, len(self.times)))
                    for u, c in cols.items())
+
+    def verify_output(self):
+        """Its recorder's files and its own output still as the Explorer first read them (integrity.py), or
+        ChangedOutput. Asked for every request about the run: most pages draw from what is in memory, or from a
+        series made earlier, and would not notice. Cheap: a file is read again only when it was written to."""
+        from viva_wholecell_explorer.integrity import check_recorder
+        names = ["ledger.npz", self.meta.get("measurements"), self.meta.get("reaction_fluxes")]
+        check_recorder(self.dir, [self.dir / n for n in names if n], name=self.name)
+        out = self.meta.get("parquet_dir")
+        if out and Path(out).is_dir():
+            _checked(self, _generation_files(sorted(Path(out).glob("**/history/**/*.pq")), self.meta))
 
     def _measurements(self):
         if getattr(self, "_meas", None) is None:
@@ -741,8 +752,7 @@ class MetabolismFluxes:
         # replay's ledger has it; a generation opened from its lineage does not
         recorded = mw = None
         if hasattr(run, "offsets"):
-            mw = next((k for k, w in enumerate(run.writers)
-                       if w["path"].rsplit("/", 1)[-1] == "ecoli-metabolism"), None)
+            mw = self._writer()
             lo, hi = int(run.offsets[i]), int(run.offsets[i + 1])
             tk, w, d = run.tick[lo:hi], run.writer[lo:hi], run.delta[lo:hi]
             m = (w == mw) & (tk < n_ticks)
@@ -770,6 +780,43 @@ class MetabolismFluxes:
         per = {key: series * inv_c2m for key, series in per.items()}
         return {"reactions": per, "exchange": exchange, "recorded": recorded, "magnitude": magnitude, "have": have,
                 "exchanged": k is not None, "writer": mw}
+
+    def _writer(self) -> "int | None":
+        """Metabolism's place among the run's processes."""
+        return next((k for k, w in enumerate(getattr(self.run, "writers", None) or [])
+                     if w["path"].rsplit("/", 1)[-1] == "ecoli-metabolism"), None)
+
+    def moved(self) -> list:
+        """The species metabolism changes by more than rounding at some tick, by the fluxes (a reaction and its
+        reverse as one, exchange with the medium left out) or by the recorded change: those a wrong order, sign or
+        unit shows on. Most of a network is made as fast as it is used, so its fluxes add up to nothing whatever
+        their sign."""
+        from scipy.sparse import csr_matrix
+        run = self.run
+        n_sp = len(run.bulk_ids)
+        rows = np.array([self._row_of_time.get(float(t), -1) for t in run.times], dtype=int)
+        rows = rows[rows >= 0]
+        rows = rows[np.isfinite(self.c2m[rows]) & np.isfinite(self.flux_t[:, rows]).all(axis=0)]     # the steps with their fluxes
+        if not rows.size:
+            return []
+        net = csr_matrix((self.s_coeff, (self.s_species, self.s_rxn)), shape=(n_sp, len(self.rxn_ids)))
+        size = abs(net)
+        most, terms = np.zeros(n_sp), np.zeros(n_sp)
+        for k in range(0, len(rows), 256):                       # a few ticks at a time: every species at every tick is large
+            at = rows[k:k + 256]
+            flux = self.flux_t[:, at].astype(np.float64) / self.c2m[at]
+            most = np.maximum(most, np.abs(net @ flux).max(axis=1))
+            terms = np.maximum(terms, (size @ np.abs(flux)).max(axis=1))
+        found = most > 1.0 + 1e-6 * terms                        # split()'s rounding_tol
+        mw = self._writer()
+        if mw is not None and hasattr(run, "offsets"):
+            of = np.repeat(np.arange(len(run.offsets) - 1), np.diff(run.offsets))
+            m = (run.writer == mw) & (run.tick < len(run.times)) & (np.abs(run.delta) > 1)
+            in_network = np.zeros(n_sp, dtype=bool)
+            in_network[self.s_species] = True
+            found[np.unique(of[m])] = True
+            found &= in_network
+        return [int(i) for i in np.flatnonzero(found)]
 
     def split(self, species_id: str, top: int = 15) -> dict | None:
         got = self.per_tick(species_id)
