@@ -444,7 +444,7 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
                 f = fields.setdefault(c["column"], {
                     "column": c["column"], "label": c["label"], "unit": c["unit"], "array": False})
             f.update(recorded=True, label=f.get("label") if f.get("source") else c["label"], first=c["first"],
-                     last=c["last"], constant=c["constant"], links=c.get("links") or [], array=False,
+                     last=c["last"], constant=c["constant"], missing=c.get("missing") or 0, steps=c.get("steps"), links=c.get("links") or [], array=False,
                      no_unit=not f["unit"] and bool(c.get("no_unit")))
             if how:
                 f["derived"] = how                # the run computed it; placed here by its name

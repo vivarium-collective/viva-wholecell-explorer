@@ -90,7 +90,7 @@ def get(h, qs):
     if not spec:
         return h._json({"error": f"{h._model_name()} declares no metabolic maps"}, 404)
     if not run_view.MetabolismFluxes.available(run):
-        return h._json({"error": "reaction fluxes not recorded for this run (requires Parquet output)"}, 404)
+        return h._json({"error": "reaction fluxes not recorded in this run", "not_recorded": True}, 404)
     try:
         k = int(qs.get("map") or 0)
         entry = spec["maps"][k]

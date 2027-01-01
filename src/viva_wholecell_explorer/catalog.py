@@ -235,7 +235,8 @@ def proteins(index, reg, run=None, series=None):
     tfs = reg["tfs"]
     src = (reg.get("sources") or {}).get("monomers") or {}
     init_tot = None
-    if series is not None:
+    started = series is not None and "init" in series.a              # the run recorded initiations
+    if started:
         init = series.a["init"]
         have = series.rows >= 0
         rows_idx = series.rows[have]
@@ -264,16 +265,16 @@ def proteins(index, reg, run=None, series=None):
             have = total is not None and len(total) > 0
             r.update(start=float(total[0]) if have else None, end=float(total[-1]) if have else None)
             r["net"] = (r["end"] - r["start"]) if r["start"] is not None else None
-            r["initiations"] = int(sum(init_tot[u] for u in tu_ids))
+            r["initiations"] = int(sum(init_tot[u] for u in tu_ids)) if started else None
         rows.append(r)
     filters = [{"key": "regulated", "label": "regulated by a TF"},
                {"key": "default_hl", "label": "default (unmeasured) half-life"}] + compartment_filters(index, rows)
     if series is not None:
-        filters = [{"key": "never_transcribed", "label": "no transcription initiations in the run"},
+        filters = [*([{"key": "never_transcribed", "label": "no transcription initiations in the run"}] if started else []),
                    {"key": "low_copies", "label": "< 10 copies at end of run"}] + filters
     summary = {"total": len(rows)}
     if series is not None:
-        summary["never_transcribed"] = sum(1 for r in rows if r["initiations"] == 0)
+        summary["never_transcribed"] = sum(1 for r in rows if r["initiations"] == 0) if started else None
     return cols, rows, filters, summary
 
 
@@ -586,8 +587,10 @@ def tus(index, reg, series=None):
     if series is not None:
         have = series.rows >= 0
         r_idx = series.rows[have]
-        init_tot = np.asarray(series.a["init"][:, r_idx].sum(axis=1)).ravel()
-        share = np.asarray(series.a["target_synth"][:, r_idx].mean(axis=1)).ravel()
+        if "init" in series.a:
+            init_tot = np.asarray(series.a["init"][:, r_idx].sum(axis=1)).ravel()
+        if "target_synth" in series.a:
+            share = np.asarray(series.a["target_synth"][:, r_idx].mean(axis=1)).ravel()
     rows = []
     for u, t in enumerate(reg["tus"]):
         b = base_of(t["id"])
@@ -610,18 +613,18 @@ def tus(index, reg, series=None):
              "ppgpp": round(t["ppgpp_fold"], 3) if t.get("ppgpp_fold") is not None else None,
              "attenuated": t.get("attenuation_adj") is not None, "basal": t.get("basal_prob")}
         if series is not None:
-            r["initiations"] = int(init_tot[u])
-            r["share"] = float(share[u])
+            r["initiations"] = int(init_tot[u]) if init_tot is not None else None
+            r["share"] = float(share[u]) if share is not None else None
         rows.append(r)
     filters = [{"key": "t:" + k, "label": k} for k in ("mRNA", "rRNA", "tRNA", "other")
                if any(r["type_key"] == k for r in rows)]
     filters += [{"key": "operon", "label": "operon (more than one gene)"},
                 {"key": "regulated", "label": "regulated by a TF"},
                 {"key": "attenuated", "label": "attenuated"}]
-    if series is not None:
+    if init_tot is not None:
         filters.insert(0, {"key": "silent", "label": "not transcribed (0 initiations)"})
     summary = {"total": len(rows)}
-    if series is not None:
+    if init_tot is not None:
         summary["silent"] = sum(1 for r in rows if r["initiations"] == 0)
     return cols, rows, filters, summary
 

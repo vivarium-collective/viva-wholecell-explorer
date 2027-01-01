@@ -649,7 +649,7 @@ def focus(h, qs):
         full = h._series_of(run)
         series = full or regm.ExpressionSeries(run, reg, counts_only=True)
     except Exception as exc:                                    # noqa: BLE001 -- said on the page
-        return h._json({"error": f"gene-expression records unreadable: {type(exc).__name__}: {exc}"}, 500)
+        return h._json({"error": f"gene-expression records unreadable: {run_view.said(exc)}"}, 500)
     # the run's gene-level listeners are there but were written against another build of the model (one that may
     # number its genes and units differently): they are not read, and the page says so -- not that they are missing
     other_build = full is None and _other_build(h, run)

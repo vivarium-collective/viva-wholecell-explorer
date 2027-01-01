@@ -996,6 +996,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             traceback.print_exc()
             try:
+                if run_view.is_missing(e):     # the run left it out: no fault of the Explorer
+                    return self._json({"error": run_view.said(e), "not_recorded": True}, 404)
                 self._json({"error": f"internal error ({type(e).__name__}): {e}"}, 500)
             except Exception:
                 pass
@@ -3152,15 +3154,18 @@ class Handler(BaseHTTPRequestHandler):
     def _rates_for(self, qs, out):
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         run = self._run(qs)
-        if run is None or run.meta.get("sim_data_sha256") != self.index.meta.get("sim_data_sha256") \
-                or not MetabolismFluxes.available(run):
+        if run is None or run.meta.get("sim_data_sha256") != self.index.meta.get("sim_data_sha256"):
+            return None, run
+        if not MetabolismFluxes.available(run):
+            if run.meta.get("parquet_dir"):
+                out["rate_error"] = "reaction fluxes not recorded in this run"
             return None, run
         rates = self._rate_cache.get(run.name)
         if rates is None:
             try:
                 rates = self._rate_cache[run.name] = ReactionRates(run, flags.get("kinetic_reactions"))
             except Exception as exc:
-                out["rate_error"] = f"{type(exc).__name__}: {exc}"
+                out["rate_error"] = run_view.said(exc)
                 return None, run
         out["run"] = run.name
         return rates, run
@@ -4141,7 +4146,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     ex = self._exch_cache[run.name] = ExchangeFluxes(run, md.get("exchange_ids") or [])
                 except Exception as exc:
-                    out["exchange_error"] = f"{type(exc).__name__}: {exc}"
+                    out["exchange_error"], out["not_recorded"] = run_view.said(exc), run_view.is_missing(exc)
             if ex is not None:
                 out["run"] = run.name
                 if not qs.get("medium") and ex.media_ids:
@@ -4330,7 +4335,7 @@ class Handler(BaseHTTPRequestHandler):
                 series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(
                     run, self.regulation(), counts_only=not listened)
             except Exception as exc:           # noqa: BLE001 -- said on the page
-                return None, f"{type(exc).__name__}: {exc}"
+                return None, run_view.said(exc)
         return series, None
 
     def _expression(self, qs):
@@ -4406,13 +4411,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def _metabolism_split(self, run, species_id):
         if not MetabolismFluxes.available(run):
-            return None
+            return {"error": "reaction fluxes not recorded in this run"} if run.meta.get("parquet_dir") else None
         mf = self._flux_cache.get(run.name)
         if mf is None:
             try:
                 mf = self._flux_cache[run.name] = MetabolismFluxes(run)
             except Exception as exc:          # parquet missing/odd: say so, don't 500
-                return {"error": f"reaction fluxes unreadable ({type(exc).__name__}: {exc})"}
+                return {"error": run_view.said(exc) if run_view.is_missing(exc) else f"reaction fluxes unreadable ({run_view.said(exc)})"}
         split = mf.split(species_id)
         if split is None:
             return None
