@@ -47,7 +47,7 @@ def _columns(chrom: dict) -> list:
 
 
 def _rnd(a):
-    return [None if not np.isfinite(v) else round(float(v), 6) for v in a]
+    return [None if not np.isfinite(v) else run_view.sent(v) for v in a]
 
 
 def meta(h, qs):
@@ -383,7 +383,7 @@ def _ticks_of(series, idx, key, i):
         return None
     s, have = series._series(key, i)
     s, have = s[idx], have[idx]
-    return [round(float(v), 6) if ok else None for v, ok in zip(s, have)]
+    return [run_view.sent(v) if ok else None for v, ok in zip(s, have)]
 
 
 _POLYSOMES: dict = {}           # (run name, units) -> {unit: [per player tick: ribosomes on each finished transcript]}
@@ -582,7 +582,7 @@ def _where(h, eid) -> list:
 
 
 def _at_rows(a, idx):
-    return [round(float(a[j]), 6) if j < len(a) else None for j in idx]
+    return [run_view.sent(a[j]) if j < len(a) else None for j in idx]
 
 
 def _other_build(h, run) -> bool:
@@ -1099,7 +1099,7 @@ def _occupancy(h, run, P, qs):
         **head, "id": fid, "name": name(k), "index": k, "layer": P["layer"],
         "active": {**h.index._participant(f["active"]), "count": whole(active)},
         "inactive": {**h.index._participant(f["inactive"]), "count": whole(inactive)} if inactive is not None else None,
-        "chance": [round(float(x), 6) if np.isfinite(x) else None for x in chance],
+        "chance": [run_view.sent(x) if np.isfinite(x) else None for x in chance],
         "sites": whole(site), "bound": whole(bound),
         "released": whole(ticks(released if released is not None else np.zeros(len(run.times)))),
         "removed": [{"writer": lab, "count": whole(ticks(d))} for lab, d in lost if d is not None and np.any(d)],
@@ -1309,7 +1309,7 @@ def _rounds(h, run, P, qs):
             ok = [r is not None and np.isfinite(share[r]) and np.isfinite(need[r]) and need[r] > 0 for r in rows]
             reached = [i for i in range(n) if ok[i] and share[rows[i]] >= 1]
             trigger = {"by": "share", "what": how["what"], "unit": how["unit"], "reached": reached,
-                       "share": [round(float(share[r]), 6) if y else None for r, y in zip(rows, ok)],
+                       "share": [run_view.sent(share[r]) if y else None for r, y in zip(rows, ok)],
                        "per": [float(f"{share[r] * need[r]:.6g}") if y else None for r, y in zip(rows, ok)],
                        "needed": [float(f"{need[r]:.6g}") if y else None for r, y in zip(rows, ok)]}
             told = {r["start"] for r in began if ok[r["start"]]}

@@ -206,3 +206,10 @@ def test_an_efficiency_is_shown_with_its_place_only_where_it_was_measured(run, m
       const dd = host.querySelector("dd"); if (!dd) return [null, null];
       dd.querySelectorAll("button").forEach((b) => b.remove()); return [dd.textContent.trim(), dd.title];""")
     assert got == [shown, said]
+
+
+def test_a_mean_in_the_results_table_is_whole_from_1000_and_four_digits_below(run):
+    values = [4056123.4, 209583.4, 3292.4, 999.96, 12.3456, 0.00123456, 0]
+    want = [f"{round(v):,}" if v >= 1000 else float(f"{v:.4g}") for v in values]
+    got = run(f"return {json.dumps(values)}.map(gMean)")
+    assert [g if isinstance(w, str) else float(g) for g, w in zip(got, want)] == want

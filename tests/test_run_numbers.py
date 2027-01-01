@@ -357,3 +357,49 @@ def test_a_resumed_lineage_goes_on_where_the_first_part_stopped(tmp_path):
     assert s["values"] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] and s["time"] == [0, 60, 120, 121, 181, 182, 242, 302, 303, 363]
     assert [(g["gen"], g["start_t"], g["end_t"]) for g in s["generations"]] == [(1, 0, 120), (2, 121, 181), (3, 182, 302), (4, 303, 363)]
     assert s["segments"] == [182] and s["divisions"] == [121, 182, 303]
+
+
+# ---- numbers keep the precision they were recorded in -----------------------------------------------------------
+
+@pytest.mark.parametrize("v", [0.0281744138, 1.23456789e-7, 20_123_456_789, -3.5, 0])
+def test_a_number_is_sent_as_recorded_however_small_or_large(v):
+    assert run_view.sent(np.float64(v)) == v
+
+
+def _fluxes(tmp_path, monkeypatch, forward, reverse, **meta):
+    """A recording with one reaction and its reverse, their recorded fluxes, and what the model says of them."""
+    import pyarrow as pa
+    r = _run(tmp_path, {"parquet_dir": str(tmp_path), **meta})
+    n = len(forward)
+    col = "listeners__fba_results__"
+    t = pa.table({"global_time": r.times, col + "reaction_fluxes": [list(x) for x in zip(forward, reverse)],
+                  "listeners__enzyme_kinetics__counts_to_molar": np.ones(n), col + "external_exchange_fluxes": [[0.0]] * n,
+                  col + "coefficient": np.ones(n), col + "media_id": ["m"] * n})
+    monkeypatch.setattr(run_view, "history_table", lambda run, columns: t)
+    monkeypatch.setattr(run_view, "model_facts", lambda run: {"metabolism": {
+        "reaction_stoich": {"R": {"A[c]": 1}, "R (reverse)": {"A[c]": -1}}, "exchange_molecules": ["A[c]"]}})
+    return r
+
+
+FORWARD = np.array([1 / 3, 2 / 3, 1.1, 1.7, 0.1, 0.0])
+REVERSE = FORWARD - np.array([1e-9, 2e-9, 0.0, 3e-9, 1e-10, 0.0])          # nearly cancels: lost in single precision
+
+
+def test_a_reaction_and_its_reverse_that_nearly_cancel_leave_the_recorded_difference(tmp_path, monkeypatch):
+    r = _fluxes(tmp_path, monkeypatch, FORWARD, REVERSE)
+    assert run_view.ReactionRates(r).series("R")["rate"] == (FORWARD - REVERSE).tolist()
+
+
+@pytest.mark.parametrize("output_kept", [True, False])
+def test_rates_kept_in_single_precision_are_read_again_where_the_output_is_there(tmp_path, monkeypatch, output_kept):
+    r = _fluxes(tmp_path, monkeypatch, FORWARD, REVERSE)
+    f = r.dir / run_view.MetabolismFluxes.FILE
+    run_view.MetabolismFluxes(r)
+    with np.load(f) as z:
+        old = {k: z[k] for k in z.files if k != "version"}
+    np.savez(f, **old | {"flux_t": old["flux_t"].astype(np.float32)})
+    if not output_kept:
+        r.meta["parquet_dir"] = str(tmp_path / "gone")
+    got = run_view.MetabolismFluxes(r).flux_t
+    want = np.array([FORWARD, REVERSE])
+    assert np.array_equal(got, want if output_kept else want.astype(np.float32))

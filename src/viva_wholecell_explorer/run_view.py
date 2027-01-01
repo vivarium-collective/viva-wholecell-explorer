@@ -525,6 +525,12 @@ def model_facts(run) -> dict:
     from viva_wholecell_explorer import builders
     return builders.build_now("model_facts", run.meta["cache_dir"], settings=run.meta.get("settings"))
 
+def sent(v) -> float:
+    """A recorded number as the server sends it: twelve significant digits, so a very small one keeps its value (a fixed
+    number of decimals would cut it, or make it 0) and every whole count stays whole."""
+    return float(f"{float(v):.12g}")
+
+
 class ReactionFluxes:
     """A run's reaction fluxes as its recorder kept them, in a file of its own any model's recorder can write:
     ``reaction_fluxes.npz`` with ``rxn_ids`` (the model's reaction ids, as its name index names them),
@@ -560,11 +566,14 @@ class MetabolismFluxes:
     and the exchange do not account for is returned as a remainder, never
     apportioned.
 
-    Built once per run into ``metabolism_fluxes.npz`` (reaction-major float32,
-    so one reaction's time series is contiguous).
+    Built once per run into ``metabolism_fluxes.npz`` (reaction-major, so one
+    reaction's time series is contiguous), in the precision the run recorded: a
+    reaction and its reverse can nearly cancel, and rounding each first would
+    leave their difference wrong.
     """
 
     FILE = "metabolism_fluxes.npz"
+    VERSION = 2                       # 2: full precision (single before)
 
     def __init__(self, run: RunLedger):
         self.run = run
@@ -572,7 +581,9 @@ class MetabolismFluxes:
         if not path.exists():
             self._build(path)
         z = np.load(path)
-        if "ex_ids" not in z.files:       # built before exchange was recorded
+        # built before exchange was kept, or in single precision: built again, where the run's output is still there
+        old = "ex_ids" not in z.files or "version" not in z.files or int(z["version"]) != self.VERSION
+        if old and ("ex_ids" not in z.files or self._can_build(run)):
             z.close()
             self._build(path)
             z = np.load(path)
@@ -580,7 +591,7 @@ class MetabolismFluxes:
         self.ex_t = z["ex_t"]                      # (n_ex, n_rows) molecules into the cell per tick
         self.targets = {str(x) for x in z["targets"]}
         self.rxn_ids = [str(x) for x in z["rxn_ids"]]
-        self.flux_t = z["flux_t"]                  # (n_rxn, n_rows) float32
+        self.flux_t = z["flux_t"]                  # (n_rxn, n_rows)
         self.row_time = z["row_time"]
         self.c2m = z["c2m"]
         self.s_species, self.s_rxn, self.s_coeff = z["s_species"], z["s_rxn"], z["s_coeff"]
@@ -588,8 +599,11 @@ class MetabolismFluxes:
 
     @staticmethod
     def available(run: RunLedger) -> bool:
-        return (run.dir / MetabolismFluxes.FILE).exists() or bool(
-            run.meta.get("parquet_dir") and Path(run.meta["parquet_dir"]).exists())
+        return (run.dir / MetabolismFluxes.FILE).exists() or MetabolismFluxes._can_build(run)
+
+    @staticmethod
+    def _can_build(run: RunLedger) -> bool:
+        return bool(run.meta.get("parquet_dir") and Path(run.meta["parquet_dir"]).exists())
 
     def _build(self, path: Path):
         import tempfile
@@ -602,7 +616,7 @@ class MetabolismFluxes:
         t = history_table(self.run, cols)
         raw = t["listeners__fba_results__reaction_fluxes"].to_numpy(zero_copy_only=False)
         n = max(len(x) for x in raw)
-        flux = np.stack([np.asarray(x, np.float32) if len(x) == n else np.zeros(n, np.float32)
+        flux = np.stack([np.asarray(x, np.float64) if len(x) == n else np.zeros(n)
                          for x in raw])
         met = model_facts(self.run).get("metabolism")
         if not met:
@@ -629,10 +643,10 @@ class MetabolismFluxes:
         s_sp, s_rx, s_co = (np.asarray(x) for x in zip(*rows))
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp.npz")
         os.close(fd)
-        np.savez(tmp, rxn_ids=np.asarray(rxn_ids), flux_t=np.ascontiguousarray(flux.T),
+        np.savez(tmp, version=np.array(self.VERSION), rxn_ids=np.asarray(rxn_ids), flux_t=np.ascontiguousarray(flux.T),
                  row_time=t["global_time"].to_numpy().astype(np.float64),
                  c2m=c2m, ex_ids=np.asarray(ex_ids),
-                 ex_t=np.ascontiguousarray(ex_counts.T).astype(np.float32),
+                 ex_t=np.ascontiguousarray(ex_counts.T),
                  targets=np.asarray(targets, dtype=str),
                  s_species=s_sp.astype(np.int32), s_rxn=s_rx.astype(np.int32),
                  s_coeff=s_co.astype(np.float64))
@@ -708,8 +722,8 @@ class MetabolismFluxes:
                 "net": float(remainder.sum()),
                 "max_abs_per_tick": float(abs_rem.max()) if abs_rem.size else 0.0,
                 "mean_abs_per_tick": float(abs_rem.mean()) if abs_rem.size else 0.0,
-                # fluxes are stored as float32 (~7 digits): each term carries an error of
-                # ~1e-7 of ITS OWN size, so the tolerance scales with the sum of the terms'
+                # a file kept in single precision (~7 digits; see VERSION) gives each term an error
+                # of ~1e-7 of ITS OWN size, so the tolerance scales with the sum of the terms'
                 # sizes -- not the net, which can be small when large fluxes cancel (protons)
                 "rounding_tol": 1.0 + 1e-6 * float(magnitude[have].max() if have.any() else 0.0),
             }

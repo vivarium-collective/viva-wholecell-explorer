@@ -8415,6 +8415,8 @@ function gTraj(d) {
 
 // the Cell player's numbers: counts of 10,000 and more in full (12,632, not 1.26e+4); smaller ones as gNum
 function plNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 ? fmt(Math.round(v)) : gNum(v); }
+// a mean in the results table: whole from 1,000 up, else four digits (the caption says so)
+const gMean = (v) => Math.abs(v) >= 1000 ? fmt(Math.round(v)) : String(+v.toPrecision(4));
 function gNum(v) { return v == null ? "—" : Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-2) ? v.toExponential(2) : +v.toPrecision(4); }
 
 function gProps(res) {
@@ -8561,12 +8563,12 @@ function gRenderResult(res, el, slug) {
       if (st === "tested") return `<td class="num${cl > 0 ? " gup" : cl < 0 ? " gdown" : ""}">${mk} ${v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2)}</td><td class="num">${qq == null ? "—" : qq < 1e-3 ? qq.toExponential(1) : qq.toFixed(3)}</td>`;
       if (st === "not tested") return `<td class="num${one ? v > 0 ? " gup" : " gdown" : ""}">${mk} ${v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2)}</td><td class="cat">not tested</td>`;
       return `<td class="cat" colspan="2">${esc(gStatus(st))}</td>`; };
-    $("#g-table").innerHTML = `<p class="cat">${fmt(n)} molecule${n === 1 ? "" : "s"}${n > G_PAGE ? `, ${GROUPS.page * G_PAGE + 1}–${GROUPS.page * G_PAGE + shown.length} shown` : ""}. log2 fold change of (value + 1); q: Benjamini–Hochberg.</p>
+    $("#g-table").innerHTML = `<p class="cat">${fmt(n)} molecule${n === 1 ? "" : "s"}${n > G_PAGE ? `, ${GROUPS.page * G_PAGE + 1}–${GROUPS.page * G_PAGE + shown.length} shown` : ""}. log2 fold change of (value + 1); q: Benjamini–Hochberg. Means: to the nearest whole number from 1,000, else to four digits.</p>
       <div class="tablewrap"><table class="gtable"><thead><tr><th>Molecule</th>${g.map((x) => `<th class="num">Mean ${esc(x.name)}<br><span class="cat">${esc(gUnit(res))}</span></th>`).join("")}
         ${res.contrasts.map((c) => `<th class="num" colspan="2">${esc(c.name)}<br><span class="cat">log2FC · q</span></th>`).join("")}</tr></thead>
       <tbody>${shown.map((i) => { const m = res.molecules[i], e = gEntity(res, m);
         return `<tr data-i="${i}"${i === GROUPS.sel ? ' class="gsel"' : ""}><td><a href="#id=${encodeURIComponent(e.id)}">${esc(gLabel(res, m))}</a><br><span class="cat mono" style="font-size:11px">${esc(m)}</span> <button class="gx gdots" data-mol="${esc(m)}" title="Value in each replicate and cell-cycle trajectory">replicates</button></td>
-          ${g.map((x, j) => `<td class="num">${res.means[j][i] == null ? "—" : fmt(+res.means[j][i].toPrecision(3))}</td>`).join("")}${res.contrasts.map((c, k) => cell(k, i)).join("")}</tr><tr class="gmolrow" hidden><td colspan="${1 + g.length + 2 * K}"></td></tr>`; }).join("")}</tbody></table></div>
+          ${g.map((x, j) => `<td class="num">${res.means[j][i] == null ? "—" : gMean(res.means[j][i])}</td>`).join("")}${res.contrasts.map((c, k) => cell(k, i)).join("")}</tr><tr class="gmolrow" hidden><td colspan="${1 + g.length + 2 * K}"></td></tr>`; }).join("")}</tbody></table></div>
       ${pages > 1 ? `<div class="gpager"><button class="pbtn" id="g-prev"${GROUPS.page ? "" : " disabled"}>← previous</button><span class="cat">page ${GROUPS.page + 1} of ${pages}</span><button class="pbtn" id="g-next"${GROUPS.page < pages - 1 ? "" : " disabled"}>next →</button></div>` : ""}`;
     $("#g-prev")?.addEventListener("click", () => { GROUPS.page--; table(); });
     $("#g-next")?.addEventListener("click", () => { GROUPS.page++; table(); });
