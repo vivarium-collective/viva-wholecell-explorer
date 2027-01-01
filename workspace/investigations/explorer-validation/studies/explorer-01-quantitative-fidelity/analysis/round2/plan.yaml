@@ -1,6 +1,6 @@
 # Study 1, round 2: the same comparisons and the same six limits, on a version of the Explorer with the faults of round 1 fixed.
 # Written on 2026-12-31, after round 1 was graded and before round 2 was run. Agreed with Rashmi. Round 1 stays on record as it is.
-explorer_commit: null     # main once #157, #158 and #159 are merged (#156 is). Filled in, and committed, before anything is compared
+explorer_commit: 81d6549  # main with #156 to #159 merged. Committed before anything was compared
 seed: 20270102            # new random draws, so that the pages and molecules read are not the ones that were fixed
 
 same_as_round_1: "recordings, reference, what is compared, how many, the control of 20 altered values, and every limit (../plan.yaml)"
