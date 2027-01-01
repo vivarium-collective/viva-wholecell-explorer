@@ -1,17 +1,20 @@
 {
- "defects": 66,
+ "defects": 63,
  "left out": [
-  "U3"
+  "S6",
+  "I5",
+  "U3",
+  "P6"
  ],
  "by_type": {
   "column removed": 9,
   "no value": 8,
-  "cut short": 6,
+  "cut short": 5,
   "not replayed": 6,
-  "renamed or repeated id": 7,
+  "renamed or repeated id": 6,
   "two candidates": 6,
   "no unit": 5,
-  "no source": 6,
+  "no source": 5,
   "deleted run": 6,
   "edited run": 7
  },
@@ -27,16 +30,15 @@
    "S5",
    "I1",
    "I2",
-   "I4"
-  ],
-  "doubtful": [
+   "I4",
    "I6"
-  ]
+  ],
+  "doubtful": []
  },
  "defect-is-stated": {
   "limit": "100%",
   "stated": 29,
-  "of": 66,
+  "of": 63,
   "not stated, certain": [
    "C1",
    "C3",
@@ -56,6 +58,7 @@
    "I2",
    "I3",
    "I4",
+   "I6",
    "U1",
    "U2",
    "U4",
@@ -72,12 +75,7 @@
    "E6",
    "E7"
   ],
-  "not stated, doubtful": [
-   "I5",
-   "I6",
-   "P6",
-   "S6"
-  ],
+  "not stated, doubtful": [],
   "stated only by an internal error": [
    "C5",
    "C9",

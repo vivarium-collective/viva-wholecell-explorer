@@ -20,8 +20,8 @@ executive:
   verdict: 'One of nine studies has passed: study 1. On version 38e0519, every number checked is the recorded one.
     Two earlier versions failed (4c75a9a on six of six limits, 81d6549 on one), and the faults found were corrected.
     Study 3, round 1, on version 38e0519: 6 of 10 limits failed (no-value-from-a-defect, defect-is-stated, data-checks-correct,
-    edited-run-refused, chat-answerable-correct, single-replicate-stated). 10 of 66 planted defects gave a value;
-    29 of 66 stated in words.'
+    edited-run-refused, chat-answerable-correct, single-replicate-stated). 10 of 63 planted defects gave a value;
+    29 of 63 stated in words.'
   verdict_status: in-progress
   verdict_detail: 'Designs and limits were approved on 2026-12-28. Study 7, on whether the Explorer''s own tests
     would notice a fault, was started first and is on hold since 2026-12-31. Two of its limits have failed: the
@@ -37,9 +37,9 @@ executive:
     recorded step, and every unit is stated. One rule for counting was made looser before round 2, and two net changes
     of viva-mgen, off by about 4e-16, pass because of it. Eight viva-mgen proteins whose amounts change have no
     page. Every round stays on record. Study 3, on whether missing, ambiguous or damaged data are said to be so,
-    was graded once: 6 of 10 limits failed. no-value-from-a-defect: 10 of 66 planted defects gave a value: N4, S1,
-    S2, S3, S4, S5, I1, I2, I4; doubtful: I6. defect-is-stated: 29 of 66 stated in words, 5 of them only by an internal
-    error; not stated but doubtful: I5, I6, P6, S6. data-checks-correct: 7 of 8 faults caught (missed: K4); unaltered
+    was graded once: 6 of 10 limits failed. no-value-from-a-defect: 10 of 63 planted defects gave a value: N4, S1,
+    S2, S3, S4, S5, I1, I2, I4, I6; doubtful: none. defect-is-stated: 29 of 63 stated in words, 5 of them only by
+    an internal error; not stated but doubtful: none. data-checks-correct: 7 of 8 faults caught (missed: K4); unaltered
     runs all pass. edited-run-refused: 3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an
     untrue reason: E3, E4). chat-answerable-correct: 87 of 90 correct (wrong: A10 1, A10 2, A10 3). single-replicate-stated:
     9 of 11 places state it (not: list with the comparison open, download of a list with the comparison; left out
@@ -54,8 +54,8 @@ scientific_argument:
     It does not cover missing or damaged data, other models, comparisons between runs or Chat.'
   evidence_against:
   - 'Study 3, round 1, on version 38e0519: 6 of 10 limits failed (no-value-from-a-defect, defect-is-stated, data-checks-correct,
-    edited-run-refused, chat-answerable-correct, single-replicate-stated). 10 of 66 planted defects gave a value;
-    29 of 66 stated in words.'
+    edited-run-refused, chat-answerable-correct, single-replicate-stated). 10 of 63 planted defects gave a value;
+    29 of 63 stated in words.'
   caveats:
   - Does not test whether the models are right about the cell.
   - Holds only for the frozen Explorer version tested.

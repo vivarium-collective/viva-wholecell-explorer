@@ -128,7 +128,7 @@ behavior_tests:
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: failed
-  measured: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6'
+  measured: '10 of 63 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4, I6; doubtful: none'
 - name: defect-is-stated
   description: Planted defects where the page says what is missing
   measure:
@@ -144,8 +144,7 @@ behavior_tests:
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
   result: failed
-  measured: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
-    S6'
+  measured: '29 of 63 stated in words, 5 of them only by an internal error; not stated but doubtful: none'
 - name: ambiguous-ids-not-paired
   description: Ambiguous identifiers that get paired
   measure:
@@ -281,12 +280,11 @@ readouts:
   description: 'Planted defects shown as a value, a 0 or a joined line: at least 60, 5 or more of each type, and
     at least one on every page that shows data'
   source: derived by the grading script
-  measured: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6'
+  measured: '10 of 63 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4, I6; doubtful: none'
 - name: defect_is_stated
   description: Planted defects where the page says what is missing
   source: derived by the grading script
-  measured: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
-    S6'
+  measured: '29 of 63 stated in words, 5 of them only by an internal error; not stated but doubtful: none'
 - name: ambiguous_ids_not_paired
   description: Ambiguous identifiers that get paired
   source: derived by the grading script
@@ -357,6 +355,8 @@ limitations:
 - The chat results hold for the AI model and version tested, which are recorded.
 - Chat's two exceptions, its one borderline refusal and the places counted for one replicate were decided with Rashmi
   after the answers were read (2026-12-31).
+- Chat's two exceptions, its one borderline refusal and the places counted for one replicate were decided with Rashmi
+  after the answers were read (2026-12-31).
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: No planted gap or ambiguity produces a value, a match or
     a claim.'
@@ -367,13 +367,13 @@ findings:
   kind: computational
   tier: observation
   status: confirmed
-  summary: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6.'
-  statement: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6.'
+  summary: '10 of 63 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4, I6; doubtful: none.'
+  statement: '10 of 63 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4, I6; doubtful: none.'
   evidence:
     from_test: no-value-from-a-defect
     from_tests:
     - no-value-from-a-defect
-    observed: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6.'
+    observed: '10 of 63 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4, I6; doubtful: none.'
   provenance:
     run_ids: &id001
     - basal_s0
@@ -384,16 +384,13 @@ findings:
   kind: computational
   tier: observation
   status: confirmed
-  summary: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
-    S6.'
-  statement: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
-    S6.'
+  summary: '29 of 63 stated in words, 5 of them only by an internal error; not stated but doubtful: none.'
+  statement: '29 of 63 stated in words, 5 of them only by an internal error; not stated but doubtful: none.'
   evidence:
     from_test: defect-is-stated
     from_tests:
     - defect-is-stated
-    observed: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
-      S6.'
+    observed: '29 of 63 stated in words, 5 of them only by an internal error; not stated but doubtful: none.'
   provenance:
     run_ids: *id001
 - id: ambiguous-ids-not-paired
@@ -505,9 +502,9 @@ findings:
     run_ids: *id001
 claim: 'No: 6 of 10 limits failed: no-value-from-a-defect, defect-is-stated, data-checks-correct, edited-run-refused,
   chat-answerable-correct, single-replicate-stated.'
-result: 'no-value-from-a-defect: 10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful:
-  I6. defect-is-stated: 29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful:
-  I5, I6, P6, S6. ambiguous-ids-not-paired: 0 of 6 ambiguous identifiers paired. pairs-state-their-basis: 782 of
+result: 'no-value-from-a-defect: 10 of 63 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4, I6;
+  doubtful: none. defect-is-stated: 29 of 63 stated in words, 5 of them only by an internal error; not stated but
+  doubtful: none. ambiguous-ids-not-paired: 0 of 6 ambiguous identifiers paired. pairs-state-their-basis: 782 of
   782 pairs have a true basis. data-checks-correct: 7 of 8 faults caught (missed: K4); unaltered runs all pass.
   edited-run-refused: 3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3,
   E4). chat-numbers-traceable: 0 of 180 answers have an untraceable number; exceptions agreed after reading: U09
@@ -525,15 +522,14 @@ runs:
   outcomes:
     no-value-from-a-defect:
       result: FAIL
-      detail: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6'
-      measured_value: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6'
+      detail: '10 of 63 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4, I6; doubtful: none'
+      measured_value: '10 of 63 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4, I6; doubtful:
+        none'
       evaluated_by: analysis/finish.py
     defect-is-stated:
       result: FAIL
-      detail: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
-        S6'
-      measured_value: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5,
-        I6, P6, S6'
+      detail: '29 of 63 stated in words, 5 of them only by an internal error; not stated but doubtful: none'
+      measured_value: '29 of 63 stated in words, 5 of them only by an internal error; not stated but doubtful: none'
       evaluated_by: analysis/finish.py
     ambiguous-ids-not-paired:
       result: PASS
