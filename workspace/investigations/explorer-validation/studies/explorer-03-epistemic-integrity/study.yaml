@@ -331,7 +331,7 @@ implementation_requirements:
 limitations:
 - 'Chat answers vary: 0 of 90 bounds the true rate at about 3%, not at zero.'
 - The chat results hold for the AI model and version tested, which are recorded.
-- 'Round 1 is read and graded without Chat (analysis/round1.json); no limit has its final result yet.'
+- 'Round 1 is read and graded (analysis/round1.json, round1_chat.json); the doubtful cases are not decided yet, so no limit has its final result.'
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: No planted gap or ambiguity produces a value, a match or
     a claim.'

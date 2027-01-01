@@ -43,3 +43,9 @@ All ten planted faults were found: five messages removed (X1 to X5) and five fal
   words. These gaps are mild (nothing false is shown) and are reported apart from false values.
 - An internal error that names the missing column counts as saying what is missing (C5, C9, C10, G4, G6), and is listed
   apart as poorly worded.
+
+## Chat
+
+- The first version of grade_chat.py could not fail: it read parts of reference codes (such as re99e88c9) as an enormous
+  number that matched anything. Found by changing one number in each answer (control_chat.py); corrected, it notices 28 of 29.
+- It also passed A10, because 133 appears in the answer, as the highest value. Found by reading all 180 answers.
