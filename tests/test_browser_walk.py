@@ -461,6 +461,46 @@ def test_a_comparisons_results_fill_a_window_of_any_width(page, two_runs):
         assert p.pg.evaluate(STOPS_SHORT, ", ".join(DELIBERATE)) == [], width
 
 
+def test_what_a_run_did_not_record_is_said_in_words(page, with_run):
+    """The player opens and a chart's gap and a listener's missing field are named, where the run lacks them: the run's
+    own answers, with a value or a column taken out on the way to the page."""
+    p = page(with_run)
+
+    def without(path, change):
+        def go(route):
+            r = route.fetch()
+            d = r.json()
+            change(d)
+            route.fulfill(response=r, json=d)
+        p.pg.route(path, go)
+
+    def no_volume(d):
+        d["series"].pop(d["cell"]["volume"])
+
+    def no_mass(d):
+        d["series"].pop("dry_mass")
+        d["not_kept"] = ["dry mass (in Mass)"]
+        for e in d["events"]:
+            e.pop("dry_mass_per_oric", None)
+        v = d["series"]["volume"]
+        v[len(v) // 3: 2 * len(v) // 3] = [None] * (2 * len(v) // 3 - len(v) // 3)
+
+    without(re.compile(r"/api/player(\?|$)"), no_volume)
+    p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("document.querySelector('#pl-cellcounts') && document.body.innerText.includes('not recorded in this run')")
+    # fork positions missing: not known, unless the run's own count of forks is 0 then; a model that declares none has none to miss
+    said = p.pg.evaluate("""() => { const m = {chromosome: {forks: "forks"}, cell: {slice: {forks: "n"}}, series: {n: [2, 0, null]}}, f = {layers: {}};
+      return [plNoForks(m, f, 0), plNoForks(m, f, 1), plNoForks(m, f, 2), plNoForks(m, {...f, forks: {c: []}}, 0), plNoForks({...m, chromosome: {}}, f, 0)]; }""")
+    assert said == [True, False, True, False, False]
+    without(re.compile(r"/api/cell(\?|$)"), no_mass)
+    p.open(f"/?run={RUN}#cell", "#cell-notkept", timeout=FIRST_WAIT_MS)
+    assert "dry mass (in Mass)" in p.text("#cell-notkept")
+    assert "NaN" not in p.text("#content")
+    i = p.pg.evaluate("""() => { const c = [...document.querySelectorAll('#content section.panel')].find((x) => x.querySelector('h2').textContent.startsWith('Volume')).querySelector('.chart');
+      const h = [c, ...c.querySelectorAll('*')].find((x) => x._hoverAt); const r = c.closest('section'); h._hoverAt(+CELL_T_MID); return r.innerText; }""".replace("CELL_T_MID", str(p.pg.evaluate("fetch('/api/cell').then((r) => r.json()).then((d) => d.time[Math.floor(d.time.length / 2)])"))))
+    assert "no value recorded" in i and "— fL" not in i
+
+
 def test_the_cell_players_cards_fit_a_large_window(page, with_run):
     """Loaded, with every line of words in: the drawings' column ends inside the window with nothing cut off, the charts'
     column ends with it, and the page has nothing to scroll to. A lower window keeps the charts' own height."""
@@ -551,7 +591,9 @@ def test_the_slices_copies_of_a_place_part_as_the_forks_advance(page, with_run):
       for (let k = 0; k <= N; k++) { const D = one([R0 * k / N, -R1 * k / N], [0, 0]), at = [D.at(1, x), D.at(2, x)]; apart.push(far(...at)); lates.push(far(D.at(1, late), D.at(2, late))); if (last) hop.push(Math.max(far(at[0], last[0]), far(at[1], last[1]))); last = at; }
       const two = plSliceDna(m, {tree, forks: {c: [], d: [1, 2]}, layers: {}}, [-1, 1].map((s, j) => ({j, cx: 162 * s, cy: 0, rx: 150, ry: 60})), null);
       const half = one([500, -400], [0, 0]), nest = one([500, -400, 100, -80], [0, 0, 1, 1]);
-      return {apart, lates, unknown: plSliceDna(m, null, [L], ends).strands.length, hop: Math.max(...hop), ends: [far(last[0], two.at(1, x)), far(last[1], two.at(2, x))],
+      // the forks' places not recorded: the one chromosome counted, whole, with every copy's things on it
+      const lost = plSliceDna({...m, chromosome: {forks: "forks"}}, {tree, layers: {rnap: {c: [x, x, x], d: [0, 1, 2]}}}, [L], ends);
+      return {lost: [lost.roots.length, lost.rounds.length, lost.strands.length, far(lost.at(1, x), lost.at(2, x))], apart, lates, unknown: plSliceDna(m, null, [L], ends).strands.length, hop: Math.max(...hop), ends: [far(last[0], two.at(1, x)), far(last[1], two.at(2, x))],
         ahead: far(half.at(1, 700), half.at(2, 700)), fork: far(half.at(1, 500), half.at(2, 500)), nested: far(nest.at(3, x), nest.at(4, x)), unnested: far(nest.at(3, 300), nest.at(4, 300)),
         rounds: nest.rounds.length, strands: nest.strands.length, finite: nest.strands.every((z) => z.pts.every((q) => q.every(isFinite)))}; }""")
     apart = d["apart"]
@@ -563,6 +605,7 @@ def test_the_slices_copies_of_a_place_part_as_the_forks_advance(page, with_run):
     assert lates[370] < 0.01 < lates[-1] < apart[-1] / 2, "places near the terminus are further apart than the origins"
     assert max(b - a for a, b in zip(lates, lates[1:])) < apart[-1] / 20, "the copies of a place near the terminus fly apart"
     assert d["unknown"] == 1, "the nucleoid is not drawn at a time step whose places are not known"
+    assert d["lost"] == [1, 0, 1, 0], "without the forks' places the slice draws more than the chromosomes counted"
     # two arms not yet copied; on one copy, a round of its own: its two arms and its two copies; the other copy whole
     assert (d["rounds"], d["strands"], d["finite"]) == (2, 7, True), d
 

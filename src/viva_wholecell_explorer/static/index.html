@@ -3251,7 +3251,7 @@ async function lineageChart(host, o) {
     const rs = ref ? ref.s : d;
     chart.innerHTML = "";
     if (!lines.length) chart.innerHTML = `<p class="cat">No seeds selected; select one above to plot it.</p>`;
-    else drawLines(chart, d.time, lines, {h: o.h || 220, unit, noLegend: o.noLegend || showPick,
+    else drawLines(chart, d.time, lines, {h: o.h || 220, unit, recorded: true, noLegend: o.noLegend || showPick,
       int: !!o.wholeNumbers && lines.every((l) => (l.v || []).every((y) => y == null || (Number.isInteger(y) && y >= 0))),
       ...(o.chartOpt || {}),
       label: `${label} across generations${runB ? `, vs ${other.label}` : ""}`,
@@ -3727,7 +3727,7 @@ async function appendTopic() {
   const otherOf = (src) => { for (const q of (cd ? cd.panels : [])) { const o = q.series.find((y) => y.source === src); if (o) return o; } return null; };
   sec.querySelectorAll("[id^=tp-][data-col]").forEach((host) => {
     const sr = moving.flatMap((p) => p.series).find((y) => y.source === host.dataset.col), o = otherOf(host.dataset.col);
-    if (sr) drawLines(host, d.time, runPair(sr.values, null, o && o.values, cd && cd.time), {h: 140, unit: host.dataset.unit, label: sr.name, events: d.events, noLegend: true});
+    if (sr) drawLines(host, d.time, runPair(sr.values, null, o && o.values, cd && cd.time), {h: 140, unit: host.dataset.unit, label: sr.name, events: d.events, noLegend: true, recorded: true});
   });
 }
 
@@ -5275,8 +5275,8 @@ function drawSpark(host, series, time, unit, color = "--s1", second = null) {
     const b = svg.getBoundingClientRect(), at = t0 + (ev.clientX - b.left) / b.width * span;
     let i = 0;
     while (i < n - 1 && Math.abs(time[i + 1] - at) <= Math.abs(time[i] - at)) i++;      // the nearest step
-    if (v[i] == null) return;
     xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.setAttribute("visibility", "visible");
+    if (v[i] == null) return tip.show(`no value<br><span style="color:var(--muted)">${clock(time[i])}</span>`, X(i) / W * b.width, 0);
     const extra = v2 && v2[i] != null ? `<br><b>${fmtv(v2[i])}</b> ${esc(second.unit)}` : "";
     tip.show(`<b>${fmtv(v[i])}</b> ${esc(unit)}${extra}<br><span style="color:var(--muted)">${clock(time[i])}</span>`, X(i) / W * b.width, 0);
   });
@@ -9773,6 +9773,9 @@ function plDrawChrom(off = null) {
   if (!f) { c.fillStyle = mute; c.fillText("loading this time point…", cx, cy); if (!off) $("#pl-chleg").style.visibility = "hidden"; return; }
   if (!off) $("#pl-chleg").style.visibility = "";          // while a time point loads its legend is hidden, not emptied: it keeps its line
   if (f.not_recorded) { c.fillStyle = mute; c.fillText("not recorded at this time point", cx, cy); if (!off) $("#pl-chleg").innerHTML = "not recorded at this time point"; return; }
+  // the forks' places were not kept, and the run does not say there are none (its count of them, where it has one): then
+  // how far each copy has been copied is not known, and no copy is drawn as if it were (below, and in the cell's slice)
+  const noForks = !cf && plNoForks(m, f, PLAYER.i);
   if (off) c.fillText = c.strokeText = () => {};           // from here on the cell view can place its own words (spotsAt)
   const fc = cf ? (fv > 0 && fv < 1 ? [fv * rp[0], -fv * rp[1]] : []) : (f.forks || {}).c || [];
   const fd = cf ? fc.map(() => 0) : (f.forks || {}).d || [];
@@ -9922,7 +9925,13 @@ function plDrawChrom(off = null) {
   // arrangement. Each whole chromosome a circle (two side by side, the second mirrored); each copy being copied a
   // bubble at its forks, its two new copies the bubble's sides; a new copy that is itself being copied (a round begun
   // before the last finished) a smaller bubble on it, as deep as the run goes
-  if (tree && roots.length >= 1 && roots.length <= 2) {
+  if (noForks) {                                                               // one dashed circle: where a coordinate lies, not a copy
+    shape = "unknown";
+    c.strokeStyle = mute; c.lineWidth = 1.6; c.setLineDash([5, 5]); c.beginPath(); c.arc(cx, cy, R, 0, 6.3); c.stroke(); c.setLineDash([]);
+    for (let k = 0; k < 60; k++) { const [x, y] = pt(cx, cy, R, 2 * Math.PI * k / 60); hit(x, y, 4, "the chromosome's coordinates, not a copy of it: fork positions not recorded, so how far each copy has been replicated is not known"); }
+    place = (d, x) => ring(cx, cy, R, ang(x));
+    spots = (x) => (doms.length ? doms : [undefined]).map((d) => Object.assign(ring(cx, cy, R, ang(x)), {d}));
+  } else if (tree && roots.length >= 1 && roots.length <= 2) {
     shape = "tree";
     const placeOf = {}, groupOf = {}, span = {};
     // a copy being copied, on the track it is drawn along: its second new copy a loop inside it between its forks
@@ -10034,7 +10043,7 @@ function plDrawChrom(off = null) {
   // terminus's name inside its circle, or outside a lone one where a copy's origin is passing there; with no room, on hover
   [["origin", 0], ["terminus", rp[0]]].forEach(([which, x]) => spots(x).forEach((q) => { const [ax, ay] = q.at(-7), [bx, by] = q.at(7), [mx, my] = q.at(0);
     c.strokeStyle = css("--text"); c.lineWidth = 2.4; c.lineCap = "butt"; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
-    hit(mx, my, 7, `${plEndSay(which)}${q.d != null ? `<br>chromosome copy index ${esc(String(q.d))}` : ""} · the mark is wider than to scale`); }));
+    hit(mx, my, 7, `${plEndSay(which)}${q.d != null && shape !== "unknown" ? `<br>chromosome copy index ${esc(String(q.d))}` : ""} · the mark is wider than to scale`); }));
   { const t = ch.terminus || "terminus", w = c.measureText(t).width, oris = spots(0).map((q) => q.at(0)), pair = shape === "two" || shape === "bubbles" || (shape === "tree" && roots.length === 2);
     const free = (x0, x1) => !oris.some(([ox, oy]) => Math.abs(oy - cy) < 24 && ox > x0 - 40 && ox < x1 + 40);
     [cx, ...(pair ? [cx + 2 * R + gap] : [])].forEach((ox, k) => { const e = k ? ox - R + 10 : ox + R - 10 - terOff, sgn = k ? 1 : -1;
@@ -10219,7 +10228,9 @@ function plDrawChrom(off = null) {
       hit(px, py, 4, plSiteSay(SI, Q, j)); });
     SI.forms.forEach((F) => leg.push(item(`<i style="background:${css(W.col.get(F.value))}"></i>`, Q ? fmt(Q.form.filter((x) => x === F.value).length) : "–", F.label, `${SI.site[1]} holding ${F.label} at the end of this time step`, plWide(W.byForm.get(F.value)))));
     leg.push(item(`<i style="background:none;border:1px solid ${mute};border-radius:50%"></i>`, Q ? fmt(Q.form.filter((x) => !x).length) : "–", `empty ${SI.site[1]}`, `${SI.site[1]} holding none at the end of this time step`, plWide(SI.total))); }
-  if (ch.forks) leg.push(item(`<i style="background:${PR && PR.picture === "rounds" ? "var(--muted)" : css("--warn")};border-radius:50%"></i>`, fmt(fc.length), ch.forks_short || ch.forks, PR && PR.picture === "rounds" ? `${ch.forks}: each round of replication in a colour of its own, as on the Process card` : ch.forks));
+  // where the forks are was not recorded: said, as for an event below, not counted as none
+  if (noForks) leg.push(item(`<i style="background:${css("--warn")};border-radius:50%"></i>`, null, `${ch.forks_short || ch.forks}: not recorded`, `${ch.forks}: not recorded at this time point`));
+  else if (ch.forks) leg.push(item(`<i style="background:${PR && PR.picture === "rounds" ? "var(--muted)" : css("--warn")};border-radius:50%"></i>`, fmt(fc.length), ch.forks_short || ch.forks, PR && PR.picture === "rounds" ? `${ch.forks}: each round of replication in a colour of its own, as on the Process card` : ch.forks));
   // every key at every tick, so the legend does not jump while playing: an event that did not happen this tick says 0
   // (its list was recorded, empty); one whose list was not recorded at this tick says so
   if (!PR) ch.events.forEach((E) => {
@@ -10231,11 +10242,12 @@ function plDrawChrom(off = null) {
       hit(a, b, 8, `${esc(E.label)} at this time step: ${plWhere(v)}${E.about ? `. ${esc(E.about)}` : ""}`); });
     leg.push(item(`<i class="plx" style="color:${css("--bad")}">✕</i>`, fmt(x.length), E.short || E.label, `${E.label} at this time step${E.about ? `: ${E.about}` : ""}`));
   });
-  leg.push(item(`<i class="plln" style="background:${old}"></i>`, null, "parental", "parental (template) strand"),
+  if (shape !== "unknown") leg.push(item(`<i class="plln" style="background:${old}"></i>`, null, "parental", "parental (template) strand"),
     item(`<i class="plln" style="background:${fresh}"></i>`, null, "new", "newly synthesized strand"));
   // a few words when something unusual is on screen; the rest in "How this is drawn"
   // said only where the drawing could be misread: the fallback rings (the rest the picture shows)
-  const note = {nested: "forks on more than one copy: copies drawn as concentric rings"}[shape];
+  const note = {nested: "forks on more than one copy: copies drawn as concentric rings",
+    unknown: "fork positions not recorded: how far each copy has been replicated cannot be drawn"}[shape];
   if (note) leg.push(`<span class="plnote">${note}</span>`);
   plByGenes(GX || FXs).forEach((Xs) => { const gs = [...new Set(Xs.flatMap((X) => X.spans).flatMap((sp) => sp.genes))];
     leg.push(item(plSwatch(Xs.map((X) => X.color)), null, `${gs.slice(0, 3).join(", ")}${gs.length > 3 ? ` +${gs.length - 3}` : ""}`,
@@ -10247,6 +10259,7 @@ function plDrawChrom(off = null) {
     {bubble: "Theta (θ) replication intermediate: the replicated region is drawn as a bubble, one daughter duplex on the circle and the other spanning fork to fork. The bubble deepens as the replicated length grows and flips outside the unreplicated region (a drawing device, not recorded); the two copies separate when the forks meet. Shape not to scale; positions along each duplex are proportional.",
      two: "Replication terminated: two chromosomes, each a parental strand (outside) and a newly synthesized strand (inside).",
      one: "One chromosome; no active replication forks at this time point.",
+     unknown: "Fork positions are not recorded, so how far each chromosome copy has been replicated is not known and no copy is drawn. The dashed circle shows where along the chromosome each thing lies; things on different copies are drawn on the same circle.",
      nested: "Forks on more than one copy (a round initiated before the previous one terminated): copies drawn as concentric rings, not nested bubbles.",
      tree: `${roots.length === 2 ? "Two chromosomes, side by side, the second mirrored (its origin on the right). " : ""}Layout: one bubble per copy being replicated, between its forks; one daughter copy on the parent's line, the other spanning fork to fork. A daughter copy that is itself being replicated (multifork replication: a round initiated before the previous one terminated) has a smaller loop between its own forks. Parentage of each copy: from the run's own record where kept; otherwise inferred from initiation times and the model's numbering of new copies (numbered on from the highest, in pairs, in parent order; when two copies initiate at the same time step, the pairing is assumed from that rule). Positions on every copy: as recorded.`,
      bubbles: "Two chromosomes, both replicating (a round initiated on each before division): one bubble each, the second drawn mirrored, its origin on the right. Parentage of the new copies is not recorded; the drawing assumes the model numbers a round's new copies in pairs, in parent order, so the lower-numbered pair is drawn on the lower-numbered chromosome. Positions on them: as recorded."}[shape],
@@ -10403,7 +10416,9 @@ function plGeneOne(f, spots, FX) {
       svg += row.svg; y += 34 + row.rows * 12;
     } else y += 6;
     // each copy of the stretch: a plain line, what is on it this tick
-    const copies = spots((g.lo + g.hi) / 2).map((q) => q.d);
+    // without the fork positions, which copies have this stretch is not known: only those with something on them here
+    const lost = plNoForks(PLAYER.meta, f, PLAYER.i), onIt = (d) => poly.some(({li, x}) => x.c.some((v, j) => x.d && x.d[j] === d && (x.u && li > 0 ? units.has(x.u[j]) : inG(v))));
+    const copies = spots((g.lo + g.hi) / 2).map((q) => q.d).filter((d) => !lost || onIt(d));
     const makingC = plMaking([FX]), EFc = !!plExactFrame();
     // "show transcripts": each followed unit's transcript being made hangs below its own polymerase (a Miller spread),
     // longer the further transcription has got (the whole unit: the longest drawn), dashed when marked untranslatable;
@@ -10476,7 +10491,7 @@ function plGeneOne(f, spots, FX) {
     // the stretch drawn: from the first unit's start to the last one's end (not the units' lengths added up; each
     // unit's own on hover over its arrow)
     html += `<div class="cat" style="margin:6px 0 2px"><b>${esc(genes.join(", "))}</b> · <span title="${g.spans.map((sp) => { const s = plGenomeSpan(sp.prom, sp.forward, sp.hi - sp.lo); return `${esc((plTu(sp.id) || {}).name || sp.id)}: ${fmt(sp.hi - sp.lo)} bp${s ? `, genome position ${fmt(s[0])} → ${fmt(s[1])}` : ""}`; }).join(" · ")}">${g.spans.length} transcription unit${g.spans.length > 1 ? "s" : ""}</span> · <span title="region drawn: from the start of the first unit to the end of the last">${fmt(len)} bp shown</span>${where}</div>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>${lost ? `<div class="cat">Fork positions not recorded: only the copies with something on them here are listed.</div>` : ""}`;
   });
   return html + (groups.length > shown.length ? `<div class="cat">+${fmt(groups.length - shown.length)} more region${groups.length - shown.length > 1 ? "s" : ""} (follow a subunit to show its own)</div>` : "");
 }
@@ -11286,7 +11301,7 @@ function plTrackMap(D, f) {
   // across: from its start (xs) to its end (xe), which is to the left where it is transcribed leftward; back: from the end inward
   const U = D.unit, {W, l, r: pr} = PL_UNIT, fw = U.forward, xs = fw ? l : W - pr, xe = fw ? W - pr : l, back = fw ? -1 : 1, wide = W - pr - l;
   const X = (p) => xs + (xe - xs) * Math.max(0, Math.min(1, p / U.length)), R = plTrackOf(D), mute = css("--muted"), hot = css("--f1");
-  const tu = plTu(D.id), on = plTrackOn(D, f), spots = PLAYER.spotsAt ? PLAYER.spotsAt(U.start).map((q) => q.d) : null;
+  const tu = plTu(D.id), on = plTrackOn(D, f), spots = PLAYER.spotsAt && !plNoForks(PLAYER.meta, f, PLAYER.i) ? PLAYER.spotsAt(U.start).map((q) => q.d) : null;   // not known without the forks: the copies with something on them
   // a dot for each polymerase and a wavy line for what it has made (never dashed: in the Locus detail, dashed is a
   // transcript marked for degradation)
   const st = plTrackFx(D).lastStart(), lit = (y, n, say) => `<g opacity="${plGlowAlpha(st.ago).toFixed(2)}"><title>${plStartSay({...st, n}, esc(D.name))}${say}</title>${plStartArrow(xs, y, fw, hot)}${plStartCount(xs, y, fw, hot, n)}</g>`;
@@ -11594,9 +11609,9 @@ function plCell() {
     // each number as wide as it gets over the run (these are written to a few significant figures, so their length
     // changes often): worked out once per run
     const widest = (k) => { const W = m._widest || (m._widest = {}); if (!(k in W)) W[k] = Math.max(1, ...(S[k] || []).filter((x) => x != null).map((x) => String(num(x)).length)); return W[k]; };
-    if (parts.length && sum > 0) html += `<div class="plmass"><div class="plmh">${esc(cell.mass_total ? lab(cell.mass_total) : "mass")}: <b${cell.mass_total ? ` data-w="${widest(cell.mass_total)}"` : ""}>${num(tot)}</b> ${esc(un(cell.mass_total || parts[0]))}</div>
+    if (parts.length && sum > 0) html += `<div class="plmass"><div class="plmh">${esc(cell.mass_total ? lab(cell.mass_total) : "mass")}: <b${cell.mass_total ? ` data-w="${widest(cell.mass_total)}"` : ""}>${num(tot)}</b>${tot == null ? "" : ` ${esc(un(cell.mass_total || parts[0]))}`}</div>
       <div class="plbarm">${parts.map((k, j) => v(k) == null ? "" : `<span style="width:${100 * v(k) / sum}%;background:var(${cols[j % 4]})" title="${esc(lab(k))}: ${num(v(k))} ${esc(un(k))}"></span>`).join("")}</div>
-      <div class="plleg">${parts.map((k, j) => `<span><i style="background:var(${cols[j % 4]})"></i>${esc(lab(k))} <span class="pln" data-w="${widest(k)}">${num(v(k))}</span> ${esc(un(k))}</span>`).join("")}</div></div>`;
+      <div class="plleg">${parts.map((k, j) => `<span><i style="background:var(${cols[j % 4]})"></i>${esc(lab(k))} <span class="pln" data-w="${widest(k)}">${num(v(k))}</span>${v(k) == null ? "" : ` ${esc(un(k))}`}</span>`).join("")}</div></div>`;
   }
   const whole = (x) => Number.isInteger(x) ? fmt(x) : num(x);      // counts: every digit, in thousands
   if ((cell.machinery || []).length) html += `<table class="gtable plmach"><thead><tr><th></th><th class="num">now</th><th></th><th class="num">highest in this run</th></tr></thead><tbody>${cell.machinery.filter((k) => S[k]).map((k) => {
@@ -11637,7 +11652,7 @@ function plRodLen(V, w) { return Math.max(w, (V - Math.PI * w ** 3 / 6) / (Math.
 function plCellWide(h) {
   const m = PLAYER.meta, c = (m && m.cell) || {};
   if (!plSliceCan(m)) return h / 0.42;
-  const w = c.shape.width_um, V = Math.max(...m.series[c.volume].filter((x) => x != null));
+  const w = c.shape.width_um, V = Math.max(...(m.series[c.volume] || []).filter((x) => x != null));    // none recorded: −∞, so not to scale
   return V > 0 ? (h - 10) * plRodLen(V, w) / w + 18 : h / 0.42;
 }
 function plSliceCan(m) { const c = (m && m.cell) || {};
@@ -11696,7 +11711,10 @@ function plSliceDna(m, fr, lobes, ends) {
   // the whole chromosomes: each recorded copy's furthest ancestor still being copied, or itself
   const top = (d) => { let k = d; for (let n = 0; n < 20 && up(k) != null && roundOf(up(k)); n++) k = up(k); return k; };
   const doms = [...(FK.d || []), ...Object.values((fr && fr.layers) || {}).flatMap((L) => L.d || [])].filter((d) => d != null);
-  const tops = [...new Set(doms.map(top))].sort((a, b) => a - b), nr = tops.length || lobes.length;      // none known (a time step not here yet): the nucleoids alone
+  // fork positions not recorded: which copies make up one chromosome is not known, so the run's count of whole ones alone
+  // is drawn, none of it as copied, and each copy's marks on one of them (shared out in order, for illustration)
+  const lost = plNoForks(m, fr, PLAYER.i), all = [...new Set(doms)].sort((a, b) => a - b);
+  const tops = lost ? [] : [...new Set(doms.map(top))].sort((a, b) => a - b), nr = tops.length || lobes.length;      // none known (a time step not here yet): the nucleoids alone
   const rounds = [], discs = [], strands = [], nodes = new Map(), GAP = ends ? ends.gap : 1.08, mid = lobes.reduce((t, L) => t + L.cx, 0) / lobes.length;
   const grow = (d, geo, from, cap, depth) => {
     const N = {d, ...geo, from, cap, round: d == null || depth > 6 ? null : roundOf(d), kids: []}; if (d != null) nodes.set(d, N);
@@ -11732,7 +11750,7 @@ function plSliceDna(m, fr, lobes, ends) {
   // each copy being made and the one it opens from: still one region, joined where they meet
   const joins = [...nodes.values()].filter((N) => N.from && N.cap != null).map((N) => { const x = N.cap, A = N.from;
     return {A, B: {cx: N.cx + N.side * (x - 1) / 2 * N.rx, cy: N.cy, rx: (1 + x) / 2 * N.rx, ry: (x > 0 ? 1 : Math.sqrt(1 - x * x)) * N.ry}, u: N.from.round.u}; });
-  const nodeOf = (d) => { let z = d; for (let n = 0; n < 20 && z != null; n++) { if (nodes.has(z)) return nodes.get(z); z = up(z); } return roots[0]; };
+  const nodeOf = (d) => { if (lost) return roots[Math.max(0, all.indexOf(d)) % nr]; let z = d; for (let n = 0; n < 20 && z != null; n++) { if (nodes.has(z)) return nodes.get(z); z = up(z); } return roots[0]; };
   return {rounds, discs, roots, joins, strands, at: (d, x) => { const f = frac(x); return pos(down(nodeOf(d), f, 0), f); }, any: (j, z, pick) => { const f = 2 * Math.min(1, z) - 1; return pos(down(roots[j % nr], f, pick), f); }};
 }
 // the neck between two parts of the nucleoid: how high half of it is, as a share of theirs. One region while little is copied, two
@@ -11749,10 +11767,14 @@ function plNeck(A, B, share) {
   const hn = Math.min(share * Math.min(A.ry, B.ry), (ya + yb) / 2), ym = 2 * hn - (ya + yb) / 2, xm = (ax + bx) / 2, cy = A.cy;
   return {xm, cy, w: (bx - ax) / 2, hn, trace: (c) => { c.moveTo(ax, cy - ya); c.quadraticCurveTo(xm, cy - ym, bx, cy - yb); c.lineTo(bx, cy + yb); c.quadraticCurveTo(xm, cy + ym, ax, cy + ya); c.closePath(); }};
 }
+// a time step whose fork positions were not kept, unless the run's own count says there are no forks then
+function plNoForks(m, f, i) {
+  if (!(m.chromosome || {}).forks || !f || f.not_recorded || f.forks) return false;
+  const n = (m.series || {})[((m.cell || {}).slice || {}).forks]; return !(n && n[i] === 0); }
 function plCellDraw(FX) {
   const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
   const m = PLAYER.meta, cell = m.cell || {}, S = m.series, i = PLAYER.i, lab = (k) => m.labels[k] || k;
-  const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
+  const v = (k) => S[k] ? S[k][i] : null, mx = (k) => { const a = (S[k] || []).filter((x) => x != null); return a.length ? Math.max(...a) : null; };
   plFitLeft();
   // in the left column: as wide as the card and as tall as the column fits it (the cell fills the card); else 0.42 as wide
   const k0 = plShrink(cv, 620, 260), dpr = gDensity(cv) * k0, W = (cv.clientWidth || 560) / k0;
@@ -11770,6 +11792,7 @@ function plCellDraw(FX) {
   // the capsule
   const vol = cell.volume ? v(cell.volume) : null, vmax = cell.volume ? mx(cell.volume) : null;
   const f = vol != null && vmax ? vol / vmax : null;
+  const noVol = vmax == null ? "not recorded in this run" : "not recorded at this time point";
   // a rod, where the model declares one (its whole_cell CELL["shape"]: a capsule of fixed width, which grows by
   // lengthening) and its volume is in fL (µm³): as long as its volume makes it, L = (V − π·w³/6) / (π·w²/4) + w, and as
   // wide as the model says, to scale: the card's height for as long as its length fits the card, then smaller as it
@@ -11832,7 +11855,7 @@ function plCellDraw(FX) {
   if (SL) { const gr = c.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, css("--sl-cyto2")); gr.addColorStop(0.5, css("--sl-cyto1")); gr.addColorStop(1, css("--sl-cyto2")); c.fillStyle = gr; }
   else c.fillStyle = css("--accent-soft");
   capsule(); c.fill(); c.strokeStyle = wallCol; c.lineWidth = 2; c.stroke();
-  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width ${toScale ? "to scale too" : "drawn wider"}` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
+  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width ${toScale ? "to scale too" : "drawn wider"}` : vmax == null ? "its volume is not recorded in this run, so its length is drawn for illustration; schematic shape" : `length proportional to volume (${vol == null ? noVol : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
@@ -12105,7 +12128,7 @@ function plCellDraw(FX) {
   // side by side), else on the chromosome view made small. outAt: the way what is made there sets off from it
   const spotsAt = AP ? AP.spotsAt : PLAYER.spotsAt;
   const same = (a, b) => a && b && Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01;
-  const asideOf = (d, x) => { if (!spotsAt) return 0; const own = onDna(d, x); return Math.max(0, spotsAt(x).map((q) => q.d).filter((e) => same(onDna(e, x), own)).sort((a, b) => a - b).indexOf(d)); };
+  const asideOf = (d, x) => { if (!spotsAt || plNoForks(m, PLAYER.frames.get(i), i)) return 0; const own = onDna(d, x); return Math.max(0, spotsAt(x).map((q) => q.d).filter((e) => same(onDna(e, x), own)).sort((a, b) => a - b).indexOf(d)); };
   const dnaAt = (d, x) => onDna ? onDna(d, x, asideOf(d, x)) : toCell && chromAt ? toCell(chromAt(d, x, 0)) : null;
   const outAt = (d, x, p) => { if (onDna) return -Math.PI / 2; const q = toCell(chromAt(d, x, 12)); return Math.atan2(q[1] - p[1], q[0] - p[0]); };
   // the origin and the terminus, on every copy: on the slice's DNA a short line across it, with its name (once for copies
@@ -12325,7 +12348,8 @@ function plCellDraw(FX) {
       row(d.look, name, x, n); sizes.push(`${name} ${d.nm} nm`); });
     const fr = PLAYER.frames.get(i), layerName = (k) => ((m.chromosome.layers || []).find((l) => l.key === k) || {}).label || k;
     const FK = fr && fr.forks, newCol = css("--s2"), copied = dna ? dna.rounds.reduce((t, z) => t + z.hi - z.lo, 0) : 0;
-    if (copied) key.push(`<span class="plk">${svg(22, `<path d="M1 5 q5 -3 10 0 t10 0" fill="none" stroke="${css("--sl-dna")}" stroke-width="1.4"/><path d="M1 8 q5 -3 10 0 t10 0" fill="none" stroke="${newCol}" stroke-width="1.4"/>`)}DNA copied so far <b>${plNum(copied / 1e6)}</b> Mb</span>`);
+    if (plNoForks(m, fr, i)) key.push(`<span class="plk cat" title="Fork positions are not recorded, so neither the copied part of the DNA nor which chromosome each thing is on is known. Drawn: the whole chromosomes the run counts, with nothing shown as copied">DNA copied so far: not recorded</span>`);
+    else if (copied) key.push(`<span class="plk">${svg(22, `<path d="M1 5 q5 -3 10 0 t10 0" fill="none" stroke="${css("--sl-dna")}" stroke-width="1.4"/><path d="M1 8 q5 -3 10 0 t10 0" fill="none" stroke="${newCol}" stroke-width="1.4"/>`)}DNA copied so far <b>${plNum(copied / 1e6)}</b> Mb</span>`);
     (SL.on_dna || []).forEach((d, g) => {
       const Ly = d.layer && fr && fr.layers ? fr.layers[d.layer] : null, listed = Ly && Ly.c ? Ly.c.length : null;
       const x = d.key ? v(d.key) : listed;
@@ -12354,7 +12378,7 @@ function plCellDraw(FX) {
       for (let j = 0; j < nf; j++) { const L = lobes[Math.min(lobes.length - 1, Math.floor(j * lobes.length / nf))], a = 6.283 * hsh(97 * j + 1);
         const [qx, qy] = at ? at[j] : [L.cx + Math.cos(a) * L.rx * 0.25, L.cy + Math.sin(a) * L.ry * 0.25];
         c.fillStyle = css("--sl-fork"); c.beginPath(); c.arc(qx, qy, 4.5, 0, 6.3); c.fill(); c.strokeStyle = css("--panel"); c.lineWidth = 1.2; c.stroke();
-        hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale)${at ? ` · this one ${fmt(Math.round(FK.c[j]))} bp from ${esc(m.chromosome.origin || "the origin")}, along its chromosome's DNA` : " · where on the chromosome: the Chromosome panel"}`); }
+        hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale)${at ? ` · this one ${fmt(Math.round(FK.c[j]))} bp from ${esc(m.chromosome.origin || "the origin")}, along its chromosome's DNA` : plNoForks(m, fr, i) ? " · where on the chromosome: not recorded" : " · where on the chromosome: the Chromosome panel"}`); }
       key.push(`<span class="plk">${svg(12, `<circle cx="6" cy="6" r="3.6" fill="${css("--sl-fork")}"/>`)}${esc(lab(SL.forks))} <b>${fmt(nf)}</b></span>`);
     }
     sliceSay = ` · a slice ${tNm} nm thick through the cell (${pct} % of its volume)`;
@@ -12379,7 +12403,7 @@ function plCellDraw(FX) {
         hit(x + 4, y, 7, starts.map((o) => `${plStartSay({...o.st, n: o.n}, `${esc(o.sp.genes.join(", "))} (${esc(o.sp.id)})`)} · ${o.say}`).join("; ")); };
       sites.forEach((z) => { const x = z.reduce((t, o) => t + o.p[0], 0) / z.length, y = z.reduce((t, o) => t + o.p[1], 0) / z.length, rad = 6 + Math.max(...z.map((o) => Math.hypot(o.p[0] - x, o.p[1] - y)));
         names.push(() => Xs.forEach((X, m) => { c.beginPath(); c.arc(x, y, rad + 2.5 * m, 0, 6.3); c.strokeStyle = X.color; c.lineWidth = 1.6; c.stroke(); }));
-        const out = rad + 2.5 * (Xs.length - 1), all = [...new Set(z.flatMap((o) => o.sp.genes))], genes = all.join(", "), many = new Set(z.map((o) => o.d)).size, short = all.length > 3 ? `${all.slice(0, 2).join(", ")} + ${all.length - 2} more` : genes, here = units.filter((u) => z.some((o) => o.sp === u.sp));
+        const out = rad + 2.5 * (Xs.length - 1), all = [...new Set(z.flatMap((o) => o.sp.genes))], genes = all.join(", "), many = plNoForks(m, PLAYER.frames.get(i), i) ? 1 : new Set(z.map((o) => o.d)).size, short = all.length > 3 ? `${all.slice(0, 2).join(", ")} + ${all.length - 2} more` : genes, here = units.filter((u) => z.some((o) => o.sp === u.sp));
         ringBoxes.push([x - out - 1, y - out - 1, x + out + 1, y + out + 1]);
         hit(x, y, out + 1, `${[...new Set(z.map((o) => o.sp))].map((sp) => plGenesSay(sp)).join("<br>")}<br>${what} ${Xs.map((X) => esc(X.F.name)).join(", ")} · where the DNA lies in the cell is schematic`);
         arrow(x + out + 3, y - out, here.flatMap((u) => { const n = u.on.filter((o) => z.some((e) => e.sp === u.sp && e.d === o.d)).reduce((t, o) => t + o.n, 0); return n ? [{...u, n, say: "on the chromosome copy here"}] : []; }));
@@ -12700,11 +12724,11 @@ function plCellDraw(FX) {
     about.push(`Rings on the DNA: where the units of the reaction's genes start, on each copy of the chromosome that has them, each in the colour of the protein or RNA it encodes. The order along the DNA is the model's; ${onDna ? "how the DNA is folded" : "where the chromosome lies in the cell"} is drawn for illustration.`); }
   siteMarks();
   const foot = sp != null ? "dividing · septation schematic: the run records the division event, not its mechanics"
-    : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this time point`
+    : vol == null ? `${lab(cell.volume || "volume")}: ${noVol}`
     : `${lab(cell.volume)} ${plNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${plNum(v(cell.division))}` : ""}${LENS ? "" : sliceSay + septSay}`;
   if (LENS && septSay) about.push(septSay.replace(/^ · /, "").replace(/^s/, "S") + ".");          // following a process: every copy, not a slice
   about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${plNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale (the run's longest cell: ${plNum(rodL(vmax))} µm); ${toScale ? "width to scale too. It fills the card's height until it is too long for the card, then zooms out as it lengthens: see the scale bar." : "width drawn wider than to scale."} Centre: ${SL ? "a nucleoid for each whole chromosome." : "the Chromosome panel's drawing, scaled down."}`
-    : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : plNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
+    : `${vmax == null ? "Cell volume not recorded in this run: the cell's length is drawn for illustration" : `Cell length proportional to volume (run maximum: ${plNum(vmax)} ${esc(m.units[cell.volume] || "")})`}; schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
     "Positions in the cell are schematic: the run records counts, not locations. Each mark keeps its position across time steps, so marks appear and disappear as counts change.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
   const whereOf = (X) => { const w = (X.F.where || []).map((x) => x.label), each = X === FX && perCircle > 1 ? `1 circle = ${fmt(perCircle)} molecules` : "";
@@ -13204,7 +13228,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
       });
       const first = got.find(Boolean);
       units[i] = first ? first.unit || "" : ""; vals[i] = got.filter(Boolean).map((g) => g.v);
-      drawLines(host, first ? first.t : [], ser, {...ax(units[i]), h: H, unit: units[i], label, events: rec ? rec.events : [], noLegend: ser.filter((x) => x.v).length < 2, int: whole(ser)});
+      drawLines(host, first ? first.t : [], ser, {...ax(units[i]), h: H, unit: units[i], label, recorded: true, events: rec ? rec.events : [], noLegend: ser.filter((x) => x.v).length < 2, int: whole(ser)});
       return;
     }
     if (p.length === 1) {                      // across generations: the lineage chart, with seeds and the compared lineage
@@ -13219,7 +13243,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
       const has = (d) => d && d.time && d.time.length, first = ds.find(has);
       units[i] = first ? first.unit || "" : ""; vals[i] = ds.filter(has).map((d) => d.values);
       const ser = p.map((c, k) => ({name: PLOTS.label(c), v: has(ds[k]) ? ds[k].values : null, t: has(ds[k]) ? ds[k].time : null, color: tone(k)}));
-      drawLines(host, first ? first.time : [], ser, {...ax(units[i]), h: H, unit: units[i], label, int: whole(ser), events: first ? (first.divisions || []).map((t) => ({kind: "division", t})) : []});
+      drawLines(host, first ? first.time : [], ser, {...ax(units[i]), h: H, unit: units[i], label, recorded: true, int: whole(ser), events: first ? (first.divisions || []).map((t) => ({kind: "division", t})) : []});
       return;
     }
     // seeds, or a compared lineage: each chart already carries several runs, so the fields go one under another
@@ -13353,7 +13377,12 @@ function drawLines(host, t, series, opt = {}) {
     <rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H - m.b}" fill="transparent" class="hit"/>
   </svg>`;
   const svg = host.querySelector("svg"), tip = tooltip(host), xh = svg.querySelector(".xh"), dots = svg.querySelectorAll(".xd");
-  const show = (v) => v == null ? "—" : opt.pct ? (v * 100).toFixed(1) + "%" : opt.int ? fmt(v) : (+v).toPrecision(4);
+  // no value there: said, not a dash with a unit. Where the chart is of what the run wrote (opt.recorded), none was
+  // recorded; a worked-out one (a share, a rate) may have none though its parts were. A run that had ended says so
+  const none = (k) => { const tt = tOf(series[k]); return tv0 > tt[tt.length - 1] + Math.max(2, step(tt)) ? "run ended" : opt.recorded ? "no value recorded" : "no value"; };
+  let tv0 = 0;
+  const step = (tt) => tt.length > 1 ? (tt[tt.length - 1] - tt[0]) / (tt.length - 1) : 0;
+  const show = (v) => opt.pct ? (v * 100).toFixed(1) + "%" : opt.int ? fmt(v) : (+v).toPrecision(4);
   const hoverAt = (tv) => {
     const box = svg.getBoundingClientRect();
     const at = (tt) => {          // the index in tt nearest tv (each series has its own times)
@@ -13365,13 +13394,13 @@ function drawLines(host, t, series, opt = {}) {
     const ix = series.map((s) => at(tOf(s))), i = at(t);
     // a series shows its sample nearest tv when that is within its own spacing (a binned chart's
     // samples are a bin apart); one whose run ended before tv shows nothing there, not its last value
-    const step = (tt) => tt.length > 1 ? (tt[tt.length - 1] - tt[0]) / (tt.length - 1) : 0;
+    tv0 = tv;
     const vAt = (k) => { const tt = tOf(series[k]); return tt[ix[k]] != null && Math.abs(tt[ix[k]] - tv) <= Math.max(2, step(tt)) ? series[k].v[ix[k]] : null; };
     xh.setAttribute("x1", X(t[i])); xh.setAttribute("x2", X(t[i])); xh.setAttribute("visibility", "visible");
     dots.forEach((d) => { const k = +d.dataset.k, v = vAt(k); if (v == null) return d.setAttribute("visibility", "hidden");
       d.setAttribute("cx", X(tOf(series[k])[ix[k]])); d.setAttribute("cy", YOf(series[k])(v)); d.setAttribute("visibility", "visible"); });
     const top = series.map((s, k) => s.right ? null : vAt(k)).filter((v) => v != null);
-    tip.show(series.map((s, k) => `${series.length > 1 ? `<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:5px${s.dash || s.op != null ? ";opacity:.55" : ""}"></i>${esc(s.name)} ` : ""}<b>${s.right ? (vAt(k) == null ? "—" : fmt(vAt(k))) : show(vAt(k))}</b>${s.right ? (s.unit ? " " + esc(s.unit) : "") : opt.unit ? " " + esc(opt.unit) : ""}`).join("<br>")
+    tip.show(series.map((s, k) => `${series.length > 1 ? `<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:5px${s.dash || s.op != null ? ";opacity:.55" : ""}"></i>${esc(s.name)} ` : ""}${vAt(k) == null ? none(k) : `<b>${s.right ? fmt(vAt(k)) : show(vAt(k))}</b>${s.right ? (s.unit ? " " + esc(s.unit) : "") : opt.unit ? " " + esc(opt.unit) : ""}`}`).join("<br>")
              + `<br><span style="color:var(--muted)">t = ${clock(tv < 0 ? 0 : tv)}</span>`,
              X(t[i]) * box.width / W, Y(top.length ? maxOf(top) : lo) * box.height / H);
   };
@@ -13443,7 +13472,8 @@ async function showCell() {
   const NOTES = {
     "Volume": [c.volume_start != null ? B(`${sig3(c.volume_start)} → ${sig3(c.volume_end)} fL`) : null],
     "Replication": [...inits, ...terms].sort((a, b) => a.t - b.t).map((e) => e.kind === "initiation"     // in time order
-      ? `initiation at ${B(mins(e.t))}: ${B(`${Math.round(e.dry_mass_per_oric)} fg`)} dry mass per oriC (${e.oric_before} → ${e.oric_after} oriC)`
+      ? `initiation at ${B(mins(e.t))}: ${e.dry_mass_per_oric != null ? `${B(`${Math.round(e.dry_mass_per_oric)} fg`)} dry mass per oriC`
+        : `dry mass per oriC ${S.dry_mass ? "has no value recorded there" : "not recorded in this run"}`} (${e.oric_before} → ${e.oric_after} oriC)`
       : `replication termination at ${B(mins(e.t))}`),
     "ppGpp": [c.ppgpp_mean != null ? `time-averaged mean ${B(`${c.ppgpp_mean.toFixed(1)} µM`)}` : null],
     "Ribosome elongation rate": [c.elongation_rate_mean != null ? `time-averaged mean ${B(`${c.elongation_rate_mean.toFixed(1)} aa/s`)}` : null],
@@ -13507,11 +13537,11 @@ async function showCell() {
   const draw = () => charts.forEach(([title, unit, ss, opt, ss2], k) => {
     const host = document.getElementById(`cell-${k}`);
     const qs = ss.map(([name, v], j) => ({name, v, other: cmp && ss2 && ss2[j] && ss2[j][1]})).filter((q) => q.v);
-    if (!comparing()) { drawEach(host, t, qs.map(({name, v}) => ({name, v, note: subNote(name)})), {...opt, unit, label: title, events: E}); return; }
-    if (qs.length === 1) { drawLines(host, t, runPair(qs[0].v, null, qs[0].other, cmp && cmp.time), {...opt, unit, label: title, events: E, noLegend: true}); return; }
+    if (!comparing()) { drawEach(host, t, qs.map(({name, v}) => ({name, v, note: subNote(name)})), {...opt, unit, recorded: true, label: title, events: E}); return; }
+    if (qs.length === 1) { drawLines(host, t, runPair(qs[0].v, null, qs[0].other, cmp && cmp.time), {...opt, unit, recorded: true, label: title, events: E, noLegend: true}); return; }
     host.innerHTML = qs.map((q) => `<div class="rch"><b>${esc(q.name)}</b>${subNote(q.name) ? ` <span class="cat">${esc(subNote(q.name))}</span>` : ""}</div><div class="cmp-sm"></div>`).join("");
     host.querySelectorAll(".cmp-sm").forEach((el, j) => drawLines(el, t, runPair(qs[j].v, null, qs[j].other, cmp && cmp.time),
-      {...opt, unit, label: `${title}: ${qs[j].name}`, events: E, noLegend: true, h: 110}));
+      {...opt, unit, recorded: true, label: `${title}: ${qs[j].name}`, events: E, noLegend: true, h: 110}));
   });
   draw();
   CELL_REDRAW = draw;
@@ -14047,6 +14077,8 @@ async function showRecorded(focus = null, only = null) {
   const note = (c) => COL_NOTES[c.column] || COL_NOTES[c.column.split("__").pop()];
   const whyOf = {};
   if (only) ((await measurementsFor()).areas || []).forEach((a) => a.listeners.forEach((L) => (L.fields || []).forEach((f) => { if (f.why_zero) whyOf[f.column] = f.why_zero; })));
+  // what the model declares for this listener and the run has not: named, not left out without a word
+  const unkept = only ? ((await measurementsFor()).areas || []).flatMap((a) => a.listeners).filter((L) => L.name === only).flatMap((L) => L.fields || []).filter((f) => !f.recorded) : [];
   const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
   side.innerHTML = `
     <span class="kind">${only ? "listener" : "recorded data"}</span>
@@ -14072,6 +14104,7 @@ async function showRecorded(focus = null, only = null) {
     <div class="runhead"><h2>${only ? esc(only.replace("_listener", "").replace(/_/g, " ")) : "Recorded data"}</h2>
       ${E.length && !(linDir && lineageView()) ? `<span class="cat">Dashed lines: initiation at ${E.map((e) => clock(e.t)).join(", ")}</span>` : ""}</div>
     ${thinNote(d) ? `<p class="cat" style="margin:-6px 0 10px">${thinNote(d)}</p>` : ""}
+    ${unkept.length ? `<p class="cat" id="rec-notkept" style="margin:-6px 0 10px">Not recorded in this run: ${unkept.map((f) => `<b title="${esc(f.column)}">${esc(f.label)}</b>`).join(", ")} (the model declares ${unkept.length === 1 ? "it" : "them"} for this listener).</p>` : ""}
     ${isRecorded(x) ? `<div class="note" style="margin:-6px 0 14px">All recorded output of this generation (${esc(kept)}). Per-process attribution, the execution order within a time step and the process map require a <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay</a>.</div>` : ""}
     <div class="grid">${(LIST_CHARTS[only] || []).map((c) => `<section class="panel span-2" id="${c.id}" hidden></section>`).join("")}${d.groups.map((g, i) => `<section class="panel span-2" id="recg-${i}">
       <div class="phead"><div><h2 class="ptitle">${esc(g.name)}</h2>
@@ -14114,7 +14147,7 @@ async function showRecorded(focus = null, only = null) {
     // a chat answer's citation opens here with its window (#recorded=<col>&win=t0,t1): shade it on that chart
     const win = (hashParams().get("win") || "").split(",").map(Number);
     const band = c.column === focus && win.length === 2 && win.every(Number.isFinite) ? win : null;
-    drawLines(host, t, ser, {h: 130, unit: c.unit, label: c.label, events: E, noLegend: true, band, bandLabel: band ? "cited window" : null});
+    drawLines(host, t, ser, {h: 130, unit: c.unit, label: c.label, recorded: true, events: E, noLegend: true, band, bandLabel: band ? "cited window" : null});
   }));
   draw();
   REC_REDRAW = draw;

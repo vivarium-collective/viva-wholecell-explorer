@@ -371,6 +371,22 @@ def _label(listener: str) -> str:
     return LABELS.get(listener) or listener.replace("_listener", "").replace("_", " ")
 
 
+def with_declared_columns(catalog: "dict | None", spec: "dict | None") -> "dict | None":
+    """The catalog with the listener columns the model's own whole-cell page reads (its builder's ``whole_cell``)
+    among its fields. A listener can be declared as a store with no fields listed (v2ecoli's unique-molecule
+    counts); these are ones the model does name."""
+    if not catalog or not spec:
+        return catalog
+    fields = list(catalog.get("listener_fields") or [])
+    have = {f["column"] for f in fields}
+    for q in [x for p in spec.get("panels") or [] for x in p["series"]] + list(spec.get("extra") or []):
+        for c in (q.get("column"), q.get("recorded")):
+            if c and c not in have and listener_of(c) and c.count("__") > 1:
+                have.add(c)
+                fields.append({"listener": listener_of(c), "column": c, "array": False})
+    return dict(catalog, listener_fields=fields)
+
+
 def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
     """``catalog``: the process catalog (None if it could not be built);
     ``recorded``: run_view.recorded_columns for the open run (None without one).
@@ -436,6 +452,10 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
                 "column": col, "label": _column_label(col), "unit": _column_unit(col), "array": True})
             f.update(recorded=True, array=True)
     for L0 in listeners.values():
+        # a store declared with no fields listed is not itself a field, once the run shows what it holds
+        for c in [c for c, f in L0["fields"].items() if not f["recorded"] and any(
+                g["recorded"] and k.startswith(c + "__") for k, g in L0["fields"].items())]:
+            del L0["fields"][c]
         for f in L0["fields"].values():
             w = zero_why(f["column"], reasons)
             if w:
