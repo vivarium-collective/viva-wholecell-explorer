@@ -2003,7 +2003,7 @@ function cycleChart(el, lines) {
     hov.setAttribute("x1", x); hov.setAttribute("x2", x); hov.setAttribute("opacity", ".35");
     const rows = ser.map((S) => {
       const t = S.t0 + (VS_CYCLE.real ? f * realMax : f * S.T);
-      if (VS_CYCLE.real && t > S.t0 + S.T) return `<div style="color:${S.color}">${esc(S.name)}: divided at ${esc(ownTime(S.T, S.long))}</div>`;
+      if (VS_CYCLE.real && t > S.t0 + S.T) return `<div style="color:${S.color}">${esc(S.name)}: ends at ${esc(ownTime(S.T, S.long))}</div>`;
       const i = near(S, t);
       return `<div style="color:${S.color}"><b>${esc(S.name)}</b>: ${esc(ownTime(S.t[i] - S.t0, S.long))} · ${fmt(S.v[i])}${VS_CYCLE.real ? ` · ${(((S.t[i] - S.t0) / S.T)).toFixed(2)} of its cell cycle` : ""}</div>`;
     });
@@ -2550,8 +2550,11 @@ document.addEventListener("toggle", async (e) => {
 // a few words for the run bar's pill; the full text is on hover and on the whole-cell page
 const FLAG_SHORT = {replay_differs: "replay ≠ original run", closure: "state closure not verified", unique_closure: "unique-molecule closure not verified",
   batches: "update batch mismatch", no_division: "did not divide", division_error: "error at division", log_error: "error in its log",
-  cache_missing: "model cache missing", rebuilt: "model rebuilt after run", non_integral_deltas: "non-integer count changes",
+  cache_missing: "model cache missing", output_cut: "output ends early", rebuilt: "model rebuilt after run", non_integral_deltas: "non-integer count changes",
   unparsed_update_items: "unparsed updates", long: "atypically long generation", short: "atypically short generation", mass: "atypical mass at division"};
+// a run or generation whose output stops before its recorded end (endings.py); in words, after what else is said of it
+const endsCut = (x) => !!(x && x.ends && x.ends.state === "cut");
+const endsText = (x) => { if (!endsCut(x)) return ""; const s = Math.round(x.ends.end_s); return ` · output ends at ${s >= 60 ? `${Math.floor(s / 60)} min ` : ""}${s % 60} s`; };
 const warnFlags = (f) => (f || []).filter((x) => x.level === "warn");
 // flags live on the run list (/api/runs), not on per-page replies
 const runFlags = (name) => ((runState.runs || []).find((x) => x.name === name) || {}).flags || [];
@@ -2619,7 +2622,8 @@ async function refreshRunMenu() {
 // (its warn flags) are shown at the top of every page; the whole-cell page spells them out.
 function runStatusPill(x) {
   if (!x) return "";
-  const lines = [`seed ${x.seed} · ${mins(x.verified_until_s)} min${x.divided ? ", to division" : ", did not divide"}`];
+  const lines = [`seed ${x.seed} · ${mins(x.verified_until_s)} min${!x.divided ? ", did not divide" : endsCut(x) && isRecorded(x) ? ", divided" : ", to division"}${endsText(x)}`];
+  if (x.ends && x.ends.state === "unchecked") lines.push(`Whether the output reaches the division could not be checked: ${x.ends.why}.`);
   let txt = "", cls = "", said = null;           // said: the flag the pill's text names, if any
   const cs = (CHECKS[x.name] || []).filter((c) => c.ok !== null), badChecks = cs.filter((c) => c.ok === false);
   const c = (x.replay && x.replay.check) || {};
@@ -3368,7 +3372,7 @@ function seedStats(box, label, unit, A, B, bLabel, aLabel) {
       const e = by.get(g.gen);
       if (g.first != null) e.birth.push(g.first);
       // a cycle time and a value at division only where the generation is known to have divided
-      if (g.divided === true) { e.cycle.push((g.end_t - g.start_t) / 60); if (g.last != null) e.div.push(g.last); }
+      if (g.divided === true && !g.cut) { e.cycle.push((g.end_t - g.start_t) / 60); if (g.last != null) e.div.push(g.last); }
     }
     const all = {cycle: [], birth: [], div: []};
     for (const e of by.values()) for (const k in all) all[k].push(...e[k]);
@@ -9140,7 +9144,7 @@ function plRender() {
   const proc = (PLAYER.meta.processes || []).find((p) => p.key === plProcKey()) || {};
   const aboutBtn = (id, what) => `<button class="pbtn plkeybtn plaboutbtn" data-keyfor="${id}" aria-expanded="false" title="How the ${what} is drawn: recorded data vs schematic elements">ⓘ</button>`;
   const upClose = `<section class="panel${upFirst ? " plupclose" : ""}"><h3 class="gh">Locus detail</h3><div id="pl-gene" class="plgene"></div></section>`;
-  content.innerHTML = `<div class="plhead"><h1 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded time steps${m.divided ? " · divided" : ""}. All panels show the same recorded time point; nothing is drawn between recorded time steps.">Cell player</h1>
+  content.innerHTML = `<div class="plhead"><h1 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded time steps${m.divided ? " · divided" : ""}${endsText(m)}. All panels show the same recorded time point; nothing is drawn between recorded time steps.">Cell player</h1>
     <section class="panel plbar">
       <button class="pbtn" data-pl="start" title="First time step">⏮</button><button class="pbtn" data-pl="back" title="Previous time step">◀︎</button>
       <button class="pbtn plplay" data-pl="play" title="Play / pause (space)">▶</button>
@@ -11603,7 +11607,7 @@ function plCell() {
 // at division. Nothing for a run that did not divide, or with no such rise. {p, from_s, to_s}, or null
 function plSeptum(m, i) {
   const key = (m.cell || {}).septum_from, S = key && m.series[key];
-  if (!S || !m.divided) return null;
+  if (!S || !m.divided || endsCut(m)) return null;
   if (m._septum === undefined) {
     let k = -1; for (let j = 1; j < S.length; j++) if (S[j] != null && S[j - 1] != null && S[j] > S[j - 1]) k = j;
     m._septum = k < 0 ? null : {k, from_s: m.time[k], to_s: m.time[m.time.length - 1]};
@@ -13438,7 +13442,7 @@ async function showCell() {
   const said = Object.fromEntries((d.panels || []).filter((p) => p.note).map((p) => [p.title, esc(p.note)]));
   const noteOf = (title) => [...(NOTES[title] || []), said[title]].filter(Boolean).join(" · ");
   // a panel of several small charts: each fact beside its own chart
-  const end = d.divided ? `by division at ${c.duration_min.toFixed(0)} min` : `over ${c.duration_min.toFixed(0)} min (no division)`;
+  const end = endsCut(d) ? `in ${c.duration_min.toFixed(0)} min (the output ends before the recorded ${d.divided ? "division" : "end of the run"})` : d.divided ? `by division at ${c.duration_min.toFixed(0)} min` : `over ${c.duration_min.toFixed(0)} min (no division)`;
   const SUBNOTES = {
     "dry mass": [c.dry_mass_start != null ? `${sig3(c.dry_mass_start)} → ${sig3(c.dry_mass_end)} fg (×${c.dry_mass_fold.toFixed(2)}) ${end}` : null,
                  c.doubling_min != null ? `mass doubling time ${c.doubling_min.toFixed(0)} min (from the dry-mass fold change, exponential growth)` : null],
@@ -14134,7 +14138,7 @@ function explorerRecordingsSection() {
   const row = (x) => `<tr data-run="${esc(x.name)}">
       <td class="bname"><a href="#" class="rec-open-run" data-run="${esc(x.name)}" title="Open this recording">${esc(x.name)}</a></td>
       <td>${x.model_default ? `<span title="${esc(x.cache_dir || "")}">this model</span>` : `<span class="cat" title="${esc(`Recorded on another model build: ${x.cache_dir || ""}`)}">${esc(x.model || "")}</span>`}</td>
-      <td class="num">${x.simulated_s != null ? `${mins(x.simulated_s)} min` : "—"}${x.divided ? ` <span class="cat">· divided</span>` : ` <span class="cat">· did not divide</span>`}</td>
+      <td class="num">${x.simulated_s != null ? `${mins(x.simulated_s)} min` : "—"}${x.divided ? ` <span class="cat">· divided</span>` : ` <span class="cat">· did not divide</span>`}<span class="cat">${endsText(x)}</span></td>
       <td class="num">${x.seed ?? "—"}</td>
       <td style="white-space:nowrap">${esc(when(x.created))}</td></tr>`;
   return `<section class="panel span-2" id="ar-recs"><div class="phead"><div><h2 class="ptitle">Explorer recordings</h2>
@@ -14328,7 +14332,7 @@ async function showLineage(dir, pick = null, col = null) {
           : `<span class="cat">${esc(c.run_id || c.path.split("/").pop())} (no output)</span>`).join(" → ")}</div></section>` : ""}
       ${L.gens.some((x) => warnFlags(x.flags).length) ? `<section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">⚠ Outlier generations</h2>
-          <div class="psub">From the run's own summary. Generation time (min) and dry mass at division (fg) flagged if outside 0.67–1.5× the lineage median (at least 3 divided generations). Flagged generations can still be replayed and examined.</div></div></div>
+          <div class="psub">From the run's own summary. Generation time (min) and dry mass at division (fg) flagged if outside 0.67–1.5× the lineage median (at least 3 divided generations). A generation whose stored output ends before its recorded division is flagged too, and left out of the medians. Flagged generations can still be replayed and examined.</div></div></div>
         <div class="tablewrap"><table><tbody>${L.gens.filter((x) => warnFlags(x.flags).length).map((x) => `<tr>
           <td>generation <b>${x.gen}</b></td><td>${warnFlags(x.flags).map((f) => esc(f.text)).join("<br>")}</td></tr>`).join("")}</tbody></table></div>
       </section>` : ""}

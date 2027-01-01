@@ -552,6 +552,8 @@ def _run_flags(r) -> list:
     log = anomalies.replay_log(r.dir.parent, r.name) if hasattr(r, "dir") else None
     flags = anomalies.run_flags(r.meta, log, replay_jobs.cache_check(r.meta.get("cache_dir")))
     # a generation opened from its lineage also carries what the lineage summary flags for it
+    cut = anomalies.ends_flag(getattr(r, "ends", None), r.meta.get("divided"))
+    flags += [cut] if cut else []
     have = {f["code"] for f in flags}
     return flags + [f for f in getattr(r, "gen_flags", []) if f["code"] not in have]
 
@@ -897,7 +899,7 @@ def lineage_info(path, runs: dict) -> dict:
         "opened": sorted((r.generation, r.name) for r in runs.values()
                          if isinstance(r, recorded_mod.RecordedRun) and r.lineage == d),
         "gens": [dict({k: g.get(k) for k in ("gen", "duration_min", "wall_seconds", "divided",
-                                              "final_dry_mass_fg")}, flags=gflags.get(g.get("gen"), []))
+                                              "final_dry_mass_fg", "ends")}, flags=gflags.get(g.get("gen"), []))
                  for g in meta["gens"]],
         "code": replay_jobs.code_check(((cfg.get("run_identity") or {}).get("code") or {}).get("commit"))
                 if runner else None,
@@ -1745,6 +1747,7 @@ class Handler(BaseHTTPRequestHandler):
         return {"run": run.name, "summary": run.summary(), "time": rnd(cs.time),
                 "series": {k: rnd(v) for k, v in cs.series.items()}, "units": cs.units,
                 "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided")),
+                "ends": getattr(run, "ends", None),
                 # what to draw, as the model declares it: each panel's quantities by key (not their columns)
                 "panels": [dict(p, series=[{"key": x["key"], "label": x["label"]} for x in p["series"]])
                            for p in spec["panels"]],

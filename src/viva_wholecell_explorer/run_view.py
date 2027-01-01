@@ -171,6 +171,14 @@ class RunLedger:
             n = self._n_unique_known = self._n_unique + int(self._last_step_open and self._model_confirms_last_step())
         return n
 
+    @property
+    def ends(self) -> "dict | None":
+        """Whether its output reaches the end of the recording (endings.of_run)."""
+        if not hasattr(self, "_ends"):
+            from viva_wholecell_explorer import endings
+            self._ends = endings.of_run(self)
+        return self._ends
+
     def _model_confirms_last_step(self) -> bool:
         """Whether the model's own count of every kind of unique molecule, recorded each tick (the column its
         ``whole_cell`` declares), equals the recorded changes added up, at every tick with the last one."""
@@ -331,6 +339,7 @@ class RunLedger:
             "checked_every_tick": self.checked_every_tick,
             "last_recorded_s": self.last_recorded,
             "divided": m["divided"],
+            "ends": self.ends,
             "n_ticks": m["n_ticks"],
             "sim_data_sha256": m["sim_data_sha256"],
             "cache_dir": m["cache_dir"],
@@ -1717,6 +1726,8 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
     meta = lineage_meta(lin) or {"gens": [], "kept": None}
     agent_of = {g.get("gen"): g.get("agent_id") for g in meta["gens"]}
     divided_of = {g.get("gen"): g.get("divided") for g in meta["gens"]}
+    from viva_wholecell_explorer.endings import is_cut
+    cut = {g.get("gen") for g in meta["gens"] if is_cut(g.get("ends"))}
     distilled = lin / "distilled.pq"
     if meta["kept"] == "distilled":
         from viva_wholecell_explorer.integrity import check_parquet
@@ -1777,7 +1788,7 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
         shown, recorded = shown + len(idx), recorded + len(tt)
         ok = vv[np.isfinite(vv)]
         out_gens.append({"gen": gen, "start_t": offset, "end_t": offset + float(tt[-1]), "run_name": meta.get("name"),
-                         "lineage": str(lin.resolve()), "divided": divided_of.get(gen),
+                         "lineage": str(lin.resolve()), "divided": divided_of.get(gen), "cut": gen in cut,
                          "first": float(ok[0]) if ok.size else None, "last": float(ok[-1]) if ok.size else None,
                          "mean": float(ok.mean()) if ok.size else None, "n_ticks": int(len(tt))})
         time += (tt[idx] + offset).tolist()

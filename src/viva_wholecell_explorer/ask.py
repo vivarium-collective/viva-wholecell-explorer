@@ -444,7 +444,11 @@ def summarize(run, refs: Refs, meas: "dict | None", column: str, t0=None, t1=Non
             out["derived_note"] = "the first value is 0, so there is no percent or fold change"
         if (~ok).any():
             out["values_note"] = "computed over the time steps that recorded a value only; empty time steps were not filled"
-    flags = getattr(run, "gen_flags", None)
+    flags = list(getattr(run, "gen_flags", None) or [])
+    from viva_wholecell_explorer.anomalies import ends_flag
+    cut = ends_flag(getattr(run, "ends", None), (getattr(run, "meta", None) or {}).get("divided"))
+    if cut and cut["code"] not in {f["code"] for f in flags}:
+        flags.append(cut)
     if flags:
         out["generation_flags"] = flags[:MAX_ITEMS]
     if failed_checks:

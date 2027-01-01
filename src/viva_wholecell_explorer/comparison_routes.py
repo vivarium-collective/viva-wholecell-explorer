@@ -34,6 +34,7 @@ from viva_wholecell_explorer import contributions as contrib_mod
 from viva_wholecell_explorer import run_view
 from viva_wholecell_explorer import totals as totals_mod
 from viva_wholecell_explorer import versions as versions_mod
+from viva_wholecell_explorer.endings import is_cut
 
 FOLDER: "Path | None" = None        # main() sets it: <workspace>/.explorer/comparisons, else <index-dir>/comparisons
 _VALUES: dict = {}                  # (sample key, settings, when it last changed) -> its values
@@ -744,15 +745,16 @@ def side_spec(h, sides: dict, properties=()) -> dict:
     variants' own defaults: concentrations when every sample, a lineage or a single run, recorded its volume, else
     counts per cell; complete generations, unless a side has none."""
     def whole(x):
-        return any(g.get("divided") is True for g in (lineages_mod.lineage_meta(x["lineage"]) or {}).get("gens") or [])
+        if x.get("lineage"):
+            return any(samples_mod._whole(g) for g in (lineages_mod.lineage_meta(x["lineage"]) or {}).get("gens") or [])
+        return not is_cut(getattr(h._run({"run": x["run"]}), "ends", None))
     every = [x for g in sides["groups"] for x in g["samples"]]
-    lineages = all(x.get("lineage") for x in every)
     um3 = all(records_volume(h, x) for x in every)
     return cmp_mod.normalize({
         "name": "compare with", "groups": sides["groups"], "properties": list(properties),
         "design": {"preset": "reference", "reference": sides["groups"][1]["name"]},
         "value": {"per": "um3" if um3 else "cell",
-                  "incomplete": lineages and any(not any(map(whole, g["samples"])) for g in sides["groups"])}})
+                  "incomplete": any(not any(map(whole, g["samples"])) for g in sides["groups"])}})
 
 
 _MARKS: dict = {}                   # results' identity -> (results, marks)

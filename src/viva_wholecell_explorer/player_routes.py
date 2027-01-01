@@ -82,6 +82,7 @@ def meta(h, qs):
         # where the origin is on the genome, when the model says: a place is then given in the genome's own numbering too
         "genome": h._model_facts(run).get("genome"),
         "replichores": h._replichores(run), "divided": bool(run.meta.get("divided")),
+        "ends": getattr(run, "ends", None),
         # what the Process card can draw (the model's own list)
         "processes": [{"key": p["key"], "label": p["label"], "picture": p["picture"]} for p in spec.get("processes") or []]})
 
