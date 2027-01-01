@@ -448,14 +448,7 @@ def _protein(h, reg, series, run, idx, eid):
 
     # the protein, every copy and its free copies, after each tick (verified counts)
     total, _ = series.protein_total(eid)
-    free = np.zeros(len(total))
-    have_free = False
-    for sid, k in reg["membership"].get(eid, []):
-        if base_of(sid) == eid:
-            x = run.bulk_counts(sid)
-            if x is not None and k:
-                free += k * np.asarray(x[:len(total)], float)
-                have_free = True
+    free = _free(run, eid, reg["membership"].get(eid, []), None if total is None else len(total))
     steps = [
         {"key": "copies", "label": "gene copy number", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
         {"key": "promoters", "label": "promoters of its units", "kind": "count", "v": tu_sum("copies")},
@@ -470,8 +463,8 @@ def _protein(h, reg, series, run, idx, eid):
         {"key": "ribosomes", "label": "translating ribosomes", "kind": "count", "v": _ticks_of(series, idx, "p_ribo", m["index"])},
         {"key": "ribosomes_partial", "label": "of which on nascent mRNA", "kind": "count",
          "v": _ticks_of(series, idx, "p_ribo_partial", m["index"])},
-        {"key": "protein", "label": "protein", "kind": "count", "v": _at_rows(total, idx) if len(total) else None},
-        {"key": "protein_free", "label": "free", "kind": "count", "v": _at_rows(free, idx) if have_free else None},
+        {"key": "protein", "label": "protein", "kind": "count", "v": _at_rows(total, idx) if total is not None and len(total) else None},
+        {"key": "protein_free", "label": "free", "kind": "count", "v": _at_rows(free, idx) if free is not None else None},
     ]
     entry = h.index.entries.get(eid) or {}
     gene = (entry.get("gene") or {}).get("symbol") or cc["gene_id"]
@@ -491,8 +484,8 @@ def _protein(h, reg, series, run, idx, eid):
         "factors": {str(tf["index"]): {"id": tf["id"], "gene": tf["gene"]} for tf in reg["tfs"]
                     if any(x["tf"] == tf["index"] for u in tus for x in reg["tus"][u]["tfs"])},
         "steps": [s for s in steps if s["v"] is not None],
-        "not_recorded": [s["label"] for s in steps if s["v"] is None],
-        "free": free if have_free else None,
+        "not_recorded": [s["label"] + (_lacking(series, eid) if s["key"] == "protein" else "") for s in steps if s["v"] is None],
+        "free": free,
     }
 
 
@@ -514,19 +507,11 @@ def _rna(h, reg, series, run, idx, eid, c):
     total = free = charged = None
     if got is not None:
         tot, _ = got
-        total = _at_rows(tot, idx) if len(tot) else None
-        own, chg, have_own, have_chg = np.zeros(len(tot)), np.zeros(len(tot)), False, False
+        total = _at_rows(tot, idx) if tot is not None and len(tot) else None
         charged_sid = (reg.get("rna_charged") or {}).get(cc["id"])    # a tRNA's charged form, as the model names it
-        for sid, n in reg["rna_membership"][cc["id"]]:
-            x = run.bulk_counts(sid) if n else None
-            if x is None:
-                continue
-            if base_of(sid) == cc["id"]:
-                own += n * np.asarray(x[:len(tot)], float); have_own = True
-            elif sid == charged_sid:
-                chg += n * np.asarray(x[:len(tot)], float); have_chg = True
-        free = _at_rows(own, idx) if have_own else None
-        charged = _at_rows(chg, idx) if have_chg else None
+        at, upto = reg["rna_membership"][cc["id"]], None if tot is None else len(tot)
+        own, chg = _free(run, cc["id"], at, upto), _summed(run, [x for x in at if x[0] == charged_sid], upto)
+        free, charged = (None if x is None else _at_rows(x, idx) for x in (own, chg))
     steps = [
         {"key": "copies", "label": "gene copy number", "kind": "count", "v": _ticks_of(series, idx, "c_copies", c)},
         {"key": "promoters", "label": "promoters of its units", "kind": "count", "v": tu_sum("copies")},
@@ -559,7 +544,8 @@ def _rna(h, reg, series, run, idx, eid, c):
         "steps": [x for x in steps if x["v"] is not None],
         # what the run (or the model table) does not record for it; a step that does not apply (being made, for an
         # RNA other than an rRNA, which the run does not count; charged, for an RNA that is not a tRNA) is not listed
-        "not_recorded": [x["label"] for x in steps if x["v"] is None and x["key"] not in ("rna_charged",)
+        "not_recorded": [x["label"] + (_lacking(series, cc["id"]) if x["key"] == "rna" else "")
+                         for x in steps if x["v"] is None and x["key"] not in ("rna_charged",)
                          and not (x["key"] == "being_made" and not cc.get("is_rRNA"))
                          and not (x["key"] == "made_mature" and cc.get("mature_pos", -1) < 0)],
         "not_counted": [] if cc.get("is_rRNA") else ["nascent transcripts (recorded for mRNAs and rRNAs only)"],
@@ -580,6 +566,25 @@ def _where(h, eid) -> list:
             seen.add(c["tag"])
             out.append({"tag": c["tag"], "label": c.get("label") or c["tag"]})
     return out
+
+
+def _summed(run, members, upto=None) -> "np.ndarray | None":
+    """Copies in all of these ([(species, copies in each)]), at each tick; None when the run has no count of one."""
+    got = [(k, run.bulk_counts(s)) for s, k in members if k]
+    if not got or any(x is None for _, x in got):
+        return None
+    return sum(k * np.asarray(x[:upto], float) for k, x in got)
+
+
+def _free(run, eid, membership, upto=None) -> "np.ndarray | None":
+    """A molecule's free copies, in every compartment it is in."""
+    from viva_wholecell_explorer.regulation import base_of
+    return _summed(run, [x for x in membership if base_of(x[0]) == eid], upto)
+
+
+def _lacking(series, eid) -> str:
+    """After the name of a total that is not given: which of the places its copies can be were not counted."""
+    return f" ({'; '.join(x['where'] + ' ' + x['why'] for x in missing)})" if (missing := series.not_counted(eid)) else ""
 
 
 def _at_rows(a, idx):
@@ -671,17 +676,10 @@ def focus(h, qs):
     steps = []
     if got is not None:
         total, _ = got
-        free = np.zeros(len(total))
-        have_free = False
-        for sid, k in reg["complex_membership"].get(eid, []):
-            if base_of(sid) == eid:
-                xb = run.bulk_counts(sid)
-                if xb is not None and k:
-                    free += k * np.asarray(xb[:len(total)], float)
-                    have_free = True
-        steps.append({"key": "protein", "label": "complex", "kind": "count", "v": _at_rows(total, idx) if len(total) else None})
+        free = _free(run, eid, reg["complex_membership"].get(eid, []), None if total is None else len(total))
+        steps.append({"key": "protein", "label": "complex", "kind": "count", "v": _at_rows(total, idx) if total is not None and len(total) else None})
         steps.append({"key": "protein_free", "label": "free", "kind": "count",
-                      "v": _at_rows(free, idx) if have_free else None})
+                      "v": _at_rows(free, idx) if free is not None else None})
     # how many more its free subunits could make: the fewest whole complexes any subunit's free copies allow
     if subs and all(p["free"] is not None for p in subs):
         n = min(len(p["free"]) for p in subs)
@@ -697,7 +695,7 @@ def focus(h, qs):
         "factors": {k: v for p in subs for k, v in p["factors"].items()},
         "steps": [s for s in steps if s["v"] is not None],
         "not_recorded": ([] if got is not None else ["the complex's own molecules (the model does not say where they are)"])
-                        + [x["label"] for x in steps if x["v"] is None],
+                        + [x["label"] + (_lacking(series, eid) if x["key"] == "protein" else "") for x in steps if x["v"] is None],
         "no_subunits": [x["monomer"] for x in r["subunits"] if x["monomer"] not in reg["monomers"]],
         "other_build": other_build,
     }
@@ -1510,13 +1508,14 @@ def _fate(h, run, P, reg, series, idx, times, u) -> "dict | None":
             continue
         x = h.index.entries.get(g["id"]) or {}
         own = [s for s, n in (reg.get("rna_membership") or {}).get(g["id"]) or [] if n and base_of(s) == g["id"]]
-        did = [d for d in (run.writer_delta(s, P["fate"]) for s in own) if d is not None] if getattr(run, "writer_delta", None) else []
+        did = [run.writer_delta(s, P["fate"]) for s in own] if getattr(run, "writer_delta", None) else []
+        did = [] if any(d is None for d in did) else did          # one without a record: no sum of the rest
         rec = np.array([np.nan if j is None or j >= len(did[0]) else sum(d[j] for d in did) for j in at], dtype=float) if did else np.full(len(at), np.nan)
         ok, tot = np.isfinite(gone) & np.isfinite(rec), series.rna_total(g["id"])
         gene_of.append((x.get("gene") or {}).get("symbol") or g.get("gene_id") or g["id"])
         out.append({"id": g["id"], "name": x.get("short") or x.get("name") or g["id"], "gene": gene_of[-1], "kind": (kinds.get(g["id"]) or {}).get("kind"),
                     "removed": _ints(gone),
-                    "copies": _ints([np.nan if j is None or j >= len(tot[0]) else tot[0][j] for j in at]) if tot is not None and len(tot[0]) else None,
+                    "copies": _ints([np.nan if j is None or j >= len(tot[0]) else tot[0][j] for j in at]) if tot is not None and tot[0] is not None and len(tot[0]) else None,
                     "counted_as": _standard_of(h, reg, g), "units": len(g["tus"]), "check": {"ticks": int(ok.sum()), "agree": int((-rec[ok] == gone[ok]).sum())}})
     # two genes on the unit whose RNAs the model gives one name (two copies of a gene): told apart by the gene
     names = [x["name"] for x in out]
@@ -1851,7 +1850,7 @@ def _reading(h, run, P, qs):
     copies, _ = series.protein_total(mid)
     return h._json({
         **head, "id": mid, "name": name, "gene": gene, "index": j, "length": m.get("length"), "where": _where(h, mid),
-        "started": started, "on": on, "nascent": nascent, "finished": finished, "lost": lost, "copies": at_ticks(copies) if len(copies) else None,
+        "started": started, "on": on, "nascent": nascent, "finished": finished, "lost": lost, "copies": at_ticks(copies),
         "templates": [{k: x[k] for k in ("index", "id", "name")} for x in units],
         "mrnas": {"full": summed(mrnas["mrna_tu_full"]), "nascent": summed(mrnas["mrna_tu_partial"])},
         # the process whose card shows these units being transcribed, where the model declares one

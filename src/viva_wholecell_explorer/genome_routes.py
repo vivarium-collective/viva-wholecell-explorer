@@ -12,6 +12,8 @@ where on the DNA it binds is not part of any view, so nothing is said about it.
 """
 from __future__ import annotations
 
+import collections
+
 
 def _ends(genome: dict, start: int, length: int, forward: bool) -> "tuple[int, int]":
     """The two ends, in the genome's own numbering, of a stretch from its first base transcribed. The lower end is on the
@@ -62,11 +64,17 @@ def get(h, qs):
                       "forward": bool(g["forward"]), "kind": g["kind"], "simulated": True, "page": page, "follow": follow,
                       "name": (entries.get(page) or {}).get("name"), "start": g["start"]})
     others = genome.get("other_genes")
+    others = None if others is None else [g for k, g in enumerate(others) if g not in others[:k]]       # the very same row once
     genes += [{**g, "simulated": False, "page": None, "follow": None, "name": None, "start": None} for g in others or []]
 
     pages = genome.get("gene_pages") or {}                             # each gene's page in the linked database, where the model gives one
     for g in genes:
         g["link"] = pages["url"].format(g["id"]) if pages and g["id"] not in pages["missing"] else None
+
+    # a gene given at two places is one gene: both are drawn, and it is said
+    places_of = collections.Counter(g["id"] for g in genes)
+    twice = [{"id": g["id"], "symbol": g["symbol"], "places": places_of[g["id"]]}
+             for g in {g["id"]: g for g in genes}.values() if places_of[g["id"]] > 1]
 
     units = []
     for t in reg["tus"]:
@@ -83,7 +91,7 @@ def get(h, qs):
     sites = {k: {**v, "name": chrom.get(k) or v["id"]} for k, v in (genome.get("sites") or {}).items()}
     return h._json({"length": genome["length"], "sites": sites, "genes": genes, "units": units,
                     "tfs": [{"id": t["id"], "name": _factor(t, entries), "title": (entries.get(t["id"]) or {}).get("name")} for t in reg["tfs"]],
-                    "others_known": others is not None, "no_place": no_place, "no_link": pages.get("note")})
+                    "others_known": others is not None, "repeated": twice, "no_place": no_place, "no_link": pages.get("note")})
 
 
 def values(h, qs):

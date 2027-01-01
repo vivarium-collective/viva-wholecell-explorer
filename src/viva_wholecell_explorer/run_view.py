@@ -16,6 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
+from viva_wholecell_explorer import molecule_ids
+
 
 
 def _checked(run, files):
@@ -140,7 +142,8 @@ class RunLedger:
         # proteins): a recording says which (meta "counts"); counts are shown as the model keeps them
         self.continuous = self.meta.get("counts") == "continuous" or self.delta.dtype.kind == "f"
         self.bulk_ids = self.meta["bulk_ids"]
-        self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
+        self.species_index = molecule_ids.positions(self.bulk_ids)      # an id listed twice has no count
+        self.repeated_ids = molecule_ids.repeated(self.bulk_ids)
         self.writers = self.meta["writers"]
         # a recorder that writes its per-tick output as measurements.npz, not parquet (viva-mgen's: its
         # environment has no pyarrow) -- read as the run's own output, as a lineage's is (read_history)
@@ -273,7 +276,9 @@ class RunLedger:
         """Requested vs granted vs used, per partitioned process, for one species."""
         if not self.has_order:
             return []
-        i = self.species_index[species_id]
+        i = self.species_index.get(species_id)
+        if i is None:
+            return []
         n_ticks = len(self.times)
         rt, rw, ra = self._slice(self.req_offsets, i, self.req_tick, self.req_writer, self.req_amount)
         gt, gp, ga = self._slice(self.grant_offsets, i, self.grant_tick, self.grant_proc, self.grant_amount)
@@ -302,7 +307,9 @@ class RunLedger:
             return None
         n_ticks = len(self.times)
         tick = int(min(max(tick, 0), n_ticks - 1))
-        i = self.species_index[species_id]
+        i = self.species_index.get(species_id)
+        if i is None:
+            return None
         lo, hi = int(self.offsets[i]), int(self.offsets[i + 1])
         t, w, d = self.tick[lo:hi], self.writer[lo:hi], self.delta[lo:hi]
         before = self.count(self.initial[i] + d[t < tick].sum())
@@ -966,12 +973,15 @@ def _process_view(run: RunLedger, path: str, top: int = 14, n_bins: int = 60) ->
     made = np.bincount(sp, weights=np.where(d > 0, d, 0), minlength=n_sp)
     used = np.bincount(sp, weights=np.where(d < 0, -d, 0), minlength=n_sp)
     order = np.argsort(-(made + used))
+    # a molecule whose id the run lists twice is not named: it is among the others, so the totals still add up
+    once = [i for i in order if run.bulk_ids[i] in run.species_index]
+    order = np.array(once + [i for i in order if run.bulk_ids[i] not in run.species_index], dtype=int)
     touched = int(np.count_nonzero(made + used))
     num = getattr(run, "count", lambda x: int(x))
     as_counts = getattr(run, "_as_counts", lambda v: v.astype(np.int64).tolist())
     molecules = [{"species": run.bulk_ids[i], "made": num(made[i]), "used": num(used[i]),
-                  "net": num(made[i] - used[i])} for i in order[:top] if made[i] + used[i] > 0]
-    rest = order[top:touched]
+                  "net": num(made[i] - used[i])} for i in once[:top] if made[i] + used[i] > 0]
+    rest = [i for i in order[len(molecules):] if made[i] + used[i] > 0]
 
     # activity over time: molecules made / used per equal-width window
     width = max(1, -(-n_ticks // max(1, n_bins)))
@@ -1026,7 +1036,7 @@ def _partition_of(run: RunLedger, path: str, top: int) -> dict | None:
     m = (run.writer == evo_w) & (run.tick < n_ticks) & (run.delta < 0)
     used = np.bincount(sp[m], weights=-run.delta[m], minlength=n_sp)
     rows = lambda idx: [{"species": run.bulk_ids[i], "requested": int(req[i]), "granted": int(grt[i]),
-                         "used": int(used[i])} for i in idx]
+                         "used": int(used[i])} for i in idx if run.bulk_ids[i] in run.species_index]
     short = req - grt
     unused = grt - used
     return {
@@ -1077,7 +1087,7 @@ def _process_map(run: RunLedger, exclude=(), only=None, unique=True, top_species
     """
     made, used = _flow_matrices(run)
     n_t = max(len(run.times), 1)
-    cols = np.ones(len(run.bulk_ids), bool)
+    cols = np.array([s in run.species_index for s in run.bulk_ids], bool)
     base = np.array([s.rsplit("[", 1)[0] for s in run.bulk_ids])
     if exclude:
         cols &= ~np.isin(base, list(exclude))
@@ -1662,6 +1672,7 @@ def recorded_entities(run, index=None) -> dict:
     count_cols = sorted(c for c, lk in links.items() if any(x["how"] == "count" for x in lk))
     t = history_table(run, ["global_time"] + count_cols) if count_cols else None
     out: dict = {}
+    counts: dict = {}                               # entity id -> {species: (start, end)}
     for c, lk in links.items():
         for x in lk:
             e = out.setdefault(x["id"], {"what": [], "sources": []})
@@ -1669,11 +1680,17 @@ def recorded_entities(run, index=None) -> dict:
             if what not in e["what"]:
                 e["what"].append(what)
             e["sources"].append(c)
-            if x["how"] == "count" and "start" not in e and t is not None and c in t.column_names:
+            if x["how"] == "count" and t is not None and c in t.column_names:
                 v = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=float)
                 ok = v[np.isfinite(v)]
                 if ok.size:
-                    e["start"], e["end"] = float(ok[0]), float(ok[-1])
+                    counts.setdefault(x["id"], {}).setdefault(manifest.get(c, c), (float(ok[0]), float(ok[-1])))
+    for eid, by in counts.items():
+        # a molecule in several compartments: all of them summed, or no count when the run kept only some
+        where = [c["species"] for c in ((index.entries.get(eid) if index is not None else None) or {}).get("compartments") or []]
+        got = [by.get(s) for s in where] if len(where) > 1 else list(by.values())[:1]
+        if None not in got:
+            out[eid]["start"], out[eid]["end"] = (sum(g[k] for g in got) for k in (0, 1))
     # a gene's other entries (its TF row) find the protein by symbol
     if index is not None:
         for eid in list(out):
@@ -1823,7 +1840,7 @@ def _bulk_per_gen(lin: Path, species: str, agent_of: dict) -> dict:
         if idx is None:
             from viva_wholecell_explorer.lineages import bulk_ids
             ids = bulk_ids(f) or []
-            if species not in ids:
+            if species not in molecule_ids.positions(ids):      # not recorded, or listed twice
                 return {}
             idx = ids.index(species)
         t = pq.read_table(f, columns=["global_time", "bulk__count"])

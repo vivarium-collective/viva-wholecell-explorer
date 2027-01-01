@@ -57,14 +57,14 @@ def bulk_change(run) -> "dict | None":
     seg = np.repeat(np.arange(len(run.bulk_ids)), np.diff(run.offsets))
     np.add.at(sums, seg[keep], run.delta[keep])
     return {sid: (float(run.initial[i]), float(run.initial[i] + sums[i]))
-            for i, sid in enumerate(run.bulk_ids)}
+            for sid, i in run.species_index.items()}
 
 
 def run_counts(change: dict, e: dict) -> "dict | None":
-    """An entry's start / end / net in a run, summed over its species the run recorded; None when the run
-    recorded none of them (a partial recording: the list shows a blank, never a 0)."""
-    have = [c["species"] for c in e.get("compartments", []) if c["species"] in change]
-    if not have:
+    """An entry's start / end / net in a run, summed over the compartments it is in; None when the run
+    has no count for one of them (the list shows a blank: neither a 0 nor the sum of the rest)."""
+    have = [c["species"] for c in e.get("compartments", [])]
+    if not have or any(s not in change for s in have):
         return None
     s0, s1 = sum(change[s][0] for s in have), sum(change[s][1] for s in have)
     return {"start": s0, "end": s1, "net": s1 - s0}
@@ -173,12 +173,10 @@ def metabolites(index, run=None, mf=None, rates=None):
         if change is not None:
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if turnover is not None:
-            m = u = 0.0
-            for c in e.get("compartments", []):
-                i = run.species_index.get(c["species"]) if run is not None else None
-                if i is not None and i in turnover:
-                    m += turnover[i][0]
-                    u += turnover[i][1]
+            at = [run.species_index.get(c["species"]) if run is not None else None for c in e.get("compartments", [])]
+            m = u = None                                # a compartment the run has no count for: not known
+            if None not in at:
+                m, u = (float(sum(turnover[i][k] for i in at if i in turnover)) for k in (0, 1))
             r.update(made=m, used=u)
         rows.append(r)
     filters = [{"key": "in_medium", "label": "in the medium"}] + compartment_filters(index, rows)
@@ -190,7 +188,7 @@ def metabolites(index, run=None, mf=None, rates=None):
         filters += [{"key": "changed", "label": "count changed in the run"}]
     summary = {"total": len(rows)}
     if turnover is not None:
-        summary["fba_active"] = sum(1 for r in rows if r.get("made", 0) > 0 or r.get("used", 0) > 0)
+        summary["fba_active"] = sum(1 for r in rows if (r.get("made") or 0) > 0 or (r.get("used") or 0) > 0)
     return cols, rows, filters, summary
 
 
@@ -246,8 +244,8 @@ def proteins(index, reg, run=None, series=None):
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if series is not None:
             total, _ = series.protein_total(mon)
-            r.update(start=float(total[0]) if len(total) else None,
-                     end=float(total[-1]) if len(total) else None)
+            have = total is not None and len(total) > 0
+            r.update(start=float(total[0]) if have else None, end=float(total[-1]) if have else None)
             r["net"] = (r["end"] - r["start"]) if r["start"] is not None else None
             r["initiations"] = int(sum(init_tot[u] for u in tu_ids))
         rows.append(r)
@@ -375,6 +373,9 @@ def complexes(index, reg, run=None, free_subunits=True):
             best = None
             for x, n in zip(subs, names):
                 own = (membership.get(x["monomer"]) or [[None]])[0][0]
+                if own is not None and own not in change:
+                    best = None                         # a subunit without a count could be the fewest
+                    break
                 free = change[own][1] if own in change else None
                 if free is not None:
                     per = free / max(x["n"], 1)
@@ -412,7 +413,8 @@ def tfs(index, reg, series=None):
              "no_effect": sum(1 for f in folds if abs(f - 1) <= 1e-6)}
         if series is not None:
             b = series.bound_per_tick(tf["index"])
-            r.update(bound_mean=float(b.mean()) if len(b) else 0.0, bound_max=float(b.max()) if len(b) else 0.0)
+            have = b is not None and len(b) > 0
+            r.update(bound_mean=float(b.mean()) if have else None, bound_max=float(b.max()) if have else None)
         rows.append(r)
     filters = [{"key": "activator", "label": "activator (≥ 1 target)"},
                {"key": "repressor", "label": "repressor (≥ 1 target)"}]

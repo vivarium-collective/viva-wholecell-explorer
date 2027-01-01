@@ -180,13 +180,14 @@ def test_a_recording_of_viva_mgen_checks_every_bin_and_names_species_as_its_inde
 
 
 def test_a_list_leaves_blank_what_a_recording_did_not_cover():
-    """An entry with none of its species recorded gets no run values (a blank, never a 0); one with some
-    recorded gets their sum."""
+    """An entry with none of its species recorded gets no run values (a blank, never a 0), and neither does one
+    with only some of them recorded: the sum of the rest would pass for all of it."""
     from viva_wholecell_explorer.catalog import run_counts
     change = {"A[c]": (2.0, 5.5), "B[e]": (1.0, 0.25)}
     e = lambda *sp: {"compartments": [{"species": x} for x in sp]}
     assert run_counts(change, e("C[c]")) is None
-    got = run_counts(change, e("A[c]", "B[e]", "C[c]"))
+    assert run_counts(change, e("A[c]", "B[e]", "C[c]")) is None
+    got = run_counts(change, e("A[c]", "B[e]"))
     assert got == {"start": 3.0, "end": 5.75, "net": 5.75 - 3.0}
 
 

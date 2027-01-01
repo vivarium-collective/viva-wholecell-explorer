@@ -3743,11 +3743,12 @@ function renderRunPanel() {
       ${r.species.length > 1 ? `<div class="seg" role="group" aria-label="Compartment">${r.species.map((x) =>
         `<button data-sp="${esc(x.species)}" aria-pressed="${x.species === runState.species}">${esc(compLabel(x.species))}</button>`).join("")}</div>` : ""}
     </div>
+    ${r.species.length && (r.missing || []).length ? `<div class="note" id="run-missing" style="margin-bottom:14px">${r.missing.map((x) => `<span class="mono">${esc(x.species)}</span>: ${esc(x.why)}`).join("; ")}.</div>` : ""}
 `;
   setWords(s);
   if (lineageView()) { renderLineageRun(box, head, run, s); return; }
   if (!s && isRecorded(run)) {
-    box.innerHTML = head + `<section class="panel"><p class="cat">Count not in this generation's output (${esc(run.recorded.kept)})${run.recorded.kept === "distilled" ? ": a distilled output keeps only its summary columns (see Recorded data)" : ""}.</p>${needsReplayHTML(run, "Per-time-step count and per-process changes")}</section>`;
+    box.innerHTML = head + `<section class="panel"><p class="cat">${(r.missing || []).some((x) => x.why.startsWith("listed")) ? esc(r.not_recorded) + " " : ""}Count not in this generation's output (${esc(run.recorded.kept)})${run.recorded.kept === "distilled" ? ": a distilled output keeps only its summary columns (see Recorded data)" : ""}.</p>${needsReplayHTML(run, "Per-time-step count and per-process changes")}</section>`;
     bindRunControls(); return;
   }
   if (!s) {
@@ -4565,7 +4566,7 @@ async function freeCopiesNote(box, runName, s) {
   if (!e || !s || !box) return;
   const v = await expressionOf(e, runName).catch(() => null);
   const pr = v && v.monomer && v.monomer.run;
-  if (!pr || !pr.parts || !box.isConnected) return;
+  if (!pr || !pr.parts || pr.last == null || !box.isConnected) return;
   const free = pr.parts.find((p) => p.kind === "free" && p.where === s.species);
   const bound = pr.parts.filter((p) => p.kind !== "free" && p.last > 0);
   if (!bound.length || (free && free.last >= 0.5 * pr.last)) return;         // mostly free: nothing to explain
@@ -5336,7 +5337,7 @@ async function drawExpression(el, k, e, run, model = null) {
     (el.querySelector("section.panel") || el).insertAdjacentHTML("afterbegin", `<a class="pbtn plgo" href="#player/${encodeURIComponent(e.id)}"
       title="Its subunits' genes, transcription, mRNA and copies, and the complex, time step by time step, beside the chromosome">▶ Open in cell player</a>`);
   if (k === "tf") {
-    if (v.tf && v.tf.run) drawSpark(document.getElementById("sp-tf"), v.tf.run.count, v.time, "promoter-bound copies", "--s4");
+    if (v.tf && v.tf.run && v.tf.run.count) drawSpark(document.getElementById("sp-tf"), v.tf.run.count, v.time, "promoter-bound copies", "--s4");
     if (v.tf && v.has_run) drawTfMapPanel(document.getElementById("tfmap-own"), v.tf.index, true, run);
     return;
   }
@@ -5351,7 +5352,7 @@ async function drawExpression(el, k, e, run, model = null) {
                                                                   {series: t.run.actual_prob, unit: "actual synthesis probability", color: "--s2"}));
   v.cistrons.forEach((c, k) => c.run && drawSpark(document.getElementById(`sp-mrna-${k}`), c.run.count, v.time, "mRNA count", "--s2"));
   v.tus.forEach((t, k) => t.mrna_run && drawSpark(document.getElementById(`sp-umrna-${k}`), t.mrna_run.count, v.time, "mRNA count", "--s2"));
-  if (v.monomer && v.monomer.run) drawSpark(document.getElementById("sp-prot"), v.monomer.run.count, v.time, "protein count", "--s3");
+  if (v.monomer && v.monomer.run && v.monomer.run.count) drawSpark(document.getElementById("sp-prot"), v.monomer.run.count, v.time, "protein count", "--s3");
 }
 
 // How often a TF was bound to a unit in the run, from the listener's bound-TF lists (end of each
@@ -5547,9 +5548,9 @@ function chainPanel(v, e) {
           <dt>initiations/min</dt><dd>${tl.initiations_per_min >= 10 ? fmt(Math.round(tl.initiations_per_min)) : tl.initiations_per_min.toPrecision(2)}</dd>` : ""}
         ${tl && tl.ribosomes_mean != null ? `<dt title="n_ribosomes_per_transcript (ribosome_data, mean after each time step): active ribosomes making this protein; of them, on an mRNA still being transcribed (n_ribosomes_on_partial_mRNA_per_transcript)">active ribosomes (mean)</dt><dd>${tl.ribosomes_mean.toPrecision(3)}</dd>
           ${tl.ribosomes_partial_mean != null ? `<dt title="n_ribosomes_on_partial_mRNA_per_transcript (ribosome_data, mean): of those, the ones on an mRNA an RNA polymerase is still making">of them on nascent mRNA</dt><dd>${tl.ribosomes_partial_mean.toPrecision(2)}</dd>` : ""}` : ""}
-        ${mr ? `<dt>count, initial → final</dt><dd>${fmt(mr.first)} → ${fmt(mr.last)}${mr.ends_before_s > 0 ? ` (last checked step, ${fmt(mr.ends_before_s)} s before the end)` : ""}</dd>` : ""}</dl>
+        ${mr && mr.last == null ? `<dt>count, initial → final</dt><dd>${notCounted(mr)}</dd>` : mr ? `<dt>count, initial → final</dt><dd>${fmt(mr.first)} → ${fmt(mr.last)}${mr.ends_before_s > 0 ? ` (last checked step, ${fmt(mr.ends_before_s)} s before the end)` : ""}</dd>` : ""}</dl>
       ${tl && tl.crowded_of ? `<div class="cat" style="font-size:11.5px;margin:2px 0 6px" title="mRNA_is_overcrowded (ribosome_data): its translation probability was capped because its mRNA copies could not fit more ribosomes">${tl.crowded_ticks ? `Ribosome-saturation cap active in ${fmt(tl.crowded_ticks)} of ${fmt(tl.crowded_of)} time steps.` : "Ribosome-saturation cap never active (target = actual)."}</div>` : ""}
-      ${mr ? sparkSVG("sp-prot") : ""}
+      ${mr && mr.last != null ? sparkSVG("sp-prot") : ""}
       ${mr && mr.parts.length > 1 ? `<ul class="parts">${mr.parts.map((p) => `<li><span>${p.id ? entLink(p.id, p.name) : esc(p.kind === "machinery" ? p.where.replace("_", " ") : p.where)}</span><span>${p.mean >= 10 ? compact(p.mean) : p.mean.toPrecision(2)}</span></li>`).join("")}</ul>` : ""}` : "";
   // a transcription unit's page: each of its genes' proteins, one line each (their own pages hold
   // the rest); in the order of the gene column
@@ -5557,7 +5558,7 @@ function chainPanel(v, e) {
   const prots = (v.proteins || []).slice().sort((a, b) => order.indexOf(a.cistron) - order.indexOf(b.cistron));
   const protList = !m && prots.length ? `<div class="cat" style="margin-bottom:6px">${prots.length > 1 ? "Protein products; sources, translation efficiency and complex distribution are on each protein page." : "Sources, translation efficiency and complex distribution are on the protein page."}</div>
       <table class="ptab"><thead><tr><th>Protein</th>${prots.some((p) => p.run) ? `<th title="Every copy, free or in complexes, active machinery or promoter-bound TFs, summed from the verified per-time-step molecule-change record">Count (initial → final)</th>` : ""}<th>Half-life</th></tr></thead><tbody>
-      ${prots.map((p) => `<tr><td>${entLink(p.id, p.name || p.id)}</td>${prots.some((q) => q.run) ? `<td>${p.run ? `${fmt(p.run.first)} → ${fmt(p.run.last)}` : "—"}</td>` : ""}
+      ${prots.map((p) => `<tr><td>${entLink(p.id, p.name || p.id)}</td>${prots.some((q) => q.run) ? `<td>${p.run && p.run.last == null ? notCounted(p.run) : p.run ? `${fmt(p.run.first)} → ${fmt(p.run.last)}` : "—"}</td>` : ""}
         <td>${hl(p.half_life_min)}</td></tr>`).join("")}</tbody></table>` : "";
   // no run values: say why (the open generation was not replayed; its records are from another
   // build), not "no matching run" while one is open
@@ -5581,6 +5582,9 @@ function chainPanel(v, e) {
     ${howDetails(v)}
   </section>`;
 }
+
+// a protein the run has no total for: which of the places its copies can be were not counted
+const notCounted = (r) => `<span class="cat">no total: ${(r.missing || []).map((x) => `<span class="mono">${esc(x.where)}</span> ${esc(x.kind === "bound TF" ? "on promoters " : "")}${esc(x.why)}`).join("; ")}</span>`;
 
 // "a", "a and b", "a, b and c"
 const listAnd = (xs) => xs.length < 2 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
@@ -5620,10 +5624,10 @@ function tfPanel(v) {
     <div class="phead"><div><h2 class="ptitle">Regulatory targets</h2>
       <div class="psub">${esc(t.name)} (<i>${esc(t.gene)}</i>) is a transcription factor, ${esc(t.type_label)}. It acts on ${t.n_targets} transcription unit${t.n_targets === 1 ? "" : "s"}: represses ${t.represses}, activates ${t.activates}${none.length ? `, ${none.length} with no fitted effect` : ""}. Fold change: the unit's initiation probability with ${esc(t.name)} bound / unbound.${ru && ru.units_bound ? ` Bound: fraction of the run's time steps with ≥ 1 of the unit's promoters occupied by it (hover for copies).` : ""}</div></div></div>
     ${ru ? `<div class="stage" style="max-width:420px"><h4>Promoter occupancy in this run</h4>${checkNote("tf")}
-      <dl class="kv"><dt>promoter-bound copies (mean)</dt><dd>${ru.mean.toPrecision(3)}</dd><dt>maximum bound</dt><dd>${fmt(ru.max)}</dd>
+      <dl class="kv"><dt>promoter-bound copies (mean)</dt><dd>${ru.mean == null ? "not recorded in this run" : ru.mean.toPrecision(3)}</dd>${ru.max == null ? "" : `<dt>maximum bound</dt><dd>${fmt(ru.max)}</dd>`}
         ${ru.available != null ? `<dt title="n_available_promoters: copies of the promoters of the units it targets">available promoter copies (mean)</dt><dd>${ru.available.toPrecision(3)}</dd>` : ""}
         ${ru.p_bound != null ? `<dt title="p_promoter_bound: the chance each is bound this time step, from its active and inactive copies (1 for a TF that is always active)">binding probability (mean)</dt><dd>${ru.p_bound.toPrecision(2)}</dd>` : ""}
-        ${ru.promoters_bound != null ? `<dt title="n_promoter_bound: how many it bound: the sampled number, or its free active copies if fewer">promoters bound (mean)</dt><dd>${ru.promoters_bound.toPrecision(3)}</dd>` : ""}</dl>${sparkSVG("sp-tf")}</div>
+        ${ru.promoters_bound != null ? `<dt title="n_promoter_bound: how many it bound: the sampled number, or its free active copies if fewer">promoters bound (mean)</dt><dd>${ru.promoters_bound.toPrecision(3)}</dd>` : ""}</dl>${ru.count ? sparkSVG("sp-tf") : ""}</div>
       <div id="tfmap-own" class="tfmap-own" hidden></div>` : ""}
     <div class="targets" style="margin-top:14px">
       <div><h3 class="mini">Represses (${rep.length})</h3>${rep.map(row).join("") || `<div class="cat">none</div>`}</div>
@@ -7485,6 +7489,7 @@ function renderBrowse() {
   if (sm.ran != null) facts.push([`${fmt(sm.ran)} / ${fmt(sm.metabolic)}`, "metabolic reactions carrying flux in the run"]);
   if (sm.never_present != null) facts.push([fmt(sm.never_present), "never present in the run"]);
   if (sm.not_recorded) facts.push([fmt(sm.not_recorded), "not recorded in this run"]);
+  if ((sm.repeated_ids || []).length) facts.push([fmt(sm.repeated_ids.length), `listed more than once in this run, so no count is shown: ${sm.repeated_ids.slice(0, 5).map((s) => `<span class="mono">${esc(s)}</span>`).join(", ")}${sm.repeated_ids.length > 5 ? ", …" : ""}`]);
   if (sm.silent != null) facts.push([fmt(sm.silent), "with no transcription initiations in the run"]);
   if (sm.all_numbers != null) facts.push([fmt(sm.all_numbers), "entries across all subcategories (every entry of every table)"]);
   if (sm.numbers != null && d.subs) facts.push([fmt(sm.numbers), `in ${esc((d.subs.find((x) => x.key === d.sub) || {}).label || "")}`]);
@@ -16334,15 +16339,17 @@ const gnUnitKey = (named) => `<span>above the line: + strand, below: − strand<
 const gnFactorKey = (t) => { const say = {"▲": "raised", "▼": "lowered", "·": "no effect in the model", "?": "effect not given"}, got = t.folds.map((f) => gnEffect(f));
   return `<span><b>${esc(t.name)}</b>, inner marks (click one to see it):</span>` + Object.entries(say).map(([k, v]) => { const m = got.filter((e) => e[0] === k); return m.length ? `<span><span style="color:var(${m[0][1]})">${k}</span> ${fmt(m.length)} ${v}</span>` : ""; }).join(""); };
 function gnKey() {
-  const out = GN.d.genes.filter((g) => !g.simulated), none = GN.d.no_place;
+  // a gene given at two places is one gene, drawn at both
+  const once = (gs) => [...new Map(gs.map((g) => [g.id, g])).values()], out = once(GN.d.genes.filter((g) => !g.simulated)), none = GN.d.no_place;
   // how many of each kind: [kind, how many, one of them]
   const tally = (genes, kind) => [...new Set(genes.map(kind))].map((k) => { const of = genes.filter((g) => kind(g) === k); return [k, of.length, of[0]]; }).sort((a, b) => b[1] - a[1]);
   const rest = () => (out.length ? `<span title="On the genome but left out of the model: ${esc(tally(out, (g) => g.kind || "type not given").map(([k, m]) => `${k} ${fmt(m)}`).join(", "))}"><i class="gnout"></i>not simulated ${fmt(out.length)}</span>` : "")
     + (none.genes ? `<span>${fmt(none.genes)} more without a position</span>` : "")
+    + (GN.d.repeated.length ? `<span>listed at more than one place, drawn at each: ${GN.d.repeated.map((g) => `<i>${esc(g.symbol)}</i>`).join(", ")}</span>` : "")
     + (GN.tf >= 0 && GN.view === "ring" ? gnFactorKey(GN.d.tfs[GN.tf]) : "")
     + (GN.view === "ring" ? "<span>scroll over the ring to zoom the close-up there</span>" : GN.rows && GN.rows.units ? gnMarkKey() + gnUnitKey(true) : `${GN.rows && GN.rows.names ? gnMarkKey() : ""}<span>+ shows ${GN.rows && GN.rows.names ? "transcription units and regulators" : "gene names, then transcription units and regulators"}</span>`);
-  $("#gn-key").innerHTML = GN.by === "mrna" ? gnValueKey() + rest() : tally(GN.d.genes.filter((g) => g.simulated), gnKind).map(([k, m, g]) => `<span><i style="background:var(${gnColor(g)})"></i>${esc(k)} ${fmt(m)}</span>`).join("") + rest();
-  $("#gn-over").setAttribute("aria-label", `The whole genome, ${fmt(GN.d.length)} bp, with ${fmt(GN.d.genes.length)} genes at their positions. Search above to pick one.`);
+  $("#gn-key").innerHTML = GN.by === "mrna" ? gnValueKey() + rest() : tally(once(GN.d.genes.filter((g) => g.simulated)), gnKind).map(([k, m, g]) => `<span><i style="background:var(${gnColor(g)})"></i>${esc(k)} ${fmt(m)}</span>`).join("") + rest();
+  $("#gn-over").setAttribute("aria-label", `The whole genome, ${fmt(GN.d.length)} bp, with ${fmt(once(GN.d.genes).length)} genes at their positions. Search above to pick one.`);
 }
 const gnRunBar = () => !GN.run ? "" : `<span class="gnrunbar"><label>Colour by <select id="gn-by"><option value="kind">RNA type</option><option value="mrna"${GN.by === "mrna" ? " selected" : ""}>mRNA abundance</option></select></label>
   ${GN.by === "mrna" || GN.bad ? sideToggle(GN.side, true, "Each gene coloured by the run where its mRNA is more abundant") : ""}<span id="gn-valsay" class="${GN.bad ? "gerr" : "cat"}">${GN.bad ? `Cannot colour by mRNA abundance. ${esc(GN.bad)}` : GN.by === "mrna" && !GN.cmp ? "Pick a run under “Compare with” to see the difference." : ""}</span></span>`;

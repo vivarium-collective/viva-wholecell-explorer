@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from viva_wholecell_explorer import conformance as cf
+from viva_wholecell_explorer import conformance as cf, molecule_ids
 
 
 # --------------------------------------------------------------------------- #
@@ -109,6 +109,9 @@ def test_a_reaction_naming_a_molecule_the_cell_does_not_keep_is_a_notice_not_a_f
 
 class _Run:
     """What check_recording and check_pages read of a run_view.RunLedger."""
+    species_index = property(lambda self: molecule_ids.positions(self.bulk_ids))
+    repeated_ids = property(lambda self: molecule_ids.repeated(self.bulk_ids))
+
     def __init__(self, index, rows, extra_species=(), meta=None, exclude=()):
         self.name = "synthetic"
         self.bulk_ids = sorted(({c["species"] for e in index["entries"].values() for c in e["compartments"]}
@@ -143,6 +146,7 @@ def test_a_recording_with_nothing_wrong_passes():
     (lambda run: run.meta["tick_checks"].update(bulk_failed=1, failures=[{"time": 120, "mismatched_species": 3}]),
      "every recorded step closes"),
     (lambda run: run.bulk_ids.__setitem__(0, "STRAY[c]"), "every recorded species has a page"),
+    (lambda run: run.bulk_ids.__setitem__(0, run.bulk_ids[1]), "each molecule is listed once"),
     (lambda run: run.meta.update(non_coding_protein_entries=["G2_MONOMER[c]"]),
      "species the recording says have no page indeed have none"),
     (lambda run: run.writers.append({"path": "a_ghost", "label": "a ghost"}), "every process credited"),

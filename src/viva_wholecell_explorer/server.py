@@ -45,6 +45,7 @@ from viva_wholecell_explorer import lineages as lineages_mod
 from viva_wholecell_explorer import measurements as measurements_mod
 from viva_wholecell_explorer import differences as differences_mod
 from viva_wholecell_explorer import stores as stores_mod
+from viva_wholecell_explorer import molecule_ids
 from viva_wholecell_explorer import workbench_runs as wb_runs
 from viva_wholecell_explorer import recorded as recorded_mod
 from viva_wholecell_explorer import replays as replay_jobs
@@ -1824,7 +1825,7 @@ class Handler(BaseHTTPRequestHandler):
             if not v:
                 out["not_recorded"] = _not_recorded(run, e)
             return out, 200
-        species = []
+        species, missing = [], []
         for c in e["compartments"]:
             v = self._tu_mrna(run, c["species"]) or run.species(c["species"])
             if v is not None and not v.get("tu_mrna"):
@@ -1833,6 +1834,8 @@ class Handler(BaseHTTPRequestHandler):
                 v["rrna_partial"] = self._tu_rrna(run, c["species"])
             if v is not None:
                 species.append(v)
+            else:
+                missing.append({"species": c["species"], "why": molecule_ids.why_missing(run, c["species"])})
         wu = run.writer_unique()
         for v in species:
             for w in v["writers"]:
@@ -1840,7 +1843,8 @@ class Handler(BaseHTTPRequestHandler):
                     w["unique"] = wu[w["writer"]]
         out = {"run": run.summary(),
                "matches_index": run.meta["sim_data_sha256"] == self.index.meta.get("sim_data_sha256"),
-               "species": [s for s in species if s is not None]}
+               "species": [s for s in species if s is not None],
+               "missing": missing}              # the compartments it is in that the run has no count for, and why
         if not out["species"]:
             out["not_recorded"] = _not_recorded(run, e)
         return out, 200
@@ -2080,7 +2084,7 @@ class Handler(BaseHTTPRequestHandler):
             if not tf.get("species"):
                 continue
             v = series.bound_per_tick(j)
-            if not len(v):
+            if v is None or not len(v):
                 continue
             full = (self.index.entries.get(str(tf.get("id")).split("[")[0]) or {}).get("name") or tf.get("id")
             gene = str(tf.get("gene") or "")
@@ -3686,6 +3690,8 @@ class Handler(BaseHTTPRequestHandler):
         out = {"kind": kind, "title": catalog_mod.KINDS[kind], "columns": cols, "filters": filters,
                "summary": summary, "total": total, "page": page, "size": size, "rows": page_rows,
                "run": run_name, "new_missing": nm}
+        if run_name and any(c["key"] == "start" for c in cols):      # ids with no count because the run lists them twice
+            out["summary"] = dict(summary, repeated_ids=sorted(getattr(self._run(qs), "repeated_ids", None) or {}))
         if vs_other is not None:
             vs_other["table"] = self._other_only_table(kind, qs, vs_other)
             out["vs_only_other"] = vs_other
@@ -4601,6 +4607,9 @@ def _not_recorded(run, e: dict) -> str:
                     f"recorded under {key}, not as this gene's own.")
     if not e.get("in_model"):
         return "Not in the model."
+    twice = [c["species"] for c in e.get("compartments", []) if c["species"] in (getattr(run, "repeated_ids", None) or {})]
+    if twice:
+        return f"{'; '.join(s + ' is ' + molecule_ids.why_missing(run, s) for s in twice)}."
     if meta.get("covers"):
         return f"Not recorded in this run, which records {meta['covers']}."
     return "Not among the species this run recorded."
