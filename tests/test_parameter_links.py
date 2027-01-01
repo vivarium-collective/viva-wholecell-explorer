@@ -141,7 +141,7 @@ def test_a_units_mrna_is_counted_apart_from_its_genes():
     s = ExpressionSeries.__new__(ExpressionSeries)
     s.a = {"mrna": units.sum(axis=0)[None], "mrna_tu": units}
     s._series = lambda key, pos: (s.a[key][pos].astype(float), have)
-    s._bins = lambda x, h, n, how="mean": x[h].tolist()
+    s._bins = lambda x, h, n, how="mean", **k: x[h].tolist()
     one, two, gene = s.unit_mrna(0, 4), s.unit_mrna(1, 4), s.mrna(0, 4)
     assert one["count"] == [3, 0, 5] and two["count"] == [1, 4, 0]             # the tick not recorded counts for nothing
     assert np.add(one["count"], two["count"]).tolist() == gene["count"]

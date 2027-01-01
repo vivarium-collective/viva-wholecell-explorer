@@ -410,9 +410,11 @@ def test_a_list_of_whole_and_decimal_numbers_is_kept_whole(vals, kind):
     assert str(col.type.value_type) == kind and col.to_pylist() == vals
 
 
-@pytest.mark.parametrize("steps, bins, each", [(120, 60, 2), (130, 60, 3), (60, 60, 1), (30, 60, 1)])
-def test_a_small_charts_points_say_how_many_steps_they_cover(steps, bins, each):
+def test_a_small_chart_gets_the_value_of_every_recorded_step():
     from viva_wholecell_explorer.regulation import ExpressionSeries
     s = ExpressionSeries.__new__(ExpressionSeries)
-    s.times = np.arange(steps, dtype=float)
-    assert s._bins(np.arange(steps, dtype=float), np.ones(steps, bool), bins)["ticks_each"] == each
+    s.times = np.arange(130, dtype=float)
+    vals, have = np.arange(130) / 2, np.arange(130) != 7
+    got = s._bins(vals, have, 60, steps=True)["steps"]
+    assert got == [None if i == 7 else i / 2 for i in range(130)]
+    assert "steps" not in s._bins(vals, have, 60)

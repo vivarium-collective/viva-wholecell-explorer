@@ -60,14 +60,22 @@ def test_a_concentration_is_written_in_the_unit_it_is_scaled_to(run):
     assert got == ["0.5 M", "2.5 mM", "2.5 µM", "2.5 nM", "—"]
 
 
-@pytest.mark.parametrize("each, how, t1, says", [(42, "mean", 2520, "average per 42 s"), (42, "sum", 2520, "total per 42 s"), (3, "mean", 150, "average per 2.5 s"),
-                                                 (1, "mean", 60, None)])                # one step a point: the recorded values
-def test_a_small_chart_says_what_each_point_is(run, each, how, t1, says):
-    got = run(f"""
+def test_a_small_chart_draws_every_recorded_step_at_its_time_and_leaves_gaps(run):
+    got = run("""
       const host = document.createElement("div"); document.body.append(host);
-      drawSpark(host, {{t0: 0, t1: {t1}, values: Array.from({{length: 60}}, (_, i) => i), how: "{how}", ticks_each: {each}}}, "count");
-      const note = host.querySelector(".lab .each"); return note && note.textContent;""")
-    assert got == says
+      const steps = Array.from({length: 2000}, (_, i) => i % 7), time = steps.map((_, i) => i < 1000 ? i : 2 * i - 1000);
+      steps[5] = null; drawSpark(host, {steps}, time, "count");
+      const d = host.querySelectorAll("path")[1].getAttribute("d");
+      return {points: d.match(/[ML]/g).length, lines: d.match(/M/g).length, middle: +d.match(/[ML][^ML]+/g)[999].slice(1).split(",")[0], end: time[1999], label: host.querySelector(".lab").textContent};""")
+    assert (got["points"], got["lines"]) == (1999, 2)                                # one step not recorded: a gap
+    assert got["middle"] == pytest.approx(1000 * 1000 / got["end"], abs=0.1)         # by time, not by number
+    assert "average" not in got["label"]
+
+
+def test_a_tiny_chart_of_a_reaction_draws_every_recorded_step(run):
+    assert run("""
+      const host = document.createElement("div"); document.body.append(host); drawMini(host, Array.from({length: 2528}, (_, i) => i % 5), "--made");
+      return host.querySelector("path").getAttribute("d").match(/[ML]/g).length;""") == 2528
 
 
 def test_a_transcription_units_bins_start_at_their_time_and_are_given_per_minute(run):
