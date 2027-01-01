@@ -31,6 +31,8 @@ def model(tmp_path, monkeypatch):
     repo = tmp_path / "model"
     _write(repo, "overwrite[array[float[mM]]]")
     monkeypatch.setattr(builders, "checkout_python", lambda r: Path(sys.executable))
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")     # its file is rewritten within a second, at the same length:
+                                                           # Python would take its cached copy for the new one
     monkeypatch.setattr(builders, "INDEX_DIR", str(tmp_path / "index"))
     monkeypatch.setattr(units, "_READ", {})
     monkeypatch.setattr(checkout, "default", lambda: repo)
