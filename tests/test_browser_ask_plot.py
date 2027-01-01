@@ -27,7 +27,7 @@ def _run():
         return pa.table({c: cols[c] for c in columns if c in cols})
     return SimpleNamespace(
         name="made-up-run", meta={"generation": 1}, read_history=read_history,
-        species=lambda sp: {"time": TIME, "count": COUNTS[sp]} if sp in COUNTS else None,
+        times=TIME, bulk_counts=COUNTS.get,
         unique=lambda t: {"count": [7, 9, 8, 10, 6]} if t == "made_up_type" else None)
 
 
