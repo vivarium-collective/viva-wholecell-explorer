@@ -691,7 +691,6 @@ tr.dpagerow td { white-space: normal; text-align: left; line-height: 1.8; paddin
 .gl .me { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; }
 .spark { position: relative; margin-top: 8px; }
 .spark svg { display: block; width: 100%; height: 38px; overflow: visible; }
-.spark .each { white-space: nowrap; }
 .spark .lab { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .parts { margin: 8px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .parts li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
@@ -5248,33 +5247,33 @@ const recordedOnly = (v) => v.filter((x) => x != null && isFinite(x));
 const minOf = (v, start = Infinity) => { let m = start; for (const x of v) if (x < m) m = x; return m; };
 const maxOf = (v, start = -Infinity) => { let m = start; for (const x of v) if (x > m) m = x; return m; };
 
-// what each point of a small chart is, said under it: these draw one value per time window, not every recorded step
-const sparkNote = (bins, dt) => bins.ticks_each > 1 ? `<span class="each">${bins.how === "sum" ? "total" : "average"} per ${dt < 10 ? +dt.toPrecision(2) : Math.round(dt)} s</span>` : "";
-function drawSpark(host, bins, unit, color = "--s1", second = null) {
-  if (!host || !bins) return;
-  const v = bins.values, n = v.length, W = 200, H = 38, v2 = second ? second.bins.values : null;
-  const ok = v.filter((x) => x != null).concat(v2 ? v2.filter((x) => x != null) : []);
+// a small chart: the value at every recorded step, at the step's own time (time: of each entry of steps)
+function drawSpark(host, series, time, unit, color = "--s1", second = null) {
+  if (!host || !series || !series.steps) return;
+  const v = series.steps, n = v.length, W = 1000, H = 38, v2 = second ? second.series.steps : null;
+  const ok = recordedOnly(v).concat(v2 ? recordedOnly(v2) : []);
   if (!ok.length) { host.innerHTML = ""; return; }
   let lo = minOf(ok, 0), hi = maxOf(ok); if (hi === lo) hi = lo + 1;
-  const X = (i) => (i + 0.5) / n * W, Y = (x) => H - 2 - (x - lo) / (hi - lo) * (H - 4);
+  const t0 = time[0], span = (time[n - 1] - t0) || 1;
+  const X = (i) => (time[i] - t0) / span * W, Y = (x) => H - 2 - (x - lo) / (hi - lo) * (H - 4);
   const sg = segments(n, X, Y, v), sg2 = v2 ? segments(v2.length, X, Y, v2) : [];
-  const dt = (bins.t1 - bins.t0) / n;
-  const fmtv = (x) => bins.how === "sum" ? fmt(x) : (x >= 10 ? compact(x) : x < 0.01 ? sci(x) : x.toPrecision(2));
+  const fmtv = (x) => Number.isInteger(x) ? fmt(x) : x >= 10 ? compact(x) : x < 0.01 ? sci(x) : x.toPrecision(2);
+  const line = (g, c) => `<path d="${segPath(g)}" fill="none" stroke="${css(c)}" stroke-width="1.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(unit)} over the run">
       <path d="${segArea(sg, H)}" fill="${css(color)}" fill-opacity=".12" stroke="none"/>
-      <path d="${segPath(sg)}" fill="none" stroke="${css(color)}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-      ${v2 ? `<path d="${segPath(sg2)}" fill="none" stroke="${css(second.color)}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ""}
+      ${line(sg, color)}${v2 ? line(sg2, second.color) : ""}
       <line class="xh" y1="0" y2="${H}" stroke="${css("--muted")}" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/>
       <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg>
-    <div class="lab"><span>0</span>${sparkNote(bins, dt)}<span>${mins(bins.t1)} min</span></div>`;
+    <div class="lab"><span>0</span><span>${mins(time[n - 1])} min</span></div>`;
   const svg = host.querySelector("svg"), tip = tooltip(host), xh = svg.querySelector(".xh");
   svg.addEventListener("mousemove", (ev) => {
-    const b = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - b.left) / b.width * n)));
+    const b = svg.getBoundingClientRect(), at = t0 + (ev.clientX - b.left) / b.width * span;
+    let i = 0;
+    while (i < n - 1 && Math.abs(time[i + 1] - at) <= Math.abs(time[i] - at)) i++;      // the nearest step
     if (v[i] == null) return;
     xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.setAttribute("visibility", "visible");
     const extra = v2 && v2[i] != null ? `<br><b>${fmtv(v2[i])}</b> ${esc(second.unit)}` : "";
-    tip.show(`<b>${fmtv(v[i])}</b> ${esc(unit)}${extra}<br><span style="color:var(--muted)">${clock(bins.t0 + i * dt)}–${clock(bins.t0 + (i + 1) * dt)}${bins.how === "sum" ? "" : " (mean)"}</span>`,
-             X(i) / W * b.width, 0);
+    tip.show(`<b>${fmtv(v[i])}</b> ${esc(unit)}${extra}<br><span style="color:var(--muted)">${clock(time[i])}</span>`, X(i) / W * b.width, 0);
   });
   svg.addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); });
 }
@@ -5333,7 +5332,7 @@ async function drawExpression(el, k, e, run, model = null) {
     (el.querySelector("section.panel") || el).insertAdjacentHTML("afterbegin", `<a class="pbtn plgo" href="#player/${encodeURIComponent(e.id)}"
       title="Its subunits' genes, transcription, mRNA and copies, and the complex, time step by time step, beside the chromosome">▶ Open in cell player</a>`);
   if (k === "tf") {
-    if (v.tf && v.tf.run) drawSpark(document.getElementById("sp-tf"), v.tf.run.count, "promoter-bound copies", "--s4");
+    if (v.tf && v.tf.run) drawSpark(document.getElementById("sp-tf"), v.tf.run.count, v.time, "promoter-bound copies", "--s4");
     if (v.tf && v.has_run) drawTfMapPanel(document.getElementById("tfmap-own"), v.tf.index, true, run);
     return;
   }
@@ -5343,12 +5342,12 @@ async function drawExpression(el, k, e, run, model = null) {
   if ((v.monomer || (v.cistrons.length === 1 && !v.cistrons[0].is_mRNA)) && v.has_run && !model && run === runState.run && !$("#playerlink")?.hidden)
     (el.querySelector("section.panel") || el).insertAdjacentHTML("afterbegin", `<a class="pbtn plgo" href="#player/${encodeURIComponent(e.id)}"
       title="Its gene, transcription, mRNA, ribosomes and copies, time step by time step, beside the chromosome">▶ Open in cell player</a>`);
-  v.tus.forEach((t, k) => t.run && drawSpark(document.getElementById(`sp-init-${k}`), t.run.initiations, "initiations"));
-  v.tus.forEach((t, k) => t.run && t.run.actual_prob && drawSpark(document.getElementById(`sp-prob-${k}`), t.run.synth_prob, "target synthesis probability", "--s1",
-                                                                  {bins: t.run.actual_prob, unit: "actual synthesis probability", color: "--s2"}));
-  v.cistrons.forEach((c, k) => c.run && drawSpark(document.getElementById(`sp-mrna-${k}`), c.run.count, "mRNA count", "--s2"));
-  v.tus.forEach((t, k) => t.mrna_run && drawSpark(document.getElementById(`sp-umrna-${k}`), t.mrna_run.count, "mRNA count", "--s2"));
-  if (v.monomer && v.monomer.run) drawSpark(document.getElementById("sp-prot"), v.monomer.run.count, "protein count", "--s3");
+  v.tus.forEach((t, k) => t.run && drawSpark(document.getElementById(`sp-init-${k}`), t.run.initiations, v.time, "initiations in this time step"));
+  v.tus.forEach((t, k) => t.run && t.run.actual_prob && drawSpark(document.getElementById(`sp-prob-${k}`), t.run.synth_prob, v.time, "target synthesis probability", "--s1",
+                                                                  {series: t.run.actual_prob, unit: "actual synthesis probability", color: "--s2"}));
+  v.cistrons.forEach((c, k) => c.run && drawSpark(document.getElementById(`sp-mrna-${k}`), c.run.count, v.time, "mRNA count", "--s2"));
+  v.tus.forEach((t, k) => t.mrna_run && drawSpark(document.getElementById(`sp-umrna-${k}`), t.mrna_run.count, v.time, "mRNA count", "--s2"));
+  if (v.monomer && v.monomer.run) drawSpark(document.getElementById("sp-prot"), v.monomer.run.count, v.time, "protein count", "--s3");
 }
 
 // How often a TF was bound to a unit in the run, from the listener's bound-TF lists (end of each
@@ -5462,8 +5461,8 @@ function chainPanel(v, e) {
         </dl>
         ${ru && ru.breakdown ? breakdownHTML(t, ru) : ru ? `<div class="cat" style="font-size:11.5px;margin:6px 0" title="The breakdown is read from basal_per_TU, regulated_per_TU and normaliser. Transcript initiation records them only with its emit_synth_prob_breakdown option on (off by default, about 115 MB a generation). Runs recorded before these fields existed do not have them either.">Synthesis-probability decomposition not recorded (requires <span class="mono">emit_synth_prob_breakdown</span>).</div>` : ""}
         ${ru && ru.actual_prob ? `<div class="sphead"><span><i style="background:var(--s1)"></i>target synthesis probability</span><span><i style="background:var(--s2)"></i>actual synthesis probability</span></div>${sparkSVG(`sp-prob-${k}`)}
-          <div class="cat" style="font-size:11.5px;margin:2px 0 8px">${ru.cut_ticks ? `${ru.cut_from === "recorded" ? "Promoter-saturation cap active" : "Promoter-saturation cap inferred (actual > 1% below target)"} in ${fmt(ru.cut_ticks)} of ${fmt(ru.ticks)} time steps` : "Promoter-saturation cap never active (target = actual)"}; lines: ${Math.round(ru.ticks / ru.actual_prob.values.length)}-time-step bin means.</div>` : ""}
-        ${ru ? (ru.initiations_total ? `<div class="sphead"><span>initiations</span></div>${sparkSVG(`sp-init-${k}`)}` : `<div class="callout">No transcription initiations in this run.</div>`) : ""}
+          <div class="cat" style="font-size:11.5px;margin:2px 0 8px">${ru.cut_ticks ? `${ru.cut_from === "recorded" ? "Promoter-saturation cap active" : "Promoter-saturation cap inferred (actual > 1% below target)"} in ${fmt(ru.cut_ticks)} of ${fmt(ru.ticks)} time steps` : "Promoter-saturation cap never active here"}.</div>` : ""}
+        ${ru ? (ru.initiations_total ? `<div class="sphead"><span>initiations, each time step</span></div>${sparkSVG(`sp-init-${k}`)}` : `<div class="callout">No transcription initiations in this run.</div>`) : ""}
         ${ownGenes(t)}
       </div></div>`;
   }).join("");
@@ -14760,12 +14759,12 @@ function reactionCards(d, rid, sfx) {
         <div class="chart" id="c-rate${sfx}" data-col="reaction:${esc(rid)}"></div></section>` : ""}
       <section class="panel span-2" data-card="molecules">
         <div class="phead"><div><h2 class="ptitle">Molecules</h2>
-          <div class="psub">Count per cell (start → end of run)${s ? ". Share: fraction of all FBA production or consumption of each molecule carried by this reaction, summed over the run" : ""}.${ps.some((x) => x.spark) ? " Small charts: averages over equal parts of the run." : ""}</div></div></div>
+          <div class="psub">Count per cell (start → end of run)${s ? ". Share: fraction of all FBA production or consumption of each molecule carried by this reaction, summed over the run" : ""}.${ps.some((x) => x.spark) ? " Small charts: every recorded time step." : ""}</div></div></div>
         <div class="tablewrap"><table class="rtab"><tbody>${molRows || `<tr><td class="cat">No run selected; counts not available.</td></tr>`}</tbody></table></div>
       </section>
       ${ez.length ? `<section class="panel span-2" data-card="enzymes">
         <div class="phead"><div><h2 class="ptitle">Enzyme${ez.length > 1 ? "s" : ""}</h2>
-          <div class="psub">Count per cell (start → end of run)${ez.some((x) => x.kcat) ? ". V<sub>max</sub> = k<sub>cat</sub> × enzyme count assumes substrate saturation, so it is an upper bound" : ""}.${ez.some((x) => x.spark) ? " Small charts: averages over equal parts of the run." : ""}</div></div></div>
+          <div class="psub">Count per cell (start → end of run)${ez.some((x) => x.kcat) ? ". V<sub>max</sub> = k<sub>cat</sub> × enzyme count assumes substrate saturation, so it is an upper bound" : ""}.${ez.some((x) => x.spark) ? " Small charts: every recorded time step." : ""}</div></div></div>
         <div class="tablewrap"><table class="rtab"><tbody>${enzRows}</tbody></table></div>
       </section>` : ""}
       <section class="panel span-2" data-card="params">
@@ -14784,7 +14783,7 @@ function reactionCards(d, rid, sfx) {
 
 function drawMini(host, v, color) {
   if (!host || !v || !v.length) return;
-  const W = 120, H = 28;
+  const W = 1000, H = 28;                     // every recorded step
   const rv = recordedOnly(v);
   if (!rv.length) { host.innerHTML = ""; return; }
   let lo = minOf(rv), hi = maxOf(rv); if (hi === lo) { hi += 1; lo -= 1; }
