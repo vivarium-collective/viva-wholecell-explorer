@@ -30,6 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
+from viva_wholecell_explorer import molecule_ids
+
 MAX_ITEMS = 50
 
 # The rules every answer built on these tools must follow, and what each tool does: said once here and read by
@@ -536,6 +538,8 @@ def changed_by(run, refs: Refs, molecule: str, t0: "float | None" = None, t1: "f
                 "what_to_do": "ask on a replay listed here (runs tool); if none, say a replay is needed "
                               "(the lineage page's Replay button) and do not guess the cause"}
     i = run.species_index.get(sp)
+    if i is None and sp in (getattr(run, "repeated_ids", None) or {}):
+        return {"refused": f"{sp} is {molecule_ids.why_missing(run, sp)}", "what_to_do": "say so; do not guess which row is right"}
     if i is None:
         return {"refused": f"{sp} is not a molecule this replay records (an exact id is needed, compartment "
                            "included, e.g. MONOMER0-160[c])",

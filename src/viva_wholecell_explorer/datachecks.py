@@ -15,6 +15,8 @@ The same checks run in the test suite (tests/test_browser_datachecks.py).
 """
 from __future__ import annotations
 
+from viva_wholecell_explorer import molecule_ids
+
 # processes the Explorer finds by name; a rename would empty the features that use them
 NAMED_PROCESSES = {
     "ecoli-metabolism": "the metabolism split and uptake",
@@ -52,6 +54,18 @@ def check_process_names(run, ctx) -> tuple:
         return False, "not among this run's processes: " + ", ".join(
             f"{n} ({NAMED_PROCESSES[n]})" for n in gone)
     return True, f"{len(NAMED_PROCESSES)} process names resolved"
+
+
+def check_ids_once(run, ctx) -> tuple:
+    """A count is read by its place in the run's list of molecules: an id listed twice has two, and neither is shown."""
+    twice = getattr(run, "repeated_ids", None)
+    if twice is None or not getattr(run, "bulk_ids", None):
+        return None, "no list of molecules in this run"
+    if twice:
+        named = ", ".join(f"{s} ({molecule_ids.times(n)})" for s, n in list(twice.items())[:10])
+        more = f" and {len(twice) - 10} more" if len(twice) > 10 else ""
+        return False, f"listed more than once in this run, so no count is shown for it: {named}{more}"
+    return True, f"each of {len(run.bulk_ids):,} molecules listed once"
 
 
 def check_flux_order(run, ctx) -> tuple:
@@ -147,6 +161,7 @@ def check_tf_binding(run, ctx) -> tuple:
 CHECKS = [
     # id, what it checks, the pages that depend on it, function
     ("process_names", "process names resolved", ["metabolism", "tf"], check_process_names),
+    ("ids_once", "each molecule listed once", ["molecules"], check_ids_once),
     ("flux_order", "reaction flux order", ["metabolism", "reaction"], check_flux_order),
     ("exchange_order", "exchange flux order and sign", ["uptake"], check_exchange_order),
     ("tf_binding", "transcription-factor binding consistency", ["tf"], check_tf_binding),

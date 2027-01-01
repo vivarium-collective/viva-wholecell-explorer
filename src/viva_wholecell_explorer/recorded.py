@@ -28,6 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
+from viva_wholecell_explorer import molecule_ids
+
 PREFIX = "recorded:"
 # (n_species, n_rows) int64, memory-mapped. int64: water's count (~3e10) overflows int32 and showed
 # as a negative number; the file was renamed so a cached int32 copy is rebuilt, not reused.
@@ -144,6 +146,7 @@ class RecordedRun:
         self.last_recorded = self.verified_until
         self.bulk_ids: list = []
         self.species_index: dict = {}
+        self.repeated_ids: dict = {}
         self._bulk = None
         # a distilled run keeps a few molecules as their own columns (its manifest says which)
         from viva_wholecell_explorer.run_view import column_species
@@ -237,7 +240,8 @@ class RecordedRun:
             os.replace(tmp, ids_path)
             src_path.write_text(json.dumps(stamp), encoding="utf-8")
         self.bulk_ids = json.loads(ids_path.read_text(encoding="utf-8"))
-        self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
+        self.species_index = molecule_ids.positions(self.bulk_ids)      # an id listed twice has no count
+        self.repeated_ids = molecule_ids.repeated(self.bulk_ids)
         self._bulk = np.load(path, mmap_mode="r")
 
     # -- what RunLedger answers, from the output -------------------------------
@@ -273,7 +277,7 @@ class RecordedRun:
         if self._bulk is None:
             return None
         a, b = np.asarray(self._bulk[:, 0], dtype=float), np.asarray(self._bulk[:, -1], dtype=float)
-        return {sid: (float(a[i]), float(b[i])) for i, sid in enumerate(self.bulk_ids)}
+        return {sid: (float(a[i]), float(b[i])) for sid, i in self.species_index.items()}
 
     def species(self, species_id: str, **_):
         c = self.bulk_counts(species_id)

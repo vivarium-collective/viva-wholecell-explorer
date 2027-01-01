@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from viva_wholecell_explorer import builders, run_view
+from viva_wholecell_explorer import builders, molecule_ids, run_view
 from viva_wholecell_explorer_builders.v2ecoli.names import base_of  # noqa: F401
 from viva_wholecell_explorer_builders.v2ecoli.regulation import TF_TYPE_LABEL  # noqa: F401
 
@@ -183,7 +183,7 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
                            te_source=ms.get("te"))
                 if series is not None:
                     pr = series.protein(mid, n_bins)
-                    row["run"] = {k: pr[k] for k in ("first", "last", "mean")} if pr else None
+                    row["run"] = {k: pr.get(k) for k in ("first", "last", "mean", "missing")} if pr else None
                 out["proteins"].append(row)
     if r["tf"] is not None:
         tf = reg["tfs"][r["tf"]]
@@ -342,17 +342,20 @@ class ExpressionSeries:
         self.rows = np.arange(n)
         self.a, self.valid = {}, {}
         n_mrna = sum(1 for c in reg["cistrons"] if c.get("mrna_pos", -1) >= 0)
-        mrna, counted = np.zeros((n_mrna, n), np.float64), set()
+        mrna, counted, unknown = np.zeros((n_mrna, n), np.float64), set(), set()
         for c in reg["cistrons"]:
             p = c.get("mrna_pos", -1)
             if p < 0:
                 continue
             for u in c["tus"]:
                 x = run.bulk_counts(reg["tus"][u]["id"])
-                if x is not None:
+                if x is None:
+                    unknown.add(p)
+                else:
                     mrna[p] += x[:n]
                     counted.add(p)
-        self.counted_mrna = counted               # genes none of whose units the run counted: no series, not 0
+        counted -= unknown
+        self.counted_mrna = counted               # a gene with a unit the run did not count: no series, not 0 or a part
         if counted:
             self.a["mrna"] = mrna
             self.valid["mrna"] = np.ones(n, bool)
@@ -742,8 +745,9 @@ class ExpressionSeries:
                 "full": full[have].astype(int).tolist() if full is not None else None,
                 "partial": part[have].astype(int).tolist() if part is not None else None}
 
-    def bound_per_tick(self, j) -> np.ndarray:
-        """Copies of TF j bound to promoters after each tick.
+    def bound_per_tick(self, j) -> "np.ndarray | None":
+        """Copies of TF j bound to promoters after each tick. None when the run has no count of the TF, or
+        no record of what each process changed.
 
         Bound TFs are out of bulk; tf_unbinding returns every one of them at
         the start of the next tick, so the count bound after tick k is what
@@ -757,6 +761,8 @@ class ExpressionSeries:
         n = len(self.run.times)
         if not sid or not n:
             return np.zeros(n)
+        if self.run.bulk_counts(sid) is None or not getattr(self.run, "writers", None):
+            return None
         released = self.run.writer_delta(sid, "ecoli-tf-unbinding")
         bound = self.run.writer_delta(sid, "ecoli-tf-binding")
         if released is None or bound is None:
@@ -767,7 +773,8 @@ class ExpressionSeries:
 
     def protein_total(self, mon: str):
         """Every copy of a protein after each tick, and where it is: free, in
-        each complex, in active machinery, in promoter-bound TFs."""
+        each complex, in active machinery, in promoter-bound TFs. The total is None when the run has no count
+        for one of them (``not_counted``): what is left would look like every copy."""
         return self._copies(mon, self.reg["membership"].get(mon, []), self.reg["machinery"].get(mon) or {},
                             self.reg["tf_parts"].get(mon, []))
 
@@ -788,6 +795,19 @@ class ExpressionSeries:
             return None
         return self._copies(cid, self.reg["rna_membership"][cid], (self.reg.get("rna_machinery") or {}).get(cid) or {}, [])
 
+    def not_counted(self, mon: str) -> list:
+        """The places the copies of a protein, a complex or an RNA can be that the run has no count for:
+        [{"where", "kind", "why"}]."""
+        of = lambda *keys: [(self.reg.get(k) or {}).get(mon) for k in keys]          # noqa: E731
+        membership = next((x for x in of("membership", "complex_membership", "rna_membership") if x), [])
+        machinery = next((x for x in of("machinery", "complex_machinery", "rna_machinery") if x), {})
+        tf_parts = (self.reg.get("tf_parts") or {}).get(mon) or [[tf["index"], 1.0] for tf in self.reg["tfs"] if tf["id"] == mon]
+        why = lambda s: molecule_ids.why_missing(self.run, s)          # noqa: E731
+        return ([{"where": s, "kind": "molecule", "why": why(s)} for s, k in membership if k and self.run.bulk_counts(s) is None]
+                + [{"where": u, "kind": "machinery", "why": why(u)} for u, k in machinery.items() if k and self.run.unique_counts(u) is None]
+                + [{"where": self.reg["tfs"][j]["id"], "kind": "bound TF", "why": why(self.reg["tfs"][j].get("species"))}
+                   for j, k in tf_parts if k and self.bound_per_tick(j) is None])
+
     def _copies(self, mon: str, membership, machinery, tf_parts):
         n = len(self.run.times)
         # unique molecules can be checked over fewer ticks than bulk ones (RunLedger): a total that
@@ -795,7 +815,7 @@ class ExpressionSeries:
         if machinery:
             n = min(n, getattr(self.run, "n_unique_ticks", n))
         total = np.zeros(n)
-        parts = []
+        parts, whole_ = [], True
         for sid, k in membership:
             c = self.run.bulk_counts(sid)
             if c is not None and k:
@@ -804,6 +824,8 @@ class ExpressionSeries:
                 parts.append({"where": sid, "kind": "free" if base_of(sid) == mon else "complex",
                               "n_per": k, "last": float(k * c[-1]) if n else 0.0,
                               "mean": float(k * c.mean()) if n else 0.0})
+            elif k:
+                whole_ = False
         for utype, k in machinery.items():
             c = self.run.unique_counts(utype)
             if c is not None:
@@ -811,13 +833,19 @@ class ExpressionSeries:
                 total += k * c
                 parts.append({"where": utype, "kind": "machinery", "n_per": k,
                               "last": float(k * c[-1]) if n else 0.0, "mean": float(k * c.mean()) if n else 0.0})
+            elif k:
+                whole_ = False
         for j, k in tf_parts:
-            b = self.bound_per_tick(j)[:n]
+            b = self.bound_per_tick(j)
+            if b is None:
+                whole_ = whole_ and not k
+                continue
+            b = b[:n]
             total += k * b
             parts.append({"where": self.reg["tfs"][j]["id"], "kind": "bound TF",
                           "n_per": k, "last": float(k * b[-1]) if n else 0.0, "mean": float(k * b.mean()) if n else 0.0})
         parts.sort(key=lambda x: -x["mean"])
-        return total, parts
+        return (total if whole_ else None), parts
 
     def translation(self, m, n_bins):
         """One protein's translation in the run (m: its index in the model's monomers): its share of
@@ -848,6 +876,9 @@ class ExpressionSeries:
 
     def protein(self, mon, n_bins):
         s, parts = self.protein_total(mon)
+        if s is None:
+            return {"count": None, "first": None, "last": None, "mean": None, "ends_before_s": None,
+                    "parts": [p for p in parts if p["mean"] > 0][:8], "missing": self.not_counted(mon)}
         have = np.ones(len(s), bool)
         return {"count": self._bins(s, have, n_bins, steps=True), "first": float(s[0]) if len(s) else None,
                 "last": float(s[-1]) if len(s) else None, "mean": float(s.mean()) if len(s) else None,
@@ -857,9 +888,9 @@ class ExpressionSeries:
 
     def tf_bound(self, j, n_bins):
         s = self.bound_per_tick(j)
-        have = np.ones(len(s), bool)
-        out = {"count": self._bins(s, have, n_bins, steps=True),
-               "mean": float(s.mean()) if len(s) else None, "max": float(s.max()) if len(s) else None}
+        known = s is not None and len(s) > 0
+        out = {"count": self._bins(s, np.ones(len(s), bool), n_bins, steps=True) if known else None,
+               "mean": float(s.mean()) if known else None, "max": float(s.max()) if known else None}
         # tf_binding's own numbers each tick: promoter copies it could bind, the chance each is
         # bound, and how many it bound (no more than its free active copies)
         for key, name in (("tf_avail", "available"), ("tf_p", "p_bound"), ("tf_nbound", "promoters_bound")):

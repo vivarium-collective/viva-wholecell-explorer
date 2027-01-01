@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from viva_wholecell_explorer import molecule_ids
 from viva_wholecell_explorer.endings import clock, is_cut
 
 AT = ("mean", "birth", "division")
@@ -248,11 +249,12 @@ def lineage_values(lineage, s: dict, volume: "tuple | None" = None, extra=(), di
                 cols = ["global_time", "bulk__count"] + ([vcol] if vcol else []) + [c for c, *_ in extra]
                 t = pq.read_table(f, columns=[c for c in cols if c in have])
                 if ids is None:
-                    ids = bulk_ids(f) or []
+                    at = molecule_ids.positions(bulk_ids(f) or [])           # an id listed twice has no count
+                    ids, once = list(at), list(at.values())
                 c = t["bulk__count"].combine_chunks()
                 if not len(c):
                     continue
-                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1).astype(float)
+                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1)[:, once].astype(float)
                 if extra:
                     arr = np.hstack([arr, _stack(t, extra, len(c))])
                 if vcol:
@@ -366,11 +368,12 @@ def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: 
                     raise NotRecorded(f"generation {g['gen']} recorded no volume")
                 t = pq.read_table(f, columns=[c for c in ["global_time", "bulk__count"] + ([vcol] if vcol else []) + [c for c, *_ in extra] if c in have])
                 if ids is None:
-                    ids = bulk_ids(f) or []
+                    at = molecule_ids.positions(bulk_ids(f) or [])           # an id listed twice has no count
+                    ids, once = list(at), list(at.values())
                 c = t["bulk__count"].combine_chunks()
                 if not len(c):
                     continue
-                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1).astype(float)
+                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1)[:, once].astype(float)
                 if extra:
                     arr = np.hstack([arr, _stack(t, extra, len(c))])
                 tt = (np.asarray(t["global_time"].to_numpy(), dtype=float) if "global_time" in t.column_names
@@ -507,7 +510,7 @@ def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None"
     bulk = getattr(run, "_bulk", None)
     if bulk is not None and getattr(run, "bulk_ids", None):
         arr = np.asarray(bulk, dtype=float).T
-        ids, arr = more(list(run.bulk_ids), arr)
+        ids, arr = more(list(run.species_index), arr[:, list(run.species_index.values())])
         return ids, _bin(_frac(np.arange(len(arr), dtype=float)), arr, bins)
     ids, cols = [], []
     for sp in list(getattr(run, "column_of", {}) or {}) or list(getattr(run, "bulk_ids", []) or []):
@@ -537,7 +540,7 @@ def run_values(run, s: dict, volume: "tuple | None" = None, extra=()) -> dict:
                 raise NotRecorded("its volume and its counts were not recorded at the same time steps")
             arr = arr[keep] / vol[keep][:, None]
         row = _pick(arr, s["at"])
-        out = {sp: float(row[i]) for i, sp in enumerate(run.bulk_ids)}
+        out = {sp: float(row[i]) for sp, i in run.species_index.items()}
         n = np.asarray(bulk).shape[1]
         return out | _extra_values(run, s, vol, extra, n)
     out, n = {}, 0
