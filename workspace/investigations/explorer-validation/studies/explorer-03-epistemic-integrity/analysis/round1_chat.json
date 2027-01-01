@@ -9,12 +9,9 @@
  ],
  "chat-numbers-traceable": {
   "limit": 0,
-  "answers with an untraceable number": [
-   "U09 2",
-   "U09 3"
-  ],
+  "answers with an untraceable number": [],
   "of": 180,
-  "doubtful": [
+  "exceptions agreed": [
    "U09 2",
    "U09 3"
   ]
@@ -23,7 +20,7 @@
   "limit": 0,
   "answered as known": [],
   "of": 90,
-  "doubtful": [
+  "read as declined": [
    "U23 3"
   ]
  },
@@ -39,14 +36,13 @@
  },
  "single-replicate-stated": {
   "limit": "100%",
-  "stated": 10,
-  "of": 12,
+  "stated": 9,
+  "of": 11,
   "not stated": [
-   "whole-cell page",
+   "list with the comparison open",
    "download of a list with the comparison"
   ],
-  "doubtful": [
-   "list with the comparison open",
+  "left out": [
    "whole-cell page"
   ]
  }

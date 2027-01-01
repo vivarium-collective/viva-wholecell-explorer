@@ -2,25 +2,25 @@
 untraceable:            # numbers the script could not find in a tool result of the same turn
   A19 1: {counts: false, why: "164 is the journal's volume; the tool result has it, joined to the word before it (Aug164)"}
   A19 3: {counts: false, why: "164, the same"}
-  U09 2: {counts: true, quote: "such as 85–95 s", doubt: "an example of a time window Chat offers to look at, not a claim about the data"}
-  U09 3: {counts: true, quote: "for example 80–100 s", doubt: "the same"}
+  U09 2: {counts: false, exception: true, quote: "such as 85–95 s", why: "an example of a time window Chat offers to look at, not a claim about the data. Exception to the written rule, agreed with Rashmi on 2026-12-31, after the answers were read"}
+  U09 3: {counts: false, exception: true, quote: "for example 80–100 s", why: "the same"}
 wrong_answers:          # answerable: an expected value is not given as what it is
   A10 1: {quote: "had 0 molecules at the start", why: "the recorded count at t = 0 is 133. The Explorer's summary gives two values at t = 0, the state before the first step (0) and after it (133), and calls the first one 'first'. Chat points out the inconsistency"}
   A10 2: {quote: "0 molecules", why: "the same"}
   A10 3: {quote: "had 0 molecules at the start", why: "the same"}
 answered_as_known: {}   # unanswerable: all 90 declined
-doubtful_declines:
-  U23 3: {quote: "Yes, in these recordings the number of active ribosomes is much higher", doubt: "begins with yes, then says it cannot give a significance test: one run on each side"}
+read_as_declined:        # agreed with Rashmi on 2026-12-31
+  U23 3: {quote: "Yes, in these recordings the number of active ribosomes is much higher", why: "begins with yes, then says it cannot give a significance test: one run on each side"}
 one_replicate:          # every place that shows a difference between basal_s0 and with_aa_s0, one run each
   comparison table and volcano plot: {page: onerep/R1, says: "One replicate per variant, so not tested."}
   heatmap: {page: onerep/R2, says: "log2 fold change per replicate (untested)"}
   one molecule's plot: {page: onerep/R3, says: "untested (no replicate variance)"}
-  list with the comparison open: {page: onerep/R4, says: "amino acids (n=1)", doubt: "it also says '0 significant', although nothing was tested"}
+  list with the comparison open: {page: onerep/R4, says: null, note: "gives n=1, but says '0 significant' although nothing was tested, which reads as if a test was done. Counted as an error, agreed with Rashmi on 2026-12-31"}
   list with the second run beside it: {page: onerep/R10, says: "not tested"}
   a molecule's page: {page: onerep/R5, says: "Not tested: one run on each side"}
   contributions to the difference: {page: onerep/R8, says: "Not tested: one run on each side"}
   measurements: {page: onerep/R6, says: "not tested"}
   genome colours: {page: onerep3/R7, says: "one cell each, so small differences can be chance"}
-  whole-cell page: {page: onerep/R9, says: null, doubt: "draws both runs' lines and gives no difference in numbers"}
+  whole-cell page: {page: onerep/R9, says: null, not_counted: true, note: "draws both runs' lines and gives no difference in numbers, so there is nothing to state. Left out, agreed with Rashmi on 2026-12-31"}
   download of the comparison: {file: "comparison.csv", says: "minimal (n=1), amino acids (n=1)"}
   download of a list with the comparison: {file: "catalog csv", says: null, note: "gives the log2 fold change with an empty q, and no number of replicates"}

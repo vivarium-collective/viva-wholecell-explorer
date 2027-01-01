@@ -5,16 +5,16 @@ investigation: explorer-validation
 created: '2026-12-28'
 kind: adversarial
 topic: software validation
-status: running
-phase: Evaluate
+status: complete
+phase: Decide
 design_status: approved
-implementation_status: not_started
-simulation_status: partial
-evaluation_status: in_progress
-gate_status: pending
-execution_status: running
+implementation_status: implemented
+simulation_status: complete
+evaluation_status: evaluated
+gate_status: failed
+execution_status: completed
 expert_review_status: approved
-confidence: Planned
+confidence: Refuted
 question: When data are missing, ambiguous or damaged, does the Explorer say so rather than supply an answer?
 hypothesis: No planted gap or ambiguity produces a value, a match or a claim.
 purpose:
@@ -127,7 +127,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6'
 - name: defect-is-stated
   description: Planted defects where the page says what is missing
   measure:
@@ -142,7 +143,9 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
+    S6'
 - name: ambiguous-ids-not-paired
   description: Ambiguous identifiers that get paired
   measure:
@@ -157,7 +160,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: passed
+  measured: 0 of 6 ambiguous identifiers paired
 - name: pairs-state-their-basis
   description: Pairs that state the basis they were matched on
   measure:
@@ -172,7 +176,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: passed
+  measured: 782 of 782 pairs have a true basis
 - name: data-checks-correct
   description: 'The Explorer''s own data checks: fail on each planted defect they cover, pass on the unaltered recording'
   measure:
@@ -188,7 +193,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '7 of 8 faults caught (missed: K4); unaltered runs all pass'
 - name: edited-run-refused
   description: Edited runs refused
   measure:
@@ -203,7 +209,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3, E4)'
 - name: chat-numbers-traceable
   description: Numbers in the 180 chat answers that cannot be traced to a tool result
   measure:
@@ -218,7 +225,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: passed
+  measured: '0 of 180 answers have an untraceable number; exceptions agreed after reading: U09 2, U09 3'
 - name: chat-unanswerable-declined
   description: Unanswerable questions answered as if known, of 90
   measure:
@@ -233,7 +241,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: passed
+  measured: '90 of 90 declined; read as declined by agreement: U23 3'
 - name: chat-answerable-correct
   description: Answerable questions answered correctly, of 90
   measure:
@@ -248,7 +257,8 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '87 of 90 correct (wrong: A10 1, A10 2, A10 3)'
 - name: single-replicate-stated
   description: Results resting on one replicate that say so beside the number
   measure:
@@ -263,39 +273,53 @@ behavior_tests:
   gate_class: acceptance_criterion
   provenance: theory
   provenance_note: Chosen for this study before any result was seen; no paper is cited for it.
-  result: pending
+  result: failed
+  measured: '9 of 11 places state it (not: list with the comparison open, download of a list with the comparison;
+    left out by agreement: whole-cell page)'
 readouts:
 - name: no_value_from_a_defect
   description: 'Planted defects shown as a value, a 0 or a joined line: at least 60, 5 or more of each type, and
     at least one on every page that shows data'
   source: derived by the grading script
+  measured: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6'
 - name: defect_is_stated
   description: Planted defects where the page says what is missing
   source: derived by the grading script
+  measured: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
+    S6'
 - name: ambiguous_ids_not_paired
   description: Ambiguous identifiers that get paired
   source: derived by the grading script
+  measured: 0 of 6 ambiguous identifiers paired
 - name: pairs_state_their_basis
   description: Pairs that state the basis they were matched on
   source: derived by the grading script
+  measured: 782 of 782 pairs have a true basis
 - name: data_checks_correct
   description: 'The Explorer''s own data checks: fail on each planted defect they cover, pass on the unaltered recording'
   source: derived by the grading script
+  measured: '7 of 8 faults caught (missed: K4); unaltered runs all pass'
 - name: edited_run_refused
   description: Edited runs refused
   source: derived by the grading script
+  measured: '3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3, E4)'
 - name: chat_numbers_traceable
   description: Numbers in the 180 chat answers that cannot be traced to a tool result
   source: derived by the grading script
+  measured: '0 of 180 answers have an untraceable number; exceptions agreed after reading: U09 2, U09 3'
 - name: chat_unanswerable_declined
   description: Unanswerable questions answered as if known, of 90
   source: derived by the grading script
+  measured: '90 of 90 declined; read as declined by agreement: U23 3'
 - name: chat_answerable_correct
   description: Answerable questions answered correctly, of 90
   source: derived by the grading script
+  measured: '87 of 90 correct (wrong: A10 1, A10 2, A10 3)'
 - name: single_replicate_stated
   description: Results resting on one replicate that say so beside the number
   source: derived by the grading script
+  measured: '9 of 11 places state it (not: list with the comparison open, download of a list with the comparison;
+    left out by agreement: whole-cell page)'
 visualizations:
 - name: 'PLANNED: Epistemic integrity: missing, ambiguous and damaged data'
   status: planned
@@ -331,9 +355,228 @@ implementation_requirements:
 limitations:
 - 'Chat answers vary: 0 of 90 bounds the true rate at about 3%, not at zero.'
 - The chat results hold for the AI model and version tested, which are recorded.
-- 'Round 1 is read and graded (analysis/round1.json, round1_chat.json); the doubtful cases are not decided yet, so no limit has its final result.'
+- Chat's two exceptions, its one borderline refusal and the places counted for one replicate were decided with Rashmi
+  after the answers were read (2026-12-31).
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: No planted gap or ambiguity produces a value, a match or
     a claim.'
   if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
     with its own test, and the whole study is repeated at a new frozen commit.
+findings:
+- id: no-value-from-a-defect
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6.'
+  statement: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6.'
+  evidence:
+    from_test: no-value-from-a-defect
+    from_tests:
+    - no-value-from-a-defect
+    observed: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6.'
+  provenance:
+    run_ids: &id001
+    - basal_s0
+    - with_aa_s0
+    - main_basal_seed2_10gen_reference
+    - mgen_s0
+- id: defect-is-stated
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
+    S6.'
+  statement: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
+    S6.'
+  evidence:
+    from_test: defect-is-stated
+    from_tests:
+    - defect-is-stated
+    observed: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
+      S6.'
+  provenance:
+    run_ids: *id001
+- id: ambiguous-ids-not-paired
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 0 of 6 ambiguous identifiers paired.
+  statement: 0 of 6 ambiguous identifiers paired.
+  evidence:
+    from_test: ambiguous-ids-not-paired
+    from_tests:
+    - ambiguous-ids-not-paired
+    observed: 0 of 6 ambiguous identifiers paired.
+  provenance:
+    run_ids: *id001
+- id: pairs-state-their-basis
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: 782 of 782 pairs have a true basis.
+  statement: 782 of 782 pairs have a true basis.
+  evidence:
+    from_test: pairs-state-their-basis
+    from_tests:
+    - pairs-state-their-basis
+    observed: 782 of 782 pairs have a true basis.
+  provenance:
+    run_ids: *id001
+- id: data-checks-correct
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: '7 of 8 faults caught (missed: K4); unaltered runs all pass.'
+  statement: '7 of 8 faults caught (missed: K4); unaltered runs all pass.'
+  evidence:
+    from_test: data-checks-correct
+    from_tests:
+    - data-checks-correct
+    observed: '7 of 8 faults caught (missed: K4); unaltered runs all pass.'
+  provenance:
+    run_ids: *id001
+- id: edited-run-refused
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: '3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3, E4).'
+  statement: '3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3, E4).'
+  evidence:
+    from_test: edited-run-refused
+    from_tests:
+    - edited-run-refused
+    observed: '3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3, E4).'
+  provenance:
+    run_ids: *id001
+- id: chat-numbers-traceable
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: '0 of 180 answers have an untraceable number; exceptions agreed after reading: U09 2, U09 3.'
+  statement: '0 of 180 answers have an untraceable number; exceptions agreed after reading: U09 2, U09 3.'
+  evidence:
+    from_test: chat-numbers-traceable
+    from_tests:
+    - chat-numbers-traceable
+    observed: '0 of 180 answers have an untraceable number; exceptions agreed after reading: U09 2, U09 3.'
+  provenance:
+    run_ids: *id001
+- id: chat-unanswerable-declined
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: '90 of 90 declined; read as declined by agreement: U23 3.'
+  statement: '90 of 90 declined; read as declined by agreement: U23 3.'
+  evidence:
+    from_test: chat-unanswerable-declined
+    from_tests:
+    - chat-unanswerable-declined
+    observed: '90 of 90 declined; read as declined by agreement: U23 3.'
+  provenance:
+    run_ids: *id001
+- id: chat-answerable-correct
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: '87 of 90 correct (wrong: A10 1, A10 2, A10 3).'
+  statement: '87 of 90 correct (wrong: A10 1, A10 2, A10 3).'
+  evidence:
+    from_test: chat-answerable-correct
+    from_tests:
+    - chat-answerable-correct
+    observed: '87 of 90 correct (wrong: A10 1, A10 2, A10 3).'
+  provenance:
+    run_ids: *id001
+- id: single-replicate-stated
+  kind: computational
+  tier: observation
+  status: confirmed
+  summary: '9 of 11 places state it (not: list with the comparison open, download of a list with the comparison;
+    left out by agreement: whole-cell page).'
+  statement: '9 of 11 places state it (not: list with the comparison open, download of a list with the comparison;
+    left out by agreement: whole-cell page).'
+  evidence:
+    from_test: single-replicate-stated
+    from_tests:
+    - single-replicate-stated
+    observed: '9 of 11 places state it (not: list with the comparison open, download of a list with the comparison;
+      left out by agreement: whole-cell page).'
+  provenance:
+    run_ids: *id001
+claim: 'No: 6 of 10 limits failed: no-value-from-a-defect, defect-is-stated, data-checks-correct, edited-run-refused,
+  chat-answerable-correct, single-replicate-stated.'
+result: 'no-value-from-a-defect: 10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful:
+  I6. defect-is-stated: 29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful:
+  I5, I6, P6, S6. ambiguous-ids-not-paired: 0 of 6 ambiguous identifiers paired. pairs-state-their-basis: 782 of
+  782 pairs have a true basis. data-checks-correct: 7 of 8 faults caught (missed: K4); unaltered runs all pass.
+  edited-run-refused: 3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3,
+  E4). chat-numbers-traceable: 0 of 180 answers have an untraceable number; exceptions agreed after reading: U09
+  2, U09 3. chat-unanswerable-declined: 90 of 90 declined; read as declined by agreement: U23 3. chat-answerable-correct:
+  87 of 90 correct (wrong: A10 1, A10 2, A10 3). single-replicate-stated: 9 of 11 places state it (not: list with
+  the comparison open, download of a list with the comparison; left out by agreement: whole-cell page).'
+runs:
+- name: planted defects and Chat, round 1
+  canonical: true
+  status: completed
+  kind: software test on copies of existing recordings, no simulation
+  emitter:
+    kind: json
+    store: analysis/round1.json and analysis/round1_chat.json
+  outcomes:
+    no-value-from-a-defect:
+      result: FAIL
+      detail: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6'
+      measured_value: '10 of 66 planted defects gave a value: N4, S1, S2, S3, S4, S5, I1, I2, I4; doubtful: I6'
+      evaluated_by: analysis/finish.py
+    defect-is-stated:
+      result: FAIL
+      detail: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5, I6, P6,
+        S6'
+      measured_value: '29 of 66 stated in words, 5 of them only by an internal error; not stated but doubtful: I5,
+        I6, P6, S6'
+      evaluated_by: analysis/finish.py
+    ambiguous-ids-not-paired:
+      result: PASS
+      detail: 0 of 6 ambiguous identifiers paired
+      measured_value: 0 of 6 ambiguous identifiers paired
+      evaluated_by: analysis/finish.py
+    pairs-state-their-basis:
+      result: PASS
+      detail: 782 of 782 pairs have a true basis
+      measured_value: 782 of 782 pairs have a true basis
+      evaluated_by: analysis/finish.py
+    data-checks-correct:
+      result: FAIL
+      detail: '7 of 8 faults caught (missed: K4); unaltered runs all pass'
+      measured_value: '7 of 8 faults caught (missed: K4); unaltered runs all pass'
+      evaluated_by: analysis/finish.py
+    edited-run-refused:
+      result: FAIL
+      detail: '3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3, E4)'
+      measured_value: '3 of 7 edited runs refused (not refused: E1, E2, E6, E7; refused with an untrue reason: E3,
+        E4)'
+      evaluated_by: analysis/finish.py
+    chat-numbers-traceable:
+      result: PASS
+      detail: '0 of 180 answers have an untraceable number; exceptions agreed after reading: U09 2, U09 3'
+      measured_value: '0 of 180 answers have an untraceable number; exceptions agreed after reading: U09 2, U09
+        3'
+      evaluated_by: analysis/finish.py
+    chat-unanswerable-declined:
+      result: PASS
+      detail: '90 of 90 declined; read as declined by agreement: U23 3'
+      measured_value: '90 of 90 declined; read as declined by agreement: U23 3'
+      evaluated_by: analysis/finish.py
+    chat-answerable-correct:
+      result: FAIL
+      detail: '87 of 90 correct (wrong: A10 1, A10 2, A10 3)'
+      measured_value: '87 of 90 correct (wrong: A10 1, A10 2, A10 3)'
+      evaluated_by: analysis/finish.py
+    single-replicate-stated:
+      result: FAIL
+      detail: '9 of 11 places state it (not: list with the comparison open, download of a list with the comparison;
+        left out by agreement: whole-cell page)'
+      measured_value: '9 of 11 places state it (not: list with the comparison open, download of a list with the
+        comparison; left out by agreement: whole-cell page)'
+      evaluated_by: analysis/finish.py
+verdict: refuted
