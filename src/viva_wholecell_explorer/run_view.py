@@ -689,11 +689,12 @@ class MetabolismFluxes:
         for j, c in zip(rx.tolist(), co.tolist()):
             series = np.zeros(n_ticks)
             series[have] = self.flux_t[j, rows[have]].astype(np.float64) * c
-            series *= inv_c2m             # dt = 1 s per tick
-            magnitude = magnitude + np.abs(series)
+            magnitude = magnitude + np.abs(series * inv_c2m)
             rid = self.rxn_ids[j]
             key = rid[: -len(" (reverse)")] if rid.endswith(" (reverse)") else rid
             per[key] = per.get(key, 0) + series
+        # converted after a reaction and its reverse are added, as in ReactionRates._net (dt = 1 s per tick)
+        per = {key: series * inv_c2m for key, series in per.items()}
         return {"reactions": per, "exchange": exchange, "recorded": recorded, "magnitude": magnitude, "have": have,
                 "exchanged": k is not None, "writer": mw}
 
@@ -856,13 +857,16 @@ class ReactionRates:
             # reverse-only reaction: the name index shows it in its real
             # direction, so its "(reverse)" flux is this equation's forward rate
             j, jr = jr, None
-        rows = self._rows
-        net = np.zeros(len(rows))
-        if j is not None:
-            net += mf.flux_t[j, rows].astype(np.float64) * self._inv
+        return {"time": self._times.tolist(), "rate": self._net(j, jr).tolist(), "reversible": jr is not None and j is not None}
+
+    def _net(self, j: int, jr: "int | None") -> np.ndarray:
+        """Forward minus reverse at every tick (reactions/s). The recorded fluxes are subtracted before they are
+        converted: the two can nearly cancel, and the rounding of each conversion would then be larger than what is left."""
+        flux = self._mf.flux_t
+        net = flux[j, self._rows].astype(np.float64)
         if jr is not None:
-            net -= mf.flux_t[jr, rows].astype(np.float64) * self._inv
-        return {"time": self._times.tolist(), "rate": net.tolist(), "reversible": jr is not None and j is not None}
+            net = net - flux[jr, self._rows].astype(np.float64)
+        return net * self._inv
 
     def of(self, rid: str) -> dict | None:
         fwd, rev = self.rate.get(rid), self.rate.get(rid + " (reverse)")
@@ -870,7 +874,10 @@ class ReactionRates:
             return None
         if fwd is None:                 # reverse-only: shown in its real direction
             fwd, rev = rev, None
-        out = {"forward": fwd, "reverse": rev, "net": (fwd or 0.0) - (rev or 0.0)}
+        net = fwd
+        if rev is not None and len(self._rows):
+            net = float(self._net(self._mf._idx[rid], self._mf._idx[rid + " (reverse)"]).mean())
+        out = {"forward": fwd, "reverse": rev, "net": net}
         for key, direction in ((rid, "forward"), (rid + " (reverse)", "reverse")):
             if key in self.kinetic:
                 out["kinetic"] = dict(self.kinetic[key], direction=direction)
