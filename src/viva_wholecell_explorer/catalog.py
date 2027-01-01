@@ -753,7 +753,7 @@ def own_parameters(lists: dict, eid: str) -> list:
     out = []
     for r in lists.get("amino_acids") or []:
         if r.get("href_id") == eid:
-            out.append({"at": r["at"], "group": r["group"], "label": r["param"], "value": r["value"], "units": r["units"],
+            out.append({"at": r["at"], "group": r["group"], "label": r["param"], "value": r["value"], "units": r["units"], "no_unit": r.get("no_unit", False),
                         "note": r["note"], "src": r["src"], "href_src": r["href_src"]})
     return out
 
@@ -981,6 +981,9 @@ def parameters(index, reg, cat, sub="scalars"):
                          "src": _ref(s_), "href_src": s_.get("url")})
         filters = [{"key": f"k:{k}", "label": k.replace("_", " ")}
                    for k in ("mRNA", "rRNA", "tRNA", "misc_RNA", "mature_rRNA", "mature_tRNA")]
+    for r in rows:                      # a number whose file gives no unit: said, not left as a number on its own
+        if "units" in r and not r["units"] and isinstance(r["value"], (int, float)) and not isinstance(r["value"], bool):
+            r["no_unit"] = True
     if cols and cols[0]["kind"] == "link":
         for r in rows:
             r["href_id"] = _page_of(index, r.get("href_id") or r["id"], cat)

@@ -1464,6 +1464,26 @@ def _column_unit(c: str, units: "dict | None" = None) -> str:
     return ""
 
 
+def stored_decimals(schema) -> "set | None":
+    """The columns a run stores as decimals; None when it stores every number so, counts too, and the type says nothing."""
+    import pyarrow as pa
+    own = [f for f in schema if f.name not in _SKIP]
+    if not any(pa.types.is_integer(f.type) for f in own):
+        return None
+    return {f.name for f in own if pa.types.is_floating(f.type)}
+
+
+def no_unit(column: str, unit: str, values, decimals: "set | None" = None) -> bool:
+    """Whether a page must say that a recorded column has no unit: the model gives none and it is not a whole number,
+    by how the run stores it (``stored_decimals``: 975.0 throughout is still a decimal), else by its values. Whole
+    numbers are left alone: they are nearly all counts."""
+    if unit:
+        return False
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    return bool(v.size and column in decimals) if decimals is not None else bool((v != np.floor(v)).any())
+
+
 def history_schema(run):
     """The pyarrow schema of what the run kept per tick."""
     import pyarrow.parquet as pq
@@ -1665,7 +1685,10 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
     wrote it, downsampled for plotting, with first/last/min/max/mean, and the
     model entities each is about (column_links). Vector columns (per-molecule
     arrays) are listed by name only."""
-    scalars, vectors = _scalar_columns(history_schema(run))
+    import pyarrow as pa
+    schema = history_schema(run)
+    scalars, vectors = _scalar_columns(schema)
+    decimals = stored_decimals(schema)
     t = history_table(run, ["global_time"] + scalars)
     manifest = column_species(getattr(run, "lineage", None)) if hasattr(run, "lineage") else {}
     links = column_links([c for c in scalars if c in t.column_names], index, manifest)
@@ -1688,7 +1711,7 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
             e = index.entries.get(next(x["id"] for x in lk if x["how"] == "count"), {})
             label = f"{e.get('short') or e.get('name') or label} (count)"
         groups.setdefault(column_group(c), []).append({
-            "column": c, "label": label, "unit": _column_unit(c, units),
+            "column": c, "label": label, "unit": _column_unit(c, units), "no_unit": no_unit(c, _column_unit(c, units), ok, decimals),
             "first": float(ok[0]), "last": float(ok[-1]), "min": float(ok.min()),
             "max": float(ok.max()), "mean": float(ok.mean()), "constant": bool(ok.min() == ok.max()),
             "links": [dict(x, name=(index.entries.get(x["id"], {}).get("short") or x["id"]) if index is not None
@@ -1703,14 +1726,20 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
     order = sorted(groups, key=lambda g: (g == OWN_COLUMNS, g))
     return {"time": time[idx].tolist(), "n_ticks": n, "n_drawn": int(len(idx)), "events": events,
             "groups": [{"name": g, "columns": sorted(groups[g], key=lambda x: x["label"])} for g in order],
-            "vectors": sorted(vectors), "n_columns": sum(len(v) for v in groups.values())}
+            "vectors": sorted(vectors),
+            # lists of decimals (by their stored type: the lists are not read here) whose unit the model does not give
+            "vectors_no_unit": sorted(c for c in vectors if not _column_unit(c, units)
+                                      and pa.types.is_floating(schema.field(c).type.value_type)),
+            "n_columns": sum(len(v) for v in groups.values())}
 
 
 def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: "int | None" = None) -> "dict | None":
     """What a run recorded about one model entity, from the columns tied to it
     (column_links) -- or to a complex it is part of (reg's membership) --
     grouped by the listener that wrote them: one panel per listener and unit."""
-    scalars, _ = _scalar_columns(history_schema(run))
+    schema = history_schema(run)
+    scalars, _ = _scalar_columns(schema)
+    decimals = stored_decimals(schema)
     manifest = column_species(getattr(run, "lineage", None)) if hasattr(run, "lineage") else {}
     links = column_links(scalars, index, manifest)
     related = {eid: None}
@@ -1744,12 +1773,14 @@ def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: "
             # "self": the entity's own count -- the run's own column for it, or its unique type's count --
             # the quantity a molecule page's count chart already draws, so the page need not repeat it
             p["series"].append({"name": name, "source": c, "first": float(v[0]), "last": float(v[-1]),
+                                "no_unit": x["how"] != "count" and no_unit(c, key[1], v, decimals),
                                 "self": x["id"] == eid and x["how"] in ("count", "type"),
                                 "values": [None if not np.isfinite(q) else float(q) for q in v[idx]]})
     out = []
     for p in panels.values():
         vals = [q for s_ in p["series"] for q in s_["values"] if q is not None]
         p["constant"] = bool(vals) and min(vals) == max(vals)
+        p["no_unit"] = any(s_["no_unit"] for s_ in p["series"])
         out.append(p)
     out.sort(key=lambda p: (p["how"] != "count", p["title"]))
     events = []
@@ -1803,9 +1834,8 @@ def recorded_entities(run, index=None) -> dict:
 # one column across every generation of a lineage
 # --------------------------------------------------------------------------- #
 
-def lineage_columns(lineage) -> list:
-    """(column, label, unit) of every scalar numeric column a lineage kept."""
-    import pyarrow as pa
+def lineage_schema(lineage):
+    """The pyarrow schema of what a lineage kept; None when it kept no per-tick output."""
     import pyarrow.parquet as pq
     from viva_wholecell_explorer.lineages import history_files, lineage_meta
     lin = Path(lineage)
@@ -1817,8 +1847,17 @@ def lineage_columns(lineage) -> list:
         from viva_wholecell_explorer.integrity import check_parquet
         files = check_parquet(lin, history_files(lin))
         if not files:
-            return []
+            return None
         schema = pq.read_schema(files[0])
+    return schema
+
+
+def lineage_columns(lineage) -> list:
+    """(column, label, unit) of every scalar numeric column a lineage kept."""
+    import pyarrow as pa
+    schema = lineage_schema(lineage)
+    if schema is None:
+        return []
     out = []
     units = declared(None).get("column_units") or {}
     for f in schema:
@@ -1849,7 +1888,7 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
     if meta["kept"] == "distilled":
         from viva_wholecell_explorer.integrity import check_parquet
         distilled = check_parquet(lin, [distilled])[0]
-    per_gen = {}
+    per_gen, decimals = {}, None
     src = column
     if column.startswith("bulk:") and meta["kept"] == "distilled":
         # a distilled run keeps a few molecules as their own columns (its manifest says which)
@@ -1865,7 +1904,8 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
                     "values": [], "generations": [], "divisions": [], "not_kept": True}
         # a distilled table names its clock global_time (a runner's) or time (a study's own); one cell per
         # generation keeps no agent_id. Read what it has, as the lineage's summary does.
-        have = set(pq.read_schema(distilled).names)
+        schema = pq.read_schema(distilled)
+        have, decimals = set(schema.names), stored_decimals(schema)
         clock = "global_time" if "global_time" in have else "time"
         t = pq.read_table(distilled, columns=[clock, "generation", src] + (["agent_id"] if "agent_id" in have else []))
         names = {src: column, clock: "global_time"}
@@ -1884,8 +1924,10 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
             gen = int(parts["generation"])
             if agent_of.get(gen) and parts.get("agent_id") != agent_of[gen]:
                 continue
-            if column not in pq.read_schema(f).names:
+            schema = pq.read_schema(f)
+            if column not in schema.names:
                 continue
+            decimals = stored_decimals(schema)
             per_gen.setdefault(gen, []).append(pq.read_table(f, columns=["global_time", column]))
         import pyarrow as pa
         per_gen = {g: pa.concat_tables(ts).sort_by("global_time") for g, ts in per_gen.items()}
@@ -1915,6 +1957,7 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
     is_bulk = column.startswith("bulk:")
     return {"column": column, "label": column[5:] if is_bulk else _column_label(column),
             "unit": "count" if is_bulk else _column_unit(column),
+            "no_unit": not is_bulk and no_unit(column, _column_unit(column), [np.nan if x is None else x for x in values], decimals),
             "time": time, "values": values, "generations": out_gens, "divisions": divisions[:-1],
             "ticks": {"shown": shown, "recorded": recorded}}
 
@@ -1974,6 +2017,7 @@ def chain_series(dirs, column: str, max_points_per_gen: "int | None" = None) -> 
         if not gens:
             continue
         keep = {g["gen"] for g in gens}
+        out["no_unit"] = out.get("no_unit", False) or s.get("no_unit", False)
         seen |= keep
         t0 = min(g["start_t"] for g in gens)
         for t, v in zip(s["time"], s["values"]):
@@ -2009,6 +2053,7 @@ def process_reports(run, listeners: dict) -> list:
         schema = history_schema(run)
     except Exception:                                  # noqa: BLE001 -- no history: nothing reported
         return []
+    decimals = stored_decimals(schema)
     numeric = {f.name for f in schema
                if pa.types.is_integer(f.type) or pa.types.is_floating(f.type) or pa.types.is_boolean(f.type)}
     want = []
@@ -2028,6 +2073,6 @@ def process_reports(run, listeners: dict) -> list:
         if not v.size:
             continue
         out.append({"column": c, "listener": c.split("__")[1], "label": _column_label(c), "unit": _column_unit(c, units),
-                    "sum": float(v.sum()), "mean": float(v.mean()), "min": float(v.min()), "max": float(v.max()),
+                    "no_unit": no_unit(c, _column_unit(c, units), v, decimals), "sum": float(v.sum()), "mean": float(v.mean()), "min": float(v.min()), "max": float(v.max()),
                     "nonzero_ticks": int(np.count_nonzero(v)), "n_ticks": int(v.size)})
     return out

@@ -107,6 +107,11 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
     # how each RNA itself is degraded (a unit's whole transcript, or a mature RNA), by its id
     decay = {x["id"]: x for x in src.get("rna_decay") or []}
 
+    def of(value, record):
+        """Where a value comes from; {"missing": True} when this one's source is not given by a model that gives
+        others', so the page says so (a model that gives none at all is not said so beside every number)."""
+        return record or ({"missing": True} if src and value is not None else None)
+
     def tu_row(u):
         t = tus[u]
         tsrc = (src.get("tus") or {}).get(str(u), {})
@@ -117,7 +122,7 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
             "half_life_min": t["half_life_min"], "coordinate": t["coordinate"], "forward": t["forward"],
             "is_mRNA": t["is_mRNA"],
             "tfs": [dict(x, id=reg["tfs"][x["tf"]]["id"], gene=reg["tfs"][x["tf"]]["gene"],
-                         source=(tsrc.get("tfs") or {}).get(reg["tfs"][x["tf"]]["id"]))
+                         source=of(x["fold_bound"], (tsrc.get("tfs") or {}).get(reg["tfs"][x["tf"]]["id"])))
                     for x in sorted(t["tfs"], key=lambda x: -abs(np.log(max(x["fold_bound"], 1e-3))))],
             "ppgpp_source": tsrc.get("ppgpp"),
             "decay": decay.get(t["id"]),
@@ -146,7 +151,7 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
         row = {"id": cc["id"], "gene_id": cc["gene_id"], "half_life_min": cc["half_life_min"],
                "is_mRNA": cc["is_mRNA"], "gene_run": series.gene(c) if series is not None else None,
                "units": [tus[u]["id"] for u in cc["tus"]],      # every unit the gene is on
-               "half_life_source": ((src.get("cistrons") or {}).get(cc["id"]) or {}).get("half_life"),
+               "half_life_source": of(cc["half_life_min"], ((src.get("cistrons") or {}).get(cc["id"]) or {}).get("half_life")),
                "expression_source": ((src.get("cistrons") or {}).get(cc["id"]) or {}).get("expression")}
         if cc["id"] == eid:                        # a mature RNA's own page
             row["decay"] = next((x for k, x in decay.items() if k.rsplit("[", 1)[0] == eid and x.get("mature")), None)
@@ -163,8 +168,8 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
                                              "translation_efficiency", "te_percentile")}
         out["monomer"]["te_ranked"] = reg.get("te_ranked")       # how many proteins the percentile is among
         ms = (src.get("monomers") or {}).get(r["monomer"]) or {}
-        out["monomer"]["half_life_source"] = ms.get("half_life")
-        out["monomer"]["te_source"] = ms.get("te")
+        out["monomer"]["half_life_source"] = of(m["half_life_min"], ms.get("half_life"))
+        out["monomer"]["te_source"] = of(m["translation_efficiency"], ms.get("te"))
         if series is not None:
             out["monomer"]["run"] = series.protein(r["monomer"], n_bins)
             out["monomer"]["translation"] = series.translation(m["index"], n_bins)
@@ -179,8 +184,8 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
                 m = reg["monomers"][mid]
                 ms = (src.get("monomers") or {}).get(mid) or {}
                 row = {k: m[k] for k in ("half_life_min", "translation_efficiency", "te_percentile")}
-                row.update(id=mid, species=m["id"], cistron=reg["cistrons"][c]["id"], half_life_source=ms.get("half_life"),
-                           te_source=ms.get("te"))
+                row.update(id=mid, species=m["id"], cistron=reg["cistrons"][c]["id"], half_life_source=of(m["half_life_min"], ms.get("half_life")),
+                           te_source=of(m["translation_efficiency"], ms.get("te")))
                 if series is not None:
                     pr = series.protein(mid, n_bins)
                     row["run"] = {k: pr.get(k) for k in ("first", "last", "mean", "missing")} if pr else None
