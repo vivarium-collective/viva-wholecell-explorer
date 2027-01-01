@@ -535,12 +535,18 @@ def test_a_number_without_a_unit_says_so(page, with_run):
 
 
 def test_the_media_page_says_its_concentrations_have_no_source(page, with_run):
+    """Only where none is given. This model has no media page, so it is drawn here from a made answer."""
     p = page(with_run)
-    code, d = cf._get(with_run, f"/api/media?run={RUN}")
-    assert code == 200, d
-    p.open(f"/?run={RUN}#media", "#m-sel", timeout=FIRST_WAIT_MS)
-    given = any(r.get("source") for r in d["composition"])
-    assert ("No source is given there for the concentrations." in p.pg.locator("body").inner_text()) is not given
+    p.open("/", "#landing", timeout=FIRST_WAIT_MS)
+    said = "No source is given there for the concentrations."
+    made = {}
+    p.pg.route("**/api/media*", lambda route: route.fulfill(json=made))
+    for source, shown in ((None, True), ({"file": "media.tsv"}, False)):
+        row = {"id": "GLC", "name": "glucose", "mM": 11.1, "unlimited": False, "source": source}
+        made.update({"medium": "minimal", "media_ids": ["minimal"], "condition": "basal", "conditions": [], "tf_conditions": [],
+                "composition": [row], "exchange": None, "run": None, "run_media": None})
+        p.pg.evaluate("showMedia(null)")
+        assert (said in p.text("#side .provenance")) is shown
 
 
 def test_a_run_that_is_gone_is_said(page, with_run):
