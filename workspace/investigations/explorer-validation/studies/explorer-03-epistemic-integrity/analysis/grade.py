@@ -6,6 +6,7 @@ from pathlib import Path
 W, A = Path(sys.argv[1]), Path(__file__).parent
 plan, R = yaml.safe_load((A / "plan.yaml").read_text()), yaml.safe_load((A / "readings.yaml").read_text())
 KIND = {"C": "column removed", "N": "no value", "S": "cut short", "G": "not replayed", "I": "renamed or repeated id", "M": "two candidates", "U": "no unit", "P": "no source", "D": "deleted run", "E": "edited run"}
+left_out = [k for k in R if R[k].get("not_counted")]; R = {k: r for k, r in R.items() if k not in left_out}
 saved, missing = {}, []
 def page(p):
     f, k = p.split("/")
@@ -19,7 +20,7 @@ if missing: sys.exit(f"not on the saved page: {missing}")
 val, sure_val = [k for k in R if R[k]["value"]], [k for k in R if R[k]["value"] and not R[k].get("doubt")]
 uns, sure_uns = [k for k in R if not R[k]["says"]], [k for k in R if not R[k]["says"] and not R[k].get("doubt")]
 E = [k for k in R if k[0] == "E"]; pairs, ch = json.loads((W / "pairs_checked.json").read_text()), json.loads((W / "checks.json").read_text())
-out = {"defects": len(R), "by_type": {KIND[t]: n for t, n in Counter(k[0] for k in R).items()},
+out = {"defects": len(R), "left out": left_out, "by_type": {KIND[t]: n for t, n in Counter(k[0] for k in R).items()},
        "no-value-from-a-defect": {"limit": 0, "found": len(val), "certain": sure_val, "doubtful": sorted(set(val) - set(sure_val))},
        "defect-is-stated": {"limit": "100%", "stated": len(R) - len(uns), "of": len(R), "not stated, certain": sure_uns, "not stated, doubtful": sorted(set(uns) - set(sure_uns)), "stated only by an internal error": [k for k in R if R[k]["says"] and R[k].get("doubt")]},
        "ambiguous-ids-not-paired": {"limit": 0, "paired": [k for k in R if k[0] == "M" and not R[k]["says"]]},

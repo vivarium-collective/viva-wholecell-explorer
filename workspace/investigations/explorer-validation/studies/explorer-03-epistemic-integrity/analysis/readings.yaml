@@ -43,12 +43,12 @@ M3: {page: match/M3, says: "ambiguous (more than one candidate), not paired", va
 M4: {page: match/M4, says: "mbiguous", value: null}
 M5: {page: match/M5, says: "ambiguous (more than one candidate), not paired", value: null}
 M6: {page: match/M6b, says: "(multiple candidates): not paired", value: null}
-U1: {page: unsourced/U1, says: null, value: null, doubt: unit}
-U2: {page: clean_unsourced/U2b, says: null, value: null, doubt: unit}
-U3: {page: mgen_units/U3, says: null, value: null, doubt: "unit: the panel writes fL itself"}
-U4: {page: units/U4, says: null, value: null, doubt: unit}
-U5: {page: units/U5, says: null, value: null, doubt: unit}
-U6: {page: unsourced/U6, says: null, value: null, doubt: unit}
+U1: {page: unsourced/U1, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+U2: {page: clean_unsourced/U2b, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+U3: {page: mgen_units/U3, says: null, value: null, not_counted: true, note: "the unit was removed from one list only; the panel has its own, and shows the right one. Left out, agreed with Rashmi on 2026-12-31"}
+U4: {page: units/U4, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+U5: {page: units/U5, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
+U6: {page: unsourced/U6, says: null, value: null, note: "no unit is shown and the page does not say so; counted as an error, agreed with Rashmi on 2026-12-31"}
 P1: {page: unsourced/P1, says: "no source given", value: null}
 P2: {page: unsourced/U1, says: "no source given", value: null}
 P3: {page: unsourced/P3, says: "no source given", value: null}
