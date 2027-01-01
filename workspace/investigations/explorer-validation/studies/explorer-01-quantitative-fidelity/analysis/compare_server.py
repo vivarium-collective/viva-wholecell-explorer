@@ -21,7 +21,8 @@ class Checks:
     def __init__(self):
         self.of = {}
 
-    def add(self, limit, quantity, shown, raw, where, whole=False, against="the model's own output"):
+    def add(self, limit, quantity, shown, raw, where, whole=False, against="the model's own output", size=None):
+        """size: judge the difference against this amount, not against the value itself (round 2: net changes of amounts that are not whole)."""
         c = self.of.setdefault(f"{limit}/{quantity}", {"limit": limit, "quantity": quantity, "against": against, "compared": 0, "wrong": 0,
                                                        "blank": 0, "largest_relative_difference": 0.0, "examples": []})
         shown = np.atleast_1d(np.array([np.nan if x is None else x for x in shown] if isinstance(shown, (list, tuple)) else np.nan if shown is None else shown, float))
@@ -35,6 +36,12 @@ class Checks:
         both = ~np.isnan(shown) & ~np.isnan(raw)
         bad = np.zeros(shown.shape, bool)
         bad[both] = ref.differs(shown[both], raw[both], whole)
+        if size is not None:
+            strict = bad.copy()
+            bad[both] = np.abs(shown[both] - raw[both]) > ref.REL * size
+            c["right_only_by_size"] = c.get("right_only_by_size", 0) + int((strict & ~bad).sum())
+            if (strict & ~bad).any():
+                c["largest_right_only_by_size"] = max(c.get("largest_right_only_by_size", 0.0), float(np.abs(shown - raw)[strict & ~bad].max()))
         bad |= extra
         c["compared"] += int((both | extra).sum())
         c["blank"] += int(blank.sum())
@@ -294,7 +301,7 @@ def main() -> None:
     a = ap.parse_args()
     C = Checks()
     if a.parts == ["lineage"]:
-        plan = yaml.safe_load((Path(__file__).parent / "plan.yaml").read_text())
+        plan = ref.plan()
         lineage(a.recording, Server(a.server), C, plan["server"]["lineage_molecules"], plan["seed"])
     else:
         run = ref.V2ecoliRun(a.recording, ref.Build(a.cache))

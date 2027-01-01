@@ -13,8 +13,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import yaml
 from playwright.sync_api import sync_playwright
+
+import reference as ref
 
 UP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
 NUMBER = re.compile(r"([+−-]?)(\d[\d,]*(?:\.\d+)?)(?:×10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)|e([+-]?\d+))?\s?([kMB%])?(?![\w])")
@@ -64,9 +65,25 @@ CHARTS = """() => [...document.querySelectorAll('.chost')].filter(h => h._series
 })"""
 
 
+# every chart outside the large frames: the small ones by their class, whatever their number of points, and any other long line
 SMALL = """() => [...document.querySelectorAll('svg')].filter(s => !s.closest('.chost') && s.getBoundingClientRect().width > 40).map(s => {
-  const n = Math.max(0, ...[...s.querySelectorAll('path')].map(p => ((p.getAttribute('d') || '').match(/[ML]/g) || []).length));
-  return {points: n, says: s.getAttribute('aria-label') || '', near: (s.closest('[title]') || s).getAttribute('title') || '', text: (s.parentElement.parentElement || s.parentElement).innerText.slice(0, 160)} }).filter(x => x.points >= 50)"""
+  const d = [...s.querySelectorAll('path')].map(p => p.getAttribute('d') || ''), n = Math.max(0, ...d.map(x => (x.match(/[ML]/g) || []).length));
+  return {points: n, tiny: !!s.closest('.mini, .spark'), says: s.getAttribute('aria-label') || (s.closest('.mini') ? 'tiny chart in a table' : ''), near: (s.closest('[title]') || s).getAttribute('title') || '',
+    text: (s.parentElement.parentElement || s.parentElement).innerText.slice(0, 160), lines: [...s.querySelectorAll('path[fill=none]')].map(p => p.getAttribute('d') || '')} }).filter(x => x.tiny || x.points >= 50)"""
+
+
+def small_line(path, arrays):
+    """What a small chart's line draws: the reply's list it follows, how many steps that list has, and how far off any point is."""
+    drawn, best = points(path), None
+    for v in arrays.values():
+        at = [k for k, x in enumerate(v) if x is not None]
+        if len(at) != len(drawn) or len(drawn) < 3:
+            continue
+        for t in [range(len(v))] + [u for u in arrays.values() if len(u) == len(v) and u is not v and None not in u and all(b > a for a, b in zip(u, u[1:]))]:
+            o = off([(t[k], v[k]) for k in at], drawn)
+            if o is not None and (best is None or o < best["off"]):
+                best = {"points": len(v), "not_recorded": len(v) - len(at), "off": o}
+    return {"drawn": len(drawn), **(best or {"points": len(drawn), "not_recorded": 0, "off": None})}
 
 
 class Pages:
@@ -116,7 +133,6 @@ class Pages:
 
     def draw(self, page, each=None):
         """Every chart on the page: its points against the server's reply, where they are drawn, and one value on pointing at it."""
-        self.small += [{"page": page, "address": self.address, **x} for x in self.pg.evaluate(SMALL)]
         found = [c for c in self.pg.evaluate(CHARTS) if c["seen"]]
         if each and len(found) > each:
             found = self.rnd.sample(found, each)
@@ -124,6 +140,8 @@ class Pages:
         for rs in self.replies.values():
             for _, r in rs:
                 gather(r, arrays)
+        for x in self.pg.evaluate(SMALL):
+            self.small.append({"page": page, "address": self.address, **x, "lines": [small_line(d, arrays) for d in x["lines"]]})
         for c in found:
             for k, s in enumerate(c["series"]):
                 keep = [(t, v) for t, v in zip(s["t"], s["v"]) if v is not None]
@@ -621,7 +639,7 @@ def main() -> None:
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--control", action="store_true", help="give the page altered replies: the reader must notice")
     a = ap.parse_args()
-    seed = yaml.safe_load((Path(__file__).parent / "plan.yaml").read_text())["seed"]
+    seed = ref.plan()["seed"]
     with sync_playwright() as p:
         b = p.chromium.launch()
         P = Pages(b, a.server, a.run, f"{seed} {a.run} {a.part}", a.control)

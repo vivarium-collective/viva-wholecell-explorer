@@ -10,13 +10,12 @@ from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
-import yaml
 
 import reference as ref
 
 
 def main(src: Path, dst: Path) -> None:
-    rnd = random.Random(yaml.safe_load((Path(__file__).parent / "plan.yaml").read_text())["seed"])
+    rnd = random.Random(ref.plan()["seed"])
     shutil.copytree(src, dst)
     meta = json.loads((dst / "meta.json").read_text())
     files = ref.gen_files(dst / "parquet", meta["generation"], meta["parquet_agent_id"])

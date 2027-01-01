@@ -148,3 +148,31 @@ def test_nothing_is_graded_unless_the_control_was_found(made, control):
     made[2]("results/control.json", {"altered": 20, "found": 20, "found_but_not_altered": [], **control})
     made[0]["run_a"]["server"]["checks"][0]["wrong"] = 5
     assert set(made[1]().values()) == {"pending"}
+
+
+def small(points=100, off=0.05, n=1, says="count over the run"):
+    return {"page": "p", "address": "id=x", "points": points, "says": says, "near": "", "text": "", "lines": [{"drawn": points, "points": points, "not_recorded": 0, "off": off}] * n}
+
+
+def test_a_small_chart_of_every_step_is_right(made):
+    made[0]["run_a"]["pages"]["small"] = [small(), small(101, n=2)]
+    assert made[1]()["every-step-drawn"] == "passed"
+    assert grade.charts(made[3], grade.results(made[3])["pages"])["v2ecoli"]["small"] == 2
+
+
+@pytest.mark.parametrize("c", [small(48), small(off=None), small(off=3.0), {**small(), "lines": []}])
+def test_a_small_chart_that_averages_or_draws_something_else_fails(made, c):
+    made[0]["run_a"]["pages"]["small"] = [c]
+    assert failed(made[1]()) == ["every-step-drawn"]
+
+
+def test_a_later_round_gives_the_grade_and_the_first_stays_visible(made):
+    made[0]["run_a"]["server"]["checks"][0]["wrong"] = 5
+    made[1]()
+    first = grade.grade(made[3])
+    made[0]["run_a"]["server"]["checks"][0]["wrong"] = 0
+    made[1]()
+    got, found = grade.together([(1, made[3], "aaa", first), (2, made[3], "bbb", grade.grade(made[3]))])
+    assert got["counts-match-raw"][0] == "passed"
+    assert "Round 2, version bbb: 0 of 20" in got["counts-match-raw"][1] and "Round 1, version aaa: failed, 5 of 20" in got["counts-match-raw"][1]
+    assert "Round 1, on version aaa, failed 1 of 6 limits" in found["claim"] and len({f["id"] for f in found["findings"]}) == len(found["findings"])

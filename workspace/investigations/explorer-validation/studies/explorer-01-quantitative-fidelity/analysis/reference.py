@@ -12,6 +12,16 @@ import numpy as np
 REL = 1e-6
 
 
+def plan() -> dict:
+    """plan.yaml, with what a later round changes laid over it: STUDY1_ROUND=2 python compare_... for round 2."""
+    import os
+
+    import yaml
+    here, n = Path(__file__).resolve().parent, int(os.environ.get("STUDY1_ROUND", 1))
+    base = yaml.safe_load((here / "plan.yaml").read_text())
+    return base | (yaml.safe_load((here / f"round{n}" / "plan.yaml").read_text()) if n > 1 else {}) | {"round": n}
+
+
 def differs(shown, raw, whole=False):
     """Where two arrays differ, by the plan's rule. Blank (NaN) against blank is the same; blank against a number is not decided here."""
     a, b = np.asarray(shown, float), np.asarray(raw, float)

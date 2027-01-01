@@ -35,7 +35,7 @@ def main() -> None:
     times, amounts, scalars = ref.viva_mgen_alone(a.alone[0], a.genes)
     ask, C, meta = Server(a.server), Checks(), json.loads((a.recording / "meta.json").read_text())
     ledger = ref.Ledger(a.recording, meta)
-    n, unmatched = len(times) - 1, []
+    n, unmatched, later = len(times) - 1, [], ref.plan()["round"] > 1
     shown = set()
     for i, r in ask.each(sorted({s.rsplit("[", 1)[0] for s in meta["bulk_ids"]}), lambda i: ask("run-molecule", run=a.run, id=i)):
         for v in r.get("species", []):
@@ -47,7 +47,9 @@ def main() -> None:
             raw = amounts[s]
             C.add("counts-match-raw", "amounts, every minute", v["count"], raw, s)
             steps(C, "molecules", v["time"], times, s)
-            C.add("changes-shown-as-recorded", "net change over the run", v["net"], raw[-1] - raw[0], s)
+            whole = bool((raw == np.round(raw)).all())
+            C.add("changes-shown-as-recorded", "net change over the run", v["net"], raw[-1] - raw[0], s, whole=whole and later,
+                  size=float(np.abs(raw).max()) if later and not whole else None)             # round2/plan.yaml
             want, got = ledger.by_process(s, n), {w["path"]: w for w in v["writers"]}
             for p in want.keys() | got.keys():
                 for k in ("made", "used", "net", "active_ticks"):

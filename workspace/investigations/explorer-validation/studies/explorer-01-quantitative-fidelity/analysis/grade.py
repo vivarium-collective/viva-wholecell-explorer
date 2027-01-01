@@ -4,6 +4,9 @@
 
 One wrong value fails its limit. A limit with nothing wrong whose results are not all there stays pending. Nothing is typed in
 by hand: causes.yaml and pages_not_read.yaml hold reasons in words, and every number comes from results/.
+
+Round 1 is this folder, round 2 is round2/ with its own plan and results. The latest complete round gives the grades; every round stays
+in study.yaml with the version it tested.
 """
 import argparse
 import json
@@ -35,6 +38,12 @@ def results(here: Path) -> dict:
     return out
 
 
+def plan_of(here: Path) -> dict:
+    """A round's plan: a later round's holds only what it changes."""
+    mine = load(here, "plan.yaml")
+    return mine if "recordings" in mine else load(here.parent, "plan.yaml") | mine
+
+
 def steps_of(chart: dict, run: dict) -> set:
     """The numbers of points that mean every step: the recorded steps, or those and the starting state. A chart of a list the model has
     not written at its first steps starts at the first step that has one."""
@@ -49,7 +58,7 @@ def steps_of(chart: dict, run: dict) -> set:
 
 def charts(here: Path, pages: list) -> dict:
     """Every chart read, by model: how many draw every step, only averages, or something wrong."""
-    steps, out = load(here, "results/steps.json", {}), defaultdict(lambda: {"right": 0, "averages": Counter(), "wrong": []})
+    steps, out = load(here, "results/steps.json", {}), defaultdict(lambda: {"right": 0, "small": 0, "averages": Counter(), "wrong": []})
     for d in pages:
         whole = defaultdict(list)
         for c in d["charts"]:
@@ -65,13 +74,21 @@ def charts(here: Path, pages: list) -> dict:
             else:
                 o["averages"][title.split(":")[0] if ":" in title else title] += 1
         for c in d["small"]:
-            o["averages"]["small chart: " + c["says"].split(" over ")[0]] += 1
+            name = "small chart: " + c["says"].split(" over ")[0]
+            whole = [{"title": "", "first": None, "page": c["page"], **x} for x in c.get("lines", [])]           # round 1's reader kept no lines
+            if not whole or any(x["points"] not in steps_of(x, steps[d["run"]]) for x in whole):
+                o["averages"][name] += 1
+            elif any(x["off"] is None or x["off"] > 0.11 for x in whole):
+                o["wrong"].append(f"{d['run']} {c['address']}: {name}")
+            else:
+                o["right"] += 1
+                o["small"] += 1
     return dict(out)
 
 
 def grade(here: Path) -> dict:
     """{limit: (result, what was measured)}, the result being passed, failed or pending."""
-    plan, got = load(here, "plan.yaml"), results(here)
+    plan, got = plan_of(here), results(here)
     models = sorted({r["model"] for r in plan["recordings"].values()})
     control = load(here, "results/control.json")
     ready = bool(control) and control["found"] == control["altered"] == plan["control"]["altered_values"] and not control["found_but_not_altered"]
@@ -103,7 +120,7 @@ def grade(here: Path) -> dict:
            if k < min(want["values"]["at_least_per_page_and_kind"], there.get((m, page, kind), 10 ** 9)) and page not in ALL_READ]
     still += [f"fewer than {want['values']['at_least_per_page_and_kind']} values of {len(few)} kinds: {'; '.join(few)}"] if few else []
     still += [f"{d['run']} {d['part']} stopped early" for d in got["pages"] if d["stopped"]]
-    unread = [x["page"] for x in load(here, "pages_not_read.yaml", []) if not x.get("left_to")]
+    unread = [x["page"] for x in (load(here, "pages_not_read.yaml") or load(here.parent, "pages_not_read.yaml") or []) if not x.get("left_to")]
     still += [f"pages not opened: {', '.join(unread)}"] if unread else []
     judge("page-matches-server", sum(not v["right"] for _, v in values), len(values), "numbers read on the pages differ", still, ", ".join(f"{m} {n[m]:,}" for m in models))
 
@@ -155,6 +172,11 @@ def findings(here: Path, got: dict) -> dict:
         if gone:
             add("viva-mgen-amounts-without-a-page", "counts-match-raw", f"viva-mgen: {len(gone)} recorded amounts that change over the run have no page.",
                 f"The Explorer answers 'unknown identifier' for {', '.join(gone)}. No wrong number is shown, so no limit counts them.")
+    by_size = [(run, c) for run, c in checks if c.get("right_only_by_size")]
+    if by_size:
+        add("net-changes-right-by-the-new-rule", "changes-shown-as-recorded",
+            f"{sum(c['right_only_by_size'] for _, c in by_size)} net changes are right only by the rule written down for this round.",
+            "; ".join(f"{run}: {c['right_only_by_size']} of {c['compared']:,}, the largest off by {c['largest_right_only_by_size']:.1g}" for run, c in by_size) + ".")
     for x in load(here, "causes.yaml", []):
         hit = [(run, c) for run, c in checks if c["quantity"] in x["quantities"] and c["wrong"]]
         if hit:
@@ -163,8 +185,13 @@ def findings(here: Path, got: dict) -> dict:
     if pages:
         add("page-values", "page-matches-server", f"{got['page-matches-server'][1].split(';')[0][0].upper()}{got['page-matches-server'][1].split(';')[0][1:]}.", got["page-matches-server"][1] + ".")
         d = charts(here, r["pages"])
-        add("charts-of-averages", "every-step-drawn", f"{sum(sum(o['averages'].values()) for o in d.values())} of {sum(o['right'] + sum(o['averages'].values()) + len(o['wrong']) for o in d.values())} charts read draw averages over time windows only, not every step.",
-            "; ".join(f"{m}: " + ", ".join(f"{k} {n}" for k, n in o["averages"].most_common()) for m, o in d.items() if o["averages"]) + ".")
+        read, small, averaged = sum(o["right"] + sum(o["averages"].values()) + len(o["wrong"]) for o in d.values()), sum(o["small"] for o in d.values()), sum(sum(o["averages"].values()) for o in d.values())
+        if not averaged:
+            add("charts-draw-every-step", "every-step-drawn", f"Of {read} charts read, {small} of them small ones, {sum(len(o['wrong']) for o in d.values())} draw a point wrongly and none draws averages only.",
+                got["every-step-drawn"][1] + ".")
+        if averaged:
+            add("charts-of-averages", "every-step-drawn", f"{sum(sum(o['averages'].values()) for o in d.values())} of {sum(o['right'] + sum(o['averages'].values()) + len(o['wrong']) for o in d.values())} charts read draw averages over time windows only, not every step.",
+                "; ".join(f"{m}: " + ", ".join(f"{k} {n}" for k, n in o["averages"].most_common()) for m, o in d.items() if o["averages"]) + ".")
         off = Counter((v["page"], v["kind"], v["why"]) for d in r["pages"] for v in d["values"] if not v["right"] and v.get("why"))
         for (page, kind, why), n in off.items():
             add("rounding-not-stated", "page-matches-server", f"{page} shows a {kind} rounded to three digits without saying so.",
@@ -186,18 +213,55 @@ def findings(here: Path, got: dict) -> dict:
                                    for k, v in got.items() if v[0] != "pending"}}]}
 
 
+def rounds() -> list:
+    """[(number, folder, version tested, grades)], the complete rounds first to last; a round without results is not listed."""
+    out = []
+    for n, here in enumerate([HERE, *sorted(HERE.glob("round*/"))], 1):
+        if results(here)["server"]:
+            out.append((n, here, str(plan_of(here)["explorer_commit"]), grade(here)))
+    return out
+
+
+def together(done: list) -> tuple:
+    """The grades of the latest round with what each earlier one gave, and the findings of every round."""
+    n, here, version, got = done[-1]
+    found = findings(here, got)
+    if len(done) == 1:
+        return got, found
+    before = lambda k: "".join(f". Round {m}, version {v}: {g[k][0]}, {g[k][1]}" for m, _, v, g in done[:-1])
+    for f in found["findings"]:
+        f["summary"] = f["statement"] = f"Round {n}, version {version}: {f['summary']}"
+    found["runs"][0]["name"] += f", round {n}"
+    for m, folder, v, g in done[:-1]:
+        old = findings(folder, g)
+        for f in old["findings"]:
+            f["id"], f["summary"] = f"round-{m}-{f['id']}", f"Round {m}, version {v}: {f['summary']}"
+            f["statement"] = f["summary"]
+        old["runs"][0] |= {"name": f"comparisons, round {m}", "canonical": False}
+        found["findings"] += old["findings"]
+        found["runs"] += old["runs"]
+        lost = [k for k, x in g.items() if x[0] == "failed"]
+        found["claim"] += f" This is for version {version}. Round {m}, on version {v}, failed {len(lost)} of {len(g)} limits."
+        found["result"] = f"Round {n}, version {version}: {found['result']} Round {m}, version {v}: {old['result']}"
+    return {k: (r, f"Round {n}, version {version}: {text}{before(k)}") for k, (r, text) in got.items()}, found
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry", action="store_true", help="print the grades; write nothing")
-    dry, got, path = ap.parse_args().dry, grade(HERE), HERE.parent / "study.yaml"
+    dry, every, path = ap.parse_args().dry, rounds(), HERE.parent / "study.yaml"
+    for n, _, version, g in every:
+        print(f"Round {n}, version {version}")
+        for k, (r, text) in g.items():
+            print(f"  {k}: {r} ({text})")
+    done = [x for x in every if "pending" not in {r for r, _ in x[3].values()}] or every[:1]
+    got, found = together(done)
     study = yaml.safe_load(path.read_text())
     for t in study["behavior_tests"]:
-        t["result"], measured = got[t["name"]]
-        t["measured"] = measured
-        print(f"{t['name']}: {t['result']} ({measured})")
+        t["result"], t["measured"] = got[t["name"]]
     for r in study["readouts"]:
         r["measured"] = got[r["name"].replace("_", "-")][1]
-    study |= findings(HERE, got)
+    study |= found
     marks = {v[0] for v in got.values()}
     done = "pending" not in marks
     study |= {"status": "complete" if done else "running", "phase": "Decide" if done else "Evaluate", "evaluation_status": "evaluated" if done else "in_progress",

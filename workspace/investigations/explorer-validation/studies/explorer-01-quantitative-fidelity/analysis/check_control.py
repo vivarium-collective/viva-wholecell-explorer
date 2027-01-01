@@ -3,6 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+import reference as ref
+
 altered = json.loads(Path(sys.argv[1]).read_text())
 found = {}
 for f in sys.argv[2:]:
@@ -16,5 +18,6 @@ for f in sys.argv[2:]:
 want = {(a["molecule"] or a["column"], int(a["time"])): a["is"] for a in altered}      # steps are one second from 0
 out = {"altered": len(altered), "found": sum(found.get(k) == v for k, v in want.items()), "found_but_not_altered": sorted(map(str, found.keys() - want.keys()))}
 print(out)
-(Path(__file__).parent / "results").mkdir(exist_ok=True)
-(Path(__file__).parent / "results/control.json").write_text(json.dumps(out | {"values": altered}, indent=1) + "\n")
+here = Path(__file__).parent if ref.plan()["round"] == 1 else Path(__file__).parent / f"round{ref.plan()['round']}"
+(here / "results").mkdir(exist_ok=True)
+(here / "results/control.json").write_text(json.dumps(out | {"values": altered}, indent=1) + "\n")
