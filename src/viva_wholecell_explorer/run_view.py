@@ -70,6 +70,18 @@ def history_batches(run, columns, batch_size=64):
         yield from pf.iter_batches(batch_size=batch_size, columns=cols)
 
 
+def declared(run) -> dict:
+    """What the model that made a run declares about its output (its ``whole_cell`` module): the model of the checkout
+    the run's build lies in, else the Explorer's own. {} where there is none."""
+    from viva_wholecell_explorer import checkout
+    from viva_wholecell_explorer_builders import whole_cell
+    cache = (getattr(run, "meta", None) or {}).get("cache_dir")
+    try:
+        return whole_cell(checkout.family_of((checkout.find(cache) if cache else None) or checkout.default())) or {}
+    except checkout.NoCheckout:
+        return {}
+
+
 class RunLedger:
     def __init__(self, run_dir):
         self.dir = Path(run_dir)
@@ -118,7 +130,11 @@ class RunLedger:
                 self.verified_until = max(self.verified_until, float(all_times[last]))
         self.times = all_times[all_times <= self.verified_until]
         # unique molecules can be checked over less of the run than bulk ones
-        self.n_unique_ticks = int((all_times <= min(self.unique_verified_until, self.verified_until)).sum())
+        self._n_unique = int((all_times <= min(self.unique_verified_until, self.verified_until)).sum())
+        self._n_unique_known = None
+        # only the step the cell divided in is left, and no step failed: the model's own counts may cover it
+        self._last_step_open = (self.checked_every_tick and bool((z["tick_check_unique"] != 0).all())
+                                and self._n_unique == len(self.times) - 1)
         self.initial = z["initial"]
         # whole molecules (the E. coli models), or amounts a model keeps as real numbers (viva-mgen's
         # proteins): a recording says which (meta "counts"); counts are shown as the model keeps them
@@ -145,6 +161,31 @@ class RunLedger:
             for k in ("uniq_tick", "uniq_writer", "uniq_type", "uniq_added", "uniq_removed", "uniq_initial"):
                 setattr(self, k, z[k])
             self.unique_types = self.meta["unique_types"]
+
+    @property
+    def n_unique_ticks(self) -> int:
+        """How many ticks the unique molecules are checked for: those the recorder checked, and the one the cell
+        divided in (which the recorder cannot check: the cell is gone) when the model's own counts confirm it."""
+        n = self._n_unique_known                      # set once worked out: another thread never reads a half answer
+        if n is None:
+            n = self._n_unique_known = self._n_unique + int(self._last_step_open and self._model_confirms_last_step())
+        return n
+
+    def _model_confirms_last_step(self) -> bool:
+        """Whether the model's own count of every kind of unique molecule, recorded each tick (the column its
+        ``whole_cell`` declares), equals the recorded changes added up, at every tick with the last one."""
+        column = (declared(self).get("totals") or {}).get("machinery")
+        if not column or not getattr(self, "has_unique", False):
+            return False
+        cols = {t: column.format(t) for t in self.unique_types}
+        try:
+            t = history_table(self, ["global_time", *cols.values()])
+        except Exception:                            # noqa: BLE001 -- no output to check by: the last step stays unchecked
+            return False
+        if not set(cols.values()) <= set(t.column_names) or not np.array_equal(t["global_time"].to_numpy(), self.times):
+            return False
+        return all(np.array_equal(t[c].to_numpy(zero_copy_only=False), self._unique_series(u, len(self.times)))
+                   for u, c in cols.items())
 
     def _measurements(self):
         if getattr(self, "_meas", None) is None:
@@ -361,8 +402,11 @@ class RunLedger:
         """Active entries of one unique-molecule type after each verified tick."""
         if not self.has_unique or utype not in self.unique_types:
             return None
+        return self._unique_series(utype, self.n_unique_ticks)
+
+    def _unique_series(self, utype: str, n: int) -> np.ndarray:
+        """One type's active entries after each of the first ``n`` ticks: the initial count plus every recorded change."""
         t_i = self.unique_types.index(utype)
-        n = self.n_unique_ticks
         m = (self.uniq_type == t_i) & (self.uniq_tick < n)
         per = np.bincount(self.uniq_tick[m], weights=self.uniq_added[m] - self.uniq_removed[m],
                           minlength=n)

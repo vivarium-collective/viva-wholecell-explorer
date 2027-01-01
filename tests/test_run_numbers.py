@@ -3,12 +3,13 @@ made-up recording of six time steps. Needs no model."""
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace as NS
 
 import numpy as np
 import pytest
 
-from viva_wholecell_explorer import run_view
+from viva_wholecell_explorer import regulation, run_view
 
 ASK, DO, MET, Q = 0, 1, 2, 3                                          # the four steps that change or ask for molecules
 STEPS = ["agents/0/p_requester", "agents/0/p_evolver", "agents/0/ecoli-metabolism", "agents/0/q"]
@@ -79,6 +80,73 @@ def test_the_step_a_cell_divided_in_is_shown_when_its_updates_were_checked(tmp_p
 def test_unique_molecules_are_counted_up_to_their_own_last_check(tmp_path):
     r = _run(tmp_path)
     assert r.n_unique_ticks == 6 and r.unique_counts("X").tolist() == [4, 6, 6, 5, 5, 6]
+
+
+def _with_own_counts(tmp_path, counts, column="n_X", **files):
+    """A recording whose sixth step the recorder could not check, and the model's own count of X after each step."""
+    out = tmp_path / "own.npz"
+    np.savez(out, columns=np.array(["global_time", column]), values=np.column_stack([np.arange(1.0, 7.0), counts]))
+    return _run(tmp_path, _checked_until(2.0) | {"measurements": str(out)}, **({**_ticks([1] * 5), **files}))
+
+
+@pytest.mark.parametrize("counts, column, checked", [
+    ([4, 6, 6, 5, 5, 6], "n_X", 6),                                 # the model counted the same at every step
+    ([4, 6, 6, 5, 5, 7], "n_X", 5),                                 # not at the last one
+    ([4, 7, 6, 5, 5, 6], "n_X", 5),                                 # not at an earlier one: its count is of something else
+    ([4, 6, 6, 5, 5, 6], "other", 5)])                              # it did not record it
+def test_the_step_a_cell_divided_in_counts_when_the_models_own_counts_confirm_it(tmp_path, monkeypatch, counts, column, checked):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"totals": {"machinery": "n_{}"}})
+    r = _with_own_counts(tmp_path, counts, column)
+    assert r.n_unique_ticks == checked and r.unique_counts("X").tolist() == [4, 6, 6, 5, 5, 6][:checked]
+    assert r.unique("X")["time"][-1] == checked
+
+
+def test_two_pages_asking_at_once_get_the_same_last_step(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"totals": {"machinery": "n_{}"}})
+    r = _with_own_counts(tmp_path, [4, 6, 6, 5, 5, 6])
+    asked, read = [], r._model_confirms_last_step
+
+    def while_another_asks():
+        if not asked:                                               # a second page asks before the first has its answer
+            asked.append(None)
+            with ThreadPoolExecutor(1) as other:
+                asked[0] = other.submit(lambda: r.n_unique_ticks).result(timeout=20)
+        return read()
+
+    monkeypatch.setattr(r, "_model_confirms_last_step", while_another_asks)
+    assert r.n_unique_ticks == 6 and asked == [6]
+
+
+def test_a_step_that_failed_its_check_is_never_confirmed_afterwards(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"totals": {"machinery": "n_{}"}})
+    r = _with_own_counts(tmp_path, [4, 6, 6, 5, 5, 6], **_ticks([1] * 5, [1, 1, 1, 1, 0]))
+    assert r.n_unique_ticks == 4
+
+
+def _series(run, **reg):
+    s = regulation.ExpressionSeries.__new__(regulation.ExpressionSeries)
+    s.run, s.reg, s.times = run, {"membership": {}, "machinery": {}, "tf_parts": {}, "tfs": []} | reg, np.asarray(run.times, float)
+    return s
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_a_proteins_last_total_is_the_runs_last_or_says_how_long_before_it(tmp_path, monkeypatch, confirmed):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"totals": {"machinery": "n_{}"}} if confirmed else {})
+    r = _with_own_counts(tmp_path, [4, 6, 6, 5, 5, 6])
+    got = _series(r, membership={"A": [["A[c]", 1.0]]}, machinery={"A": {"X": 2.0}}).protein("A", 2)
+    total = r.bulk_counts("A[c]") + 2 * np.array([4, 6, 6, 5, 5, 6])
+    assert (got["last"], got["ends_before_s"]) == ((total[5], 0.0) if confirmed else (total[4], 1.0))
+
+
+@pytest.mark.parametrize("freed_at", [2, 3])                        # an earlier step, and the last
+def test_copies_a_fork_frees_from_promoters_are_not_counted_as_bound(monkeypatch, freed_at):
+    bound, freed = np.array([5, 4, 6, 7]), np.zeros(4)
+    freed[freed_at] = 2
+    left = bound - freed                                            # what each next step releases
+    of = {"ecoli-tf-binding": -bound, "ecoli-tf-unbinding": np.append(0, left[:-1]), "fork": freed}
+    monkeypatch.setattr(run_view, "declared", lambda run: {"promoter_moves": {"processes": [*of, "absent"]}})
+    s = _series(NS(times=np.arange(4), writer_delta=lambda sid, w: of.get(w)), tfs=[{"id": "T", "species": "T[c]"}])
+    assert s.bound_per_tick(0).tolist() == left.tolist()
 
 
 def test_whole_molecules_stay_whole_and_real_amounts_real(tmp_path):
