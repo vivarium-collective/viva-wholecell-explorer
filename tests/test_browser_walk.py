@@ -501,6 +501,39 @@ def test_what_a_run_did_not_record_is_said_in_words(page, with_run):
     assert "no value recorded" in i and "— fL" not in i
 
 
+def test_a_number_without_a_unit_says_so(page, with_run):
+    """A recorded decimal the model gives no unit, on its listener's page, in the measurements and on the Plots page, and
+    a parameter on its own page: the run's own answers, with the unit taken out on the way to the page."""
+    p = page(with_run)
+    code, rec = cf._get(with_run, f"/api/recorded?run={RUN}")
+    assert code == 200, rec
+    cols = [c for g in rec["groups"] for c in g["columns"] if c["column"].startswith("listeners__") and not c["constant"]]
+    col = next(c["column"] for c in cols if any(v is not None and v % 1 for v in c["values"]))
+    whole = next((c for c in cols if not c["unit"] and not c["no_unit"]), None)
+
+    def bare(route):
+        r = route.fetch()
+        d = r.json()
+        for g in d["groups"]:
+            for c in g["columns"]:
+                if c["column"] == col:
+                    c.update(unit="", no_unit=True)
+        route.fulfill(response=r, json=d)
+    p.pg.route(re.compile(r"/api/recorded(\?|$)"), bare)
+    p.open(f"/?run={RUN}#listener={col.split('__')[1]}", f'.rcchart[data-col="{col}"] svg', timeout=FIRST_WAIT_MS)
+    assert "(no unit recorded)" in p.text(f'.rcchart[data-col="{col}"] .rch')
+    p.open(f"/?run={RUN}#plots={col}", ".plotpanel svg", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("document.querySelector('.plotpanel .punit').textContent === '(no unit recorded)'")
+    if whole:                                # a count is left alone
+        p.open(f"/?run={RUN}#listener={whole['column'].split('__')[1]}", f'.rcchart[data-col="{whole["column"]}"] svg', timeout=FIRST_WAIT_MS)
+        assert "no unit" not in p.text(f'.rcchart[data-col="{whole["column"]}"] .rch')
+    said = p.pg.evaluate("[unitOr({unit: 'fg', no_unit: true}), unitOr({no_unit: true}), unitOr({}), paramUnit({units: 'g/L'}), paramUnit({no_unit: true}), paramUnit({})]")
+    assert said == ["fg", "no unit recorded", "", "g/L", '<span class="cat">no unit given</span>', ""]
+    # two series on one axis: neither is read in the other's unit
+    said = p.pg.evaluate("[[{name: 'a', no_unit: true}, {name: 'b', unit: 'fg'}], [{name: 'a', unit: 'fg'}, {name: 'b', unit: 'fg'}], [{name: 'a', no_unit: true}], []].map(axisUnit)")
+    assert said == [{"unit": "", "say": "a: no unit recorded; b: fg"}, {"unit": "fg", "say": "fg"}, {"unit": "", "say": "no unit recorded"}, {"unit": "", "say": ""}]
+
+
 def test_the_cell_players_cards_fit_a_large_window(page, with_run):
     """Loaded, with every line of words in: the drawings' column ends inside the window with nothing cut off, the charts'
     column ends with it, and the page has nothing to scroll to. A lower window keeps the charts' own height."""

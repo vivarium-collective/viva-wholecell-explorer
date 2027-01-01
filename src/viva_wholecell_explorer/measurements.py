@@ -444,13 +444,14 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
                 f = fields.setdefault(c["column"], {
                     "column": c["column"], "label": c["label"], "unit": c["unit"], "array": False})
             f.update(recorded=True, label=f.get("label") if f.get("source") else c["label"], first=c["first"],
-                     last=c["last"], constant=c["constant"], links=c.get("links") or [], array=False)
+                     last=c["last"], constant=c["constant"], links=c.get("links") or [], array=False,
+                     no_unit=not f["unit"] and bool(c.get("no_unit")))
             if how:
                 f["derived"] = how                # the run computed it; placed here by its name
         for col in recorded.get("vectors") or []:
             f = lst(listener_of(col))["fields"].setdefault(col, {
                 "column": col, "label": _column_label(col), "unit": _column_unit(col), "array": True})
-            f.update(recorded=True, array=True)
+            f.update(recorded=True, array=True, no_unit=not f["unit"] and col in (recorded.get("vectors_no_unit") or []))
     for L0 in listeners.values():
         # a store declared with no fields listed is not itself a field, once the run shows what it holds
         for c in [c for c, f in L0["fields"].items() if not f["recorded"] and any(

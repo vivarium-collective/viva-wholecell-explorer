@@ -3684,7 +3684,7 @@ async function appendTopic() {
   const x = runState.runs.find((y) => y.name === d.run);
   const src = (sr) => `${sr.source}${sr.source.startsWith("listeners__") ? "" : " (run output column)"}`;
   const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
-  const stillList = still.map((p) => `${esc(p.title)} (${p.series.map((sr) => `<span title="${esc(src(sr))}">${esc(sr.name)}</span> = <b>${valTxt(sr.first)}</b>${p.unit && p.how !== "count" ? ` ${esc(p.unit)}` : ""}`).join(", ")})`).join(" · ");
+  const stillList = still.map((p) => `${esc(p.title)} (${p.series.map((sr) => `<span title="${esc(src(sr))}">${esc(sr.name)}</span> = <b>${valTxt(sr.first)}</b>${p.how === "count" ? "" : p.unit ? ` ${esc(p.unit)}` : unitIn(sr)}`).join(", ")})`).join(" · ");
   const nStill = still.reduce((a, p) => a + p.series.length, 0);
   const across = lineageView(), perCol = true;            // a chart per column, in every view
   const genWord = across ? `over generation ${(() => { const c = curRun(); return c && (c.recorded ? c.recorded.generation : c.replay ? c.replay.generation : "") || ""; })()} (current)` : "over this generation";
@@ -3704,10 +3704,10 @@ async function appendTopic() {
     ${across ? `<p class="cat" style="margin:-6px 0 10px">One chart per column, consecutive generations. Dashed vertical lines: cell divisions.</p><div class="lc-pick" id="topic-pick"></div>` : ""}
     <div class="topicgrid">${perCol
       ? moving.flatMap((p) => p.series.map((sr) => ({p, sr}))).map(({p, sr}, i) => `<div class="tpanel">
-          <div class="rch"><b title="${esc(src(sr))}">${esc(sr.name)}</b> <span class="cat">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}</span></div>
+          <div class="rch"><b title="${esc(src(sr))}">${esc(sr.name)}</b> <span class="cat">${esc(p.title)}${unitIn({unit: p.unit, no_unit: sr.no_unit})}</span></div>
           <div id="tp-${i}" data-col="${esc(sr.source)}" data-unit="${esc(p.unit || "")}" data-name="${esc(sr.name)}"></div></div>`).join("")
       : moving.map((p, i) => `<div class="tpanel">
-          <div class="rch"><b>${esc(p.title)}</b>${p.unit ? ` <span class="cat">(${esc(p.unit)})</span>` : ""}</div>
+          <div class="rch"><b>${esc(p.title)}</b><span class="cat">${unitIn(p)}</span></div>
           <div class="legend tleg">${p.series.map((sr, k) => `<span title="${esc(src(sr))}"><i style="background:${css(`--s${(k % 4) + 1}`)}"></i>${esc(sr.name)} <span class="cat">${valTxt(sr.first)} → ${valTxt(sr.last)}</span></span>`).join("")}</div>
           <div id="tp-${i}"></div></div>`).join("")}</div>
     ${still.length ? `<div class="rcstill"><span class="cat">Constant over the generation:</span> ${stillList}</div>` : ""}`;
@@ -5290,7 +5290,7 @@ function paramPanel(title, sub, rows) {
   let g = null;
   return `<section class="panel span-2 ownparams" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">${title}</h2><div class="psub">${sub}</div></div></div>
     <div class="tablewrap"><table class="wtab"${has("note") || has("src") ? "" : ' style="max-width:640px"'}><tbody>${rows.map((r) => { const head = r.group && r.group !== g ? `<tr><td colspan="4" class="cat" style="padding-top:10px"><b>${esc(/^[a-z]+\b/.test(r.group) && !/^[a-z]+[A-Z]/.test(r.group) ? r.group.charAt(0).toUpperCase() + r.group.slice(1) : r.group)}</b></td></tr>` : ""; g = r.group;
-      return `${head}<tr data-at="${esc(r.at)}"><td>${esc(r.label)}</td><td class="num" style="white-space:nowrap">${val(r.value)}${r.units ? ` ${esc(r.units)}` : ""}</td>
+      return `${head}<tr data-at="${esc(r.at)}"><td>${esc(r.label)}</td><td class="num" style="white-space:nowrap">${val(r.value)} ${paramUnit(r)}</td>
         ${has("note") ? `<td class="cat">${esc(r.note || "")}</td>` : ""}${has("src") ? `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(r.src)}</a>` : `<span class="cat">${esc(r.src || "")}</span>`}</td>` : ""}</tr>`; }).join("")}</tbody></table></div></section>`;
 }
 async function loadOwnParams(e) {
@@ -7387,6 +7387,7 @@ function browseCell0(c, r) {
     return browseCell0({...c, vs_of: null}, r).replace("<td", `<td title="${esc(why)}"`).replace(/class="/, 'class="vsrun ');
   }
   const v = r[c.key];
+  if (c.key === "units" && r.no_unit) return `<td>${paramUnit(r)}</td>`;
   if (c.kind === "src") return `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" style="font-size:11.5px" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(v)}</a>` : `<span class="cat">${esc(v || "—")}</span>`}${r.src_rec ? srcBtn(r.src_rec) : ""}</td>`;
   if (c.kind === "used") { const u = r.used || [];
     const shown = r.href_hash ? 3 : u.length;            // the rest on the parameter's page, when it has one
@@ -7766,9 +7767,17 @@ async function plotRec(compared) {           // the run's recorded columns, by c
   d.groups.forEach((g) => g.columns.forEach((c) => { cols[c.column] = c; }));
   return {time: d.time, cols, events: d.events || []};
 }
+// a recorded column's unit, or that the model gives none (the server says when: run_view.no_unit); a parameter's the same
+const unitOr = (x) => x.unit ? esc(x.unit) : x.no_unit ? "no unit recorded" : "";
+const unitIn = (x) => unitOr(x) ? ` (${unitOr(x)})` : "";
+// the unit of a chart's one axis, from its series ([{name, unit, no_unit}]): theirs when they share it, and each one's own in
+// words when they do not, so that no series is read in another's
+const axisUnit = (xs) => new Set(xs.map(unitOr)).size < 2 ? {unit: (xs[0] || {}).unit || "", say: xs.length ? unitOr(xs[0]) : ""}
+  : {unit: "", say: xs.map((x) => `${esc(x.name)}: ${unitOr(x) || "no unit recorded"}`).join("; ")};
+const paramUnit = (r) => r.units ? esc(r.units) : r.no_unit ? `<span class="cat">no unit given</span>` : "";
 async function plotSeries(r, col, rec) {     // one field or molecule over run r's generation: {t, v, unit} or null
   const c = rec && rec.cols[col];
-  if (c) return {t: rec.time, v: c.values, unit: c.unit};
+  if (c) return {t: rec.time, v: c.values, unit: c.unit, no_unit: c.no_unit};
   if (!r) return null;
   if (col.startsWith("reaction:")) {          // a metabolic reaction's rate (reactions/s), from the run's FBA fluxes
     const d = await fetch(`/api/reaction?id=${encodeURIComponent(col.slice(9))}&run=${encodeURIComponent(r.name)}`).then((x) => x.ok ? x.json() : null).catch(() => null);
@@ -13207,7 +13216,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
     else return;
     showPlots();
   }));
-  const units = [], vals = [];             // per panel: its unit, and the open run's values it drew
+  const units = [], says = [], vals = [];  // per panel: its unit, what its heading says of it, and the open run's values it drew
   const crec = cmp ? await plotRec(true) : null;
   const tone = (k) => css(`--s${(k % 4) + 1}`);
   const lc = {wholeNumbers: true, noLegend: true, pickHost: document.getElementById("plot-pick"), strip: false, stats: false};   // every lineage chart here
@@ -13227,21 +13236,21 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
                                   : {name: `${nm} in ${labelOf(cmp.name)}`, v: null});
       });
       const first = got.find(Boolean);
-      units[i] = first ? first.unit || "" : ""; vals[i] = got.filter(Boolean).map((g) => g.v);
+      ({unit: units[i], say: says[i]} = axisUnit(p.map((c, k) => got[k] && {...got[k], name: PLOTS.label(c)}).filter(Boolean))); vals[i] = got.filter(Boolean).map((g) => g.v);
       drawLines(host, first ? first.t : [], ser, {...ax(units[i]), h: H, unit: units[i], label, recorded: true, events: rec ? rec.events : [], noLegend: ser.filter((x) => x.v).length < 2, int: whole(ser)});
       return;
     }
     if (p.length === 1) {                      // across generations: the lineage chart, with seeds and the compared lineage
       const d = await lineageChart(host, {...viewOpts(dir), ...lc, column: p[0], label, unit: PLOTS.meta(p[0]).unit, h: H, chartOpt: ax(PLOTS.meta(p[0]).unit),
         notKept: /^(reaction|unique):/.test(p[0]) ? "Across generations, only recorded fields and molecule counts are plotted; select This generation to plot it." : undefined});
-      units[i] = d ? d.unit || "" : ""; vals[i] = d && d.values ? [d.values] : [];
+      units[i] = d ? d.unit || "" : ""; says[i] = d ? unitOr(d) : ""; vals[i] = d && d.values ? [d.values] : [];
       return;
     }
     if (VIEW.mode === "multigen" && !VIEW.vs) {          // overlaid, end to end; dashed lines: divisions
       const ds = await Promise.all(p.map((c) => fetch(`/api/lineage-series?dir=${encodeURIComponent(dir)}&column=${encodeURIComponent(c)}${VIEW.chain ? "&chain=1" : ""}`)
         .then((x) => x.ok ? x.json() : null).catch(() => null)));
       const has = (d) => d && d.time && d.time.length, first = ds.find(has);
-      units[i] = first ? first.unit || "" : ""; vals[i] = ds.filter(has).map((d) => d.values);
+      ({unit: units[i], say: says[i]} = axisUnit(p.map((c, k) => has(ds[k]) && {...ds[k], name: PLOTS.label(c)}).filter(Boolean))); vals[i] = ds.filter(has).map((d) => d.values);
       const ser = p.map((c, k) => ({name: PLOTS.label(c), v: has(ds[k]) ? ds[k].values : null, t: has(ds[k]) ? ds[k].time : null, color: tone(k)}));
       drawLines(host, first ? first.time : [], ser, {...ax(units[i]), h: H, unit: units[i], label, recorded: true, int: whole(ser), events: first ? (first.divisions || []).map((t) => ({kind: "division", t})) : []});
       return;
@@ -13251,7 +13260,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
       + p.map((c, k) => `<div class="plsub"><b>${esc(PLOTS.label(c))}</b></div><div id="pl-${i}-${k}"></div>`).join("");
     const ds = await Promise.all(p.map((c, k) => lineageChart(document.getElementById(`pl-${i}-${k}`), {...viewOpts(dir), ...lc, column: c, label: PLOTS.label(c), h: Math.max(70, Math.round(H * .8)),
       chartOpt: ax(PLOTS.meta(c).unit, PLOTS.label(c))})));
-    units[i] = (ds.find(Boolean) || {}).unit || ""; vals[i] = ds.filter((d) => d && d.values).map((d) => d.values);
+    units[i] = (ds.find(Boolean) || {}).unit || ""; says[i] = axisUnit(p.map((c, k) => ds[k] && {...ds[k], name: PLOTS.label(c)}).filter(Boolean)).say; vals[i] = ds.filter((d) => d && d.values).map((d) => d.values);
   }));
   // what overlaying two panels would mean: one axis needs one kind of quantity (a field with no unit whose
   // values are all whole numbers is a count), and ranges far apart flatten the smaller line
@@ -13283,7 +13292,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
     // one row of buttons per panel: its chart's CSV and PNG join the panel's own (a panel of several charts keeps each chart's)
     const tools = el.querySelectorAll(".pchart .chdl");
     if (tools.length === 1) { el.querySelector(".acts").prepend(tools[0]); el.classList.add("onebar"); }
-    el.querySelector(".punit").textContent = units[i] ? `(${units[i]})` : "";
+    el.querySelector(".punit").innerHTML = says[i] ? `(${says[i]})` : "";
     const menu = el.querySelector(".ovmenu");
     if (menu) menu.innerHTML = `<div class="ovh">Overlay on this panel:</div>` + panels.map((q, j) => j === i ? "" : (() => {
       const f = fit(i, j);
@@ -13952,7 +13961,7 @@ async function showMeasure(area) {
       : f.nm === "unwritten" ? ` <span class="nmtag none" title="The model declares this field, but no run records it: not the baseline model's (local main's), not this checkout's">not recorded by the baseline either</span>` : "";
     const dot = !vs && CM && cmpMarked(CM.by_column[f.column]) ? cmpDot(CM.by_column[f.column], CM.there, CM.alpha) : "";
     return `<tr class="${f.recorded ? "rec" : "unrec"}"><td>${drawn ? `<a href="#listener=${encodeURIComponent(L.name)}&col=${encodeURIComponent(f.source || f.column)}" title="${esc(f.source || f.column)}">${esc(f.label)}</a>` : `<span title="${esc(f.column)}">${esc(f.label)}</span>`}${dot}${nmt}${der}${about}</td>
-      <td class="cat">${esc(f.unit || "")}</td><td class="num">${val}</td></tr>`;
+      <td class="cat">${unitOr(f)}</td><td class="num">${val}</td></tr>`;
   };
   const lsec = (L, vs = false) => `<section class="panel span-2${vs ? " cmpview" : ""}" style="margin-bottom:16px" id="lst-${vs ? "vs-" : ""}${esc(L.name)}">
       <div class="phead mhead"><div><h2 class="ptitle">${esc(L.label)}</h2>
@@ -14113,9 +14122,9 @@ async function showRecorded(focus = null, only = null) {
           return ents.size ? ` Related: ${[...ents].map(([id, nm]) => `<a href="#id=${encodeURIComponent(id)}">${esc(nm)}</a>`).join(" · ")}` : "";
         })()}</div></div></div>
       ${linDir && lineageView() && moving(g).length ? `<div class="lc-pick rec-pick-copy"></div>` : ""}
-      <div class="rcgrid">${moving(g).map((c, k) => `<div class="rcchart" data-col="${esc(c.column)}"><div class="rch" title="${esc(c.column)}${(c.links || []).length ? ` -- linked to ${c.links.map((l) => `${l.name} (match: ${l.how === "count" ? "the run's record" : l.how === "type" ? "its count" : "name"})`).join(", ")}` : ""}"><b>${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)}</b>${c.unit ? ` <span class="cat">(${esc(c.unit)})</span>` : ""}
+      <div class="rcgrid">${moving(g).map((c, k) => `<div class="rcchart" data-col="${esc(c.column)}"><div class="rch" title="${esc(c.column)}${(c.links || []).length ? ` -- linked to ${c.links.map((l) => `${l.name} (match: ${l.how === "count" ? "the run's record" : l.how === "type" ? "its count" : "name"})`).join(", ")}` : ""}"><b>${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)}</b><span class="cat">${unitIn(c)}</span>
         <span class="cat rcv">${valTxt(c.first)} → ${valTxt(c.last)}</span></div>${note(c) ? `<div class="cat rcnote"${COL_HOW[c.column] ? ` title="${esc(COL_HOW[c.column])}"` : ""}>${esc(note(c))}</div>` : ""}<div id="rc-${i}-${k}"></div></div>`).join("")}</div>
-      ${still(g).length ? `<div class="rcstill"><span class="cat">Constant:</span> ${still(g).map((c) => `<span title="${esc(c.column)}">${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)} = <b>${valTxt(c.first)}</b>${c.unit ? ` ${esc(c.unit)}` : ""}${c.first === 0 && whyOf[c.column] ? ` <span class="cat" title="${esc(whyOf[c.column].detail)}">(${esc(whyOf[c.column].short)})</span>` : ""}</span>`).join(" · ")}</div>` : ""}
+      ${still(g).length ? `<div class="rcstill"><span class="cat">Constant:</span> ${still(g).map((c) => `<span title="${esc(c.column)}">${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)} = <b>${valTxt(c.first)}</b>${c.unit ? ` ${esc(c.unit)}` : unitIn(c)}${c.first === 0 && whyOf[c.column] ? ` <span class="cat" title="${esc(whyOf[c.column].detail)}">(${esc(whyOf[c.column].short)})</span>` : ""}</span>`).join(" · ")}</div>` : ""}
     </section>`).join("")}</div>`;
   (LIST_CHARTS[only] || []).forEach((c) => switchablePanel(document.getElementById(c.id), c.draw, {lineage: c.lineage}));
   side.querySelectorAll("[data-g]").forEach((a) => a.addEventListener("click", (ev) => {
@@ -14155,7 +14164,7 @@ async function showRecorded(focus = null, only = null) {
     const el = [...content.querySelectorAll("[data-col]")].find((x) => x.dataset.col === focus);
     const still = !el && d.groups.flatMap((g) => g.columns).find((c) => c.column === focus);
     if (el) { el.scrollIntoView({behavior: "smooth", block: "center"}); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200); }
-    else if (still) content.insertAdjacentHTML("afterbegin", `<div class="note" style="margin-bottom:12px"><b>${esc(still.label)}</b> is constant over this generation: ${esc(String(still.first))}${still.unit ? ` ${esc(still.unit)}` : ""}.</div>`);
+    else if (still) content.insertAdjacentHTML("afterbegin", `<div class="note" style="margin-bottom:12px"><b>${esc(still.label)}</b> is constant over this generation: ${esc(String(still.first))}${still.unit ? ` ${esc(still.unit)}` : unitIn(still)}.</div>`);
   }
 }
 
@@ -14639,7 +14648,7 @@ async function showParameter(id) {
   const now = () => hashParams().get("param") === id;        // a slow reply must not draw over the page opened since
   if (!now()) return;
   if (!res.ok) { side.innerHTML = `<p>Unknown parameter <code>${esc(id)}</code>.</p>`; return; }
-  const p = await res.json(), f = p.flow, val = `${num(p.value)}${p.units ? ` ${esc(p.units)}` : ""}`;
+  const p = await res.json(), f = p.flow, val = `${num(p.value)} ${paramUnit(p)}`;
   const file = p.href_src ? `<a class="ext fl" href="${esc(p.href_src)}" target="_blank" rel="noopener">${esc(p.src)}</a>` : esc(p.src || "—");
   if (document.activeElement !== input) input.value = p.name;
   side.innerHTML = `<span class="kind">parameter</span><h1 style="overflow-wrap:anywhere">${esc(p.name)}</h1>
@@ -14695,7 +14704,7 @@ function paramCourse(p) {
     ${ticks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${num(v)}</text>`).join("")}
     ${p.course.map((c) => `<a href="#param=${encodeURIComponent(`${p.sub}:${c.id}`)}"><circle cx="${X(c.doubling)}" cy="${Y(c.value)}" r="${c.id === p.id ? 6 : 5}" fill="${c.id === p.id ? "var(--accent)" : "var(--panel)"}" stroke="var(--accent)" stroke-width="2"><title>${num(c.value)} ${esc(p.units || "")} at ${fmt(c.doubling)} min</title></circle><text x="${X(c.doubling)}" y="${H - b + 16}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(c.doubling)}</text></a>`).join("")}
     <text x="${(l + W - r) / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" fill="var(--muted)">doubling time (min)</text>
-    <text transform="rotate(-90)" x="${-(t + (H - t - b) / 2)}" y="12" text-anchor="middle" font-size="11.5" fill="var(--muted)">${esc(p.name)}${p.units ? ` (${esc(p.units)})` : ""}</text></svg>`;
+    <text transform="rotate(-90)" x="${-(t + (H - t - b) / 2)}" y="12" text-anchor="middle" font-size="11.5" fill="var(--muted)">${esc(p.name)}${p.units ? ` (${esc(p.units)})` : p.no_unit ? " (no unit given)" : ""}</text></svg>`;
 }
 
 async function showReaction(rid) {
@@ -15071,7 +15080,7 @@ async function processRecords(p) {
   const rep = p.reports || [];
   const values = !rep.length ? "" : `<h3 class="mini" style="margin-top:16px">Summary statistics <span class="cat" style="font-weight:400">· over the run's ${fmt(rep[0].n_ticks)} time steps; the process does not specify whether a field is per time step or cumulative</span></h3>
     <div class="tablewrap"><table class="wtab"><thead><tr><th>Field</th><th class="num">sum</th><th class="num">mean per time step</th><th class="num">min</th><th class="num">max</th><th class="num">non-zero time steps</th></tr></thead>
-    <tbody>${rep.map((f) => `<tr><td><span title="${esc(f.column)}">${esc(f.label)}</span>${f.unit ? ` <span class="cat">(${esc(f.unit)})</span>` : ""}</td>
+    <tbody>${rep.map((f) => `<tr><td><span title="${esc(f.column)}">${esc(f.label)}</span><span class="cat">${unitIn(f)}</span></td>
       <td class="num">${fmt(f.sum)}</td><td class="num">${f.mean.toPrecision(3)}</td><td class="num">${fmt(f.min)}</td><td class="num">${fmt(f.max)}</td><td class="num">${fmt(f.nonzero_ticks)}</td></tr>`).join("")}</tbody></table></div>`;
   host.innerHTML = (secs.length ? secs.join("") : `<p class="cat">No listener of this process is listed in this model's measurements.</p>`) + values;
 }
