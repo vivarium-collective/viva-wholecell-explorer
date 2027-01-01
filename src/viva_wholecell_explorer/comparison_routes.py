@@ -469,6 +469,29 @@ def fields(h) -> list:
     return out
 
 
+def _mark_units(h, used: list, items: list) -> None:
+    """Marks the compared properties the page must say have no unit (run_view.no_unit's rule), by how the first sample
+    that opens stores them, or by its values where it stores every number as a decimal. Means cannot tell: a
+    count's mean is no whole number."""
+    from viva_wholecell_explorer import run_view
+    bare = [x for x in items if not x.get("unit") and x["key"].startswith("col:")]
+    for x in used if bare else []:
+        try:
+            if x.get("lineage"):
+                found = run_view.stored_decimals(run_view.lineage_schema(x["lineage"]))
+            else:
+                run = h._run({"run": x["run"]})
+                found = run_view.stored_decimals(run_view.history_schema(run))
+                if found is None:
+                    found = {c["column"] for g in run_view.recorded_columns(run)["groups"] for c in g["columns"] if c["no_unit"]}
+        except Exception:                      # noqa: BLE001 -- this sample cannot be read: the next one says
+            continue
+        if found is not None:
+            for p in bare:
+                p["no_unit"] = samples_mod._split(p["key"])[0] in found
+            return
+
+
 def _labels(h) -> dict:
     try:
         return {f["key"]: (f["label"], f["unit"]) for f in fields(h)}
@@ -643,6 +666,7 @@ def results(h, spec: dict) -> dict:
     res = cmp_mod.compute(spec, values, _prop_reader(h, value), _labels(h) if spec["properties"] else None,
                           kind_of(h, bool(both)), notes)
     res["versions"] = ver
+    _mark_units(h, [x for g in spec["groups"] for x in g["samples"]], res.get("properties") or [])
     res["spec"]["value"] = value                 # with the generations left out, for what is read later
     with _LOCK:
         _RESULTS[key] = res

@@ -1834,9 +1834,8 @@ def recorded_entities(run, index=None) -> dict:
 # one column across every generation of a lineage
 # --------------------------------------------------------------------------- #
 
-def lineage_columns(lineage) -> list:
-    """(column, label, unit) of every scalar numeric column a lineage kept."""
-    import pyarrow as pa
+def lineage_schema(lineage):
+    """The pyarrow schema of what a lineage kept; None when it kept no per-tick output."""
     import pyarrow.parquet as pq
     from viva_wholecell_explorer.lineages import history_files, lineage_meta
     lin = Path(lineage)
@@ -1848,8 +1847,17 @@ def lineage_columns(lineage) -> list:
         from viva_wholecell_explorer.integrity import check_parquet
         files = check_parquet(lin, history_files(lin))
         if not files:
-            return []
+            return None
         schema = pq.read_schema(files[0])
+    return schema
+
+
+def lineage_columns(lineage) -> list:
+    """(column, label, unit) of every scalar numeric column a lineage kept."""
+    import pyarrow as pa
+    schema = lineage_schema(lineage)
+    if schema is None:
+        return []
     out = []
     units = declared(None).get("column_units") or {}
     for f in schema:

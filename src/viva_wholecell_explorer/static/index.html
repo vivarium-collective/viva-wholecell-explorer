@@ -4626,6 +4626,7 @@ const num = (v) => v == null ? "—" : (Math.abs(v) < 0.01 && v !== 0) ? sci(Mat
   : Math.abs(v) >= 1000 ? fmt(Math.round(v)) : String(+Number(v).toPrecision(4));
 function srcBtn(p) {
   if (!p) return "";
+  if (p.missing) return ` <span class="cat">no source given</span>`;
   SRC.push(p);
   const bad = p.consistent === false;
   return `<button class="srcb ${bad ? "warn" : ""}" data-src="${SRC.length - 1}" aria-expanded="false" title="Data source and derivation">${bad ? "source ⚠" : "source"}</button>`;
@@ -7535,7 +7536,7 @@ function renderBrowse() {
     <section class="panel">
       <div class="phead"><div><h2 class="ptitle">${esc(title)}</h2>
         <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. ${(() => { const x = d.vs_names && (d.subs || []).find((y) => y.key === d.sub);
-          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}${(d.used || []).length ? `<b>Used by</b> ${listAnd(d.used.map((u) => usedLink(u)))}. ` : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "Show all rows" : "Show only new/missing"}</a></div>` : ""}</div>
+          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}${(d.used || []).length ? `<b>Used by</b> ${listAnd(d.used.map((u) => usedLink(u)))}. ` : ""}${d.sub === "settings" ? `${NO_SETTING_UNITS} ` : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "Show all rows" : "Show only new/missing"}</a></div>` : ""}</div>
         <div class="bhead-tools">${d.columns.some((c) => c.run && (c.kind === "num" || c.kind === "signed")) ? `<div class="seg" role="group" aria-label="Run figures" style="white-space:nowrap"><button type="button" data-per="" aria-pressed="${!BROWSE.per}" title="Values per cell, as recorded">Per cell</button><button type="button" data-per="um3" aria-pressed="${BROWSE.per === "um3"}" title="Each run's figures divided by its own cell volume: Start by the volume at the start, End at the end, the rest by its mean volume">Per µm³</button></div>` : ""}<a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
         <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
@@ -8451,7 +8452,7 @@ function gProps(res) {
     <div class="tablewrap gpropwrap" tabindex="0" role="region" aria-label="Cell properties by variant"><table class="gtable"><thead><tr><th>Property</th>${gs.map((g) => `<th class="num">${esc(g)}<br><span class="cat">mean ± sd (n)</span></th>`).join("")}
       ${cs.map((c) => `<th class="num">${esc(c)}<br><span class="cat">estimate · q<br>[95% CI]</span></th>`).join("")}</tr></thead>
     <tbody>${res.properties.map((p, i) => { const by = Object.fromEntries((p.groups || []).map((g) => [g.name, g])), cby = Object.fromEntries((p.contrasts || []).map((c) => [c.name, c]));
-      return `<tr class="gprop" data-prop="${i}" title="Value in each replicate"><td><b>${esc(p.label)}</b>${p.unit ? ` <span class="cat">${esc(p.unit)}</span>` : ""}<br><span class="cat mono" style="font-size:11px">${esc(p.key.replace(/^col:/, ""))}</span>${p.missing ? `<br><span class="cat" title="${esc(p.missing.join("\n"))}">not recorded in ${p.missing.length} replicate${p.missing.length === 1 ? "" : "s"}</span>` : ""}</td>
+      return `<tr class="gprop" data-prop="${i}" title="Value in each replicate"><td><b>${esc(p.label)}</b> <span class="cat">${unitOr(p)}</span><br><span class="cat mono" style="font-size:11px">${esc(p.key.replace(/^col:/, ""))}</span>${p.missing ? `<br><span class="cat" title="${esc(p.missing.join("\n"))}">not recorded in ${p.missing.length} replicate${p.missing.length === 1 ? "" : "s"}</span>` : ""}</td>
         ${gs.map((g) => { const x = by[g]; return `<td class="num">${!x || x.mean == null ? `<span class="cat">not recorded</span>` : `${gNum(x.mean)}${x.sd != null ? ` ± ${gNum(x.sd)}` : ""} <span class="cat">(${x.n})</span>`}</td>`; }).join("")}
         ${cs.map((c) => { const x = cby[c];
           if (!x) return `<td class="cat num">not compared</td>`;
@@ -8466,7 +8467,7 @@ function gProps(res) {
 function gPropStrip(res, p) {
   const groups = res.groups.map((g) => ({name: g.name, mean: ((p.groups || []).find((x) => x.name === g.name) || {}).mean,
     samples: p.samples.filter((s) => s.group === g.name)}));
-  return gStrip({molecule: p.label, groups, contrasts: (p.contrasts || []).map((c) => ({name: c.name, lfc: null, ci: null, q: c.q, status: c.status}))}, `${p.label}${p.unit ? ` (${p.unit})` : ""}`)
+  return gStrip({molecule: p.label, groups, contrasts: (p.contrasts || []).map((c) => ({name: c.name, lfc: null, ci: null, q: c.q, status: c.status}))}, `${p.label}${p.unit ? ` (${p.unit})` : p.no_unit ? " (no unit recorded)" : ""}`)
     .replace(/<div class="cat">[\s\S]*<\/div><\/div>$/, `${p.missing ? `<div class="cat">Not recorded: ${p.missing.map(esc).join("; ")}</div>` : ""}</div>`);
 }
 
@@ -14919,6 +14920,8 @@ function facePanel(p) {
       <div class="psub">Ports and the stores they connect to (state shared with other processes). ${says ? `Port descriptions: declared by the process${half ? "; one declaration for its request and evolve steps" : ""}.` : "No port descriptions declared; connections only."}</div></div></div>
     ${says ? `<div class="pfaces">${table("inputs", "Inputs")}${table("outputs", "Outputs")}</div>${wired ? `<details class="mx" style="margin-top:12px"><summary style="cursor:pointer">Connected ports without a description: ${wires.length}</summary><p class="cat" style="margin:6px 0">Connections show the stores a port can access, not the reads and writes the process performs.</p>${wired}</details>` : ""}` : wired || `<p class="cat">No connections.</p>`}</section>`;
 }
+// a process' settings are read as plain values: said once for the table, not beside each
+const NO_SETTING_UNITS = "No units are recorded for these settings.";
 // its config: what it was built with, and the parameter each setting comes from where the model's code shows it
 function configPanel(p) {
   const C = p.config || []; if (!C.length) return "";
@@ -14926,7 +14929,7 @@ function configPanel(p) {
   const any = C.some((r) => r.from.length), n = C.filter((r) => r.from.length).length;
   const from = (x) => `<a class="plink" href="${esc(x.hash.startsWith("#param=") ? `#param=${encodeURIComponent(x.hash.slice(7))}` : x.hash)}">${esc(x.name)}</a>${x.via.length ? ` <span class="cat">through ParCa's <span class="mono">${x.via.map(esc).join(" → ")}</span></span>` : ""}${x.when.length ? ` <span class="cat">only when <span class="mono">${x.when.map(esc).join(" and ")}</span></span>` : ""}`;
   return `<section class="panel span-2 ownparams" id="p-config"><div class="phead"><div><h2 class="ptitle">Configuration</h2>
-      <div class="psub">Values fixed at initialization (inputs vary during the simulation).${any ? ` ${n} of ${C.length} settings traced to source parameters.` : ""} Other tables and arrays are not listed.</div></div></div>
+      <div class="psub">Values fixed at initialization (inputs vary during the simulation).${any ? ` ${n} of ${C.length} settings traced to source parameters.` : ""} Other tables and arrays are not listed.${C.some((r) => typeof r.value === "number") ? ` ${NO_SETTING_UNITS}` : ""}</div></div></div>
     <div class="tablewrap"><table class="wtab"${any ? "" : ' style="max-width:640px"'}><thead><tr><th>Setting</th><th class="num">Value</th>${any ? `<th title="Static analysis of the model's code; — = not traced to a parameter">Source parameters</th>` : ""}</tr></thead><tbody>${C.map((r) => `<tr data-at="settings:${esc(r.setting)}"><td class="mono">${esc(r.setting)}</td>
       <td class="num">${r.table ? `<span class="cat">table or function</span>` : val(r.value)}</td>${any ? `<td>${r.from.map(from).join("<br>") || `<span class="cat">—</span>`}</td>` : ""}</tr>`).join("")}</tbody></table></div></section>`;
 }
@@ -17772,15 +17775,24 @@ $("#examples").addEventListener("click", (e) => {
   // never another run's data in silence: say which run the link asked for, why it is not shown,
   // and which run is shown instead (until another run is picked)
   const rb = document.getElementById("runbanner");
-  if (rb && runError) {
-    rb.innerHTML = `<b>Run in the link not opened:</b> ${esc(runError.replace(/\.?\s*$/, "."))}${pick ? ` Showing <b>${esc(runLabel(pick))}</b>.` : ""}`;
-    rb.hidden = false;
+  const gone = [];                        // what a link or this browser names that is not here any more: each said
+  if (runError) gone.push(`<b>Run in the link not opened:</b> ${esc(runError.replace(/\.?\s*$/, "."))}${pick ? ` Showing <b>${esc(runLabel(pick))}</b>.` : ""}`);
+  // the run opened last in this browser is not opened again, but one that is gone is not forgotten without a word
+  if (!asked && saved && !STATIC && !runState.runs.find((x) => x.name === saved)) {
+    const am = await fetch(`/api/meta?run=${encodeURIComponent(saved)}`).then((x) => x.json()).catch(() => null);
+    if (am && am.run_error) {
+      gone.push(`<b>The run opened last was not found:</b> ${esc(am.run_error.replace(/\.?\s*$/, "."))}`);
+      try { localStorage.removeItem("v2e-run"); } catch (e) { /* private */ }
+    }
   }
   const askedCmp = new URLSearchParams(location.search).get("compare");
   if (askedCmp && !runState.runs.find((x) => x.name === askedCmp)) {
-    await fetch(`/api/meta?run=${encodeURIComponent(askedCmp)}`).catch(() => null);
+    const am = await fetch(`/api/meta?run=${encodeURIComponent(askedCmp)}`).then((x) => x.json()).catch(() => null);
     runState.runs = await loadRuns(); r.runs = runState.runs;
+    if (!runState.runs.find((x) => x.name === askedCmp))
+      gone.push(`<b>Run to compare with not opened:</b> ${esc(((am && am.run_error) || `run “${askedCmp}” not found on this server`).replace(/\.?\s*$/, "."))}`);
   }
+  if (rb && gone.length) { rb.innerHTML = gone.join("<br>"); rb.hidden = false; }
   runState.compare = askedCmp && runState.runs.find((x) => x.name === askedCmp) ? askedCmp : null;
   VS_MODEL = runState.compare ? null : new URLSearchParams(location.search).get("vsmodel");   // checked once the models are read
   VS_RUN = VS_MODEL ? new URLSearchParams(location.search).get("vsrun") : null;

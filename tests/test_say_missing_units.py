@@ -58,3 +58,15 @@ def test_a_parameter_whose_file_gives_no_unit_is_marked(monkeypatch):
     index = SimpleNamespace(entries={}, reactions={})
     rows = catalog.parameters(index, reg, {}, "scalars")[1]
     assert {r["name"]: r.get("no_unit", False) for r in rows} == {"density": False, "bare": True, "word": False}
+
+
+def test_a_compared_property_is_marked_by_how_its_run_stores_it(monkeypatch):
+    """Not by its mean: the mean of a count is no whole number."""
+    from viva_wholecell_explorer import comparison_routes
+    monkeypatch.setattr(run_view, "declared", lambda run: {})
+    run = _run()
+    h = SimpleNamespace(_run=lambda qs: run if qs["run"] == "r" else None)
+    items = [{"key": "col:" + L + "share", "unit": ""}, {"key": "col:" + L + "starts", "unit": ""},
+             {"key": "col:" + L + "level_conc", "unit": "µM"}, {"key": "gen:time", "unit": ""}]
+    comparison_routes._mark_units(h, [{"run": "gone"}, {"run": "r"}], items)
+    assert [x.get("no_unit", False) for x in items] == [True, False, False, False]

@@ -534,6 +534,20 @@ def test_a_number_without_a_unit_says_so(page, with_run):
     assert said == [{"unit": "", "say": "a: no unit recorded; b: fg"}, {"unit": "fg", "say": "fg"}, {"unit": "", "say": "no unit recorded"}, {"unit": "", "say": ""}]
 
 
+def test_a_run_that_is_gone_is_said(page, with_run):
+    """The run opened last in this browser, once; and the second run of a comparison's link, beside the first one opened."""
+    p = page(with_run)
+    p.open("/", "#landing", timeout=FIRST_WAIT_MS)
+    p.pg.evaluate("localStorage.setItem('v2e-run', 'a-run-since-deleted')")
+    p.pg.reload()
+    p.pg.wait_for_selector("#runbanner:not([hidden])", timeout=FIRST_WAIT_MS)
+    assert "run opened last was not found" in p.text("#runbanner") and "a-run-since-deleted" in p.text("#runbanner")
+    assert "moved or deleted" in p.text("#runbanner") and p.pg.evaluate("localStorage.getItem('v2e-run')") is None
+    p.open(f"/?run={RUN}&compare=another-deleted#cell", "#runbanner:not([hidden])", timeout=FIRST_WAIT_MS)
+    assert "Run to compare with not opened" in p.text("#runbanner") and "another-deleted" in p.text("#runbanner")
+    assert p.pg.evaluate("[runState.run, runState.compare]") == [RUN, None]
+
+
 def test_the_cell_players_cards_fit_a_large_window(page, with_run):
     """Loaded, with every line of words in: the drawings' column ends inside the window with nothing cut off, the charts'
     column ends with it, and the page has nothing to scroll to. A lower window keeps the charts' own height."""

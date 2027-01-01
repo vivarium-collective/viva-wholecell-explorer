@@ -226,6 +226,12 @@ def test_an_efficiency_is_shown_with_its_place_only_where_it_was_measured(run, m
     assert got == [shown, said]
 
 
+def test_a_missing_source_is_said_and_no_source_at_all_is_not(run):
+    got = run("""const t = (p) => { const d = document.createElement("div"); d.innerHTML = srcBtn(p); return [d.textContent.trim(), d.querySelectorAll("button").length]; };
+      return [t({missing: true}), t(null), t({what: "x"})];""")
+    assert got == [["no source given", 0], ["", 0], ["source", 1]]
+
+
 def test_a_mean_in_the_results_table_is_whole_from_1000_and_four_digits_below(run):
     values = [4056123.4, 209583.4, 3292.4, 999.96, 12.3456, 0.00123456, 0]
     want = [f"{round(v):,}" if v >= 1000 else float(f"{v:.4g}") for v in values]
