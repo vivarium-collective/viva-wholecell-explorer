@@ -38,6 +38,23 @@ def _generation_files(files, meta: dict) -> list:
     return keep or list(files)
 
 
+class NotRecorded(ValueError):
+    """What is asked for is not in the run's output: said to the reader as it is, not as a fault of the Explorer."""
+
+
+def said(exc) -> str:
+    """An error as the page says it: a column the run did not record in words, anything else with its kind."""
+    if isinstance(exc, NotRecorded):
+        return str(exc)
+    gone = re.search(r'Field "([^"]+)" does not exist in schema', str(exc)) if isinstance(exc, KeyError) else None
+    return f"not recorded in this run: {gone.group(1)}" if gone else f"{type(exc).__name__}: {exc}"
+
+
+def is_missing(exc) -> bool:
+    """Whether an error says that the run did not record something."""
+    return isinstance(exc, NotRecorded) or said(exc).startswith("not recorded in this run")
+
+
 def history_table(run, columns):
     """The run's own per-tick output for these columns, sorted by time.
 
@@ -593,6 +610,7 @@ class MetabolismFluxes:
     of any mean rate.
     """
 
+    COLUMN = "listeners__fba_results__reaction_fluxes"
     FILE = "metabolism_fluxes.npz"
     VERSION = 3                       # 2: full precision (single before); 3: a step without fluxes is NaN (zeros before)
     idle: "np.ndarray | None" = None  # per row: metabolism had not run yet
@@ -635,18 +653,34 @@ class MetabolismFluxes:
 
     @staticmethod
     def _can_build(run: RunLedger) -> bool:
-        return bool(run.meta.get("parquet_dir") and Path(run.meta["parquet_dir"]).exists())
+        """Whether the run's output is there and has the reaction fluxes: output alone does not say so."""
+        if not (run.meta.get("parquet_dir") and Path(run.meta["parquet_dir"]).exists()):
+            return False
+        has = getattr(run, "_has_fluxes", None)
+        if has is None:
+            try:
+                has = MetabolismFluxes.COLUMN in history_schema(run).names
+            except Exception:                  # noqa: BLE001 -- unreadable output: reading it says what is wrong
+                return True
+            try:
+                run._has_fluxes = has
+            except AttributeError:
+                pass
+        return has
 
     def _build(self, path: Path):
         import tempfile
         import os
 
-        cols = ["global_time", "listeners__fba_results__reaction_fluxes",
-                "listeners__enzyme_kinetics__counts_to_molar",
-                "listeners__fba_results__external_exchange_fluxes",
-                "listeners__fba_results__coefficient", "listeners__fba_results__media_id"]
-        t = history_table(self.run, cols)
-        raw = t["listeners__fba_results__reaction_fluxes"].to_numpy(zero_copy_only=False)
+        to_molar, ex_col, coef_col, media_col = (
+            "listeners__enzyme_kinetics__counts_to_molar", "listeners__fba_results__external_exchange_fluxes",
+            "listeners__fba_results__coefficient", "listeners__fba_results__media_id")
+        t = history_table(self.run, ["global_time", self.COLUMN, to_molar, ex_col, coef_col, media_col])
+        if self.COLUMN not in t.column_names:
+            raise NotRecorded("reaction fluxes not recorded in this run")
+        # the others are of use beside the fluxes: one the run left out is a gap there, and does not hide the fluxes
+        no_value = lambda c: np.full(t.num_rows, np.nan) if c not in t.column_names else t[c].to_numpy().astype(np.float64)      # noqa: E731
+        raw = t[self.COLUMN].to_numpy(zero_copy_only=False)
         n = max((len(x) for x in raw if x is not None), default=0)
         # each step: 1 its fluxes, 0 an empty list, -1 nothing or a list cut short
         given = np.array([-1 if x is None else 1 if len(x) == n else 0 if len(x) == 0 else -1 for x in raw], dtype=np.int8)
@@ -661,18 +695,18 @@ class MetabolismFluxes:
         rxn_ids = sorted(rs)            # the listener's order (verified against the ledger)
         if len(rxn_ids) != n:
             raise ValueError(f"flux vector length ({n}) differs from the number of reactions in the model build ({len(rxn_ids)})")
-        c2m = t["listeners__enzyme_kinetics__counts_to_molar"].to_numpy().astype(np.float64)
+        c2m = no_value(to_molar)
         # exchange: mmol/gDCW/h x coefficient (g*s/L) / 3600 = mmol/L per tick;
         # / counts_to_molar = molecules. FBA's sign is negative for uptake, so
         # flip it: positive = into the cell. Ids are SORTED (see _shims.py).
         ex_ids = list(met["exchange_molecules"])
-        raw_ex = t["listeners__fba_results__external_exchange_fluxes"].to_numpy(zero_copy_only=False)
+        raw_ex = t[ex_col].to_numpy(zero_copy_only=False) if ex_col in t.column_names else [None] * t.num_rows
         ex = np.stack([np.asarray(x, np.float64) if x is not None and len(x) == len(ex_ids)
                        else none(k, len(ex_ids)) for k, x in enumerate(raw_ex)])
-        coef = t["listeners__fba_results__coefficient"].to_numpy().astype(np.float64)
+        coef = no_value(coef_col)
         ex_counts = -ex * (coef / 3600.0 / c2m)[:, None]
         ex_counts[idle] = 0.0
-        media = [m for m in t["listeners__fba_results__media_id"].to_pylist() if m]
+        media = [m for m in t[media_col].to_pylist() if m] if media_col in t.column_names else []
         targets = (met.get("homeostatic_targets") or {}).get(media[0] if media else "minimal") or []
         sp_index = self.run.species_index
         rows = [(sp_index[sp], j, float(c)) for j, rid in enumerate(rxn_ids)
@@ -1022,11 +1056,13 @@ class ExchangeFluxes:
         cols = ["global_time", "listeners__fba_results__external_exchange_fluxes",
                 "listeners__fba_results__media_id"]
         t = history_table(run, cols)
-        raw = t[cols[1]].to_numpy(zero_copy_only=False)
-        n = max(len(x) for x in raw if x is not None)
+        raw = t[cols[1]].to_numpy(zero_copy_only=False) if cols[1] in t.column_names else []
+        n = max((len(x) for x in raw if x is not None), default=0)
+        if not n:
+            raise NotRecorded("exchange fluxes not recorded in this run")
         flux = np.stack([np.asarray(x, np.float64) if x is not None and len(x) == n else np.full(n, np.nan)
                          for x in raw]).T
-        media = sorted({str(m) for m in t[cols[2]].to_pylist() if m})
+        media = sorted({str(m) for m in t[cols[2]].to_pylist() if m}) if cols[2] in t.column_names else []
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp.npz")
         os.close(fd)
         np.savez(tmp, flux=flux, row_time=t["global_time"].to_numpy().astype(np.float64),
@@ -1714,6 +1750,7 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
             "column": c, "label": label, "unit": _column_unit(c, units), "no_unit": no_unit(c, _column_unit(c, units), ok, decimals),
             "first": float(ok[0]), "last": float(ok[-1]), "min": float(ok.min()),
             "max": float(ok.max()), "mean": float(ok.mean()), "constant": bool(ok.min() == ok.max()),
+            "missing": int((~np.isfinite(v[1:])).sum()), "steps": int(v.size),     # with no value, after the first step (often written before the value exists)
             "links": [dict(x, name=(index.entries.get(x["id"], {}).get("short") or x["id"]) if index is not None
                            else x["id"]) for x in lk],
             "values": [None if not np.isfinite(x) else float(x) for x in v[idx]],
@@ -1773,6 +1810,7 @@ def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: "
             # "self": the entity's own count -- the run's own column for it, or its unique type's count --
             # the quantity a molecule page's count chart already draws, so the page need not repeat it
             p["series"].append({"name": name, "source": c, "first": float(v[0]), "last": float(v[-1]),
+                                "missing": int((~np.isfinite(v[1:])).sum()), "steps": int(len(v)),
                                 "no_unit": x["how"] != "count" and no_unit(c, key[1], v, decimals),
                                 "self": x["id"] == eid and x["how"] in ("count", "type"),
                                 "values": [None if not np.isfinite(q) else float(q) for q in v[idx]]})

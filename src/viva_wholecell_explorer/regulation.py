@@ -308,7 +308,8 @@ class ExpressionSeries:
         "p_ribo": ("listeners__ribosome_data__n_ribosomes_per_transcript", np.uint16),
         "p_ribo_partial": ("listeners__ribosome_data__n_ribosomes_on_partial_mRNA_per_transcript", np.uint16),
     }
-    OPTIONAL = {"mrna_tu", "mrna_tu_full", "actual_synth", "basal_tu", "regulated_tu", "copies", "overcrowded",
+    # a run may lack any of them: what it did record is still read
+    OPTIONAL = {"target_synth", "init", "mrna", "atten", "mrna_tu", "mrna_tu_full", "actual_synth", "basal_tu", "regulated_tu", "copies", "overcrowded",
                 "c_target", "c_actual", "c_init", "c_copies", "c_degraded", "tf_avail", "tf_p", "tf_nbound", "cut_short",
                 "mrna_tu_partial", "c_full", "c_partial", "rrna_tu", "rrna_cis", "finished", "processed", "matured",
                 "p_target", "p_actual", "p_crowded", "p_init", "p_ribo", "p_ribo_partial"}
@@ -388,7 +389,8 @@ class ExpressionSeries:
                                                  "p_ribo_partial")}}
         d.mkdir(parents=True, exist_ok=True)
         tmpdir = Path(tempfile.mkdtemp(dir=d, prefix=".build"))
-        for k, (col, dt) in self.COLS.items():
+        per_unit = None
+        for k, (col, dt) in sorted(self.COLS.items(), key=lambda x: x[0] == "c_init"):      # c_init last: checked against init
             if k in self.OPTIONAL and col not in t.column_names:
                 continue
             raw = t[col].to_numpy(zero_copy_only=False)
@@ -408,6 +410,10 @@ class ExpressionSeries:
             # most rows must have the right length or the ordering is wrong
             if valid.sum() < 0.9 * len(raw):
                 raise ValueError(f"{col}: only {valid.sum()} of {len(raw)} rows have {n} values")
+            if k == "init":
+                per_unit = (arr, valid)
+            if k == "c_init" and per_unit is not None and ExpressionSeries._running_total(arr, valid, *per_unit):
+                continue
             np.save(tmpdir / f"{k}.npy", np.ascontiguousarray(arr))
             np.save(tmpdir / f"{k}_valid.npy", valid)
         np.save(tmpdir / "row_time.npy", t["global_time"].to_numpy().astype(np.float64))
@@ -419,6 +425,15 @@ class ExpressionSeries:
         tmpdir.rmdir()
         (d / "done.json").write_text(json.dumps({"rows": t.num_rows, "version": REGULATION_VERSION,
                                                  "expression_version": self.VERSION}), encoding="utf-8")
+
+    @staticmethod
+    def _running_total(genes, ok, units, ok_units) -> bool:
+        """Whether the genes' initiations are a total since the start of the run instead of each step's own (some
+        recorders added them up): then, over all genes, they never fall, while the units' own do."""
+        both = ok & ok_units
+        g, u = (x[:, both].sum(axis=0, dtype=np.int64) for x in (genes, units))
+        g, u = g[g.cumsum() > 0], u[g.cumsum() > 0]
+        return len(g) > 2 and bool((np.diff(g) >= 0).mean() > 0.95) and bool((np.diff(u) < 0).any()) and g[-1] > 2 * u.max()
 
     BOUND = ("listeners__rna_synth_prob__bound_TF_TUs", "listeners__rna_synth_prob__bound_TF_indexes",
              "listeners__rna_synth_prob__promoter_copy_number")
@@ -556,6 +571,8 @@ class ExpressionSeries:
         """A unit's transcription each tick, as recorded: RNA polymerases that started on it, finished
         it and were knocked off it by a fork (rnap_data / transcript elongation listeners), at the
         run's own tick times. A tick a field was not recorded in is None, never 0."""
+        if "init" not in self.a:
+            return None
         p, have = self._series("init", u)
         out = {"time": self.times[have].tolist(), "started": p[have].astype(int).tolist()}
         for key, name in (("finished", "finished"), ("cut_short", "cut_short"), ("copies", "copies")):
@@ -602,17 +619,20 @@ class ExpressionSeries:
         return out
 
     def tu(self, u, atten_pos, n_bins):
-        if "target_synth" not in self.a:
+        if "target_synth" not in self.a and "init" not in self.a:
             return None                        # not recorded: the unit's figures stay the model's
-        p, have = self._series("target_synth", u)
-        k, _ = self._series("init", u)
+        # of the two, one the run did not record is None, and the other is shown
+        p, have = self._series("target_synth" if "target_synth" in self.a else "init", u)
+        k = self._series("init", u)[0] if "init" in self.a else None
+        if "target_synth" not in self.a:
+            p = None
         minutes = have.sum() / 60.0
         out = {
-            "synth_prob": self._bins(p, have, n_bins, steps=True),
-            "synth_prob_mean": float(p[have].mean()) if have.any() else None,
-            "initiations": self._bins(k, have, n_bins, "sum", steps=True),
-            "initiations_total": int(k[have].sum()),
-            "initiations_per_min": float(k[have].sum() / minutes) if minutes else None,
+            "synth_prob": self._bins(p, have, n_bins, steps=True) if p is not None else None,
+            "synth_prob_mean": float(p[have].mean()) if p is not None and have.any() else None,
+            "initiations": self._bins(k, have, n_bins, "sum", steps=True) if k is not None else None,
+            "initiations_total": int(k[have].sum()) if k is not None else None,
+            "initiations_per_min": float(k[have].sum() / minutes) if k is not None and minutes else None,
         }
         if "finished" in self.a:
             f, hf = self._series("finished", u)
@@ -635,15 +655,16 @@ class ExpressionSeries:
         if "actual_synth" in self.a:
             # the overcrowding cap: a promoter crowded with polymerases takes fewer, and the other
             # units are scaled up to make it up; "cut" counts ticks this unit lost over 1%
-            q, _ = self._series("actual_synth", u)
-            out["actual_prob"] = self._bins(q, have, n_bins, steps=True)
-            out["actual_prob_mean"] = float(q[have].mean()) if have.any() else None
+            q, hq = self._series("actual_synth", u)
+            hq = have if p is not None else have & hq
+            out["actual_prob"] = self._bins(q, hq, n_bins, steps=True)
+            out["actual_prob_mean"] = float(q[hq].mean()) if hq.any() else None
             out["ticks"] = int(have.sum())
             if "overcrowded" in self.a:          # recorded by transcript initiation, each tick
                 o, ho = self._series("overcrowded", u)
                 out["cut_ticks"] = int((o[have & ho] > 0).sum())
                 out["cut_from"] = "recorded"
-            else:                                # a run from before the flag was recorded
+            elif p is not None:                  # a run from before the flag was recorded
                 out["cut_ticks"] = int(((q < 0.99 * p) & (p > 0) & have).sum())
                 out["cut_from"] = "actual below target"
         if "basal_tu" in self.a and "regulated_tu" in self.a:
@@ -659,7 +680,7 @@ class ExpressionSeries:
                 c, hc = self._series("copies", u)
                 if hc.any():
                     out["breakdown"]["copies"] = [int(c[hc].min()), int(c[hc].max())]
-        if atten_pos is not None:
+        if atten_pos is not None and "atten" in self.a:
             a, _ = self._series("atten", atten_pos)
             out["attenuated_total"] = int(a[have].sum())
         return out

@@ -232,6 +232,13 @@ def test_a_missing_source_is_said_and_no_source_at_all_is_not(run):
     assert got == [["no source given", 0], ["", 0], ["source", 1]]
 
 
+def test_what_a_run_did_not_record_asks_for_a_replay_only_where_one_can_give_it(run):
+    got = run("""runState.runs = [{name: "r"}, {name: "g", recorded: {generation: 4, lineage: "/l", kept: "full history"}}];
+      const t = (n) => { const d = document.createElement("div"); d.innerHTML = notRecordedHTML(n, "Reaction fluxes"); return [/Replay required/.test(d.textContent), /Reaction fluxes not recorded in this run/.test(d.textContent)]; };
+      return [t("r"), t("g"), constGap({missing: 100, steps: 541}), constGap({missing: 0, steps: 541}), constGap({})];""")
+    assert got == [[False, True], [True, False], "; no value at 100 of 541 time steps", "", ""]
+
+
 def test_a_mean_in_the_results_table_is_whole_from_1000_and_four_digits_below(run):
     values = [4056123.4, 209583.4, 3292.4, 999.96, 12.3456, 0.00123456, 0]
     want = [f"{round(v):,}" if v >= 1000 else float(f"{v:.4g}") for v in values]
