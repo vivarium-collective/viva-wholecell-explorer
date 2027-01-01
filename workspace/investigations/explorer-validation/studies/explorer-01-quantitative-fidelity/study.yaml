@@ -266,15 +266,11 @@ simulation_set:
   - changes-shown-as-recorded
   status: planned
 planned_runs:
-- name: viva-mgen-by-itself-1
+- name: round-2-fixed-version
   status: planned
-  n_steps: 32400
-  details: analysis/run_mgen_alone.py, seed 0, one-second steps, one row a minute.
-- name: viva-mgen-by-itself-2
-  status: planned
-  n_steps: 32400
-  details: The same again. The two must be identical in every value; if they are not, viva-mgen does not repeat
-    itself, and they cannot be used to check a recording.
+  n_steps: 0
+  details: 'No simulation. The same comparisons and limits on a version with the faults of round 1 fixed (pull requests
+    #156 to #159). Two changes to how things are counted were written down before it was run: analysis/round2/plan.yaml.'
 implementation_requirements:
 - title: Write the independent reference and the grading script in analysis/
   status: done

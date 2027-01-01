@@ -35,3 +35,6 @@ A mismatch that is not listed here stays a mismatch.
    it also affects some large rates (2.5.1.19-RXN with amino acids: 4,731.261 shown, 4,731.251 recorded).
 11. **A gene name with a "/" in it.** `reference.py` split the names in viva-mgen's own output at every "/", so MG_192 (named "mgpC, p110,
    p40, p90, pre-B/C") was not found and its amounts were not compared. They are now.
+12. **Tiny charts were not read.** The page reader skipped small charts with fewer than 50 points, so the charts of 48 averages in the tables
+   of a reaction's molecules and enzymes are not among the 145. The limit had failed without them, so round 1's grade is the same. Round 2
+   reads them.
