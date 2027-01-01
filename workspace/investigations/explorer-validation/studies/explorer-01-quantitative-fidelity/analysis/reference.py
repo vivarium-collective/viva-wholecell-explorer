@@ -149,7 +149,7 @@ def viva_mgen_alone(path, genes_csv) -> "tuple[np.ndarray, dict, dict]":
     name = lambda key: key if key in known or len(ids.get(key, [])) != 1 else ids[key][0]
     amounts, scalars = {}, {}
     for k, c in enumerate(columns):
-        p = c.split("/")
+        p = c.split("/", 2)             # a gene's name may hold a "/" itself
         if p[:2] == ["transcriptome", "rna_counts"]:
             amounts[name(p[2]) + "[c]"] = values[:, k]
         elif p[:2] == ["proteome", "protein_counts"]:

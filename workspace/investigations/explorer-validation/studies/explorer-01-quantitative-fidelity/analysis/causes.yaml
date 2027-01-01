@@ -1,5 +1,6 @@
 # Why each kind of mismatch happens, found by reading the Explorer's code and the raw values. The numbers come from the results.
-# Agreed with Rashmi on 2026-12-31: all of these count as errors of the Explorer.
+# Agreed with Rashmi on 2026-12-31: all of these count as errors of the Explorer, except net-change-of-zero, which was found later
+# and is not decided. It is counted as the plan says.
 - id: small-masses-rounded
   test: continuous-values-match-raw
   quantities: ["whole cell: every step"]
@@ -21,3 +22,8 @@
   title: Some protein totals are off
   cause: Totals that include molecules tracked one by one miss the last step. With amino acids, one regulator is also counted
     both free and bound after the replication fork knocks it off the DNA.
+- id: net-change-of-zero
+  test: changes-shown-as-recorded
+  quantities: [net change over the run]
+  title: Two net changes are zero where the model's own amounts differ in the last digit
+  cause: The recorded changes of two viva-mgen proteins add up to exactly zero. The model's first and last amounts differ by about 4e-16 or less, the rounding of the computer's own arithmetic. The plan says that zero only equals zero, so they count.

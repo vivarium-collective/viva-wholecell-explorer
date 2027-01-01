@@ -64,7 +64,8 @@ def main() -> None:
                   [x[0], x[-1], x.min(), x.max(), x.mean()], c["column"])
     ref.not_the_explorer()
     a.out.write_text(json.dumps({"run": a.run, "model": "viva-mgen", "parts": ["all"], "the_two_runs_are_identical": True, "molecules_without_raw_amounts": unmatched,
-                                 "numbers_without_raw_values": left, "raw_amounts_not_shown": sorted(set(amounts) - shown), "checks": list(C.of.values())}, indent=1) + "\n")
+                                 "numbers_without_raw_values": left, "raw_amounts_not_shown": sorted(set(amounts) - shown),
+                                 "recorded_and_changing_but_not_shown": sorted(s for s in set(amounts) - shown if s in meta["bulk_ids"] and np.ptp(amounts[s]) > 0), "checks": list(C.of.values())}, indent=1) + "\n")
     for c in C.of.values():
         print(f"{c['wrong']:>8} wrong of {c['compared']:>8}, {c['blank']} blank | {c['quantity']}" + (f" | up to {c['largest_relative_difference']:.2g}, e.g. {c['examples'][:2]}" if c["wrong"] else ""))
     print(len(unmatched), "molecules and", len(left), "numbers without a raw value:", unmatched[:5], left[:5])

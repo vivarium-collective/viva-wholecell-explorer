@@ -143,8 +143,18 @@ def findings(here: Path, got: dict) -> dict:
         "Every molecule and every step of two cell cycles, and molecules drawn at random over a lineage of ten generations.")
     ch = [c for _, c in checks if c["limit"] == "changes-shown-as-recorded"]
     if ch:
-        add("changes-by-process", "changes-shown-as-recorded", f"v2ecoli: of {sum(c['compared'] for c in ch):,} changes, {sum(c['wrong'] for c in ch):,} differ from the recording.",
+        add("changes-by-process", "changes-shown-as-recorded", f"Of {sum(c['compared'] for c in ch):,} changes, {sum(c['wrong'] for c in ch):,} differ from the recording.",
             "Which process made a change is known only from the Explorer's recorder; the changes add up, step by step, to the model's own output.")
+    for d in r["server"]:
+        if d["model"] != "viva-mgen":
+            continue
+        c = next(c for c in d["checks"] if c["limit"] == "counts-match-raw")
+        add("viva-mgen-amounts", "counts-match-raw", f"viva-mgen: of {c['compared']:,} molecule amounts, {c['wrong']:,} differ from the model run by itself.",
+            "Every molecule the Explorer shows, every minute of one cell cycle, against two identical runs of the model without the Explorer.")
+        gone = d.get("recorded_and_changing_but_not_shown")
+        if gone:
+            add("viva-mgen-amounts-without-a-page", "counts-match-raw", f"viva-mgen: {len(gone)} recorded amounts that change over the run have no page.",
+                f"The Explorer answers 'unknown identifier' for {', '.join(gone)}. No wrong number is shown, so no limit counts them.")
     for x in load(here, "causes.yaml", []):
         hit = [(run, c) for run, c in checks if c["quantity"] in x["quantities"] and c["wrong"]]
         if hit:
@@ -161,8 +171,14 @@ def findings(here: Path, got: dict) -> dict:
                 f"{n} of {sum(v['page'] == page and v['kind'] == kind for d in r['pages'] for v in d['values'])} read differ from the server's value in the digits shown.")
     if r["units"]:
         add("units-missing", "units-and-basis-stated", f"Units: {got['units-and-basis-stated'][1].split(';')[0]}.", got["units-and-basis-stated"][1] + ".")
+    of = {"page-matches-server": r["pages"], "every-step-drawn": r["pages"], "units-and-basis-stated": r["units"]}
+    for f in out:          # the recordings a finding names, or every one its limit was checked on
+        limit, model = f["evidence"]["from_test"], f["summary"].split(":")[0]
+        runs = {d["run"] for d in of.get(limit) or [d for d in r["server"] if any(c["limit"] == limit for c in d["checks"])]
+                if model not in ("v2ecoli", "viva-mgen") or d["model"] == model}
+        f["provenance"] = {"run_ids": sorted({x for x in runs if x in f["evidence"]["observed"]} or runs)}
     failed, still = [k for k, v in got.items() if v[0] == "failed"], [k for k, v in got.items() if v[0] == "pending"]
-    claim = (f"Not yet: {len(failed)} of {len(got)} limits failed. " if failed else f"So far no limit failed; {len(still)} are open. " if still else "Every number checked agrees with the recording. ") + out[0]["summary"]
+    claim = (f"{'Not yet' if still else 'No'}: {len(failed)} of {len(got)} limits failed. " if failed else f"So far no limit failed; {len(still)} are open. " if still else "Every number checked agrees with the recording. ") + out[0]["summary"]
     return {"claim": claim, "result": " ".join(f["summary"] for f in out) + (f" The study is not finished: {len(still)} limits are still open." if still else ""), "findings": out,
             "runs": [{"name": "comparisons", "canonical": True, "status": "running" if still else "completed", "kind": "software test on existing recordings, no simulation",
                       "emitter": {"kind": "json", "store": "analysis/results, one file a recording and part"},

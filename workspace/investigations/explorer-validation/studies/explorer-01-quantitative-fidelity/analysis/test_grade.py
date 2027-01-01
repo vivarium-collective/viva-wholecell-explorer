@@ -134,6 +134,15 @@ def test_rounding_that_is_not_stated_is_wrong_and_becomes_a_finding(made):
     assert "rounding-not-stated" in [f["id"] for f in grade.findings(made[3], grade.grade(made[3]))["findings"]]
 
 
+def test_recorded_amounts_without_a_page_become_a_finding(made):
+    result = {"run": "m", "model": "viva-mgen", "parts": ["all"], "recorded_and_changing_but_not_shown": ["A[c]", "B[c]"],
+              "checks": [{"limit": "counts-match-raw", "quantity": "amounts, every minute", "compared": 5, "wrong": 0, "blank": 0}]}
+    made[1]()
+    made[2]("results/extra.json", result)
+    said = [f["summary"] for f in grade.findings(made[3], grade.grade(made[3]))["findings"]]
+    assert "viva-mgen: 2 recorded amounts that change over the run have no page." in said
+
+
 @pytest.mark.parametrize("control", [{"found": 19}, {"found_but_not_altered": ["x"]}])
 def test_nothing_is_graded_unless_the_control_was_found(made, control):
     made[2]("results/control.json", {"altered": 20, "found": 20, "found_but_not_altered": [], **control})

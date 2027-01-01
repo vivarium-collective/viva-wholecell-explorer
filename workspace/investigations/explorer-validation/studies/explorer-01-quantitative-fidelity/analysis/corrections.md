@@ -33,3 +33,5 @@ A mismatch that is not listed here stays a mismatch.
 10. **Why reaction rates differ.** `causes.yaml` said that rates near zero were lost. Rounding the raw forward and reverse rates to
    single precision before the subtraction gives exactly the same numbers of wrong values (1,129 and 1,230), so the cause is that, and
    it also affects some large rates (2.5.1.19-RXN with amino acids: 4,731.261 shown, 4,731.251 recorded).
+11. **A gene name with a "/" in it.** `reference.py` split the names in viva-mgen's own output at every "/", so MG_192 (named "mgpC, p110,
+   p40, p90, pre-B/C") was not found and its amounts were not compared. They are now.
