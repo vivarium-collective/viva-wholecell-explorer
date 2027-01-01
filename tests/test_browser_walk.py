@@ -534,6 +534,15 @@ def test_a_number_without_a_unit_says_so(page, with_run):
     assert said == [{"unit": "", "say": "a: no unit recorded; b: fg"}, {"unit": "fg", "say": "fg"}, {"unit": "", "say": "no unit recorded"}, {"unit": "", "say": ""}]
 
 
+def test_the_media_page_says_its_concentrations_have_no_source(page, with_run):
+    p = page(with_run)
+    code, d = cf._get(with_run, f"/api/media?run={RUN}")
+    assert code == 200, d
+    p.open(f"/?run={RUN}#media", "#m-sel", timeout=FIRST_WAIT_MS)
+    given = any(r.get("source") for r in d["composition"])
+    assert ("No source is given there for the concentrations." in p.pg.locator("body").inner_text()) is not given
+
+
 def test_a_run_that_is_gone_is_said(page, with_run):
     """The run opened last in this browser, once; and the second run of a comparison's link, beside the first one opened."""
     p = page(with_run)

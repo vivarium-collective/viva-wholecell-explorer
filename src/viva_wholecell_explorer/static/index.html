@@ -7626,7 +7626,7 @@ async function showMedia(medium) {
     <h3>Medium</h3>
     <select id="m-sel" class="bsearch" style="width:100%">${d.media_ids.map((m) => `<option ${m === d.medium ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
     ${siteNav({page: "media"})}
-    <div class="provenance">Recipes and conditions come from the ParCa cache (sim_data.external_state, conditions). Exchange is the run's <span class="mono">fba_results.external_exchange_fluxes</span>, decoded in sorted molecule order; negative = uptake.</div>`;
+    <div class="provenance">Recipes and conditions come from the ParCa cache (sim_data.external_state, conditions).${d.composition.some((r) => r.source) ? "" : " No source is given there for the concentrations."} Exchange is the run's <span class="mono">fba_results.external_exchange_fluxes</span>, decoded in sorted molecule order; negative = uptake.</div>`;
   document.getElementById("m-sel").addEventListener("change", (e) => { location.hash = `medium=${encodeURIComponent(e.target.value)}`; });
 
   const comp = d.composition.filter((r) => r.unlimited || r.mM);
