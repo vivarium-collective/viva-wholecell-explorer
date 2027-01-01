@@ -591,7 +591,9 @@ def test_the_slices_copies_of_a_place_part_as_the_forks_advance(page, with_run):
       for (let k = 0; k <= N; k++) { const D = one([R0 * k / N, -R1 * k / N], [0, 0]), at = [D.at(1, x), D.at(2, x)]; apart.push(far(...at)); lates.push(far(D.at(1, late), D.at(2, late))); if (last) hop.push(Math.max(far(at[0], last[0]), far(at[1], last[1]))); last = at; }
       const two = plSliceDna(m, {tree, forks: {c: [], d: [1, 2]}, layers: {}}, [-1, 1].map((s, j) => ({j, cx: 162 * s, cy: 0, rx: 150, ry: 60})), null);
       const half = one([500, -400], [0, 0]), nest = one([500, -400, 100, -80], [0, 0, 1, 1]);
-      return {apart, lates, unknown: plSliceDna(m, null, [L], ends).strands.length, hop: Math.max(...hop), ends: [far(last[0], two.at(1, x)), far(last[1], two.at(2, x))],
+      // the forks' places not recorded: the one chromosome counted, whole, with every copy's things on it
+      const lost = plSliceDna({...m, chromosome: {forks: "forks"}}, {tree, layers: {rnap: {c: [x, x, x], d: [0, 1, 2]}}}, [L], ends);
+      return {lost: [lost.roots.length, lost.rounds.length, lost.strands.length, far(lost.at(1, x), lost.at(2, x))], apart, lates, unknown: plSliceDna(m, null, [L], ends).strands.length, hop: Math.max(...hop), ends: [far(last[0], two.at(1, x)), far(last[1], two.at(2, x))],
         ahead: far(half.at(1, 700), half.at(2, 700)), fork: far(half.at(1, 500), half.at(2, 500)), nested: far(nest.at(3, x), nest.at(4, x)), unnested: far(nest.at(3, 300), nest.at(4, 300)),
         rounds: nest.rounds.length, strands: nest.strands.length, finite: nest.strands.every((z) => z.pts.every((q) => q.every(isFinite)))}; }""")
     apart = d["apart"]
@@ -603,6 +605,7 @@ def test_the_slices_copies_of_a_place_part_as_the_forks_advance(page, with_run):
     assert lates[370] < 0.01 < lates[-1] < apart[-1] / 2, "places near the terminus are further apart than the origins"
     assert max(b - a for a, b in zip(lates, lates[1:])) < apart[-1] / 20, "the copies of a place near the terminus fly apart"
     assert d["unknown"] == 1, "the nucleoid is not drawn at a time step whose places are not known"
+    assert d["lost"] == [1, 0, 1, 0], "without the forks' places the slice draws more than the chromosomes counted"
     # two arms not yet copied; on one copy, a round of its own: its two arms and its two copies; the other copy whole
     assert (d["rounds"], d["strands"], d["finite"]) == (2, 7, True), d
 

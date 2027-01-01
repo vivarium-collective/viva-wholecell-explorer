@@ -11768,8 +11768,9 @@ function plNeck(A, B, share) {
   return {xm, cy, w: (bx - ax) / 2, hn, trace: (c) => { c.moveTo(ax, cy - ya); c.quadraticCurveTo(xm, cy - ym, bx, cy - yb); c.lineTo(bx, cy + yb); c.quadraticCurveTo(xm, cy + ym, ax, cy + ya); c.closePath(); }};
 }
 // a time step whose fork positions were not kept, unless the run's own count says there are no forks then
-function plNoForks(m, f, i) { const n = m.series[((m.cell || {}).slice || {}).forks];
-  return !!((m.chromosome || {}).forks && f && !f.not_recorded && !f.forks && !(n && n[i] === 0)); }
+function plNoForks(m, f, i) {
+  if (!(m.chromosome || {}).forks || !f || f.not_recorded || f.forks) return false;
+  const n = (m.series || {})[((m.cell || {}).slice || {}).forks]; return !(n && n[i] === 0); }
 function plCellDraw(FX) {
   const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
   const m = PLAYER.meta, cell = m.cell || {}, S = m.series, i = PLAYER.i, lab = (k) => m.labels[k] || k;
