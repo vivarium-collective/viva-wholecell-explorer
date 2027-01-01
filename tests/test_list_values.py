@@ -202,7 +202,8 @@ def test_a_refitted_value_says_its_ratio_to_the_reference():
 
 
 def test_a_comparisons_result_is_found_by_the_molecule_a_row_opens():
-    res = {"name": "c", "methods": {}, "molecules": ["A[c]", "B[c]"], "contrasts": [{"name": "x"}], "q": [[0.01, None]], "lfc": [[2.0, 0.5]], "call": [[1, 0]]}
+    res = {"name": "c", "methods": {}, "molecules": ["A[c]", "B[c]"], "contrasts": [{"name": "x"}], "q": [[0.01, None]], "lfc": [[2.0, 0.5]], "call": [[1, 0]],
+           "status": [["tested", "too rare"]], "groups": [{"name": "x", "n": 2}]}
     rows = _by_id(catalog.overlay_comparison(_built({"id": "param:A", "href_id": "A"}, {"id": "B"}, {"id": "C"}), res)[1])
     assert (rows["param:A"]["cmpg0_lfc"], rows["param:A"]["cmpg0_q"], rows["param:A"]["cmpg_called"]) == (2, 0.01, True)
     assert rows["B"]["cmpg0_lfc"] == 0.5 and "cmpg0_lfc" not in rows["C"]

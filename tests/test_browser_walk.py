@@ -1481,6 +1481,22 @@ def _chat_says(p, text):
     p.wait(".askgo button")
 
 
+def test_a_list_says_a_comparison_of_one_run_per_side_was_not_tested(page, two_runs):
+    """No "0 significant" and no "significant in" box where nothing was tested; a link that still asks for that filter
+    shows the whole list, since there is no box to take the filter off with."""
+    p = page(two_runs)
+    p.open("/?run=longer#browse=proteins", ".btab tbody tr", timeout=FIRST_WAIT_MS)
+    slug = p.pg.evaluate("""async () => (await (await fetch("/api/comparison", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({save: true, spec: {name: "one a side", groups: [{name: "short", samples: [{run: "shorter"}]}, {name: "long", samples: [{run: "longer"}]}]}})})).json()).slug""")
+    try:
+        p.open(f"/?run=longer#browse=proteins&comparison={slug}&f=cmpg", ".btab tbody tr", timeout=FIRST_WAIT_MS)
+        (said,) = [t for t in p.pg.locator(".fact").all_inner_texts() if "in comparison" in t]
+        assert "not tested in comparison" in said and "one replicate per variant" in said and "significant in comparison" not in said
+        assert p.pg.locator("[data-f]").count() and not p.pg.locator("[data-f=cmpg]").count()
+    finally:
+        p.pg.evaluate("""(name) => fetch("/api/comparison-delete", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name})})""", slug)
+
+
 def test_the_chat_reads_a_difference_split_by_process_and_its_buttons_open_it(page, two_runs):
     """The contributions tool, between two runs and in a saved comparison: its parts add up to the difference it
     states, an answer's numbers are checked against it, and the button under the answer opens the split it cites."""

@@ -318,7 +318,8 @@ def test_the_server_compares_saves_lists_exports_and_deletes(tmp_path, monkeypat
 def _two_compartment_result():
     """A comparison result with molecule A in two compartments (the [p] one tested with the smaller q), B tested
     and not called, and C not tested."""
-    return {"name": "t", "methods": "how", "contrasts": [{"name": "ko vs wt"}],
+    return {"name": "t", "methods": "how", "contrasts": [{"name": "ko vs wt", "weights": {"ko": 1.0, "wt": -1.0}}],
+            "groups": [{"name": "wt", "n": 3}, {"name": "ko", "n": 2}], "n": [[3, 3, 3, 1], [2, 2, 2, 1]],
             "molecules": ["A[c]", "A[p]", "B[c]", "C[c]"],
             "lfc": [[0.4, 2.5, -0.1, 3.0]], "q": [[0.3, 0.001, 0.9, None]], "call": [[0, 1, 0, 0]],
             "status": [["tested", "tested", "tested", "not tested"]]}
