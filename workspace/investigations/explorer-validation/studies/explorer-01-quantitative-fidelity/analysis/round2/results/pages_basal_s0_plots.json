@@ -1,0 +1,1074 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "plots",
+"stopped": null,
+"values": [
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "ACETOLACTSYNI-CPLX[c], 1143 s",
+"shown": "587",
+"server": 587,
+"right": true,
+"unit": "count",
+"basis": "time (min) ACETOLACTSYNI-CPLX[c] (count)count | 587 count t = 19.0 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:GLUCOKIN-RXN, 1432 s",
+"shown": "1.204e+5",
+"server": 120406.02664064824,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:GLUCOKIN-RXN (reactions/s)reactions/s | 1.204e+5 reactions/s t = 23.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "TU0-1122[c], 1331 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) TU0-1122[c] (count)count | 0 count t = 22.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "EG11384-MONOMER[c], 1014 s",
+"shown": "67,704",
+"server": 67704,
+"right": true,
+"unit": "count",
+"basis": "time (min) EG11384-MONOMER[c] (count)count | 67,704 count t = 16.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "TU0-12910[c], 416 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) TU0-12910[c] (count)count | 0 count t = 6.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "TU0-12939[c], 581 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) TU0-12939[c] (count)count | 0 count t = 9.7 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "outer membrane mass, 163 s",
+"shown": "15.84",
+"server": 15.841611302941375,
+"right": true,
+"unit": "fg",
+"basis": "time (min) outer membrane mass (fg)fg | 15.84 fg t = 2.7 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "EG10892-MONOMER[c], 2350 s",
+"shown": "10,978",
+"server": 10978,
+"right": true,
+"unit": "count",
+"basis": "time (min) EG10892-MONOMER[c] (count)count | 10,978 count t = 39.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "oriC, 943 s",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "",
+"basis": "time (min) oriCoriC | 2 t = 15.7 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "CPLX0-8102[i], 2213 s",
+"shown": "1,773",
+"server": 1773,
+"right": true,
+"unit": "count",
+"basis": "time (min) CPLX0-8102[i] (count)count | 1,773 count t = 36.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "HIS[c], 1937 s",
+"shown": "140,797",
+"server": 140797,
+"right": true,
+"unit": "count",
+"basis": "time (min) HIS[c] (count)HIS[c] (count) | 140,797 count t = 32.3 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "promoter high bound adp, 2095 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": "time (min) promoter high bound adppromoter high … | 0 t = 34.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "dry mass, 1951 s",
+"shown": "579.1",
+"server": 579.1078595257145,
+"right": true,
+"unit": "fg",
+"basis": "time (min) dry mass (fg)dry mass (fg) | 579.1 fg t = 32.5 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "fragment bases digested, 1331 s",
+"shown": "16,950",
+"server": 16950,
+"right": true,
+"unit": "",
+"basis": "time (min) fragment bases digestedfragment bases… | 16,950 t = 22.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "PD00232[c], 2019 s",
+"shown": "6",
+"server": 6,
+"right": true,
+"unit": "count",
+"basis": "time (min) PD00232[c] (count)count | 6 count t = 33.6 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "CPD-9956[c], 1901 s",
+"shown": "97,061",
+"server": 97061,
+"right": true,
+"unit": "count",
+"basis": "time (min) CPD-9956[c] (count)count | 97,061 count t = 31.7 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61., 896 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61. (reactions/s)reactions/s | 0.000 reactions/s t = 14.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "mRna mass, 1946 s",
+"shown": "2.797",
+"server": 2.796598540974644,
+"right": true,
+"unit": "fg",
+"basis": "time (min) mRna mass (fg)mRna mass (fg) | 2.797 fg t = 32.4 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "PGLYCDEHYDROG-CPLX[c], 1572 s",
+"shown": "3,151",
+"server": 3151,
+"right": true,
+"unit": "count",
+"basis": "time (min) PGLYCDEHYDROG-CPLX[c] (count)count | 3,151 count t = 26.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59., 1339 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59. (reactions/s)reactions/s | 0.000 reactions/s t = 22.3 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "n removed ribosomes, 2179 s",
+"shown": "68",
+"server": 68,
+"right": true,
+"unit": "",
+"basis": "time (min) n removed ribosomesn removed ribo… | 68 t = 36.3 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:ARGSUCCINLYA-RXN, 180 s",
+"shown": "1.577e+4",
+"server": 15770.755465284734,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:ARGSUCCINLYA-RXN (reactions/s)reactions/s | 1.577e+4 reactions/s t = 3.0 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "fract endo rrna counts, 1586 s",
+"shown": "0.01661",
+"server": 0.01661078647380017,
+"right": true,
+"unit": "",
+"basis": "time (min) fract endo rrna countsfract endo rrn… | 0.01661 t = 26.4 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "GST-CPLX[c], 1592 s",
+"shown": "502",
+"server": 502,
+"right": true,
+"unit": "count",
+"basis": "time (min) GST-CPLX[c] (count)count | 502 count t = 26.5 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:2.3.1.157-RXN, 1595 s",
+"shown": "5438",
+"server": 5438.2370256598715,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:2.3.1.157-RXN (reactions/s)reactions/s | 5438 reactions/s t = 26.6 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "occupied, 2081 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": "time (min) occupiedoccupied | 0 t = 34.7 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "EG10889-MONOMER[c], 500 s",
+"shown": "7,466",
+"server": 7466,
+"right": true,
+"unit": "count",
+"basis": "time (min) EG10889-MONOMER[c] (count)count | 7,466 count t = 8.3 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "NUCLEOSIDE-DIP-KIN-MONOMER[c], 1926 s",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "count",
+"basis": "time (min) NUCLEOSIDE-DIP-KIN-MONOMER[c] (count)count | 3 count t = 32.1 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:DXS-RXN, 1306 s",
+"shown": "1.642e+4",
+"server": 16419.307645855915,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:DXS-RXN (reactions/s)reactions/s | 1.642e+4 reactions/s t = 21.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "rna mass, 382 s",
+"shown": "54.70",
+"server": 54.695330487949256,
+"right": true,
+"unit": "fg",
+"basis": "time (min) rna mass (fg)rna mass (fg) | 54.70 fg t = 6.4 min"
+}
+],
+"charts": [
+{
+"page": "Plots",
+"address": "plots=bulk%253AACETOLACTSYNI-CPLX%255Bc%255D%3Breaction%253AGLUCOKIN-RXN%3Bbulk%253ATU0-1122%255Bc%255D%3Bbulk%253AEG11384-MONOMER%255Bc%255D%3Bbulk%253ATU0-12910%255Bc%255D%3Bbulk%253ATU0-12939%255Bc%255D",
+"title": "ACETOLACTSYNI-CPLX[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"ACETOLACTSYNI-CPLX[c] (count)count"
+],
+"aria": "ACETOLACTSYNI-CPLX[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05164699429479214,
+"axis_off": 0.0022286585767261613,
+"axis_labels": [
+"500",
+"1,000"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AACETOLACTSYNI-CPLX%255Bc%255D%3Breaction%253AGLUCOKIN-RXN%3Bbulk%253ATU0-1122%255Bc%255D%3Bbulk%253AEG11384-MONOMER%255Bc%255D%3Bbulk%253ATU0-12910%255Bc%255D%3Bbulk%253ATU0-12939%255Bc%255D",
+"title": "reaction:GLUCOKIN-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:GLUCOKIN-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:GLUCOKIN-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05041592268633366,
+"axis_off": 0.0011528104534050954,
+"axis_labels": [
+"0",
+"200k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AACETOLACTSYNI-CPLX%255Bc%255D%3Breaction%253AGLUCOKIN-RXN%3Bbulk%253ATU0-1122%255Bc%255D%3Bbulk%253AEG11384-MONOMER%255Bc%255D%3Bbulk%253ATU0-12910%255Bc%255D%3Bbulk%253ATU0-12939%255Bc%255D",
+"title": "TU0-1122[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"TU0-1122[c] (count)count"
+],
+"aria": "TU0-1122[c] over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AACETOLACTSYNI-CPLX%255Bc%255D%3Breaction%253AGLUCOKIN-RXN%3Bbulk%253ATU0-1122%255Bc%255D%3Bbulk%253AEG11384-MONOMER%255Bc%255D%3Bbulk%253ATU0-12910%255Bc%255D%3Bbulk%253ATU0-12939%255Bc%255D",
+"title": "EG11384-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"EG11384-MONOMER[c] (count)count"
+],
+"aria": "EG11384-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05011753731728774,
+"axis_off": 0.0,
+"axis_labels": [
+"60k",
+"80k",
+"100k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AACETOLACTSYNI-CPLX%255Bc%255D%3Breaction%253AGLUCOKIN-RXN%3Bbulk%253ATU0-1122%255Bc%255D%3Bbulk%253AEG11384-MONOMER%255Bc%255D%3Bbulk%253ATU0-12910%255Bc%255D%3Bbulk%253ATU0-12939%255Bc%255D",
+"title": "TU0-12910[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"TU0-12910[c] (count)count"
+],
+"aria": "TU0-12910[c] over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AACETOLACTSYNI-CPLX%255Bc%255D%3Breaction%253AGLUCOKIN-RXN%3Bbulk%253ATU0-1122%255Bc%255D%3Bbulk%253AEG11384-MONOMER%255Bc%255D%3Bbulk%253ATU0-12910%255Bc%255D%3Bbulk%253ATU0-12939%255Bc%255D",
+"title": "TU0-12939[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"TU0-12939[c] (count)count"
+],
+"aria": "TU0-12939[c] over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__outer_membrane_mass%3Bbulk%253AEG10892-MONOMER%255Bc%255D%3Blisteners__unique_molecule_counts__oriC%3Bbulk%253ACPLX0-8102%255Bi%255D%3Bbulk%253AHIS%255Bc%255D%3Blisteners__replication_data__promoter_high_bound_adp",
+"title": "outer membrane mass",
+"series": "basal_s0",
+"unit": "fg",
+"axis": [
+"time (min)",
+"outer membrane mass (fg)fg"
+],
+"aria": "outer membrane mass over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050033635096681905,
+"axis_off": 0.00025854423734017473,
+"axis_labels": [
+"15",
+"20",
+"25"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__outer_membrane_mass%3Bbulk%253AEG10892-MONOMER%255Bc%255D%3Blisteners__unique_molecule_counts__oriC%3Bbulk%253ACPLX0-8102%255Bi%255D%3Bbulk%253AHIS%255Bc%255D%3Blisteners__replication_data__promoter_high_bound_adp",
+"title": "EG10892-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"EG10892-MONOMER[c] (count)count"
+],
+"aria": "EG10892-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0501525560037166,
+"axis_off": 0.00019028704399204344,
+"axis_labels": [
+"8,000",
+"10k",
+"12k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__outer_membrane_mass%3Bbulk%253AEG10892-MONOMER%255Bc%255D%3Blisteners__unique_molecule_counts__oriC%3Bbulk%253ACPLX0-8102%255Bi%255D%3Bbulk%253AHIS%255Bc%255D%3Blisteners__replication_data__promoter_high_bound_adp",
+"title": "oriC",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"oriCoriC"
+],
+"aria": "oriC over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": 0.035714285714291805,
+"axis_labels": [
+"2",
+"3",
+"4"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__outer_membrane_mass%3Bbulk%253AEG10892-MONOMER%255Bc%255D%3Blisteners__unique_molecule_counts__oriC%3Bbulk%253ACPLX0-8102%255Bi%255D%3Bbulk%253AHIS%255Bc%255D%3Blisteners__replication_data__promoter_high_bound_adp",
+"title": "CPLX0-8102[i]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"CPLX0-8102[i] (count)count"
+],
+"aria": "CPLX0-8102[i] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05000089207963754,
+"axis_off": 0.0004955841329916666,
+"axis_labels": [
+"1,000",
+"1,500",
+"2,000"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__outer_membrane_mass%3Bbulk%253AEG10892-MONOMER%255Bc%255D%3Blisteners__unique_molecule_counts__oriC%3Bbulk%253ACPLX0-8102%255Bi%255D%3Bbulk%253AHIS%255Bc%255D%3Blisteners__replication_data__promoter_high_bound_adp",
+"title": "HIS[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"HIS[c] (count)HIS[c] (count)"
+],
+"aria": "HIS[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05041193131430077,
+"axis_off": 0.0,
+"axis_labels": [
+"50k",
+"100k",
+"150k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__outer_membrane_mass%3Bbulk%253AEG10892-MONOMER%255Bc%255D%3Blisteners__unique_molecule_counts__oriC%3Bbulk%253ACPLX0-8102%255Bi%255D%3Bbulk%253AHIS%255Bc%255D%3Blisteners__replication_data__promoter_high_bound_adp",
+"title": "promoter high bound adp",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"promoter high bound adppromoter high …"
+],
+"aria": "promoter high bound adp over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__dry_mass%3Blisteners__rna_degradation_listener__fragment_bases_digested%3Bbulk%253APD00232%255Bc%255D%3Bbulk%253ACPD-9956%255Bc%255D%3Breaction%253AGDPREDUCT-RXN-DGDP%252FOxidized-CcmH-Proteins%252FWATER%252F%252FGDP%252FReduced-CcmH-Proteins.61.%3Blisteners__mass__mRna_mass",
+"title": "dry mass",
+"series": "basal_s0",
+"unit": "fg",
+"axis": [
+"time (min)",
+"dry mass (fg)dry mass (fg)"
+],
+"aria": "dry mass over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05017537484359025,
+"axis_off": 0.00019984570828057713,
+"axis_labels": [
+"400",
+"500",
+"600"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__dry_mass%3Blisteners__rna_degradation_listener__fragment_bases_digested%3Bbulk%253APD00232%255Bc%255D%3Bbulk%253ACPD-9956%255Bc%255D%3Breaction%253AGDPREDUCT-RXN-DGDP%252FOxidized-CcmH-Proteins%252FWATER%252F%252FGDP%252FReduced-CcmH-Proteins.61.%3Blisteners__mass__mRna_mass",
+"title": "fragment bases digested",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"fragment bases digestedfragment bases…"
+],
+"aria": "fragment bases digested over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05031179699241051,
+"axis_off": 0.0008135363255377115,
+"axis_labels": [
+"0",
+"20k",
+"40k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__dry_mass%3Blisteners__rna_degradation_listener__fragment_bases_digested%3Bbulk%253APD00232%255Bc%255D%3Bbulk%253ACPD-9956%255Bc%255D%3Breaction%253AGDPREDUCT-RXN-DGDP%252FOxidized-CcmH-Proteins%252FWATER%252F%252FGDP%252FReduced-CcmH-Proteins.61.%3Blisteners__mass__mRna_mass",
+"title": "PD00232[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"PD00232[c] (count)count"
+],
+"aria": "PD00232[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.09541224736816645,
+"axis_off": 0.03879260070129931,
+"axis_labels": [
+"0",
+"10"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__dry_mass%3Blisteners__rna_degradation_listener__fragment_bases_digested%3Bbulk%253APD00232%255Bc%255D%3Bbulk%253ACPD-9956%255Bc%255D%3Breaction%253AGDPREDUCT-RXN-DGDP%252FOxidized-CcmH-Proteins%252FWATER%252F%252FGDP%252FReduced-CcmH-Proteins.61.%3Blisteners__mass__mRna_mass",
+"title": "CPD-9956[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"CPD-9956[c] (count)count"
+],
+"aria": "CPD-9956[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.055377534787822924,
+"axis_off": 0.0,
+"axis_labels": [
+"80k",
+"100k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__dry_mass%3Blisteners__rna_degradation_listener__fragment_bases_digested%3Bbulk%253APD00232%255Bc%255D%3Bbulk%253ACPD-9956%255Bc%255D%3Breaction%253AGDPREDUCT-RXN-DGDP%252FOxidized-CcmH-Proteins%252FWATER%252F%252FGDP%252FReduced-CcmH-Proteins.61.%3Blisteners__mass__mRna_mass",
+"title": "reaction:GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61.",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61. (reactions/s)reactions/s"
+],
+"aria": "reaction:GDPREDUCT-RXN-DGDP/Oxidized-CcmH-Proteins/WATER//GDP/Reduced-CcmH-Proteins.61. over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.08093268764709194,
+"axis_off": 0.033494748662931784,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__dry_mass%3Blisteners__rna_degradation_listener__fragment_bases_digested%3Bbulk%253APD00232%255Bc%255D%3Bbulk%253ACPD-9956%255Bc%255D%3Breaction%253AGDPREDUCT-RXN-DGDP%252FOxidized-CcmH-Proteins%252FWATER%252F%252FGDP%252FReduced-CcmH-Proteins.61.%3Blisteners__mass__mRna_mass",
+"title": "mRna mass",
+"series": "basal_s0",
+"unit": "fg",
+"axis": [
+"time (min)",
+"mRna mass (fg)mRna mass (fg)"
+],
+"aria": "mRna mass over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.052358576289293524,
+"axis_off": 0.0026150180209754126,
+"axis_labels": [
+"2",
+"2.5"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253APGLYCDEHYDROG-CPLX%255Bc%255D%3Breaction%253AF16BDEPHOS-RXN%255BCCO-CYTOSOL%255D-FRUCTOSE-16-DIPHOSPHATE%252FWATER%252F%252FFRUCTOSE-6P%252FPi.59.%3Blisteners__rnap_data__n_removed_ribosomes%3Breaction%253AARGSUCCINLYA-RXN%3Blisteners__rna_degradation_listener__fract_endo_rrna_counts%3Bbulk%253AGST-CPLX%255Bc%255D",
+"title": "PGLYCDEHYDROG-CPLX[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"PGLYCDEHYDROG-CPLX[c] (count)count"
+],
+"aria": "PGLYCDEHYDROG-CPLX[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05141104603703184,
+"axis_off": 0.0012426717097753226,
+"axis_labels": [
+"3,000"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253APGLYCDEHYDROG-CPLX%255Bc%255D%3Breaction%253AF16BDEPHOS-RXN%255BCCO-CYTOSOL%255D-FRUCTOSE-16-DIPHOSPHATE%252FWATER%252F%252FFRUCTOSE-6P%252FPi.59.%3Blisteners__rnap_data__n_removed_ribosomes%3Breaction%253AARGSUCCINLYA-RXN%3Blisteners__rna_degradation_listener__fract_endo_rrna_counts%3Bbulk%253AGST-CPLX%255Bc%255D",
+"title": "reaction:F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59.",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59. (reactions/s)reactions/s"
+],
+"aria": "reaction:F16BDEPHOS-RXN[CCO-CYTOSOL]-FRUCTOSE-16-DIPHOSPHATE/WATER//FRUCTOSE-6P/Pi.59. over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": 0.035714285714291805,
+"axis_labels": [
+"0",
+"500k",
+"1.0M"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253APGLYCDEHYDROG-CPLX%255Bc%255D%3Breaction%253AF16BDEPHOS-RXN%255BCCO-CYTOSOL%255D-FRUCTOSE-16-DIPHOSPHATE%252FWATER%252F%252FFRUCTOSE-6P%252FPi.59.%3Blisteners__rnap_data__n_removed_ribosomes%3Breaction%253AARGSUCCINLYA-RXN%3Blisteners__rna_degradation_listener__fract_endo_rrna_counts%3Bbulk%253AGST-CPLX%255Bc%255D",
+"title": "n removed ribosomes",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"n removed ribosomesn removed ribo…"
+],
+"aria": "n removed ribosomes over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050954244350222666,
+"axis_off": 0.002476238562707067,
+"axis_labels": [
+"0",
+"100"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253APGLYCDEHYDROG-CPLX%255Bc%255D%3Breaction%253AF16BDEPHOS-RXN%255BCCO-CYTOSOL%255D-FRUCTOSE-16-DIPHOSPHATE%252FWATER%252F%252FFRUCTOSE-6P%252FPi.59.%3Blisteners__rnap_data__n_removed_ribosomes%3Breaction%253AARGSUCCINLYA-RXN%3Blisteners__rna_degradation_listener__fract_endo_rrna_counts%3Bbulk%253AGST-CPLX%255Bc%255D",
+"title": "reaction:ARGSUCCINLYA-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:ARGSUCCINLYA-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:ARGSUCCINLYA-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050786725537115274,
+"axis_off": 0.0060606892553209946,
+"axis_labels": [
+"0",
+"10k",
+"20k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253APGLYCDEHYDROG-CPLX%255Bc%255D%3Breaction%253AF16BDEPHOS-RXN%255BCCO-CYTOSOL%255D-FRUCTOSE-16-DIPHOSPHATE%252FWATER%252F%252FFRUCTOSE-6P%252FPi.59.%3Blisteners__rnap_data__n_removed_ribosomes%3Breaction%253AARGSUCCINLYA-RXN%3Blisteners__rna_degradation_listener__fract_endo_rrna_counts%3Bbulk%253AGST-CPLX%255Bc%255D",
+"title": "fract endo rrna counts",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"fract endo rrna countsfract endo rrn…"
+],
+"aria": "fract endo rrna counts over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05020966932377746,
+"axis_off": 0.0,
+"axis_labels": [
+"0.018"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253APGLYCDEHYDROG-CPLX%255Bc%255D%3Breaction%253AF16BDEPHOS-RXN%255BCCO-CYTOSOL%255D-FRUCTOSE-16-DIPHOSPHATE%252FWATER%252F%252FFRUCTOSE-6P%252FPi.59.%3Blisteners__rnap_data__n_removed_ribosomes%3Breaction%253AARGSUCCINLYA-RXN%3Blisteners__rna_degradation_listener__fract_endo_rrna_counts%3Bbulk%253AGST-CPLX%255Bc%255D",
+"title": "GST-CPLX[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"GST-CPLX[c] (count)count"
+],
+"aria": "GST-CPLX[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.07887245158590872,
+"axis_off": 0.03519331964805872,
+"axis_labels": [
+"400",
+"500",
+"600"
+]
+},
+{
+"page": "Plots",
+"address": "plots=reaction%253A2.3.1.157-RXN%3Blisteners__dnaA_binding__dnaap__occupied%3Bbulk%253AEG10889-MONOMER%255Bc%255D%3Bbulk%253ANUCLEOSIDE-DIP-KIN-MONOMER%255Bc%255D%3Breaction%253ADXS-RXN%3Blisteners__mass__rna_mass",
+"title": "reaction:2.3.1.157-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:2.3.1.157-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:2.3.1.157-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05109064769535365,
+"axis_off": 0.0010519012952130424,
+"axis_labels": [
+"0",
+"5,000",
+"10k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=reaction%253A2.3.1.157-RXN%3Blisteners__dnaA_binding__dnaap__occupied%3Bbulk%253AEG10889-MONOMER%255Bc%255D%3Bbulk%253ANUCLEOSIDE-DIP-KIN-MONOMER%255Bc%255D%3Breaction%253ADXS-RXN%3Blisteners__mass__rna_mass",
+"title": "occupied",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"occupiedoccupied"
+],
+"aria": "occupied over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=reaction%253A2.3.1.157-RXN%3Blisteners__dnaA_binding__dnaap__occupied%3Bbulk%253AEG10889-MONOMER%255Bc%255D%3Bbulk%253ANUCLEOSIDE-DIP-KIN-MONOMER%255Bc%255D%3Breaction%253ADXS-RXN%3Blisteners__mass__rna_mass",
+"title": "EG10889-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"EG10889-MONOMER[c] (count)count"
+],
+"aria": "EG10889-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0500418542318215,
+"axis_off": 0.00015493686225909187,
+"axis_labels": [
+"8,000"
+]
+},
+{
+"page": "Plots",
+"address": "plots=reaction%253A2.3.1.157-RXN%3Blisteners__dnaA_binding__dnaap__occupied%3Bbulk%253AEG10889-MONOMER%255Bc%255D%3Bbulk%253ANUCLEOSIDE-DIP-KIN-MONOMER%255Bc%255D%3Breaction%253ADXS-RXN%3Blisteners__mass__rna_mass",
+"title": "NUCLEOSIDE-DIP-KIN-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"NUCLEOSIDE-DIP-KIN-MONOMER[c] (count)count"
+],
+"aria": "NUCLEOSIDE-DIP-KIN-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0685127569269568,
+"axis_off": 0.028449796848590836,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+},
+{
+"page": "Plots",
+"address": "plots=reaction%253A2.3.1.157-RXN%3Blisteners__dnaA_binding__dnaap__occupied%3Bbulk%253AEG10889-MONOMER%255Bc%255D%3Bbulk%253ANUCLEOSIDE-DIP-KIN-MONOMER%255Bc%255D%3Breaction%253ADXS-RXN%3Blisteners__mass__rna_mass",
+"title": "reaction:DXS-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:DXS-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:DXS-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050324409362445977,
+"axis_off": 0.00035960207496543717,
+"axis_labels": [
+"0",
+"20k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=reaction%253A2.3.1.157-RXN%3Blisteners__dnaA_binding__dnaap__occupied%3Bbulk%253AEG10889-MONOMER%255Bc%255D%3Bbulk%253ANUCLEOSIDE-DIP-KIN-MONOMER%255Bc%255D%3Breaction%253ADXS-RXN%3Blisteners__mass__rna_mass",
+"title": "rna mass",
+"series": "basal_s0",
+"unit": "fg",
+"axis": [
+"time (min)",
+"rna mass (fg)rna mass (fg)"
+],
+"aria": "rna mass over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05074567030258592,
+"axis_off": 0.0005707093448279466,
+"axis_labels": [
+"60",
+"80"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

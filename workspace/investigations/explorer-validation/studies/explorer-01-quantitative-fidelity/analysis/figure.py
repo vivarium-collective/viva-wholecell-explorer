@@ -1,4 +1,5 @@
-"""Draw study 1's figure from the result files: python figure.py writes ../viz/shown_against_raw.html. Run after grade.py.
+"""Draw study 1's figure from the result files: python figure.py writes ../viz/shown_against_raw.html for round 1 and
+../viz/shown_against_raw_round_2.html (and so on) for each later complete round. Run after grade.py.
 
 One row for each kind of number: how many were compared with the raw data, how many differ, and how large the largest difference is.
 The result files keep the size of a difference only where it is over the limit, so the others are shown as within the limit, not as zero.
@@ -7,9 +8,9 @@ import html
 import math
 from pathlib import Path
 
-from grade import HERE, grade, results
+from grade import HERE, results, rounds
 
-OUT = HERE.parent / "viz" / "shown_against_raw.html"
+OUT = HERE.parent / "viz"
 COLOR = {"v2ecoli": "#257de0", "viva-mgen": "#f47230"}
 LIMITS = {"counts-match-raw": "Counts", "continuous-values-match-raw": "Continuous values", "changes-shown-as-recorded": "Changes",
           "every-step-drawn": "Steps served for the charts"}
@@ -46,7 +47,7 @@ def at(x: float) -> float:
     return 100 * (min(max(math.log10(x), LOW), HIGH) - LOW) / (HIGH - LOW)
 
 
-def draw(table: list, got: dict) -> str:
+def draw(table: list, got: dict, which: str = "") -> str:
     e = html.escape
 
     def row(r):
@@ -74,7 +75,7 @@ def draw(table: list, got: dict) -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shown against raw</title><style>body {{ margin: 0; background: #fff; }}{STYLE}</style></head><body><div class="fig">
-<h3>{wrong:,} of {n:,} comparisons with the raw data differ</h3>
+<h3>{e(which)}{wrong:,} of {n:,} comparisons with the raw data differ</h3>
 <p>Each row is one kind of number. A filled dot is the largest relative difference among the values that differ; a ring means that every value is within the limit
 (whole numbers equal, others within one part in a million). The right column counts the values that differ. A series checked for its values and for its steps is compared twice.</p>
 <div class="key">{"".join(f'<span><i style="background:{c}"></i>{m}</span>' for m, c in COLOR.items())}</div>
@@ -87,6 +88,10 @@ def draw(table: list, got: dict) -> str:
 
 
 if __name__ == "__main__":
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(draw(rows(HERE), grade(HERE)))
-    print(f"wrote {OUT.relative_to(HERE.parent)}")
+    OUT.mkdir(exist_ok=True)
+    for n, here, version, got in rounds():
+        if "pending" in {r for r, _ in got.values()}:
+            continue
+        out = OUT / ("shown_against_raw.html" if n == 1 else f"shown_against_raw_round_{n}.html")
+        out.write_text(draw(rows(here), got, f"Round {n}, version {version}: "))
+        print(f"wrote {out.relative_to(HERE.parent)}")

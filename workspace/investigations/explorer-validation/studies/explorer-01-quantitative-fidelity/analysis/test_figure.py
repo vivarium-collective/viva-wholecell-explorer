@@ -2,6 +2,7 @@
 import json
 
 import figure
+from grade import rounds
 import grade
 
 
@@ -16,4 +17,7 @@ def test_every_comparison_is_in_the_figure():
 
 
 def test_the_figure_on_the_page_is_drawn_from_these_results():
-    assert figure.OUT.read_text() == figure.draw(figure.rows(grade.HERE), grade.grade(grade.HERE)), "run figure.py again"
+    for n, here, version, got in rounds():
+        page = figure.OUT / ("shown_against_raw.html" if n == 1 else f"shown_against_raw_round_{n}.html")
+        if "pending" not in {r for r, _ in got.values()}:
+            assert page.read_text() == figure.draw(figure.rows(here), got, f"Round {n}, version {version}: "), "run python figure.py"

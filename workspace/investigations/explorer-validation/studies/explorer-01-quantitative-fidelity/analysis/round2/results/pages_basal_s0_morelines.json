@@ -1,0 +1,224 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "morelines",
+"stopped": null,
+"values": [
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "pyrimidine:H+ symporter across generations, 10426 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "count | 0.000 count t = 173.8 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "ALPHA-AMYL-CYTO-MONOMER across generations, 17984 s",
+"shown": "617.0",
+"server": 617,
+"right": true,
+"unit": "count",
+"basis": "count | 617.0 count t = 299.7 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "putative transporter YqeG across generations, 2569 s",
+"shown": "6.000",
+"server": 6,
+"right": true,
+"unit": "count",
+"basis": "count | 6.000 count t = 42.8 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "glycolate/lactate:H+ symporter GlcA across generations, 13444 s",
+"shown": "69.00",
+"server": 69,
+"right": true,
+"unit": "count",
+"basis": "count | 69.00 count t = 224.1 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "B2170-MONOMER across generations, 6244 s",
+"shown": "2.000",
+"server": 2,
+"right": true,
+"unit": "count",
+"basis": "count | 2.000 count t = 104.1 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "long-chain-fatty-acid—CoA ligase across generations, 10516 s",
+"shown": "1.000",
+"server": 1,
+"right": true,
+"unit": "count",
+"basis": "count | 1.000 count t = 175.3 min"
+}
+],
+"charts": [
+{
+"page": "page of a molecule, across generations",
+"address": "id=B1006-MONOMER",
+"title": "pyrimidine:H+ symporter across generations",
+"series": "pyrimidine:H+ symporter",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "pyrimidine:H+ symporter across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.01957255343080533,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ALPHA-AMYL-CYTO-MONOMER",
+"title": "ALPHA-AMYL-CYTO-MONOMER across generations",
+"series": "ALPHA-AMYL-CYTO-MONOMER",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "ALPHA-AMYL-CYTO-MONOMER across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0530875766468597,
+"axis_off": 0.008056978174664664,
+"axis_labels": [
+"250",
+"500",
+"750",
+"1,000"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=B2845-MONOMER",
+"title": "putative transporter YqeG across generations",
+"series": "putative transporter YqeG",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "putative transporter YqeG across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.009424428554325459,
+"axis_labels": [
+"0",
+"20",
+"40"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=B2975-MONOMER",
+"title": "glycolate/lactate:H+ symporter GlcA across generations",
+"series": "glycolate/lactate:H+ symporter GlcA",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "glycolate/lactate:H+ symporter GlcA across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05082134264444704,
+"axis_off": 0.004377869012216706,
+"axis_labels": [
+"100",
+"200",
+"300"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=B2170-MONOMER",
+"title": "B2170-MONOMER across generations",
+"series": "B2170-MONOMER",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "B2170-MONOMER across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.01988095238095866,
+"axis_labels": [
+"0",
+"2.5",
+"5",
+"7.5"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ACYLCOASYN-MONOMER",
+"title": "long-chain-fatty-acid—CoA ligase across generations",
+"series": "long-chain-fatty-acid—CoA ligase",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "long-chain-fatty-acid—CoA ligase across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.015714285714267362,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

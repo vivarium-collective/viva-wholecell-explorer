@@ -1,0 +1,942 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "variants",
+"stopped": null,
+"values": [
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "CPLX0-8613[c], variant A",
+"shown": "10.71",
+"server": 10.7085720362,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "CPLX0-8613[c], variant B",
+"shown": "98",
+"server": 97.9999433156,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "CPLX0-8613[c]",
+"shown": "+3.08",
+"server": 3.08,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "METQ-MONOMER[total], variant A",
+"shown": "4,075",
+"server": 4075.32269022,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "METQ-MONOMER[total], variant B",
+"shown": "527.5",
+"server": 527.494118036,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "METQ-MONOMER[total]",
+"shown": "-2.95",
+"server": -2.947,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "TYRB-MONOMER[total], variant A",
+"shown": "107.1",
+"server": 107.085720362,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "TYRB-MONOMER[total], variant B",
+"shown": "9.065",
+"server": 9.0651921402,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "TYRB-MONOMER[total]",
+"shown": "-3.42",
+"server": -3.425,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "METHYLENETHFREDUCT-MONOMER[total], variant A",
+"shown": "409.4",
+"server": 409.351862661,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "METHYLENETHFREDUCT-MONOMER[total], variant B",
+"shown": "43.92",
+"server": 43.9186614103,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "METHYLENETHFREDUCT-MONOMER[total]",
+"shown": "-3.19",
+"server": -3.191,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "PD00353[total], variant A",
+"shown": "1,238",
+"server": 1238.28662486,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "PD00353[total], variant B",
+"shown": "138.2",
+"server": 138.176800878,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "PD00353[total]",
+"shown": "-3.15",
+"server": -3.155,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "NAPF-MONOMER[total], variant A",
+"shown": "70.17",
+"server": 70.1738746666,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "NAPF-MONOMER[total], variant B",
+"shown": "5.219",
+"server": 5.21935305042,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "NAPF-MONOMER[total]",
+"shown": "-3.52",
+"server": -3.517,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G6770-MONOMER[total], variant A",
+"shown": "22.76",
+"server": 22.755715577,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G6770-MONOMER[total], variant B",
+"shown": "190",
+"server": 190.016564589,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "G6770-MONOMER[total]",
+"shown": "+3.01",
+"server": 3.007,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "PC00005[total], variant A",
+"shown": "92.06",
+"server": 92.0596195964,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "PC00005[total], variant B",
+"shown": "2.097",
+"server": 2.09651312092,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "PC00005[total]",
+"shown": "-4.91",
+"server": -4.909,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "NAPG-MONOMER[total], variant A",
+"shown": "63.03",
+"server": 63.0303951996,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "NAPG-MONOMER[total], variant B",
+"shown": "6.868",
+"server": 6.86756980319,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "NAPG-MONOMER[total]",
+"shown": "-3.02",
+"server": -3.025,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "CPLX0-7928[c], variant A",
+"shown": "44.51",
+"server": 44.5106997906,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "CPLX0-7928[c], variant B",
+"shown": "414.8",
+"server": 414.818233276,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "CPLX0-7928[c]",
+"shown": "+3.19",
+"server": 3.192,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G7428-MONOMER[total], variant A",
+"shown": "25.75",
+"server": 25.7548833727,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G7428-MONOMER[total], variant B",
+"shown": "1.374",
+"server": 1.37351396064,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "G7428-MONOMER[total]",
+"shown": "-3.50",
+"server": -3.495,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G6787-MONOMER[total], variant A",
+"shown": "0.6693",
+"server": 0.669285752265,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G6787-MONOMER[total], variant B",
+"shown": "42.86",
+"server": 42.8593009446,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "G6787-MONOMER[total]",
+"shown": "+4.72",
+"server": 4.716,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "TYR[c], variant A",
+"shown": "69,990",
+"server": 69989.8381744,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "TYR[c], variant B",
+"shown": "2,678,260",
+"server": 2678260.45689,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "TYR[c]",
+"shown": "+5.26",
+"server": 5.258,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "EG10828-MONOMER[total], variant A",
+"shown": "46.67",
+"server": 46.6660350426,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "EG10828-MONOMER[total], variant B",
+"shown": "3.277",
+"server": 3.27677785009,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "EG10828-MONOMER[total]",
+"shown": "-3.48",
+"server": -3.478,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G7517-MONOMER[total], variant A",
+"shown": "30.46",
+"server": 30.4581775003,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G7517-MONOMER[total], variant B",
+"shown": "2.439",
+"server": 2.43944317079,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "G7517-MONOMER[total]",
+"shown": "-3.19",
+"server": -3.193,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "EG11941-MONOMER[total], variant A",
+"shown": "36.53",
+"server": 36.5305323133,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "EG11941-MONOMER[total], variant B",
+"shown": "0.5494",
+"server": 0.549405584255,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "EG11941-MONOMER[total]",
+"shown": "-4.60",
+"server": -4.598,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G6738-MONOMER[total], variant A",
+"shown": "13.21",
+"server": 13.2102590169,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "G6738-MONOMER[total], variant B",
+"shown": "128.5",
+"server": 128.470024818,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "G6738-MONOMER[total]",
+"shown": "+3.19",
+"server": 3.188,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "CHORISMUTPREPHENDEHYDROG-MONOMER[total], variant A",
+"shown": "184.2",
+"server": 184.21848166,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "CHORISMUTPREPHENDEHYDROG-MONOMER[total], variant B",
+"shown": "14.84",
+"server": 14.8420539433,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "CHORISMUTPREPHENDEHYDROG-MONOMER[total]",
+"shown": "-3.55",
+"server": -3.547,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "B1543-MONOMER[total], variant A",
+"shown": "2.677",
+"server": 2.67714300906,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "B1543-MONOMER[total], variant B",
+"shown": "47.36",
+"server": 47.3572085466,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "B1543-MONOMER[total]",
+"shown": "+3.72",
+"server": 3.717,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "DMK-MONOMER[total], variant A",
+"shown": "30.46",
+"server": 30.4569517547,
+"right": true,
+"unit": "Mean variant A counts/µm³",
+"basis": "Mean variant A counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a molecule",
+"where": "DMK-MONOMER[total], variant B",
+"shown": "3.022",
+"server": 3.0217307134,
+"right": true,
+"unit": "Mean variant B counts/µm³",
+"basis": "Mean variant B counts/µm³"
+},
+{
+"page": "Compare variants",
+"kind": "log2 fold change",
+"where": "DMK-MONOMER[total]",
+"shown": "-2.97",
+"server": -2.967,
+"right": true,
+"unit": "variant B vs variant A log2FC · q",
+"basis": "log2 of (value + 1)"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "gen:duration_min, variant A",
+"shown": "42.12",
+"server": 42.12,
+"right": true,
+"unit": "min",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "gen:duration_min, variant B",
+"shown": "21.03",
+"server": 21.03,
+"right": true,
+"unit": "min",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "gen:duration_min",
+"shown": "0.4994 untested (no replicate variance)",
+"server": 0.4994,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__dry_mass, variant A",
+"shown": "505.5",
+"server": 505.5,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__dry_mass, variant B",
+"shown": "1240",
+"server": 1240.0,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__mass__dry_mass",
+"shown": "2.454 untested (no replicate variance)",
+"server": 2.454,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__protein_mass, variant A",
+"shown": "249.7",
+"server": 249.7,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__protein_mass, variant B",
+"shown": "500.5",
+"server": 500.5,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__mass__protein_mass",
+"shown": "2.004 untested (no replicate variance)",
+"server": 2.004,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__smallMolecule_mass, variant A",
+"shown": "178.7",
+"server": 178.7,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__smallMolecule_mass, variant B",
+"shown": "517.4",
+"server": 517.4,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__mass__smallMolecule_mass",
+"shown": "2.896 untested (no replicate variance)",
+"server": 2.896,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__rna_mass, variant A",
+"shown": "68.1",
+"server": 68.1,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__rna_mass, variant B",
+"shown": "205.6",
+"server": 205.6,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__mass__rna_mass",
+"shown": "3.019 untested (no replicate variance)",
+"server": 3.019,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__dna_mass, variant A",
+"shown": "9.013",
+"server": 9.013,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__dna_mass, variant B",
+"shown": "17",
+"server": 17.0,
+"right": true,
+"unit": "fg",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__mass__dna_mass",
+"shown": "1.886 untested (no replicate variance)",
+"server": 1.886,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__volume, variant A",
+"shown": "1.531",
+"server": 1.531,
+"right": true,
+"unit": "fL",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__mass__volume, variant B",
+"shown": "3.755",
+"server": 3.755,
+"right": true,
+"unit": "fL",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__mass__volume",
+"shown": "2.452 untested (no replicate variance)",
+"server": 2.452,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__replication_data__number_of_oric, variant A",
+"shown": "2.403",
+"server": 2.403,
+"right": true,
+"unit": null,
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__replication_data__number_of_oric, variant B",
+"shown": "6.318",
+"server": 6.318,
+"right": true,
+"unit": null,
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__replication_data__number_of_oric",
+"shown": "2.629 untested (no replicate variance)",
+"server": 2.629,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__growth_limits__ppgpp_conc, variant A",
+"shown": "56.55",
+"server": 56.55,
+"right": true,
+"unit": "µM",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__growth_limits__ppgpp_conc, variant B",
+"shown": "19.69",
+"server": 19.69,
+"right": true,
+"unit": "µM",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__growth_limits__ppgpp_conc",
+"shown": "0.3482 untested (no replicate variance)",
+"server": 0.3482,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__ribosome_data__effective_elongation_rate, variant A",
+"shown": "17.17",
+"server": 17.17,
+"right": true,
+"unit": "aa/s",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__ribosome_data__effective_elongation_rate, variant B",
+"shown": "21.43",
+"server": 21.43,
+"right": true,
+"unit": "aa/s",
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__ribosome_data__effective_elongation_rate",
+"shown": "1.248 untested (no replicate variance)",
+"server": 1.248,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__growth_limits__fraction_trna_charged|mean, variant A",
+"shown": "0.9721",
+"server": 0.9721,
+"right": true,
+"unit": null,
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "mean of a cell property",
+"where": "col:listeners__growth_limits__fraction_trna_charged|mean, variant B",
+"shown": "0.9616",
+"server": 0.9616,
+"right": true,
+"unit": null,
+"basis": "mean of the replicates"
+},
+{
+"page": "Compare variants",
+"kind": "change of a cell property",
+"where": "col:listeners__growth_limits__fraction_trna_charged|mean",
+"shown": "0.9892 untested (no replicate variance)",
+"server": 0.9892,
+"right": true,
+"unit": "ratio",
+"basis": "ratio"
+}
+],
+"charts": [],
+"small": [],
+"nothing": [],
+"there": []
+}

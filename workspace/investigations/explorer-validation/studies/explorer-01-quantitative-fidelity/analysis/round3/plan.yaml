@@ -1,0 +1,10 @@
+# Study 1, round 3: every comparison of round 2 again, with the same limits and the same rules, on a version with round 2's one fault fixed.
+# Written on 2026-12-31, after round 2 was graded and before round 3 was run. Agreed with Rashmi.
+explorer_commit: not merged yet   # main with #160 merged. Filled in and committed before anything is compared
+seed: 20270103                    # new random draws of pages and molecules
+
+same_as_round_2: "recordings, reference, what is compared, how many, the control of 20 altered values, every limit, and both changes
+  to how things are counted (../plan.yaml, ../round2/plan.yaml)"
+changed_since_round_2:
+  page_reader: "the two corrections made while round 2 was read (corrections.md, items 13 and 14) hold from the start"
+result: "The study's answer is that of the latest complete round. Every round stays visible, with the version it tested."

@@ -33,3 +33,13 @@ def test_a_small_charts_line_is_matched_with_the_list_it_draws():
     got = pages.small_line(path, {1: v, 2: other})
     assert (got["points"], got["not_recorded"], got["drawn"]) == (200, 1, 199) and got["off"] < 0.11
     assert pages.small_line(path, {2: other})["off"] > 0.11
+
+
+def test_a_chart_that_stays_at_one_value_is_judged_by_all_its_heights():
+    pages = pytest.importorskip("compare_pages", reason="needs Playwright")
+    heights = {0: 154.0, 1: 121.5, 2: 88.9, 3: 56.4, 4: 23.8}              # 32.55 apart, drawn to 0.1
+    counts = [0] * 2044 + [1] * 434 + [2] * 47 + [3] * 3 + [4]
+    drawn = [(float(k), heights[v]) for k, v in enumerate(counts)]
+    assert pages.off(list(enumerate(counts)), drawn) < 0.06
+    drawn[2100] = (2100.0, 121.1)                                          # one point 0.4 too high
+    assert pages.off(list(enumerate(counts)), drawn) > 0.11

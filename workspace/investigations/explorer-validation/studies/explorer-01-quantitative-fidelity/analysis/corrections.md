@@ -38,3 +38,10 @@ A mismatch that is not listed here stays a mismatch.
 12. **Tiny charts were not read.** The page reader skipped small charts with fewer than 50 points, so the charts of 48 averages in the tables
    of a reaction's molecules and enzymes are not among the 145. The limit had failed without them, so round 1's grade is the same. Round 2
    reads them.
+13. **Charts that stay at one value (round 2).** `compare_pages.py` finds a chart's scale by fitting a line through its points, and a value held
+   for most of a run pulled that line to its own rounding. Two charts with every point in its place were called wrong (TU0-42652, whose
+   heights are 32.55 pixels apart and are drawn to 0.1; ACYLCOASYN-MONOMER across generations). Each distinct point now counts once, and
+   the two page parts were read again. The limit for a point, 0.11 pixels, is the same.
+14. **Fewer than ten settings (round 2).** viva-mgen's process pages hold six settings in all. The reader opened nine pages drawn at random and met
+   four. It now opens more until it has ten, or has opened every page, and records how many there are.
+15. **Page parts that ran out of time (round 2).** Three parts for `basal_s0` stopped early because the computer was busy. They were read again in full.

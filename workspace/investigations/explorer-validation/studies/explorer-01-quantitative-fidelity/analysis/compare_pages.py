@@ -217,7 +217,8 @@ def points(path: str) -> list:
 
 
 def line(xy):
-    """Least-squares a, b of y = a x + b."""
+    """Least-squares a, b of y = a x + b, each distinct point once: a value held for most of a run would pull the line to its own rounding."""
+    xy = sorted(set(xy))
     n = len(xy)
     mx, my = sum(x for x, _ in xy) / n, sum(y for _, y in xy) / n
     d = sum((x - mx) ** 2 for x, _ in xy)
@@ -454,13 +455,19 @@ def views(P, model):
         if pair in want:
             P.value("process map", "molecules per time step", pair, x, want[pair], unit="molecules per time step", basis="estimated, not traced")
     procs = [str(x["id"]) for x in P.reply("catalog", kind="processes", size="100")["rows"]]
-    for i in P.rnd.sample(procs, min(9, len(procs))):
+    first = P.rnd.sample(procs, min(9, len(procs)))
+    rest = [i for i in procs if i not in first]
+    for k, i in enumerate(first + P.rnd.sample(rest, len(rest))):
+        if k >= 9 and sum(v["kind"] == "setting" for v in P.values) >= 10:          # the plan's least number for a kind
+            break
         i = i.removeprefix("process:")
         P.open("id=" + urllib.parse.quote("process:" + i, safe=":"), "#side h1")
         rows = dict(re.findall(r"^(\w+)\t([^\t\n]+)", P.pg.evaluate("document.body.innerText"), re.M))
         st = {k: v for k, v in (P.reply("process", path=i).get("settings") or {}).items() if isinstance(v, (int, float)) and not isinstance(v, bool) and k in rows}
         for k, v in list(st.items())[:6]:
             P.value("page of a process", "setting", f"{i}, {k}", rows[k], v, unit=None, basis="value fixed at the start")
+    else:                                                                      # every process page was opened: that is all there are
+        P.there.append({"page": "page of a process", "kind": "setting", "values": sum(v["kind"] == "setting" for v in P.values)})
 
 
 def networks(P, model):
