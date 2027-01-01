@@ -4234,11 +4234,7 @@ class Handler(BaseHTTPRequestHandler):
         series = rates.series(rid) if rates is not None and r.get("type") == "metabolic" else None
         if series:
             out["series"] = series
-            v = np.asarray(series["rate"])
-            out["stats"] = {"mean": float(v.mean()), "peak": float(v[np.argmax(np.abs(v))]) if len(v) else 0.0,
-                            "turnovers": float(np.abs(v).sum()), "net": float(v.sum()),
-                            "active_frac": float((np.abs(v) > 0.5).mean()) if len(v) else 0.0,
-                            "n_ticks": int(len(v))}
+            out["stats"] = run_view.rate_stats(series)
         if run is not None:
             out["participants"] = self._reaction_participants(run, r, series)
             out["enzymes"] = self._reaction_enzymes(run, r, series)
@@ -4268,12 +4264,14 @@ class Handler(BaseHTTPRequestHandler):
                     sp = mf.split(p["species"], top=100000)
                     if sp:
                         me = next((x for x in sp["reactions"] if x["reaction"] == r["id"]), None)
-                        tot_made = sum(x["made"] for x in sp["reactions"])
-                        tot_used = sum(x["used"] for x in sp["reactions"])
+                        lost = max((x.get("missing", 0) for x in sp["reactions"]), default=0)
+                        tot_made, tot_used = (None if lost else sum(x[k] for x in sp["reactions"]) for k in ("made", "used"))
                         if me:
                             row["made_here"], row["used_here"] = me["made"], me["used"]
                             row["fba_made"], row["fba_used"] = tot_made, tot_used
                             row["n_fba_reactions"] = sp["n_reactions"]
+                            if lost:                                 # no share of a total that is not whole
+                                row["fba_missing"] = lost
                 out.append(row)
         return out
 
@@ -4293,6 +4291,7 @@ class Handler(BaseHTTPRequestHandler):
                 with np.errstate(divide="ignore", invalid="ignore"):
                     used = np.abs(np.asarray(series["rate"])) / cap
                 ok = np.isfinite(used)
+                ok[: series.get("idle", 0)] = False
                 row["kcat"] = kcat
                 row["capacity_mean"] = float(cap.mean())
                 row["used_frac"] = float(used[ok].mean()) if ok.any() else None
