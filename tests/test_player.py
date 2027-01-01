@@ -426,7 +426,7 @@ def test_a_models_process_pictures_name_a_recorded_column_a_reaction_type_and_a_
                     assert next(g for g in q["pools"] if g["value"] == x["pool"]).get("per_origin") and x["called"], x
                     assert x["form"] in [f["value"] for f in q["forms"]] and x["hold"] and x["delay"], x
                 else:
-                    assert x["by"] == "share" and x["what"] and x["unit"], x
+                    assert x["by"] == "share" and x["what"] and x["needed"], x
                     assert all(str(x[k]).startswith("listeners__") for k in ("share", "needed")), x
             continue
         if p["picture"] == "pieces":             # RNAs cut into mature ones: two listener columns, and the enzymes' order

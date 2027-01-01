@@ -92,11 +92,11 @@ def history_batches(run, columns, batch_size=64):
 def declared(run) -> dict:
     """What the model that made a run declares about its output (its ``whole_cell`` module): the model of the checkout
     the run's build lies in, else the Explorer's own. {} where there is none."""
-    from viva_wholecell_explorer import checkout
-    from viva_wholecell_explorer_builders import whole_cell
+    from viva_wholecell_explorer import checkout, units
     cache = (getattr(run, "meta", None) or {}).get("cache_dir")
     try:
-        return whole_cell(checkout.family_of((checkout.find(cache) if cache else None) or checkout.default())) or {}
+        repo = (checkout.find(cache) if cache else None) or checkout.default()
+        return units.whole_cell(checkout.family_of(repo), repo) or {}
     except checkout.NoCheckout:
         return {}
 
@@ -1396,7 +1396,7 @@ class CellSeries:
         self.units = {}
         for p in spec["panels"]:
             for x in p["series"]:
-                self.units[x["key"]] = p.get("unit", "")
+                self.units[x["key"]] = x.get("unit", p.get("unit", ""))
         self.units.update({x["key"]: x.get("unit", "") for x in spec.get("extra") or []})
 
     @staticmethod
@@ -1513,38 +1513,12 @@ def _column_label(c: str) -> str:
     return c.replace("__", " ").replace("_", " ")
 
 
-# fields whose name ends in _conc but which are not in µM (read from the code that writes them)
-UNIT_EXCEPTIONS = {
-    # polypeptide_elongation writes aa_conc * 1e-3 (µM -> mM)
-    "listeners__growth_limits__aa_supply_aa_conc": "mM",
-    # metabolism's amino acid targets are counts: set to the current count, then + aa_count_diff each tick
-    "listeners__enzyme_kinetics__target_aa_conc": "count",
-    # ppgpp_metabolite_changes returns rates in µM/s (kinetics.py)
-    "listeners__growth_limits__rela_syn": "µM/s",
-    "listeners__growth_limits__spot_syn": "µM/s",
-    "listeners__growth_limits__spot_deg": "µM/s",
-    "listeners__growth_limits__spot_deg_inhibited": "µM/s",
-}
-
-
 def _column_unit(c: str, units: "dict | None" = None) -> str:
-    """A recorded column's unit: the one its model declares (``units``: ``declared(run)["column_units"]``; without it,
-    the Explorer's own model's), else what its name says, else none."""
+    """A recorded column's unit, as its model states it (``units``: ``declared(run)["column_units"]``; without it,
+    the Explorer's own model's); "" where it states none."""
     if units is None:
         units = declared(None).get("column_units") or {}
-    if c in units:
-        return units[c]
-    if c in UNIT_EXCEPTIONS:
-        return UNIT_EXCEPTIONS[c]
-    if c.endswith("_nM"):
-        return "nM"
-    if c.startswith("listeners__mass__") and c.endswith("_mass"):
-        return "fg"
-    if c == "listeners__mass__volume":
-        return "fL"
-    if c.endswith("_conc"):
-        return "µM"
-    return ""
+    return units.get(c, "")
 
 
 def stored_decimals(schema) -> "set | None":
@@ -1937,6 +1911,14 @@ def lineage_schema(lineage):
     return schema
 
 
+def _lineage_units(lineage) -> dict:
+    """{column: unit} as the model that made a lineage states them (of the checkout its build lies in)."""
+    from types import SimpleNamespace
+    from viva_wholecell_explorer.lineages import lineage_meta
+    cache = (lineage_meta(Path(lineage)) or {}).get("cache_dir")
+    return declared(SimpleNamespace(meta={"cache_dir": cache if cache and Path(cache).is_absolute() else None})).get("column_units") or {}
+
+
 def lineage_columns(lineage) -> list:
     """(column, label, unit) of every scalar numeric column a lineage kept."""
     import pyarrow as pa
@@ -1944,7 +1926,7 @@ def lineage_columns(lineage) -> list:
     if schema is None:
         return []
     out = []
-    units = declared(None).get("column_units") or {}
+    units = _lineage_units(lineage)
     for f in schema:
         if f.name in _SKIP:
             continue
@@ -1985,7 +1967,7 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
         per_gen = _bulk_per_gen(lin, column[5:], agent_of)
     elif meta["kept"] == "distilled" and distilled.exists():
         if src not in pq.read_schema(distilled).names:
-            return {"column": column, "label": _column_label(column), "unit": _column_unit(column), "time": [],
+            return {"column": column, "label": _column_label(column), "unit": _column_unit(column, _lineage_units(lin)), "time": [],
                     "values": [], "generations": [], "divisions": [], "not_kept": True}
         # a distilled table names its clock global_time (a runner's) or time (a study's own); one cell per
         # generation keeps no agent_id. Read what it has, as the lineage's summary does.
@@ -2040,9 +2022,10 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
         offset += float(tt[-1]) + 1.0
         divisions.append(offset)
     is_bulk = column.startswith("bulk:")
+    unit = "count" if is_bulk else _column_unit(column, _lineage_units(lin))
     return {"column": column, "label": column[5:] if is_bulk else _column_label(column),
-            "unit": "count" if is_bulk else _column_unit(column),
-            "no_unit": not is_bulk and no_unit(column, _column_unit(column), [np.nan if x is None else x for x in values], decimals),
+            "unit": unit,
+            "no_unit": not is_bulk and no_unit(column, unit, [np.nan if x is None else x for x in values], decimals),
             "time": time, "values": values, "generations": out_gens, "divisions": divisions[:-1],
             "ticks": {"shown": shown, "recorded": recorded}}
 
@@ -2085,7 +2068,7 @@ def chain_series(dirs, column: str, max_points_per_gen: "int | None" = None) -> 
         return dict(lineage_series(dirs[0], column, max_points_per_gen), segments=[])
     is_bulk = column.startswith("bulk:")
     out = {"column": column, "label": column[5:] if is_bulk else _column_label(column),
-           "unit": "count" if is_bulk else _column_unit(column),
+           "unit": "count" if is_bulk else _column_unit(column, _lineage_units(dirs[0])),
            "time": [], "values": [], "generations": [], "divisions": [], "segments": [],
            "ticks": {"shown": 0, "recorded": 0}}
     offset, seen = 0.0, set()

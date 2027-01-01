@@ -367,9 +367,12 @@ def test_a_homeostatic_molecules_target_and_concentration():
 
 
 def test_concentration_units_follow_the_code_not_the_name():
-    """Two _conc fields are not µM: aa_supply_aa_conc is written in mM, and metabolism's amino
-    acid target is a count; ppGpp's RelA/SpoT rates are µM/s."""
+    """Three _conc fields are not all µM: aa_supply_aa_conc is written in mM, and metabolism's amino acid target is a
+    count; ppGpp's RelA/SpoT rates are µM/s."""
+    from viva_wholecell_explorer import units
     from viva_wholecell_explorer.run_view import _column_unit
+    if not units.of(units.default_repo()):
+        pytest.skip("needs a v2ecoli checkout with its Python")
     G = "listeners__growth_limits__"
     assert _column_unit(G + "aa_conc") == "µM"
     assert _column_unit(G + "aa_supply_aa_conc") == "mM"

@@ -25,11 +25,11 @@ def test_a_decimal_without_a_unit_is_marked_and_a_whole_number_is_not(monkeypatc
     monkeypatch.setattr(run_view, "declared", lambda run: {})
     rec = run_view.recorded_columns(_run())
     got = {c["column"][len(L):]: c["no_unit"] for g in rec["groups"] for c in g["columns"]}
-    assert got == {"share": True, "starts": False, "fixed": True, "level_conc": False, "gap": True}
+    assert got == {"share": True, "starts": False, "fixed": True, "level_conc": True, "gap": True}
     assert rec["vectors_no_unit"] == [L + "shares"]
     fields = {f["column"][len(L):]: f.get("no_unit") for a in measurements.measurements(None, rec)["areas"]
               for x in a["listeners"] for f in x["fields"]}
-    assert {k for k, v in fields.items() if v} == {"share", "fixed", "gap", "shares"}, fields
+    assert {k for k, v in fields.items() if v} == {"share", "fixed", "level_conc", "gap", "shares"}, fields
 
 
 def test_a_unit_the_model_declares_is_not_called_missing(monkeypatch):

@@ -4080,19 +4080,19 @@ async function drawRiboTurnover(sec, run) {
 async function drawRiboElongation(sec, run) {
   const d = await riboData(run);
   if (!d || d.none || !document.body.contains(sec) || !(d.series.rate || d.hist)) return;
-  const S = d.series, M = d.means;
+  const S = d.series, M = d.means, U = d.units || {};           // each series' unit, as the model states it
   sec.hidden = false;
   const fin = d.hist && d.hist_continuing ? d.hist.map((x, k) => Math.max(0, x - d.hist_continuing[k])) : null;
   sec.innerHTML = `<div class="phead"><div><h2 class="ptitle">Translation elongation rate</h2>
       <div class="psub">Bin means (faint trace: achieved, every time step). Achieved: amino acids added in the time step per active ribosome (effective_elongation_rate), vs the maximum rate polypeptide elongation allows (process_elongation_rate). Right: active ribosomes by amino acids added per time step (actual_elongation_hist, mean over the run), split into non-terminating ribosomes (elongations_non_terminating_hist) and ribosomes that terminated during the time step.</div></div></div>
-    <div class="txline">${M.rate != null ? `<span><b>${M.rate.toFixed(1)}</b> aa/s achieved (mean)</span>` : ""}${M.rate_max != null ? `<span><b>${M.rate_max.toFixed(1)}</b> aa/s allowed (mean)</span>` : ""}
+    <div class="txline">${M.rate != null ? `<span><b>${M.rate.toFixed(1)}</b> ${esc(U.rate || "")} achieved (mean)</span>` : ""}${M.rate_max != null ? `<span><b>${M.rate_max.toFixed(1)}</b> ${esc(U.rate_max || "")} allowed (mean)</span>` : ""}
       ${M.elongations != null ? `<span><b>${compact(M.elongations)}</b> amino acids added per time step</span>` : ""}
       ${M.last_tick_aa != null && M.finished ? `<span title="termination_loss: amino acids added by terminating ribosomes in their final time step, summed"><b>${(M.last_tick_aa / M.finished).toFixed(1)}</b> aa added per terminating ribosome in its final time step (mean)</span>` : ""}</div>
     <div class="gcharts"><div><div class="cat">elongation rate</div><div class="chart" id="c-ribo-rate"></div></div>
       ${d.hist ? `<div><div class="cat">amino acids added per ribosome per time step (distribution)</div><div class="chart" id="c-ribo-ehist"></div></div>` : ""}</div>`;
   if (S.rate) drawLines(sec.querySelector("#c-ribo-rate"), d.time, [...rawTrace(d.raw_time, (d.raw || {}).rate), {name: "achieved", v: S.rate, color: css("--run-a")},
     S.rate_max && {name: "allowed", v: S.rate_max, color: css("--muted"), dash: true}].filter(Boolean),
-    {h: 180, unit: "aa/s", label: "ribosome elongation rate, achieved and allowed"});
+    {h: 180, unit: U.rate || "", label: "ribosome elongation rate, achieved and allowed"});
   if (d.hist) {
     const n = d.hist.reduce((a, b) => a + b, 0), last = d.hist.length - 1;
     drawHistBars(sec.querySelector("#c-ribo-ehist"), d.hist, {h: 180, xlabel: "amino acids added per time step", ylabel: "ribosomes (mean per time step)",
@@ -13503,7 +13503,7 @@ async function showCell() {
       <pre class="mono" style="white-space:pre-wrap;font-size:12px">python -m viva_wholecell_explorer.ledger --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</pre>` : ""}`;
     return;
   }
-  const S = d.series, t = d.time, c = d.cell, E = d.events;
+  const S = d.series, t = d.time, c = d.cell, E = d.events, U = d.units || {};      // each quantity's unit, as the model states it
   const cmp = comparing() ? await fetchCompare("/api/cell") : null;
   const inits = E.filter((e) => e.kind === "initiation"), terms = E.filter((e) => e.kind === "termination");
   const mins = (s) => `${(s / 60).toFixed(1)} min`;
@@ -13512,13 +13512,13 @@ async function showCell() {
   // each fact beside the chart it is about, under that chart's title (not a list in the side panel)
   const B = (v) => `<b>${v}</b>`;
   const NOTES = {
-    "Volume": [c.volume_start != null ? B(`${sig3(c.volume_start)} → ${sig3(c.volume_end)} fL`) : null],
+    "Volume": [c.volume_start != null ? B(`${sig3(c.volume_start)} → ${sig3(c.volume_end)} ${esc(U.volume || "")}`) : null],
     "Replication": [...inits, ...terms].sort((a, b) => a.t - b.t).map((e) => e.kind === "initiation"     // in time order
-      ? `initiation at ${B(mins(e.t))}: ${e.dry_mass_per_oric != null ? `${B(`${Math.round(e.dry_mass_per_oric)} fg`)} dry mass per oriC`
+      ? `initiation at ${B(mins(e.t))}: ${e.dry_mass_per_oric != null ? `${B(`${Math.round(e.dry_mass_per_oric)} ${esc(U.dry_mass || "")}`)} dry mass per oriC`
         : `dry mass per oriC ${S.dry_mass ? "has no value recorded there" : "not recorded in this run"}`} (${e.oric_before} → ${e.oric_after} oriC)`
       : `replication termination at ${B(mins(e.t))}`),
-    "ppGpp": [c.ppgpp_mean != null ? `time-averaged mean ${B(`${c.ppgpp_mean.toFixed(1)} µM`)}` : null],
-    "Ribosome elongation rate": [c.elongation_rate_mean != null ? `time-averaged mean ${B(`${c.elongation_rate_mean.toFixed(1)} aa/s`)}` : null],
+    "ppGpp": [c.ppgpp_mean != null ? `time-averaged mean ${B(`${c.ppgpp_mean.toFixed(1)} ${esc(U.ppgpp || "")}`)}` : null],
+    "Ribosome elongation rate": [c.elongation_rate_mean != null ? `time-averaged mean ${B(`${c.elongation_rate_mean.toFixed(1)} ${esc(U.elongation_rate || "")}`)}` : null],
     "tRNA charged (mean over tRNAs)": [c.trna_charged_mean != null ? `time-averaged mean ${B(`${(100 * c.trna_charged_mean).toFixed(1)}%`)}` : null],
   };
   // and what the model says of a panel, where it says something
@@ -13527,7 +13527,7 @@ async function showCell() {
   // a panel of several small charts: each fact beside its own chart
   const end = endsCut(d) ? `in ${c.duration_min.toFixed(0)} min (the output ends before the recorded ${d.divided ? "division" : "end of the run"})` : d.divided ? `by division at ${c.duration_min.toFixed(0)} min` : `over ${c.duration_min.toFixed(0)} min (no division)`;
   const SUBNOTES = {
-    "dry mass": [c.dry_mass_start != null ? `${sig3(c.dry_mass_start)} → ${sig3(c.dry_mass_end)} fg (×${c.dry_mass_fold.toFixed(2)}) ${end}` : null,
+    "dry mass": [c.dry_mass_start != null ? `${sig3(c.dry_mass_start)} → ${sig3(c.dry_mass_end)} ${esc(U.dry_mass || "")} (×${c.dry_mass_fold.toFixed(2)}) ${end}` : null,
                  c.doubling_min != null ? `mass doubling time ${c.doubling_min.toFixed(0)} min (from the dry-mass fold change, exponential growth)` : null],
     "protein": [c.protein_fraction_start != null ? `${(100 * c.protein_fraction_start).toFixed(1)}% → ${(100 * c.protein_fraction_end).toFixed(1)}% of dry mass` : null],
   };
@@ -13548,9 +13548,9 @@ async function showCell() {
   const runX = runState.runs.find((y) => y.name === d.run), linDir = runLineageDir(runX);
   if (linDir && lineageView()) {
     // the whole cell across generations: the listener columns behind these charts, in the view
-    const LC = [["Dry mass", "fg", "listeners__mass__dry_mass", {stats: true}], ["Volume", "fL", "listeners__mass__volume", {}],
-                ["oriC", "", "listeners__replication_data__number_of_oric", {}], ["ppGpp", "µM", "listeners__growth_limits__ppgpp_conc", {}],
-                ["Ribosome elongation rate", "aa/s", "listeners__ribosome_data__effective_elongation_rate", {}]];
+    const LC = [["Dry mass", U.dry_mass, "listeners__mass__dry_mass", {stats: true}], ["Volume", U.volume, "listeners__mass__volume", {}],
+                ["oriC", "", "listeners__replication_data__number_of_oric", {}], ["ppGpp", U.ppgpp, "listeners__growth_limits__ppgpp_conc", {}],
+                ["Ribosome elongation rate", U.elongation_rate, "listeners__ribosome_data__effective_elongation_rate", {}]];
     content.innerHTML = `
       <div class="runhead"><h2>Whole-cell quantities</h2></div>
       <p class="cat" style="margin:-6px 0 12px">${viewNote()} Each generation's composition, tRNA charging and active ribosomes and RNA polymerases: <em>This generation</em> in the bar.</p>

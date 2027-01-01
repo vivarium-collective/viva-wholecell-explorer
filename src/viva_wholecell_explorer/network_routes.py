@@ -31,8 +31,8 @@ _LOCK = threading.Lock()
 
 
 def _spec(h):
-    from viva_wholecell_explorer_builders import whole_cell
-    return (whole_cell(h._family()) or {}).get("metabolic_network")
+    from viva_wholecell_explorer import units
+    return (units.spec_for(h) or {}).get("metabolic_network")
 
 
 def _pathways(model, spec) -> "tuple[dict | None, Path | None]":

@@ -91,7 +91,7 @@ def volume_column(spec: "dict | None") -> "tuple | None":
     for p in (spec or {}).get("panels") or []:
         for x in p.get("series") or []:
             if x.get("key") == "volume" and x.get("column"):
-                return x["column"], p.get("unit", "")
+                return x["column"], x.get("unit", p.get("unit", ""))
     for x in (spec or {}).get("extra") or []:
         if x.get("key") == "volume" and x.get("column"):
             return x["column"], x.get("unit", "")
