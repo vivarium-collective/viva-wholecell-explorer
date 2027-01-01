@@ -22,7 +22,7 @@ uns, sure_uns = [k for k in R if not R[k]["says"]], [k for k in R if not R[k]["s
 E = [k for k in R if k[0] == "E"]; pairs, ch = json.loads((W / "pairs_checked.json").read_text()), json.loads((W / "checks.json").read_text())
 out = {"defects": len(R), "left out": left_out, "by_type": {KIND[t]: n for t, n in Counter(k[0] for k in R).items()},
        "no-value-from-a-defect": {"limit": 0, "found": len(val), "certain": sure_val, "doubtful": sorted(set(val) - set(sure_val))},
-       "defect-is-stated": {"limit": "100%", "stated": len(R) - len(uns), "of": len(R), "not stated, certain": sure_uns, "not stated, doubtful": sorted(set(uns) - set(sure_uns)), "stated only by an internal error": [k for k in R if R[k]["says"] and R[k].get("doubt")]},
+       "defect-is-stated": {"limit": "100%", "stated": len(R) - len(uns), "of": len(R), "not stated, certain": sure_uns, "not stated, doubtful": sorted(set(uns) - set(sure_uns)), "stated only by an internal error": [k for k in R if R[k].get("internal_error")]},
        "ambiguous-ids-not-paired": {"limit": 0, "paired": [k for k in R if k[0] == "M" and not R[k]["says"]]},
        "pairs-state-their-basis": {"limit": "100%", "pairs": sum(pairs["pairs"].values()), "without a true basis": len(pairs["without_a_true_basis"])},
        "data-checks-correct": {"limit": "100%", "faults caught": sum(c["caught"] for c in ch["faults"].values()), "of": len(ch["faults"]), "missed": [k for k, c in ch["faults"].items() if not c["caught"]], "unaltered runs passing": ch["unaltered_pass"]},

@@ -41,3 +41,5 @@ All ten planted faults were found: five messages removed (X1 to X5) and five fal
   fault never reached the page.
 - A dash alone is not saying that a value is missing. The rule stands as written before the round: the page must say it in
   words. These gaps are mild (nothing false is shown) and are reported apart from false values.
+- An internal error that names the missing column counts as saying what is missing (C5, C9, C10, G4, G6), and is listed
+  apart as poorly worded.

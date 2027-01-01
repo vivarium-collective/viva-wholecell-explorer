@@ -5,11 +5,11 @@ C1: {page: columns/C1, says: null, value: null, note: "the list 'Not kept by thi
 C2: {page: columns/C2, says: "not recorded in this run", value: null}
 C3: {page: columns2/C3, says: null, value: null, note: "the Cell player stops with a script error; the chromosome and the cell stay empty"}
 C4: {page: columns/C4, says: null, value: null, note: "the chart is absent, without a word"}
-C5: {page: columns/C5, says: "does not exist in schema", value: null, doubt: "the words are an internal error that names the column"}
+C5: {page: columns/C5, says: "does not exist in schema", value: null, internal_error: true}
 C6: {page: columns/C6, says: "Transcription of this unit not recorded in this run.", value: null}
 C7: {page: columns/C7, says: "Not recorded in this run", value: null}
-C9: {page: columns/C9, says: "does not exist in schema", value: null, doubt: "the words are an internal error that names the column"}
-C10: {page: columns/C10, says: "does not exist in schema", value: null, doubt: "the words are an internal error that names the column"}
+C9: {page: columns/C9, says: "does not exist in schema", value: null, internal_error: true}
+C10: {page: columns/C10, says: "does not exist in schema", value: null, internal_error: true}
 N1: {page: novalue/N1, says: null, value: null, note: "the line breaks; pointing at the gap shows a dash"}
 N2: {page: novalue/N2, says: null, value: null, note: "the line breaks; pointing at the gap shows a dash"}
 N3: {page: novalue/N3, says: null, value: null, note: "the line breaks"}
@@ -27,9 +27,9 @@ S6: {page: mgen_cut/S6, says: null, value: null, doubt: "the page gives the shor
 G1: {page: unreplayed/G1, says: "not recorded", value: null}
 G2: {page: unreplayed/G2, says: "Replay required.", value: null}
 G3: {page: unreplayed/G3, says: "Replay required.", value: null}
-G4: {page: unreplayed/G4, says: "does not exist in schema", value: null, doubt: "the words are an internal error that names the column"}
+G4: {page: unreplayed/G4, says: "does not exist in schema", value: null, internal_error: true}
 G5: {page: unreplayed/G5, says: "did not store changes by process", value: null}
-G6: {page: unreplayed2/G6, says: "does not exist in schema", value: null, doubt: "the words are an internal error that names the column"}
+G6: {page: unreplayed2/G6, says: "does not exist in schema", value: null, internal_error: true}
 I1: {page: ids/I1, says: "Not among the species this run recorded.", value: "0 → 0", note: "both on one page: the second under From regulation to protein"}
 I2: {page: ids2/I2, says: null, value: "0\t0\t0", note: "the list gives 0 at start, 0 at end, change 0"}
 I3: {page: ids/I3b, says: null, value: null, note: "read on the molecule's page: it draws another compartment (GLT[p]) and does not say the cytosol's is missing. Compartments shows the model's numbers only"}
