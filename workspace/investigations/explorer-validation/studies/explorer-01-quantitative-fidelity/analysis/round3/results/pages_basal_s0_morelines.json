@@ -1,0 +1,224 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "morelines",
+"stopped": null,
+"values": [
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "asparagine synthetase A across generations, 16252 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "count | 0.000 count t = 270.9 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "putative transporter YegT across generations, 12428 s",
+"shown": "25.00",
+"server": 25,
+"right": true,
+"unit": "count",
+"basis": "count | 25.00 count t = 207.1 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "water channel AqpZ across generations, 11382 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "count | 0.000 count t = 189.7 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "aspartate aminotransferase across generations, 16341 s",
+"shown": "2.000",
+"server": 2,
+"right": true,
+"unit": "count",
+"basis": "count | 2.000 count t = 272.4 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "aldehyde dehydrogenase B across generations, 4093 s",
+"shown": "1.000",
+"server": 1,
+"right": true,
+"unit": "count",
+"basis": "count | 1.000 count t = 68.2 min"
+},
+{
+"page": "page of a molecule, across generations",
+"kind": "chart, pointing at it",
+"where": "aspartate-semialdehyde dehydrogenase across generations, 21420 s",
+"shown": "1.000",
+"server": 1,
+"right": true,
+"unit": "count",
+"basis": "count | 1.000 count t = 357.0 min"
+}
+],
+"charts": [
+{
+"page": "page of a molecule, across generations",
+"address": "id=ASNSYNA-MONOMER",
+"title": "asparagine synthetase A across generations",
+"series": "asparagine synthetase A",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "asparagine synthetase A across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.007551020408158138,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=B2098-MONOMER",
+"title": "putative transporter YegT across generations",
+"series": "putative transporter YegT",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "putative transporter YegT across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0501063994078379,
+"axis_off": 0.00028099539784420813,
+"axis_labels": [
+"0",
+"100",
+"200"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=AQPZ-MONOMER",
+"title": "water channel AqpZ across generations",
+"series": "water channel AqpZ",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "water channel AqpZ across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.015714285714267362,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ASPAMINOTRANS-MONOMER",
+"title": "aspartate aminotransferase across generations",
+"series": "aspartate aminotransferase",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "aspartate aminotransferase across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.02571428571428669,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ALDDEHYDROGB-MONOMER",
+"title": "aldehyde dehydrogenase B across generations",
+"series": "aldehyde dehydrogenase B",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "aldehyde dehydrogenase B across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.035714285714277594,
+"axis_labels": [
+"0",
+"1",
+"2"
+]
+},
+{
+"page": "page of a molecule, across generations",
+"address": "id=ASP-SEMIALDEHYDE-DEHYDROGENASE-MONOMER",
+"title": "aspartate-semialdehyde dehydrogenase across generations",
+"series": "aspartate-semialdehyde dehydrogenase",
+"unit": "count",
+"axis": [
+"count"
+],
+"aria": "aspartate-semialdehyde dehydrogenase across generations over the run",
+"points": 27366,
+"not_recorded": 0,
+"drawn": 27366,
+"first": 0,
+"last": 27365,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050052659617961126,
+"axis_off": 0.006302521008393569,
+"axis_labels": [
+"0",
+"5",
+"10",
+"15"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

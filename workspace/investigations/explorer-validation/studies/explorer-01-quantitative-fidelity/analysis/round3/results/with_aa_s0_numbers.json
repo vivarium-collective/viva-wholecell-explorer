@@ -1,0 +1,134 @@
+{
+ "run": "with_aa_s0",
+ "model": "v2ecoli",
+ "parts": [
+  "whole_cell",
+  "every_number",
+  "rates",
+  "genome"
+ ],
+ "checks": [
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "whole cell: time",
+   "against": "the model's own output",
+   "compared": 1263,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "whole cell: every step",
+   "against": "the model's own output",
+   "compared": 23997,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "counts-match-raw",
+   "quantity": "whole cell: every step",
+   "against": "the model's own output",
+   "compared": 6315,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "recorded numbers: time",
+   "against": "the model's own output",
+   "compared": 1263,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "recorded numbers: every step",
+   "against": "the model's own output",
+   "compared": 156612,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": [],
+   "raw_columns_not_listed": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "recorded numbers: first, last, lowest, highest, mean",
+   "against": "the model's own output",
+   "compared": 620,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "reaction rates: every step",
+   "against": "the model's own output",
+   "compared": 8583348,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": [],
+   "reactions_without_a_rate": 0
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "reaction rates: mean",
+   "against": "the model's own output",
+   "compared": 6796,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "genome: direction of each gene",
+   "against": "the model's own output",
+   "compared": 4538,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "genome: length of each gene",
+   "against": "the model's own output",
+   "compared": 4538,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "genome: start of each gene from oriC",
+   "against": "the model's own output",
+   "compared": 4538,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  },
+  {
+   "limit": "continuous-values-match-raw",
+   "quantity": "genome: every gene of the model is there",
+   "against": "the model's own output",
+   "compared": 1,
+   "wrong": 0,
+   "blank": 0,
+   "largest_relative_difference": 0.0,
+   "examples": []
+  }
+ ]
+}

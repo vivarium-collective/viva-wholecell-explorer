@@ -1,0 +1,1072 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "plots",
+"stopped": null,
+"values": [
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "active replisome, 2027 s",
+"shown": "4",
+"server": 4,
+"right": true,
+"unit": "",
+"basis": "time (min) active replisomeactive repliso… | 4 t = 33.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "diff relative first order decay, 466 s",
+"shown": "4.062",
+"server": 4.062291897879719,
+"right": true,
+"unit": "",
+"basis": "time (min) diff relative first order decaydiff relative … | 4.062 t = 7.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:CYTIDEAM-RXN, 1429 s",
+"shown": "34.96",
+"server": 34.96000000000001,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:CYTIDEAM-RXN (reactions/s)reactions/s | 34.96 reactions/s t = 23.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "effective elongation rate, 340 s",
+"shown": "20.84",
+"server": 20.843050157320008,
+"right": true,
+"unit": "aa/s",
+"basis": "time (min) effective elongation rate (aa/s)aa/s | 20.84 aa/s t = 5.7 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "GLY[c], 2330 s",
+"shown": "745,173",
+"server": 745173,
+"right": true,
+"unit": "count",
+"basis": "time (min) GLY[c] (count)GLY[c] (count) | 745,173 count t = 38.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "INOSINE[c], 2213 s",
+"shown": "774",
+"server": 774,
+"right": true,
+"unit": "count",
+"basis": "time (min) INOSINE[c] (count)count | 774 count t = 36.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "17-DIAMINOHEPTANE[c], 792 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) 17-DIAMINOHEPTANE[c] (count)count | 0 count t = 13.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "PUTRESCINE[c], 901 s",
+"shown": "11,715,172",
+"server": 11715172,
+"right": true,
+"unit": "count",
+"basis": "time (min) PUTRESCINE[c] (count)count | 11,715,172 count t = 15.0 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:2-DEHYDROPANTOATE-REDUCT-RXN, 2328 s",
+"shown": "475.6",
+"server": 475.6206632514703,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:2-DEHYDROPANTOATE-REDUCT-RXN (reactions/s)reactions/s | 475.6 reactions/s t = 38.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "EG10885-MONOMER[c], 1533 s",
+"shown": "13,155",
+"server": 13155,
+"right": true,
+"unit": "count",
+"basis": "time (min) EG10885-MONOMER[c] (count)count | 13,155 count t = 25.6 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:3.2.2.10-RXN-UMP/WATER//CPD-15318/URACIL.28., 1292 s",
+"shown": "0.000",
+"server": 0,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:3.2.2.10-RXN-UMP/WATER//CPD-15318/URACIL.28. (reactions/s)reactions/s | 0.000 reactions/s t = 21.5 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "actual elongations, 528 s",
+"shown": "310,648",
+"server": 310648,
+"right": true,
+"unit": "",
+"basis": "time (min) actual elongationsactual elongat… | 310,648 t = 8.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "3-ISOPROPYLMALDEHYDROG-MONOMER[c], 1592 s",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "count",
+"basis": "time (min) 3-ISOPROPYLMALDEHYDROG-MONOMER[c] (count)count | 3 count t = 26.5 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "EG50003-MONOMER[c], 2095 s",
+"shown": "150,545",
+"server": 150545,
+"right": true,
+"unit": "count",
+"basis": "time (min) EG50003-MONOMER[c] (count)count | 150,545 count t = 34.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "METQ-MONOMER[m], 1014 s",
+"shown": "5,837",
+"server": 5837,
+"right": true,
+"unit": "count",
+"basis": "time (min) METQ-MONOMER[m] (count)count | 5,837 count t = 16.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "instantaneous growth rate, 772 s",
+"shown": "0.0002523",
+"server": 0.0002523486110433902,
+"right": true,
+"unit": "",
+"basis": "time (min) instantaneous growth rateinstantaneous … | 0.0002523 t = 12.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "active ribosome, 2159 s",
+"shown": "22,099",
+"server": 22099,
+"right": true,
+"unit": "",
+"basis": "time (min) active ribosomeactive ribosome | 22,099 t = 36.0 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:DIHYDROOROT-RXN, 2356 s",
+"shown": "-2.195e+4",
+"server": -21947.5632778284,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:DIHYDROOROT-RXN (reactions/s)reactions/s | -2.195e+4 reactions/s t = 39.3 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "ENOLASE-MONOMER[c], 1435 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) ENOLASE-MONOMER[c] (count)count | 0 count t = 23.9 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "G7352-MONOMER[m], 921 s",
+"shown": "3,554",
+"server": 3554,
+"right": true,
+"unit": "count",
+"basis": "time (min) G7352-MONOMER[m] (count)count | 3,554 count t = 15.3 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "total DnaA boxes, 691 s",
+"shown": "550",
+"server": 550,
+"right": true,
+"unit": "",
+"basis": "time (min) total DnaA boxestotal DnaA box… | 550 t = 11.5 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:CDPKIN-RXN, 1084 s",
+"shown": "3.667e+4",
+"server": 36670.69996172585,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:CDPKIN-RXN (reactions/s)reactions/s | 3.667e+4 reactions/s t = 18.1 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "max p, 1176 s",
+"shown": "0.001346",
+"server": 0.0013460492475824914,
+"right": true,
+"unit": "",
+"basis": "time (min) max pmax p | 0.001346 t = 19.6 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "reaction:ACONITATEHYDR-RXN, 1261 s",
+"shown": "-3.049",
+"server": -3.049160066232892,
+"right": true,
+"unit": "reactions/s",
+"basis": "time (min) reaction:ACONITATEHYDR-RXN (reactions/s)reactions/s | -3.049 reactions/s t = 21.0 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "flagellum mass, 160 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "fg",
+"basis": "time (min) flagellum mass (fg)fg | 0 fg t = 2.7 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "TU0-12860[c], 1334 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) TU0-12860[c] (count)count | 0 count t = 22.2 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "TU-8383[c], 769 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count",
+"basis": "time (min) TU-8383[c] (count)count | 0 count t = 12.8 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "growth, 1103 s",
+"shown": "0.1203",
+"server": 0.1202653027407905,
+"right": true,
+"unit": "",
+"basis": "time (min) growthgrowth | 0.1203 t = 18.4 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "TAGAALDOL2-MONOMER[c], 539 s",
+"shown": "5,712",
+"server": 5712,
+"right": true,
+"unit": "count",
+"basis": "time (min) TAGAALDOL2-MONOMER[c] (count)count | 5,712 count t = 9.0 min"
+},
+{
+"page": "Plots",
+"kind": "chart, pointing at it",
+"where": "GLYOHMETRANS-MONOMER[c], 326 s",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "count",
+"basis": "time (min) GLYOHMETRANS-MONOMER[c] (count)count | 3 count t = 5.4 min"
+}
+],
+"charts": [
+{
+"page": "Plots",
+"address": "plots=listeners__unique_molecule_counts__active_replisome%3Blisteners__rna_degradation_listener__diff_relative_first_order_decay%3Breaction%253ACYTIDEAM-RXN%3Blisteners__ribosome_data__effective_elongation_rate%3Bbulk%253AGLY%255Bc%255D%3Bbulk%253AINOSINE%255Bc%255D",
+"title": "active replisome",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"active replisomeactive repliso…"
+],
+"aria": "active replisome over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": 0.01666666666667993,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__unique_molecule_counts__active_replisome%3Blisteners__rna_degradation_listener__diff_relative_first_order_decay%3Breaction%253ACYTIDEAM-RXN%3Blisteners__ribosome_data__effective_elongation_rate%3Bbulk%253AGLY%255Bc%255D%3Bbulk%253AINOSINE%255Bc%255D",
+"title": "diff relative first order decay",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"diff relative first order decaydiff relative …"
+],
+"aria": "diff relative first order decay over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05140137394543132,
+"axis_off": 0.0008604604024924356,
+"axis_labels": [
+"4"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__unique_molecule_counts__active_replisome%3Blisteners__rna_degradation_listener__diff_relative_first_order_decay%3Breaction%253ACYTIDEAM-RXN%3Blisteners__ribosome_data__effective_elongation_rate%3Bbulk%253AGLY%255Bc%255D%3Bbulk%253AINOSINE%255Bc%255D",
+"title": "reaction:CYTIDEAM-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:CYTIDEAM-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:CYTIDEAM-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05101091979282302,
+"axis_off": 0.002016242247108835,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__unique_molecule_counts__active_replisome%3Blisteners__rna_degradation_listener__diff_relative_first_order_decay%3Breaction%253ACYTIDEAM-RXN%3Blisteners__ribosome_data__effective_elongation_rate%3Bbulk%253AGLY%255Bc%255D%3Bbulk%253AINOSINE%255Bc%255D",
+"title": "effective elongation rate",
+"series": "basal_s0",
+"unit": "aa/s",
+"axis": [
+"time (min)",
+"effective elongation rate (aa/s)aa/s"
+],
+"aria": "effective elongation rate over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0504660568793156,
+"axis_off": 0.000481751307845002,
+"axis_labels": [
+"15",
+"17.5",
+"20"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__unique_molecule_counts__active_replisome%3Blisteners__rna_degradation_listener__diff_relative_first_order_decay%3Breaction%253ACYTIDEAM-RXN%3Blisteners__ribosome_data__effective_elongation_rate%3Bbulk%253AGLY%255Bc%255D%3Bbulk%253AINOSINE%255Bc%255D",
+"title": "GLY[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"GLY[c] (count)GLY[c] (count)"
+],
+"aria": "GLY[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012925516376754,
+"axis_off": 0.0,
+"axis_labels": [
+"400k",
+"600k",
+"800k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__unique_molecule_counts__active_replisome%3Blisteners__rna_degradation_listener__diff_relative_first_order_decay%3Breaction%253ACYTIDEAM-RXN%3Blisteners__ribosome_data__effective_elongation_rate%3Bbulk%253AGLY%255Bc%255D%3Bbulk%253AINOSINE%255Bc%255D",
+"title": "INOSINE[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"INOSINE[c] (count)count"
+],
+"aria": "INOSINE[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0499886338784421,
+"axis_off": 0.0005994077999815772,
+"axis_labels": [
+"600",
+"800"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A17-DIAMINOHEPTANE%255Bc%255D%3Bbulk%253APUTRESCINE%255Bc%255D%3Breaction%253A2-DEHYDROPANTOATE-REDUCT-RXN%3Bbulk%253AEG10885-MONOMER%255Bc%255D%3Breaction%253A3.2.2.10-RXN-UMP%252FWATER%252F%252FCPD-15318%252FURACIL.28.%3Blisteners__ribosome_data__actual_elongations",
+"title": "17-DIAMINOHEPTANE[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"17-DIAMINOHEPTANE[c] (count)count"
+],
+"aria": "17-DIAMINOHEPTANE[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A17-DIAMINOHEPTANE%255Bc%255D%3Bbulk%253APUTRESCINE%255Bc%255D%3Breaction%253A2-DEHYDROPANTOATE-REDUCT-RXN%3Bbulk%253AEG10885-MONOMER%255Bc%255D%3Breaction%253A3.2.2.10-RXN-UMP%252FWATER%252F%252FCPD-15318%252FURACIL.28.%3Blisteners__ribosome_data__actual_elongations",
+"title": "PUTRESCINE[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"PUTRESCINE[c] (count)count"
+],
+"aria": "PUTRESCINE[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05051363089492611,
+"axis_off": 0.0,
+"axis_labels": [
+"10M",
+"15M"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A17-DIAMINOHEPTANE%255Bc%255D%3Bbulk%253APUTRESCINE%255Bc%255D%3Breaction%253A2-DEHYDROPANTOATE-REDUCT-RXN%3Bbulk%253AEG10885-MONOMER%255Bc%255D%3Breaction%253A3.2.2.10-RXN-UMP%252FWATER%252F%252FCPD-15318%252FURACIL.28.%3Blisteners__ribosome_data__actual_elongations",
+"title": "reaction:2-DEHYDROPANTOATE-REDUCT-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:2-DEHYDROPANTOATE-REDUCT-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:2-DEHYDROPANTOATE-REDUCT-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050446956557330225,
+"axis_off": 0.00046257125931958853,
+"axis_labels": [
+"0",
+"250",
+"500"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A17-DIAMINOHEPTANE%255Bc%255D%3Bbulk%253APUTRESCINE%255Bc%255D%3Breaction%253A2-DEHYDROPANTOATE-REDUCT-RXN%3Bbulk%253AEG10885-MONOMER%255Bc%255D%3Breaction%253A3.2.2.10-RXN-UMP%252FWATER%252F%252FCPD-15318%252FURACIL.28.%3Blisteners__ribosome_data__actual_elongations",
+"title": "EG10885-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"EG10885-MONOMER[c] (count)count"
+],
+"aria": "EG10885-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0515873778196152,
+"axis_off": 0.0,
+"axis_labels": [
+"10k",
+"15k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A17-DIAMINOHEPTANE%255Bc%255D%3Bbulk%253APUTRESCINE%255Bc%255D%3Breaction%253A2-DEHYDROPANTOATE-REDUCT-RXN%3Bbulk%253AEG10885-MONOMER%255Bc%255D%3Breaction%253A3.2.2.10-RXN-UMP%252FWATER%252F%252FCPD-15318%252FURACIL.28.%3Blisteners__ribosome_data__actual_elongations",
+"title": "reaction:3.2.2.10-RXN-UMP/WATER//CPD-15318/URACIL.28.",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:3.2.2.10-RXN-UMP/WATER//CPD-15318/URACIL.28. (reactions/s)reactions/s"
+],
+"aria": "reaction:3.2.2.10-RXN-UMP/WATER//CPD-15318/URACIL.28. over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05359311202883532,
+"axis_off": 0.013323199051797019,
+"axis_labels": [
+"0",
+"100"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A17-DIAMINOHEPTANE%255Bc%255D%3Bbulk%253APUTRESCINE%255Bc%255D%3Breaction%253A2-DEHYDROPANTOATE-REDUCT-RXN%3Bbulk%253AEG10885-MONOMER%255Bc%255D%3Breaction%253A3.2.2.10-RXN-UMP%252FWATER%252F%252FCPD-15318%252FURACIL.28.%3Blisteners__ribosome_data__actual_elongations",
+"title": "actual elongations",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"actual elongationsactual elongat…"
+],
+"aria": "actual elongations over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05069828773578422,
+"axis_off": 0.0,
+"axis_labels": [
+"300k",
+"400k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A3-ISOPROPYLMALDEHYDROG-MONOMER%255Bc%255D%3Bbulk%253AEG50003-MONOMER%255Bc%255D%3Bbulk%253AMETQ-MONOMER%255Bm%255D%3Blisteners__mass__instantaneous_growth_rate%3Blisteners__unique_molecule_counts__active_ribosome%3Breaction%253ADIHYDROOROT-RXN",
+"title": "3-ISOPROPYLMALDEHYDROG-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"3-ISOPROPYLMALDEHYDROG-MONOMER[c] (count)count"
+],
+"aria": "3-ISOPROPYLMALDEHYDROG-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": 0.007199011680135925,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A3-ISOPROPYLMALDEHYDROG-MONOMER%255Bc%255D%3Bbulk%253AEG50003-MONOMER%255Bc%255D%3Bbulk%253AMETQ-MONOMER%255Bm%255D%3Blisteners__mass__instantaneous_growth_rate%3Blisteners__unique_molecule_counts__active_ribosome%3Breaction%253ADIHYDROOROT-RXN",
+"title": "EG50003-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"EG50003-MONOMER[c] (count)count"
+],
+"aria": "EG50003-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05042331400628086,
+"axis_off": 0.0,
+"axis_labels": [
+"100k",
+"150k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A3-ISOPROPYLMALDEHYDROG-MONOMER%255Bc%255D%3Bbulk%253AEG50003-MONOMER%255Bc%255D%3Bbulk%253AMETQ-MONOMER%255Bm%255D%3Blisteners__mass__instantaneous_growth_rate%3Blisteners__unique_molecule_counts__active_ribosome%3Breaction%253ADIHYDROOROT-RXN",
+"title": "METQ-MONOMER[m]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"METQ-MONOMER[m] (count)count"
+],
+"aria": "METQ-MONOMER[m] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05099202843106809,
+"axis_off": 0.0008735743646184346,
+"axis_labels": [
+"6,000"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A3-ISOPROPYLMALDEHYDROG-MONOMER%255Bc%255D%3Bbulk%253AEG50003-MONOMER%255Bc%255D%3Bbulk%253AMETQ-MONOMER%255Bm%255D%3Blisteners__mass__instantaneous_growth_rate%3Blisteners__unique_molecule_counts__active_ribosome%3Breaction%253ADIHYDROOROT-RXN",
+"title": "instantaneous growth rate",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"instantaneous growth rateinstantaneous …"
+],
+"aria": "instantaneous growth rate over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050866565957726095,
+"axis_off": 0.003932740503600485,
+"axis_labels": [
+"-0.002",
+"-0.001",
+"0"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A3-ISOPROPYLMALDEHYDROG-MONOMER%255Bc%255D%3Bbulk%253AEG50003-MONOMER%255Bc%255D%3Bbulk%253AMETQ-MONOMER%255Bm%255D%3Blisteners__mass__instantaneous_growth_rate%3Blisteners__unique_molecule_counts__active_ribosome%3Breaction%253ADIHYDROOROT-RXN",
+"title": "active ribosome",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"active ribosomeactive ribosome"
+],
+"aria": "active ribosome over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051268150792793676,
+"axis_off": 0.0,
+"axis_labels": [
+"15k",
+"20k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253A3-ISOPROPYLMALDEHYDROG-MONOMER%255Bc%255D%3Bbulk%253AEG50003-MONOMER%255Bc%255D%3Bbulk%253AMETQ-MONOMER%255Bm%255D%3Blisteners__mass__instantaneous_growth_rate%3Blisteners__unique_molecule_counts__active_ribosome%3Breaction%253ADIHYDROOROT-RXN",
+"title": "reaction:DIHYDROOROT-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:DIHYDROOROT-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:DIHYDROOROT-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05073542629037675,
+"axis_off": 0.002882815706925612,
+"axis_labels": [
+"-400k",
+"-200k",
+"0"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AENOLASE-MONOMER%255Bc%255D%3Bbulk%253AG7352-MONOMER%255Bm%255D%3Blisteners__replication_data__total_DnaA_boxes%3Breaction%253ACDPKIN-RXN%3Blisteners__ribosome_data__max_p%3Breaction%253AACONITATEHYDR-RXN",
+"title": "ENOLASE-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"ENOLASE-MONOMER[c] (count)count"
+],
+"aria": "ENOLASE-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": 0.018181818181815856,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AENOLASE-MONOMER%255Bc%255D%3Bbulk%253AG7352-MONOMER%255Bm%255D%3Blisteners__replication_data__total_DnaA_boxes%3Breaction%253ACDPKIN-RXN%3Blisteners__ribosome_data__max_p%3Breaction%253AACONITATEHYDR-RXN",
+"title": "G7352-MONOMER[m]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"G7352-MONOMER[m] (count)count"
+],
+"aria": "G7352-MONOMER[m] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05071887192404745,
+"axis_off": 0.002681666723987064,
+"axis_labels": [
+"4,000",
+"6,000"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AENOLASE-MONOMER%255Bc%255D%3Bbulk%253AG7352-MONOMER%255Bm%255D%3Blisteners__replication_data__total_DnaA_boxes%3Breaction%253ACDPKIN-RXN%3Blisteners__ribosome_data__max_p%3Breaction%253AACONITATEHYDR-RXN",
+"title": "total DnaA boxes",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"total DnaA boxestotal DnaA box…"
+],
+"aria": "total DnaA boxes over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.04999444091451721,
+"axis_off": 0.0015421670838549062,
+"axis_labels": [
+"600",
+"800"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AENOLASE-MONOMER%255Bc%255D%3Bbulk%253AG7352-MONOMER%255Bm%255D%3Blisteners__replication_data__total_DnaA_boxes%3Breaction%253ACDPKIN-RXN%3Blisteners__ribosome_data__max_p%3Breaction%253AACONITATEHYDR-RXN",
+"title": "reaction:CDPKIN-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:CDPKIN-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:CDPKIN-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050102574637989505,
+"axis_off": 0.00014166927576297894,
+"axis_labels": [
+"0",
+"20k",
+"40k"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AENOLASE-MONOMER%255Bc%255D%3Bbulk%253AG7352-MONOMER%255Bm%255D%3Blisteners__replication_data__total_DnaA_boxes%3Breaction%253ACDPKIN-RXN%3Blisteners__ribosome_data__max_p%3Breaction%253AACONITATEHYDR-RXN",
+"title": "max p",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"max pmax p"
+],
+"aria": "max p over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0509622438670192,
+"axis_off": 0.0,
+"axis_labels": [
+"0.001",
+"0.0015",
+"0.002"
+]
+},
+{
+"page": "Plots",
+"address": "plots=bulk%253AENOLASE-MONOMER%255Bc%255D%3Bbulk%253AG7352-MONOMER%255Bm%255D%3Blisteners__replication_data__total_DnaA_boxes%3Breaction%253ACDPKIN-RXN%3Blisteners__ribosome_data__max_p%3Breaction%253AACONITATEHYDR-RXN",
+"title": "reaction:ACONITATEHYDR-RXN",
+"series": "basal_s0",
+"unit": "reactions/s",
+"axis": [
+"time (min)",
+"reaction:ACONITATEHYDR-RXN (reactions/s)reactions/s"
+],
+"aria": "reaction:ACONITATEHYDR-RXN over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05105085877483617,
+"axis_off": 0.00129552358709617,
+"axis_labels": [
+"-4",
+"-2",
+"0"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__flagellum_mass%3Bbulk%253ATU0-12860%255Bc%255D%3Bbulk%253ATU-8383%255Bc%255D%3Blisteners__mass__growth%3Bbulk%253ATAGAALDOL2-MONOMER%255Bc%255D%3Bbulk%253AGLYOHMETRANS-MONOMER%255Bc%255D",
+"title": "flagellum mass",
+"series": "basal_s0",
+"unit": "fg",
+"axis": [
+"time (min)",
+"flagellum mass (fg)fg"
+],
+"aria": "flagellum mass over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__flagellum_mass%3Bbulk%253ATU0-12860%255Bc%255D%3Bbulk%253ATU-8383%255Bc%255D%3Blisteners__mass__growth%3Bbulk%253ATAGAALDOL2-MONOMER%255Bc%255D%3Bbulk%253AGLYOHMETRANS-MONOMER%255Bc%255D",
+"title": "TU0-12860[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"TU0-12860[c] (count)count"
+],
+"aria": "TU0-12860[c] over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": 0.02075471698114484,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__flagellum_mass%3Bbulk%253ATU0-12860%255Bc%255D%3Bbulk%253ATU-8383%255Bc%255D%3Blisteners__mass__growth%3Bbulk%253ATAGAALDOL2-MONOMER%255Bc%255D%3Bbulk%253AGLYOHMETRANS-MONOMER%255Bc%255D",
+"title": "TU-8383[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"TU-8383[c] (count)count"
+],
+"aria": "TU-8383[c] over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__flagellum_mass%3Bbulk%253ATU0-12860%255Bc%255D%3Bbulk%253ATU-8383%255Bc%255D%3Blisteners__mass__growth%3Bbulk%253ATAGAALDOL2-MONOMER%255Bc%255D%3Bbulk%253AGLYOHMETRANS-MONOMER%255Bc%255D",
+"title": "growth",
+"series": "basal_s0",
+"unit": "",
+"axis": [
+"time (min)",
+"growthgrowth"
+],
+"aria": "growth over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05076504327894327,
+"axis_off": 0.002533099921691928,
+"axis_labels": [
+"-0.5",
+"0"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__flagellum_mass%3Bbulk%253ATU0-12860%255Bc%255D%3Bbulk%253ATU-8383%255Bc%255D%3Blisteners__mass__growth%3Bbulk%253ATAGAALDOL2-MONOMER%255Bc%255D%3Bbulk%253AGLYOHMETRANS-MONOMER%255Bc%255D",
+"title": "TAGAALDOL2-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"TAGAALDOL2-MONOMER[c] (count)count"
+],
+"aria": "TAGAALDOL2-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": 0.0007132983604947185,
+"axis_labels": [
+"6,000",
+"8,000"
+]
+},
+{
+"page": "Plots",
+"address": "plots=listeners__mass__flagellum_mass%3Bbulk%253ATU0-12860%255Bc%255D%3Bbulk%253ATU-8383%255Bc%255D%3Blisteners__mass__growth%3Bbulk%253ATAGAALDOL2-MONOMER%255Bc%255D%3Bbulk%253AGLYOHMETRANS-MONOMER%255Bc%255D",
+"title": "GLYOHMETRANS-MONOMER[c]",
+"series": "basal_s0",
+"unit": "count",
+"axis": [
+"time (min)",
+"GLYOHMETRANS-MONOMER[c] (count)count"
+],
+"aria": "GLYOHMETRANS-MONOMER[c] over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.049616299468269176,
+"axis_off": 0.007199011680135925,
+"axis_labels": [
+"0",
+"5",
+"10"
+]
+}
+],
+"small": [],
+"nothing": [],
+"there": []
+}

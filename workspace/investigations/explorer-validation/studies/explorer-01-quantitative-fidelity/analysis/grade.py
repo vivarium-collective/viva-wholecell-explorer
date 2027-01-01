@@ -175,7 +175,7 @@ def findings(here: Path, got: dict) -> dict:
     by_size = [(run, c) for run, c in checks if c.get("right_only_by_size")]
     if by_size:
         add("net-changes-right-by-the-new-rule", "changes-shown-as-recorded",
-            f"{sum(c['right_only_by_size'] for _, c in by_size)} net changes are right only by the rule written down for this round.",
+            f"{sum(c['right_only_by_size'] for _, c in by_size)} net changes are right only by the rule added before round 2: they are off by the rounding of the computer's arithmetic.",
             "; ".join(f"{run}: {c['right_only_by_size']} of {c['compared']:,}, the largest off by {c['largest_right_only_by_size']:.1g}" for run, c in by_size) + ".")
     for x in load(here, "causes.yaml", []):
         hit = [(run, c) for run, c in checks if c["quantity"] in x["quantities"] and c["wrong"]]
@@ -232,6 +232,7 @@ def together(done: list) -> tuple:
     for f in found["findings"]:
         f["summary"] = f["statement"] = f"Round {n}, version {version}: {f['summary']}"
     found["runs"][0]["name"] += f", round {n}"
+    earlier = []                                                               # what went wrong then is in the findings
     for m, folder, v, g in done[:-1]:
         old = findings(folder, g)
         for f in old["findings"]:
@@ -241,8 +242,9 @@ def together(done: list) -> tuple:
         found["findings"] += old["findings"]
         found["runs"] += old["runs"]
         lost = [k for k, x in g.items() if x[0] == "failed"]
-        found["claim"] += f" This is for version {version}. Round {m}, on version {v}, failed {len(lost)} of {len(g)} limits."
-        found["result"] = f"Round {n}, version {version}: {found['result']} Round {m}, version {v}: {old['result']}"
+        earlier.append(f"Round {m}, on version {v}, failed {len(lost)} of {len(g)} limits.")
+    found["claim"] += f" This is for version {version}. " + " ".join(earlier)
+    found["result"] = f"Round {n}, version {version}: {found['result']} " + " ".join(earlier)
     return {k: (r, f"Round {n}, version {version}: {text}{before(k)}") for k, (r, text) in got.items()}, found
 
 

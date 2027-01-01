@@ -1,0 +1,41 @@
+{
+"run": "mgen_s0",
+"model": "viva-mgen",
+"columns": [
+{
+"column": "listeners__physiology__mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "mass (fg) 3.93 → 7.86 4 6 8 0 100 200 300 400 min fg"
+},
+{
+"column": "listeners__physiology__emergent_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "emergent mass (fg) 2.48 → 5.98 4 6 0 100 200 300 400 min fg"
+},
+{
+"column": "listeners__physiology__metabolite_mass",
+"unit": "fg",
+"found": true,
+"stated": true,
+"page_says": "metabolite mass (fg) 110 → 1,858 1,000 0 100 200 300 400 min fg"
+},
+{
+"column": "listeners__physiology__volume",
+"unit": "fL",
+"found": true,
+"stated": true,
+"page_says": "volume (fL) 0.0119 → 0.0238 0.015 0.02 0 100 200 300 400 min fL"
+},
+{
+"column": "listeners__division__septum_diameter",
+"unit": "nm",
+"found": true,
+"stated": true,
+"page_says": "septum diameter (nm) 200 → 48.6 100 200 0 100 200 300 400 min nm"
+}
+]
+}

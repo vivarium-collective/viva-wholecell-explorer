@@ -1,0 +1,672 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "others",
+"stopped": null,
+"values": [
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "c",
+"shown": "3,552",
+"server": 3552,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "c",
+"shown": "2,646",
+"server": 2646,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "c",
+"shown": "923",
+"server": 923,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "c",
+"shown": "457",
+"server": 457,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "c",
+"shown": "156",
+"server": 156,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "c",
+"shown": "1,972,644",
+"server": 1972644,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "p",
+"shown": "1,705",
+"server": 1705,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "p",
+"shown": "204",
+"server": 204,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "p",
+"shown": "35",
+"server": 35,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "p",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "p",
+"shown": "30",
+"server": 30,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "p",
+"shown": "96,232",
+"server": 96232,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "e",
+"shown": "1,558",
+"server": 1558,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "e",
+"shown": "37",
+"server": 37,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "e",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "e",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "e",
+"shown": "30",
+"server": 30,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "e",
+"shown": "38,825",
+"server": 38825,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "i",
+"shown": "9",
+"server": 9,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "i",
+"shown": "1,025",
+"server": 1025,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "i",
+"shown": "202",
+"server": 202,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "i",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "i",
+"shown": "36",
+"server": 36,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "i",
+"shown": "163,025",
+"server": 163025,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "m",
+"shown": "8",
+"server": 8,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "m",
+"shown": "300",
+"server": 300,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "m",
+"shown": "43",
+"server": 43,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "m",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "m",
+"shown": "54",
+"server": 54,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "m",
+"shown": "265,997",
+"server": 265997,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "o",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "o",
+"shown": "87",
+"server": 87,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "o",
+"shown": "20",
+"server": 20,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "o",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "o",
+"shown": "30",
+"server": 30,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "o",
+"shown": "204,197",
+"server": 204197,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "l",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "l",
+"shown": "21",
+"server": 21,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "l",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "l",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "l",
+"shown": "29",
+"server": 29,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "l",
+"shown": "477",
+"server": 477,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "j",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "j",
+"shown": "10",
+"server": 10,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "j",
+"shown": "3",
+"server": 3,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "j",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "j",
+"shown": "29",
+"server": 29,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "j",
+"shown": "14,523",
+"server": 14523,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Metabolites",
+"where": "s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Metabolites",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Proteins",
+"where": "s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Proteins",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Complexes",
+"where": "s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Complexes",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "RNAs",
+"where": "s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "RNAs",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Other molecules",
+"where": "s",
+"shown": "29",
+"server": 29,
+"right": true,
+"unit": "Other molecules",
+"basis": "model build"
+},
+{
+"page": "compartments",
+"kind": "Initial protein + complex count",
+"where": "s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "Initial protein + complex count",
+"basis": "model build"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "Km_synthetase_uncharged_trna",
+"shown": "1 umol/L",
+"server": 1.0,
+"right": true,
+"unit": "umol/L",
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "k_SpoT_ppGpp_synthesis",
+"shown": "2.6 1/s",
+"server": 2.6,
+"right": true,
+"unit": "1/s",
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "cell_water_mass_fraction",
+"shown": "0.7",
+"server": 0.7,
+"right": true,
+"unit": null,
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "new_gene_rna_expression_baseline",
+"shown": "3.5×10⁻¹⁰",
+"server": 3.461732338318451e-10,
+"right": true,
+"unit": null,
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "_mrna_mass_sub_fraction",
+"shown": "0.041",
+"server": 0.041,
+"right": true,
+"unit": null,
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "growth_associated_maintenance",
+"shown": "59.81 mmol/g",
+"server": 59.81,
+"right": true,
+"unit": "mmol/g",
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "RNAP_elongation_rate_for_stable_RNA",
+"shown": "85 nt/s",
+"server": 85.0,
+"right": true,
+"unit": "nt/s",
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "fraction_supply_inhibited",
+"shown": "0.01",
+"server": 0.01,
+"right": true,
+"unit": null,
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "cell_density",
+"shown": "1,100 g/L",
+"server": 1100.0,
+"right": true,
+"unit": "g/L",
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "_rrna5s_mass_sub_fraction",
+"shown": "0.017",
+"server": 0.017,
+"right": true,
+"unit": null,
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "gtp_per_translation",
+"shown": "4.2",
+"server": 4.2,
+"right": true,
+"unit": null,
+"basis": "model input"
+},
+{
+"page": "page of a parameter",
+"kind": "value",
+"where": "Km_synthetase_amino_acid",
+"shown": "100 umol/L",
+"server": 100.0,
+"right": true,
+"unit": "umol/L",
+"basis": "model input"
+}
+],
+"charts": [],
+"small": [],
+"nothing": [],
+"there": []
+}

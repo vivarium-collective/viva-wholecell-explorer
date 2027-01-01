@@ -1,0 +1,4819 @@
+{
+"run": "basal_s0",
+"model": "v2ecoli",
+"part": "more",
+"stopped": null,
+"values": [
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "glycogen-monomer[c]",
+"shown": "45,813,196",
+"server": 45813196,
+"right": true,
+"unit": "count per cell",
+"basis": "glycogen-monomer[c] · initial → final: 45,813,196 → 70,070,340 (net +24,257,144). 50M 60M 70M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "glycogen-monomer[c]",
+"shown": "70,070,340",
+"server": 70070340,
+"right": true,
+"unit": "count per cell",
+"basis": "glycogen-monomer[c] · initial → final: 45,813,196 → 70,070,340 (net +24,257,144). 50M 60M 70M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "glycogen-monomer[c]",
+"shown": "+24,257,144",
+"server": 24257144,
+"right": true,
+"unit": "count per cell",
+"basis": "glycogen-monomer[c] · initial → final: 45,813,196 → 70,070,340 (net +24,257,144). 50M 60M 70M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "glycogen-monomer, agents/0/ecoli-metabolism",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "glycogen-monomer, agents/0/ecoli-metabolism",
+"shown": "24,257,144",
+"server": 24257144,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "glycogen-monomer, agents/0/ecoli-metabolism",
+"shown": "+24,257,144",
+"server": 24257144,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "glycogen-monomer[c] count, 2096 s",
+"shown": "64,732,337",
+"server": 64732337,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 64,732,337 molecules t = 34.9 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "CIS-ACONITATE[c]",
+"shown": "9,054",
+"server": 9054,
+"right": true,
+"unit": "count per cell",
+"basis": "CIS-ACONITATE[c] · initial → final: 9,054 → 15,351 (net +6,297). 10k 12k 14k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "CIS-ACONITATE[c]",
+"shown": "15,351",
+"server": 15351,
+"right": true,
+"unit": "count per cell",
+"basis": "CIS-ACONITATE[c] · initial → final: 9,054 → 15,351 (net +6,297). 10k 12k 14k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "CIS-ACONITATE[c]",
+"shown": "+6,297",
+"server": 6297,
+"right": true,
+"unit": "count per cell",
+"basis": "CIS-ACONITATE[c] · initial → final: 9,054 → 15,351 (net +6,297). 10k 12k 14k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process,"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "CIS-ACONITATE, agents/0/ecoli-metabolism",
+"shown": "9",
+"server": 9,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "CIS-ACONITATE, agents/0/ecoli-metabolism",
+"shown": "6,306",
+"server": 6306,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "CIS-ACONITATE, agents/0/ecoli-metabolism",
+"shown": "+6,297",
+"server": 6297,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "CIS-ACONITATE[c] count, 2286 s",
+"shown": "14,640",
+"server": 14640,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 14,640 molecules t = 38.1 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "L-ARGININO-SUCCINATE[c]",
+"shown": "122,115",
+"server": 122115,
+"right": true,
+"unit": "count per cell",
+"basis": "L-ARGININO-SUCCINATE[c] · initial → final: 122,115 → 207,023 (net +84,908). 125k 150k 175k 200k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per p"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "L-ARGININO-SUCCINATE[c]",
+"shown": "207,023",
+"server": 207023,
+"right": true,
+"unit": "count per cell",
+"basis": "L-ARGININO-SUCCINATE[c] · initial → final: 122,115 → 207,023 (net +84,908). 125k 150k 175k 200k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per p"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "L-ARGININO-SUCCINATE[c]",
+"shown": "+84,908",
+"server": 84908,
+"right": true,
+"unit": "count per cell",
+"basis": "L-ARGININO-SUCCINATE[c] · initial → final: 122,115 → 207,023 (net +84,908). 125k 150k 175k 200k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per p"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "L-ARGININO-SUCCINATE, agents/0/ecoli-metabolism",
+"shown": "122",
+"server": 122,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "L-ARGININO-SUCCINATE, agents/0/ecoli-metabolism",
+"shown": "85,030",
+"server": 85030,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "L-ARGININO-SUCCINATE, agents/0/ecoli-metabolism",
+"shown": "+84,908",
+"server": 84908,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "L-ARGININO-SUCCINATE[c] count, 1519 s",
+"shown": "171,330",
+"server": 171330,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 171,330 molecules t = 25.3 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "DPG[c]",
+"shown": "10,927",
+"server": 10927,
+"right": true,
+"unit": "count per cell",
+"basis": "DPG[c] · initial → final: 10,927 → 18,526 (net +7,599). 12.5k 15k 17.5k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proce"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "DPG[c]",
+"shown": "18,526",
+"server": 18526,
+"right": true,
+"unit": "count per cell",
+"basis": "DPG[c] · initial → final: 10,927 → 18,526 (net +7,599). 12.5k 15k 17.5k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proce"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "DPG[c]",
+"shown": "+7,599",
+"server": 7599,
+"right": true,
+"unit": "count per cell",
+"basis": "DPG[c] · initial → final: 10,927 → 18,526 (net +7,599). 12.5k 15k 17.5k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proce"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "DPG, agents/0/ecoli-metabolism",
+"shown": "11",
+"server": 11,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "DPG, agents/0/ecoli-metabolism",
+"shown": "7,610",
+"server": 7610,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "DPG, agents/0/ecoli-metabolism",
+"shown": "+7,599",
+"server": 7599,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "DPG[c] count, 1033 s",
+"shown": "13,767",
+"server": 13767,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 13,767 molecules t = 17.2 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "ACETYL-COA[c]",
+"shown": "734,083",
+"server": 734083,
+"right": true,
+"unit": "count per cell",
+"basis": "ACETYL-COA[c] · initial → final: 734,083 → 1,244,488 (net +510,405). 800k 1.0M 1.2M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "ACETYL-COA[c]",
+"shown": "1,244,488",
+"server": 1244488,
+"right": true,
+"unit": "count per cell",
+"basis": "ACETYL-COA[c] · initial → final: 734,083 → 1,244,488 (net +510,405). 800k 1.0M 1.2M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "ACETYL-COA[c]",
+"shown": "+510,405",
+"server": 510405,
+"right": true,
+"unit": "count per cell",
+"basis": "ACETYL-COA[c] · initial → final: 734,083 → 1,244,488 (net +510,405). 800k 1.0M 1.2M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "ACETYL-COA, agents/0/ecoli-metabolism",
+"shown": "670",
+"server": 670,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "ACETYL-COA, agents/0/ecoli-metabolism",
+"shown": "511,075",
+"server": 511075,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "ACETYL-COA, agents/0/ecoli-metabolism",
+"shown": "+510,405",
+"server": 510405,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "ACETYL-COA[c] count, 245 s",
+"shown": "768,446",
+"server": 768446,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 768,446 molecules t = 4.1 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "DI-H-OROTATE[c]",
+"shown": "1,350,179",
+"server": 1350179,
+"right": true,
+"unit": "count per cell",
+"basis": "DI-H-OROTATE[c] · initial → final: 1,350,179 → 2,288,952 (net +938,773). 1.5M 2.0M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cu"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "DI-H-OROTATE[c]",
+"shown": "2,288,952",
+"server": 2288952,
+"right": true,
+"unit": "count per cell",
+"basis": "DI-H-OROTATE[c] · initial → final: 1,350,179 → 2,288,952 (net +938,773). 1.5M 2.0M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cu"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "DI-H-OROTATE[c]",
+"shown": "+938,773",
+"server": 938773,
+"right": true,
+"unit": "count per cell",
+"basis": "DI-H-OROTATE[c] · initial → final: 1,350,179 → 2,288,952 (net +938,773). 1.5M 2.0M 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cu"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "DI-H-OROTATE, agents/0/ecoli-metabolism",
+"shown": "1,347",
+"server": 1347,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "DI-H-OROTATE, agents/0/ecoli-metabolism",
+"shown": "940,120",
+"server": 940120,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "DI-H-OROTATE, agents/0/ecoli-metabolism",
+"shown": "+938,773",
+"server": 938773,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "DI-H-OROTATE[c] count, 264 s",
+"shown": "1,419,276",
+"server": 1419276,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 1,419,276 molecules t = 4.4 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "QUINOLINATE[c]",
+"shown": "7,979",
+"server": 7979,
+"right": true,
+"unit": "count per cell",
+"basis": "QUINOLINATE[c] · initial → final: 7,979 → 13,527 (net +5,548). 8,000 10k 12k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "QUINOLINATE[c]",
+"shown": "13,527",
+"server": 13527,
+"right": true,
+"unit": "count per cell",
+"basis": "QUINOLINATE[c] · initial → final: 7,979 → 13,527 (net +5,548). 8,000 10k 12k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "QUINOLINATE[c]",
+"shown": "+5,548",
+"server": 5548,
+"right": true,
+"unit": "count per cell",
+"basis": "QUINOLINATE[c] · initial → final: 7,979 → 13,527 (net +5,548). 8,000 10k 12k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "QUINOLINATE, agents/0/ecoli-metabolism",
+"shown": "9",
+"server": 9,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "QUINOLINATE, agents/0/ecoli-metabolism",
+"shown": "5,557",
+"server": 5557,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "QUINOLINATE, agents/0/ecoli-metabolism",
+"shown": "+5,548",
+"server": 5548,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "QUINOLINATE[c] count, 1426 s",
+"shown": "10,980",
+"server": 10980,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 10,980 molecules t = 23.8 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "THREO-DS-ISO-CITRATE[c]",
+"shown": "188,620",
+"server": 188620,
+"right": true,
+"unit": "count per cell",
+"basis": "THREO-DS-ISO-CITRATE[c] · initial → final: 188,620 → 319,767 (net +131,147). 200k 250k 300k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "THREO-DS-ISO-CITRATE[c]",
+"shown": "319,767",
+"server": 319767,
+"right": true,
+"unit": "count per cell",
+"basis": "THREO-DS-ISO-CITRATE[c] · initial → final: 188,620 → 319,767 (net +131,147). 200k 250k 300k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "THREO-DS-ISO-CITRATE[c]",
+"shown": "+131,147",
+"server": 131147,
+"right": true,
+"unit": "count per cell",
+"basis": "THREO-DS-ISO-CITRATE[c] · initial → final: 188,620 → 319,767 (net +131,147). 200k 250k 300k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proces"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "THREO-DS-ISO-CITRATE, agents/0/ecoli-metabolism",
+"shown": "187",
+"server": 187,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "THREO-DS-ISO-CITRATE, agents/0/ecoli-metabolism",
+"shown": "131,334",
+"server": 131334,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "THREO-DS-ISO-CITRATE, agents/0/ecoli-metabolism",
+"shown": "+131,147",
+"server": 131147,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "THREO-DS-ISO-CITRATE[c] count, 907 s",
+"shown": "230,504",
+"server": 230504,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 230,504 molecules t = 15.1 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "MALONYL-COA[c]",
+"shown": "24,561",
+"server": 24561,
+"right": true,
+"unit": "count per cell",
+"basis": "MALONYL-COA[c] · initial → final: 24,561 → 41,639 (net +17,078). 25k 30k 35k 40k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proce"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "MALONYL-COA[c]",
+"shown": "41,639",
+"server": 41639,
+"right": true,
+"unit": "count per cell",
+"basis": "MALONYL-COA[c] · initial → final: 24,561 → 41,639 (net +17,078). 25k 30k 35k 40k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proce"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "MALONYL-COA[c]",
+"shown": "+17,078",
+"server": 17078,
+"right": true,
+"unit": "count per cell",
+"basis": "MALONYL-COA[c] · initial → final: 24,561 → 41,639 (net +17,078). 25k 30k 35k 40k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per proce"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "MALONYL-COA, agents/0/ecoli-metabolism",
+"shown": "24",
+"server": 24,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "MALONYL-COA, agents/0/ecoli-metabolism",
+"shown": "17,102",
+"server": 17102,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "MALONYL-COA, agents/0/ecoli-metabolism",
+"shown": "+17,078",
+"server": 17078,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "MALONYL-COA[c] count, 344 s",
+"shown": "26,274",
+"server": 26274,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 26,274 molecules t = 5.7 min"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, initial",
+"where": "D-SEDOHEPTULOSE-7-P[c]",
+"shown": "262,734",
+"server": 262734,
+"right": true,
+"unit": "count per cell",
+"basis": "D-SEDOHEPTULOSE-7-P[c] · initial → final: 262,734 → 445,412 (net +182,678). 300k 400k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cu"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, final",
+"where": "D-SEDOHEPTULOSE-7-P[c]",
+"shown": "445,412",
+"server": 445412,
+"right": true,
+"unit": "count per cell",
+"basis": "D-SEDOHEPTULOSE-7-P[c] · initial → final: 262,734 → 445,412 (net +182,678). 300k 400k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cu"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "count, net",
+"where": "D-SEDOHEPTULOSE-7-P[c]",
+"shown": "+182,678",
+"server": 182678,
+"right": true,
+"unit": "count per cell",
+"basis": "D-SEDOHEPTULOSE-7-P[c] · initial → final: 262,734 → 445,412 (net +182,678). 300k 400k 0 10 20 30 40 min count per cell + Plot CSV PNG Production and consumption by process Molecules produced (right) and consumed (left) per process, cu"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, used",
+"where": "D-SEDOHEPTULOSE-7-P, agents/0/ecoli-metabolism",
+"shown": "262",
+"server": 262,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, made",
+"where": "D-SEDOHEPTULOSE-7-P, agents/0/ecoli-metabolism",
+"shown": "182,940",
+"server": 182940,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "by process, net",
+"where": "D-SEDOHEPTULOSE-7-P, agents/0/ecoli-metabolism",
+"shown": "+182,678",
+"server": 182678,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (metabolites)",
+"kind": "chart, pointing at it",
+"where": "D-SEDOHEPTULOSE-7-P[c] count, 2143 s",
+"shown": "413,250",
+"server": 413250,
+"right": true,
+"unit": "molecules",
+"basis": "count per cell | 413,250 molecules t = 35.7 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU00491[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00491[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,210 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU00491[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00491[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,210 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU00491[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00491[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,210 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00491, agents/0/ecoli-rna-maturation",
+"shown": "2,210",
+"server": 2210,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00491, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00491, agents/0/ecoli-rna-maturation",
+"shown": "−2,210",
+"server": -2210,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00491, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00491, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "2,210",
+"server": 2210,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00491, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+2,210",
+"server": 2210,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU00491[c]: count, 808 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": " | 1 t = 13.5 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 1001 s",
+"shown": "893",
+"server": 893,
+"right": true,
+"unit": "",
+"basis": " | 893 t = 16.7 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU00515[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00515[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,981 by the end; +10 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU00515[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00515[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,981 by the end; +10 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU00515[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00515[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,981 by the end; +10 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00515, agents/0/ecoli-rna-maturation",
+"shown": "1,981",
+"server": 1981,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00515, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00515, agents/0/ecoli-rna-maturation",
+"shown": "−1,981",
+"server": -1981,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00515, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00515, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "1,981",
+"server": 1981,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00515, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+1,981",
+"server": 1981,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU00515[c]: count, 1713 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 28.6 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 1195 s",
+"shown": "1,034",
+"server": 1034,
+"right": true,
+"unit": "",
+"basis": " | 1,034 t = 19.9 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU00507[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00507[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,996 by the end; +15 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU00507[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00507[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,996 by the end; +15 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU00507[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00507[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,996 by the end; +15 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00507, agents/0/ecoli-rna-maturation",
+"shown": "1,996",
+"server": 1996,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00507, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00507, agents/0/ecoli-rna-maturation",
+"shown": "−1,996",
+"server": -1996,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00507, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00507, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "1,996",
+"server": 1996,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00507, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+1,996",
+"server": 1996,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU00507[c]: count, 1153 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 19.2 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 2138 s",
+"shown": "1,708",
+"server": 1708,
+"right": true,
+"unit": "",
+"basis": " | 1,708 t = 35.6 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU00502[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00502[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,159 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor co"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU00502[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00502[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,159 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor co"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU00502[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00502[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (1,159 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor co"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00502, agents/0/ecoli-rna-maturation",
+"shown": "1,159",
+"server": 1159,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00502, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00502, agents/0/ecoli-rna-maturation",
+"shown": "−1,159",
+"server": -1159,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00502, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00502, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "1,159",
+"server": 1159,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00502, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+1,159",
+"server": 1159,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU00502[c]: count, 1481 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 24.7 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 2436 s",
+"shown": "1,133",
+"server": 1133,
+"right": true,
+"unit": "",
+"basis": " | 1,133 t = 40.6 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU00493[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00493[c] · initial → final: 0 → 2 (net +2). With cumulative transcripts of this unit completed (987 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on th"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU00493[c]",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00493[c] · initial → final: 0 → 2 (net +2). With cumulative transcripts of this unit completed (987 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on th"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU00493[c]",
+"shown": "+2",
+"server": 2,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00493[c] · initial → final: 0 → 2 (net +2). With cumulative transcripts of this unit completed (987 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on th"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00493, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00493, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "987",
+"server": 987,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00493, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+987",
+"server": 987,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00493, agents/0/ecoli-rna-maturation",
+"shown": "985",
+"server": 985,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00493, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00493, agents/0/ecoli-rna-maturation",
+"shown": "−985",
+"server": -985,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU00493[c]: count, 684 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 11.4 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 1509 s",
+"shown": "514",
+"server": 514,
+"right": true,
+"unit": "",
+"basis": " | 514 t = 25.2 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU0-8476[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU0-8476[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (702 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor coun"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU0-8476[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU0-8476[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (702 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor coun"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU0-8476[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU0-8476[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (702 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor coun"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU0-8476, agents/0/ecoli-rna-maturation",
+"shown": "702",
+"server": 702,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU0-8476, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU0-8476, agents/0/ecoli-rna-maturation",
+"shown": "−702",
+"server": -702,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU0-8476, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU0-8476, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "702",
+"server": 702,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU0-8476, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+702",
+"server": 702,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-8476[c]: count, 361 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 6.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 985 s",
+"shown": "280",
+"server": 280,
+"right": true,
+"unit": "",
+"basis": " | 280 t = 16.4 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU0-14007[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU0-14007[c] · initial → final: 0 → 1 (net +1). With cumulative transcripts of this unit completed (1,854 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU0-14007[c]",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "count per cell",
+"basis": "TU0-14007[c] · initial → final: 0 → 1 (net +1). With cumulative transcripts of this unit completed (1,854 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU0-14007[c]",
+"shown": "+1",
+"server": 1,
+"right": true,
+"unit": "count per cell",
+"basis": "TU0-14007[c] · initial → final: 0 → 1 (net +1). With cumulative transcripts of this unit completed (1,854 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU0-14007, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU0-14007, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "1,854",
+"server": 1854,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU0-14007, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+1,854",
+"server": 1854,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU0-14007, agents/0/ecoli-rna-maturation",
+"shown": "1,853",
+"server": 1853,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU0-14007, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU0-14007, agents/0/ecoli-rna-maturation",
+"shown": "−1,853",
+"server": -1853,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU0-14007[c]: count, 902 s",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "",
+"basis": " | 0 t = 15.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 1785 s",
+"shown": "1,206",
+"server": 1206,
+"right": true,
+"unit": "",
+"basis": " | 1,206 t = 29.7 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU00489[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00489[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,363 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor co"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU00489[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00489[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,363 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor co"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU00489[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00489[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,363 by the end): RNA maturation cleaves each into its products (listed on the left), so the precursor co"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00489, agents/0/ecoli-rna-maturation",
+"shown": "2,363",
+"server": 2363,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00489, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00489, agents/0/ecoli-rna-maturation",
+"shown": "−2,363",
+"server": -2363,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00489, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00489, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "2,363",
+"server": 2363,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00489, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+2,363",
+"server": 2363,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU00489[c]: count, 2088 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": " | 1 t = 34.8 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 1909 s",
+"shown": "1,887",
+"server": 1887,
+"right": true,
+"unit": "",
+"basis": " | 1,887 t = 31.8 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU00500[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00500[c] · initial → final: 0 → 2 (net +2). With cumulative transcripts of this unit completed (2,375 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU00500[c]",
+"shown": "2",
+"server": 2,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00500[c] · initial → final: 0 → 2 (net +2). With cumulative transcripts of this unit completed (2,375 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU00500[c]",
+"shown": "+2",
+"server": 2,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00500[c] · initial → final: 0 → 2 (net +2). With cumulative transcripts of this unit completed (2,375 by the end; +1 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00500, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00500, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "2,375",
+"server": 2375,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00500, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+2,375",
+"server": 2375,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00500, agents/0/ecoli-rna-maturation",
+"shown": "2,373",
+"server": 2373,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00500, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00500, agents/0/ecoli-rna-maturation",
+"shown": "−2,373",
+"server": -2373,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU00500[c]: count, 130 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": " | 1 t = 2.2 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 2179 s",
+"shown": "2,092",
+"server": 2092,
+"right": true,
+"unit": "",
+"basis": " | 2,092 t = 36.3 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, initial",
+"where": "TU00494[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00494[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,655 by the end; +5 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, final",
+"where": "TU00494[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00494[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,655 by the end; +5 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "count, net",
+"where": "TU00494[c]",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "count per cell",
+"basis": "TU00494[c] · initial → final: 0 → 0 (net 0). With cumulative transcripts of this unit completed (2,655 by the end; +5 aborted by fork collision): RNA maturation cleaves each into its products (listed on"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00494, agents/0/ecoli-rna-maturation",
+"shown": "2,655",
+"server": 2655,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00494, agents/0/ecoli-rna-maturation",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00494, agents/0/ecoli-rna-maturation",
+"shown": "−2,655",
+"server": -2655,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, used",
+"where": "TU00494, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "0",
+"server": 0,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, made",
+"where": "TU00494, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "2,655",
+"server": 2655,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "by process, net",
+"where": "TU00494, agents/0/ecoli-transcript-elongation_evolver",
+"shown": "+2,655",
+"server": 2655,
+"right": true,
+"unit": "molecules",
+"basis": "cumulative over the run"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "TU00494[c]: count, 1319 s",
+"shown": "1",
+"server": 1,
+"right": true,
+"unit": "",
+"basis": " | 1 t = 22.0 min"
+},
+{
+"page": "page of a molecule (tus)",
+"kind": "chart, pointing at it",
+"where": "transcripts of this unit completed (cumulative), 2339 s",
+"shown": "2,488",
+"server": 2488,
+"right": true,
+"unit": "",
+"basis": " | 2,488 t = 39.0 min"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 388",
+"shown": "462",
+"server": 462,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 465",
+"shown": "461",
+"server": 461,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 2293",
+"shown": "572",
+"server": 572,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 574",
+"shown": "566",
+"server": 566,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 459",
+"shown": "455",
+"server": 455,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 1278",
+"shown": "576",
+"server": 576,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 1010",
+"shown": "583",
+"server": 583,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 626",
+"shown": "569",
+"server": 569,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 2363",
+"shown": "573",
+"server": 573,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+},
+{
+"page": "whole metabolic network",
+"kind": "reactions with flux",
+"where": "step 2518",
+"shown": "576",
+"server": 576,
+"right": true,
+"unit": "reactions",
+"basis": "at this time point"
+}
+],
+"charts": [
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=glycogen-monomer",
+"title": "glycogen-monomer[c] count",
+"series": "glycogen-monomer[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of glycogen-monomer[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.051248985148617976,
+"axis_off": 0.0,
+"axis_labels": [
+"50M",
+"60M",
+"70M"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=CIS-ACONITATE",
+"title": "CIS-ACONITATE[c] count",
+"series": "CIS-ACONITATE[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of CIS-ACONITATE[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05075124794450403,
+"axis_off": 0.0,
+"axis_labels": [
+"10k",
+"12k",
+"14k"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=L-ARGININO-SUCCINATE",
+"title": "L-ARGININO-SUCCINATE[c] count",
+"series": "L-ARGININO-SUCCINATE[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of L-ARGININO-SUCCINATE[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05035022060018335,
+"axis_off": 0.0,
+"axis_labels": [
+"125k",
+"150k",
+"175k",
+"200k"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=DPG",
+"title": "DPG[c] count",
+"series": "DPG[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of DPG[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05004861275449457,
+"axis_off": 0.0,
+"axis_labels": [
+"12.5k",
+"15k",
+"17.5k"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=ACETYL-COA",
+"title": "ACETYL-COA[c] count",
+"series": "ACETYL-COA[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of ACETYL-COA[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050296412198903795,
+"axis_off": 0.0,
+"axis_labels": [
+"800k",
+"1.0M",
+"1.2M"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=DI-H-OROTATE",
+"title": "DI-H-OROTATE[c] count",
+"series": "DI-H-OROTATE[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of DI-H-OROTATE[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050531288401430174,
+"axis_off": 0.0,
+"axis_labels": [
+"1.5M",
+"2.0M"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=QUINOLINATE",
+"title": "QUINOLINATE[c] count",
+"series": "QUINOLINATE[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of QUINOLINATE[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05072582895333255,
+"axis_off": 1.9122728815545997e-05,
+"axis_labels": [
+"8,000",
+"10k",
+"12k"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=THREO-DS-ISO-CITRATE",
+"title": "THREO-DS-ISO-CITRATE[c] count",
+"series": "THREO-DS-ISO-CITRATE[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of THREO-DS-ISO-CITRATE[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050069905391353586,
+"axis_off": 0.0,
+"axis_labels": [
+"200k",
+"250k",
+"300k"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=MALONYL-COA",
+"title": "MALONYL-COA[c] count",
+"series": "MALONYL-COA[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of MALONYL-COA[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05107948816898045,
+"axis_off": 0.0,
+"axis_labels": [
+"25k",
+"30k",
+"35k",
+"40k"
+]
+},
+{
+"page": "page of a molecule (metabolites)",
+"address": "id=D-SEDOHEPTULOSE-7-P",
+"title": "D-SEDOHEPTULOSE-7-P[c] count",
+"series": "D-SEDOHEPTULOSE-7-P[c]",
+"unit": "molecules",
+"axis": [
+"count per cell"
+],
+"aria": "Count of D-SEDOHEPTULOSE-7-P[c] over time",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05007314593692058,
+"axis_off": 0.0,
+"axis_labels": [
+"300k",
+"400k"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "TU00491[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU00491[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.009703504043130806,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.0003855674111719054,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.050128699484197625,
+"axis_off": 0.021682608042468132,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.05010646491187032,
+"axis_off": 0.026650206134178234,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 2528,
+"not_recorded": 1,
+"drawn": 2527,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050122003270246296,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 2.2737367544323206e-13,
+"axis_off": 0.01191981132075881,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0013299556681545255,
+"axis_off": 0.10218492716909111,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "TU00515[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU00515[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.017628032345015754,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.0007971564060653691,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.049554952821182496,
+"axis_off": 0.016006417847734156,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.05111866470499038,
+"axis_off": 0.01658718482065069,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 2528,
+"not_recorded": 1,
+"drawn": 2527,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050122003270246296,
+"axis_off": null,
+"axis_labels": [
+"0",
+"10"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 2.2737367544323206e-13,
+"axis_off": 0.011919811320751705,
+"axis_labels": [
+"0",
+"10"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.03427299703263742,
+"axis_off": 0.07062314540058878,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "TU00507[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU00507[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.011320754716990677,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050781885588015996,
+"axis_off": 0.0009818883507080045,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.04834196502289956,
+"axis_off": 0.010409067026955654,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964383,
+"off": 0.05739717269305089,
+"axis_off": 0.006029304527643831,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 2528,
+"not_recorded": 1,
+"drawn": 2527,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050122003270246296,
+"axis_off": null,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 2.2737367544323206e-13,
+"axis_off": 0.015893081761014116,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0013299556681545255,
+"axis_off": 0.10085497150096501,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"title": "TU00502[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU00502[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.017628032345015754,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.0006013163103375518,
+"axis_labels": [
+"0",
+"500",
+"1,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"25"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.04942196531791865,
+"axis_off": 0.0022398843930631074,
+"axis_labels": [
+"0",
+"25"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"25"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.047934200459074816,
+"axis_off": 0.011973986228014155,
+"axis_labels": [
+"0",
+"25"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 2.2737367544323206e-13,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "TU00493[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU00493[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.01999999999998181,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05089571397406445,
+"axis_off": 0.0012448658308414906,
+"axis_labels": [
+"0",
+"500",
+"1,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"25"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.050615384615390724,
+"axis_off": 0.004857692307695061,
+"axis_labels": [
+"0",
+"25"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"25"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.051383025185629094,
+"axis_off": 0.005151009307255094,
+"axis_labels": [
+"0",
+"25"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 2528,
+"not_recorded": 1,
+"drawn": 2527,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050122003270246296,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 2.2737367544323206e-13,
+"axis_off": 0.01191981132075881,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.009976247030870411,
+"axis_off": 0.08147268408549735,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"title": "TU0-8476[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU0-8476[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.011320754716990677,
+"axis_labels": [
+"0",
+"1",
+"2",
+"3"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05089438289088832,
+"axis_off": 0.001553675459675219,
+"axis_labels": [
+"0",
+"250",
+"500"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964383,
+"off": 0.05572331460675528,
+"axis_off": 0.007461376404478415,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964383,
+"off": 0.04583333333332007,
+"axis_off": 0.022023809523801674,
+"axis_labels": [
+"0",
+"20"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 2.2737367544323206e-13,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "TU0-14007[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU0-14007[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.017628032345015754,
+"axis_labels": [
+"0",
+"2",
+"4"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.0002045450559648998,
+"axis_labels": [
+"0",
+"1,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.05001416778435441,
+"axis_off": 0.006860041181028009,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964383,
+"off": 0.045551142412577406,
+"axis_off": 0.006037589059047832,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 2528,
+"not_recorded": 1,
+"drawn": 2527,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050122003270246296,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 2.2737367544323206e-13,
+"axis_off": 0.01191981132075881,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.0013299556681545255,
+"axis_off": 0.10085497150096501,
+"axis_labels": [
+"0",
+"2.5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"title": "TU00489[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU00489[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.011320754716990677,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.0010455239868178978,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.04871399454324887,
+"axis_off": 0.0067346784716733055,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.05222917127516169,
+"axis_off": 0.010471172602407819,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 2.2737367544323206e-13,
+"axis_off": null,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "TU00500[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU00500[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.011320754716990677,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.0005537860551640961,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964383,
+"off": 0.05426864436531531,
+"axis_off": 0.03004977681929688,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.05221632893603001,
+"axis_off": 0.01028423772609699,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 2528,
+"not_recorded": 1,
+"drawn": 2527,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050122003270246296,
+"axis_off": null,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 2.2737367544323206e-13,
+"axis_off": 0.01191981132075881,
+"axis_labels": [
+"0",
+"1"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.02803935347856168,
+"axis_off": 0.10600843288825956,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "TU00494[c]: count",
+"series": "count",
+"unit": "",
+"axis": [],
+"aria": "TU00494[c]: count over the run",
+"points": 2529,
+"not_recorded": 0,
+"drawn": 2529,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.011320754716990677,
+"axis_labels": [
+"0",
+"2",
+"4",
+"6"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "transcripts of this unit completed (cumulative)",
+"series": "cumulative transcripts completed",
+"unit": "",
+"axis": [],
+"aria": "transcripts of this unit completed (cumulative) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050652347487698535,
+"axis_off": 0.0004002739682533729,
+"axis_labels": [
+"0",
+"1,000",
+"2,000"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "transcription events of this unit per minute: initiated",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "transcription events of this unit per minute: initiated",
+"series": "initiated",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: initiated over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.05490856367803332,
+"axis_off": 0.02145596557691931,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "transcription events of this unit per minute: completed",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": null,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "transcription events of this unit per minute: completed",
+"series": "completed",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: completed over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 0.04651318101932844,
+"axis_off": 0.005891036906859881,
+"axis_labels": [
+"0",
+"50"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "this time step",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 2528,
+"not_recorded": 1,
+"drawn": 2527,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.050122003270246296,
+"axis_off": null,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "transcription events of this unit per minute: aborted (fork collision)",
+"series": "aborted (fork collision)",
+"unit": "per min",
+"axis": [
+"per min",
+"per time step"
+],
+"aria": "transcription events of this unit per minute: aborted (fork collision) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": false,
+"multiple_of_reply": 1.4246141669964385,
+"off": 2.2737367544323206e-13,
+"axis_off": 0.011919811320751705,
+"axis_labels": [
+"0",
+"5"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "gene copy number of this unit (bin mean)",
+"series": "each time step",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 2528,
+"not_recorded": 0,
+"drawn": 2528,
+"first": 0,
+"last": 2527,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.05012168785827953,
+"axis_off": 0.09999999999999432,
+"axis_labels": [
+"0",
+"2"
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"title": "gene copy number of this unit (bin mean)",
+"series": "copies",
+"unit": "",
+"axis": [],
+"aria": "gene copy number of this unit (bin mean) over the run",
+"points": 60,
+"not_recorded": 0,
+"drawn": 60,
+"first": 0,
+"last": 2484.883333333333,
+"in_reply": true,
+"multiple_of_reply": true,
+"off": 0.02357779300890428,
+"axis_off": 0.07422892392048652,
+"axis_labels": [
+"0",
+"2"
+]
+}
+],
+"small": [
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nargU\nTU00491[c]\ngene copy number\n1–2\nbasal probability (ParCa)\n9.9×10⁻³\ntarget synthesis probability (mean)\n0.018\nactual synthesis prob",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.0505161607795479
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05066300800200452
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00491",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nargU\nTU00491[c]\ngene copy number\n1–2\nbasal probability (ParCa)\n9.9×10⁻³\ntarget synthesis probability (mean)\n0.018\nactual synthesis prob",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nserV-argVYZQ\nTU00515[c]\nargQ\nargV\nargY\nargZ\nserV\ngene copy number\n1–2\nbasal probability (ParCa)\n8.5×10⁻³\ntarget synthesis probability (",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05041196942100612
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.050304389523038395
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00515",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nserV-argVYZQ\nTU00515[c]\nargQ\nargV\nargY\nargZ\nserV\ngene copy number\n1–2\nbasal probability (ParCa)\n8.5×10⁻³\ntarget synthesis probability (",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nmetT-leuW-glnUW-metU-glnVX\nTU00507[c]\nglnU\nglnV\nglnW\nglnX\nleuW\nmetT\nmetU\ngene copy number\n1–2\nbasal probability (ParCa)\n9.3×10⁻³\ntarget",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05291668922093962
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.052759280954031595
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00507",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nmetT-leuW-glnUW-metU-glnVX\nTU00507[c]\nglnU\nglnV\nglnW\nglnX\nleuW\nmetT\nmetU\ngene copy number\n1–2\nbasal probability (ParCa)\n9.3×10⁻³\ntarget",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nileX\nTU00502[c]\ngene copy number\n2\nbasal probability (ParCa)\n4.8×10⁻³\ntarget synthesis probability (mean)\n9.2×10⁻³\nactual synthesis pro",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.0518124378825604
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05080114711054762
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00502",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nileX\nTU00502[c]\ngene copy number\n2\nbasal probability (ParCa)\n4.8×10⁻³\ntarget synthesis probability (mean)\n9.2×10⁻³\nactual synthesis pro",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nvalVW\nTU00493[c]\nvalV\nvalW\ngene copy number\n1–2\nbasal probability (ParCa)\n5.9×10⁻³\ntarget synthesis probability (mean)\n7.8×10⁻³\nactual ",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05086628359200063
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05100778185832411
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00493",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nvalVW\nTU00493[c]\nvalV\nvalW\ngene copy number\n1–2\nbasal probability (ParCa)\n5.9×10⁻³\ntarget synthesis probability (mean)\n7.8×10⁻³\nactual ",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nmetY\nTU0-8476[c]\ngene copy number\n2\nbasal probability (ParCa)\n2.7×10⁻³\ntarget synthesis probability (mean)\n5.3×10⁻³\nactual synthesis pr",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05142909483062841
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.050736146208876676
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-8476",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nmetY\nTU0-8476[c]\ngene copy number\n2\nbasal probability (ParCa)\n2.7×10⁻³\ntarget synthesis probability (mean)\n5.3×10⁻³\nactual synthesis pr",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nselC\nTU0-14007[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n6.5×10⁻³\ntarget synthesis probability (mean)\n0.015\nactual synthesis pr",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05083412641996077
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05041157327533696
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU0-14007",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nselC\nTU0-14007[c]\ngene copy number\n2–4\nbasal probability (ParCa)\n6.5×10⁻³\ntarget synthesis probability (mean)\n0.015\nactual synthesis pr",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\naspV\nTU00489[c]\ngene copy number\n2\nbasal probability (ParCa)\n9.8×10⁻³\ntarget synthesis probability (mean)\n0.019\nactual synthesis probab",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05051502228513449
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.050602663925559455
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00489",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\naspV\nTU00489[c]\ngene copy number\n2\nbasal probability (ParCa)\n9.8×10⁻³\ntarget synthesis probability (mean)\n0.019\nactual synthesis probab",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nargW\nTU00500[c]\ngene copy number\n1–2\nbasal probability (ParCa)\n0.011\ntarget synthesis probability (mean)\n0.019\nactual synthesis probabi",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.05081865384704365
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.051980543415723446
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00500",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nargW\nTU00500[c]\ngene copy number\n1–2\nbasal probability (ParCa)\n0.011\ntarget synthesis probability (mean)\n0.019\nactual synthesis probabi",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"points": 2530,
+"tiny": true,
+"says": "target synthesis probability over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nproL\nTU00494[c]\ngene copy number\n1–2\nbasal probability (ParCa)\n0.013\ntarget synthesis probability (mean)\n0.020\nactual synthesis probabi",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.051545430760826516
+},
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.051628327681542796
+}
+]
+},
+{
+"page": "page of a molecule (tus)",
+"address": "id=TU00494",
+"points": 2530,
+"tiny": true,
+"says": "initiations in this time step over the run",
+"near": "",
+"text": "TRANSCRIPTION UNIT · DNA\nproL\nTU00494[c]\ngene copy number\n1–2\nbasal probability (ParCa)\n0.013\ntarget synthesis probability (mean)\n0.020\nactual synthesis probabi",
+"lines": [
+{
+"drawn": 2528,
+"points": 2528,
+"not_recorded": 0,
+"off": 0.04996035853017844
+}
+]
+}
+],
+"nothing": [],
+"there": []
+}
