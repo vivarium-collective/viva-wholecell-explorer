@@ -7354,6 +7354,8 @@ async function fetchBrowse() {
   }
   // a sort on a run column the run does not have falls back to the first column
   if (BROWSE.sort && !d.columns.some((c) => c.key === BROWSE.sort)) { BROWSE.sort = d.columns[0].key; BROWSE.dir = "asc"; return fetchBrowse(); }
+  // "significant in" a comparison that is gone or tested nothing: its box is not on the page, so the filter is taken off too
+  if (BROWSE.f.has("cmpg") && !d.filters.some((f) => f.key === "cmpg")) { BROWSE.f.delete("cmpg"); return fetchBrowse(); }
   BROWSE.data = d;
   renderBrowse();
   restoreBrowseScroll();
@@ -7468,7 +7470,7 @@ function renderBrowse() {
   if (sm.behav == null && comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
            && (runState.runs.length > 1 || (runState.lineages || []).length > 0))
     facts.push(["—", `Select a run in <b>Compare with</b> to test for differential abundance`]);
-  if (sm.cmpg) facts.push([fmt(sm.cmpg_called), `significant in comparison <a href="#groups=${encodeURIComponent(BROWSE.cmpg)}">${esc(sm.cmpg)}</a> (log2 fold change and q columns per contrast, right). ${esc(sm.cmpg_methods)} <a href="#" id="cmpg-off">Remove the columns</a>`]);
+  if (sm.cmpg) facts.push([sm.cmpg_untested ? "—" : fmt(sm.cmpg_called), `${sm.cmpg_untested ? "not tested" : "significant"} in comparison <a href="#groups=${encodeURIComponent(BROWSE.cmpg)}">${esc(sm.cmpg)}</a>${sm.cmpg_untested ? `: ${esc(sm.cmpg_untested)}` : ""} (log2 fold change and q columns per contrast, right). ${esc(sm.cmpg_methods)} <a href="#" id="cmpg-off">Remove the columns</a>`]);
   else if (sm.cmpg_error) facts.push(["—", `${esc(sm.cmpg_error)} <a href="#" id="cmpg-off">Remove</a>`]);
   if (sm.setup) facts.push([fmt(sm.setup), `parameter${sm.setup === 1 ? "" : "s"} differ${sm.setup === 1 ? "s" : ""} from ${esc(diffRef() === "main" ? "the baseline model" : "the compared run")} (marked <span class="setupdot" style="margin:0"></span>; hover for details, or <a href="#differs">full list</a>)`]);
   if (sm.vs_both != null) {

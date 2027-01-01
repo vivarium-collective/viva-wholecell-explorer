@@ -1137,11 +1137,30 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
         behav_marks=[[m, t, kinds[m, t]] for m in ("up", "down", "here", "there") for t in (True, False) if (m, t) in kinds])
 
 
-def overlay_comparison(built, res: dict, index=None):
+def untested(res: dict, k: "int | None" = None) -> "str | None":
+    """Why no molecule was tested in a comparison of variants (in its contrast ``k``, or in any); None when some were."""
+    status = res["status"] if k is None else [res["status"][k]]
+    if any("tested" in s for s in status):
+        return None
+    return "one replicate per variant" if all(g["n"] == 1 for g in res["groups"]) else "no molecule could be tested"
+
+
+def _replicates(res: dict, k: int, i: int) -> str:
+    """The replicates molecule ``i`` was recorded in, on each side of contrast ``k`` ("3 vs 2"); by variant for a trend."""
+    w, n = res["contrasts"][k]["weights"], {g["name"]: res["n"][j][i] for j, g in enumerate(res["groups"])}
+    up, down = [g for g in w if w[g] > 0], [g for g in w if w[g] < 0]
+    if len(up) == len(down) == 1 and len(w) == 2 and set(w.values()) == {1.0, -1.0}:
+        return f"{n[up[0]]} vs {n[down[0]]}"
+    return ", ".join(f"{g}: {n[g]}" for g in w)
+
+
+def overlay_comparison(built, res: dict, index=None, export: bool = False):
     """A saved comparison of variants (comparisons.compute) on a list: for each contrast, a log2 fold
     change column and a q column; a row whose molecule is in several compartments takes the one with the
     smallest q (tested), else the largest change, and says which on hover. ``cmpg_called`` marks a row called
-    in any contrast (a filter); rows the comparison does not have stay empty, never 0."""
+    in any contrast (a filter); rows the comparison does not have stay empty, never 0. With nothing tested there is no
+    filter, and ``cmpg_untested`` in the summary says why. ``export``: also the replicates and the test's status per
+    contrast, for the downloaded table, where nothing else says why a q is empty."""
     from viva_wholecell_explorer.behaviour import entity_of_species
     cols, rows, filters, summary = built
     by: dict = {}
@@ -1167,6 +1186,8 @@ def overlay_comparison(built, res: dict, index=None):
             for k in range(K):
                 best = min(ids, key=lambda i, k=k: rank(k, i))
                 add[f"cmpg{k}_lfc"], add[f"cmpg{k}_q"] = res["lfc"][k][best], res["q"][k][best]
+                if export:
+                    add[f"cmpg{k}_n"], add[f"cmpg{k}_status"] = _replicates(res, k, best), res["status"][k][best]
                 called = called or any(res["call"][k][i] for i in ids)
                 if len(ids) > 1:
                     hover.append(f"{res['contrasts'][k]['name']}: {res['molecules'][best]}")
@@ -1175,13 +1196,19 @@ def overlay_comparison(built, res: dict, index=None):
         out.append(r)
     new = []
     for k, c in enumerate(res["contrasts"]):
+        why = untested(res, k)
         new += [dict(col(f"cmpg{k}_lfc", f"log2FC {c['name']}", "val",
                          help=f"log2 fold change of (value + 1), {c['name']}, in the comparison {res['name']}"),
                      short="log2FC"),
                 dict(col(f"cmpg{k}_q", f"q {c['name']}", "val",
-                         help=f"Benjamini-Hochberg q, {c['name']}; empty when not tested"), short="q")]
-    filters = list(filters) + [{"key": "cmpg", "label": f"significant in {res['name']} (BH q < α)"}]
-    return cols + new, out, filters, dict(summary, cmpg=res["name"], cmpg_called=n, cmpg_methods=res["methods"])
+                         help=f"Benjamini-Hochberg q, {c['name']}; " + (f"not tested: {why}" if why else "empty when not tested")), short="q")]
+        if export:
+            new += [col(f"cmpg{k}_n", f"n {c['name']}"), col(f"cmpg{k}_status", f"status {c['name']}")]
+    why = untested(res)
+    if why is None:
+        filters = list(filters) + [{"key": "cmpg", "label": f"significant in {res['name']} (BH q < α)"}]
+    return cols + new, out, filters, dict(summary, cmpg=res["name"], cmpg_called=n, cmpg_methods=res["methods"],
+                                          **({"cmpg_untested": why} if why else {}))
 
 
 def overlay_model(built, matched: dict, this_name: str, other_name: str):

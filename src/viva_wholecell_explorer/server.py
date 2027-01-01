@@ -4035,7 +4035,7 @@ class Handler(BaseHTTPRequestHandler):
         if qs.get("comparison") and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
             try:                                   # a saved comparison's columns, as on the page
                 built = catalog_mod.overlay_comparison(
-                    built, comparison_routes.results(self, comparison_routes.store().get(qs["comparison"])), self.index)
+                    built, comparison_routes.results(self, comparison_routes.store().get(qs["comparison"])), self.index, export=True)
             except (FileNotFoundError, ValueError):
                 pass                               # the page said why; the table is exported without them
         if kind == "metabolites":
