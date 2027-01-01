@@ -1243,6 +1243,22 @@ def _process_map(run: RunLedger, exclude=(), only=None, unique=True, top_species
 RunLedger.process_map = _process_map
 
 
+def not_kept(panels: list, series: dict) -> list[str]:
+    """The recorded columns the model declares for these panels that the run has not (its recording left them out),
+    for the page to say rather than leave out without a word: the panel's title where it has none of them, else each
+    missing one's label with the panel it belongs to. Molecules the ledger counts are not among them: a run opened from
+    its own output has those after a replay, which the page says."""
+    out = []
+    for p in panels:
+        cols = [x for x in p["series"] if x.get("column")]
+        gone = [x for x in cols if x["key"] not in series]
+        if gone and len(gone) == len(cols):
+            out.append(p["title"])
+        else:
+            out += [f"{x['label']} (in {p['title']})" for x in gone]
+    return out
+
+
 class CellSeries:
     """The whole cell over a run, as its model records it (not reconstructed from bulk counts): the
     quantities the model's whole-cell spec names, each a recorded column or a unique molecule the ledger
@@ -1363,21 +1379,21 @@ class CellSeries:
     def summary(self) -> dict:
         s = {"duration_min": float(self.time[-1] - self.time[0]) / 60 if len(self.time) > 1 else 0.0}
         dm = self.series.get("dry_mass")
-        if dm is not None and len(dm) > 1 and dm[0] > 0:
+        if dm is not None and len(dm) > 1 and dm[0] > 0 and np.isfinite(dm[-1]):      # a fold needs both ends recorded
             fold = float(dm[-1] / dm[0])
             s.update(dry_mass_start=float(dm[0]), dry_mass_end=float(dm[-1]), dry_mass_fold=fold)
             # exponential growth over the window: doubling time from the mass fold
             if fold > 1:
                 s["doubling_min"] = s["duration_min"] * np.log(2) / np.log(fold)
         v = self.series.get("volume")
-        if v is not None and len(v):
+        if v is not None and len(v) and np.isfinite(v[[0, -1]]).all():
             s.update(volume_start=float(v[0]), volume_end=float(v[-1]))
         for k in ("ppgpp", "elongation_rate", "trna_charged"):
             x = self.series.get(k)
             if x is not None and np.isfinite(x).any():
                 s[k + "_mean"] = float(np.nanmean(x))
         pm = self.series.get("protein_mass")
-        if pm is not None and dm is not None:
+        if pm is not None and dm is not None and len(dm) and np.isfinite([pm[0], pm[-1], dm[0], dm[-1]]).all():
             s["protein_fraction_start"] = float(pm[0] / dm[0])
             s["protein_fraction_end"] = float(pm[-1] / dm[-1])
         return s

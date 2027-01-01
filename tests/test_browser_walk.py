@@ -461,6 +461,46 @@ def test_a_comparisons_results_fill_a_window_of_any_width(page, two_runs):
         assert p.pg.evaluate(STOPS_SHORT, ", ".join(DELIBERATE)) == [], width
 
 
+def test_what_a_run_did_not_record_is_said_in_words(page, with_run):
+    """The player opens and a chart's gap and a listener's missing field are named, where the run lacks them: the run's
+    own answers, with a value or a column taken out on the way to the page."""
+    p = page(with_run)
+
+    def without(path, change):
+        def go(route):
+            r = route.fetch()
+            d = r.json()
+            change(d)
+            route.fulfill(response=r, json=d)
+        p.pg.route(path, go)
+
+    def no_volume(d):
+        d["series"].pop(d["cell"]["volume"])
+
+    def no_mass(d):
+        d["series"].pop("dry_mass")
+        d["not_kept"] = ["dry mass (in Mass)"]
+        for e in d["events"]:
+            e.pop("dry_mass_per_oric", None)
+        v = d["series"]["volume"]
+        v[len(v) // 3: 2 * len(v) // 3] = [None] * (2 * len(v) // 3 - len(v) // 3)
+
+    without(re.compile(r"/api/player(\?|$)"), no_volume)
+    p.open(f"/?run={RUN}#player", "#pl-range", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_function("document.querySelector('#pl-cellcounts') && document.body.innerText.includes('not recorded in this run')")
+    # fork positions missing: not known, unless the run's own count of forks is 0 then; a model that declares none has none to miss
+    said = p.pg.evaluate("""() => { const m = {chromosome: {forks: "forks"}, cell: {slice: {forks: "n"}}, series: {n: [2, 0, null]}}, f = {layers: {}};
+      return [plNoForks(m, f, 0), plNoForks(m, f, 1), plNoForks(m, f, 2), plNoForks(m, {...f, forks: {c: []}}, 0), plNoForks({...m, chromosome: {}}, f, 0)]; }""")
+    assert said == [True, False, True, False, False]
+    without(re.compile(r"/api/cell(\?|$)"), no_mass)
+    p.open(f"/?run={RUN}#cell", "#cell-notkept", timeout=FIRST_WAIT_MS)
+    assert "dry mass (in Mass)" in p.text("#cell-notkept")
+    assert "NaN" not in p.text("#content")
+    i = p.pg.evaluate("""() => { const c = [...document.querySelectorAll('#content section.panel')].find((x) => x.querySelector('h2').textContent.startsWith('Volume')).querySelector('.chart');
+      const h = [c, ...c.querySelectorAll('*')].find((x) => x._hoverAt); const r = c.closest('section'); h._hoverAt(+CELL_T_MID); return r.innerText; }""".replace("CELL_T_MID", str(p.pg.evaluate("fetch('/api/cell').then((r) => r.json()).then((d) => d.time[Math.floor(d.time.length / 2)])"))))
+    assert "no value recorded" in i and "— fL" not in i
+
+
 def test_the_cell_players_cards_fit_a_large_window(page, with_run):
     """Loaded, with every line of words in: the drawings' column ends inside the window with nothing cut off, the charts'
     column ends with it, and the page has nothing to scroll to. A lower window keeps the charts' own height."""
