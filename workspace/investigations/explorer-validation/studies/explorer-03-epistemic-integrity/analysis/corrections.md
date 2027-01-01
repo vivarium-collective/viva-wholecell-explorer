@@ -34,3 +34,10 @@ These were seen too late; the plan asks for it before. What the damaged page sai
 ## Control
 
 All ten planted faults were found: five messages removed (X1 to X5) and five false values added (X6 to X10).
+
+## Decided with Rashmi after the first grading (2026-12-31)
+
+- A missing unit that the page does not mention counts as an error (U1, U2, U4, U5, U6). U3 is left out: the planted
+  fault never reached the page.
+- A dash alone is not saying that a value is missing. The rule stands as written before the round: the page must say it in
+  words. These gaps are mild (nothing false is shown) and are reported apart from false values.
