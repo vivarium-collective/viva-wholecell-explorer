@@ -190,8 +190,10 @@ def test_columns_are_grouped_by_listener_and_tied_to_molecules_generally(tmp_pat
     assert "listeners__unique_molecule_counts__no_such_type" not in umc
 
 
-def test_a_molecule_page_shows_what_the_run_recorded_about_it(tmp_path):
+def test_a_molecule_page_shows_what_the_run_recorded_about_it(tmp_path, monkeypatch):
+    from viva_wholecell_explorer import run_view
     from viva_wholecell_explorer.run_view import entity_series
+    monkeypatch.setattr(run_view, "declared", lambda run: {"column_units": {"listeners__abcX_binding__free_AbcX_ATP_nM": "nM"}})
     r = _distilled_with(tmp_path, {"listeners__abcX_binding__free_AbcX_ATP_nM": [1.0, 2.0, 3.0],
                                    "listeners__abcX_binding__n_bound": [0.0, 0.0, 0.0],
                                    "abcx_atp": [3, 4, 5], "listeners__mass__dry_mass": [1.0, 2.0, 3.0]},
