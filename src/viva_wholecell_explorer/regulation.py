@@ -581,7 +581,8 @@ class ExpressionSeries:
         t = self.times
         end = min(len(s), len(t))                   # a series can end before the run (a shorter check)
         return {"t0": float(t[0]) if len(t) else 0.0, "t1": float(t[end - 1]) if end else 0.0,
-                "values": vals, "how": how}
+                "values": vals, "how": how,
+                "ticks_each": int(np.diff(edges).max())}       # recorded steps behind each value: 1, the values themselves
 
     def tu(self, u, atten_pos, n_bins):
         if "target_synth" not in self.a:

@@ -60,6 +60,16 @@ def test_a_concentration_is_written_in_the_unit_it_is_scaled_to(run):
     assert got == ["0.5 M", "2.5 mM", "2.5 µM", "2.5 nM", "—"]
 
 
+@pytest.mark.parametrize("each, how, t1, says", [(42, "mean", 2520, "average per 42 s"), (42, "sum", 2520, "total per 42 s"), (3, "mean", 150, "average per 2.5 s"),
+                                                 (1, "mean", 60, None)])                # one step a point: the recorded values
+def test_a_small_chart_says_what_each_point_is(run, each, how, t1, says):
+    got = run(f"""
+      const host = document.createElement("div"); document.body.append(host);
+      drawSpark(host, {{t0: 0, t1: {t1}, values: Array.from({{length: 60}}, (_, i) => i), how: "{how}", ticks_each: {each}}}, "count");
+      const note = host.querySelector(".lab .each"); return note && note.textContent;""")
+    assert got == says
+
+
 def test_a_transcription_units_bins_start_at_their_time_and_are_given_per_minute(run):
     got = run("""
       const r = {initiations: {t0: 100, t1: 220, values: [4, null, 6]}, finished: {t0: 100, t1: 220, values: [2, 0, 1]}, initiations_total: 10};

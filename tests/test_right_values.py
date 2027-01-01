@@ -408,3 +408,11 @@ def test_converting_a_database_works_only_in_the_explorers_own_folder(tmp_path, 
 def test_a_list_of_whole_and_decimal_numbers_is_kept_whole(vals, kind):
     col = stores._sqlite_column(vals)
     assert str(col.type.value_type) == kind and col.to_pylist() == vals
+
+
+@pytest.mark.parametrize("steps, bins, each", [(120, 60, 2), (130, 60, 3), (60, 60, 1), (30, 60, 1)])
+def test_a_small_charts_points_say_how_many_steps_they_cover(steps, bins, each):
+    from viva_wholecell_explorer.regulation import ExpressionSeries
+    s = ExpressionSeries.__new__(ExpressionSeries)
+    s.times = np.arange(steps, dtype=float)
+    assert s._bins(np.arange(steps, dtype=float), np.ones(steps, bool), bins)["ticks_each"] == each

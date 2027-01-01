@@ -1318,7 +1318,13 @@ UNIT_EXCEPTIONS = {
 }
 
 
-def _column_unit(c: str) -> str:
+def _column_unit(c: str, units: "dict | None" = None) -> str:
+    """A recorded column's unit: the one its model declares (``units``: ``declared(run)["column_units"]``; without it,
+    the Explorer's own model's), else what its name says, else none."""
+    if units is None:
+        units = declared(None).get("column_units") or {}
+    if c in units:
+        return units[c]
     if c in UNIT_EXCEPTIONS:
         return UNIT_EXCEPTIONS[c]
     if c.endswith("_nM"):
@@ -1542,6 +1548,7 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
     step = 1 if not max_points else max(1, -(-n // max_points))    # one generation: every recorded tick
     idx = np.unique(np.concatenate([np.arange(0, n, step), [n - 1]])) if n else np.array([], int)
     groups: dict = {}
+    units = declared(run).get("column_units") or {}
     for c in scalars:
         if c not in t.column_names:
             continue
@@ -1555,7 +1562,7 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
             e = index.entries.get(next(x["id"] for x in lk if x["how"] == "count"), {})
             label = f"{e.get('short') or e.get('name') or label} (count)"
         groups.setdefault(column_group(c), []).append({
-            "column": c, "label": label, "unit": _column_unit(c),
+            "column": c, "label": label, "unit": _column_unit(c, units),
             "first": float(ok[0]), "last": float(ok[-1]), "min": float(ok.min()),
             "max": float(ok.max()), "mean": float(ok.mean()), "constant": bool(ok.min() == ok.max()),
             "links": [dict(x, name=(index.entries.get(x["id"], {}).get("short") or x["id"]) if index is not None
@@ -1594,6 +1601,7 @@ def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: "
     step = 1 if not max_points else max(1, -(-n // max_points))    # one generation: every recorded tick
     idx = np.unique(np.concatenate([np.arange(0, n, step), [n - 1]])) if n else np.array([], int)
     panels: dict = {}
+    units = declared(run).get("column_units") or {}
     for c, x in cols:
         if c not in t.column_names:
             continue
@@ -1602,7 +1610,7 @@ def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: "
             continue
         via = related[x["id"]]
         name = (f"{via}: " if via else "") + ("count" if x["how"] == "count" else _column_label(c))
-        key = ("counts" if x["how"] == "count" else column_group(c), _column_unit(c))
+        key = ("counts" if x["how"] == "count" else column_group(c), _column_unit(c, units))
         p = panels.setdefault(key, {"title": "counts in the run's output" if x["how"] == "count" else key[0],
                                     "unit": key[1] or ("count" if x["how"] == "count" else ""), "how": x["how"],
                                     "series": []})
@@ -1679,11 +1687,12 @@ def lineage_columns(lineage) -> list:
             return []
         schema = pq.read_schema(files[0])
     out = []
+    units = declared(None).get("column_units") or {}
     for f in schema:
         if f.name in _SKIP:
             continue
         if pa.types.is_integer(f.type) or pa.types.is_floating(f.type) or pa.types.is_boolean(f.type):
-            out.append((f.name, _column_label(f.name), _column_unit(f.name)))
+            out.append((f.name, _column_label(f.name), _column_unit(f.name, units)))
     return sorted(out, key=lambda x: (column_group(x[0]) == OWN_COLUMNS, column_group(x[0]), x[1]))
 
 
@@ -1877,12 +1886,13 @@ def process_reports(run, listeners: dict) -> list:
     t = history_table(run, ["global_time"] + want)
     keep = np.isin(np.asarray(t["global_time"], dtype=float), np.asarray(run.times, dtype=float))
     out = []
+    units = declared(run).get("column_units") or {}
     for c in want:
         v = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=float)[keep]
         v = v[np.isfinite(v)]
         if not v.size:
             continue
-        out.append({"column": c, "listener": c.split("__")[1], "label": _column_label(c), "unit": _column_unit(c),
+        out.append({"column": c, "listener": c.split("__")[1], "label": _column_label(c), "unit": _column_unit(c, units),
                     "sum": float(v.sum()), "mean": float(v.mean()), "min": float(v.min()), "max": float(v.max()),
                     "nonzero_ticks": int(np.count_nonzero(v)), "n_ticks": int(v.size)})
     return out
