@@ -399,7 +399,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
             "on_off": [[int(i) for i in np.flatnonzero(r.on_off[:, k])] for k in range(len(r.contrasts))],
             "call": [[int(c) for c in calls[:, k]] for k in range(len(r.contrasts))],
             "differs": [[int(c) for c in differs[:, k]] for k in range(len(r.contrasts))],
-            "means": [[_r(v) for v in r.means[:, j]] for j in range(len(r.groups))],
+            "means": [[_r(v, 12) for v in r.means[:, j]] for j in range(len(r.groups))],
             "n": [[int(v) for v in r.n[:, j]] for j in range(len(r.groups))],
             "d0": _r(r.d0), "alpha": r.settings["alpha"], "min_mean": r.settings["min_mean"],
             # the raw p-values (their histogram says whether the test behaves), and the called molecules'
