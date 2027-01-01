@@ -1741,7 +1741,7 @@ class Handler(BaseHTTPRequestHandler):
         cs = self._cell_cache.get(run.name)
         if cs is None:
             cs = self._cell_cache[run.name] = run_view.CellSeries(run, spec)
-        rnd = lambda a: [None if not np.isfinite(v) else round(float(v), 6) for v in a]
+        rnd = lambda a: [None if not np.isfinite(v) else run_view.sent(v) for v in a]
         return {"run": run.name, "summary": run.summary(), "time": rnd(cs.time),
                 "series": {k: rnd(v) for k, v in cs.series.items()}, "units": cs.units,
                 "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided")),

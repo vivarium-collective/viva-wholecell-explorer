@@ -268,7 +268,7 @@ def _one_molecule(h, res: dict, species: str, trajectory: bool) -> dict:
                 elif species in ids:
                     course = m[:, ids.index(species)]
                 traj.append({"group": g["name"], "label": x.get("label") or cmp_mod.sample_key(x),
-                             "values": None if course is None else [None if not np.isfinite(v) else round(float(v), 4)
+                             "values": None if course is None else [None if not np.isfinite(v) else run_view.sent(v)
                                                                     for v in course],
                              "why": None if course is not None else "did not record this molecule"})
         out["trajectory"] = {"bins": samples_mod.TRAJ_BINS, "samples": traj,

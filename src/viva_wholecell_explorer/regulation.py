@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-from viva_wholecell_explorer import builders
+from viva_wholecell_explorer import builders, run_view
 from viva_wholecell_explorer_builders.v2ecoli.names import base_of  # noqa: F401
 from viva_wholecell_explorer_builders.v2ecoli.regulation import TF_TYPE_LABEL  # noqa: F401
 
@@ -749,7 +749,9 @@ class ExpressionSeries:
         the start of the next tick, so the count bound after tick k is what
         tf_unbinding releases in tick k+1 (exact, including tick 0's initial
         state and promoters lost to replication after tf_binding ran). The
-        last tick has no next one and uses minus tf_binding's change instead.
+        last tick has no next one: there it is minus the change made by every other
+        process the model says moves copies on and off promoters (tf_binding, and
+        what frees them as a replication fork passes).
         """
         sid = self.reg["tfs"][j].get("species")
         n = len(self.run.times)
@@ -759,7 +761,9 @@ class ExpressionSeries:
         bound = self.run.writer_delta(sid, "ecoli-tf-binding")
         if released is None or bound is None:
             return np.zeros(n)
-        return np.append(released[1:], -bound[-1])
+        moves = (run_view.declared(self.run).get("promoter_moves") or {}).get("processes") or []
+        others = [self.run.writer_delta(sid, w) for w in moves if w not in ("ecoli-tf-unbinding", "ecoli-tf-binding")]
+        return np.append(released[1:], 0.0 - bound[-1] - sum(float(d[-1]) for d in others if d is not None))
 
     def protein_total(self, mon: str):
         """Every copy of a protein after each tick, and where it is: free, in
@@ -847,6 +851,8 @@ class ExpressionSeries:
         have = np.ones(len(s), bool)
         return {"count": self._bins(s, have, n_bins, steps=True), "first": float(s[0]) if len(s) else None,
                 "last": float(s[-1]) if len(s) else None, "mean": float(s.mean()) if len(s) else None,
+                # how long before the run's end the last value is (a total with machinery ends where that was checked)
+                "ends_before_s": float(self.times[-1] - self.times[len(s) - 1]) if len(s) else None,
                 "parts": [p for p in parts if p["mean"] > 0][:8]}
 
     def tf_bound(self, j, n_bins):
