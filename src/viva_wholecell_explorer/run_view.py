@@ -672,16 +672,15 @@ class MetabolismFluxes:
         import tempfile
         import os
 
-        cols = ["global_time", "listeners__fba_results__reaction_fluxes",
-                "listeners__enzyme_kinetics__counts_to_molar",
-                "listeners__fba_results__external_exchange_fluxes",
-                "listeners__fba_results__coefficient", "listeners__fba_results__media_id"]
-        t = history_table(self.run, cols)
+        to_molar, ex_col, coef_col, media_col = (
+            "listeners__enzyme_kinetics__counts_to_molar", "listeners__fba_results__external_exchange_fluxes",
+            "listeners__fba_results__coefficient", "listeners__fba_results__media_id")
+        t = history_table(self.run, ["global_time", self.COLUMN, to_molar, ex_col, coef_col, media_col])
         if self.COLUMN not in t.column_names:
             raise NotRecorded("reaction fluxes not recorded in this run")
         # the others are of use beside the fluxes: one the run left out is a gap there, and does not hide the fluxes
         no_value = lambda c: np.full(t.num_rows, np.nan) if c not in t.column_names else t[c].to_numpy().astype(np.float64)      # noqa: E731
-        raw = t["listeners__fba_results__reaction_fluxes"].to_numpy(zero_copy_only=False)
+        raw = t[self.COLUMN].to_numpy(zero_copy_only=False)
         n = max((len(x) for x in raw if x is not None), default=0)
         # each step: 1 its fluxes, 0 an empty list, -1 nothing or a list cut short
         given = np.array([-1 if x is None else 1 if len(x) == n else 0 if len(x) == 0 else -1 for x in raw], dtype=np.int8)
@@ -696,16 +695,15 @@ class MetabolismFluxes:
         rxn_ids = sorted(rs)            # the listener's order (verified against the ledger)
         if len(rxn_ids) != n:
             raise ValueError(f"flux vector length ({n}) differs from the number of reactions in the model build ({len(rxn_ids)})")
-        c2m = no_value("listeners__enzyme_kinetics__counts_to_molar")
+        c2m = no_value(to_molar)
         # exchange: mmol/gDCW/h x coefficient (g*s/L) / 3600 = mmol/L per tick;
         # / counts_to_molar = molecules. FBA's sign is negative for uptake, so
         # flip it: positive = into the cell. Ids are SORTED (see _shims.py).
         ex_ids = list(met["exchange_molecules"])
-        ex_col, media_col = "listeners__fba_results__external_exchange_fluxes", "listeners__fba_results__media_id"
         raw_ex = t[ex_col].to_numpy(zero_copy_only=False) if ex_col in t.column_names else [None] * t.num_rows
         ex = np.stack([np.asarray(x, np.float64) if x is not None and len(x) == len(ex_ids)
                        else none(k, len(ex_ids)) for k, x in enumerate(raw_ex)])
-        coef = no_value("listeners__fba_results__coefficient")
+        coef = no_value(coef_col)
         ex_counts = -ex * (coef / 3600.0 / c2m)[:, None]
         ex_counts[idle] = 0.0
         media = [m for m in t[media_col].to_pylist() if m] if media_col in t.column_names else []

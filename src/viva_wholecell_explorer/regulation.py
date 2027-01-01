@@ -412,7 +412,7 @@ class ExpressionSeries:
                 raise ValueError(f"{col}: only {valid.sum()} of {len(raw)} rows have {n} values")
             if k == "init":
                 per_unit = (arr, valid)
-            if k == "c_init" and per_unit is not None and self._running_total(arr, valid, *per_unit):
+            if k == "c_init" and per_unit is not None and ExpressionSeries._running_total(arr, valid, *per_unit):
                 continue
             np.save(tmpdir / f"{k}.npy", np.ascontiguousarray(arr))
             np.save(tmpdir / f"{k}_valid.npy", valid)

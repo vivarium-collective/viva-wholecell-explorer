@@ -205,8 +205,10 @@ def test_a_metabolites_use_is_split_by_reaction_where_fluxes_were_recorded(monke
     h = _handler(_flux_cache={"r": NS(split=lambda sp: {"reactions": [{"reaction": "R1", "rate": 2.0}]})}, index=NS(reactions={}))
     for have in (True, False):
         monkeypatch.setattr(server.MetabolismFluxes, "available", staticmethod(lambda run, have=have: have))
-        got = h._metabolism_split(NS(name="r"), "A[c]")
+        got = h._metabolism_split(NS(name="r", meta={}), "A[c]")
         assert (got["reactions"][0]["rate"] == 2.0) if have else got is None
+    # output without the fluxes: said
+    assert h._metabolism_split(NS(name="r", meta={"parquet_dir": "/out"}), "A[c]") == {"error": "reaction fluxes not recorded in this run"}
 
 
 @pytest.mark.parametrize("given, used", [({"seed": 7}, 7), ({"seed": "12"}, 12), ({"seed": ""}, 0), ({}, 0)])
