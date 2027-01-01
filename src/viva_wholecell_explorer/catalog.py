@@ -132,16 +132,29 @@ def _moved(index, rid) -> set:
     return {x["from"], x["to"]} if x else set()
 
 
+def steps_note(n: int, of: int) -> str:
+    """What a mean leaves out, in words."""
+    return f"mean over {n:,} of {of:,} time steps: {of - n:,} not recorded" if n else "not recorded in this run"
+
+
 def fba_turnover(mf, rates) -> dict:
     """species id -> (made/s, used/s) by metabolism's FBA reactions, mean over
     the run. Each reaction id (forward and '(reverse)' separately) has a
-    non-negative flux, so splitting by the sign of its coefficient is exact."""
-    rate = np.array([rates.rate.get(r, 0.0) for r in mf.rxn_ids])
+    non-negative flux, so splitting by the sign of its coefficient is exact.
+    Where one of its reactions was not recorded at every step: (made/s, used/s,
+    steps), over the steps with all of them (ReactionRates.turnover)."""
+    of = getattr(rates, "of_steps", None)
+    gap = np.array([of is not None and rates.steps.get(r, 0) < of for r in mf.rxn_ids], dtype=bool)
+    rate = np.array([0.0 if g else rates.rate.get(r, 0.0) for r, g in zip(mf.rxn_ids, gap)])
     contrib = mf.s_coeff * rate[mf.s_rxn]
     n = int(mf.s_species.max()) + 1 if len(mf.s_species) else 0
     made = np.bincount(mf.s_species, weights=np.where(contrib > 0, contrib, 0.0), minlength=n)
     used = np.bincount(mf.s_species, weights=np.where(contrib < 0, -contrib, 0.0), minlength=n)
-    return {i: (float(made[i]), float(used[i])) for i in range(n)}
+    out = {i: (float(made[i]), float(used[i])) for i in range(n)}
+    for i in np.unique(mf.s_species[gap[mf.s_rxn]]).tolist() if gap.any() else ():
+        at = mf.s_species == i
+        out[i] = rates.turnover(mf.s_rxn[at], mf.s_coeff[at])
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -176,7 +189,11 @@ def metabolites(index, run=None, mf=None, rates=None):
             at = [run.species_index.get(c["species"]) if run is not None else None for c in e.get("compartments", [])]
             m = u = None                                # a compartment the run has no count for: not known
             if None not in at:
-                m, u = (float(sum(turnover[i][k] for i in at if i in turnover)) for k in (0, 1))
+                got = [turnover[i] for i in at if i in turnover]
+                m, u = (None if any(x[k] is None for x in got) else float(sum(x[k] for x in got)) for k in (0, 1))
+                steps = [x[2] for x in got if len(x) > 2]                # means that leave steps out
+                if steps:
+                    r["notes"] = dict.fromkeys(("made", "used"), steps_note(min(steps), rates.of_steps))
             r.update(made=m, used=u)
         rows.append(r)
     filters = [{"key": "in_medium", "label": "in the medium"}] + compartment_filters(index, rows)
@@ -297,8 +314,11 @@ def reactions(index, reg, rates=None):
         if rates is not None and r["type"] == "metabolic":
             o = rates.of(rid)
             ran = bool(o and max(o["forward"] or 0, o["reverse"] or 0) > RAN)
-            row["rate"] = (o["net"] if ran else 0.0) if o else None
-            row["ran"] = ran
+            row["rate"] = (o["net"] if ran or o["net"] is None else 0.0) if o else None
+            # not recorded at every step, and none seen: whether it ran is not known
+            row["ran"] = None if o and not ran and "steps" in o else ran
+            if o and "steps" in o:
+                row["notes"] = {"rate": steps_note(o["steps"], o["of_steps"])}
         rows.append(row)
     filters = [{"key": "t:" + t, "label": lab} for t, lab in REACTION_TYPES.items()
                if any(r["type_key"] == t for r in rows)]

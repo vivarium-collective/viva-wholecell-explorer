@@ -237,6 +237,8 @@ def reactions(fluxes, species: str, weight: np.ndarray) -> "dict | None":
     got = fluxes.per_tick(species)
     if got is None:
         return None
+    if not all(np.isfinite(v).all() for v in (*got["reactions"].values(), got["exchange"])):
+        return None                                          # a step not recorded: its parts would not be the whole
     later = np.cumsum(weight[::-1])[::-1]
     out = {k: float((v * later).sum()) for k, v in got["reactions"].items()}
     if got["exchange"].any():

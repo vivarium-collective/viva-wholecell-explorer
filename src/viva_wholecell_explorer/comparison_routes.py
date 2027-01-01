@@ -406,7 +406,7 @@ def _steps(h, res: dict, species: str, contrast: str, process: str) -> dict:
         except (KeyError, OSError, TypeError, ValueError) as e:
             return dict(out, why=f"its reaction fluxes cannot be read: {e}")
     if not all(x for xs in per for x in xs):
-        return dict(out, why="its reactions were not recorded in every replicate")
+        return dict(out, why="its reactions were not recorded at every time step of every replicate")
     mean = [{k: float(np.mean([x.get(k, 0.0) for x in xs])) for k in set().union(*xs)} for xs in per]
     rows = [{"key": k, "from": mean[0].get(k, 0.0), "to": mean[1].get(k, 0.0)} for k in set().union(*mean)]
     rows.sort(key=lambda r: -abs(r["to"] - r["from"]))

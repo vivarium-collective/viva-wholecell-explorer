@@ -243,7 +243,8 @@ def unchanging(v: np.ndarray) -> bool:
 
 def net_flux(net: dict, rxn_ids: list, flux_t: np.ndarray) -> "tuple[list, np.ndarray]":
     """Each reaction carrying any flux in the run, and its net flux at every tick (its entries' fluxes added, each
-    turned to the reaction's direction; a tick one of them did not record: NaN)."""
+    turned to the reaction's direction; a tick one of them did not record: NaN). One never recorded is kept, as NaN:
+    left out, it would pass for one without flux."""
     at = {e: j for j, e in enumerate(rxn_ids)}
     names, rows = [], []
     for b in sorted(net):
@@ -251,7 +252,7 @@ def net_flux(net: dict, rxn_ids: list, flux_t: np.ndarray) -> "tuple[list, np.nd
         if not js:
             continue
         v = sum(s * flux_t[j].astype(np.float64) for j, s in js)
-        if np.nansum(np.abs(v)) > 0:
+        if np.nansum(np.abs(v)) > 0 or (len(v) and np.isnan(v).all()):
             names.append(b)
             rows.append(v)
     return names, (np.vstack(rows) if rows else np.zeros((0, flux_t.shape[1])))

@@ -586,10 +586,16 @@ class MetabolismFluxes:
     reaction's time series is contiguous), in the precision the run recorded: a
     reaction and its reverse can nearly cancel, and rounding each first would
     leave their difference wrong.
+
+    A step whose fluxes were not recorded has none here (NaN), never zeros. The one
+    exception is the run's first step where the model wrote an empty list: metabolism
+    had not run yet (``idle``), so its flows at that step are none, and it is not part
+    of any mean rate.
     """
 
     FILE = "metabolism_fluxes.npz"
-    VERSION = 2                       # 2: full precision (single before)
+    VERSION = 3                       # 2: full precision (single before); 3: a step without fluxes is NaN (zeros before)
+    idle: "np.ndarray | None" = None  # per row: metabolism had not run yet
 
     def __init__(self, run: RunLedger):
         self.run = run
@@ -610,6 +616,16 @@ class MetabolismFluxes:
         self.flux_t = z["flux_t"]                  # (n_rxn, n_rows)
         self.row_time = z["row_time"]
         self.c2m = z["c2m"]
+        if "given" in z.files:
+            given = z["given"]
+        else:                                      # an older file, its output gone: a step without fluxes was kept as zeros
+            given = np.where((self.flux_t != 0).any(axis=0), 1, 0)
+        self.idle = np.zeros(len(given), dtype=bool)
+        self.idle[:1] = given[:1] == 0
+        lost = (given != 1) & ~self.idle
+        if lost.any() and "given" not in z.files:
+            self.flux_t, self.ex_t = self.flux_t.copy(), self.ex_t.copy()
+            self.flux_t[:, lost] = self.ex_t[:, lost] = np.nan
         self.s_species, self.s_rxn, self.s_coeff = z["s_species"], z["s_rxn"], z["s_coeff"]
         self._row_of_time = {float(t): k for k, t in enumerate(self.row_time)}
 
@@ -631,9 +647,13 @@ class MetabolismFluxes:
                 "listeners__fba_results__coefficient", "listeners__fba_results__media_id"]
         t = history_table(self.run, cols)
         raw = t["listeners__fba_results__reaction_fluxes"].to_numpy(zero_copy_only=False)
-        n = max(len(x) for x in raw)
-        flux = np.stack([np.asarray(x, np.float64) if len(x) == n else np.zeros(n)
-                         for x in raw])
+        n = max((len(x) for x in raw if x is not None), default=0)
+        # each step: 1 its fluxes, 0 an empty list, -1 nothing or a list cut short
+        given = np.array([-1 if x is None else 1 if len(x) == n else 0 if len(x) == 0 else -1 for x in raw], dtype=np.int8)
+        idle = np.zeros(len(raw), dtype=bool)
+        idle[:1] = given[:1] == 0                  # the run's first step, before metabolism ran: no flow, not a gap
+        none = lambda k, size: np.zeros(size) if idle[k] else np.full(size, np.nan)      # noqa: E731
+        flux = np.stack([np.asarray(x, np.float64) if given[k] == 1 else none(k, n) for k, x in enumerate(raw)])
         met = model_facts(self.run).get("metabolism")
         if not met:
             raise ValueError("metabolic network data unavailable for this model build")
@@ -647,10 +667,11 @@ class MetabolismFluxes:
         # flip it: positive = into the cell. Ids are SORTED (see _shims.py).
         ex_ids = list(met["exchange_molecules"])
         raw_ex = t["listeners__fba_results__external_exchange_fluxes"].to_numpy(zero_copy_only=False)
-        ex = np.stack([np.asarray(x, np.float64) if len(x) == len(ex_ids)
-                       else np.zeros(len(ex_ids)) for x in raw_ex])
+        ex = np.stack([np.asarray(x, np.float64) if x is not None and len(x) == len(ex_ids)
+                       else none(k, len(ex_ids)) for k, x in enumerate(raw_ex)])
         coef = t["listeners__fba_results__coefficient"].to_numpy().astype(np.float64)
         ex_counts = -ex * (coef / 3600.0 / c2m)[:, None]
+        ex_counts[idle] = 0.0
         media = [m for m in t["listeners__fba_results__media_id"].to_pylist() if m]
         targets = (met.get("homeostatic_targets") or {}).get(media[0] if media else "minimal") or []
         sp_index = self.run.species_index
@@ -661,7 +682,7 @@ class MetabolismFluxes:
         os.close(fd)
         np.savez(tmp, version=np.array(self.VERSION), rxn_ids=np.asarray(rxn_ids), flux_t=np.ascontiguousarray(flux.T),
                  row_time=t["global_time"].to_numpy().astype(np.float64),
-                 c2m=c2m, ex_ids=np.asarray(ex_ids),
+                 c2m=c2m, ex_ids=np.asarray(ex_ids), given=given,
                  ex_t=np.ascontiguousarray(ex_counts.T),
                  targets=np.asarray(targets, dtype=str),
                  s_species=s_sp.astype(np.int32), s_rxn=s_rx.astype(np.int32),
@@ -671,7 +692,8 @@ class MetabolismFluxes:
 
     def per_tick(self, species_id: str) -> dict | None:
         """One species' change by each reaction at each of the run's ticks (a reaction and its reverse as one),
-        by exchange with the medium, and as metabolism recorded it (None without a ledger)."""
+        by exchange with the medium, and as metabolism recorded it (None without a ledger). A change whose flux
+        was not recorded at a tick is NaN there."""
         run = self.run
         i = run.species_index.get(species_id)
         if i is None:
@@ -695,15 +717,16 @@ class MetabolismFluxes:
         exchange = np.zeros(n_ticks)
         k = self.ex_ids.get(species_id)
         if k is not None:
+            exchange[:] = np.nan
             exchange[have] = self.ex_t[k, rows[have]].astype(np.float64)
         if not rx.size and (recorded is None or not recorded.any()) and not exchange.any():
             return None
-        inv_c2m = np.zeros(n_ticks)
+        inv_c2m = np.full(n_ticks, np.nan)
         inv_c2m[have] = 1.0 / self.c2m[rows[have]]
         per = {}                         # merged reaction id -> per-tick count contribution
         magnitude = np.abs(exchange)     # per tick: the size of every term, before any cancels
         for j, c in zip(rx.tolist(), co.tolist()):
-            series = np.zeros(n_ticks)
+            series = np.full(n_ticks, np.nan)
             series[have] = self.flux_t[j, rows[have]].astype(np.float64) * c
             magnitude = magnitude + np.abs(series * inv_c2m)
             rid = self.rxn_ids[j]
@@ -721,52 +744,78 @@ class MetabolismFluxes:
         per, exchange, recorded, magnitude, have = (got[x] for x in ("reactions", "exchange", "recorded", "magnitude", "have"))
         n_ticks = len(self.run.times)
         listed = sum(per.values()) if per else np.zeros(n_ticks)
+        known = have & np.isfinite(listed) & np.isfinite(exchange)      # the ticks with every one of its changes
+        gaps = int(n_ticks - known.sum())
+        # a total over the run only where no tick is missing: less than all of it would pass for all
+        whole = lambda v, missing: None if missing else v               # noqa: E731
         remainder = recorded - listed - exchange if recorded is not None else None
         rows_out = []
         for rid, s in per.items():
             made, used = float(s[s > 0].sum()) + 0.0, float(-s[s < 0].sum()) + 0.0
-            if made or used:
-                rows_out.append({"reaction": rid, "made": made, "used": used, "net": made - used})
-        rows_out.sort(key=lambda r: -(r["made"] + r["used"]))
+            lost = int((~np.isfinite(s)).sum())
+            if made or used or lost == n_ticks > 0:
+                row = {"reaction": rid, "made": whole(made, lost), "used": whole(used, lost), "net": whole(made - used, lost)}
+                rows_out.append((-(made + used), dict(row, missing=lost) if lost else row))
+        rows_out = [r for _, r in sorted(rows_out, key=lambda x: x[0])]  # a reaction with a gap: where its recorded part puts it
         rest = rows_out[top:]
+        rest_lost = max((r.get("missing", 0) for r in rest), default=0)
+        total = lambda k: None if rest_lost else sum(r[k] for r in rest)  # noqa: E731
+        ex_lost = int((~np.isfinite(exchange)).sum())
         if remainder is None:
             rem = None
         else:
-            abs_rem = np.abs(remainder[have])
+            abs_rem = np.abs(remainder[known])           # compared at the ticks that have them all
             rem = {
-                "made": float(remainder[remainder > 0].sum()),
-                "used": float(-remainder[remainder < 0].sum()),
-                "net": float(remainder.sum()),
+                "made": whole(float(remainder[remainder > 0].sum()), gaps),
+                "used": whole(float(-remainder[remainder < 0].sum()), gaps),
+                "net": whole(float(remainder.sum()), gaps),
                 "max_abs_per_tick": float(abs_rem.max()) if abs_rem.size else 0.0,
                 "mean_abs_per_tick": float(abs_rem.mean()) if abs_rem.size else 0.0,
                 # a file kept in single precision (~7 digits; see VERSION) gives each term an error
                 # of ~1e-7 of ITS OWN size, so the tolerance scales with the sum of the terms'
                 # sizes -- not the net, which can be small when large fluxes cancel (protons)
-                "rounding_tol": 1.0 + 1e-6 * float(magnitude[have].max() if have.any() else 0.0),
+                "rounding_tol": 1.0 + 1e-6 * float(magnitude[known].max() if known.any() else 0.0),
             }
         return {
             "species": species_id,
             "writer": got["writer"],     # metabolism's own step in the run's call order (None: no ledger)
             "recorded_net": float(recorded.sum()) if recorded is not None else None,
-            "listed_net": float(listed.sum()),
+            "listed_net": whole(float(listed.sum()), int((~np.isfinite(listed)).sum())),
             "remainder": rem,            # None: no ledger to check the reactions against
-            "exchange": ({"taken_up": float(exchange[exchange > 0].sum()) + 0.0,
-                          "released": float(-exchange[exchange < 0].sum()) + 0.0,
-                          "net": float(exchange.sum())} if got["exchanged"] else None),
+            "exchange": ({"taken_up": whole(float(exchange[exchange > 0].sum()) + 0.0, ex_lost),
+                          "released": whole(float(-exchange[exchange < 0].sum()) + 0.0, ex_lost),
+                          "net": whole(float(exchange.sum()), ex_lost)} if got["exchanged"] else None),
             "has_target": species_id in self.targets,
             "n_targets": len(self.targets),
             "reactions": rows_out[:top],
             "n_reactions": len(rows_out),
-            "others": {"n": len(rest), "made": sum(r["made"] for r in rest),
-                       "used": sum(r["used"] for r in rest),
-                       "net": sum(r["net"] for r in rest)},
+            "others": {"n": len(rest), "made": total("made"), "used": total("used"), "net": total("net")},
+            **({"missing": gaps, "n_ticks": n_ticks} if gaps else {}),
         }
+
+
+def rate_stats(series: dict) -> dict:
+    """One reaction's rate over the run (``ReactionRates.series``): its mean and peak over the steps it was recorded;
+    its totals only where no step is missing (``missing``: how many are)."""
+    v = np.asarray(series["rate"], float)[series.get("idle", 0):]
+    of = len(v) + series.get("unread", 0)
+    v = v[np.isfinite(v)]
+    lost = of - len(v)
+    return {"mean": float(v.mean()) if len(v) else None, "peak": float(v[np.argmax(np.abs(v))]) if len(v) else None,
+            "turnovers": None if lost else float(np.abs(v).sum()), "net": None if lost else float(v.sum()),
+            "active_frac": float((np.abs(v) > 0.5).mean()) if len(v) else None,
+            "n_ticks": int(len(v)), **({"missing": lost, "of_ticks": of} if lost else {})}
 
 
 class ReactionRates:
     """Mean rate of every FBA reaction over a run's verified window, in
     reactions per second (flux / counts_to_molar), and for kinetically
     constrained reactions the kinetic target FBA was steered towards.
+
+    A mean is over the steps where the reaction's rate was recorded, in both
+    directions where it has two (``steps``, out of ``of_steps``), and None where
+    there is no such step: one direction alone is never the net. The step before
+    metabolism first ran is not one of them.
 
     ``enzyme_kinetics.target_fluxes`` / ``actual_fluxes`` are in the order of
     metabolism's ``kinetics_constrained_reactions`` (from the process catalog);
@@ -775,6 +824,7 @@ class ReactionRates:
     """
 
     FILE = "kinetic_fluxes_v2.npz"     # v2: target bounds, kinetic objective, reduced costs
+    idle = unread = 0
 
     def __init__(self, run: RunLedger, kinetic_order: list[str] | None = None):
         mf = MetabolismFluxes(run)
@@ -785,9 +835,21 @@ class ReactionRates:
         mf._idx = {r: k for k, r in enumerate(mf.rxn_ids)}
         self._mf, self._rows, self._inv = mf, rows, inv
         self._times = np.asarray(run.times, float)[keep]
-        rate = (mf.flux_t[:, rows].astype(np.float64) * inv).mean(axis=1) if len(rows) else \
-            np.zeros(len(mf.rxn_ids))
-        self.rate = {rid: float(r) for rid, r in zip(mf.rxn_ids, rate)}
+        self._ran = ~mf.idle[rows] if mf.idle is not None else np.ones(len(rows), dtype=bool)
+        self.idle, self.unread = int((~self._ran).sum()), int((~keep).sum())
+        self.of_steps = len(keep) - self.idle
+        f = mf.flux_t[:, rows[self._ran]].astype(np.float64) * inv[self._ran]
+        ok = np.isfinite(f)
+        other = np.array([mf._idx.get(r[: -len(" (reverse)")] if r.endswith(" (reverse)") else r + " (reverse)", k)
+                          for k, r in enumerate(mf.rxn_ids)], dtype=int)
+        ok &= ok[other]                            # the steps with both directions
+        n = ok.sum(axis=1)
+        full = n == f.shape[1]
+        total = np.where(full, 0.0, np.where(ok, f, 0.0).sum(axis=1)) if not full.all() else np.zeros(len(n))
+        mean = f.mean(axis=1) if f.shape[1] else total
+        self.steps = {rid: int(k) for rid, k in zip(mf.rxn_ids, n)}
+        self.rate = {rid: (float(m) if w else float(s / k)) if k else None
+                     for rid, m, s, k, w in zip(mf.rxn_ids, mean, total, n, full)}
         self.kinetic = {}
         self.reduced_cost = {}
         if kinetic_order:
@@ -873,7 +935,9 @@ class ReactionRates:
             # reverse-only reaction: the name index shows it in its real
             # direction, so its "(reverse)" flux is this equation's forward rate
             j, jr = jr, None
-        return {"time": self._times.tolist(), "rate": self._net(j, jr).tolist(), "reversible": jr is not None and j is not None}
+        return {"time": self._times.tolist(), "rate": self._net(j, jr).tolist(), "reversible": jr is not None and j is not None,
+                # the first steps, before metabolism ran; the run's steps its output has no row for
+                "idle": self.idle, "unread": self.unread}
 
     def _net(self, j: int, jr: "int | None") -> np.ndarray:
         """Forward minus reverse at every tick (reactions/s). The recorded fluxes are subtracted before they are
@@ -884,16 +948,36 @@ class ReactionRates:
             net = net - flux[jr, self._rows].astype(np.float64)
         return net * self._inv
 
-    def of(self, rid: str) -> dict | None:
-        fwd, rev = self.rate.get(rid), self.rate.get(rid + " (reverse)")
-        if fwd is None and rev is None:
+    def _recorded(self, rid: str) -> "np.ndarray | None":
+        """The reaction's net rate at each step it was recorded (both directions, where it has two)."""
+        j, jr = self._mf._idx.get(rid), self._mf._idx.get(rid + " (reverse)")
+        if j is None and jr is None:
             return None
-        if fwd is None:                 # reverse-only: shown in its real direction
-            fwd, rev = rev, None
-        net = fwd
-        if rev is not None and len(self._rows):
-            net = float(self._net(self._mf._idx[rid], self._mf._idx[rid + " (reverse)"]).mean())
+        v = (self._net(jr, None) if j is None else self._net(j, jr))[self._ran]
+        return v[np.isfinite(v)]
+
+    def turnover(self, rows: np.ndarray, coeff: np.ndarray) -> tuple:
+        """(made/s, used/s, steps) of a molecule by the reactions ``rows`` with these coefficients, mean over the steps
+        every one of them was recorded; (None, None, 0) where there is none."""
+        v = self._mf.flux_t[np.ix_(rows, self._rows[self._ran])].astype(np.float64) * self._inv[self._ran]
+        v = v[:, np.isfinite(v).all(axis=0)]
+        if not v.shape[1]:
+            return None, None, 0
+        part = coeff * v.mean(axis=1)
+        return float(part[part > 0].sum()), float(-part[part < 0].sum()) + 0.0, int(v.shape[1])
+
+    def of(self, rid: str) -> dict | None:
+        one = rid if rid in self.rate else rid + " (reverse)"      # reverse-only: shown in its real direction
+        if one not in self.rate:
+            return None
+        two = one == rid and rid + " (reverse)" in self.rate
+        fwd, rev, net = self.rate[one], self.rate[rid + " (reverse)"] if two else None, self.rate[one]
+        if two:
+            v = self._recorded(rid)
+            net = float(v.mean()) if len(v) else None
         out = {"forward": fwd, "reverse": rev, "net": net}
+        if self.steps[one] < self.of_steps:
+            out.update(steps=self.steps[one], of_steps=self.of_steps)
         for key, direction in ((rid, "forward"), (rid + " (reverse)", "reverse")):
             if key in self.kinetic:
                 out["kinetic"] = dict(self.kinetic[key], direction=direction)

@@ -112,7 +112,7 @@ def get(h, qs):
     off = sorted((j for j in active if j not in on), key=lambda j: -total[j])
     all_flux = float(total[active].sum()) or 1.0
     exchange = [{"id": m, "series": _sig(mf.ex_t[i].astype(np.float64))}
-                for m, i in sorted(mf.ex_ids.items()) if np.any(mf.ex_t[i])]
+                for m, i in sorted(mf.ex_ids.items()) if np.nansum(np.abs(mf.ex_t[i])) > 0 or np.isnan(mf.ex_t[i]).all()]      # never recorded: said, not left out
     # a metabolite drawn on the map: the model's compound(s) it is, to open their pages
     met_of = {}
     for c, b in mapping["metabolites"].items():
@@ -125,6 +125,8 @@ def get(h, qs):
         "metabolites": {b: met_of[b] for b in {n["id"].rsplit("_", 1)[0] for n in drawing["nodes"].values()
                                                if n.get("id")} if b in met_of},
         "coverage": {"active": len(active), "on": len([j for j in on if total[j] > 0]),
+                     # steps at which some flux was not recorded: the share above is of what was
+                     **({"missing": gaps} if (gaps := int(np.isnan(mf.flux_t).any(axis=0).sum())) else {}),
                      "flux_on": float(total[[j for j in on if total[j] > 0]].sum()) / all_flux,
                      "drawn": len(drawn), "drawn_in_model": len(members)},
         "off": [{"id": mf.rxn_ids[j], "total": float(total[j]), "series": _sig(mf.flux_t[j].astype(np.float64))}

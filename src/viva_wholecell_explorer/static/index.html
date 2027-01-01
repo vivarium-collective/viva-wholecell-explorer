@@ -5654,7 +5654,7 @@ function subunitPanel(v) {
 // reactions do not account for where that is more than rounding. null where there is none, or its fluxes are not to be trusted.
 function throughMetabolism(s) {
   const m = s.metabolism;
-  if (!m || m.error || checkNote("metabolism") || checkNote("uptake")) return null;
+  if (!m || m.error || m.missing || checkNote("metabolism") || checkNote("uptake")) return null;      // missing: no total of less than all its steps
   const ex = m.exchange || {taken_up: 0, released: 0}, rem = m.remainder && m.remainder.max_abs_per_tick > (m.remainder.rounding_tol || 1) + 1e-6 ? m.remainder : {made: 0, used: 0};
   const sum = (k) => m.reactions.reduce((a, r) => a + r[k], 0) + m.others[k] + rem[k];
   const t = {made: sum("made") + ex.taken_up, used: sum("used") + ex.released, reactions: sum("made")};
@@ -5664,7 +5664,7 @@ function passThroughPanel(s, alone = false) {                // alone: no card b
   const m = s.metabolism, through = throughMetabolism(s);
   const flow = through ? Math.max(through.made, through.used) : 0;
   if (!flow) return `<section class="panel${alone ? " span-2" : ""}"><div class="phead"><div><h2 class="ptitle">Production and consumption by process</h2>
-    <div class="psub">No process changed this species' count during the run.</div></div></div><div class="chart" id="c-writers-other"></div></section>`;
+    <div class="psub">No process changed this species' count during the run.</div></div></div>${m && m.missing ? metabolismBlock(s, true) : ""}<div class="chart" id="c-writers-other"></div></section>`;
   const ex = m.exchange || {taken_up: 0, released: 0};
   const inflow = ex.taken_up >= ex.released && ex.taken_up
     ? `${compact(ex.taken_up)} molecules taken up from the medium` : ex.released
@@ -5682,7 +5682,7 @@ function metabolismBlock(s, open = false) {
   if (m.error) return `<p class="cat">Per-reaction flux decomposition unavailable for this run: ${esc(m.error)}</p>`;
   const warn = checkNote("metabolism") + checkNote("uptake");
   if (warn) return warn;
-  const ex = m.exchange && (m.exchange.taken_up || m.exchange.released)
+  const ex = m.exchange && (m.exchange.taken_up || m.exchange.released || m.exchange.net == null)
     ? {made: m.exchange.taken_up, used: m.exchange.released, net: m.exchange.net} : null;
   const max = Math.max(1, ...m.reactions.flatMap((r) => [r.made, r.used]), m.remainder ? m.remainder.made : 0, m.remainder ? m.remainder.used : 0,
                        ex ? ex.made : 0, ex ? ex.used : 0);
@@ -5692,11 +5692,11 @@ function metabolismBlock(s, open = false) {
       <td>${label}${sub ? `<div class="cat" style="font-family:var(--mono);font-size:11.5px">${sub}</div>` : ""}</td>
       <td class="bar" style="border-right:1px solid var(--muted)">${bar(r.used, "used")}</td>
       <td class="bar">${bar(r.made, "made")}</td>
-      <td class="num">${signed(Math.round(r.net))}</td></tr>`;
+      <td class="num">${r.net == null ? `<span class="cat">${r.missing ? `not recorded at ${fmt(r.missing)} time step${r.missing === 1 ? "" : "s"}` : "—"}</span>` : signed(Math.round(r.net))}</td></tr>`;
   const what = ex ? "These reactions and the exchange with the medium" : "These reactions";
   return `<details class="mx" style="margin-top:10px"${open ? " open" : ""}>
     <summary style="cursor:pointer;font-size:13.5px"><b>Metabolism, by reaction</b> <span class="cat">— ${fmt(m.n_reactions)} reaction${m.n_reactions === 1 ? "" : "s"} with nonzero flux${ex ? ", plus exchange with the medium" : ""}</span></summary>
-    <div class="csub" style="margin-top:6px">Each reaction's share is its recorded flux (fba_results.reaction_fluxes) × stoichiometry ÷ counts_to_molar.${ex ? " Exchange is the recorded uptake or release (fba_results.external_exchange_fluxes) converted to molecules." : ""} ${!m.remainder
+    <div class="csub" style="margin-top:6px">Each reaction's share is its recorded flux (fba_results.reaction_fluxes) × stoichiometry ÷ counts_to_molar.${ex ? " Exchange is the recorded uptake or release (fba_results.external_exchange_fluxes) converted to molecules." : ""} ${m.missing ? `Not every flux was recorded at ${fmt(m.missing)} of ${fmt(m.n_ticks)} time steps: no total is given for what they miss, and the comparison below is over the others. ` : ""}${!m.remainder
       ? "No replay: per-reaction totals cannot be checked against the recorded change made by metabolism."
       : exact
       ? `${what} reproduce metabolism's recorded change to within rounding (at most ${m.remainder.max_abs_per_tick.toFixed(2)} molecules per time step).`
@@ -5706,7 +5706,7 @@ function metabolismBlock(s, open = false) {
       <tbody>
         ${m.reactions.map((r) => row(`<a href="#" data-rx="${esc(r.reaction)}" class="rxlink">${esc(r.reaction)}</a>${r.ecocyc && r.ecocyc.url ? ` <a class="ext" style="font-size:11.5px" href="${esc(r.ecocyc.url)}" target="_blank" rel="noopener" title="${esc(r.ecocyc.id)} in ${esc((dbInfo() || {}).name || "its database")}">${esc((dbInfo() || {}).name || "link")}</a>` : ""}`, r.equation ? esc(r.equation) : "", r)).join("")}
         ${m.others.n ? row(`<span class="cat">${m.others.n} other reactions</span>`, "", m.others) : ""}
-        ${ex ? row(`<b>${ex.made >= ex.used ? "taken up from the medium" : "released to the medium"}</b>`, "exchange with the environment", ex) : ""}
+        ${ex ? row(`<b>${ex.net == null ? "exchanged with the medium" : ex.made >= ex.used ? "taken up from the medium" : "released to the medium"}</b>`, "exchange with the environment", ex) : ""}
         ${exact ? "" : row(`<b>not in the listed reactions</b>`, "maintenance ATP, translational GTP, pool targets", m.remainder)}
       </tbody></table></div>
   </details>`;
@@ -6589,14 +6589,16 @@ function rxExtra(r, page = false) {
   } else body = rxKinetics(r, page);
   return def + body;
 }
+// what a mean rate is over: the whole run, or the time steps that recorded it (steps of of_steps)
+const overSteps = (n, of) => n == null ? "mean over the run" : n ? `mean over ${fmt(n)} of ${fmt(of)} time steps: ${fmt(of - n)} not recorded` : "";
 function rxKinetics(r, page = false) {
   if (r.binding) return rxBinding(r);
   const L = [];
   if (r.rate) {
-    const a = r.rate, both = a.forward != null && a.reverse != null;
-    L.push(`<div class="ln"><span class="lab">In ${esc(rxRun())}</span><span class="val">${both
+    const a = r.rate, both = a.forward != null && a.reverse != null, none = a.net == null;
+    L.push(`<div class="ln"><span class="lab">In ${esc(rxRun())}</span><span class="val">${none ? "rate not recorded" : both
       ? `net ${perS(a.net)} reactions/s <span class="cat">(forward ${perS(a.forward)}, reverse ${perS(a.reverse)})</span>`
-      : `${perS(a.forward ?? a.reverse)} reactions/s`}</span><span class="cat">mean over the run</span></div>`);
+      : `${perS(a.net)} reactions/s`}</span><span class="cat">${overSteps(a.steps, a.of_steps)}</span></div>`);
     const rc = a.reduced_cost;
     if (page && rc && (rc.forward != null || rc.reverse != null)) {
       const v = (x) => x == null ? "—" : num(x);
@@ -7420,7 +7422,9 @@ function browseCell0(c, r) {
     const chk = r.check ? ` <span class="badge" style="${r.check === "warn" ? "color:var(--warn);border-color:var(--warn);background:var(--warn-soft)" : ""}" title="See the reaction page for details">${r.check === "warn" ? "⚠ compartment check" : "compartment note"}</span>` : "";
     return `<td class="bname"><a class="plink" href="${href}">${esc(v)}</a>${chk}${sub ? `<div class="cat bsub">${esc(sub)}</div>` : ""}</td>`;
   }
-  if (v == null || v === "") return `<td class="num cat">—</td>`;
+  const note = (r.notes || {})[c.key];                 // what a mean leaves out: said where it is shown
+  if (note && v != null) return browseCell0(c, {...r, notes: null}).replace(/^<td([^>]*)>(.*)<\/td>$/s, (m, at, x) => `<td${at} title="${esc(note)}">${x}<span class="cat" aria-label="${esc(note)}">*</span></td>`);
+  if (v == null || v === "") return `<td class="num cat"${note ? ` title="${esc(note)}"` : ""}>${note ? "not recorded" : "—"}</td>`;
   if (c.kind === "num") return `<td class="num">${v !== 0 && Math.abs(v) < 0.01 ? sci(Math.abs(v)) : Math.abs(v) >= 1e4 ? compact(v) : Math.abs(v) >= 10 || Number.isInteger(v) ? fmt(Math.round(v)) : (+v).toPrecision(2)}</td>`;
   if (c.kind === "signed") return `<td class="num">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v) >= 1e4 ? compact(Math.abs(v)) : Math.abs(v) >= 10 || Number.isInteger(v) ? fmt(Math.round(Math.abs(v))) : Math.abs(v).toPrecision(2)}</td>`;
   if (c.kind === "bool") return `<td class="num">${v ? "✓" : ""}</td>`;
@@ -14726,11 +14730,11 @@ async function showReaction(rid) {
 // the ids of a second set (the compared run's) apart from the first
 function reactionCards(d, rid, sfx) {
   const r = d.reaction, s = d.series, st = d.stats, ps = d.participants || [], ez = d.enzymes || [];
-  const ran = st && st.turnovers > 0;
+  const ran = st && !!st.peak, lost = st && st.missing;        // lost: time steps its rate was not recorded
   const tiles = ran ? [
     [`${perS(Math.abs(st.mean))} reactions/s`, `mean rate${s.reversible ? (st.mean < 0 ? " (net reverse)" : " (net forward)") : ""}`],
-    [compact(st.turnovers), "Σ |rate| over time steps"],
-    [`${Math.round(100 * st.active_frac)}%`, "of time steps with |rate| > 0.5 reactions/s"],
+    ...(lost ? [] : [[compact(st.turnovers), "Σ |rate| over time steps"]]),      // no total of less than all of them
+    [`${Math.round(100 * st.active_frac)}%`, `of ${lost ? "recorded " : ""}time steps with |rate| > 0.5 reactions/s`],
     [`${perS(Math.abs(st.peak))} reactions/s`, "peak |rate|"],
   ] : [];
   const share = (row) => {
@@ -14738,7 +14742,8 @@ function reactionCards(d, rid, sfx) {
     const pc = (a, b) => { const v = 100 * a / b; return v >= 99.5 ? "100%" : v >= 1 ? `${Math.round(v)}%` : "<1%"; };
     if (row.fba_made > 0 && row.made_here > 0) parts.push(`${pc(row.made_here, row.fba_made)} of FBA production`);
     if (row.fba_used > 0 && row.used_here > 0) parts.push(`${pc(row.used_here, row.fba_used)} of FBA consumption`);
-    if (parts.length) parts.push(`<span title="FBA reactions that produce or consume this molecule">(${row.n_fba_reactions} FBA reactions)</span>`);
+    if (row.fba_missing) parts.push(`share not given: FBA fluxes not recorded at ${fmt(row.fba_missing)} time step${row.fba_missing === 1 ? "" : "s"}`);
+    else if (parts.length) parts.push(`<span title="FBA reactions that produce or consume this molecule">(${row.n_fba_reactions} FBA reactions)</span>`);
     return parts.join(" · ");
   };
   const molRows = ps.map((x, i) => `<tr>
@@ -14759,7 +14764,8 @@ function reactionCards(d, rid, sfx) {
         <div class="eq" style="font-size:17px;margin:6px 0 4px">${equation(r)}</div>
         ${movesHTML(r, st, d.run)}
         ${checksHTML(r)}
-        ${st && st.turnovers === 0 ? `<div class="callout info">Zero FBA flux at every time step in ${esc(d.run)}.</div>` : ""}
+        ${lost ? `<div class="callout info" data-lost>${st.n_ticks ? `Rate not recorded at ${fmt(lost)} of ${fmt(st.of_ticks)} time steps in ${esc(d.run)}: ${ran ? "the figures below are over the others, and no total over the run is given" : "zero FBA flux at the others"}.` : `Rate not recorded in ${esc(d.run)}.`}</div>` : ""}
+        ${st && st.peak === 0 && !lost ? `<div class="callout info">Zero FBA flux at every time step in ${esc(d.run)}.</div>` : ""}
         ${tiles.length ? `<div class="tiles">${tiles.map(([v, k]) => `<div class="fact"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>` : ""}
       </section>
       ${s && ran ? `<section class="panel span-2" data-card="rate">
@@ -16831,7 +16837,7 @@ function mmSide(now = false) {
   const ex = d.exchange.map((x) => ({id: x.id, v: x.series[i]})).filter((x) => x.v).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 8);
   el.innerHTML = `<div class="mmsel">${sel}</div>
     <h3>${esc(d.title)}</h3>
-    <table class="idtab"><tr><th>Reactions drawn</th><td>${fmt(C.drawn)}</td></tr><tr><th>Matched to the model</th><td>${fmt(C.drawn_in_model)} <span class="cat">(others dashed)</span></td></tr><tr><th>Model reactions with flux in this run</th><td>${fmt(C.active)}</td></tr><tr><th>Of these, drawn</th><td>${fmt(C.on)} <span class="cat">(${Math.round(100 * C.flux_on)}% of total |flux|, summed over the run)</span></td></tr></table>
+    <table class="idtab"><tr><th>Reactions drawn</th><td>${fmt(C.drawn)}</td></tr><tr><th>Matched to the model</th><td>${fmt(C.drawn_in_model)} <span class="cat">(others dashed)</span></td></tr><tr><th>Model reactions with flux in this run</th><td>${fmt(C.active)}</td></tr><tr><th>Of these, drawn</th><td>${fmt(C.on)} <span class="cat">(${Math.round(100 * C.flux_on)}% of total |flux|, summed over the ${C.missing ? `recorded time steps: not every flux was recorded at ${fmt(C.missing)}` : "run"})</span></td></tr></table>
     <h3>Not on this map: largest fluxes at this time point${u ? ` (${u})` : ""}</h3>
     ${off.length ? `<ul class="mmlist">${off.map((o) => `<li><span>${rlink(o.id)}${supports("network") ? ` <button type="button" class="linklike" data-tonet-e="${esc(o.id)}" title="Show it in the whole network">→</button>` : ""}</span><span class="num">${gNum(o.v)}</span></li>`).join("")}</ul>` : `<p class="cat">No off-map reaction with non-zero flux at this time point.</p>`}
     <p class="cat">Top 10 at this time point among the ${fmt(d.off.length)} off-map reactions with the largest |flux| summed over the run${d.off_more ? `; ${fmt(d.off_more)} further reactions have non-zero flux` : ""}. Forward and reverse directions are listed separately.</p>
