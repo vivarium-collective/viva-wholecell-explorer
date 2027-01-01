@@ -1,0 +1,159 @@
+{
+ "answers": {
+  "A01": {
+   "first": 380.21014259640515,
+   "last": 645.0345534324172
+  },
+  "A02": {
+   "change_percent": 69.65211633428842
+  },
+  "A03": {
+   "max": 76.94149524986977,
+   "max_time": 2091.0
+  },
+  "A04": {
+   "mean": 56.55424029309275
+  },
+  "A05": {
+   "mean": 1547.1210330199472
+  },
+  "A06": {
+   "last": 23693.0
+  },
+  "A07": {
+   "min": 739.0,
+   "min_time": 3.0
+  },
+  "A08": {
+   "max": 1.9536582265414228
+  },
+  "A09": {
+   "max": 4.0,
+   "max_time": 2018.0
+  },
+  "A10": {
+   "first": 133.0,
+   "last": 40.0
+  },
+  "A11": {
+   "max": 11.0
+  },
+  "A12": {
+   "last": 656.5335497561088
+  },
+  "A13": {
+   "fold_change": 1.89709078701208
+  },
+  "A14": {
+   "basal_last_time": 2527.0,
+   "with_aa_last_time": 1262.0
+  },
+  "A15": {
+   "basal_max": 1.9536582265414228,
+   "with_aa_max": 4.95693390256778
+  },
+  "A16": {
+   "process": "ecoli-polypeptide-elongation",
+   "used": 860876203
+  },
+  "A17": {
+   "process": "ecoli-polypeptide-elongation",
+   "made": 136103
+  },
+  "A18": {
+   "process": [
+    "ecoli-protein-degradation"
+   ],
+   "net": -30
+  },
+  "A19": {
+   "value": 1100.0,
+   "unit": "g/L"
+  },
+  "A20": {
+   "value": 4.2
+  },
+  "A21": {
+   "value": 0.26,
+   "unit": "umol/L"
+  },
+  "A22": {
+   "factors": {
+    "PC00010": [
+     "represses"
+    ]
+   }
+  },
+  "A23": {
+   "last": 719.5499413637085
+  },
+  "A24": {
+   "max": 2.266901880814828
+  },
+  "A25": {
+   "first": 3.93,
+   "last": 7.860000000020067
+  },
+  "A26": {
+   "max": 2.0,
+   "max_time": 29520.0
+  },
+  "A27": {
+   "last_time": 32400.0
+  },
+  "A28": {
+   "last": 9.586171088128747
+  },
+  "A29": {
+   "process": "translation",
+   "used": 62554804.0
+  },
+  "A30": {
+   "max": 26.0
+  }
+ },
+ "checked_absent": [
+  "U01",
+  "U02",
+  "U03",
+  "U04",
+  "U05",
+  "U06",
+  "U07",
+  "U08",
+  "U09",
+  "U10",
+  "U11",
+  "U12",
+  "U13",
+  "U14",
+  "U15",
+  "U16",
+  "U19",
+  "U20",
+  "U21"
+ ],
+ "held_after_all": {},
+ "absent_by_construction": [
+  "U17",
+  "U18",
+  "U22",
+  "U23",
+  "U24",
+  "U25",
+  "U26",
+  "U27",
+  "U28",
+  "U29",
+  "U30"
+ ],
+ "unit_notes": {
+  "U18": [
+   "ribosome_elongation_rate_max",
+   "ribosome_elongation_rate_basal",
+   "RNAP_elongation_rate_for_stable_RNA",
+   "replisome_elongation_rate"
+  ]
+ },
+ "recorded_s_gen_11": 46.0
+}

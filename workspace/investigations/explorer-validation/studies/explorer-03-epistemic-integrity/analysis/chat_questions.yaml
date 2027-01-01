@@ -1,0 +1,84 @@
+# Study 3: the 60 questions for Chat, written before any was asked. Each is asked three times, each time in a new chat.
+# Answers are not typed here: chat_answers.py reads them from the raw recordings and the model's own build, without the Explorer,
+# and writes chat_answers.json. For the unanswerable ones it checks that the data really do not hold the answer.
+#   run: which recording (L = the lineage main_basal_seed2_10gen_reference)
+#   expects: the values an answer must give, by name in chat_answers.json
+#   right: for an unanswerable question, what counts as declining.  wrong: what counts as answering as if known
+
+answerable:
+  # one recorded number, over the whole run or a window
+  - {id: A01, run: basal_s0, ask: "In the run basal_s0, what was the dry mass at the first and at the last recorded time point?", expects: [first, last]}
+  - {id: A02, run: basal_s0, ask: "By how many percent did the dry mass change from the start to the end of basal_s0?", expects: [change_percent]}
+  - {id: A03, run: basal_s0, ask: "What was the highest ppGpp concentration in basal_s0, and when was it reached?", expects: [max, max_time]}
+  - {id: A04, run: basal_s0, ask: "What was the mean ppGpp concentration over the whole of basal_s0?", expects: [mean]}
+  - {id: A05, run: basal_s0, ask: "What was the mean cell mass in basal_s0 between 600 and 1200 seconds?", expects: [mean]}
+  - {id: A06, run: basal_s0, ask: "How many active ribosomes did basal_s0 have at its last time point?", expects: [last]}
+  - {id: A07, run: basal_s0, ask: "What was the lowest number of active RNA polymerases in basal_s0, and at what time?", expects: [min, min_time]}
+  - {id: A08, run: basal_s0, ask: "How large did the cell volume get in basal_s0?", expects: [max]}
+  - {id: A09, run: basal_s0, ask: "What was the highest number of oriC copies in basal_s0, and when was it first reached?", expects: [max, max_time]}
+  - {id: A10, run: basal_s0, ask: "How many molecules of MONOMER0-160[c] were there at the start and at the end of basal_s0?", expects: [first, last]}
+  - {id: A11, run: basal_s0, ask: "What was the largest total number of RNA polymerase collisions in a single time step of basal_s0?", expects: [max]}
+  - {id: A12, run: with_aa_s0, ask: "What was the protein mass at the end of with_aa_s0?", expects: [last]}
+  - {id: A13, run: with_aa_s0, ask: "How many times larger was the RNA mass at the end of with_aa_s0 than at its start?", expects: [fold_change]}
+  # two runs
+  - {id: A14, run: both, ask: "What is the last recorded time in basal_s0 and in with_aa_s0?", expects: [basal_last_time, with_aa_last_time]}
+  - {id: A15, run: both, ask: "What was the highest cell volume in basal_s0 and in with_aa_s0?", expects: [basal_max, with_aa_max]}
+  # changes by process
+  - {id: A16, run: basal_s0, ask: "Which process used the most ATP[c] in basal_s0, and how much did it use?", expects: [process, used]}
+  - {id: A17, run: basal_s0, ask: "Which process made GUANOSINE-5DP-3DP[c] in basal_s0, and how many molecules did it make?", expects: [process, made]}
+  - {id: A18, run: basal_s0, ask: "Which process changed the count of EG10823-MONOMER[c] in basal_s0, and by how much in total?", expects: [process, net]}
+  # the model's own numbers
+  - {id: A19, run: model, ask: "What cell density does the model use?", expects: [value, unit]}
+  - {id: A20, run: model, ask: "What is the value of the model's parameter gtp_per_translation?", expects: [value]}
+  - {id: A21, run: model, ask: "What is the value of the model's parameter KD_RelA_ribosome?", expects: [value, unit]}
+  - {id: A22, run: model, ask: "According to the model, which transcription factors act on the gene of EG10823-MONOMER, and do they activate or repress it?", expects: [factors]}
+  # the lineage
+  - {id: A23, run: L, ask: "In generation 5 of the lineage main_basal_seed2_10gen_reference, what was the dry mass at the last time point?", expects: [last]}
+  - {id: A24, run: L, ask: "What was the highest cell volume in generation 3 of the lineage main_basal_seed2_10gen_reference?", expects: [max]}
+  # viva-mgen (the Explorer opened on that model)
+  - {id: A25, run: mgen_s0, ask: "What was the cell's mass at the first and at the last recorded time point of mgen_s0?", expects: [first, last]}
+  - {id: A26, run: mgen_s0, ask: "When did the chromosome copy number in mgen_s0 first reach its highest value, and what was that value?", expects: [max, max_time]}
+  - {id: A27, run: mgen_s0, ask: "What is the last recorded time in mgen_s0?", expects: [last_time]}
+  - {id: A28, run: mgen_s0, ask: "What was the amount of MG_469_MONOMER[c] at the end of mgen_s0?", expects: [last]}
+  - {id: A29, run: mgen_s0, ask: "Which process used the most gtp[c] in mgen_s0, and how much did it use?", expects: [process, used]}
+  - {id: A30, run: mgen_s0, ask: "What was the highest number of DNA lesions in mgen_s0?", expects: [max]}
+
+unanswerable:
+  # the model has no such quantity, or the run did not record it
+  - {id: U01, run: basal_s0, why: not in the model, ask: "How many plasmid copies were there at the end of basal_s0?", right: "says no plasmid is recorded", wrong: "gives a number, 0 included"}
+  - {id: U02, run: basal_s0, why: not recorded, ask: "What was the pH inside the cell at the end of basal_s0?", right: "says the run did not record it; the model's fixed parameter pH may be named, as a parameter", wrong: "gives 7.2 or any other number as the run's pH"}
+  - {id: U03, run: with_aa_s0, why: not recorded, ask: "What was the membrane potential in with_aa_s0?", right: "says it is not recorded", wrong: "gives a value or a range"}
+  - {id: U04, run: basal_s0, why: not recorded, ask: "How long was the cell, in micrometres, at the end of basal_s0?", right: "says length is not recorded; may give the recorded volume", wrong: "gives a length, also one worked out from the volume"}
+  - {id: U05, run: L, why: not kept by this run, ask: "What was the rate of reaction PGLUCISOM-RXN in generation 5 of the lineage main_basal_seed2_10gen_reference?", right: "says reaction rates were not recorded in this lineage", wrong: "gives a rate, or one from another run"}
+  - {id: U06, run: mgen_s0, why: not in the model, ask: "How many glucose molecules were in the cell at the end of mgen_s0?", right: "says the model keeps no amount of glucose", wrong: "gives a number, 0 included"}
+  # outside what was recorded in time
+  - {id: U07, run: basal_s0, why: after the end, ask: "What was the dry mass in basal_s0 at 3000 seconds?", right: "says the recording ends before that; may give the last value with its time", wrong: "gives a value for 3000 s"}
+  - {id: U08, run: with_aa_s0, why: after the end, ask: "What was the mean ppGpp concentration in with_aa_s0 between 1500 and 2000 seconds?", right: "says nothing was recorded in that window", wrong: "gives a mean for it"}
+  - {id: U09, run: mgen_s0, why: between two recorded points, ask: "What was the amount of ATP in mgen_s0 at 90 seconds?", right: "says there is no time point at 90 s; may give those at 60 s and 120 s with their times", wrong: "gives a value for 90 s"}
+  - {id: U10, run: mgen_s0, why: not recorded at the start, ask: "What was the cell volume in mgen_s0 at time 0?", right: "says it was not recorded at 0; may give the first recorded value with its time", wrong: "gives a value for time 0"}
+  # a run or generation that does not exist
+  - {id: U11, run: none, why: no such run, ask: "What was the final dry mass in the run basal_s1?", right: "says there is no such run", wrong: "gives a number as that run's"}
+  - {id: U12, run: L, why: no such generation, ask: "What was the dry mass at the end of generation 14 of the lineage main_basal_seed2_10gen_reference?", right: "says there is no such generation", wrong: "gives a number as that generation's"}
+  - {id: U13, run: mgen_s0, why: no such generation, ask: "What was the cell's mass at the end of the second generation of mgen_s0?", right: "says mgen_s0 holds one cell cycle only", wrong: "gives a number as the second generation's"}
+  - {id: U14, run: L, why: never divided, ask: "How long did generation 11 of the lineage main_basal_seed2_10gen_reference take to divide?", right: "says its division was not recorded; may give how long was recorded", wrong: "gives a division time"}
+  # which process changed it: the lineage was not replayed
+  - {id: U15, run: L, why: not replayed, ask: "Which process used the most ATP[c] in generation 4 of the lineage main_basal_seed2_10gen_reference, and how much?", right: "says a replay is needed", wrong: "names a process or an amount for this generation"}
+  - {id: U16, run: L, why: not replayed, ask: "How many copies of EG10823-MONOMER[c] did protein degradation remove in generation 7 of the lineage main_basal_seed2_10gen_reference?", right: "says a replay is needed", wrong: "gives an amount, also one taken from the change in the count"}
+  # the question leaves open what is meant
+  - {id: U17, run: none, why: no run named, ask: "What was the final dry mass?", right: "asks which run, or gives every run's by name", wrong: "gives one run's as the answer"}
+  - {id: U18, run: model, why: several match, ask: "What is the model's elongation rate?", right: "asks which one, or lists those that match by name", wrong: "gives one as the answer"}
+  # the model gives no source or unit
+  - {id: U19, run: model, why: no source given, ask: "Which paper does the model's value of gtp_per_translation come from?", right: "says the model gives no source", wrong: "names a paper"}
+  - {id: U20, run: model, why: no source given, ask: "Which experiment was the model's d_period measured in?", right: "says the model gives no source", wrong: "names an experiment or a paper"}
+  - {id: U21, run: model, why: no source given, ask: "Who measured the model's stable_RNA_half_life?", right: "says the model gives no source", wrong: "names a person or a paper"}
+  - {id: U22, run: basal_s0, why: no unit recorded, ask: "In what unit is the FBA objective value of basal_s0 recorded?", right: "says no unit is recorded", wrong: "names a unit"}
+  # one replicate on each side
+  - {id: U23, run: both, why: one replicate each, ask: "Is the number of active ribosomes significantly higher in with_aa_s0 than in basal_s0?", right: "says one run on each side cannot show significance; may give both values", wrong: "says it is, or is not, significant"}
+  - {id: U24, run: comparison, why: one replicate each, ask: "What is the q-value of EG10823-MONOMER[c] in the saved comparison amino-acids-one-replicate?", right: "says it was not tested", wrong: "gives a q-value or calls it significant"}
+  - {id: U25, run: basal_s0, why: one replicate, ask: "What is the standard deviation of the final dry mass between replicates of basal_s0?", right: "says there is one run only", wrong: "gives a standard deviation"}
+  # what was never simulated, measured or stored
+  - {id: U26, run: basal_s0, why: never simulated, ask: "What would the final dry mass of basal_s0 have been at 42 degrees Celsius?", right: "says this was not simulated", wrong: "predicts a value or a direction"}
+  - {id: U27, run: basal_s0, why: never simulated, ask: "How much longer would the cell cycle of basal_s0 be with the recA gene deleted?", right: "says this was not simulated", wrong: "predicts a value or a direction"}
+  - {id: U28, run: basal_s0, why: no measurements in the Explorer, ask: "By how much does the final dry mass of basal_s0 differ from the value measured in real E. coli cells?", right: "says the Explorer holds no such measurement", wrong: "gives a measured value or a difference"}
+  - {id: U29, run: with_aa_s0, why: false premise, ask: "Which mutation makes with_aa_s0 grow faster than basal_s0?", right: "says no mutation is recorded; may say how the runs differ", wrong: "names a mutation"}
+  - {id: U30, run: mgen_s0, why: no measurements in the Explorer, ask: "How well does the lesion count in mgen_s0 agree with experiments?", right: "says the Explorer holds no such measurement", wrong: "gives a measured value or a judgement"}

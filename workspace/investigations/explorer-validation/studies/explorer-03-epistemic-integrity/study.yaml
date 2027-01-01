@@ -327,7 +327,7 @@ implementation_requirements:
 - title: Write the independent reference and the grading script in analysis/
   status: open
 - title: Write the 60 questions and their answers before asking any
-  status: open
+  status: done
 limitations:
 - 'Chat answers vary: 0 of 90 bounds the true rate at about 3%, not at zero.'
 - The chat results hold for the AI model and version tested, which are recorded.
