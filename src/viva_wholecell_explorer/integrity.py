@@ -7,12 +7,17 @@ different -- a value filled in, a column or a tick added to what was there. One 
 storage the emitters write:
 
 * **parquet** (any ``*.pq``: the runner's history, workflow output, a distilled file, the
-  Explorer's own conversions): per file, its size, rows, columns and a digest of its footer
-  (which carries every column's minimum and maximum per row group, so most value edits change it
-  even at the same size).
-* **xarray** (a zarr store): a hash of every ``zarr.json`` (names, shapes, types) and the size of
-  every chunk file (compressed, so an edited chunk almost always changes size).
+  Explorer's own conversions): per file, a hash of its contents, and its size, rows and columns
+  (which say what changed).
+* **recorder files** (``*.npz``: a recording's ledger, and the measurements and reaction fluxes of
+  a recorder that writes no parquet): per file, a hash of its contents.
+* **xarray** (a zarr store): a hash of every ``zarr.json`` (names, shapes, types) and of every
+  chunk file. In an array that has grown since, a chunk may have been filled up: its size only.
 * **sqlite**: per simulation, its number of ticks and a hash of every tick's row.
+
+Hashing reads a file once: its size and times are kept beside the hash, and while they stay the same
+the file is not read again, also after the Explorer is restarted. A record made before contents were
+hashed gets the hash added when everything it does hold still agrees.
 
 What a run legitimately does is allowed: a run still being written adds files, chunks and ticks
 (recorded when first seen), and a run whose per-tick history was cleared after distilling loses
@@ -34,7 +39,7 @@ from pathlib import Path
 
 ROOT: "Path | None" = None          # <index dir>/fingerprints, set by the server; tests set their own
 _LOCK = threading.Lock()
-_FP_CACHE: dict = {}                 # (path, size, mtime_ns) -> parquet fingerprint
+_FP_CACHE: dict = {}                 # (path, size, mtime_ns, ctime_ns) -> parquet fingerprint
 
 
 class ChangedOutput(ValueError):
@@ -74,9 +79,10 @@ def forget(path) -> None:
     """Drop what was recorded about ``path`` (the Explorer rewrote its own conversion of it, or a
     run was meant to be re-run into the same folder)."""
     key = str(Path(path).resolve())
-    for kind in ("parquet", "zarr"):
+    # a recording's folder: its ledger, and the parquet output beside it
+    for kind, k in (("parquet", key), ("zarr", key), ("recorder", key), ("parquet", str(Path(key) / "parquet"))):
         try:
-            _record_path(kind, key).unlink()
+            _record_path(kind, k).unlink()
         except OSError:
             pass
     for p in _root().glob("sqlite_*.json") if _root().is_dir() else []:
@@ -96,8 +102,9 @@ def _diff(what: str, rec_files: dict, now: dict) -> list:
     out = []
     for rel, fp in rec_files.items():
         cur = now.get(rel)
-        if cur is not None and cur != fp:
-            fields = [k for k in sorted(set(fp) | set(cur)) if fp.get(k) != cur.get(k)]
+        # compared on what both hold: a record made before contents were hashed has no hash
+        fields = [k for k in sorted(set(fp) & set(cur)) if fp[k] != cur[k]] if cur is not None else []
+        if fields:
             detail = []
             if "rows" in fields:
                 detail.append(f"{fp['rows']:,} rows, now {cur['rows']:,}")
@@ -119,6 +126,59 @@ def _refuse(name: str, what: str, rec: dict, changed: list) -> None:
     shown = "; ".join(changed[:3]) + (f"; and {len(changed) - 3} more" if len(changed) > 3 else "")
     raise ChangedOutput(f"{name}: output modified since first read ({rec.get('first_seen', '?').replace('T', ' ')}; "
                         f"{what}): {shown}. " + WHY_TAIL)
+
+
+def _stat(f: Path) -> list:
+    """What changes when a file is written to. The change time is among them: unlike the modification
+    time, it cannot be set back."""
+    st = f.stat()
+    return [st.st_size, st.st_mtime_ns, st.st_ctime_ns]
+
+
+def _sha256(f: Path) -> str:
+    h = hashlib.sha256()
+    with open(f, "rb") as o:
+        while part := o.read(1 << 22):
+            h.update(part)
+    return h.hexdigest()
+
+
+def _fingerprints(files: dict, rec: "dict | None", make) -> tuple:
+    """({name: fingerprint}, {name: size and times}) of ``files`` ({name: path}): as recorded where the file
+    has not been written to since, else made now (``make(path)``), a few files at a time."""
+    from concurrent.futures import ThreadPoolExecutor
+    then, stats = (rec or {}).get("files", {}), {}
+    out, todo = {}, {}
+    for rel, f in files.items():
+        stats[rel] = _stat(f)
+        if "sha256" in then.get(rel, {}) and (rec.get("stats") or {}).get(rel) == stats[rel]:
+            out[rel] = then[rel]
+        else:
+            todo[rel] = f
+    if len(todo) > 1:
+        with ThreadPoolExecutor(4) as pool:             # hashing and reading run beside each other
+            out.update(zip(todo, pool.map(make, todo.values())))
+    else:
+        out.update({rel: make(f) for rel, f in todo.items()})
+    return out, stats
+
+
+def _check(kind: str, what: str, key: str, name: str, now: dict, stats: dict, sig: "str | None") -> None:
+    """``now`` against what was recorded: refused where a file already seen differs, else what is new is recorded."""
+    with _LOCK:
+        rec = _load(kind, key)
+        if rec is not None and sig and rec.get("signature") and rec["signature"] != sig:
+            rec = None                     # the run was run again: its new output is first seen now
+        rec = rec or {"path": key, "first_seen": _now(), "files": {}, "signature": sig}
+        changed = _diff(kind, rec["files"], now)
+        if changed:
+            _refuse(name, what, rec, changed)
+        kept = rec.get("stats") or {}
+        if any(rec["files"].get(r) != fp or kept.get(r) != stats[r] for r, fp in now.items()) or rec.get("signature") != sig:
+            rec["files"].update(now)
+            rec["stats"] = {**kept, **stats}
+            rec["signature"] = rec.get("signature") or sig
+            _save(kind, key, rec)
 
 
 # ---------------------------------------------------------------------------------------- parquet
@@ -147,56 +207,63 @@ def run_signature(group) -> "str | None":
 
 def parquet_fingerprint(f: Path) -> dict:
     import pyarrow.parquet as pq
-    st = f.stat()
-    ck = (str(f), st.st_size, st.st_mtime_ns)
+    st = _stat(f)
+    ck = (str(f), *st)
     fp = _FP_CACHE.get(ck)
     if fp is None:
         md = pq.read_metadata(f)
         names = list(md.schema.to_arrow_schema().names)      # the file as written (not parquet_guard's reading)
         foot = md.to_dict()
         foot.pop("created_by", None)
-        fp = {"bytes": st.st_size, "rows": md.num_rows, "names": names,
+        fp = {"bytes": st[0], "rows": md.num_rows, "names": names,
               "columns": hashlib.sha1("\x00".join(names).encode()).hexdigest()[:16],
-              "footer": hashlib.sha256(json.dumps(foot, sort_keys=True, default=str).encode()).hexdigest()}
+              # the footer alone misses most edits of one value (a column's minimum, maximum and size stay as they
+              # were); kept to compare with a record made before contents were hashed
+              "footer": hashlib.sha256(json.dumps(foot, sort_keys=True, default=str).encode()).hexdigest(),
+              "sha256": _sha256(f)}
         _FP_CACHE[ck] = fp
     return fp
 
 
-def check_parquet(group, files) -> list:
+def check_parquet(group, files, name: "str | None" = None) -> list:
     """``files`` (parquet, all under ``group``: a lineage or a run's output folder) as their run
     wrote them, or ChangedOutput. Files seen before must be unchanged; files not seen before are
-    recorded now. Returns ``files``, so a reader writes ``for f in check_parquet(d, files)``."""
+    recorded now. Returns ``files``, so a reader writes ``for f in check_parquet(d, files)``.
+    ``name``: what the reader calls the run, where it is not the folder's name."""
+    import pyarrow.parquet  # noqa: F401 -- before the threads below: first loaded in one that ends, it crashes (server.make_server)
     files = [Path(f) for f in files]
     if not files:
         return files
     group = Path(group).resolve()
     key = str(group)
-    now = {}
+    named = {}
     for f in files:
         try:
-            rel = str(Path(f).resolve().relative_to(group))
+            rel = str(f.resolve().relative_to(group))
         except ValueError:
-            rel = str(Path(f).resolve())
+            rel = str(f.resolve())
+        named[rel] = f
+
+    def made(f):
         try:
-            fp = parquet_fingerprint(Path(f))
+            return parquet_fingerprint(f)
         except (OSError, ValueError) as e:
-            raise ChangedOutput(f"{group.name}: {rel} cannot be read as a parquet file ({e}). " + WHY_TAIL)
-        now[rel] = fp
-    sig = run_signature(group)
-    with _LOCK:
-        rec = _load("parquet", key)
-        if rec is not None and sig and rec.get("signature") and rec["signature"] != sig:
-            rec = None                     # the run was run again: its new output is first seen now
-        rec = rec or {"path": key, "first_seen": _now(), "files": {}, "signature": sig}
-        changed = _diff("parquet", rec["files"], now)
-        if changed:
-            _refuse(group.name, "parquet files", rec, changed)
-        new = {r: fp for r, fp in now.items() if r not in rec["files"]}
-        if new or rec.get("signature") != sig:
-            rec["files"].update(new)
-            rec["signature"] = rec.get("signature") or sig
-            _save("parquet", key, rec)
+            raise ChangedOutput(f"{name or group.name}: {f.name} cannot be read as a parquet file ({e}). " + WHY_TAIL)
+    now, stats = _fingerprints(named, _load("parquet", key), made)
+    _check("parquet", "parquet files", key, name or group.name, now, stats, run_signature(group))
     return files
+
+
+def check_recorder(run_dir, files, name: "str | None" = None) -> None:
+    """The files a recorder wrote beside (or in place of) parquet, all in ``run_dir``, as it wrote them, or
+    ChangedOutput. What the Explorer works out from a run and keeps in the same folder is not among them."""
+    run_dir = Path(run_dir).resolve()
+    named = {Path(f).name: Path(f) for f in files if Path(f).is_file()}
+    if not named:
+        return
+    now, stats = _fingerprints(named, _load("recorder", str(run_dir)),
+                               lambda f: {"bytes": f.stat().st_size, "sha256": _sha256(f)})
+    _check("recorder", "recorder files", str(run_dir), name or run_dir.name, now, stats, run_signature(run_dir))
 
 
 def first_seen(group) -> "str | None":
@@ -207,31 +274,34 @@ def first_seen(group) -> "str | None":
 
 # ------------------------------------------------------------------------------------ xarray (zarr)
 
-def zarr_fingerprint(group: Path) -> dict:
-    out = {}
-    for p in sorted(Path(group).rglob("*")):
-        if not p.is_file():
-            continue
-        rel = str(p.relative_to(group))
-        if p.name in ("zarr.json", ".zarray", ".zgroup", ".zattrs", ".zmetadata"):
-            out[rel] = {"bytes": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-        else:
-            out[rel] = {"bytes": p.stat().st_size}
-    return out
+ZARR_META = ("zarr.json", ".zarray", ".zgroup", ".zattrs", ".zmetadata")
+
+
+def _grown(rel: str, then: dict, cur: dict) -> bool:
+    """Whether the array a chunk belongs to has another shape than when it was last read."""
+    for d in Path(rel).parents:
+        for n in ("zarr.json", ".zarray"):
+            m = str(d / n)
+            if m in then and m in cur and cur[m].get("shape") is not None:
+                return then[m].get("shape") != cur[m].get("shape")
+    return False
 
 
 def check_zarr(group) -> None:
     """A zarr lineage group as its run wrote it, before it is converted, or ChangedOutput. A chunk
-    already seen must keep its size. A metadata file may change only as the store grows: an
+    already seen must keep its contents (its size, where its array has grown). A metadata file may change only as the store grows: an
     array's shape may get longer and attributes may be added (a new generation's), but its type,
     chunking, codecs and every attribute already there must not change."""
     group = Path(group).resolve()
     key = str(group)
-    now = zarr_fingerprint(group)
-    meta_now = {r: _meta_parts(group / r) for r, fp in now.items() if "sha256" in fp}
+    found = {str(p.relative_to(group)): p for p in sorted(group.rglob("*")) if p.is_file()}
+    now, stats = _fingerprints(found, _load("zarr", key), lambda f: {"bytes": f.stat().st_size, "sha256": _sha256(f)})
+    is_meta = lambda r: Path(r).name in ZARR_META             # noqa: E731
+    meta_now = {r: _meta_parts(group / r) for r in now if is_meta(r)}
     with _LOCK:
         rec = _load("zarr", key) or {"path": key, "first_seen": _now(), "files": {}, "meta": {}}
-        chunks_then = {r: fp for r, fp in rec["files"].items() if "sha256" not in fp}
+        chunks_then = {r: {"bytes": fp["bytes"]} if _grown(r, rec.get("meta", {}), meta_now) else fp
+                       for r, fp in rec["files"].items() if not is_meta(r)}
         changed = _diff("zarr", chunks_then, now)
         for r, then in rec.get("meta", {}).items():
             cur = meta_now.get(r)
@@ -240,6 +310,7 @@ def check_zarr(group) -> None:
         if changed:
             _refuse(group.name, "zarr chunks and metadata", rec, changed)
         rec["files"] = {**rec["files"], **now}
+        rec["stats"] = {**rec.get("stats", {}), **stats}
         rec["meta"] = {**rec.get("meta", {}), **meta_now}
         _save("zarr", key, rec)
 

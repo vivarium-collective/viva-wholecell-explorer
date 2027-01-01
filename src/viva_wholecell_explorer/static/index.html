@@ -187,6 +187,9 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .plotlist li .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .plotlist li button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; }
 .plotlist li button:hover { color: var(--bad); }
+.app.refusedrun #content, .app.refusedrun #side { display: none; }
+.app.refusedrun { grid-template-columns: minmax(0, 1fr); }
+#refused { overflow-wrap: anywhere; }
 /* Whatever responds to a click shows the hand: native controls while they can be used, the roles that stand for
    them, and drawn things marked .clk; a control that cannot be used, the no-entry sign */
 button:not(:disabled), summary, select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled),
@@ -1569,6 +1572,7 @@ body.pldrag, body.pldrag * { user-select: none; }
       <div class="bgroups" id="browse-row"></div>
       <div class="demopages" id="demopages" hidden></div>
     </section>
+    <section class="panel" id="refused" role="alert" hidden></section>
     <div id="content" hidden></div>
   </main>
 </div>
@@ -2418,8 +2422,26 @@ const apiUrl = (u) => typeof u === "string" && u.startsWith("/api/") ? u.slice(1
 window.fetch = (u, o) => {
   if (typeof u === "string" && u.startsWith("/api/") && !u.startsWith("/api/runs") && runState.run && !/[?&]run=/.test(u))
     u += (u.includes("?") ? "&" : "?") + "run=" + encodeURIComponent(runState.run);
-  return _fetch(apiUrl(u), o);
+  const got = _fetch(apiUrl(u), o);
+  if (typeof u === "string" && u.startsWith("/api/")) got.then((r) => {
+    if (r.status === 409) r.clone().json().then((d) => { if (d.changed_output && d.run) { REFUSED_RUNS[d.run] = d.error; sayRefused(); } }).catch(() => {});
+  }, () => {});
+  return got;
 };
+// a run whose output changed after the Explorer first read it: the server answers nothing about it, and says why. Said once,
+// over the page and in place of it: each part of the page would otherwise say in its own way that it has no data
+const REFUSED_RUNS = {};                    // run -> why; until the page is loaded again
+const refusedPill = (name) => `<span class="pill lbstat bad" title="${esc(REFUSED_RUNS[name])}">⚠ output modified</span>`;
+function sayRefused() {
+  const why = REFUSED_RUNS[runState.run], el = $("#refused");
+  // pages that are not about the open run stay readable, to choose another from
+  const about = location.hash.length > 1 && !/^#(runs|compare|how|groups|study)\b/.test(location.hash);
+  el.hidden = !(why && about);
+  $("#app").classList.toggle("refusedrun", !el.hidden);
+  const pill = document.querySelector(".lbstat");                    // drawn before the answer came: not "verified" beside it
+  if (why && pill) pill.outerHTML = refusedPill(runState.run);
+  if (!el.hidden) el.innerHTML = `<h2>Run not displayed</h2><p>${esc(why)}</p><p><a href="#runs">Choose another run</a></p>`;
+}
 const runLabel = (x) => x.recorded ? `${x.recorded.label || x.recorded.experiment_id} · gen ${x.recorded.generation} · recorded`
   : `${x.name}${x.replay ? ` · gen ${x.generation}` : ""}`;
 const lineageOf = (x) => x.replay ? x.replay.experiment_id : x.recorded ? x.recorded.experiment_id : "";
@@ -2628,6 +2650,7 @@ async function refreshRunMenu() {
 // A replay or recorded generation links to its lineage. This pill is the one place a run's problems
 // (its warn flags) are shown at the top of every page; the whole-cell page spells them out.
 function runStatusPill(x) {
+  if (x && REFUSED_RUNS[x.name]) return refusedPill(x.name);
   if (!x) return "";
   const lines = [`seed ${x.seed} · ${mins(x.verified_until_s)} min${!x.divided ? ", did not divide" : endsCut(x) && isRecorded(x) ? ", divided" : ", to division"}${endsText(x)}`];
   if (x.ends && x.ends.state === "unchecked") lines.push(`Whether the output reaches the division could not be checked: ${x.ends.why}.`);
@@ -2729,6 +2752,7 @@ async function switchRun(name, redraw = true) {
     }
   }
   runState.run = name; runState.data = null; runState.order = null;
+  sayRefused();
   try { localStorage.setItem("v2e-run", name); } catch (e) { /* private window */ }
   await carryComparison();
   syncRunInURL();
@@ -3639,6 +3663,7 @@ async function loadRun(e, comp) {
     return;
   }
   const r = await fetch(`/api/run-molecule?id=${encodeURIComponent(e.id)}&run=${encodeURIComponent(runState.run)}`).then((x) => x.json());
+  if (r.error) { box.innerHTML = `<p class="cat">${esc(r.error)}</p>`; return; }
   runState.data = r; runState.entity = e;
   // default species: the requested compartment, else the busiest one
   const busy = (s) => s.writers.reduce((a, w) => a + w.made + w.used, 0);
@@ -15724,6 +15749,11 @@ async function loadMap() {
   if (MAP.only) params.set("only", MAP.only);
   if (MAP.hideWater && !MAP.only) params.set("exclude", "WATER,PROTON");
   MAP.data = await fetch(`/api/process-map?${params}`).then((r) => r.json());
+  if (MAP.data.error) {
+    const host = document.getElementById("maphost");
+    if (host) host.innerHTML = `<p class="cat">${esc(MAP.data.error)}</p>`;
+    return;
+  }
   const run = MAP.data.run;
   if (MAP.data.needs_replay) {
     const host = document.getElementById("maphost"), list = document.getElementById("maplist");
@@ -15890,6 +15920,7 @@ function bringTo(find, mark = false) {
 const atPlace = (at) => [...document.querySelectorAll("#content [data-at]")].find((x) => x.dataset.at === at) || null;
 
 function fromHash() {
+  sayRefused();
   $("#app").classList.toggle("browsing", hashParams().has("browse"));
   { const page = (location.hash.match(/^#(map|how|plots|media|cell|genome|metabolism|network)\b/) || [])[1];
     if (page === "metabolism" && !supports("metabolism") && supports("network")) { location.replace("#network"); return; }   // no maps: all reactions

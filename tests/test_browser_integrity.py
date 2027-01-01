@@ -10,12 +10,15 @@ import json
 import sqlite3
 from pathlib import Path
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
 from viva_wholecell_explorer import integrity
-from viva_wholecell_explorer.integrity import ChangedOutput, check_parquet, check_sqlite, check_zarr
+from viva_wholecell_explorer.integrity import ChangedOutput, check_parquet, check_recorder, check_sqlite, check_zarr
+from viva_wholecell_explorer.run_view import RunLedger
+from viva_wholecell_explorer.server import Handler
 
 
 @pytest.fixture(autouse=True)
@@ -99,6 +102,121 @@ def test_an_unreadable_file_is_refused_not_a_crash(tmp_path):
         check_parquet(lin, [f])
 
 
+def _one_value(f: Path, at: int, by: float) -> None:
+    """One value of a file changed, its size, minimum and maximum as they were."""
+    t = pq.read_table(f)
+    v = t["listeners__mass__dry_mass"].to_pylist()
+    v[at] += by
+    pq.write_table(t.set_column(1, "listeners__mass__dry_mass", pa.array(v)), f)
+
+
+def test_one_value_changed_within_the_range_of_its_column_is_refused(tmp_path):
+    """The size, the rows and the footer's minimum and maximum are all as before: only the contents tell."""
+    lin = tmp_path / "run"
+    f = _pq(lin / "history" / "generation=1" / "agent_id=0" / "0.pq")
+    check_parquet(lin, [f])
+    before = integrity.parquet_fingerprint(f)
+    _one_value(f, 2, 0.5)
+    after = integrity.parquet_fingerprint(f)
+    assert {k: v for k, v in before.items() if k != "sha256"} == {k: v for k, v in after.items() if k != "sha256"}
+    with pytest.raises(ChangedOutput, match="its values"):
+        check_parquet(lin, [f])
+
+
+def test_a_file_not_written_to_is_hashed_once(tmp_path, monkeypatch):
+    lin = tmp_path / "run"
+    files = _history(lin)
+    check_parquet(lin, files)
+    integrity._FP_CACHE.clear()                                   # as after a restart
+    monkeypatch.setattr(integrity, "_sha256", lambda f: pytest.fail(f"read again: {f}"))
+    assert check_parquet(lin, files) == files
+
+
+def test_an_edit_that_sets_the_time_back_is_refused(tmp_path):
+    import os
+    lin = tmp_path / "run"
+    f = _pq(lin / "history" / "generation=1" / "agent_id=0" / "0.pq")
+    check_parquet(lin, [f])
+    st = f.stat()
+    _one_value(f, 2, 0.5)
+    os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+    with pytest.raises(ChangedOutput):
+        check_parquet(lin, [f])
+
+
+def test_a_record_made_before_contents_were_hashed_gets_the_hash(tmp_path):
+    lin = tmp_path / "run"
+    f = _pq(lin / "history" / "generation=1" / "agent_id=0" / "0.pq")
+    check_parquet(lin, [f])
+    p = next(integrity.ROOT.glob("parquet_*.json"))
+    rec = json.loads(p.read_text())
+    del rec["stats"]
+    for fp in rec["files"].values():
+        del fp["sha256"]
+    p.write_text(json.dumps(rec))
+    assert check_parquet(lin, [f])                                 # what it holds agrees: not refused
+    assert all("sha256" in fp for fp in json.loads(p.read_text())["files"].values())
+    _one_value(f, 2, 0.5)
+    with pytest.raises(ChangedOutput):
+        check_parquet(lin, [f])
+
+
+# --------------------------------------------------------------------------------- recorder files
+
+def _recording(d: Path, created="2027-01-01T10:00:00", x=1.0):
+    d.mkdir(parents=True, exist_ok=True)
+    for name in ("ledger.npz", "measurements.npz"):
+        np.savez(d / name, values=np.array([x, 2.0, 3.0]))
+    (d / "meta.json").write_text(json.dumps({"created": created}))
+    return [d / "ledger.npz", d / "measurements.npz"]
+
+
+@pytest.mark.parametrize("which", [0, 1])
+def test_a_recorders_file_changed_after_it_was_read_is_refused(tmp_path, which):
+    d = tmp_path / "rec"
+    files = _recording(d)
+    check_recorder(d, files)
+    check_recorder(d, files)
+    np.savez(files[which], values=np.array([1.5, 2.0, 3.0]))
+    with pytest.raises(ChangedOutput, match=f"my run: output modified.*{files[which].name}"):
+        check_recorder(d, files, name="my run")
+    integrity.forget(d)
+    check_recorder(d, files)
+
+
+def test_a_recording_made_again_is_first_seen_then(tmp_path):
+    d = tmp_path / "rec"
+    check_recorder(d, _recording(d))
+    check_recorder(d, _recording(d, created="2027-01-01T11:00:00", x=7.0))
+
+
+def test_what_the_explorer_works_out_from_a_run_may_be_made_again(tmp_path):
+    d = tmp_path / "rec"
+    run = RunLedger.__new__(RunLedger)
+    run.dir, run.name, run.meta = d, "rec", {"measurements": "measurements.npz"}
+    _recording(d)
+    np.savez(d / "cell_series.npz", v=[1])
+    run.verify_output()
+    np.savez(d / "cell_series.npz", v=[2])
+    run.verify_output()
+
+
+def test_a_run_drawn_from_memory_is_refused_when_its_output_changed(tmp_path):
+    """Most pages read the ledger in memory or a series made earlier: the run is asked before each answer."""
+    d = tmp_path / "rec"
+    _recording(d)
+    f = _pq(d / "parquet" / "history" / "generation=1" / "agent_id=0" / "0.pq")
+    run = RunLedger.__new__(RunLedger)
+    run.dir, run.name, run.meta = d, "rec", {"parquet_dir": str(d / "parquet"), "generation": 1}
+    h = Handler.__new__(Handler)
+    h.runs = {"rec": run}
+    assert h._run({"run": "rec"}) is run
+    _one_value(f, 2, 0.5)
+    with pytest.raises(ChangedOutput, match="^rec: output modified") as e:
+        h._run({"run": "rec"})
+    assert e.value.run == "rec"                                   # the page says it in place of this run only
+
+
 # ------------------------------------------------------------------------------------------ zarr
 
 def _zarr(group: Path, shape=(6,), attrs=None, chunk=b"\x01" * 40):
@@ -116,10 +234,14 @@ def test_a_zarr_store_that_grows_is_allowed(tmp_path):
     _zarr(g, shape=(12,), attrs={"gen=1": {"agent": "0"}, "gen=2": {"agent": "00"}})   # a generation added
     (g / "dry_mass" / "c" / "1").write_bytes(b"\x02" * 40)
     check_zarr(g)
+    _zarr(g, shape=(14,), attrs={"gen=1": {"agent": "0"}, "gen=2": {"agent": "00"}})
+    (g / "dry_mass" / "c" / "1").write_bytes(b"\x04" * 40)                              # its last chunk filled up
+    check_zarr(g)
 
 
 @pytest.mark.parametrize("edit", [
     lambda g: (g / "dry_mass" / "c" / "0").write_bytes(b"\x01" * 44),                 # a chunk rewritten
+    lambda g: (g / "dry_mass" / "c" / "0").write_bytes(b"\x03" * 40),                 # and at the same size
     lambda g: _zarr(g, attrs={"gen=1": {"agent": "1"}}),                               # an attribute changed
     lambda g: (g / "dry_mass" / "zarr.json").write_text(json.dumps(
         {"node_type": "array", "shape": [6], "data_type": "float32", "chunk_grid": {"chunk_shape": [6]}})),

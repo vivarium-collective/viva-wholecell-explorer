@@ -464,6 +464,17 @@ def _run_gone(r) -> bool:
     return isinstance(d, Path) and not (d / "meta.json").exists()
 
 
+def _as_written(run):
+    """``run``, or ChangedOutput: one opened before its files changed is refused now too, not served from memory."""
+    if run is not None and hasattr(run, "verify_output"):
+        try:
+            run.verify_output()
+        except lineages_mod.ChangedOutput as e:
+            e.run = run.name                    # the page says it once, in place of everything about this run
+            raise
+    return run
+
+
 class RunRegistry(dict):
     """The recorded runs the Explorer lists, by name. ``refresh()`` picks up
     runs recorded (or replayed) after the server started, so a finished replay
@@ -992,7 +1003,7 @@ class Handler(BaseHTTPRequestHandler):
             raise
         except lineages_mod.ChangedOutput as e:
             # a distilled file changed after its run: refused with the reason, not shown
-            self._json({"error": str(e), "changed_output": True}, 409)
+            self._json({"error": str(e), "changed_output": True, "run": getattr(e, "run", None)}, 409)
         except Exception as e:
             traceback.print_exc()
             try:
@@ -1431,7 +1442,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/replay-diff":
             # where a replay differs from its original: the columns its check flagged, each
             # as recorded in both (the whole-cell page's "Where it differs")
-            run = self.runs.get(qs.get("run", ""))
+            run = _as_written(self.runs.get(qs.get("run", "")))
             rp = (run.meta.get("replay") or {}) if run is not None else {}
             c = rp.get("check") or {}
             if not rp or not c.get("compared"):
@@ -1544,7 +1555,7 @@ class Handler(BaseHTTPRequestHandler):
         """Why a request about a run has none: the run it names cannot be found, or there is none."""
         name = qs.get("run", "")
         if name in REFUSED:
-            return {"error": REFUSED[name], "changed_output": True}, 409
+            return {"error": REFUSED[name], "changed_output": True, "run": name}, 409
         if name:
             return {"error": f"run {name!r} not found (moved, deleted, or output cleared)"}, 404
         return {"error": "no recorded runs"}, 404
@@ -1564,10 +1575,7 @@ class Handler(BaseHTTPRequestHandler):
                     got = self.runs.open_recorded(name)
                 except Exception:                    # noqa: BLE001 -- not openable: not found
                     got = None
-        if got is not None and hasattr(got, "verify_output"):
-            # a run opened before its files changed: refused now too, not served from memory
-            got.verify_output()
-        return got
+        return _as_written(got)
 
     # ---- what differs from the compared run, lineage or seeds
     def _compare_sides(self, qs) -> "dict | None":
@@ -1648,6 +1656,7 @@ class Handler(BaseHTTPRequestHandler):
         ref_name = qs.get("ref") or "main"
         ref_run = None if ref_name == "main" else (self.runs.get(ref_name) or
                                                    (self.runs.open_recorded(ref_name) if hasattr(self.runs, "open_recorded") else None))
+        _as_written(ref_run)
         if ref_name != "main" and ref_run is None:
             return {"error": f"no run {ref_name!r}"}, 404
         # a run whose model build is not on this machine cannot be compared: say so, rather than
@@ -1891,7 +1900,7 @@ class Handler(BaseHTTPRequestHandler):
         got = self._matched(key)
         if got is None:
             return None
-        ra, rb = self.runs.get(qs.get("run", "")), self.runs.get(qs.get("vsrun", ""))
+        ra, rb = (_as_written(self.runs.get(qs.get(k, ""))) for k in ("run", "vsrun"))
         if not (ra is not None and rb is not None and hasattr(ra, "offsets") and hasattr(rb, "offsets")):
             return got
         k = (key, ra.name, rb.name)

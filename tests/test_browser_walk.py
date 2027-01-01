@@ -563,6 +563,25 @@ def test_a_run_that_is_gone_is_said(page, with_run):
     assert p.pg.evaluate("[runState.run, runState.compare]") == [RUN, None]
 
 
+def test_a_run_whose_output_changed_is_refused_once_with_the_reason(page, with_run):
+    """In place of the page, not beside parts that say in their own words that nothing was recorded; the list of
+    runs stays readable, to choose another from."""
+    p = page(with_run)
+    p.open(f"/?run={RUN}#cell", "#content h2", timeout=FIRST_WAIT_MS)
+    assert p.pg.locator("#refused").is_hidden()
+    body = json.dumps({"error": f"{RUN}: output modified since first read", "changed_output": True, "run": RUN})
+    # what the server refuses of such a run on these pages; the list of runs is not about one
+    p.pg.route(re.compile(r"/api/(catalog|cell|checks|differences|measurements|recorded)\?.*run="), lambda route: route.fulfill(status=409, content_type="application/json", body=body))
+    p.open("/", "#landing")
+    for at in ("measure", "plots=global_time", "cell"):
+        p.open(f"/?run={RUN}#{at}", "#refused")
+        assert "output modified since first read" in p.text("#refused")
+        assert p.pg.locator("#content").is_hidden() and "output modified" in p.text(".lbstat")
+        assert p.pg.evaluate("document.documentElement.scrollWidth <= innerWidth")       # a long file path wraps
+    p.to("runs", "#content h1, #content h2")
+    assert p.pg.locator("#refused").is_hidden() and RUN in p.text("#content")
+
+
 def test_the_cell_players_cards_fit_a_large_window(page, with_run):
     """Loaded, with every line of words in: the drawings' column ends inside the window with nothing cut off, the charts'
     column ends with it, and the page has nothing to scroll to. A lower window keeps the charts' own height."""
