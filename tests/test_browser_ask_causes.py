@@ -248,9 +248,7 @@ def test_causes_gathers_each_fact_from_the_tool_that_answers_it(monkeypatch):
 
 def test_causes_says_what_it_could_not_find(monkeypatch):
     reg, _, _ = _model()
-    plain = SimpleNamespace(name="recorded:lin:1", meta={"generation": 1}, species_index={"PROT-X[c]": 0},
-                            species=lambda sp: {"time": TIMES, "count": np.arange(len(TIMES)) + INITIAL}
-                            if sp == "PROT-X[c]" else None,
+    plain = SimpleNamespace(name="recorded:lin:1", meta={"generation": 1}, species_index={"PROT-X[c]": 0}, times=TIMES,
                             bulk_counts=lambda sp: np.arange(len(TIMES)) if sp == "PROT-X[c]" else None)
     h, ask_routes = _handler(reg, {"PROT-X": {"compartments": [{"species": "PROT-X[c]"}]}})
     monkeypatch.setattr(ask_routes, "REFS", ask.Refs(None))

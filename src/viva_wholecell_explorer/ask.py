@@ -88,7 +88,8 @@ TOOLS = {   # name: (summary, description, parameters in order, required)
                 ["run", "query", "limit"], ["run"]),
     "summarize": ("summarize one recorded field over a time window",
                   "First, last, min and max (each with its time), mean and change, over the recorded time steps in the "
-                  "window; time steps with no value are counted, never filled. Never returns the series.",
+                  "window; time steps with no value are counted, never filled. A replay's molecule count before its first "
+                  "time step, where it differs, is given apart as before_first_step. Never returns the series.",
                   ["run", "field", "t0", "t1"], ["run", "field"]),
     "compare": ("compare one field over a window in two runs",
                 "Both summaries, and their differences only when both runs used the same model data; otherwise a "
@@ -365,10 +366,11 @@ def _read(run, column: str):
     from viva_wholecell_explorer.run_view import history_table
     if column.startswith("bulk:"):
         sp = column[5:]
-        sres = run.species(sp) if hasattr(run, "species") else None
-        if sres is None:
+        # the recorded steps only: a replay's species() puts the state before the first step in front of them
+        counts = run.bulk_counts(sp) if hasattr(run, "bulk_counts") else None
+        if counts is None:
             return "this run kept no count for that species"
-        return (np.asarray(sres["time"], dtype=float), np.asarray(sres["count"], dtype=float))
+        return (np.asarray(run.times, dtype=float), np.asarray(counts, dtype=float))
     t = history_table(run, ["global_time", column])
     if column not in t.column_names:
         return "this run did not keep that field"
@@ -378,6 +380,17 @@ def _read(run, column: str):
             return "that field holds a list per time step; summarize reads one number per time step"
         v = np.array([np.nan if x is None else x for x in v], dtype=float)
     return (np.asarray(t["global_time"].to_numpy(), dtype=float), np.asarray(v, dtype=float))
+
+
+BEFORE_MEANING = ("the count in the state the run started from, before its first time step: not a recorded time step, so "
+                  "it is not in first, min, max, mean or the change")
+
+
+def _before_first_step(run, species: str) -> "float | None":
+    """A molecule's count in the state a replay started from; None for a run that does not keep that state."""
+    i = (getattr(run, "species_index", None) or {}).get(species)
+    initial = getattr(run, "initial", None)
+    return None if i is None or initial is None else _num(initial[i])
 
 
 def _window(time: np.ndarray, t0, t1) -> "tuple[np.ndarray, str | None]":
@@ -444,6 +457,9 @@ def summarize(run, refs: Refs, meas: "dict | None", column: str, t0=None, t1=Non
         }
         if vk[0] == 0:
             out["derived_note"] = "the first value is 0, so there is no percent or fold change"
+        before = _before_first_step(run, column[5:]) if column.startswith("bulk:") and sel[0] else None
+        if before is not None and before != float(vk[0]):
+            out["before_first_step"] = {"value": before, "meaning": BEFORE_MEANING}
         if (~ok).any():
             out["values_note"] = "computed over the time steps that recorded a value only; empty time steps were not filled"
     flags = list(getattr(run, "gen_flags", None) or [])
@@ -584,6 +600,10 @@ def changed_by(run, refs: Refs, molecule: str, t0: "float | None" = None, t1: "f
                         # the processes the chat's buttons open: the three that changed it most, net
                         data={"places": [{"label": r["process"], "path": r["path"]}
                                          for r in sorted(rows, key=lambda r: -abs(r["net"]))[:3] if r["net"]]})}
+    if k0 == 0 and start != int(counts[0]):
+        out["first_recorded"] = {"t_s": float(times[0]), "value": int(counts[0])}
+        out["count_at_start_note"] = ("count_at_start is the state before the first time step, so that the nets add up from "
+                                      "it; it is not a recorded time step. The first recorded count is first_recorded")
     if rest:
         out["other_processes"] = {"n": len(rest), "made": sum(r["made"] for r in rest),
                                   "used": sum(r["used"] for r in rest), "net": sum(r["net"] for r in rest)}
@@ -842,6 +862,7 @@ def _allowed(summary: dict) -> list:
     for k in ("mean", "change_last_minus_first", "change_percent", "fold_change_last_over_first"):
         if k in v:
             vals.append(v[k])
+    vals += _numbers(summary.get("before_first_step"))
     vals += [summary.get("ticks_in_window"), (summary.get("cite") or {}).get("generation")]
     for w in summary.get("window_s") or []:
         vals.append(w / 60.0)
