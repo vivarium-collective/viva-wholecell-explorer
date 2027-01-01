@@ -156,13 +156,22 @@ def test_a_recording_of_viva_mgen_checks_every_bin_and_names_species_as_its_inde
     from viva_wholecell_explorer_builders.mgen import build_sha256
     assert meta["sim_data_sha256"] == build_sha256(REPO / "datasets")
     unmatched = {f"{k}[c]" for k in meta["unmatched_gene_keys"]} | {f"{k}_MONOMER[c]" for k in meta["unmatched_gene_keys"]}
-    unmatched |= set(meta["non_coding_protein_entries"])     # the model's own, listed: no molecule page
+    unmatched |= set(meta["non_coding_protein_entries"])     # the model's own, listed
     from viva_wholecell_explorer import builders
     index = builders.build_now("name_index", REPO / "datasets", REPO, tmp_path / "idx")
     species = {c["species"] for e in index["entries"].values() for c in e["compartments"]}
     named = [s for s in run.bulk_ids if s not in unmatched]
     assert named and all(s in species for s in named)          # each is a molecule page's own species
-    assert all(s not in species for s in unmatched & set(run.bulk_ids))
+    # of those, a protein amount that changes has a page under the model's name for it, and its list row its amounts
+    from viva_wholecell_explorer.catalog import bulk_change, proteins
+    change = bulk_change(run)
+    moved = {s for s in unmatched if s.endswith("_MONOMER[c]") and s in change and change[s] != (0.0, 0.0)}
+    kept = {c["species"] for e in index["entries"].values() if e.get("kept_as") for c in e["compartments"]}
+    assert moved and moved <= kept
+    from types import SimpleNamespace
+    reg = builders.build_now("regulation", REPO / "datasets", REPO, tmp_path / "idx")
+    rows = {r["id"]: r for r in proteins(SimpleNamespace(**index), reg, run)[1]}
+    assert all((rows[s[:-3]]["start"], rows[s[:-3]]["end"]) == change[s] and rows[s[:-3]]["kept_as"] for s in moved)
     assert run.read_history(["listeners__physiology__mass"]).num_rows == meta["n_ticks"] + 1
     # every reaction's flux, each bin, by the reaction ids its name index gives its metabolic reactions
     from viva_wholecell_explorer.run_view import ReactionFluxes

@@ -148,7 +148,7 @@ def test_a_recording_with_nothing_wrong_passes():
     (lambda run: run.bulk_ids.__setitem__(0, "STRAY[c]"), "every recorded species has a page"),
     (lambda run: run.bulk_ids.__setitem__(0, run.bulk_ids[1]), "each molecule is listed once"),
     (lambda run: run.meta.update(non_coding_protein_entries=["G2_MONOMER[c]"]),
-     "species the recording says have no page indeed have none"),
+     "species the recording says are no single gene's are on no gene's page"),
     (lambda run: run.writers.append({"path": "a_ghost", "label": "a ghost"}), "every process credited"),
     (lambda run: run.initial.__setitem__(1, 999.0), "starting counts are the model's"),
 ])
@@ -165,6 +165,10 @@ def test_a_species_the_recording_explains_needs_no_page():
     run = _Run(index, ROWS, extra_species=["shared[c]", "shared_MONOMER[c]"],
                meta={"unmatched_gene_keys": {"shared": ["G7", "G8"]}})
     assert cf.check_recording(index, run, cat).ok
+    # nor is a page under the recorded name a mistake, when it says why it is no gene's
+    index["entries"]["shared_MONOMER"] = dict(index["entries"]["G2_MONOMER"], gene=None, kept_as={"why": "two genes share it", "genes": []},
+                                              compartments=[{"tag": "c", "species": "shared_MONOMER[c]", "count": None}])
+    assert not any("no gene's page" in f for f in _failed(cf.check_recording(index, run, cat)))
 
 
 # --------------------------------------------------------------------------- #

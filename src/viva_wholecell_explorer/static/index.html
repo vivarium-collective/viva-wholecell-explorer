@@ -2076,6 +2076,10 @@ function identifierRows(e, db) {
     ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="Unphosphorylated form">${esc(ec.also.id)}</a>` : ""}${ec.note ? `<span class="idnote">${esc(ec.note)}</span>` : ""}`
     : `<span class="cat">${ec.id ? `<span class="mono">${esc(ec.id)}</span>` : "—"}</span>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="Unphosphorylated form">${esc(ec.also.id)}</a>` : ""}<span class="idnote">${esc(ec.note || (e.reaction_only ? "No database lookup (reaction participant only)." : db.missing) || "")}</span>`]);
   if (e.gene) rows.push(["Gene", `<i>${esc(e.gene.symbol || "")}</i> ${e.gene.url ? `<a class="ext" href="${esc(e.gene.url)}" target="_blank" rel="noopener">${esc(e.gene.id)}</a>` : `<span class="mono">${esc(e.gene.id)}</span>`}`]);
+  // an amount the model keeps under a name that is no single gene's own protein, and the genes it concerns; and back
+  const links = (ids) => ids.map((i) => entLink(i, i)).join(", ");
+  if (e.kept_as) rows.push(["Kept by the model as", `${esc(e.kept_as.why)}${e.kept_as.genes.length ? ` Gene${e.kept_as.genes.length > 1 ? "s" : ""}: ${links(e.kept_as.genes)}.` : ""}`]);
+  if (e.see_kept) rows.push(["See also", `${links(e.see_kept)}: a protein amount the model keeps under that name, not as this gene's own`]);
   return rows;
 }
 document.addEventListener("click", async (ev) => {
@@ -2447,6 +2451,13 @@ const runLabel = (x) => x.recorded ? `${x.recorded.label || x.recorded.experimen
 const lineageOf = (x) => x.replay ? x.replay.experiment_id : x.recorded ? x.recorded.experiment_id : "";
 // a generation opened from its lineage's own output (no replay): what it lacks, and the way to get it
 const isRecorded = (run) => !!(run && run.recorded);
+// which count a molecule's first number is: a replay holds the count its run began with, before any time step; a
+// generation's own output, and what a listener recorded, begin at the first recorded step
+const FROM_BEFORE = "before the first step → end", FROM_FIRST = "first recorded step → end";
+const fromTo = (s, own) => `${own ? FROM_FIRST : FROM_BEFORE}: ${fmt(s.initial)} → ${fmt(s.final)}`;
+// the first recorded count, where it is not the count before the first step
+const firstCount = (s) => s.count && s.count.length > 1 && s.count[1] !== s.initial
+  ? ` ${fmt(s.count[1])} at the first recorded step (${esc(simTime(s.time[1]))}).` : "";
 // the run's model (its cache) is not on this machine: shown with the Explorer's own, never matched to it
 const cacheGone = (name) => runFlags(name).some((f) => f.code === "cache_missing");
 function cacheGoneHTML(run, what) {
@@ -3805,7 +3816,7 @@ function renderRunPanel() {
     <div class="grid">
       <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Count per cell over time</h2>
-          <div class="psub"><span class="mono">${esc(s.species)}</span> · initial → final: ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}).</div></div></div>
+          <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fromTo(s)} (net ${signed(s.net)}).${firstCount(s)}</div></div></div>
         <div class="chart" id="c-count" data-col="${s.species.startsWith("unique:") ? esc(s.species) : `bulk:${esc(s.species)}`}"></div>
       </section>
       ${quiet ? passThroughPanel(s) : `
@@ -4139,7 +4150,7 @@ function renderTuMrna(box, head, run, s) {
     <div class="grid">
       <section class="panel span-2" id="tu-mrna">
         <div class="phead"><div><h2 class="ptitle">mRNA count (this transcription unit)</h2>
-          <div class="psub">Transcripts of <span class="mono">${esc(s.species)}</span>, initial → final: ${fmt(s.initial)} → ${fmt(s.final)}; mean ${s.mean.toFixed(2)}; ≥ 1 copy in ${pct(s.present_frac)} of the run. Source: the run's RNA-counts listener${s.partial ? "; only translatable transcripts are counted (a transcript cleaved by RNA degradation, even unfinished, is excluded)" : ""}. The unit itself is on the DNA; its transcription is below.</div></div></div>
+          <div class="psub">Transcripts of <span class="mono">${esc(s.species)}</span>, ${fromTo(s, true)}; mean ${s.mean.toFixed(2)}; ≥ 1 copy in ${pct(s.present_frac)} of the run. Source: the run's RNA-counts listener${s.partial ? "; only translatable transcripts are counted (a transcript cleaved by RNA degradation, even unfinished, is excluded)" : ""}. The unit itself is on the DNA; its transcription is below.</div></div></div>
         <div class="chart" id="c-count"></div>
       </section>
     </div>`;
@@ -4152,7 +4163,7 @@ function renderTuMrna(box, head, run, s) {
       const d = await fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`);
       x = d && pairSpecies(d, s);
       if (!x || !x.full) return;
-      el.innerHTML = `<div class="phead"><div><h2 class="ptitle">mRNA count (this transcription unit)</h2><div class="psub">Transcripts of <span class="mono">${esc(x.species)}</span>, full-length and nascent, initial → final: ${fmt(x.initial)} → ${fmt(x.final)}; mean ${x.mean.toFixed(2)}.</div></div></div><div class="chart" id="c-count"></div>`;
+      el.innerHTML = `<div class="phead"><div><h2 class="ptitle">mRNA count (this transcription unit)</h2><div class="psub">Transcripts of <span class="mono">${esc(x.species)}</span>, full-length and nascent, ${fromTo(x, true)}; mean ${x.mean.toFixed(2)}.</div></div></div><div class="chart" id="c-count"></div>`;
     } else if (el.classList.contains("cmpview")) el.innerHTML = first;          // back from the other run
     const host = el.querySelector("#c-count");
     const avg = (v) => v.reduce((a, b) => a + b, 0) / v.length;
@@ -4619,7 +4630,7 @@ function renderRecorded(box, head, run, s) {
     <div class="grid">
       <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Count per cell over time</h2>
-          <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}). ${s.from_column ? `Source: distilled column <span class="mono">${esc(s.from_column)}</span>, end of each time step.` : "Source: run output, every time step."}</div></div></div>
+          <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fromTo(s, true)} (net ${signed(s.net)}). ${s.from_column ? `Source: distilled column <span class="mono">${esc(s.from_column)}</span>, end of each time step.` : "Source: run output, every time step."}</div></div></div>
         <div class="chart" id="c-count" data-col="${s.species.startsWith("unique:") ? esc(s.species) : `bulk:${esc(s.species)}`}"></div>
       </section>
       ${flat && flows ? passThroughPanel(s, true) : flows ? `<section class="panel span-2">
@@ -5581,7 +5592,7 @@ function chainPanel(v, e) {
           <dt>initiations/min</dt><dd>${tl.initiations_per_min >= 10 ? fmt(Math.round(tl.initiations_per_min)) : tl.initiations_per_min.toPrecision(2)}</dd>` : ""}
         ${tl && tl.ribosomes_mean != null ? `<dt title="n_ribosomes_per_transcript (ribosome_data, mean after each time step): active ribosomes making this protein; of them, on an mRNA still being transcribed (n_ribosomes_on_partial_mRNA_per_transcript)">active ribosomes (mean)</dt><dd>${tl.ribosomes_mean.toPrecision(3)}</dd>
           ${tl.ribosomes_partial_mean != null ? `<dt title="n_ribosomes_on_partial_mRNA_per_transcript (ribosome_data, mean): of those, the ones on an mRNA an RNA polymerase is still making">of them on nascent mRNA</dt><dd>${tl.ribosomes_partial_mean.toPrecision(2)}</dd>` : ""}` : ""}
-        ${mr && mr.last == null ? `<dt>count, initial → final</dt><dd>${notCounted(mr)}</dd>` : mr ? `<dt>count, initial → final</dt><dd>${fmt(mr.first)} → ${fmt(mr.last)}${mr.ends_before_s > 0 ? ` (last checked step, ${fmt(mr.ends_before_s)} s before the end)` : ""}</dd>` : ""}</dl>
+        ${mr && mr.last == null ? `<dt>count, ${FROM_FIRST}</dt><dd>${notCounted(mr)}</dd>` : mr ? `<dt>count, ${FROM_FIRST}</dt><dd>${fmt(mr.first)} → ${fmt(mr.last)}${mr.ends_before_s > 0 ? ` (last checked step, ${fmt(mr.ends_before_s)} s before the end)` : ""}</dd>` : ""}</dl>
       ${tl && tl.crowded_of ? `<div class="cat" style="font-size:11.5px;margin:2px 0 6px" title="mRNA_is_overcrowded (ribosome_data): its translation probability was capped because its mRNA copies could not fit more ribosomes">${tl.crowded_ticks ? `Ribosome-saturation cap active in ${fmt(tl.crowded_ticks)} of ${fmt(tl.crowded_of)} time steps.` : "Ribosome-saturation cap never active (target = actual)."}</div>` : ""}
       ${mr && mr.last != null ? sparkSVG("sp-prot") : ""}
       ${mr && mr.parts.length > 1 ? `<ul class="parts">${mr.parts.map((p) => `<li><span>${p.id ? entLink(p.id, p.name) : esc(p.kind === "machinery" ? p.where.replace("_", " ") : p.where)}</span><span>${p.mean >= 10 ? compact(p.mean) : p.mean.toPrecision(2)}</span></li>`).join("")}</ul>` : ""}` : "";
@@ -5590,7 +5601,7 @@ function chainPanel(v, e) {
   const order = groups.flatMap((g) => g.members.map((c) => c.id));
   const prots = (v.proteins || []).slice().sort((a, b) => order.indexOf(a.cistron) - order.indexOf(b.cistron));
   const protList = !m && prots.length ? `<div class="cat" style="margin-bottom:6px">${prots.length > 1 ? "Protein products; sources, translation efficiency and complex distribution are on each protein page." : "Sources, translation efficiency and complex distribution are on the protein page."}</div>
-      <table class="ptab"><thead><tr><th>Protein</th>${prots.some((p) => p.run) ? `<th title="Every copy, free or in complexes, active machinery or promoter-bound TFs, summed from the verified per-time-step molecule-change record">Count (initial → final)</th>` : ""}<th>Half-life</th></tr></thead><tbody>
+      <table class="ptab"><thead><tr><th>Protein</th>${prots.some((p) => p.run) ? `<th title="Every copy, free or in complexes, active machinery or promoter-bound TFs, summed from the verified per-time-step molecule-change record">Count (${FROM_FIRST})</th>` : ""}<th>Half-life</th></tr></thead><tbody>
       ${prots.map((p) => `<tr><td>${entLink(p.id, p.name || p.id)}</td>${prots.some((q) => q.run) ? `<td>${p.run && p.run.last == null ? notCounted(p.run) : p.run ? `${fmt(p.run.first)} → ${fmt(p.run.last)}` : "—"}</td>` : ""}
         <td>${hl(p.half_life_min)}</td></tr>`).join("")}</tbody></table>` : "";
   // no run values: say why (the open generation was not replayed; its records are from another
@@ -5828,7 +5839,7 @@ function drawFlow(box, o, s) {
   g += `<text x="${poolX + poolW / 2}" y="${top - 30 - 15 * (poolLines.length - 1)}" text-anchor="middle" style="fill:${C.ink};font-size:12.5px;font-weight:600"><title>${esc(fullName)}</title>${
     poolLines.map((l, i) => `<tspan x="${poolX + poolW / 2}" dy="${i ? 15 : 0}">${esc(l)}</tspan>`).join("")}</text>`;
   g += `<text x="${poolX + poolW / 2}" y="${top - 15}" text-anchor="middle" style="fill:${C.muted};font-size:11px">${s.unique ? "unique-molecule instances" : `pool · ${esc(s.species.slice(s.species.lastIndexOf("[")))}`}</text>`;
-  g += `<text x="${poolX + poolW / 2}" y="${y + 12}" text-anchor="middle" style="fill:${C.muted};font-size:11px">${compact(s.initial)} → ${compact(s.final)} (initial → final)</text>`;
+  g += `<text x="${poolX + poolW / 2}" y="${y + 12}" text-anchor="middle" style="fill:${C.muted};font-size:11px">${compact(s.initial)} → ${compact(s.final)} (${isRecorded(curRun()) ? FROM_FIRST : FROM_BEFORE})</text>`;
   // tick direction
   g += `<line x1="14" y1="${top}" x2="14" y2="${y - 14}" stroke="${C.line}" stroke-width="2"/>
         <polygon points="9,${y - 16} 19,${y - 16} 14,${y - 6}" fill="${C.line}"/>
@@ -8996,7 +9007,9 @@ async function plLineage(name = runState.run) {
   const dur = new Map((L.gens || []).filter((x) => x && x.gen != null).map((x) => [x.gen, x.duration_min]));
   const before = gens.filter((g) => g < gen), known = before.every((g) => Number.isFinite(dur.get(g)) && dur.get(g) > 0);
   const startS = known ? before.reduce((s, g) => s + 60 * dur.get(g), 0) : null;
-  return {gens, gen, runOf, next, prev, kept: L.kept_kind, startS, first: gens[0]};
+  // the earlier ones whose length is the runner's own count of it, not their recorded steps
+  const told = (L.gens || []).filter((x) => x && before.includes(x.gen) && x.length_from === "summary").map((x) => x.gen);
+  return {gens, gen, runOf, next, prev, kept: L.kept_kind, startS, told, first: gens[0]};
 }
 // on into the next generation of the lineage, playing on (the player reopens for it, following the same molecules)
 function plCarry(name) { PLAYER.carry = true; plStop();
@@ -9550,7 +9563,7 @@ function tickTime(t, i, start, lin) {
   const into = lin && lin.startS != null ? lin.startS + age : null;
   const since = into != null ? `${simTime(into)} since the start of generation ${lin.first}` : "";
   return {say: `cell age ${simTime(age)} of ${simTime(life)}${since ? ` · ${since}` : ""} · time step ${fmt(i + 1)}`,
-          title: `Cell age ${simTime(age)} (time since birth) of the ${simTime(life)} recorded${since ? `; ${since} (sum of the earlier generations' durations)` : ""} · time step ${fmt(i + 1)} of ${fmt(t.length)}`};
+          title: `Cell age ${simTime(age)} (time since birth) of the ${simTime(life)} recorded${since ? `; ${since} (sum of the earlier generations' durations${(lin.told || []).length ? `; of generation${lin.told.length > 1 ? "s" : ""} ${lin.told.join(", ")} from the run's summary, not the recorded steps` : ""})` : ""} · time step ${fmt(i + 1)} of ${fmt(t.length)}`};
 }
 function plSeek(i) {
   if (PL_PIN && PL_PIN.i !== i) plUnpin();                       // another time step: the pinned box no longer says what is there

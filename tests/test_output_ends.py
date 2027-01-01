@@ -159,3 +159,23 @@ def test_chat_is_told_that_the_output_ends_early(tmp_path):
     got = ask.summarize(_recording(tmp_path, 4), ask.Refs(None), None, "bulk:A[c]")
     assert [f["code"] for f in got["generation_flags"]] == ["output_cut"]
     assert "generation_flags" not in ask.summarize(_recording(tmp_path, 6), ask.Refs(None), None, "bulk:A[c]")
+
+
+@pytest.mark.parametrize("kind", ["summary", "distilled"])
+def test_a_generations_length_is_its_recorded_steps_where_they_reach_its_division(tmp_path, kind):
+    """The runner's count of a generation's length (here one step too long) is kept only where the steps do not
+    reach the division, or nothing shows that they do; and then it is said to be the summary's."""
+    def lengths(lin):
+        return {g["gen"]: (g["duration_min"], g["length_from"]) for g in lineages.lineage_meta(lin)["gens"]}
+    lin = _lineage(tmp_path, kind)
+    steps = {g: (g_end["ends"]["end_s"] / 60, "steps") for g, g_end in
+             ((x["gen"], x) for x in lineages.lineage_meta(lin)["gens"])}
+    told = {g: (float(len(m)), "summary") for g, m in GROWTH.items()}
+    assert lengths(lin) == steps and all(steps[g][0] < told[g][0] for g in GROWTH)
+    assert lengths(_lineage(tmp_path, kind, cut=CUT)) == steps | {CUT: told[CUT]}
+    unsure = _lineage(tmp_path, kind, mass=False)
+    assert lengths(unsure) == told
+    every = samples.settings(None)
+    assert samples.told_lengths(lin, every) == [] and samples.told_lengths(unsure, every) == list(GROWTH)
+    got = samples.lineage_properties(lin, every, [samples.GEN_TIME])[samples.GEN_TIME]
+    assert got == pytest.approx(np.mean([v for v, _ in steps.values()]))

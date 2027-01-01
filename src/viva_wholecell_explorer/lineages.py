@@ -104,7 +104,8 @@ _META_CACHE: dict = {}
 def lineage_meta(d) -> "dict | None":
     """A lineage's identity and generations, whichever layout; None if ``d`` is
     not a lineage. ``gens``: [{gen, agent_id, duration_min, divided,
-    final_dry_mass_fg, wall_seconds, ends}]; ``ends``: whether a divided generation's output
+    final_dry_mass_fg, wall_seconds, ends, length_from}]; ``length_from``: "summary" where the length is the
+    runner's, not the recorded steps' (``_with_length``); ``ends``: whether a divided generation's output
     reaches its division (endings.py)."""
     d = Path(d).resolve()
     if not d.is_dir():
@@ -213,7 +214,18 @@ def _with_ends(d: Path, summary: Path, how: str, gens: list) -> list:
         ends = _META_CACHE[key]
     except (OSError, ValueError):                # output being written or unreadable: its own pages say so
         ends = {}
-    return [dict(g, ends=ends[g.get("gen")]) if g.get("gen") in ends else g for g in gens]
+    return [_with_length(g, ends.get(g.get("gen"))) for g in gens]
+
+
+def _with_length(g: dict, ends: "dict | None") -> dict:
+    """A summary's generation, its length from its own recorded steps where those reach its division. A runner may
+    count time in longer pieces than a step, so its length can be longer than the cell's. Where the steps do not
+    reach the division, or nothing shows that they do, the summary's length is kept; ``length_from`` says which."""
+    whole = bool(ends) and ends.get("state") == "complete"
+    out = dict(g, length_from="steps" if whole else "summary")
+    if whole:
+        out["duration_min"] = ends["end_s"] / 60
+    return dict(out, ends=ends) if ends else out
 
 
 def _distilled_meta(d: Path) -> "dict | None":
