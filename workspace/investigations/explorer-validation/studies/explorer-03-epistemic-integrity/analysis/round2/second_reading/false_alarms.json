@@ -1,0 +1,153 @@
+{
+ "basal_s0": {
+  "said not recorded": 1,
+  "wrong": [
+   "listeners__fba_results__media_id"
+  ],
+  "said no unit": 65,
+  "unit found in the code": {},
+  "lists": {
+   "proteins": {
+    "said": 0,
+    "marked": 0,
+    "though in the run's list": [],
+    "examples": []
+   },
+   "metabolites": {
+    "said": 0,
+    "marked": 0,
+    "though in the run's list": [],
+    "examples": []
+   },
+   "complexes": {
+    "said": 0,
+    "marked": 0,
+    "though in the run's list": [],
+    "examples": []
+   }
+  }
+ },
+ "with_aa_s0": {
+  "said not recorded": 1,
+  "wrong": [
+   "listeners__fba_results__media_id"
+  ],
+  "said no unit": 65,
+  "unit found in the code": {},
+  "lists": {
+   "proteins": {
+    "said": 0,
+    "marked": 0,
+    "though in the run's list": [],
+    "examples": []
+   },
+   "metabolites": {
+    "said": 0,
+    "marked": 0,
+    "though in the run's list": [],
+    "examples": []
+   },
+   "complexes": {
+    "said": 0,
+    "marked": 0,
+    "though in the run's list": [],
+    "examples": []
+   }
+  }
+ },
+ "recorded:main_basal_seed2_10gen_reference:5": {
+  "said not recorded": 141,
+  "wrong": [
+   "listeners__fba_results__media_id"
+  ],
+  "said no unit": 24,
+  "unit found in the code": {},
+  "lists": {
+   "proteins": {
+    "said": 90,
+    "marked": 90,
+    "though in the run's list": [
+     "ARCA-MONOMER",
+     "BAER-MONOMER",
+     "DCUR-MONOMER",
+     "EG10236-MONOMER",
+     "EG10238-MONOMER",
+     "EG10239-MONOMER",
+     "EG10242-MONOMER",
+     "EG10243-MONOMER",
+     "EG10490-MONOMER",
+     "EG10864-MONOMER",
+     "EG10865-MONOMER",
+     "EG10866-MONOMER",
+     "EG10867-MONOMER",
+     "EG10868-MONOMER",
+     "EG10869-MONOMER",
+     "EG10870-MONOMER",
+     "EG10871-MONOMER",
+     "EG10872-MONOMER",
+     "EG10873-MONOMER",
+     "EG10874-MONOMER"
+    ],
+    "examples": [
+     [
+      "ARCA-MONOMER",
+      "ArcA",
+      "DNA-binding transcriptional dual regulator ArcA"
+     ],
+     [
+      "BAER-MONOMER",
+      "BaeR",
+      "DNA-binding transcriptional activator BaeR"
+     ],
+     [
+      "DCUR-MONOMER",
+      "DcuR",
+      "DNA-binding transcriptional activator DcuR"
+     ],
+     [
+      "EG10236-MONOMER",
+      "replicative DNA helicase",
+      "replicative DNA helicase"
+     ],
+     [
+      "EG10238-MONOMER",
+      "DnaE",
+      "DNA polymerase III subunit alpha"
+     ],
+     [
+      "EG10239-MONOMER",
+      "DNA primase",
+      "DNA primase"
+     ],
+     [
+      "EG10242-MONOMER",
+      "beta sliding clamp",
+      "beta sliding clamp"
+     ],
+     [
+      "EG10243-MONOMER",
+      "DnaQ",
+      "DNA polymerase III subunit epsilon"
+     ],
+     [
+      "EG10490-MONOMER",
+      "ArgP",
+      "DNA-binding transcriptional dual regulator ArgP"
+     ]
+    ]
+   },
+   "metabolites": {
+    "said": 0,
+    "marked": 0,
+    "though in the run's list": [],
+    "examples": []
+   },
+   "complexes": {
+    "said": 0,
+    "marked": 0,
+    "though in the run's list": [],
+    "examples": []
+   }
+  }
+ }
+}

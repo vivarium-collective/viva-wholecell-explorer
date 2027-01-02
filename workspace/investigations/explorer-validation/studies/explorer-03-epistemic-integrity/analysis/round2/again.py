@@ -1,7 +1,7 @@
 """Pages saved before they were ready: list them, or read them again on their own copy.   again.py [go label ...]"""
 import json, os, subprocess, sys, time, urllib.request
 W = os.getcwd(); V = os.path.expanduser("~/.v2ecoli/study7/values/.venv/bin/python")
-LAB = {k: (k, "v2ecoli", "", []) for k in "columns columns2 novalue novalue2 cut cut2 ids ids2 unsourced unsourced2 edited edited2 deleted deleted2".split()}
+LAB = {k: (k, "v2ecoli", "", []) for k in "columns columns2 novalue novalue2 cut cut2 ids ids2 unsourced unsourced2 edited edited2 deleted deleted2 checks novalue3 ids3 edited3".split()}
 M = ["--compare-with", f"{W}/model/viva-mgen", f"{W}/model/viva-mgen/datasets"]
 LAB |= {"units": ("units", "v2ecoli", f"{W}/model_units/v2ecoli", []), "mgen_units": ("units", "mgen", f"{W}/model_units/viva-mgen", []), "mgen_novalue": ("mgen_novalue", "mgen", "", []), "mgen_edited": ("mgen_edited", "mgen", "", []),
         "match": ("match", "v2ecoli", "", M), "match2": ("match2", "v2ecoli", "", M), "unreplayed": ("clean", "v2ecoli", "", []), "clean": ("clean", "v2ecoli", "", []), "mgen_clean": ("clean", "mgen", "", []), "onerep": ("clean", "v2ecoli", "", [])}
