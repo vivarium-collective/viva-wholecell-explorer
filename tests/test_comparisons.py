@@ -318,7 +318,8 @@ def test_the_server_compares_saves_lists_exports_and_deletes(tmp_path, monkeypat
 def _two_compartment_result():
     """A comparison result with molecule A in two compartments (the [p] one tested with the smaller q), B tested
     and not called, and C not tested."""
-    return {"name": "t", "methods": "how", "contrasts": [{"name": "ko vs wt"}],
+    return {"name": "t", "methods": "how", "contrasts": [{"name": "ko vs wt", "weights": {"ko": 1.0, "wt": -1.0}}],
+            "groups": [{"name": "wt", "n": 3}, {"name": "ko", "n": 2}], "n": [[3, 3, 3, 1], [2, 2, 2, 1]],
             "molecules": ["A[c]", "A[p]", "B[c]", "C[c]"],
             "lfc": [[0.4, 2.5, -0.1, 3.0]], "q": [[0.3, 0.001, 0.9, None]], "call": [[0, 1, 0, 0]],
             "status": [["tested", "tested", "tested", "not tested"]]}
@@ -537,6 +538,6 @@ def test_the_quantities_to_compare_include_what_the_catalog_lists_by_name_and_un
 
     from viva_wholecell_explorer import comparison_routes
     field = {"listener": "mass", "column": "listeners__mass__zz_mass", "area": "Cell", "array": False}
-    h = SimpleNamespace(_family=lambda: None, catalog=lambda: {"processes": {}, "listener_fields": [field]})
+    h = SimpleNamespace(_family=lambda: None, catalog=lambda: {"processes": {}, "listener_fields": [field], "column_units": {field["column"]: "fg"}})
     got = {f["key"]: f for f in comparison_routes.fields(h)}
     assert got["col:listeners__mass__zz_mass"]["unit"] == "fg" and got["col:listeners__mass__zz_mass"]["label"] == "zz mass"

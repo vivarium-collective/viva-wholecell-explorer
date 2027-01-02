@@ -27,7 +27,7 @@ Each builder writes one view, run with the model's own Python:
 
 | View | What it gives the Explorer |
 |---|---|
-| `name_index` | every molecule and reaction: names, kinds, compartments, starting counts, what catalyses what |
+| `name_index` | every molecule and reaction: names, kinds, compartments, starting counts, what catalyses what; an amount the model keeps under a name that is no single gene's own (`kept_as`: why, and the genes it concerns) |
 | `process_catalog` | every process: its class, the stores its ports are wired to, its settings and source |
 | `regulation` | genes, their RNAs and proteins, transcription factors, complexes |
 | `model_facts` | the model's lists (amino acids, NTPs, exchanges ...) that pages group things by; where the origin is on the genome (`genome`: `origin`, `length`, and `before`, added to a place counter-clockwise of it; and `sites`: the `origin` and the `terminus`, each `at` its middle and, where known, `from` and `to` its ends, said on hover; and `other_genes`: genes on the genome the model does not simulate, each `id`, `symbol`, `from`, `to`, `forward`, `kind`, left out where not known; and `gene_pages`, where the linked database has a page for each gene: its `url` with `{}` for the gene's id, the ids `missing` from it, and the `note` said of those), so the Cell player can give genome positions and the Genome page can draw every gene (it is offered when `CHROMOSOME` names an `origin`) |

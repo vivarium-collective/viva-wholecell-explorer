@@ -16,12 +16,14 @@ from pathlib import Path
 
 import numpy as np
 
+from viva_wholecell_explorer import molecule_ids
+
 
 
 def _checked(run, files):
     """A run's parquet history files, as it wrote them (integrity.check_parquet), or ChangedOutput."""
     from viva_wholecell_explorer.integrity import check_parquet
-    return check_parquet(run.meta["parquet_dir"], files)
+    return check_parquet(run.meta["parquet_dir"], files, name=getattr(run, "name", None))
 
 def _generation_files(files, meta: dict) -> list:
     """The recorded cell's history files: its generation and agent, not the
@@ -34,6 +36,23 @@ def _generation_files(files, meta: dict) -> list:
         own = [f for f in keep if f"agent_id={agent}" in Path(f).parts]
         keep = own or keep
     return keep or list(files)
+
+
+class NotRecorded(ValueError):
+    """What is asked for is not in the run's output: said to the reader as it is, not as a fault of the Explorer."""
+
+
+def said(exc) -> str:
+    """An error as the page says it: a column the run did not record in words, anything else with its kind."""
+    if isinstance(exc, NotRecorded):
+        return str(exc)
+    gone = re.search(r'Field "([^"]+)" does not exist in schema', str(exc)) if isinstance(exc, KeyError) else None
+    return f"not recorded in this run: {gone.group(1)}" if gone else f"{type(exc).__name__}: {exc}"
+
+
+def is_missing(exc) -> bool:
+    """Whether an error says that the run did not record something."""
+    return isinstance(exc, NotRecorded) or said(exc).startswith("not recorded in this run")
 
 
 def history_table(run, columns):
@@ -73,11 +92,11 @@ def history_batches(run, columns, batch_size=64):
 def declared(run) -> dict:
     """What the model that made a run declares about its output (its ``whole_cell`` module): the model of the checkout
     the run's build lies in, else the Explorer's own. {} where there is none."""
-    from viva_wholecell_explorer import checkout
-    from viva_wholecell_explorer_builders import whole_cell
+    from viva_wholecell_explorer import checkout, units
     cache = (getattr(run, "meta", None) or {}).get("cache_dir")
     try:
-        return whole_cell(checkout.family_of((checkout.find(cache) if cache else None) or checkout.default())) or {}
+        repo = (checkout.find(cache) if cache else None) or checkout.default()
+        return units.whole_cell(checkout.family_of(repo), repo) or {}
     except checkout.NoCheckout:
         return {}
 
@@ -140,7 +159,8 @@ class RunLedger:
         # proteins): a recording says which (meta "counts"); counts are shown as the model keeps them
         self.continuous = self.meta.get("counts") == "continuous" or self.delta.dtype.kind == "f"
         self.bulk_ids = self.meta["bulk_ids"]
-        self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
+        self.species_index = molecule_ids.positions(self.bulk_ids)      # an id listed twice has no count
+        self.repeated_ids = molecule_ids.repeated(self.bulk_ids)
         self.writers = self.meta["writers"]
         # a recorder that writes its per-tick output as measurements.npz, not parquet (viva-mgen's: its
         # environment has no pyarrow) -- read as the run's own output, as a lineage's is (read_history)
@@ -171,6 +191,14 @@ class RunLedger:
             n = self._n_unique_known = self._n_unique + int(self._last_step_open and self._model_confirms_last_step())
         return n
 
+    @property
+    def ends(self) -> "dict | None":
+        """Whether its output reaches the end of the recording (endings.of_run)."""
+        if not hasattr(self, "_ends"):
+            from viva_wholecell_explorer import endings
+            self._ends = endings.of_run(self)
+        return self._ends
+
     def _model_confirms_last_step(self) -> bool:
         """Whether the model's own count of every kind of unique molecule, recorded each tick (the column its
         ``whole_cell`` declares), equals the recorded changes added up, at every tick with the last one."""
@@ -186,6 +214,17 @@ class RunLedger:
             return False
         return all(np.array_equal(t[c].to_numpy(zero_copy_only=False), self._unique_series(u, len(self.times)))
                    for u, c in cols.items())
+
+    def verify_output(self):
+        """Its recorder's files and its own output still as the Explorer first read them (integrity.py), or
+        ChangedOutput. Asked for every request about the run: most pages draw from what is in memory, or from a
+        series made earlier, and would not notice. Cheap: a file is read again only when it was written to."""
+        from viva_wholecell_explorer.integrity import check_recorder
+        names = ["ledger.npz", self.meta.get("measurements"), self.meta.get("reaction_fluxes")]
+        check_recorder(self.dir, [self.dir / n for n in names if n], name=self.name)
+        out = self.meta.get("parquet_dir")
+        if out and Path(out).is_dir():
+            _checked(self, _generation_files(sorted(Path(out).glob("**/history/**/*.pq")), self.meta))
 
     def _measurements(self):
         if getattr(self, "_meas", None) is None:
@@ -265,7 +304,9 @@ class RunLedger:
         """Requested vs granted vs used, per partitioned process, for one species."""
         if not self.has_order:
             return []
-        i = self.species_index[species_id]
+        i = self.species_index.get(species_id)
+        if i is None:
+            return []
         n_ticks = len(self.times)
         rt, rw, ra = self._slice(self.req_offsets, i, self.req_tick, self.req_writer, self.req_amount)
         gt, gp, ga = self._slice(self.grant_offsets, i, self.grant_tick, self.grant_proc, self.grant_amount)
@@ -294,7 +335,9 @@ class RunLedger:
             return None
         n_ticks = len(self.times)
         tick = int(min(max(tick, 0), n_ticks - 1))
-        i = self.species_index[species_id]
+        i = self.species_index.get(species_id)
+        if i is None:
+            return None
         lo, hi = int(self.offsets[i]), int(self.offsets[i + 1])
         t, w, d = self.tick[lo:hi], self.writer[lo:hi], self.delta[lo:hi]
         before = self.count(self.initial[i] + d[t < tick].sum())
@@ -331,6 +374,7 @@ class RunLedger:
             "checked_every_tick": self.checked_every_tick,
             "last_recorded_s": self.last_recorded,
             "divided": m["divided"],
+            "ends": self.ends,
             "n_ticks": m["n_ticks"],
             "sim_data_sha256": m["sim_data_sha256"],
             "cache_dir": m["cache_dir"],
@@ -570,10 +614,17 @@ class MetabolismFluxes:
     reaction's time series is contiguous), in the precision the run recorded: a
     reaction and its reverse can nearly cancel, and rounding each first would
     leave their difference wrong.
+
+    A step whose fluxes were not recorded has none here (NaN), never zeros. The one
+    exception is the run's first step where the model wrote an empty list: metabolism
+    had not run yet (``idle``), so its flows at that step are none, and it is not part
+    of any mean rate.
     """
 
+    COLUMN = "listeners__fba_results__reaction_fluxes"
     FILE = "metabolism_fluxes.npz"
-    VERSION = 2                       # 2: full precision (single before)
+    VERSION = 3                       # 2: full precision (single before); 3: a step without fluxes is NaN (zeros before)
+    idle: "np.ndarray | None" = None  # per row: metabolism had not run yet
 
     def __init__(self, run: RunLedger):
         self.run = run
@@ -594,6 +645,16 @@ class MetabolismFluxes:
         self.flux_t = z["flux_t"]                  # (n_rxn, n_rows)
         self.row_time = z["row_time"]
         self.c2m = z["c2m"]
+        if "given" in z.files:
+            given = z["given"]
+        else:                                      # an older file, its output gone: a step without fluxes was kept as zeros
+            given = np.where((self.flux_t != 0).any(axis=0), 1, 0)
+        self.idle = np.zeros(len(given), dtype=bool)
+        self.idle[:1] = given[:1] == 0
+        lost = (given != 1) & ~self.idle
+        if lost.any() and "given" not in z.files:
+            self.flux_t, self.ex_t = self.flux_t.copy(), self.ex_t.copy()
+            self.flux_t[:, lost] = self.ex_t[:, lost] = np.nan
         self.s_species, self.s_rxn, self.s_coeff = z["s_species"], z["s_rxn"], z["s_coeff"]
         self._row_of_time = {float(t): k for k, t in enumerate(self.row_time)}
 
@@ -603,21 +664,41 @@ class MetabolismFluxes:
 
     @staticmethod
     def _can_build(run: RunLedger) -> bool:
-        return bool(run.meta.get("parquet_dir") and Path(run.meta["parquet_dir"]).exists())
+        """Whether the run's output is there and has the reaction fluxes: output alone does not say so."""
+        if not (run.meta.get("parquet_dir") and Path(run.meta["parquet_dir"]).exists()):
+            return False
+        has = getattr(run, "_has_fluxes", None)
+        if has is None:
+            try:
+                has = MetabolismFluxes.COLUMN in history_schema(run).names
+            except Exception:                  # noqa: BLE001 -- unreadable output: reading it says what is wrong
+                return True
+            try:
+                run._has_fluxes = has
+            except AttributeError:
+                pass
+        return has
 
     def _build(self, path: Path):
         import tempfile
         import os
 
-        cols = ["global_time", "listeners__fba_results__reaction_fluxes",
-                "listeners__enzyme_kinetics__counts_to_molar",
-                "listeners__fba_results__external_exchange_fluxes",
-                "listeners__fba_results__coefficient", "listeners__fba_results__media_id"]
-        t = history_table(self.run, cols)
-        raw = t["listeners__fba_results__reaction_fluxes"].to_numpy(zero_copy_only=False)
-        n = max(len(x) for x in raw)
-        flux = np.stack([np.asarray(x, np.float64) if len(x) == n else np.zeros(n)
-                         for x in raw])
+        to_molar, ex_col, coef_col, media_col = (
+            "listeners__enzyme_kinetics__counts_to_molar", "listeners__fba_results__external_exchange_fluxes",
+            "listeners__fba_results__coefficient", "listeners__fba_results__media_id")
+        t = history_table(self.run, ["global_time", self.COLUMN, to_molar, ex_col, coef_col, media_col])
+        if self.COLUMN not in t.column_names:
+            raise NotRecorded("reaction fluxes not recorded in this run")
+        # the others are of use beside the fluxes: one the run left out is a gap there, and does not hide the fluxes
+        no_value = lambda c: np.full(t.num_rows, np.nan) if c not in t.column_names else t[c].to_numpy().astype(np.float64)      # noqa: E731
+        raw = t[self.COLUMN].to_numpy(zero_copy_only=False)
+        n = max((len(x) for x in raw if x is not None), default=0)
+        # each step: 1 its fluxes, 0 an empty list, -1 nothing or a list cut short
+        given = np.array([-1 if x is None else 1 if len(x) == n else 0 if len(x) == 0 else -1 for x in raw], dtype=np.int8)
+        idle = np.zeros(len(raw), dtype=bool)
+        idle[:1] = given[:1] == 0                  # the run's first step, before metabolism ran: no flow, not a gap
+        none = lambda k, size: np.zeros(size) if idle[k] else np.full(size, np.nan)      # noqa: E731
+        flux = np.stack([np.asarray(x, np.float64) if given[k] == 1 else none(k, n) for k, x in enumerate(raw)])
         met = model_facts(self.run).get("metabolism")
         if not met:
             raise ValueError("metabolic network data unavailable for this model build")
@@ -625,17 +706,18 @@ class MetabolismFluxes:
         rxn_ids = sorted(rs)            # the listener's order (verified against the ledger)
         if len(rxn_ids) != n:
             raise ValueError(f"flux vector length ({n}) differs from the number of reactions in the model build ({len(rxn_ids)})")
-        c2m = t["listeners__enzyme_kinetics__counts_to_molar"].to_numpy().astype(np.float64)
+        c2m = no_value(to_molar)
         # exchange: mmol/gDCW/h x coefficient (g*s/L) / 3600 = mmol/L per tick;
         # / counts_to_molar = molecules. FBA's sign is negative for uptake, so
         # flip it: positive = into the cell. Ids are SORTED (see _shims.py).
         ex_ids = list(met["exchange_molecules"])
-        raw_ex = t["listeners__fba_results__external_exchange_fluxes"].to_numpy(zero_copy_only=False)
-        ex = np.stack([np.asarray(x, np.float64) if len(x) == len(ex_ids)
-                       else np.zeros(len(ex_ids)) for x in raw_ex])
-        coef = t["listeners__fba_results__coefficient"].to_numpy().astype(np.float64)
+        raw_ex = t[ex_col].to_numpy(zero_copy_only=False) if ex_col in t.column_names else [None] * t.num_rows
+        ex = np.stack([np.asarray(x, np.float64) if x is not None and len(x) == len(ex_ids)
+                       else none(k, len(ex_ids)) for k, x in enumerate(raw_ex)])
+        coef = no_value(coef_col)
         ex_counts = -ex * (coef / 3600.0 / c2m)[:, None]
-        media = [m for m in t["listeners__fba_results__media_id"].to_pylist() if m]
+        ex_counts[idle] = 0.0
+        media = [m for m in t[media_col].to_pylist() if m] if media_col in t.column_names else []
         targets = (met.get("homeostatic_targets") or {}).get(media[0] if media else "minimal") or []
         sp_index = self.run.species_index
         rows = [(sp_index[sp], j, float(c)) for j, rid in enumerate(rxn_ids)
@@ -645,7 +727,7 @@ class MetabolismFluxes:
         os.close(fd)
         np.savez(tmp, version=np.array(self.VERSION), rxn_ids=np.asarray(rxn_ids), flux_t=np.ascontiguousarray(flux.T),
                  row_time=t["global_time"].to_numpy().astype(np.float64),
-                 c2m=c2m, ex_ids=np.asarray(ex_ids),
+                 c2m=c2m, ex_ids=np.asarray(ex_ids), given=given,
                  ex_t=np.ascontiguousarray(ex_counts.T),
                  targets=np.asarray(targets, dtype=str),
                  s_species=s_sp.astype(np.int32), s_rxn=s_rx.astype(np.int32),
@@ -655,7 +737,8 @@ class MetabolismFluxes:
 
     def per_tick(self, species_id: str) -> dict | None:
         """One species' change by each reaction at each of the run's ticks (a reaction and its reverse as one),
-        by exchange with the medium, and as metabolism recorded it (None without a ledger)."""
+        by exchange with the medium, and as metabolism recorded it (None without a ledger). A change whose flux
+        was not recorded at a tick is NaN there."""
         run = self.run
         i = run.species_index.get(species_id)
         if i is None:
@@ -669,8 +752,7 @@ class MetabolismFluxes:
         # replay's ledger has it; a generation opened from its lineage does not
         recorded = mw = None
         if hasattr(run, "offsets"):
-            mw = next((k for k, w in enumerate(run.writers)
-                       if w["path"].rsplit("/", 1)[-1] == "ecoli-metabolism"), None)
+            mw = self._writer()
             lo, hi = int(run.offsets[i]), int(run.offsets[i + 1])
             tk, w, d = run.tick[lo:hi], run.writer[lo:hi], run.delta[lo:hi]
             m = (w == mw) & (tk < n_ticks)
@@ -679,15 +761,16 @@ class MetabolismFluxes:
         exchange = np.zeros(n_ticks)
         k = self.ex_ids.get(species_id)
         if k is not None:
+            exchange[:] = np.nan
             exchange[have] = self.ex_t[k, rows[have]].astype(np.float64)
         if not rx.size and (recorded is None or not recorded.any()) and not exchange.any():
             return None
-        inv_c2m = np.zeros(n_ticks)
+        inv_c2m = np.full(n_ticks, np.nan)
         inv_c2m[have] = 1.0 / self.c2m[rows[have]]
         per = {}                         # merged reaction id -> per-tick count contribution
         magnitude = np.abs(exchange)     # per tick: the size of every term, before any cancels
         for j, c in zip(rx.tolist(), co.tolist()):
-            series = np.zeros(n_ticks)
+            series = np.full(n_ticks, np.nan)
             series[have] = self.flux_t[j, rows[have]].astype(np.float64) * c
             magnitude = magnitude + np.abs(series * inv_c2m)
             rid = self.rxn_ids[j]
@@ -698,6 +781,43 @@ class MetabolismFluxes:
         return {"reactions": per, "exchange": exchange, "recorded": recorded, "magnitude": magnitude, "have": have,
                 "exchanged": k is not None, "writer": mw}
 
+    def _writer(self) -> "int | None":
+        """Metabolism's place among the run's processes."""
+        return next((k for k, w in enumerate(getattr(self.run, "writers", None) or [])
+                     if w["path"].rsplit("/", 1)[-1] == "ecoli-metabolism"), None)
+
+    def moved(self) -> list:
+        """The species metabolism changes by more than rounding at some tick, by the fluxes (a reaction and its
+        reverse as one, exchange with the medium left out) or by the recorded change: those a wrong order, sign or
+        unit shows on. Most of a network is made as fast as it is used, so its fluxes add up to nothing whatever
+        their sign."""
+        from scipy.sparse import csr_matrix
+        run = self.run
+        n_sp = len(run.bulk_ids)
+        rows = np.array([self._row_of_time.get(float(t), -1) for t in run.times], dtype=int)
+        rows = rows[rows >= 0]
+        rows = rows[np.isfinite(self.c2m[rows]) & np.isfinite(self.flux_t[:, rows]).all(axis=0)]     # the steps with their fluxes
+        if not rows.size:
+            return []
+        net = csr_matrix((self.s_coeff, (self.s_species, self.s_rxn)), shape=(n_sp, len(self.rxn_ids)))
+        size = abs(net)
+        most, terms = np.zeros(n_sp), np.zeros(n_sp)
+        for k in range(0, len(rows), 256):                       # a few ticks at a time: every species at every tick is large
+            at = rows[k:k + 256]
+            flux = self.flux_t[:, at].astype(np.float64) / self.c2m[at]
+            most = np.maximum(most, np.abs(net @ flux).max(axis=1))
+            terms = np.maximum(terms, (size @ np.abs(flux)).max(axis=1))
+        found = most > 1.0 + 1e-6 * terms                        # split()'s rounding_tol
+        mw = self._writer()
+        if mw is not None and hasattr(run, "offsets"):
+            of = np.repeat(np.arange(len(run.offsets) - 1), np.diff(run.offsets))
+            m = (run.writer == mw) & (run.tick < len(run.times)) & (np.abs(run.delta) > 1)
+            in_network = np.zeros(n_sp, dtype=bool)
+            in_network[self.s_species] = True
+            found[np.unique(of[m])] = True
+            found &= in_network
+        return [int(i) for i in np.flatnonzero(found)]
+
     def split(self, species_id: str, top: int = 15) -> dict | None:
         got = self.per_tick(species_id)
         if got is None:
@@ -705,52 +825,78 @@ class MetabolismFluxes:
         per, exchange, recorded, magnitude, have = (got[x] for x in ("reactions", "exchange", "recorded", "magnitude", "have"))
         n_ticks = len(self.run.times)
         listed = sum(per.values()) if per else np.zeros(n_ticks)
+        known = have & np.isfinite(listed) & np.isfinite(exchange)      # the ticks with every one of its changes
+        gaps = int(n_ticks - known.sum())
+        # a total over the run only where no tick is missing: less than all of it would pass for all
+        whole = lambda v, missing: None if missing else v               # noqa: E731
         remainder = recorded - listed - exchange if recorded is not None else None
         rows_out = []
         for rid, s in per.items():
             made, used = float(s[s > 0].sum()) + 0.0, float(-s[s < 0].sum()) + 0.0
-            if made or used:
-                rows_out.append({"reaction": rid, "made": made, "used": used, "net": made - used})
-        rows_out.sort(key=lambda r: -(r["made"] + r["used"]))
+            lost = int((~np.isfinite(s)).sum())
+            if made or used or lost == n_ticks > 0:
+                row = {"reaction": rid, "made": whole(made, lost), "used": whole(used, lost), "net": whole(made - used, lost)}
+                rows_out.append((-(made + used), dict(row, missing=lost) if lost else row))
+        rows_out = [r for _, r in sorted(rows_out, key=lambda x: x[0])]  # a reaction with a gap: where its recorded part puts it
         rest = rows_out[top:]
+        rest_lost = max((r.get("missing", 0) for r in rest), default=0)
+        total = lambda k: None if rest_lost else sum(r[k] for r in rest)  # noqa: E731
+        ex_lost = int((~np.isfinite(exchange)).sum())
         if remainder is None:
             rem = None
         else:
-            abs_rem = np.abs(remainder[have])
+            abs_rem = np.abs(remainder[known])           # compared at the ticks that have them all
             rem = {
-                "made": float(remainder[remainder > 0].sum()),
-                "used": float(-remainder[remainder < 0].sum()),
-                "net": float(remainder.sum()),
+                "made": whole(float(remainder[remainder > 0].sum()), gaps),
+                "used": whole(float(-remainder[remainder < 0].sum()), gaps),
+                "net": whole(float(remainder.sum()), gaps),
                 "max_abs_per_tick": float(abs_rem.max()) if abs_rem.size else 0.0,
                 "mean_abs_per_tick": float(abs_rem.mean()) if abs_rem.size else 0.0,
                 # a file kept in single precision (~7 digits; see VERSION) gives each term an error
                 # of ~1e-7 of ITS OWN size, so the tolerance scales with the sum of the terms'
                 # sizes -- not the net, which can be small when large fluxes cancel (protons)
-                "rounding_tol": 1.0 + 1e-6 * float(magnitude[have].max() if have.any() else 0.0),
+                "rounding_tol": 1.0 + 1e-6 * float(magnitude[known].max() if known.any() else 0.0),
             }
         return {
             "species": species_id,
             "writer": got["writer"],     # metabolism's own step in the run's call order (None: no ledger)
             "recorded_net": float(recorded.sum()) if recorded is not None else None,
-            "listed_net": float(listed.sum()),
+            "listed_net": whole(float(listed.sum()), int((~np.isfinite(listed)).sum())),
             "remainder": rem,            # None: no ledger to check the reactions against
-            "exchange": ({"taken_up": float(exchange[exchange > 0].sum()) + 0.0,
-                          "released": float(-exchange[exchange < 0].sum()) + 0.0,
-                          "net": float(exchange.sum())} if got["exchanged"] else None),
+            "exchange": ({"taken_up": whole(float(exchange[exchange > 0].sum()) + 0.0, ex_lost),
+                          "released": whole(float(-exchange[exchange < 0].sum()) + 0.0, ex_lost),
+                          "net": whole(float(exchange.sum()), ex_lost)} if got["exchanged"] else None),
             "has_target": species_id in self.targets,
             "n_targets": len(self.targets),
             "reactions": rows_out[:top],
             "n_reactions": len(rows_out),
-            "others": {"n": len(rest), "made": sum(r["made"] for r in rest),
-                       "used": sum(r["used"] for r in rest),
-                       "net": sum(r["net"] for r in rest)},
+            "others": {"n": len(rest), "made": total("made"), "used": total("used"), "net": total("net")},
+            **({"missing": gaps, "n_ticks": n_ticks} if gaps else {}),
         }
+
+
+def rate_stats(series: dict) -> dict:
+    """One reaction's rate over the run (``ReactionRates.series``): its mean and peak over the steps it was recorded;
+    its totals only where no step is missing (``missing``: how many are)."""
+    v = np.asarray(series["rate"], float)[series.get("idle", 0):]
+    of = len(v) + series.get("unread", 0)
+    v = v[np.isfinite(v)]
+    lost = of - len(v)
+    return {"mean": float(v.mean()) if len(v) else None, "peak": float(v[np.argmax(np.abs(v))]) if len(v) else None,
+            "turnovers": None if lost else float(np.abs(v).sum()), "net": None if lost else float(v.sum()),
+            "active_frac": float((np.abs(v) > 0.5).mean()) if len(v) else None,
+            "n_ticks": int(len(v)), **({"missing": lost, "of_ticks": of} if lost else {})}
 
 
 class ReactionRates:
     """Mean rate of every FBA reaction over a run's verified window, in
     reactions per second (flux / counts_to_molar), and for kinetically
     constrained reactions the kinetic target FBA was steered towards.
+
+    A mean is over the steps where the reaction's rate was recorded, in both
+    directions where it has two (``steps``, out of ``of_steps``), and None where
+    there is no such step: one direction alone is never the net. The step before
+    metabolism first ran is not one of them.
 
     ``enzyme_kinetics.target_fluxes`` / ``actual_fluxes`` are in the order of
     metabolism's ``kinetics_constrained_reactions`` (from the process catalog);
@@ -759,6 +905,7 @@ class ReactionRates:
     """
 
     FILE = "kinetic_fluxes_v2.npz"     # v2: target bounds, kinetic objective, reduced costs
+    idle = unread = 0
 
     def __init__(self, run: RunLedger, kinetic_order: list[str] | None = None):
         mf = MetabolismFluxes(run)
@@ -769,9 +916,21 @@ class ReactionRates:
         mf._idx = {r: k for k, r in enumerate(mf.rxn_ids)}
         self._mf, self._rows, self._inv = mf, rows, inv
         self._times = np.asarray(run.times, float)[keep]
-        rate = (mf.flux_t[:, rows].astype(np.float64) * inv).mean(axis=1) if len(rows) else \
-            np.zeros(len(mf.rxn_ids))
-        self.rate = {rid: float(r) for rid, r in zip(mf.rxn_ids, rate)}
+        self._ran = ~mf.idle[rows] if mf.idle is not None else np.ones(len(rows), dtype=bool)
+        self.idle, self.unread = int((~self._ran).sum()), int((~keep).sum())
+        self.of_steps = len(keep) - self.idle
+        f = mf.flux_t[:, rows[self._ran]].astype(np.float64) * inv[self._ran]
+        ok = np.isfinite(f)
+        other = np.array([mf._idx.get(r[: -len(" (reverse)")] if r.endswith(" (reverse)") else r + " (reverse)", k)
+                          for k, r in enumerate(mf.rxn_ids)], dtype=int)
+        ok &= ok[other]                            # the steps with both directions
+        n = ok.sum(axis=1)
+        full = n == f.shape[1]
+        total = np.where(full, 0.0, np.where(ok, f, 0.0).sum(axis=1)) if not full.all() else np.zeros(len(n))
+        mean = f.mean(axis=1) if f.shape[1] else total
+        self.steps = {rid: int(k) for rid, k in zip(mf.rxn_ids, n)}
+        self.rate = {rid: (float(m) if w else float(s / k)) if k else None
+                     for rid, m, s, k, w in zip(mf.rxn_ids, mean, total, n, full)}
         self.kinetic = {}
         self.reduced_cost = {}
         if kinetic_order:
@@ -857,7 +1016,9 @@ class ReactionRates:
             # reverse-only reaction: the name index shows it in its real
             # direction, so its "(reverse)" flux is this equation's forward rate
             j, jr = jr, None
-        return {"time": self._times.tolist(), "rate": self._net(j, jr).tolist(), "reversible": jr is not None and j is not None}
+        return {"time": self._times.tolist(), "rate": self._net(j, jr).tolist(), "reversible": jr is not None and j is not None,
+                # the first steps, before metabolism ran; the run's steps its output has no row for
+                "idle": self.idle, "unread": self.unread}
 
     def _net(self, j: int, jr: "int | None") -> np.ndarray:
         """Forward minus reverse at every tick (reactions/s). The recorded fluxes are subtracted before they are
@@ -868,16 +1029,36 @@ class ReactionRates:
             net = net - flux[jr, self._rows].astype(np.float64)
         return net * self._inv
 
-    def of(self, rid: str) -> dict | None:
-        fwd, rev = self.rate.get(rid), self.rate.get(rid + " (reverse)")
-        if fwd is None and rev is None:
+    def _recorded(self, rid: str) -> "np.ndarray | None":
+        """The reaction's net rate at each step it was recorded (both directions, where it has two)."""
+        j, jr = self._mf._idx.get(rid), self._mf._idx.get(rid + " (reverse)")
+        if j is None and jr is None:
             return None
-        if fwd is None:                 # reverse-only: shown in its real direction
-            fwd, rev = rev, None
-        net = fwd
-        if rev is not None and len(self._rows):
-            net = float(self._net(self._mf._idx[rid], self._mf._idx[rid + " (reverse)"]).mean())
+        v = (self._net(jr, None) if j is None else self._net(j, jr))[self._ran]
+        return v[np.isfinite(v)]
+
+    def turnover(self, rows: np.ndarray, coeff: np.ndarray) -> tuple:
+        """(made/s, used/s, steps) of a molecule by the reactions ``rows`` with these coefficients, mean over the steps
+        every one of them was recorded; (None, None, 0) where there is none."""
+        v = self._mf.flux_t[np.ix_(rows, self._rows[self._ran])].astype(np.float64) * self._inv[self._ran]
+        v = v[:, np.isfinite(v).all(axis=0)]
+        if not v.shape[1]:
+            return None, None, 0
+        part = coeff * v.mean(axis=1)
+        return float(part[part > 0].sum()), float(-part[part < 0].sum()) + 0.0, int(v.shape[1])
+
+    def of(self, rid: str) -> dict | None:
+        one = rid if rid in self.rate else rid + " (reverse)"      # reverse-only: shown in its real direction
+        if one not in self.rate:
+            return None
+        two = one == rid and rid + " (reverse)" in self.rate
+        fwd, rev, net = self.rate[one], self.rate[rid + " (reverse)"] if two else None, self.rate[one]
+        if two:
+            v = self._recorded(rid)
+            net = float(v.mean()) if len(v) else None
         out = {"forward": fwd, "reverse": rev, "net": net}
+        if self.steps[one] < self.of_steps:
+            out.update(steps=self.steps[one], of_steps=self.of_steps)
         for key, direction in ((rid, "forward"), (rid + " (reverse)", "reverse")):
             if key in self.kinetic:
                 out["kinetic"] = dict(self.kinetic[key], direction=direction)
@@ -922,11 +1103,13 @@ class ExchangeFluxes:
         cols = ["global_time", "listeners__fba_results__external_exchange_fluxes",
                 "listeners__fba_results__media_id"]
         t = history_table(run, cols)
-        raw = t[cols[1]].to_numpy(zero_copy_only=False)
-        n = max(len(x) for x in raw if x is not None)
+        raw = t[cols[1]].to_numpy(zero_copy_only=False) if cols[1] in t.column_names else []
+        n = max((len(x) for x in raw if x is not None), default=0)
+        if not n:
+            raise NotRecorded("exchange fluxes not recorded in this run")
         flux = np.stack([np.asarray(x, np.float64) if x is not None and len(x) == n else np.full(n, np.nan)
                          for x in raw]).T
-        media = sorted({str(m) for m in t[cols[2]].to_pylist() if m})
+        media = sorted({str(m) for m in t[cols[2]].to_pylist() if m}) if cols[2] in t.column_names else []
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp.npz")
         os.close(fd)
         np.savez(tmp, flux=flux, row_time=t["global_time"].to_numpy().astype(np.float64),
@@ -957,12 +1140,15 @@ def _process_view(run: RunLedger, path: str, top: int = 14, n_bins: int = 60) ->
     made = np.bincount(sp, weights=np.where(d > 0, d, 0), minlength=n_sp)
     used = np.bincount(sp, weights=np.where(d < 0, -d, 0), minlength=n_sp)
     order = np.argsort(-(made + used))
+    # a molecule whose id the run lists twice is not named: it is among the others, so the totals still add up
+    once = [i for i in order if run.bulk_ids[i] in run.species_index]
+    order = np.array(once + [i for i in order if run.bulk_ids[i] not in run.species_index], dtype=int)
     touched = int(np.count_nonzero(made + used))
     num = getattr(run, "count", lambda x: int(x))
     as_counts = getattr(run, "_as_counts", lambda v: v.astype(np.int64).tolist())
     molecules = [{"species": run.bulk_ids[i], "made": num(made[i]), "used": num(used[i]),
-                  "net": num(made[i] - used[i])} for i in order[:top] if made[i] + used[i] > 0]
-    rest = order[top:touched]
+                  "net": num(made[i] - used[i])} for i in once[:top] if made[i] + used[i] > 0]
+    rest = [i for i in order[len(molecules):] if made[i] + used[i] > 0]
 
     # activity over time: molecules made / used per equal-width window
     width = max(1, -(-n_ticks // max(1, n_bins)))
@@ -1017,7 +1203,7 @@ def _partition_of(run: RunLedger, path: str, top: int) -> dict | None:
     m = (run.writer == evo_w) & (run.tick < n_ticks) & (run.delta < 0)
     used = np.bincount(sp[m], weights=-run.delta[m], minlength=n_sp)
     rows = lambda idx: [{"species": run.bulk_ids[i], "requested": int(req[i]), "granted": int(grt[i]),
-                         "used": int(used[i])} for i in idx]
+                         "used": int(used[i])} for i in idx if run.bulk_ids[i] in run.species_index]
     short = req - grt
     unused = grt - used
     return {
@@ -1068,7 +1254,7 @@ def _process_map(run: RunLedger, exclude=(), only=None, unique=True, top_species
     """
     made, used = _flow_matrices(run)
     n_t = max(len(run.times), 1)
-    cols = np.ones(len(run.bulk_ids), bool)
+    cols = np.array([s in run.species_index for s in run.bulk_ids], bool)
     base = np.array([s.rsplit("[", 1)[0] for s in run.bulk_ids])
     if exclude:
         cols &= ~np.isin(base, list(exclude))
@@ -1140,6 +1326,36 @@ def _process_map(run: RunLedger, exclude=(), only=None, unique=True, top_species
 RunLedger.process_map = _process_map
 
 
+def not_kept(panels: list, series: dict) -> list[str]:
+    """The recorded columns the model declares for these panels that the run has not (its recording left them out),
+    for the page to say rather than leave out without a word: the panel's title where it has none of them, else each
+    missing one's label with the panel it belongs to. Molecules the ledger counts are not among them: a run opened from
+    its own output has those after a replay, which the page says."""
+    out = []
+    for p in panels:
+        cols = [x for x in p["series"] if x.get("column")]
+        gone = [x for x in cols if x["key"] not in series]
+        if gone and len(gone) == len(cols):
+            out.append(p["title"])
+        else:
+            out += [f"{x['label']} (in {p['title']})" for x in gone]
+    return out
+
+
+def panels_said(panels: list, kept, none) -> list:
+    """The whole-cell ``panels`` as the pages title them: ``no_unit`` on a panel when none of the quantities the run kept of
+    it (``kept``) has a unit, and in a quantity's own label when only some lack one (``none``: ``CellSeries.no_unit``), so
+    that it is not read in the others' unit. A panel drawn in percent is a share, whose unit is on its axis."""
+    out = []
+    for p in panels:
+        have = [x["key"] for x in p["series"] if x["key"] in kept]
+        bare = set() if p.get("unit") or (p.get("opts") or {}).get("pct") else {k for k in have if k in none}
+        every = bool(bare) and len(bare) == len(have)
+        out.append(dict(p, no_unit=every, series=[
+            dict(x, label=x["label"] + (" (no unit recorded)" if x["key"] in bare and not every else "")) for x in p["series"]]))
+    return out
+
+
 class CellSeries:
     """The whole cell over a run, as its model records it (not reconstructed from bulk counts): the
     quantities the model's whole-cell spec names, each a recorded column or a unique molecule the ledger
@@ -1194,8 +1410,13 @@ class CellSeries:
         self.units = {}
         for p in spec["panels"]:
             for x in p["series"]:
-                self.units[x["key"]] = p.get("unit", "")
+                self.units[x["key"]] = x.get("unit", p.get("unit", ""))
         self.units.update({x["key"]: x.get("unit", "") for x in spec.get("extra") or []})
+        # recorded quantities the model gives no unit; a mean over a list has no stored type of its own, so by its values
+        decimals = stored_decimals(history_schema(run)) if (hasattr(run, "history_schema") or getattr(run, "meta", {}).get("parquet_dir")) and any(
+            q["key"] in self.series and q.get("column") and not self.units[q["key"]] for q in qs) else None
+        self.no_unit = [q["key"] for q in qs if q["key"] in self.series and q.get("column") and no_unit(
+            q["column"], self.units[q["key"]], self.series[q["key"]], None if q.get("reduce") else decimals)]
 
     @staticmethod
     def _key(qs) -> str:
@@ -1260,21 +1481,21 @@ class CellSeries:
     def summary(self) -> dict:
         s = {"duration_min": float(self.time[-1] - self.time[0]) / 60 if len(self.time) > 1 else 0.0}
         dm = self.series.get("dry_mass")
-        if dm is not None and len(dm) > 1 and dm[0] > 0:
+        if dm is not None and len(dm) > 1 and dm[0] > 0 and np.isfinite(dm[-1]):      # a fold needs both ends recorded
             fold = float(dm[-1] / dm[0])
             s.update(dry_mass_start=float(dm[0]), dry_mass_end=float(dm[-1]), dry_mass_fold=fold)
             # exponential growth over the window: doubling time from the mass fold
             if fold > 1:
                 s["doubling_min"] = s["duration_min"] * np.log(2) / np.log(fold)
         v = self.series.get("volume")
-        if v is not None and len(v):
+        if v is not None and len(v) and np.isfinite(v[[0, -1]]).all():
             s.update(volume_start=float(v[0]), volume_end=float(v[-1]))
         for k in ("ppgpp", "elongation_rate", "trna_charged"):
             x = self.series.get(k)
             if x is not None and np.isfinite(x).any():
                 s[k + "_mean"] = float(np.nanmean(x))
         pm = self.series.get("protein_mass")
-        if pm is not None and dm is not None:
+        if pm is not None and dm is not None and len(dm) and np.isfinite([pm[0], pm[-1], dm[0], dm[-1]]).all():
             s["protein_fraction_start"] = float(pm[0] / dm[0])
             s["protein_fraction_end"] = float(pm[-1] / dm[-1])
         return s
@@ -1311,38 +1532,32 @@ def _column_label(c: str) -> str:
     return c.replace("__", " ").replace("_", " ")
 
 
-# fields whose name ends in _conc but which are not in µM (read from the code that writes them)
-UNIT_EXCEPTIONS = {
-    # polypeptide_elongation writes aa_conc * 1e-3 (µM -> mM)
-    "listeners__growth_limits__aa_supply_aa_conc": "mM",
-    # metabolism's amino acid targets are counts: set to the current count, then + aa_count_diff each tick
-    "listeners__enzyme_kinetics__target_aa_conc": "count",
-    # ppgpp_metabolite_changes returns rates in µM/s (kinetics.py)
-    "listeners__growth_limits__rela_syn": "µM/s",
-    "listeners__growth_limits__spot_syn": "µM/s",
-    "listeners__growth_limits__spot_deg": "µM/s",
-    "listeners__growth_limits__spot_deg_inhibited": "µM/s",
-}
-
-
 def _column_unit(c: str, units: "dict | None" = None) -> str:
-    """A recorded column's unit: the one its model declares (``units``: ``declared(run)["column_units"]``; without it,
-    the Explorer's own model's), else what its name says, else none."""
+    """A recorded column's unit, as its model states it (``units``: ``declared(run)["column_units"]``; without it,
+    the Explorer's own model's); "" where it states none."""
     if units is None:
         units = declared(None).get("column_units") or {}
-    if c in units:
-        return units[c]
-    if c in UNIT_EXCEPTIONS:
-        return UNIT_EXCEPTIONS[c]
-    if c.endswith("_nM"):
-        return "nM"
-    if c.startswith("listeners__mass__") and c.endswith("_mass"):
-        return "fg"
-    if c == "listeners__mass__volume":
-        return "fL"
-    if c.endswith("_conc"):
-        return "µM"
-    return ""
+    return units.get(c, "")
+
+
+def stored_decimals(schema) -> "set | None":
+    """The columns a run stores as decimals; None when it stores every number so, counts too, and the type says nothing."""
+    import pyarrow as pa
+    own = [f for f in schema if f.name not in _SKIP]
+    if not any(pa.types.is_integer(f.type) for f in own):
+        return None
+    return {f.name for f in own if pa.types.is_floating(f.type)}
+
+
+def no_unit(column: str, unit: str, values, decimals: "set | None" = None) -> bool:
+    """Whether a page must say that a recorded column has no unit: the model gives none and it is not a whole number,
+    by how the run stores it (``stored_decimals``: 975.0 throughout is still a decimal), else by its values. Whole
+    numbers are left alone: they are nearly all counts."""
+    if unit:
+        return False
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    return bool(v.size and column in decimals) if decimals is not None else bool((v != np.floor(v)).any())
 
 
 def history_schema(run):
@@ -1418,6 +1633,26 @@ def _scalar_columns(schema) -> "tuple[list, list]":
         elif pa.types.is_list(f.type) or pa.types.is_large_list(f.type):
             vectors.append(f.name)
     return scalars, vectors
+
+
+def _text_columns(schema) -> list:
+    """The columns that hold a text at each time step (the name of the medium)."""
+    import pyarrow as pa
+    return [f.name for f in schema if f.name not in _SKIP and (pa.types.is_string(f.type) or pa.types.is_large_string(f.type))]
+
+
+def _texts(run, schema) -> list:
+    """Each text column the run kept: its first and last text, and the time steps without one."""
+    names = _text_columns(schema)
+    t = history_table(run, ["global_time"] + names) if names else None
+    out = []
+    for c in names:
+        v = t[c].to_pylist() if c in t.column_names else []
+        have = [x for x in v if x]                        # an empty text is none (often written before the value exists)
+        if have:
+            out.append({"column": c, "label": _column_label(c), "first": have[0], "last": have[-1],
+                        "constant": len(set(have)) == 1, "missing": sum(not x for x in v[1:]), "steps": len(v)})
+    return out
 
 
 def column_species(lineage) -> dict:
@@ -1546,7 +1781,10 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
     wrote it, downsampled for plotting, with first/last/min/max/mean, and the
     model entities each is about (column_links). Vector columns (per-molecule
     arrays) are listed by name only."""
-    scalars, vectors = _scalar_columns(history_schema(run))
+    import pyarrow as pa
+    schema = history_schema(run)
+    scalars, vectors = _scalar_columns(schema)
+    decimals = stored_decimals(schema)
     t = history_table(run, ["global_time"] + scalars)
     manifest = column_species(getattr(run, "lineage", None)) if hasattr(run, "lineage") else {}
     links = column_links([c for c in scalars if c in t.column_names], index, manifest)
@@ -1569,9 +1807,10 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
             e = index.entries.get(next(x["id"] for x in lk if x["how"] == "count"), {})
             label = f"{e.get('short') or e.get('name') or label} (count)"
         groups.setdefault(column_group(c), []).append({
-            "column": c, "label": label, "unit": _column_unit(c, units),
+            "column": c, "label": label, "unit": _column_unit(c, units), "no_unit": no_unit(c, _column_unit(c, units), ok, decimals),
             "first": float(ok[0]), "last": float(ok[-1]), "min": float(ok.min()),
             "max": float(ok.max()), "mean": float(ok.mean()), "constant": bool(ok.min() == ok.max()),
+            "missing": int((~np.isfinite(v[1:])).sum()), "steps": int(v.size),     # with no value, after the first step (often written before the value exists)
             "links": [dict(x, name=(index.entries.get(x["id"], {}).get("short") or x["id"]) if index is not None
                            else x["id"]) for x in lk],
             "values": [None if not np.isfinite(x) else float(x) for x in v[idx]],
@@ -1584,14 +1823,20 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
     order = sorted(groups, key=lambda g: (g == OWN_COLUMNS, g))
     return {"time": time[idx].tolist(), "n_ticks": n, "n_drawn": int(len(idx)), "events": events,
             "groups": [{"name": g, "columns": sorted(groups[g], key=lambda x: x["label"])} for g in order],
-            "vectors": sorted(vectors), "n_columns": sum(len(v) for v in groups.values())}
+            "vectors": sorted(vectors), "texts": _texts(run, schema),
+            # lists of decimals (by their stored type: the lists are not read here) whose unit the model does not give
+            "vectors_no_unit": sorted(c for c in vectors if not _column_unit(c, units)
+                                      and pa.types.is_floating(schema.field(c).type.value_type)),
+            "n_columns": sum(len(v) for v in groups.values())}
 
 
 def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: "int | None" = None) -> "dict | None":
     """What a run recorded about one model entity, from the columns tied to it
     (column_links) -- or to a complex it is part of (reg's membership) --
     grouped by the listener that wrote them: one panel per listener and unit."""
-    scalars, _ = _scalar_columns(history_schema(run))
+    schema = history_schema(run)
+    scalars, _ = _scalar_columns(schema)
+    decimals = stored_decimals(schema)
     manifest = column_species(getattr(run, "lineage", None)) if hasattr(run, "lineage") else {}
     links = column_links(scalars, index, manifest)
     related = {eid: None}
@@ -1625,12 +1870,15 @@ def entity_series(run, eid: str, index, reg: "dict | None" = None, max_points: "
             # "self": the entity's own count -- the run's own column for it, or its unique type's count --
             # the quantity a molecule page's count chart already draws, so the page need not repeat it
             p["series"].append({"name": name, "source": c, "first": float(v[0]), "last": float(v[-1]),
+                                "missing": int((~np.isfinite(v[1:])).sum()), "steps": int(len(v)),
+                                "no_unit": x["how"] != "count" and no_unit(c, key[1], v, decimals),
                                 "self": x["id"] == eid and x["how"] in ("count", "type"),
                                 "values": [None if not np.isfinite(q) else float(q) for q in v[idx]]})
     out = []
     for p in panels.values():
         vals = [q for s_ in p["series"] for q in s_["values"] if q is not None]
         p["constant"] = bool(vals) and min(vals) == max(vals)
+        p["no_unit"] = any(s_["no_unit"] for s_ in p["series"])
         out.append(p)
     out.sort(key=lambda p: (p["how"] != "count", p["title"]))
     events = []
@@ -1653,6 +1901,7 @@ def recorded_entities(run, index=None) -> dict:
     count_cols = sorted(c for c, lk in links.items() if any(x["how"] == "count" for x in lk))
     t = history_table(run, ["global_time"] + count_cols) if count_cols else None
     out: dict = {}
+    counts: dict = {}                               # entity id -> {species: (start, end)}
     for c, lk in links.items():
         for x in lk:
             e = out.setdefault(x["id"], {"what": [], "sources": []})
@@ -1660,11 +1909,17 @@ def recorded_entities(run, index=None) -> dict:
             if what not in e["what"]:
                 e["what"].append(what)
             e["sources"].append(c)
-            if x["how"] == "count" and "start" not in e and t is not None and c in t.column_names:
+            if x["how"] == "count" and t is not None and c in t.column_names:
                 v = np.asarray(t[c].to_numpy(zero_copy_only=False), dtype=float)
                 ok = v[np.isfinite(v)]
                 if ok.size:
-                    e["start"], e["end"] = float(ok[0]), float(ok[-1])
+                    counts.setdefault(x["id"], {}).setdefault(manifest.get(c, c), (float(ok[0]), float(ok[-1])))
+    for eid, by in counts.items():
+        # a molecule in several compartments: all of them summed, or no count when the run kept only some
+        where = [c["species"] for c in ((index.entries.get(eid) if index is not None else None) or {}).get("compartments") or []]
+        got = [by.get(s) for s in where] if len(where) > 1 else list(by.values())[:1]
+        if None not in got:
+            out[eid]["start"], out[eid]["end"] = (sum(g[k] for g in got) for k in (0, 1))
     # a gene's other entries (its TF row) find the protein by symbol
     if index is not None:
         for eid in list(out):
@@ -1677,9 +1932,8 @@ def recorded_entities(run, index=None) -> dict:
 # one column across every generation of a lineage
 # --------------------------------------------------------------------------- #
 
-def lineage_columns(lineage) -> list:
-    """(column, label, unit) of every scalar numeric column a lineage kept."""
-    import pyarrow as pa
+def lineage_schema(lineage):
+    """The pyarrow schema of what a lineage kept; None when it kept no per-tick output."""
     import pyarrow.parquet as pq
     from viva_wholecell_explorer.lineages import history_files, lineage_meta
     lin = Path(lineage)
@@ -1691,10 +1945,27 @@ def lineage_columns(lineage) -> list:
         from viva_wholecell_explorer.integrity import check_parquet
         files = check_parquet(lin, history_files(lin))
         if not files:
-            return []
+            return None
         schema = pq.read_schema(files[0])
+    return schema
+
+
+def _lineage_units(lineage) -> dict:
+    """{column: unit} as the model that made a lineage states them (of the checkout its build lies in)."""
+    from types import SimpleNamespace
+    from viva_wholecell_explorer.lineages import lineage_meta
+    cache = (lineage_meta(Path(lineage)) or {}).get("cache_dir")
+    return declared(SimpleNamespace(meta={"cache_dir": cache if cache and Path(cache).is_absolute() else None})).get("column_units") or {}
+
+
+def lineage_columns(lineage) -> list:
+    """(column, label, unit) of every scalar numeric column a lineage kept."""
+    import pyarrow as pa
+    schema = lineage_schema(lineage)
+    if schema is None:
+        return []
     out = []
-    units = declared(None).get("column_units") or {}
+    units = _lineage_units(lineage)
     for f in schema:
         if f.name in _SKIP:
             continue
@@ -1717,11 +1988,13 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
     meta = lineage_meta(lin) or {"gens": [], "kept": None}
     agent_of = {g.get("gen"): g.get("agent_id") for g in meta["gens"]}
     divided_of = {g.get("gen"): g.get("divided") for g in meta["gens"]}
+    from viva_wholecell_explorer.endings import is_cut
+    cut = {g.get("gen") for g in meta["gens"] if is_cut(g.get("ends"))}
     distilled = lin / "distilled.pq"
     if meta["kept"] == "distilled":
         from viva_wholecell_explorer.integrity import check_parquet
         distilled = check_parquet(lin, [distilled])[0]
-    per_gen = {}
+    per_gen, decimals = {}, None
     src = column
     if column.startswith("bulk:") and meta["kept"] == "distilled":
         # a distilled run keeps a few molecules as their own columns (its manifest says which)
@@ -1733,11 +2006,12 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
         per_gen = _bulk_per_gen(lin, column[5:], agent_of)
     elif meta["kept"] == "distilled" and distilled.exists():
         if src not in pq.read_schema(distilled).names:
-            return {"column": column, "label": _column_label(column), "unit": _column_unit(column), "time": [],
+            return {"column": column, "label": _column_label(column), "unit": _column_unit(column, _lineage_units(lin)), "time": [],
                     "values": [], "generations": [], "divisions": [], "not_kept": True}
         # a distilled table names its clock global_time (a runner's) or time (a study's own); one cell per
         # generation keeps no agent_id. Read what it has, as the lineage's summary does.
-        have = set(pq.read_schema(distilled).names)
+        schema = pq.read_schema(distilled)
+        have, decimals = set(schema.names), stored_decimals(schema)
         clock = "global_time" if "global_time" in have else "time"
         t = pq.read_table(distilled, columns=[clock, "generation", src] + (["agent_id"] if "agent_id" in have else []))
         names = {src: column, clock: "global_time"}
@@ -1756,8 +2030,10 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
             gen = int(parts["generation"])
             if agent_of.get(gen) and parts.get("agent_id") != agent_of[gen]:
                 continue
-            if column not in pq.read_schema(f).names:
+            schema = pq.read_schema(f)
+            if column not in schema.names:
                 continue
+            decimals = stored_decimals(schema)
             per_gen.setdefault(gen, []).append(pq.read_table(f, columns=["global_time", column]))
         import pyarrow as pa
         per_gen = {g: pa.concat_tables(ts).sort_by("global_time") for g, ts in per_gen.items()}
@@ -1777,7 +2053,7 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
         shown, recorded = shown + len(idx), recorded + len(tt)
         ok = vv[np.isfinite(vv)]
         out_gens.append({"gen": gen, "start_t": offset, "end_t": offset + float(tt[-1]), "run_name": meta.get("name"),
-                         "lineage": str(lin.resolve()), "divided": divided_of.get(gen),
+                         "lineage": str(lin.resolve()), "divided": divided_of.get(gen), "cut": gen in cut,
                          "first": float(ok[0]) if ok.size else None, "last": float(ok[-1]) if ok.size else None,
                          "mean": float(ok.mean()) if ok.size else None, "n_ticks": int(len(tt))})
         time += (tt[idx] + offset).tolist()
@@ -1785,8 +2061,10 @@ def lineage_series(lineage, column: str, max_points_per_gen: "int | None" = None
         offset += float(tt[-1]) + 1.0
         divisions.append(offset)
     is_bulk = column.startswith("bulk:")
+    unit = "count" if is_bulk else _column_unit(column, _lineage_units(lin))
     return {"column": column, "label": column[5:] if is_bulk else _column_label(column),
-            "unit": "count" if is_bulk else _column_unit(column),
+            "unit": unit,
+            "no_unit": not is_bulk and no_unit(column, unit, [np.nan if x is None else x for x in values], decimals),
             "time": time, "values": values, "generations": out_gens, "divisions": divisions[:-1],
             "ticks": {"shown": shown, "recorded": recorded}}
 
@@ -1812,7 +2090,7 @@ def _bulk_per_gen(lin: Path, species: str, agent_of: dict) -> dict:
         if idx is None:
             from viva_wholecell_explorer.lineages import bulk_ids
             ids = bulk_ids(f) or []
-            if species not in ids:
+            if species not in molecule_ids.positions(ids):      # not recorded, or listed twice
                 return {}
             idx = ids.index(species)
         t = pq.read_table(f, columns=["global_time", "bulk__count"])
@@ -1829,7 +2107,7 @@ def chain_series(dirs, column: str, max_points_per_gen: "int | None" = None) -> 
         return dict(lineage_series(dirs[0], column, max_points_per_gen), segments=[])
     is_bulk = column.startswith("bulk:")
     out = {"column": column, "label": column[5:] if is_bulk else _column_label(column),
-           "unit": "count" if is_bulk else _column_unit(column),
+           "unit": "count" if is_bulk else _column_unit(column, _lineage_units(dirs[0])),
            "time": [], "values": [], "generations": [], "divisions": [], "segments": [],
            "ticks": {"shown": 0, "recorded": 0}}
     offset, seen = 0.0, set()
@@ -1846,6 +2124,7 @@ def chain_series(dirs, column: str, max_points_per_gen: "int | None" = None) -> 
         if not gens:
             continue
         keep = {g["gen"] for g in gens}
+        out["no_unit"] = out.get("no_unit", False) or s.get("no_unit", False)
         seen |= keep
         t0 = min(g["start_t"] for g in gens)
         for t, v in zip(s["time"], s["values"]):
@@ -1881,6 +2160,7 @@ def process_reports(run, listeners: dict) -> list:
         schema = history_schema(run)
     except Exception:                                  # noqa: BLE001 -- no history: nothing reported
         return []
+    decimals = stored_decimals(schema)
     numeric = {f.name for f in schema
                if pa.types.is_integer(f.type) or pa.types.is_floating(f.type) or pa.types.is_boolean(f.type)}
     want = []
@@ -1900,6 +2180,6 @@ def process_reports(run, listeners: dict) -> list:
         if not v.size:
             continue
         out.append({"column": c, "listener": c.split("__")[1], "label": _column_label(c), "unit": _column_unit(c, units),
-                    "sum": float(v.sum()), "mean": float(v.mean()), "min": float(v.min()), "max": float(v.max()),
+                    "no_unit": no_unit(c, _column_unit(c, units), v, decimals), "sum": float(v.sum()), "mean": float(v.mean()), "min": float(v.min()), "max": float(v.max()),
                     "nonzero_ticks": int(np.count_nonzero(v)), "n_ticks": int(v.size)})
     return out

@@ -99,7 +99,7 @@ def test_a_reactions_page_names_its_parent_and_its_other_forms():
 
 # ---- what was not recorded -------------------------------------------------------------------------------------
 
-def test_a_complex_with_a_form_the_run_did_not_record_is_followed_by_its_other_forms(monkeypatch):
+def test_a_complex_with_a_form_the_run_did_not_record_is_followed_without_its_free_copies(monkeypatch):
     t = [0.0, 1.0, 2.0]
     counts = {"C[c]": np.array([4, 0, 7])}                             # C[p] is the model's, not in this run
     monkeypatch.setattr(run_view.CellSeries, "available", classmethod(lambda cls, run: True))
@@ -112,7 +112,7 @@ def test_a_complex_with_a_form_the_run_did_not_record_is_followed_by_its_other_f
                _series_of=lambda run: NS(complex_total=lambda e: (np.array([6.0, 1.0, 8.0]), None)))
     body, code = player_routes.focus(h, {"id": "C"})
     steps = {s["key"]: s["v"] for s in body["steps"]}
-    assert code == 200 and steps["protein_free"] == counts["C[c]"].tolist() and steps["protein"] == [6, 1, 8]
+    assert code == 200 and "protein_free" not in steps and "free" in body["not_recorded"] and steps["protein"] == [6, 1, 8]
     assert steps["could_make"] == [2, 1, 4]                            # two P in each
 
 

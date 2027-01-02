@@ -145,7 +145,7 @@ def test_copies_a_fork_frees_from_promoters_are_not_counted_as_bound(monkeypatch
     left = bound - freed                                            # what each next step releases
     of = {"ecoli-tf-binding": -bound, "ecoli-tf-unbinding": np.append(0, left[:-1]), "fork": freed}
     monkeypatch.setattr(run_view, "declared", lambda run: {"promoter_moves": {"processes": [*of, "absent"]}})
-    s = _series(NS(times=np.arange(4), writer_delta=lambda sid, w: of.get(w)), tfs=[{"id": "T", "species": "T[c]"}])
+    s = _series(NS(times=np.arange(4), writers=[{}], bulk_counts=lambda sid: np.arange(4), writer_delta=lambda sid, w: of.get(w)), tfs=[{"id": "T", "species": "T[c]"}])
     assert s.bound_per_tick(0).tolist() == left.tolist()
 
 

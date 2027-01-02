@@ -86,14 +86,14 @@ def test_a_slice_is_the_mean_of_the_ticks_recorded_in_it_and_a_missing_one_count
 
 def test_a_runs_course_runs_from_birth_to_division():
     ticks = np.array([[0, 100], [1, 100], [2, 100], [3, 100], [4, 100], [5, 100], [6, 100], [7, 100]], dtype=float)
-    run = types.SimpleNamespace(_bulk=ticks.T, bulk_ids=["A[c]", "B[c]"])
+    run = types.SimpleNamespace(_bulk=ticks.T, bulk_ids=["A[c]", "B[c]"], species_index={"A[c]": 0, "B[c]": 1})
     ids, m = samples_mod.run_trajectories(run, {"per": "cell"}, bins=4)
     assert ids == ["A[c]", "B[c]"]
     assert m[:, 0].tolist() == [0.5, 2.5, 4.5, 6.5] and m[:, 1].tolist() == [100.0] * 4
 
 
 def test_a_single_run_without_its_volume_has_no_concentrations():
-    run = types.SimpleNamespace(_bulk=np.ones((2, 3)), bulk_ids=["A[c]", "B[c]"])
+    run = types.SimpleNamespace(_bulk=np.ones((2, 3)), bulk_ids=["A[c]", "B[c]"], species_index={"A[c]": 0, "B[c]": 1})
     for read in (samples_mod.run_values, samples_mod.run_trajectories):
         with pytest.raises(samples_mod.NotRecorded, match="no cell volume"):
             read(run, {"per": "um3", "at": "mean"}, volume=("vol", "fL"))
@@ -103,8 +103,8 @@ def _run(counts, count_times, volume, volume_times, matrix=False):
     """A run whose output table keeps the volume at its own times."""
     import pyarrow as pa
     table = pa.table({"global_time": volume_times, "vol": volume})
-    ids = {"_bulk": np.array([counts], dtype=float), "bulk_ids": ["A[c]"]} if matrix else {
-        "_bulk": None, "bulk_ids": ["A[c]"], "bulk_counts": lambda s: np.array(counts)}
+    ids = {"_bulk": np.array([counts], dtype=float), "bulk_ids": ["A[c]"], "species_index": {"A[c]": 0}} if matrix else {
+        "_bulk": None, "bulk_ids": ["A[c]"], "species_index": {"A[c]": 0}, "bulk_counts": lambda s: np.array(counts)}
     return types.SimpleNamespace(meta={}, dir=None, times=np.array(count_times, dtype=float),
                                  read_history=lambda cols: table.select(cols), **ids)
 

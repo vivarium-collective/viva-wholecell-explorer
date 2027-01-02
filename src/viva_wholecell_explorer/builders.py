@@ -16,6 +16,7 @@ checkout's patched packages). One build at a time: a build loads the whole model
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib.util
 import json
@@ -267,8 +268,9 @@ def _failure(log: str) -> dict:
 
 
 def _run(cmd, env, repo, path) -> "dict | None":
-    """None when it wrote the view, else the failure."""
-    with _ONE_AT_A_TIME:
+    """None when it wrote the view, else the failure. One at a time, except the units: read in seconds from the
+    code alone, and every page needs them, so they do not wait for a model being built."""
+    with contextlib.nullcontext() if cmd[3] == "units" else _ONE_AT_A_TIME:
         try:
             p = subprocess.run(cmd, env=env, cwd=str(repo), capture_output=True, text=True,
                                timeout=BUILD_TIMEOUT_S)

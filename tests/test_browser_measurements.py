@@ -42,6 +42,18 @@ def test_every_declared_measurement_is_listed_with_what_the_run_recorded_first()
     assert by["Transcription"]["listeners"][0]["fields"][0]["array"]  # an array the run kept
 
 
+def test_a_listener_declared_as_an_empty_store_names_what_a_run_left_out():
+    from viva_wholecell_explorer.measurements import with_declared_columns
+    col = lambda t: f"listeners__unique_molecule_counts__{t}"  # noqa: E731
+    cat = {"listener_fields": [{"listener": "unique_molecule_counts", "column": "listeners__unique_molecule_counts", "array": False}], "processes": {}}
+    spec = {"panels": [{"title": "Ribosomes", "series": [{"key": "a", "unique": "A", "recorded": col("A")}, {"key": "b", "unique": "B", "recorded": col("B")}]}]}
+    rec = {"groups": [{"name": "u", "columns": [{"column": col("A"), "label": "A", "unit": "", "first": 1, "last": 2, "constant": False}]}], "vectors": []}
+    m = measurements(with_declared_columns(cat, spec), rec)
+    fields = {f["column"]: f["recorded"] for a in m["areas"] for L in a["listeners"] for f in L["fields"]}
+    assert fields == {col("A"): True, col("B"): False}                 # the store itself is not a field
+    assert with_declared_columns(None, spec) is None and with_declared_columns(cat, None) is cat
+
+
 def test_a_listener_the_areas_do_not_name_and_the_runs_own_columns_are_kept():
     areas = measurements(_cat(), _rec())["areas"]
     other = next(a for a in areas if a["area"] == OTHER)

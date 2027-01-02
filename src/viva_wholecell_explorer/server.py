@@ -37,6 +37,7 @@ import numpy as np
 from viva_wholecell_explorer.name_index import REACTION_TYPES, NameIndex, load_or_build
 from viva_wholecell_explorer import catalog as catalog_mod
 from viva_wholecell_explorer import builders, process_catalog
+from viva_wholecell_explorer import units as units_mod
 from viva_wholecell_explorer import run_view as run_view_mod
 from viva_wholecell_explorer import checkout as checkout_mod
 from viva_wholecell_explorer import regulation as regulation_mod
@@ -45,6 +46,7 @@ from viva_wholecell_explorer import lineages as lineages_mod
 from viva_wholecell_explorer import measurements as measurements_mod
 from viva_wholecell_explorer import differences as differences_mod
 from viva_wholecell_explorer import stores as stores_mod
+from viva_wholecell_explorer import molecule_ids
 from viva_wholecell_explorer import workbench_runs as wb_runs
 from viva_wholecell_explorer import recorded as recorded_mod
 from viva_wholecell_explorer import replays as replay_jobs
@@ -200,7 +202,8 @@ class Model:
                                skip_verify=self._skip(code), settings=self.settings)
             if got["state"] == "ready":
                 self.catalog_error = None
-                self._cat = dict(got["view"], built_by=code if code["other"] else None)
+                self._cat = dict(got["view"], built_by=code if code["other"] else None,
+                                 column_units=units_mod.of(code["checkout"]))
                 return self._cat
             if got["state"] == "building":           # not kept: asked again until it is built
                 self.catalog_error = {"kind": "building", "message": f"building with {code['name']}'s code",
@@ -463,6 +466,17 @@ def _run_gone(r) -> bool:
     return isinstance(d, Path) and not (d / "meta.json").exists()
 
 
+def _as_written(run):
+    """``run``, or ChangedOutput: one opened before its files changed is refused now too, not served from memory."""
+    if run is not None and hasattr(run, "verify_output"):
+        try:
+            run.verify_output()
+        except lineages_mod.ChangedOutput as e:
+            e.run = run.name                    # the page says it once, in place of everything about this run
+            raise
+    return run
+
+
 class RunRegistry(dict):
     """The recorded runs the Explorer lists, by name. ``refresh()`` picks up
     runs recorded (or replayed) after the server started, so a finished replay
@@ -552,6 +566,8 @@ def _run_flags(r) -> list:
     log = anomalies.replay_log(r.dir.parent, r.name) if hasattr(r, "dir") else None
     flags = anomalies.run_flags(r.meta, log, replay_jobs.cache_check(r.meta.get("cache_dir")))
     # a generation opened from its lineage also carries what the lineage summary flags for it
+    cut = anomalies.ends_flag(getattr(r, "ends", None), r.meta.get("divided"))
+    flags += [cut] if cut else []
     have = {f["code"] for f in flags}
     return flags + [f for f in getattr(r, "gen_flags", []) if f["code"] not in have]
 
@@ -896,8 +912,8 @@ def lineage_info(path, runs: dict) -> dict:
         "kept_kind": meta["kept"],
         "opened": sorted((r.generation, r.name) for r in runs.values()
                          if isinstance(r, recorded_mod.RecordedRun) and r.lineage == d),
-        "gens": [dict({k: g.get(k) for k in ("gen", "duration_min", "wall_seconds", "divided",
-                                              "final_dry_mass_fg")}, flags=gflags.get(g.get("gen"), []))
+        "gens": [dict({k: g.get(k) for k in ("gen", "duration_min", "length_from", "wall_seconds", "divided",
+                                              "final_dry_mass_fg", "ends")}, flags=gflags.get(g.get("gen"), []))
                  for g in meta["gens"]],
         "code": replay_jobs.code_check(((cfg.get("run_identity") or {}).get("code") or {}).get("commit"))
                 if runner else None,
@@ -989,10 +1005,12 @@ class Handler(BaseHTTPRequestHandler):
             raise
         except lineages_mod.ChangedOutput as e:
             # a distilled file changed after its run: refused with the reason, not shown
-            self._json({"error": str(e), "changed_output": True}, 409)
+            self._json({"error": str(e), "changed_output": True, "run": getattr(e, "run", None)}, 409)
         except Exception as e:
             traceback.print_exc()
             try:
+                if run_view.is_missing(e):     # the run left it out: no fault of the Explorer
+                    return self._json({"error": run_view.said(e), "not_recorded": True}, 404)
                 self._json({"error": f"internal error ({type(e).__name__}): {e}"}, 500)
             except Exception:
                 pass
@@ -1383,6 +1401,9 @@ class Handler(BaseHTTPRequestHandler):
             if run is not None:
                 v, code = self._recorded(qs)
                 rec = v if code == 200 else None
+            if rec is not None:                    # the model's own columns too, so one the run left out can be named
+                from viva_wholecell_explorer_builders import whole_cell
+                cat = measurements_mod.with_declared_columns(cat, whole_cell(self._family()))
             meas = measurements_mod.measurements(cat, rec)
             nm = self._measure_new_missing(run, meas) if run is not None else None
             if run is not None and qs.get("lists") == "1":     # asked for by Measurements pages only:
@@ -1423,7 +1444,7 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/replay-diff":
             # where a replay differs from its original: the columns its check flagged, each
             # as recorded in both (the whole-cell page's "Where it differs")
-            run = self.runs.get(qs.get("run", ""))
+            run = _as_written(self.runs.get(qs.get("run", "")))
             rp = (run.meta.get("replay") or {}) if run is not None else {}
             c = rp.get("check") or {}
             if not rp or not c.get("compared"):
@@ -1536,7 +1557,7 @@ class Handler(BaseHTTPRequestHandler):
         """Why a request about a run has none: the run it names cannot be found, or there is none."""
         name = qs.get("run", "")
         if name in REFUSED:
-            return {"error": REFUSED[name], "changed_output": True}, 409
+            return {"error": REFUSED[name], "changed_output": True, "run": name}, 409
         if name:
             return {"error": f"run {name!r} not found (moved, deleted, or output cleared)"}, 404
         return {"error": "no recorded runs"}, 404
@@ -1556,10 +1577,7 @@ class Handler(BaseHTTPRequestHandler):
                     got = self.runs.open_recorded(name)
                 except Exception:                    # noqa: BLE001 -- not openable: not found
                     got = None
-        if got is not None and hasattr(got, "verify_output"):
-            # a run opened before its files changed: refused now too, not served from memory
-            got.verify_output()
-        return got
+        return _as_written(got)
 
     # ---- what differs from the compared run, lineage or seeds
     def _compare_sides(self, qs) -> "dict | None":
@@ -1640,6 +1658,7 @@ class Handler(BaseHTTPRequestHandler):
         ref_name = qs.get("ref") or "main"
         ref_run = None if ref_name == "main" else (self.runs.get(ref_name) or
                                                    (self.runs.open_recorded(ref_name) if hasattr(self.runs, "open_recorded") else None))
+        _as_written(ref_run)
         if ref_name != "main" and ref_run is None:
             return {"error": f"no run {ref_name!r}"}, 404
         # a run whose model build is not on this machine cannot be compared: say so, rather than
@@ -1731,8 +1750,7 @@ class Handler(BaseHTTPRequestHandler):
         run = self._run(qs)
         if run is None:
             return self._no_run(qs)
-        from viva_wholecell_explorer_builders import whole_cell
-        spec = whole_cell(self._family())
+        spec = units_mod.spec_for(self)
         if spec is None:
             return {"error": f"{self._model_name()} declares no whole-cell quantities", "run": run.name}, 404
         if not run_view.CellSeries.available(run):
@@ -1744,15 +1762,13 @@ class Handler(BaseHTTPRequestHandler):
         rnd = lambda a: [None if not np.isfinite(v) else run_view.sent(v) for v in a]
         return {"run": run.name, "summary": run.summary(), "time": rnd(cs.time),
                 "series": {k: rnd(v) for k, v in cs.series.items()}, "units": cs.units,
+                "no_unit": list(getattr(cs, "no_unit", [])),          # the quantities the page must say have none
                 "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided")),
+                "ends": getattr(run, "ends", None),
                 # what to draw, as the model declares it: each panel's quantities by key (not their columns)
                 "panels": [dict(p, series=[{"key": x["key"], "label": x["label"]} for x in p["series"]])
-                           for p in spec["panels"]],
-                # the panels of recorded columns the model declares that this run kept none of (its recording left
-                # them out): said on the page, not drawn empty or left out without a word. Those of molecules the
-                # ledger counts are not: a run opened from its own output has them after a replay, which it says
-                "not_kept": [p["title"] for p in spec["panels"] if any(x.get("column") for x in p["series"])
-                             and not any(x["key"] in cs.series for x in p["series"] if x.get("column"))],
+                           for p in run_view.panels_said(spec["panels"], cs.series, getattr(cs, "no_unit", []))],
+                "not_kept": run_view.not_kept(spec["panels"], cs.series),
                 "sources": spec.get("sources") or [],
                 "counts_unique": any(q.get("unique") for q in run_view.CellSeries.quantities(spec))}, 200
 
@@ -1821,7 +1837,7 @@ class Handler(BaseHTTPRequestHandler):
             if not v:
                 out["not_recorded"] = _not_recorded(run, e)
             return out, 200
-        species = []
+        species, missing = [], []
         for c in e["compartments"]:
             v = self._tu_mrna(run, c["species"]) or run.species(c["species"])
             if v is not None and not v.get("tu_mrna"):
@@ -1830,6 +1846,8 @@ class Handler(BaseHTTPRequestHandler):
                 v["rrna_partial"] = self._tu_rrna(run, c["species"])
             if v is not None:
                 species.append(v)
+            else:
+                missing.append({"species": c["species"], "why": molecule_ids.why_missing(run, c["species"])})
         wu = run.writer_unique()
         for v in species:
             for w in v["writers"]:
@@ -1837,7 +1855,8 @@ class Handler(BaseHTTPRequestHandler):
                     w["unique"] = wu[w["writer"]]
         out = {"run": run.summary(),
                "matches_index": run.meta["sim_data_sha256"] == self.index.meta.get("sim_data_sha256"),
-               "species": [s for s in species if s is not None]}
+               "species": [s for s in species if s is not None],
+               "missing": missing}              # the compartments it is in that the run has no count for, and why
         if not out["species"]:
             out["not_recorded"] = _not_recorded(run, e)
         return out, 200
@@ -1883,7 +1902,7 @@ class Handler(BaseHTTPRequestHandler):
         got = self._matched(key)
         if got is None:
             return None
-        ra, rb = self.runs.get(qs.get("run", "")), self.runs.get(qs.get("vsrun", ""))
+        ra, rb = (_as_written(self.runs.get(qs.get(k, ""))) for k in ("run", "vsrun"))
         if not (ra is not None and rb is not None and hasattr(ra, "offsets") and hasattr(rb, "offsets")):
             return got
         k = (key, ra.name, rb.name)
@@ -2077,7 +2096,7 @@ class Handler(BaseHTTPRequestHandler):
             if not tf.get("species"):
                 continue
             v = series.bound_per_tick(j)
-            if not len(v):
+            if v is None or not len(v):
                 continue
             full = (self.index.entries.get(str(tf.get("id")).split("[")[0]) or {}).get("name") or tf.get("id")
             gene = str(tf.get("gene") or "")
@@ -2382,7 +2401,9 @@ class Handler(BaseHTTPRequestHandler):
         hit = self._ribo_cache.get(run.name)
         if hit is None:
             hit = self._ribo_cache[run.name] = self._ribosomes_read(run)
-        return ({"run": run.name, **hit} if not hit.get("none") else hit), 200
+        units = run_view.declared(run).get("column_units") or {}
+        return ({"run": run.name, "units": {k: units.get(c, "") for k, c in self.RIBO_COLS.items()}, **hit}
+                if not hit.get("none") else hit), 200
 
     def _baseline_run(self, qs):
         """The closest run of the baseline model to compare how the open run came out: recorded from
@@ -3146,15 +3167,17 @@ class Handler(BaseHTTPRequestHandler):
     def _rates_for(self, qs, out):
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         run = self._run(qs)
-        if run is None or run.meta.get("sim_data_sha256") != self.index.meta.get("sim_data_sha256") \
-                or not MetabolismFluxes.available(run):
+        if run is None or run.meta.get("sim_data_sha256") != self.index.meta.get("sim_data_sha256"):
+            return None, run
+        if not MetabolismFluxes.available(run):
+            out.update(run=run.name, rate_error="reaction fluxes not recorded in this run", rate_not_recorded=True)
             return None, run
         rates = self._rate_cache.get(run.name)
         if rates is None:
             try:
                 rates = self._rate_cache[run.name] = ReactionRates(run, flags.get("kinetic_reactions"))
             except Exception as exc:
-                out["rate_error"] = f"{type(exc).__name__}: {exc}"
+                out.update(run=run.name, rate_error=run_view.said(exc), rate_not_recorded=run_view.is_missing(exc))
                 return None, run
         out["run"] = run.name
         return rates, run
@@ -3239,8 +3262,19 @@ class Handler(BaseHTTPRequestHandler):
             base, _ = self._catalog_rows(kind, qs, model_only=True)
             if base is None:
                 return None
-            hit = self._catalog_cache[key] = catalog_mod.overlay_recorded(base, rec, kind)
+            hit = self._catalog_cache[key] = self._with_lacking(kind, catalog_mod.overlay_recorded(base, rec, kind))
         return hit
+
+    def _with_lacking(self, kind, built, rate_error=None):
+        """The list, saying which of its run columns this run did not record (summary ``lacks``), or that its reaction
+        fluxes are there but could not be read (``rate_error``)."""
+        cols, rows, filters, summary = built
+        fluxes = not rate_error and any(r.get("type") == "metabolic" for r in self.index.reactions.values())
+        summary = dict(summary, lacks=catalog_mod.lacking(kind, rows, fluxes))
+        summary["lacks_changes"] = bool(summary["lacks"]) and kind in catalog_mod.FROM_CHANGES
+        if rate_error and kind in ("metabolites", "reactions"):
+            summary["rate_error"] = rate_error
+        return cols, rows, filters, summary
 
     def _catalog_rows(self, kind, qs, model_only=False):
         """(columns, rows, filters, summary) for one category, model and run."""
@@ -3345,6 +3379,8 @@ class Handler(BaseHTTPRequestHandler):
             return built, None
         else:
             return None, None
+        if run_ok:
+            built = self._with_lacking(kind, built, None if out.get("rate_not_recorded") else out.get("rate_error"))
         self._catalog_cache[key] = built
         return built, (run.name if run_ok else None)
 
@@ -3528,8 +3564,8 @@ class Handler(BaseHTTPRequestHandler):
         got = None
         try:
             run = self._run({"run": run_name})
-            from viva_wholecell_explorer_builders import whole_cell
-            spec = whole_cell(getattr(self._model_of(run), "family", None)) if run is not None else None
+            model = self._model_of(run) if run is not None else None
+            spec = units_mod.whole_cell(getattr(model, "family", None), units_mod.repo_of(model)) if run is not None else None
             if spec is not None and run_view.CellSeries.available(run):
                 cs = self._cell_cache.get(run.name)
                 if cs is None:
@@ -3683,6 +3719,8 @@ class Handler(BaseHTTPRequestHandler):
         out = {"kind": kind, "title": catalog_mod.KINDS[kind], "columns": cols, "filters": filters,
                "summary": summary, "total": total, "page": page, "size": size, "rows": page_rows,
                "run": run_name, "new_missing": nm}
+        if run_name and any(c["key"] == "start" for c in cols):      # ids with no count because the run lists them twice
+            out["summary"] = dict(summary, repeated_ids=sorted(getattr(self._run(qs), "repeated_ids", None) or {}))
         if vs_other is not None:
             vs_other["table"] = self._other_only_table(kind, qs, vs_other)
             out["vs_only_other"] = vs_other
@@ -4026,7 +4064,7 @@ class Handler(BaseHTTPRequestHandler):
         if qs.get("comparison") and kind in ("proteins", "complexes", "tus", "tfs", "metabolites"):
             try:                                   # a saved comparison's columns, as on the page
                 built = catalog_mod.overlay_comparison(
-                    built, comparison_routes.results(self, comparison_routes.store().get(qs["comparison"])), self.index)
+                    built, comparison_routes.results(self, comparison_routes.store().get(qs["comparison"])), self.index, export=True)
             except (FileNotFoundError, ValueError):
                 pass                               # the page said why; the table is exported without them
         if kind == "metabolites":
@@ -4133,7 +4171,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     ex = self._exch_cache[run.name] = ExchangeFluxes(run, md.get("exchange_ids") or [])
                 except Exception as exc:
-                    out["exchange_error"] = f"{type(exc).__name__}: {exc}"
+                    out["exchange_error"], out["not_recorded"] = run_view.said(exc), run_view.is_missing(exc)
             if ex is not None:
                 out["run"] = run.name
                 if not qs.get("medium") and ex.media_ids:
@@ -4225,11 +4263,7 @@ class Handler(BaseHTTPRequestHandler):
         series = rates.series(rid) if rates is not None and r.get("type") == "metabolic" else None
         if series:
             out["series"] = series
-            v = np.asarray(series["rate"])
-            out["stats"] = {"mean": float(v.mean()), "peak": float(v[np.argmax(np.abs(v))]) if len(v) else 0.0,
-                            "turnovers": float(np.abs(v).sum()), "net": float(v.sum()),
-                            "active_frac": float((np.abs(v) > 0.5).mean()) if len(v) else 0.0,
-                            "n_ticks": int(len(v))}
+            out["stats"] = run_view.rate_stats(series)
         if run is not None:
             out["participants"] = self._reaction_participants(run, r, series)
             out["enzymes"] = self._reaction_enzymes(run, r, series)
@@ -4259,12 +4293,14 @@ class Handler(BaseHTTPRequestHandler):
                     sp = mf.split(p["species"], top=100000)
                     if sp:
                         me = next((x for x in sp["reactions"] if x["reaction"] == r["id"]), None)
-                        tot_made = sum(x["made"] for x in sp["reactions"])
-                        tot_used = sum(x["used"] for x in sp["reactions"])
+                        lost = max((x.get("missing", 0) for x in sp["reactions"]), default=0)
+                        tot_made, tot_used = (None if lost else sum(x[k] for x in sp["reactions"]) for k in ("made", "used"))
                         if me:
                             row["made_here"], row["used_here"] = me["made"], me["used"]
                             row["fba_made"], row["fba_used"] = tot_made, tot_used
                             row["n_fba_reactions"] = sp["n_reactions"]
+                            if lost:                                 # no share of a total that is not whole
+                                row["fba_missing"] = lost
                 out.append(row)
         return out
 
@@ -4284,6 +4320,7 @@ class Handler(BaseHTTPRequestHandler):
                 with np.errstate(divide="ignore", invalid="ignore"):
                     used = np.abs(np.asarray(series["rate"])) / cap
                 ok = np.isfinite(used)
+                ok[: series.get("idle", 0)] = False
                 row["kcat"] = kcat
                 row["capacity_mean"] = float(cap.mean())
                 row["used_frac"] = float(used[ok].mean()) if ok.any() else None
@@ -4323,7 +4360,7 @@ class Handler(BaseHTTPRequestHandler):
                 series = self._expr_cache[run.name] = regulation_mod.ExpressionSeries(
                     run, self.regulation(), counts_only=not listened)
             except Exception as exc:           # noqa: BLE001 -- said on the page
-                return None, f"{type(exc).__name__}: {exc}"
+                return None, run_view.said(exc)
         return series, None
 
     def _expression(self, qs):
@@ -4399,13 +4436,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def _metabolism_split(self, run, species_id):
         if not MetabolismFluxes.available(run):
-            return None
+            return {"error": "reaction fluxes not recorded in this run"} if run.meta.get("parquet_dir") else None
         mf = self._flux_cache.get(run.name)
         if mf is None:
             try:
                 mf = self._flux_cache[run.name] = MetabolismFluxes(run)
             except Exception as exc:          # parquet missing/odd: say so, don't 500
-                return {"error": f"reaction fluxes unreadable ({type(exc).__name__}: {exc})"}
+                return {"error": run_view.said(exc) if run_view.is_missing(exc) else f"reaction fluxes unreadable ({run_view.said(exc)})"}
         split = mf.split(species_id)
         if split is None:
             return None
@@ -4598,6 +4635,9 @@ def _not_recorded(run, e: dict) -> str:
                     f"recorded under {key}, not as this gene's own.")
     if not e.get("in_model"):
         return "Not in the model."
+    twice = [c["species"] for c in e.get("compartments", []) if c["species"] in (getattr(run, "repeated_ids", None) or {})]
+    if twice:
+        return f"{'; '.join(s + ' is ' + molecule_ids.why_missing(run, s) for s in twice)}."
     if meta.get("covers"):
         return f"Not recorded in this run, which records {meta['covers']}."
     return "Not among the species this run recorded."

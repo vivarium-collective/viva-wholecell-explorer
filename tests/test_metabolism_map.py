@@ -20,7 +20,7 @@ def test_what_a_model_declares_for_the_metabolism_page_is_there_and_licensed(fam
     if not spec:
         pytest.skip(f"{family} declares no metabolic maps")
     base = Path(spec["dir"])
-    assert spec.get("flux_unit"), "the fluxes' unit is declared, not assumed"
+    assert spec.get("flux_column"), "the fluxes' unit is declared, not assumed"
     mapping = json.loads((base / spec["mapping"]).read_text(encoding="utf-8"))
     for rid, hits in mapping["reactions"].items():
         assert hits and all(d in (1, -1) for _, d in hits), rid

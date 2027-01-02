@@ -34,6 +34,7 @@ from viva_wholecell_explorer import contributions as contrib_mod
 from viva_wholecell_explorer import run_view
 from viva_wholecell_explorer import totals as totals_mod
 from viva_wholecell_explorer import versions as versions_mod
+from viva_wholecell_explorer.endings import is_cut
 
 FOLDER: "Path | None" = None        # main() sets it: <workspace>/.explorer/comparisons, else <index-dir>/comparisons
 _VALUES: dict = {}                  # (sample key, settings, when it last changed) -> its values
@@ -56,25 +57,27 @@ def _stamp(x: dict) -> float:
 
 def _volume(h, lineage) -> "tuple | None":
     """(column, unit) of the volume the lineage's model declares (its whole-cell spec), or None."""
-    from viva_wholecell_explorer_builders import whole_cell
-    family = None
+    from viva_wholecell_explorer import units
+    family, repo = None, None
     meta = lineages_mod.lineage_meta(lineage) or {}
     cache = meta.get("cache_dir")
     if cache and Path(cache).is_absolute() and h.models is not None:
         key = h.models.key_of(Path(cache).resolve())
         if key not in (None, "this"):
-            family = getattr(h.models.compared[key], "family", None)
+            family, repo = getattr(h.models.compared[key], "family", None), units.repo_of(h.models.compared[key])
     if family is None:
-        family = h._family()
-    return samples_mod.volume_column(whole_cell(family)) if family else None
+        family, repo = h._family(), units.repo_of(getattr(h, "model", None))
+    return samples_mod.volume_column(units.whole_cell(family, repo)) if family else None
 
 
 def _run_decl(h, run) -> "tuple | None":
     """(column, unit) of the volume a run's model declares, or None."""
-    from viva_wholecell_explorer_builders import whole_cell
-    family = getattr(h.models.for_run(run), "family", None) if h.models is not None else None
-    family = family or h._family()
-    return samples_mod.volume_column(whole_cell(family)) if family else None
+    from viva_wholecell_explorer import units
+    model = h.models.for_run(run) if h.models is not None else None
+    family = getattr(model, "family", None)
+    if not family:
+        family, model = h._family(), getattr(h, "model", None)
+    return samples_mod.volume_column(units.whole_cell(family, units.repo_of(model))) if family else None
 
 
 _HAS_VOLUME: dict = {}              # run name -> whether it kept its volume
@@ -92,6 +95,15 @@ def records_volume(h, x: dict) -> bool:
     return _HAS_VOLUME[run.name]
 
 
+def _lacks_volume(h, name: str) -> bool:
+    """Whether a run is known to have kept no volume. One whose output was modified is not read, and does not stop the
+    others from being listed: a comparison that uses it is refused, with the reason."""
+    try:
+        return not records_volume(h, {"run": name})
+    except lineages_mod.ChangedOutput:
+        return False
+
+
 def _gens(x: dict, settings: dict) -> tuple:
     """The generations of a sample that count. A run's summary can show that its last one divided after its data
     files stopped changing, so what is kept of a sample is kept for these generations."""
@@ -104,9 +116,9 @@ def _gens(x: dict, settings: dict) -> tuple:
 
 def _declared(h) -> dict:
     """What the model's ``whole_cell`` module declares; {} for none."""
-    from viva_wholecell_explorer_builders import whole_cell
+    from viva_wholecell_explorer import units
     family = h._family() if getattr(h, "models", None) is not None and hasattr(h, "_family") else None
-    return (whole_cell(family) or {}) if family else {}
+    return (units.spec_for(h) or {}) if family else {}
 
 
 def model_versions(h, spec: dict) -> dict:
@@ -360,14 +372,15 @@ def _fluxes(h, run):
     return mf
 
 
-def _cell_mean(h, run, key: str) -> "float | None":
-    """A run's mean of one of the quantities its model declares; None without it."""
+def _cell_mean(h, run, key: str) -> "tuple | None":
+    """(a run's mean of one of the quantities its model declares, its unit); None without it."""
     from viva_wholecell_explorer import player_routes
     spec = _declared(h)
     if not spec or not run_view.CellSeries.available(run):
         return None
-    v = player_routes._series(h, run, spec).series.get(key)
-    return float(np.nanmean(v)) if v is not None and np.isfinite(v).any() else None
+    cs = player_routes._series(h, run, spec)
+    v = cs.series.get(key)
+    return (float(np.nanmean(v)), cs.units.get(key) or "") if v is not None and np.isfinite(v).any() else None
 
 
 def _steps(h, res: dict, species: str, contrast: str, process: str) -> dict:
@@ -405,7 +418,7 @@ def _steps(h, res: dict, species: str, contrast: str, process: str) -> dict:
         except (KeyError, OSError, TypeError, ValueError) as e:
             return dict(out, why=f"its reaction fluxes cannot be read: {e}")
     if not all(x for xs in per for x in xs):
-        return dict(out, why="its reactions were not recorded in every replicate")
+        return dict(out, why="its reactions were not recorded at every time step of every replicate")
     mean = [{k: float(np.mean([x.get(k, 0.0) for x in xs])) for k in set().union(*xs)} for xs in per]
     rows = [{"key": k, "from": mean[0].get(k, 0.0), "to": mean[1].get(k, 0.0)} for k in set().union(*mean)]
     rows.sort(key=lambda r: -abs(r["to"] - r["from"]))
@@ -438,18 +451,17 @@ def fields(h) -> list:
     model's whole-cell spec declares (``default`` True, unless its panel says ``compare_default`` False); every single-number field its listeners record (by
     area). Array fields (one value per gene, say) are not offered: they are not one number per tick."""
     from viva_wholecell_explorer import measurements as measurements_mod
-    from viva_wholecell_explorer_builders import whole_cell
+    from viva_wholecell_explorer import units
     out = [{"key": k, "label": lab, "unit": u, "group": "Every lineage", "default": True}
            for k, (lab, u) in samples_mod.GEN_PROPERTIES.items()]
     seen = set()
-    family = h._family()
-    spec = whole_cell(family) if family else None
+    spec = units.spec_for(h) if h._family() else None
     for p in (spec or {}).get("panels") or []:
         for x in p.get("series") or []:
             if x.get("column") and x["column"] not in seen and (not x.get("reduce") or x["reduce"] in samples_mod.REDUCE):
                 seen.add(x["column"])
                 key = "col:" + x["column"] + (f"|{x['reduce']}" if x.get("reduce") else "")
-                out.append({"key": key, "label": x.get("label") or x["key"], "unit": p.get("unit", ""),
+                out.append({"key": key, "label": x.get("label") or x["key"], "unit": x.get("unit", ""),
                             "group": "The whole cell (declared by the model)",
                             "default": p.get("compare_default", True),     # listed, not ticked, where the model says
                             **({"note": f"{x['reduce']} over the array it records, as the model declares"} if x.get("reduce") else {})})
@@ -466,6 +478,29 @@ def fields(h) -> list:
                 out.append({"key": "col:" + f["column"], "label": f.get("label") or f["column"], "unit": f.get("unit", ""),
                             "group": a["area"], "listener": L.get("label") or L.get("name"), "default": False})
     return out
+
+
+def _mark_units(h, used: list, items: list) -> None:
+    """Marks the compared properties the page must say have no unit (run_view.no_unit's rule), by how the first sample
+    that opens stores them, or by its values where it stores every number as a decimal. Means cannot tell: a
+    count's mean is no whole number."""
+    from viva_wholecell_explorer import run_view
+    bare = [x for x in items if not x.get("unit") and x["key"].startswith("col:")]
+    for x in used if bare else []:
+        try:
+            if x.get("lineage"):
+                found = run_view.stored_decimals(run_view.lineage_schema(x["lineage"]))
+            else:
+                run = h._run({"run": x["run"]})
+                found = run_view.stored_decimals(run_view.history_schema(run))
+                if found is None:
+                    found = {c["column"] for g in run_view.recorded_columns(run)["groups"] for c in g["columns"] if c["no_unit"]}
+        except Exception:                      # noqa: BLE001 -- this sample cannot be read: the next one says
+            continue
+        if found is not None:
+            for p in bare:
+                p["no_unit"] = samples_mod._split(p["key"])[0] in found
+            return
 
 
 def _labels(h) -> dict:
@@ -642,6 +677,7 @@ def results(h, spec: dict) -> dict:
     res = cmp_mod.compute(spec, values, _prop_reader(h, value), _labels(h) if spec["properties"] else None,
                           kind_of(h, bool(both)), notes)
     res["versions"] = ver
+    _mark_units(h, [x for g in spec["groups"] for x in g["samples"]], res.get("properties") or [])
     res["spec"]["value"] = value                 # with the generations left out, for what is read later
     with _LOCK:
         _RESULTS[key] = res
@@ -676,7 +712,7 @@ def get(h, path: str, qs: dict):
                                           lambda p: (lineages_mod.lineage_meta(p) or {}).get("kept"))
             return h._json({"saved": store().list(), "candidates": groups, "presets": cmp_mod.PRESETS, "fields": fields(h), "kinds": cmp_mod.KINDS,
                             "folder": str(store().folder), "runs": sorted(r.name for r in h.runs.values()),
-                            "no_volume": sorted(r.name for r in h.runs.values() if not records_volume(h, {"run": r.name})),
+                            "no_volume": sorted(r.name for r in h.runs.values() if _lacks_volume(h, r.name)),
                             "value": {"at": list(samples_mod.AT), "per": list(samples_mod.PER)}})
         name = qs.get("name", "")
         spec = store().get(name)
@@ -744,15 +780,16 @@ def side_spec(h, sides: dict, properties=()) -> dict:
     variants' own defaults: concentrations when every sample, a lineage or a single run, recorded its volume, else
     counts per cell; complete generations, unless a side has none."""
     def whole(x):
-        return any(g.get("divided") is True for g in (lineages_mod.lineage_meta(x["lineage"]) or {}).get("gens") or [])
+        if x.get("lineage"):
+            return any(samples_mod._whole(g) for g in (lineages_mod.lineage_meta(x["lineage"]) or {}).get("gens") or [])
+        return not is_cut(getattr(h._run({"run": x["run"]}), "ends", None))
     every = [x for g in sides["groups"] for x in g["samples"]]
-    lineages = all(x.get("lineage") for x in every)
     um3 = all(records_volume(h, x) for x in every)
     return cmp_mod.normalize({
         "name": "compare with", "groups": sides["groups"], "properties": list(properties),
         "design": {"preset": "reference", "reference": sides["groups"][1]["name"]},
         "value": {"per": "um3" if um3 else "cell",
-                  "incomplete": lineages and any(not any(map(whole, g["samples"])) for g in sides["groups"])}})
+                  "incomplete": any(not any(map(whole, g["samples"])) for g in sides["groups"])}})
 
 
 _MARKS: dict = {}                   # results' identity -> (results, marks)

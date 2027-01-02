@@ -7,8 +7,9 @@ A comparison fixes how every sample's value is made, so all variants are measure
 * ``per``: ``cell`` (counts per cell) or ``um3`` (per µm³: each tick's count by that tick's volume, from the
   quantity the model's whole-cell spec names ``volume``, only when it is recorded in fL = µm³);
 * ``first_gen`` / ``last_gen``: the generations used (a window that leaves out a start-up transient);
-* ``incomplete``: whether a generation whose division is not recorded counts too (by default not: the last one,
-  cut off when the run stopped, would weigh as much as a whole one).
+* ``incomplete``: whether a generation whose division is not recorded, or whose output ends before it (endings.py),
+  counts too (by default not: the last one, cut off when the run stopped, would weigh as much as a whole one). A
+  single run whose output ends early is left out the same way.
 
 Only the followed cell of each generation is read (not the daughter stubs written after a division), and
 each generation weighs the same. What a sample did not record is absent from its values, never 0.
@@ -19,6 +20,9 @@ import hashlib
 from pathlib import Path
 
 import numpy as np
+
+from viva_wholecell_explorer import molecule_ids
+from viva_wholecell_explorer.endings import clock, is_cut
 
 AT = ("mean", "birth", "division")
 PER = ("cell", "um3")
@@ -87,7 +91,7 @@ def volume_column(spec: "dict | None") -> "tuple | None":
     for p in (spec or {}).get("panels") or []:
         for x in p.get("series") or []:
             if x.get("key") == "volume" and x.get("column"):
-                return x["column"], p.get("unit", "")
+                return x["column"], x.get("unit", p.get("unit", ""))
     for x in (spec or {}).get("extra") or []:
         if x.get("key") == "volume" and x.get("column"):
             return x["column"], x.get("unit", "")
@@ -104,17 +108,30 @@ def _window(meta: dict, s: dict) -> list:
             and (s["last_gen"] is None or x["gen"] <= s["last_gen"])]
 
 
+def _whole(g: dict) -> bool:
+    """A generation recorded from birth to division: it divided, and its output reaches that far."""
+    return g.get("divided") is True and not is_cut(g.get("ends"))
+
+
+def _whole_run(run, s: dict) -> None:
+    """Refuse a single run whose output ends before its recorded end, unless ``incomplete`` asks for it."""
+    ends = getattr(run, "ends", None)
+    if is_cut(ends) and not s.get("incomplete"):
+        raise NotRecorded(f"its output ends at {clock(ends['end_s'])}, before the recorded end of the run; "
+                          "select 'include incomplete generations' to use it")
+
+
 def _gens(meta: dict, s: dict) -> list:
-    """The generations used: those in the window whose division is recorded. One cut off when the run stopped
+    """The generations used: those in the window whose division is recorded, and reached by the output. One cut off when the run stopped
     would weigh as much as a whole one, so it is left out unless ``incomplete`` asks for it."""
     g = _window(meta, s)
     if not g:
         raise NotRecorded("no recorded generation in the window asked for")
     if s.get("incomplete"):
         return [x for x in g if x["gen"] not in (s.get("skip") or ())]
-    whole = [x for x in g if x.get("divided") is True and x["gen"] not in (s.get("skip") or ())]
+    whole = [x for x in g if _whole(x) and x["gen"] not in (s.get("skip") or ())]
     if not whole:
-        raise NotRecorded("no complete generation in the window (division not recorded); "
+        raise NotRecorded("no complete generation in the window (division not recorded, or the output ends before it); "
                           "select 'include incomplete generations' to use it")
     return whole
 
@@ -135,10 +152,28 @@ def records_volume(lineage, volume: "tuple | None") -> bool:
 
 
 def incomplete_gens(lineage, s: dict) -> list:
-    """The numbers of the generations in the window left out because their division is not recorded."""
+    """The numbers of the generations in the window left out because their division is not recorded or not reached."""
     from viva_wholecell_explorer.lineages import lineage_meta
     meta = None if s.get("incomplete") else lineage_meta(lineage)
-    return [x["gen"] for x in _window(meta, s) if x.get("divided") is not True] if meta else []
+    return [x["gen"] for x in _window(meta, s) if not _whole(x)] if meta else []
+
+
+def unchecked_gens(lineage, s: dict) -> list:
+    """The numbers of the generations used whose output could not be checked to reach their division."""
+    from viva_wholecell_explorer.lineages import lineage_meta
+    meta = lineage_meta(lineage)
+    return [x["gen"] for x in _window(meta, s) if x.get("divided") is True
+            and (x.get("ends") or {}).get("state") == "unchecked"] if meta else []
+
+
+def told_lengths(lineage, s: dict) -> list:
+    """The numbers of the generations used whose length is the run's summary's, not its recorded steps' (lineages.py)."""
+    from viva_wholecell_explorer.lineages import lineage_meta
+    meta = lineage_meta(lineage)
+    try:
+        return [x["gen"] for x in _gens(meta, s) if x.get("length_from") == "summary"] if meta else []
+    except NotRecorded:
+        return []
 
 
 def _even(col, width: int) -> bool:
@@ -224,11 +259,12 @@ def lineage_values(lineage, s: dict, volume: "tuple | None" = None, extra=(), di
                 cols = ["global_time", "bulk__count"] + ([vcol] if vcol else []) + [c for c, *_ in extra]
                 t = pq.read_table(f, columns=[c for c in cols if c in have])
                 if ids is None:
-                    ids = bulk_ids(f) or []
+                    at = molecule_ids.positions(bulk_ids(f) or [])           # an id listed twice has no count
+                    ids, once = list(at), list(at.values())
                 c = t["bulk__count"].combine_chunks()
                 if not len(c):
                     continue
-                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1).astype(float)
+                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1)[:, once].astype(float)
                 if extra:
                     arr = np.hstack([arr, _stack(t, extra, len(c))])
                 if vcol:
@@ -342,11 +378,12 @@ def lineage_trajectories(lineage, s: dict, volume: "tuple | None" = None, bins: 
                     raise NotRecorded(f"generation {g['gen']} recorded no volume")
                 t = pq.read_table(f, columns=[c for c in ["global_time", "bulk__count"] + ([vcol] if vcol else []) + [c for c, *_ in extra] if c in have])
                 if ids is None:
-                    ids = bulk_ids(f) or []
+                    at = molecule_ids.positions(bulk_ids(f) or [])           # an id listed twice has no count
+                    ids, once = list(at), list(at.values())
                 c = t["bulk__count"].combine_chunks()
                 if not len(c):
                     continue
-                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1).astype(float)
+                arr = c.values.to_numpy(zero_copy_only=False).reshape(len(c), -1)[:, once].astype(float)
                 if extra:
                     arr = np.hstack([arr, _stack(t, extra, len(c))])
                 tt = (np.asarray(t["global_time"].to_numpy(), dtype=float) if "global_time" in t.column_names
@@ -466,6 +503,7 @@ def _run_extra(run, extra, n: int) -> np.ndarray:
 
 def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None" = None, extra=()) -> tuple:
     """As lineage_trajectories, for one run (one generation, ticks evenly spread through it)."""
+    _whole_run(run, s)
     vol = _need_volume(run, s, volume)
 
     def per(arr):                                 # ticks × species, as counts or concentrations
@@ -482,7 +520,7 @@ def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None"
     bulk = getattr(run, "_bulk", None)
     if bulk is not None and getattr(run, "bulk_ids", None):
         arr = np.asarray(bulk, dtype=float).T
-        ids, arr = more(list(run.bulk_ids), arr)
+        ids, arr = more(list(run.species_index), arr[:, list(run.species_index.values())])
         return ids, _bin(_frac(np.arange(len(arr), dtype=float)), arr, bins)
     ids, cols = [], []
     for sp in list(getattr(run, "column_of", {}) or {}) or list(getattr(run, "bulk_ids", []) or []):
@@ -499,7 +537,8 @@ def run_trajectories(run, s: dict, bins: int = TRAJ_BINS, volume: "tuple | None"
 
 def run_values(run, s: dict, volume: "tuple | None" = None, extra=()) -> dict:
     """species id -> value for one run (one generation of one cell); per µm³, each tick's count by the volume at
-    that tick (``run_volume``). Raises NotRecorded when the run did not keep its volume."""
+    that tick (``run_volume``). Raises NotRecorded when the run did not keep its volume, or its output ends early."""
+    _whole_run(run, s)
     vol = _need_volume(run, s, volume)
     if vol is not None:
         keep = np.isfinite(vol)
@@ -511,7 +550,7 @@ def run_values(run, s: dict, volume: "tuple | None" = None, extra=()) -> dict:
                 raise NotRecorded("its volume and its counts were not recorded at the same time steps")
             arr = arr[keep] / vol[keep][:, None]
         row = _pick(arr, s["at"])
-        out = {sp: float(row[i]) for i, sp in enumerate(run.bulk_ids)}
+        out = {sp: float(row[i]) for sp, i in run.species_index.items()}
         n = np.asarray(bulk).shape[1]
         return out | _extra_values(run, s, vol, extra, n)
     out, n = {}, 0
@@ -681,6 +720,7 @@ def lineage_properties(lineage, s: dict, keys: list) -> dict:
 def run_properties(run, s: dict, keys: list) -> dict:
     """key -> value for one run (one generation): its recorded fields as ``lineage_properties`` reads them;
     the generation time is its recorded span."""
+    _whole_run(run, s)
     from viva_wholecell_explorer import run_view
     out: dict = {}
     cols = list(dict.fromkeys(_split(k)[0] for k in keys if k.startswith("col:")))

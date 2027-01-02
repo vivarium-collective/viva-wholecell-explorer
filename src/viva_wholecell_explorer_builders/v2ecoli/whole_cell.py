@@ -3,23 +3,24 @@
 Plain data, read by the Explorer itself (no model code is imported). Each quantity is a listener column
 (``column``, a vector reduced by ``reduce``) or a unique molecule the run's ledger counts (``unique``).
 ``key`` names it for the page's facts beside the charts (dry mass from start to end, doubling time,
-initiations per oriC ...); ``extra`` are read for those facts without a chart of their own.
+initiations per oriC ...); ``extra`` are read for those facts without a chart of their own. No units here: the
+Explorer reads each column's from the model (``units.py``).
 """
 
 PANELS = [
-    {"title": "Dry mass and what it is made of", "unit": "fg", "opts": {"zero": True}, "series": [
+    {"title": "Dry mass and what it is made of", "opts": {"zero": True}, "series": [
         {"key": "dry_mass", "label": "dry mass", "column": "listeners__mass__dry_mass"},
         {"key": "protein_mass", "label": "protein", "column": "listeners__mass__protein_mass"},
         {"key": "small_molecule_mass", "label": "small molecules", "column": "listeners__mass__smallMolecule_mass"},
         {"key": "rna_mass", "label": "RNA", "column": "listeners__mass__rna_mass"},
         {"key": "dna_mass", "label": "DNA", "column": "listeners__mass__dna_mass"}]},
-    {"title": "Volume", "unit": "fL", "series": [
+    {"title": "Volume", "series": [
         {"key": "volume", "label": "volume", "column": "listeners__mass__volume"}]},
     # where the mass is: each compartment's molecules (count by mass, by the compartment on their ids), as the mass
     # listener sums them (mass_deriver); the molecules it tracks one by one (ribosomes, polymerases, chromosomes,
     # transcripts) it puts in the cytosol, as it does the cell's water. Its own charts only: one scale for all would
     # flatten the rest under the cytosol's, so not in the Cell player's strip, and not ticked in Compare by default
-    {"title": "Mass by compartment", "unit": "fg", "player": False, "compare_default": False,
+    {"title": "Mass by compartment", "player": False, "compare_default": False,
      "opts": {"wide": True, "cols": 3},             # as wide as the page, its nine charts three to a row
      "note": "each compartment's molecules, as the mass listener sums them; the cytosol's includes the cell's water and "
              "every molecule tracked one by one (ribosomes, polymerases, chromosomes, transcripts)",
@@ -33,29 +34,29 @@ PANELS = [
         {"key": "mass_projection", "label": "cell projection mass", "column": "listeners__mass__projection_mass"},
         {"key": "mass_pilus", "label": "pilus mass", "column": "listeners__mass__pilus_mass"},
         {"key": "mass_flagellum", "label": "flagellum mass", "column": "listeners__mass__flagellum_mass"}]},
-    {"title": "Replication", "unit": "", "opts": {"int": True, "step": True, "zero": True, "eventLabels": True}, "series": [
+    {"title": "Replication", "opts": {"int": True, "step": True, "zero": True, "eventLabels": True}, "series": [
         {"key": "n_oric", "label": "oriC", "column": "listeners__replication_data__number_of_oric"},
         {"key": "replisomes", "label": "replisomes (forks)", "unique": "active_replisome",
          "recorded": "listeners__unique_molecule_counts__active_replisome"},
         {"key": "chromosomes", "label": "full chromosomes", "unique": "full_chromosome",
          "recorded": "listeners__unique_molecule_counts__full_chromosome"}]},
-    {"title": "ppGpp", "unit": "µM", "series": [
+    {"title": "ppGpp", "series": [
         {"key": "ppgpp", "label": "ppGpp", "column": "listeners__growth_limits__ppgpp_conc"}]},
-    {"title": "Ribosome elongation rate", "unit": "aa/s", "series": [
+    {"title": "Ribosome elongation rate", "series": [
         {"key": "elongation_rate", "label": "effective elongation rate",
          "column": "listeners__ribosome_data__effective_elongation_rate"}]},
-    {"title": "tRNA charged (mean over tRNAs)", "unit": "", "opts": {"pct": True}, "series": [
+    {"title": "tRNA charged (mean over tRNAs)", "opts": {"pct": True}, "series": [
         {"key": "trna_charged", "label": "charged fraction", "column": "listeners__growth_limits__fraction_trna_charged",
          "reduce": "mean"}]},
-    {"title": "Active ribosomes", "unit": "", "opts": {"int": True}, "series": [
+    {"title": "Active ribosomes", "opts": {"int": True}, "series": [
         {"key": "active_ribosomes", "label": "translating ribosomes", "unique": "active_ribosome",
          "recorded": "listeners__unique_molecule_counts__active_ribosome"}]},
-    {"title": "Active RNA polymerases", "unit": "", "opts": {"int": True}, "series": [
+    {"title": "Active RNA polymerases", "opts": {"int": True}, "series": [
         {"key": "active_rnap", "label": "transcribing RNAPs", "unique": "active_RNAP",
          "recorded": "listeners__unique_molecule_counts__active_RNAP"}]},
 ]
 
-EXTRA = [{"key": "cell_mass", "label": "cell mass", "unit": "fg", "column": "listeners__mass__cell_mass"}]
+EXTRA = [{"key": "cell_mass", "label": "cell mass", "column": "listeners__mass__cell_mass"}]
 
 #: the listeners these come from, named on the page
 SOURCES = ["mass", "replication_data", "growth_limits", "ribosome_data"]
@@ -241,7 +242,7 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
                          # critical_mass_per_oriC is a share: the cell's mass ÷ its origins ÷ the critical mass, from the mass and
                          # the origins at the start of the time step
                          {"by": "share", "share": "listeners__replication_data__critical_mass_per_oriC",
-                          "needed": "listeners__replication_data__critical_initiation_mass", "unit": "fg",
+                          "needed": "listeners__replication_data__critical_initiation_mass",
                           "what": "cell mass"}]},
              # DnaA on its boxes (steps/dnaa_box_binding.py), where a run's settings switch those steps on
              # (V2ECOLI_DNAA_WIRING, on the DnaA branches; main's step order leaves them out). Every step it works out how
@@ -281,15 +282,6 @@ PROCESSES = [{"key": "complexation", "label": "Complexation", "picture": "assemb
 TOTALS = {"column": "listeners__monomer_counts", "machinery": "listeners__unique_molecule_counts__{}",
           "bound": [["listeners__rna_synth_prob__bound_TF_indexes", "count"], ["listeners__rna_synth_prob__n_actual_bound", "step"]]}
 
-#: the unit of a recorded column, as the process that writes it declares its type (``float[fg]``, ``float[mM]`` ...)
-COLUMN_UNITS = {
-    "listeners__replication_data__critical_initiation_mass": "fg",        # chromosome_replication.py
-    "listeners__enzyme_kinetics__counts_to_molar": "mM",                  # metabolism.py
-    "listeners__fba_results__coefficient": "g·s/L",                       # metabolism.py
-    "listeners__ribosome_data__effective_elongation_rate": "aa/s",        # polypeptide_elongation.py
-    "listeners__ribosome_data__process_elongation_rate": "aa/s",          # polypeptide_elongation.py
-}
-
 #: what moves a transcription factor's copies on and off promoters, neither making nor removing any: binding, unbinding,
 #: and the chromosome step, which releases those on a promoter as it is replicated
 PROMOTER_MOVES = {"label": "moves on and off promoters (net)",
@@ -322,8 +314,7 @@ PER_MOLECULE = {
 
 #: the Metabolism page: maps the run's reaction fluxes are drawn on (each a file beside this module, in Escher's
 #: format), the mapping from the model's reactions and metabolites to the maps' ids (made by ``escher_mapping``), and
-#: the unit of the fluxes the run records (fba_results.reaction_fluxes: the FBA's concentration change per step over
-#: the step, metabolism.py)
+#: the column of the fluxes the run records (the FBA's concentration change per step over the step, metabolism.py)
 METABOLISM_MAP = {
     "maps": [{"file": "escher_maps/iJO1366.Central_metabolism.json", "title": "Central metabolism"},
              {"file": "escher_maps/iJO1366.Nucleotide_metabolism.json", "title": "Nucleotide metabolism"},
@@ -333,7 +324,7 @@ METABOLISM_MAP = {
               "title": "Fatty acid biosynthesis (saturated)"},
              {"file": "escher_maps/iJO1366.Fatty_acid_beta-oxidation.json", "title": "Fatty acid beta-oxidation"}],
     "mapping": "escher_mapping.json",
-    "flux_unit": "mmol/L/s",
+    "flux_column": "listeners__fba_results__reaction_fluxes",      # its unit is the fluxes'
     # what the Metabolism page calls them, and says of them on hover
     "label": "Escher maps",
     "about": "Maps of parts of metabolism drawn by Escher's authors, with the model's reactions matched onto them",
@@ -355,7 +346,7 @@ METABOLIC_NETWORK = {
                   "CO-A", "CARBON-DIOXIDE", "AMMONIUM", "OXYGEN-MOLECULE", "S-ADENOSYLMETHIONINE",
                   "ADENOSYL-HOMO-CYS", "GTP", "GDP", "UTP", "UDP", "CTP", "CDP", "Hpr-Histidine",
                   "Hpr-pi-phospho-L-histidines"],
-    "flux_unit": "mmol/L/s",
+    "flux_column": "listeners__fba_results__reaction_fluxes",      # its unit is the fluxes'
     # the page's categories, drawn as KEGG's global metabolic map draws its own (kegg.jp/pathway/map01100): each a
     # colour and a region (place: centre, top, top-right, right, bottom-right, bottom, bottom-left, left, top-left;
     # below: a strip under the rest); the pathway list gives each pathway one (ecocyc_pathways.CATEGORY)

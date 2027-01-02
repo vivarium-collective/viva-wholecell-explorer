@@ -22,6 +22,8 @@ import json
 import re
 from pathlib import Path
 
+#: the recorded column a generation's dry mass is read from, here and where its end is checked (endings.py)
+DRY_MASS = "listeners__mass__dry_mass"
 _PART = re.compile(r"^(experiment_id|variant|lineage_seed|generation|agent_id)=(.*)$")
 
 
@@ -102,7 +104,9 @@ _META_CACHE: dict = {}
 def lineage_meta(d) -> "dict | None":
     """A lineage's identity and generations, whichever layout; None if ``d`` is
     not a lineage. ``gens``: [{gen, agent_id, duration_min, divided,
-    final_dry_mass_fg, wall_seconds}]."""
+    final_dry_mass_fg, wall_seconds, ends, length_from}]; ``length_from``: "summary" where the length is the
+    runner's, not the recorded steps' (``_with_length``); ``ends``: whether a divided generation's output
+    reaches its division (endings.py)."""
     d = Path(d).resolve()
     if not d.is_dir():
         return None
@@ -114,11 +118,12 @@ def lineage_meta(d) -> "dict | None":
             sj = {}
         cfg = sj.get("run_config") or {}
         exp = cfg.get("experiment_id", d.name)
+        how = kept(d, "runner")
         return {"layout": "runner", "path": str(d), "name": exp, "experiment_id": exp, "label": exp,
                 "variant": None, "seed": cfg.get("seed"), "cfg": cfg, "summary": sj,
-                "gens": [g for g in sj.get("gens") or [] if isinstance(g, dict)],
+                "gens": _with_ends(d, summ, how, [g for g in sj.get("gens") or [] if isinstance(g, dict)]),
                 "max_min": cfg.get("max_min"), "cache_dir": cfg.get("cache_dir"), "out_dir": cfg.get("out_dir"),
-                "perturbations": cfg.get("perturbations") or {}, "kept": kept(d, "runner")}
+                "perturbations": cfg.get("perturbations") or {}, "kept": how}
     if not is_workflow_lineage(d):
         # a distilled output with no summary (e.g. distilled from a workflow run): its own
         # distilled.pq says which generations and cells it kept
@@ -187,6 +192,42 @@ def _converted_from(d: Path) -> "str | None":
 from viva_wholecell_explorer.integrity import ChangedOutput, check_parquet  # noqa: E402,F401
 
 
+def _with_ends(d: Path, summary: Path, how: str, gens: list) -> list:
+    """A runner's generations, each divided one with where its output ends (``ends``, endings.py): the summary says
+    a generation divided whether or not its output still reaches that far."""
+    from viva_wholecell_explorer import endings
+    table = d / "distilled.pq"
+    try:
+        key = ("ends", str(d), how, summary.stat().st_mtime, table.stat().st_mtime if how == "distilled" else None)
+        if key not in _META_CACHE:
+            rows = [dict(g, final_dry_mass_recorded=g.get("final_dry_mass_fg")) for g in gens]
+            if how == "distilled":
+                _META_CACHE[key] = endings.of_table(rows, table, DRY_MASS)
+            elif how == "saved states only":
+                _META_CACHE[key] = {}
+            else:
+                files: dict = {}
+                for f in history_files(d):
+                    p = _parts(f)
+                    files.setdefault((int(p["generation"]), p.get("agent_id", "")), []).append(f)
+                _META_CACHE[key] = endings.of_files(rows, files, DRY_MASS)
+        ends = _META_CACHE[key]
+    except (OSError, ValueError):                # output being written or unreadable: its own pages say so
+        ends = {}
+    return [_with_length(g, ends.get(g.get("gen"))) for g in gens]
+
+
+def _with_length(g: dict, ends: "dict | None") -> dict:
+    """A summary's generation, its length from its own recorded steps where those reach its division. A runner may
+    count time in longer pieces than a step, so its length can be longer than the cell's. Where the steps do not
+    reach the division, or nothing shows that they do, the summary's length is kept; ``length_from`` says which."""
+    whole = bool(ends) and ends.get("state") == "complete"
+    out = dict(g, length_from="steps" if whole else "summary")
+    if whole:
+        out["duration_min"] = ends["end_s"] / 60
+    return dict(out, ends=ends) if ends else out
+
+
 def _distilled_meta(d: Path) -> "dict | None":
     """A lineage from a distilled.pq alone (no summary): generations, the
     followed cell of each (agent ``"0"*gen`` if present, else the one with
@@ -204,7 +245,7 @@ def _distilled_meta(d: Path) -> "dict | None":
     clock = "global_time" if "global_time" in names else "time"     # a runner's clock, or a study's own table's
     if not {"generation", clock} <= names:
         return None
-    cols = ["generation", clock] + [c for c in ("agent_id", "listeners__mass__dry_mass") if c in names]
+    cols = ["generation", clock] + [c for c in ("agent_id", DRY_MASS) if c in names]
     t = pq.read_table(path, columns=cols)
     if clock != "global_time":
         t = t.rename_columns(["global_time" if c == clock else c for c in t.column_names])
@@ -221,14 +262,17 @@ def _distilled_meta(d: Path) -> "dict | None":
             sub = sub.filter(pc.equal(sub["agent_id"], agent))
         tt = np.asarray(sub["global_time"].to_numpy(zero_copy_only=False), dtype=float)
         mass = None
-        if "listeners__mass__dry_mass" in sub.column_names and len(tt):
-            mv = np.asarray(sub["listeners__mass__dry_mass"].to_numpy(zero_copy_only=False), dtype=float)
+        if DRY_MASS in sub.column_names and len(tt):
+            mv = np.asarray(sub[DRY_MASS].to_numpy(zero_copy_only=False), dtype=float)
             mass = float(mv[int(np.argmax(tt))])
         gens.append({"gen": g, "agent_id": agent,
                      "duration_min": float(tt.max() - tt.min()) / 60 if len(tt) else 0.0,
                      # it divided if the next generation was kept; the last one's output does not say
                      "divided": True if (g + 1) in present else None,
                      "final_dry_mass_fg": mass, "wall_seconds": None})
+    from viva_wholecell_explorer import endings
+    ends = endings.of_table(gens, path, DRY_MASS)
+    gens = [dict(g, ends=ends.get(g["gen"])) for g in gens]
     try:
         man = json.loads((d / "distilled_manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -272,13 +316,13 @@ def _workflow_gens(d: Path) -> list:
         times, mass = [], None
         for f in agents[followed]:
             names = set(pq.read_schema(f).names)
-            cols = ["global_time"] + (["listeners__mass__dry_mass"] if "listeners__mass__dry_mass" in names else [])
+            cols = ["global_time"] + ([DRY_MASS] if DRY_MASS in names else [])
             t = pq.read_table(f, columns=cols)
             times.append(np.asarray(t["global_time"].to_numpy(), dtype=float))
-            if "listeners__mass__dry_mass" in t.column_names:
+            if DRY_MASS in t.column_names:
                 tt = times[-1]
                 if len(tt) and (mass is None or tt.max() >= mass[0]):
-                    mass = (float(tt.max()), float(t["listeners__mass__dry_mass"].to_numpy()[int(tt.argmax())]))
+                    mass = (float(tt.max()), float(t[DRY_MASS].to_numpy()[int(tt.argmax())]))
         allt = np.concatenate(times) if times else np.array([0.0])
         gens.append({"gen": g, "agent_id": followed,
                      "duration_min": float(allt.max() - allt.min()) / 60 if len(allt) else 0.0,
@@ -287,7 +331,9 @@ def _workflow_gens(d: Path) -> list:
                      "divided": True if (g + 1) in by_gen else (None if g == present[-1] else False),
                      "final_dry_mass_fg": mass[1] if mass else None, "wall_seconds": None,
                      "siblings": sorted(a for a in agents if a != followed)})
-    return gens
+    from viva_wholecell_explorer import endings
+    ends = endings.of_files(gens, {(g, a): fs for g, x in by_gen.items() for a, fs in x.items()}, DRY_MASS)
+    return [dict(g, ends=ends.get(g["gen"])) for g in gens]
 
 
 def kept(d: Path, layout: "str | None" = None) -> str:

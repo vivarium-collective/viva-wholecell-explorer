@@ -28,6 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
+from viva_wholecell_explorer import molecule_ids
+
 PREFIX = "recorded:"
 # (n_species, n_rows) int64, memory-mapped. int64: water's count (~3e10) overflows int32 and showed
 # as a negative number; the file was renamed so a cached int32 copy is rebuilt, not reused.
@@ -103,6 +105,7 @@ class RecordedRun:
             raise KeyError(f"{lm['label']} has no generation {generation}")
         g = gens[generation]
         self.generation = generation
+        self.ends = g.get("ends")             # whether its output reaches its division (endings.py)
         from viva_wholecell_explorer.anomalies import generation_flags
         # what the lineage's summary says is unusual about this generation, shown on its pages too
         self.gen_flags = generation_flags(list(gens.values()), lm["max_min"]).get(generation, [])
@@ -125,6 +128,7 @@ class RecordedRun:
             "parquet_dir": str(self.lineage) if self.kept in ("full history", "history") else None,
             "divided": g.get("divided"),          # None: the output does not say (a sweep's last generation)
             "simulated_s": float(g.get("duration_min") or 0) * 60,
+            "length_from": g.get("length_from"),
             "requested_duration_s": float(cfg.get("max_min") or 0) * 60,
             "sim_data_sha256": _sim_data_sha(cache) if str(cache) else None,
             "git_commit": ((cfg.get("run_identity") or {}).get("code") or {}).get("commit"),
@@ -143,6 +147,7 @@ class RecordedRun:
         self.last_recorded = self.verified_until
         self.bulk_ids: list = []
         self.species_index: dict = {}
+        self.repeated_ids: dict = {}
         self._bulk = None
         # a distilled run keeps a few molecules as their own columns (its manifest says which)
         from viva_wholecell_explorer.run_view import column_species
@@ -236,7 +241,8 @@ class RecordedRun:
             os.replace(tmp, ids_path)
             src_path.write_text(json.dumps(stamp), encoding="utf-8")
         self.bulk_ids = json.loads(ids_path.read_text(encoding="utf-8"))
-        self.species_index = {s: i for i, s in enumerate(self.bulk_ids)}
+        self.species_index = molecule_ids.positions(self.bulk_ids)      # an id listed twice has no count
+        self.repeated_ids = molecule_ids.repeated(self.bulk_ids)
         self._bulk = np.load(path, mmap_mode="r")
 
     # -- what RunLedger answers, from the output -------------------------------
@@ -244,9 +250,9 @@ class RecordedRun:
     def summary(self) -> dict:
         m = self.meta
         return {
-            "name": self.name, "seed": m["seed"], "simulated_s": m["simulated_s"],
+            "name": self.name, "seed": m["seed"], "simulated_s": m["simulated_s"], "length_from": m.get("length_from"),
             "verified_until_s": self.verified_until, "last_recorded_s": self.last_recorded,
-            "divided": m["divided"], "n_ticks": len(self.times),
+            "divided": m["divided"], "ends": self.ends, "n_ticks": len(self.times),
             "sim_data_sha256": m["sim_data_sha256"], "cache_dir": m["cache_dir"],
             "git_commit": m["git_commit"], "created": None,
             "closure_verified": None, "n_checkpoints": 0, "ledger_version": 0,
@@ -272,7 +278,7 @@ class RecordedRun:
         if self._bulk is None:
             return None
         a, b = np.asarray(self._bulk[:, 0], dtype=float), np.asarray(self._bulk[:, -1], dtype=float)
-        return {sid: (float(a[i]), float(b[i])) for i, sid in enumerate(self.bulk_ids)}
+        return {sid: (float(a[i]), float(b[i])) for sid, i in self.species_index.items()}
 
     def species(self, species_id: str, **_):
         c = self.bulk_counts(species_id)

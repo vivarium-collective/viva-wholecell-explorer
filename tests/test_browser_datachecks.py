@@ -57,6 +57,15 @@ def test_fluxes_in_the_wrong_reaction_order_fail(recorded):
     assert c["ok"] is False and "unexplained" in c["detail"]
 
 
+def test_fluxes_with_the_wrong_sign_fail(recorded):
+    """Most of the network is made as fast as it is used and balances in any sign: only what metabolism changes is tested."""
+    run, reg = recorded
+    ctx = _ctx(run, reg)
+    ctx["fluxes"].flux_t = -np.asarray(ctx["fluxes"].flux_t)
+    c = _result(datachecks.run_checks(run, ctx), "flux_order")
+    assert c["ok"] is False and "sign" in c["detail"]
+
+
 def test_exchange_fluxes_with_the_wrong_sign_fail(recorded):
     run, reg = recorded
     ctx = _ctx(run, reg)

@@ -48,9 +48,10 @@ record it:
   recorded value at a recorded time, and every recorded tick is drawn. A real exception to the code check is added to its list,
   with the reason.
 - `viva_wholecell_explorer/integrity.py` (tests: `tests/test_browser_integrity.py`): the first time the
-  Explorer reads a run's output it fingerprints it (parquet files, xarray/zarr stores, sqlite
-  simulations); data already read that is different later is refused on every page, with the
-  reason. Never edit a run's output files to fill a gap: the run is then refused, and rightly.
+  Explorer reads a run's output it fingerprints it, contents included (parquet files, the recorder's `.npz` files,
+  xarray/zarr stores, sqlite simulations); data already read that is different later is refused on every
+  page, with the reason. A run asked for by name goes through `Handler._run`, which asks the run first
+  (`verify_output`): a page that draws from memory or from a series made earlier would not notice. Never edit a run's output files to fill a gap: the run is then refused, and rightly.
   A run that grows, or whose history was cleared, is fine; a deliberate re-run into the same folder
   is accepted by its own signature where the layout records one (runner summary, an Explorer
   recording's `meta.json`), otherwise with `python -m viva_wholecell_explorer.integrity --forget <path>`.

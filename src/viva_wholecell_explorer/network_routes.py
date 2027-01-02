@@ -31,8 +31,8 @@ _LOCK = threading.Lock()
 
 
 def _spec(h):
-    from viva_wholecell_explorer_builders import whole_cell
-    return (whole_cell(h._family()) or {}).get("metabolic_network")
+    from viva_wholecell_explorer import units
+    return (units.spec_for(h) or {}).get("metabolic_network")
 
 
 def _pathways(model, spec) -> "tuple[dict | None, Path | None]":
@@ -141,7 +141,7 @@ def get(h, qs):
     ent = h.index.entries
     short = lambda i: (ent.get(i) or {}).get("short") or (ent.get(i) or {}).get("name") or i      # noqa: E731
     shown = {network.species_base(m[0]) for sec in lay["sections"] for m in sec["mnodes"]} | set(net)
-    peak = np.nanmax(np.abs(v), axis=1) if len(v) else np.zeros(0)
+    peak = np.fmax.reduce(np.abs(v), axis=1) if len(v) else np.zeros(0)
     steady = network.unchanging(v)
     make = (spec.get("pathways") or {}).get("make")
     on_maps = _on_maps(h, net)

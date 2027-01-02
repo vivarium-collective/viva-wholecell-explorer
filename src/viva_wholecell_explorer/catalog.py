@@ -57,17 +57,77 @@ def bulk_change(run) -> "dict | None":
     seg = np.repeat(np.arange(len(run.bulk_ids)), np.diff(run.offsets))
     np.add.at(sums, seg[keep], run.delta[keep])
     return {sid: (float(run.initial[i]), float(run.initial[i] + sums[i]))
-            for i, sid in enumerate(run.bulk_ids)}
+            for sid, i in run.species_index.items()}
+
+
+#: what a list's start column holds: a replay knows the counts its run began with, a run's own output begins at its
+#: first recorded step
+BEFORE_FIRST = "the count before the first time step, so that it and every recorded change add up to the end"
+FIRST_STEP = "the count at the first recorded time step"
+
+
+def start_help(run) -> str:
+    """Which count ``bulk_change`` starts from, in words."""
+    return FIRST_STEP if hasattr(run, "start_end") else BEFORE_FIRST
 
 
 def run_counts(change: dict, e: dict) -> "dict | None":
-    """An entry's start / end / net in a run, summed over its species the run recorded; None when the run
-    recorded none of them (a partial recording: the list shows a blank, never a 0)."""
-    have = [c["species"] for c in e.get("compartments", []) if c["species"] in change]
-    if not have:
+    """An entry's start / end / net in a run, summed over the compartments it is in; None when the run
+    has no count for one of them (the list shows a blank: neither a 0 nor the sum of the rest)."""
+    have = [c["species"] for c in e.get("compartments", [])]
+    if not have or any(s not in change for s in have):
         return None
     s0, s1 = sum(change[s][0] for s in have), sum(change[s][1] for s in have)
     return {"start": s0, "end": s1, "net": s1 - s0}
+
+
+def mark_not_recorded(index, rows, run, change=None) -> dict:
+    """Marks the rows without a count, and how many they are: ``no_count`` when the run did not record the molecule at
+    all, ``no_total`` (which places are missing) when it counted some of its copies and not others, so that only the
+    total cannot be given. An id the run lists twice is neither (the list says those on their own), nor is an amount
+    kept under a name that is no gene's own. ``run`` None: the counts are not from its molecule list."""
+    twice = getattr(run, "repeated_ids", None) or {}
+    n = {"not_recorded": 0, "no_total": 0}
+    for r in rows:
+        if r.get("start") is not None or r.get("kept_as"):
+            continue
+        if any(c["species"] in twice for c in (index.entries.get(r["id"]) or {}).get("compartments", [])):
+            continue
+        if change is not None and not r.get("no_total"):
+            have = [c["species"] for c in (index.entries.get(r["id"]) or {}).get("compartments", [])]
+            lost = [s for s in have if s not in change]
+            if len(lost) < len(have):
+                r["no_total"] = ", ".join(lost)
+        if not r.get("no_total"):
+            r["no_count"] = True
+        n["no_total" if r.get("no_total") else "not_recorded"] += 1
+    return n
+
+
+#: the columns a list has from a run, when the run recorded what they are read from
+RUN_COLUMNS = {
+    "metabolites": {"start": "start of run", "end": "end of run", "made": "FBA production", "used": "FBA consumption"},
+    "proteins": {"start": "count at start", "end": "count at end", "initiations": "initiations"},
+    "complexes": {"start": "start of run", "end": "end of run"},
+    "tus": {"initiations": "initiations", "share": "mean synthesis probability"},
+    "tfs": {"bound_mean": "promoter-bound copies"},
+    "reactions": {"rate": "mean net flux"},
+    "processes": {"made": "molecules produced", "used": "molecules consumed", "touched": "species modified"},
+    "unique": {"start": "counts at start and end", "created": "molecules created and removed"},
+}
+#: the lists whose run columns are worked out from the changes each process made: without those a run can still hold the
+#: same quantity in another form (a listener's own count), so it is the changes that are said to be missing
+FROM_CHANGES = ("processes", "tfs", "unique")
+
+
+def lacking(kind, rows, has_fluxes: bool) -> list:
+    """The run columns a list cannot give for this run, for any row: left out, or without one value. ``has_fluxes``:
+    the model has reactions whose flux a run can record (a model without them lacks nothing)."""
+    if not rows:
+        return []
+    fluxes = {("metabolites", "made"), ("metabolites", "used"), ("reactions", "rate")}
+    return [label for k, label in RUN_COLUMNS.get(kind, {}).items()
+            if (has_fluxes or (kind, k) not in fluxes) and all(r.get(k) is None for r in rows)]
 
 
 def _compartments(index) -> dict:
@@ -132,16 +192,29 @@ def _moved(index, rid) -> set:
     return {x["from"], x["to"]} if x else set()
 
 
+def steps_note(n: int, of: int) -> str:
+    """What a mean leaves out, in words."""
+    return f"mean over {n:,} of {of:,} time steps: {of - n:,} not recorded" if n else "not recorded in this run"
+
+
 def fba_turnover(mf, rates) -> dict:
     """species id -> (made/s, used/s) by metabolism's FBA reactions, mean over
     the run. Each reaction id (forward and '(reverse)' separately) has a
-    non-negative flux, so splitting by the sign of its coefficient is exact."""
-    rate = np.array([rates.rate.get(r, 0.0) for r in mf.rxn_ids])
+    non-negative flux, so splitting by the sign of its coefficient is exact.
+    Where one of its reactions was not recorded at every step: (made/s, used/s,
+    steps), over the steps with all of them (ReactionRates.turnover)."""
+    of = getattr(rates, "of_steps", None)
+    gap = np.array([of is not None and rates.steps.get(r, 0) < of for r in mf.rxn_ids], dtype=bool)
+    rate = np.array([0.0 if g else rates.rate.get(r, 0.0) for r, g in zip(mf.rxn_ids, gap)])
     contrib = mf.s_coeff * rate[mf.s_rxn]
     n = int(mf.s_species.max()) + 1 if len(mf.s_species) else 0
     made = np.bincount(mf.s_species, weights=np.where(contrib > 0, contrib, 0.0), minlength=n)
     used = np.bincount(mf.s_species, weights=np.where(contrib < 0, -contrib, 0.0), minlength=n)
-    return {i: (float(made[i]), float(used[i])) for i in range(n)}
+    out = {i: (float(made[i]), float(used[i])) for i in range(n)}
+    for i in np.unique(mf.s_species[gap[mf.s_rxn]]).tolist() if gap.any() else ():
+        at = mf.s_species == i
+        out[i] = rates.turnover(mf.s_rxn[at], mf.s_coeff[at])
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -156,7 +229,7 @@ def metabolites(index, run=None, mf=None, rates=None):
     if run is not None:
         change = bulk_change(run)
     if change is not None:
-        cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True),
+        cols += [col("start", "Start of run", "num", True, start_help(run)), col("end", "End of run", "num", True),
                  col("net", "Net change", "signed", True)]
     if mf is not None and rates is not None:
         turnover = fba_turnover(mf, rates)
@@ -173,12 +246,14 @@ def metabolites(index, run=None, mf=None, rates=None):
         if change is not None:
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if turnover is not None:
-            m = u = 0.0
-            for c in e.get("compartments", []):
-                i = run.species_index.get(c["species"]) if run is not None else None
-                if i is not None and i in turnover:
-                    m += turnover[i][0]
-                    u += turnover[i][1]
+            at = [run.species_index.get(c["species"]) if run is not None else None for c in e.get("compartments", [])]
+            m = u = None                                # a compartment the run has no count for: not known
+            if None not in at:
+                got = [turnover[i] for i in at if i in turnover]
+                m, u = (None if any(x[k] is None for x in got) else float(sum(x[k] for x in got)) for k in (0, 1))
+                steps = [x[2] for x in got if len(x) > 2]                # means that leave steps out
+                if steps:
+                    r["notes"] = dict.fromkeys(("made", "used"), steps_note(min(steps), rates.of_steps))
             r.update(made=m, used=u)
         rows.append(r)
     filters = [{"key": "in_medium", "label": "in the medium"}] + compartment_filters(index, rows)
@@ -190,7 +265,9 @@ def metabolites(index, run=None, mf=None, rates=None):
         filters += [{"key": "changed", "label": "count changed in the run"}]
     summary = {"total": len(rows)}
     if turnover is not None:
-        summary["fba_active"] = sum(1 for r in rows if r.get("made", 0) > 0 or r.get("used", 0) > 0)
+        summary["fba_active"] = sum(1 for r in rows if (r.get("made") or 0) > 0 or (r.get("used") or 0) > 0)
+    if change is not None:
+        summary.update(mark_not_recorded(index, rows, run, change))
     return cols, rows, filters, summary
 
 
@@ -200,7 +277,7 @@ def proteins(index, reg, run=None, series=None):
     if len(comps) > 1:
         cols.append(col("compartments", "Compartment"))
     if series is not None:
-        cols += [col("start", "Count at start", "num", True), col("end", "at end", "num", True),
+        cols += [col("start", "Count at start", "num", True, FIRST_STEP), col("end", "at end", "num", True),
                  col("net", "Net change", "signed", True),
                  col("initiations", "Initiations", "num", True,
                      "total transcription initiations of all transcription units containing the gene (whole run)")]
@@ -208,7 +285,7 @@ def proteins(index, reg, run=None, series=None):
     # protein's amount at the start and end of the run
     change = bulk_change(run) if series is None and run is not None and hasattr(run, "offsets") else None
     if change is not None:
-        cols += [col("start", "At start of run", "num", True), col("end", "at end", "num", True),
+        cols += [col("start", "At start of run", "num", True, start_help(run)), col("end", "at end", "num", True),
                  col("net", "Net", "signed", True)]
     cols += [col("tu", "Transcription unit", "clip"), col("regulators", "Regulators", "clip"),
              col("half_life", "Half-life (min)", "num"), col("hl_kind", "from", "text",
@@ -220,7 +297,8 @@ def proteins(index, reg, run=None, series=None):
     tfs = reg["tfs"]
     src = (reg.get("sources") or {}).get("monomers") or {}
     init_tot = None
-    if series is not None:
+    started = series is not None and "init" in series.a              # the run recorded initiations
+    if started:
         init = series.a["init"]
         have = series.rows >= 0
         rows_idx = series.rows[have]
@@ -245,20 +323,38 @@ def proteins(index, reg, run=None, series=None):
         if change is not None:
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if series is not None:
-            total, _ = series.protein_total(mon)
-            r.update(start=float(total[0]) if len(total) else None,
-                     end=float(total[-1]) if len(total) else None)
+            total, parts = series.protein_total(mon)
+            have = total is not None and len(total) > 0
+            if total is None and parts:                      # some of its copies were counted, others not
+                r["no_total"] = ", ".join(x["where"] for x in series.not_counted(mon)) or "some of its copies"
+            r.update(start=float(total[0]) if have else None, end=float(total[-1]) if have else None)
             r["net"] = (r["end"] - r["start"]) if r["start"] is not None else None
-            r["initiations"] = int(sum(init_tot[u] for u in tu_ids))
+            r["initiations"] = int(sum(init_tot[u] for u in tu_ids)) if started else None
+        rows.append(r)
+    # amounts the model keeps under a name that is no single gene's own protein: listed under that name, with why
+    for eid, e in index.entries.items():
+        if e.get("kind") != "protein" or not e.get("kept_as") or eid in reg["monomers"]:
+            continue
+        r = {"id": eid, "name": e.get("name") or eid, "full": e["kept_as"]["why"], "gene": None, "tu": None, "n_tu": 0,
+             "regulators": None, "n_regulators": 0, "half_life": None, "hl_kind": None, "te_pct": None,
+             "ctags": _tags(e), "compartments": ", ".join(comps.get(t, t) for t in _tags(e)), "kept_as": True}
+        if change is not None:
+            r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
+        if series is not None:
+            r.update(start=None, end=None, net=None, initiations=None)
         rows.append(r)
     filters = [{"key": "regulated", "label": "regulated by a TF"},
                {"key": "default_hl", "label": "default (unmeasured) half-life"}] + compartment_filters(index, rows)
+    if any(r.get("kept_as") for r in rows):
+        filters.append({"key": "kept_as", "label": "not one gene's own protein"})
     if series is not None:
-        filters = [{"key": "never_transcribed", "label": "no transcription initiations in the run"},
+        filters = [*([{"key": "never_transcribed", "label": "no transcription initiations in the run"}] if started else []),
                    {"key": "low_copies", "label": "< 10 copies at end of run"}] + filters
     summary = {"total": len(rows)}
     if series is not None:
-        summary["never_transcribed"] = sum(1 for r in rows if r["initiations"] == 0)
+        summary["never_transcribed"] = sum(1 for r in rows if r["initiations"] == 0) if started else None
+    if series is not None or change is not None:
+        summary.update(mark_not_recorded(index, rows, None if series is not None else run, change))
     return cols, rows, filters, summary
 
 
@@ -299,8 +395,11 @@ def reactions(index, reg, rates=None):
         if rates is not None and r["type"] == "metabolic":
             o = rates.of(rid)
             ran = bool(o and max(o["forward"] or 0, o["reverse"] or 0) > RAN)
-            row["rate"] = (o["net"] if ran else 0.0) if o else None
-            row["ran"] = ran
+            row["rate"] = (o["net"] if ran or o["net"] is None else 0.0) if o else None
+            # not recorded at every step, and none seen: whether it ran is not known
+            row["ran"] = None if o and not ran and "steps" in o else ran
+            if o and "steps" in o:
+                row["notes"] = {"rate": steps_note(o["steps"], o["of_steps"])}
         rows.append(row)
     filters = [{"key": "t:" + t, "label": lab} for t, lab in REACTION_TYPES.items()
                if any(r["type_key"] == t for r in rows)]
@@ -341,7 +440,7 @@ def complexes(index, reg, run=None, free_subunits=True):
         cols.insert(1, col("compartments", "Compartment"))
     change = bulk_change(run) if run is not None else None
     if change is not None:
-        cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True),
+        cols += [col("start", "Start of run", "num", True, start_help(run)), col("end", "End of run", "num", True),
                  col("net", "Net change", "signed", True)]
         # a subunit's free copies: the E. coli models keep a protein's free copies apart from those in
         # complexes; a model that keeps one amount per protein (viva-mgen) has no "free" to show
@@ -375,6 +474,9 @@ def complexes(index, reg, run=None, free_subunits=True):
             best = None
             for x, n in zip(subs, names):
                 own = (membership.get(x["monomer"]) or [[None]])[0][0]
+                if own is not None and own not in change:
+                    best = None                         # a subunit without a count could be the fewest
+                    break
                 free = change[own][1] if own in change else None
                 if free is not None:
                     per = free / max(x["n"], 1)
@@ -389,7 +491,7 @@ def complexes(index, reg, run=None, free_subunits=True):
     summary = {"total": len(rows)}
     if change is not None:
         summary["never_present"] = sum(1 for r in rows if r.get("start") == 0 and r.get("end") == 0)
-        summary["not_recorded"] = sum(1 for r in rows if r.get("start") is None)
+        summary.update(mark_not_recorded(index, rows, run, change))
     return cols, rows, filters, summary
 
 
@@ -412,7 +514,8 @@ def tfs(index, reg, series=None):
              "no_effect": sum(1 for f in folds if abs(f - 1) <= 1e-6)}
         if series is not None:
             b = series.bound_per_tick(tf["index"])
-            r.update(bound_mean=float(b.mean()) if len(b) else 0.0, bound_max=float(b.max()) if len(b) else 0.0)
+            have = b is not None and len(b) > 0
+            r.update(bound_mean=float(b.mean()) if have else None, bound_max=float(b.max()) if have else None)
         rows.append(r)
     filters = [{"key": "activator", "label": "activator (≥ 1 target)"},
                {"key": "repressor", "label": "repressor (≥ 1 target)"}]
@@ -506,7 +609,7 @@ def unique(index, cat, run=None):
             col("t0", "Initial count", "num")]
     by_type = {}
     if run is not None and getattr(run, "has_unique", False):
-        cols += [col("start", "Start", "num", True), col("end", "End", "num", True), col("lo", "Min", "num", True),
+        cols += [col("start", "Start", "num", True, FIRST_STEP), col("end", "End", "num", True), col("lo", "Min", "num", True),
                  col("hi", "Max", "num", True), col("created", "Created", "num", True),
                  col("removed", "Removed", "num", True), col("by", "Created / removed by", "clip", True)]
         label = {p: pr["label"] for p, pr in (cat or {}).get("processes", {}).items()}
@@ -564,8 +667,10 @@ def tus(index, reg, series=None):
     if series is not None:
         have = series.rows >= 0
         r_idx = series.rows[have]
-        init_tot = np.asarray(series.a["init"][:, r_idx].sum(axis=1)).ravel()
-        share = np.asarray(series.a["target_synth"][:, r_idx].mean(axis=1)).ravel()
+        if "init" in series.a:
+            init_tot = np.asarray(series.a["init"][:, r_idx].sum(axis=1)).ravel()
+        if "target_synth" in series.a:
+            share = np.asarray(series.a["target_synth"][:, r_idx].mean(axis=1)).ravel()
     rows = []
     for u, t in enumerate(reg["tus"]):
         b = base_of(t["id"])
@@ -588,18 +693,18 @@ def tus(index, reg, series=None):
              "ppgpp": round(t["ppgpp_fold"], 3) if t.get("ppgpp_fold") is not None else None,
              "attenuated": t.get("attenuation_adj") is not None, "basal": t.get("basal_prob")}
         if series is not None:
-            r["initiations"] = int(init_tot[u])
-            r["share"] = float(share[u])
+            r["initiations"] = int(init_tot[u]) if init_tot is not None else None
+            r["share"] = float(share[u]) if share is not None else None
         rows.append(r)
     filters = [{"key": "t:" + k, "label": k} for k in ("mRNA", "rRNA", "tRNA", "other")
                if any(r["type_key"] == k for r in rows)]
     filters += [{"key": "operon", "label": "operon (more than one gene)"},
                 {"key": "regulated", "label": "regulated by a TF"},
                 {"key": "attenuated", "label": "attenuated"}]
-    if series is not None:
+    if init_tot is not None:
         filters.insert(0, {"key": "silent", "label": "not transcribed (0 initiations)"})
     summary = {"total": len(rows)}
-    if series is not None:
+    if init_tot is not None:
         summary["silent"] = sum(1 for r in rows if r["initiations"] == 0)
     return cols, rows, filters, summary
 
@@ -731,7 +836,7 @@ def own_parameters(lists: dict, eid: str) -> list:
     out = []
     for r in lists.get("amino_acids") or []:
         if r.get("href_id") == eid:
-            out.append({"at": r["at"], "group": r["group"], "label": r["param"], "value": r["value"], "units": r["units"],
+            out.append({"at": r["at"], "group": r["group"], "label": r["param"], "value": r["value"], "units": r["units"], "no_unit": r.get("no_unit", False),
                         "note": r["note"], "src": r["src"], "href_src": r["href_src"]})
     return out
 
@@ -959,6 +1064,9 @@ def parameters(index, reg, cat, sub="scalars"):
                          "src": _ref(s_), "href_src": s_.get("url")})
         filters = [{"key": f"k:{k}", "label": k.replace("_", " ")}
                    for k in ("mRNA", "rRNA", "tRNA", "misc_RNA", "mature_rRNA", "mature_tRNA")]
+    for r in rows:                      # a number whose file gives no unit: said, not left as a number on its own
+        if "units" in r and not r["units"] and isinstance(r["value"], (int, float)) and not isinstance(r["value"], bool):
+            r["no_unit"] = True
     if cols and cols[0]["kind"] == "link":
         for r in rows:
             r["href_id"] = _page_of(index, r.get("href_id") or r["id"], cat)
@@ -987,7 +1095,7 @@ def overlay_recorded(built, rec: dict, kind: str):
     if "rec" not in keys:
         cols.insert(1, col("rec", "Recorded", "text", True, "quantities recorded for it in this run"))
     if "start" not in keys and kind not in ("reactions", "processes", "parameters"):
-        cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True)]
+        cols += [col("start", "Start of run", "num", True, FIRST_STEP), col("end", "End of run", "num", True)]
     out = []
     for r in rows:
         hit = rec.get(r.get("id")) or rec.get(r.get("href_id") or "")
@@ -1115,11 +1223,30 @@ def overlay_behaviour(built, ents: dict, ref_label: str, n_compared: int):
         behav_marks=[[m, t, kinds[m, t]] for m in ("up", "down", "here", "there") for t in (True, False) if (m, t) in kinds])
 
 
-def overlay_comparison(built, res: dict, index=None):
+def untested(res: dict, k: "int | None" = None) -> "str | None":
+    """Why no molecule was tested in a comparison of variants (in its contrast ``k``, or in any); None when some were."""
+    status = res["status"] if k is None else [res["status"][k]]
+    if any("tested" in s for s in status):
+        return None
+    return "one replicate per variant" if all(g["n"] == 1 for g in res["groups"]) else "no molecule could be tested"
+
+
+def _replicates(res: dict, k: int, i: int) -> str:
+    """The replicates molecule ``i`` was recorded in, on each side of contrast ``k`` ("3 vs 2"); by variant for a trend."""
+    w, n = res["contrasts"][k]["weights"], {g["name"]: res["n"][j][i] for j, g in enumerate(res["groups"])}
+    up, down = [g for g in w if w[g] > 0], [g for g in w if w[g] < 0]
+    if len(up) == len(down) == 1 and len(w) == 2 and set(w.values()) == {1.0, -1.0}:
+        return f"{n[up[0]]} vs {n[down[0]]}"
+    return ", ".join(f"{g}: {n[g]}" for g in w)
+
+
+def overlay_comparison(built, res: dict, index=None, export: bool = False):
     """A saved comparison of variants (comparisons.compute) on a list: for each contrast, a log2 fold
     change column and a q column; a row whose molecule is in several compartments takes the one with the
     smallest q (tested), else the largest change, and says which on hover. ``cmpg_called`` marks a row called
-    in any contrast (a filter); rows the comparison does not have stay empty, never 0."""
+    in any contrast (a filter); rows the comparison does not have stay empty, never 0. With nothing tested there is no
+    filter, and ``cmpg_untested`` in the summary says why. ``export``: also the replicates and the test's status per
+    contrast, for the downloaded table, where nothing else says why a q is empty."""
     from viva_wholecell_explorer.behaviour import entity_of_species
     cols, rows, filters, summary = built
     by: dict = {}
@@ -1145,6 +1272,8 @@ def overlay_comparison(built, res: dict, index=None):
             for k in range(K):
                 best = min(ids, key=lambda i, k=k: rank(k, i))
                 add[f"cmpg{k}_lfc"], add[f"cmpg{k}_q"] = res["lfc"][k][best], res["q"][k][best]
+                if export:
+                    add[f"cmpg{k}_n"], add[f"cmpg{k}_status"] = _replicates(res, k, best), res["status"][k][best]
                 called = called or any(res["call"][k][i] for i in ids)
                 if len(ids) > 1:
                     hover.append(f"{res['contrasts'][k]['name']}: {res['molecules'][best]}")
@@ -1153,13 +1282,19 @@ def overlay_comparison(built, res: dict, index=None):
         out.append(r)
     new = []
     for k, c in enumerate(res["contrasts"]):
+        why = untested(res, k)
         new += [dict(col(f"cmpg{k}_lfc", f"log2FC {c['name']}", "val",
                          help=f"log2 fold change of (value + 1), {c['name']}, in the comparison {res['name']}"),
                      short="log2FC"),
                 dict(col(f"cmpg{k}_q", f"q {c['name']}", "val",
-                         help=f"Benjamini-Hochberg q, {c['name']}; empty when not tested"), short="q")]
-    filters = list(filters) + [{"key": "cmpg", "label": f"significant in {res['name']} (BH q < α)"}]
-    return cols + new, out, filters, dict(summary, cmpg=res["name"], cmpg_called=n, cmpg_methods=res["methods"])
+                         help=f"Benjamini-Hochberg q, {c['name']}; " + (f"not tested: {why}" if why else "empty when not tested")), short="q")]
+        if export:
+            new += [col(f"cmpg{k}_n", f"n {c['name']}"), col(f"cmpg{k}_status", f"status {c['name']}")]
+    why = untested(res)
+    if why is None:
+        filters = list(filters) + [{"key": "cmpg", "label": f"significant in {res['name']} (BH q < α)"}]
+    return cols + new, out, filters, dict(summary, cmpg=res["name"], cmpg_called=n, cmpg_methods=res["methods"],
+                                          **({"cmpg_untested": why} if why else {}))
 
 
 def overlay_model(built, matched: dict, this_name: str, other_name: str):
@@ -1331,6 +1466,8 @@ def _passes(r, f):
         return r.get("end") is not None and r["end"] < 10
     if f == "regulated":
         return r.get("n_regulators", 0) > 0
+    if f == "kept_as":
+        return bool(r.get("kept_as"))
     if f == "default_hl":
         return "default" in str(r.get("hl_kind", ""))
     if f.startswith("t:"):

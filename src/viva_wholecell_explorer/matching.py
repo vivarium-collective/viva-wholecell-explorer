@@ -339,7 +339,7 @@ def process_profile(run, rename) -> dict:
     import numpy as np
     out: dict = {}
     paths = [w.get("path") or w.get("label") for w in run.writers]
-    for i, sp in enumerate(run.bulk_ids):
+    for sp, i in run.species_index.items():
         other = rename(base_of(sp))
         if not other:
             continue

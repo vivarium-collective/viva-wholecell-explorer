@@ -40,6 +40,25 @@ def test_an_initiation_is_at_the_step_the_origins_rise_with_the_mass_just_before
     assert ev[0]["dry_mass"] == 310 and ev[0]["dry_mass_per_oric"] == 155
 
 
+def test_what_a_run_did_not_record_is_left_out_of_its_figures_not_made_up():
+    c = _cell([0, 10, 20, 30], n_oric=[2, 2, 4, 4])                                  # no dry mass recorded
+    ev = [e for e in c.events() if e["kind"] == "initiation"]
+    assert len(ev) == 1 and "dry_mass_per_oric" not in ev[0]
+    assert not [k for k in c.summary() if "mass" in k or "volume" in k or "doubling" in k]
+    nan = float("nan")                                                               # recorded, but not at the end
+    s = _cell([0, 10, 20], dry_mass=[300, 310, nan], volume=[1, 1.1, nan], protein_mass=[150, 155, nan]).summary()
+    assert set(s) == {"duration_min"}
+
+
+def test_the_recorded_columns_a_run_left_out_are_named():
+    panels = [{"title": "Mass", "series": [{"key": "dry", "label": "dry mass", "column": "m__dry"}, {"key": "rna", "label": "RNA", "column": "m__rna"}]},
+              {"title": "Volume", "series": [{"key": "vol", "label": "volume", "column": "m__vol"}]},
+              {"title": "Ribosomes", "series": [{"key": "rib", "label": "active", "unique": "active_ribosome"}]}]
+    assert run_view.not_kept(panels, {"dry": [1], "rna": [1], "vol": [1]}) == []
+    assert run_view.not_kept(panels, {"rna": [1], "vol": [1]}) == ["dry mass (in Mass)"]        # one line of a chart
+    assert run_view.not_kept(panels, {"vol": [1]}) == ["Mass"]                                  # the whole chart
+
+
 def test_a_reactions_rate_is_forward_minus_reverse():
     mf = NS(_idx={"R": 0, "R (reverse)": 1, "S": 2}, flux_t=np.array([[5.0, 7.0, 1.0], [2.0, 9.0, 0.0], [3.0, 0.0, 4.0]]))
     r = _of(run_view.ReactionRates, _mf=mf, _rows=np.array([0, 1, 2]), _inv=np.array([1.0, 1.0, 10.0]), _times=np.array([0.0, 1.0, 2.0]))
@@ -186,8 +205,10 @@ def test_a_metabolites_use_is_split_by_reaction_where_fluxes_were_recorded(monke
     h = _handler(_flux_cache={"r": NS(split=lambda sp: {"reactions": [{"reaction": "R1", "rate": 2.0}]})}, index=NS(reactions={}))
     for have in (True, False):
         monkeypatch.setattr(server.MetabolismFluxes, "available", staticmethod(lambda run, have=have: have))
-        got = h._metabolism_split(NS(name="r"), "A[c]")
+        got = h._metabolism_split(NS(name="r", meta={}), "A[c]")
         assert (got["reactions"][0]["rate"] == 2.0) if have else got is None
+    # output without the fluxes: said
+    assert h._metabolism_split(NS(name="r", meta={"parquet_dir": "/out"}), "A[c]") == {"error": "reaction fluxes not recorded in this run"}
 
 
 @pytest.mark.parametrize("given, used", [({"seed": 7}, 7), ({"seed": "12"}, 12), ({"seed": ""}, 0), ({}, 0)])

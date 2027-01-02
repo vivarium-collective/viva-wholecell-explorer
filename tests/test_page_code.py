@@ -169,6 +169,19 @@ def test_a_generation_begins_where_the_ones_before_it_end(run):
     assert run(ask.replace("SECOND", "null"))["startS"] is None
 
 
+def test_a_start_that_rests_on_a_summarys_length_says_so(run):
+    ask = """const t = [0, 60]; return tickTime(t, 1, null, {startS: 600, first: 1, told: TOLD}).title;"""
+    assert "generation 2 from the run's summary" in run(ask.replace("TOLD", "[2]"))
+    assert "summary" not in run(ask.replace("TOLD", "[]"))
+
+
+def test_a_molecules_first_number_says_which_count_it_is(run):
+    got = run("""const s = {initial: 0, final: 40, count: [0, 133, 40], time: [0, 0, 1]};
+      return [fromTo(s), firstCount(s), fromTo(s, true), firstCount({...s, count: [133, 133, 40], initial: 133})];""")
+    assert got[0] == "before the first step → end: 0 → 40" and "133 at the first recorded step (0 s)" in got[1]
+    assert got[2] == "first recorded step → end: 0 → 40" and got[3] == ""
+
+
 def test_the_heatmaps_rows_are_read_at_their_own_place_after_ordering(run):
     got = run("""gMatch = () => true; gCluster = () => [2, 0, 1]; GROUPS.f = {n: 10, rank: "effect"};
       const res = {contrasts: [{tested: true}], heat: {rows: [5, 6, 7], lfc: [[1], [2], [3]]}, lfc: [{5: 1, 6: 3, 7: 2}], q: [{5: .01, 6: .01, 7: .01}], differs: [{5: 1, 6: 1, 7: 1}], status: [{5: "tested", 6: "tested", 7: "tested"}]};
@@ -224,6 +237,19 @@ def test_an_efficiency_is_shown_with_its_place_only_where_it_was_measured(run, m
       const dd = host.querySelector("dd"); if (!dd) return [null, null];
       dd.querySelectorAll("button").forEach((b) => b.remove()); return [dd.textContent.trim(), dd.title];""")
     assert got == [shown, said]
+
+
+def test_a_missing_source_is_said_and_no_source_at_all_is_not(run):
+    got = run("""const t = (p) => { const d = document.createElement("div"); d.innerHTML = srcBtn(p); return [d.textContent.trim(), d.querySelectorAll("button").length]; };
+      return [t({missing: true}), t(null), t({what: "x"})];""")
+    assert got == [["no source given", 0], ["", 0], ["source", 1]]
+
+
+def test_what_a_run_did_not_record_asks_for_a_replay_only_where_one_can_give_it(run):
+    got = run("""runState.runs = [{name: "r"}, {name: "g", recorded: {generation: 4, lineage: "/l", kept: "full history"}}];
+      const t = (n) => { const d = document.createElement("div"); d.innerHTML = notRecordedHTML(n, "Reaction fluxes"); return [/Replay required/.test(d.textContent), /Reaction fluxes not recorded in this run/.test(d.textContent)]; };
+      return [t("r"), t("g"), constGap({missing: 100, steps: 541}), constGap({missing: 0, steps: 541}), constGap({})];""")
+    assert got == [[False, True], [True, False], "; no value at 100 of 541 time steps", "", ""]
 
 
 def test_a_mean_in_the_results_table_is_whole_from_1000_and_four_digits_below(run):

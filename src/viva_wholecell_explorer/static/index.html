@@ -187,6 +187,9 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
 .plotlist li .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .plotlist li button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; }
 .plotlist li button:hover { color: var(--bad); }
+.app.refusedrun #content, .app.refusedrun #side { display: none; }
+.app.refusedrun { grid-template-columns: minmax(0, 1fr); }
+#refused { overflow-wrap: anywhere; }
 /* Whatever responds to a click shows the hand: native controls while they can be used, the roles that stand for
    them, and drawn things marked .clk; a control that cannot be used, the no-entry sign */
 button:not(:disabled), summary, select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled),
@@ -1569,6 +1572,7 @@ body.pldrag, body.pldrag * { user-select: none; }
       <div class="bgroups" id="browse-row"></div>
       <div class="demopages" id="demopages" hidden></div>
     </section>
+    <section class="panel" id="refused" role="alert" hidden></section>
     <div id="content" hidden></div>
   </main>
 </div>
@@ -2003,7 +2007,7 @@ function cycleChart(el, lines) {
     hov.setAttribute("x1", x); hov.setAttribute("x2", x); hov.setAttribute("opacity", ".35");
     const rows = ser.map((S) => {
       const t = S.t0 + (VS_CYCLE.real ? f * realMax : f * S.T);
-      if (VS_CYCLE.real && t > S.t0 + S.T) return `<div style="color:${S.color}">${esc(S.name)}: divided at ${esc(ownTime(S.T, S.long))}</div>`;
+      if (VS_CYCLE.real && t > S.t0 + S.T) return `<div style="color:${S.color}">${esc(S.name)}: ends at ${esc(ownTime(S.T, S.long))}</div>`;
       const i = near(S, t);
       return `<div style="color:${S.color}"><b>${esc(S.name)}</b>: ${esc(ownTime(S.t[i] - S.t0, S.long))} · ${fmt(S.v[i])}${VS_CYCLE.real ? ` · ${(((S.t[i] - S.t0) / S.T)).toFixed(2)} of its cell cycle` : ""}</div>`;
     });
@@ -2072,6 +2076,10 @@ function identifierRows(e, db) {
     ? `<a class="ext" href="${esc(ec.url)}" target="_blank" rel="noopener">${esc(ec.id)}</a>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="Unphosphorylated form">${esc(ec.also.id)}</a>` : ""}${ec.note ? `<span class="idnote">${esc(ec.note)}</span>` : ""}`
     : `<span class="cat">${ec.id ? `<span class="mono">${esc(ec.id)}</span>` : "—"}</span>${ec.also && ec.also.url ? ` · <a class="ext" href="${esc(ec.also.url)}" target="_blank" rel="noopener" title="Unphosphorylated form">${esc(ec.also.id)}</a>` : ""}<span class="idnote">${esc(ec.note || (e.reaction_only ? "No database lookup (reaction participant only)." : db.missing) || "")}</span>`]);
   if (e.gene) rows.push(["Gene", `<i>${esc(e.gene.symbol || "")}</i> ${e.gene.url ? `<a class="ext" href="${esc(e.gene.url)}" target="_blank" rel="noopener">${esc(e.gene.id)}</a>` : `<span class="mono">${esc(e.gene.id)}</span>`}`]);
+  // an amount the model keeps under a name that is no single gene's own protein, and the genes it concerns; and back
+  const links = (ids) => ids.map((i) => entLink(i, i)).join(", ");
+  if (e.kept_as) rows.push(["Kept by the model as", `${esc(e.kept_as.why)}${e.kept_as.genes.length ? ` Gene${e.kept_as.genes.length > 1 ? "s" : ""}: ${links(e.kept_as.genes)}.` : ""}`]);
+  if (e.see_kept) rows.push(["See also", `${links(e.see_kept)}: a protein amount the model keeps under that name, not as this gene's own`]);
   return rows;
 }
 document.addEventListener("click", async (ev) => {
@@ -2418,13 +2426,38 @@ const apiUrl = (u) => typeof u === "string" && u.startsWith("/api/") ? u.slice(1
 window.fetch = (u, o) => {
   if (typeof u === "string" && u.startsWith("/api/") && !u.startsWith("/api/runs") && runState.run && !/[?&]run=/.test(u))
     u += (u.includes("?") ? "&" : "?") + "run=" + encodeURIComponent(runState.run);
-  return _fetch(apiUrl(u), o);
+  const got = _fetch(apiUrl(u), o);
+  if (typeof u === "string" && u.startsWith("/api/")) got.then((r) => {
+    if (r.status === 409) r.clone().json().then((d) => { if (d.changed_output && d.run) { REFUSED_RUNS[d.run] = d.error; sayRefused(); } }).catch(() => {});
+  }, () => {});
+  return got;
 };
+// a run whose output changed after the Explorer first read it: the server answers nothing about it, and says why. Said once,
+// over the page and in place of it: each part of the page would otherwise say in its own way that it has no data
+const REFUSED_RUNS = {};                    // run -> why; until the page is loaded again
+const refusedPill = (name) => `<span class="pill lbstat bad" title="${esc(REFUSED_RUNS[name])}">⚠ output modified</span>`;
+function sayRefused() {
+  const why = REFUSED_RUNS[runState.run], el = $("#refused");
+  // pages that are not about the open run stay readable, to choose another from
+  const about = location.hash.length > 1 && !/^#(runs|compare|how|groups|study)\b/.test(location.hash);
+  el.hidden = !(why && about);
+  $("#app").classList.toggle("refusedrun", !el.hidden);
+  const pill = document.querySelector(".lbstat");                    // drawn before the answer came: not "verified" beside it
+  if (why && pill) pill.outerHTML = refusedPill(runState.run);
+  if (!el.hidden) el.innerHTML = `<h2>Run not displayed</h2><p>${esc(why)}</p><p><a href="#runs">Choose another run</a></p>`;
+}
 const runLabel = (x) => x.recorded ? `${x.recorded.label || x.recorded.experiment_id} · gen ${x.recorded.generation} · recorded`
   : `${x.name}${x.replay ? ` · gen ${x.generation}` : ""}`;
 const lineageOf = (x) => x.replay ? x.replay.experiment_id : x.recorded ? x.recorded.experiment_id : "";
 // a generation opened from its lineage's own output (no replay): what it lacks, and the way to get it
 const isRecorded = (run) => !!(run && run.recorded);
+// which count a molecule's first number is: a replay holds the count its run began with, before any time step; a
+// generation's own output, and what a listener recorded, begin at the first recorded step
+const FROM_BEFORE = "before the first step → end", FROM_FIRST = "first recorded step → end";
+const fromTo = (s, own) => `${own ? FROM_FIRST : FROM_BEFORE}: ${fmt(s.initial)} → ${fmt(s.final)}`;
+// the first recorded count, where it is not the count before the first step
+const firstCount = (s) => s.count && s.count.length > 1 && s.count[1] !== s.initial
+  ? ` ${fmt(s.count[1])} at the first recorded step (${esc(simTime(s.time[1]))}).` : "";
 // the run's model (its cache) is not on this machine: shown with the Explorer's own, never matched to it
 const cacheGone = (name) => runFlags(name).some((f) => f.code === "cache_missing");
 function cacheGoneHTML(run, what) {
@@ -2436,6 +2469,15 @@ function cacheGoneHTML(run, what) {
     // a recording or replay: its records are there, but stored by position in its own model
     : `<b>Model cache for this run not found on this machine.</b> ${esc(what)}: records are indexed by position in the run's own model and cannot be mapped to the model shown (the Explorer's own). Restore or rebuild <span class="mono">${esc(c.split("/").slice(-2).join("/"))}</span> to view them.`}</div>`;
 }
+// what a run did not record: a generation opened from its lineage can be replayed for it, any other just lacks it
+function notRecordedHTML(name, what) {
+  const r = (runState.runs || []).find((x) => x.name === name);
+  return isRecorded(r) ? needsReplayHTML(r, what) : `<p class="cat">${esc(what)} not recorded in this run.</p>`;
+}
+// beside a value, or a first and last one: the time steps at which the run has none
+const constGap = (c) => c.missing ? `; no value at ${fmt(c.missing)} of ${fmt(c.steps)} time steps` : "";
+// a field that holds a text at each time step: what it says, and whether that changed
+const textVal = (f) => `${f.constant ? `<span class="cat">constant</span> ${esc(f.first)}` : `${esc(f.first)} → ${esc(f.last)}`}<span class="cat">${constGap(f)}</span>`;
 function needsReplayHTML(run, what = "Per-process changes, timing, execution order within a time step, and allocation") {
   if (cacheGone(run.name)) return cacheGoneHTML(run, what);
   const r = run.recorded;
@@ -2550,8 +2592,11 @@ document.addEventListener("toggle", async (e) => {
 // a few words for the run bar's pill; the full text is on hover and on the whole-cell page
 const FLAG_SHORT = {replay_differs: "replay ≠ original run", closure: "state closure not verified", unique_closure: "unique-molecule closure not verified",
   batches: "update batch mismatch", no_division: "did not divide", division_error: "error at division", log_error: "error in its log",
-  cache_missing: "model cache missing", rebuilt: "model rebuilt after run", non_integral_deltas: "non-integer count changes",
+  cache_missing: "model cache missing", output_cut: "output ends early", rebuilt: "model rebuilt after run", non_integral_deltas: "non-integer count changes",
   unparsed_update_items: "unparsed updates", long: "atypically long generation", short: "atypically short generation", mass: "atypical mass at division"};
+// a run or generation whose output stops before its recorded end (endings.py); in words, after what else is said of it
+const endsCut = (x) => !!(x && x.ends && x.ends.state === "cut");
+const endsText = (x) => { if (!endsCut(x)) return ""; const s = Math.round(x.ends.end_s); return ` · output ends at ${s >= 60 ? `${Math.floor(s / 60)} min ` : ""}${s % 60} s`; };
 const warnFlags = (f) => (f || []).filter((x) => x.level === "warn");
 // flags live on the run list (/api/runs), not on per-page replies
 const runFlags = (name) => ((runState.runs || []).find((x) => x.name === name) || {}).flags || [];
@@ -2618,8 +2663,10 @@ async function refreshRunMenu() {
 // A replay or recorded generation links to its lineage. This pill is the one place a run's problems
 // (its warn flags) are shown at the top of every page; the whole-cell page spells them out.
 function runStatusPill(x) {
+  if (x && REFUSED_RUNS[x.name]) return refusedPill(x.name);
   if (!x) return "";
-  const lines = [`seed ${x.seed} · ${mins(x.verified_until_s)} min${x.divided ? ", to division" : ", did not divide"}`];
+  const lines = [`seed ${x.seed} · ${mins(x.verified_until_s)} min${!x.divided ? ", did not divide" : endsCut(x) && isRecorded(x) ? ", divided" : ", to division"}${endsText(x)}`];
+  if (x.ends && x.ends.state === "unchecked") lines.push(`Whether the output reaches the division could not be checked: ${x.ends.why}.`);
   let txt = "", cls = "", said = null;           // said: the flag the pill's text names, if any
   const cs = (CHECKS[x.name] || []).filter((c) => c.ok !== null), badChecks = cs.filter((c) => c.ok === false);
   const c = (x.replay && x.replay.check) || {};
@@ -2718,6 +2765,7 @@ async function switchRun(name, redraw = true) {
     }
   }
   runState.run = name; runState.data = null; runState.order = null;
+  sayRefused();
   try { localStorage.setItem("v2e-run", name); } catch (e) { /* private window */ }
   await carryComparison();
   syncRunInURL();
@@ -3247,7 +3295,7 @@ async function lineageChart(host, o) {
     const rs = ref ? ref.s : d;
     chart.innerHTML = "";
     if (!lines.length) chart.innerHTML = `<p class="cat">No seeds selected; select one above to plot it.</p>`;
-    else drawLines(chart, d.time, lines, {h: o.h || 220, unit, noLegend: o.noLegend || showPick,
+    else drawLines(chart, d.time, lines, {h: o.h || 220, unit, recorded: true, noLegend: o.noLegend || showPick,
       int: !!o.wholeNumbers && lines.every((l) => (l.v || []).every((y) => y == null || (Number.isInteger(y) && y >= 0))),
       ...(o.chartOpt || {}),
       label: `${label} across generations${runB ? `, vs ${other.label}` : ""}`,
@@ -3368,7 +3416,7 @@ function seedStats(box, label, unit, A, B, bLabel, aLabel) {
       const e = by.get(g.gen);
       if (g.first != null) e.birth.push(g.first);
       // a cycle time and a value at division only where the generation is known to have divided
-      if (g.divided === true) { e.cycle.push((g.end_t - g.start_t) / 60); if (g.last != null) e.div.push(g.last); }
+      if (g.divided === true && !g.cut) { e.cycle.push((g.end_t - g.start_t) / 60); if (g.last != null) e.div.push(g.last); }
     }
     const all = {cycle: [], birth: [], div: []};
     for (const e of by.values()) for (const k in all) all[k].push(...e[k]);
@@ -3628,6 +3676,7 @@ async function loadRun(e, comp) {
     return;
   }
   const r = await fetch(`/api/run-molecule?id=${encodeURIComponent(e.id)}&run=${encodeURIComponent(runState.run)}`).then((x) => x.json());
+  if (r.error) { box.innerHTML = `<p class="cat">${esc(r.error)}</p>`; return; }
   runState.data = r; runState.entity = e;
   // default species: the requested compartment, else the busiest one
   const busy = (s) => s.writers.reduce((a, w) => a + w.made + w.used, 0);
@@ -3680,7 +3729,7 @@ async function appendTopic() {
   const x = runState.runs.find((y) => y.name === d.run);
   const src = (sr) => `${sr.source}${sr.source.startsWith("listeners__") ? "" : " (run output column)"}`;
   const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
-  const stillList = still.map((p) => `${esc(p.title)} (${p.series.map((sr) => `<span title="${esc(src(sr))}">${esc(sr.name)}</span> = <b>${valTxt(sr.first)}</b>${p.unit && p.how !== "count" ? ` ${esc(p.unit)}` : ""}`).join(", ")})`).join(" · ");
+  const stillList = still.map((p) => `${esc(p.title)} (${p.series.map((sr) => `<span title="${esc(src(sr))}">${esc(sr.name)}</span> = <b>${valTxt(sr.first)}</b>${p.how === "count" ? "" : p.unit ? ` ${esc(p.unit)}` : unitIn(sr)}${constGap(sr)}`).join(", ")})`).join(" · ");
   const nStill = still.reduce((a, p) => a + p.series.length, 0);
   const across = lineageView(), perCol = true;            // a chart per column, in every view
   const genWord = across ? `over generation ${(() => { const c = curRun(); return c && (c.recorded ? c.recorded.generation : c.replay ? c.replay.generation : "") || ""; })()} (current)` : "over this generation";
@@ -3700,10 +3749,10 @@ async function appendTopic() {
     ${across ? `<p class="cat" style="margin:-6px 0 10px">One chart per column, consecutive generations. Dashed vertical lines: cell divisions.</p><div class="lc-pick" id="topic-pick"></div>` : ""}
     <div class="topicgrid">${perCol
       ? moving.flatMap((p) => p.series.map((sr) => ({p, sr}))).map(({p, sr}, i) => `<div class="tpanel">
-          <div class="rch"><b title="${esc(src(sr))}">${esc(sr.name)}</b> <span class="cat">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}</span></div>
+          <div class="rch"><b title="${esc(src(sr))}">${esc(sr.name)}</b> <span class="cat">${esc(p.title)}${unitIn({unit: p.unit, no_unit: sr.no_unit})}</span></div>
           <div id="tp-${i}" data-col="${esc(sr.source)}" data-unit="${esc(p.unit || "")}" data-name="${esc(sr.name)}"></div></div>`).join("")
       : moving.map((p, i) => `<div class="tpanel">
-          <div class="rch"><b>${esc(p.title)}</b>${p.unit ? ` <span class="cat">(${esc(p.unit)})</span>` : ""}</div>
+          <div class="rch"><b>${esc(p.title)}</b><span class="cat">${unitIn(p)}</span></div>
           <div class="legend tleg">${p.series.map((sr, k) => `<span title="${esc(src(sr))}"><i style="background:${css(`--s${(k % 4) + 1}`)}"></i>${esc(sr.name)} <span class="cat">${valTxt(sr.first)} → ${valTxt(sr.last)}</span></span>`).join("")}</div>
           <div id="tp-${i}"></div></div>`).join("")}</div>
     ${still.length ? `<div class="rcstill"><span class="cat">Constant over the generation:</span> ${stillList}</div>` : ""}`;
@@ -3723,7 +3772,7 @@ async function appendTopic() {
   const otherOf = (src) => { for (const q of (cd ? cd.panels : [])) { const o = q.series.find((y) => y.source === src); if (o) return o; } return null; };
   sec.querySelectorAll("[id^=tp-][data-col]").forEach((host) => {
     const sr = moving.flatMap((p) => p.series).find((y) => y.source === host.dataset.col), o = otherOf(host.dataset.col);
-    if (sr) drawLines(host, d.time, runPair(sr.values, null, o && o.values, cd && cd.time), {h: 140, unit: host.dataset.unit, label: sr.name, events: d.events, noLegend: true});
+    if (sr) drawLines(host, d.time, runPair(sr.values, null, o && o.values, cd && cd.time), {h: 140, unit: host.dataset.unit, label: sr.name, events: d.events, noLegend: true, recorded: true});
   });
 }
 
@@ -3739,11 +3788,12 @@ function renderRunPanel() {
       ${r.species.length > 1 ? `<div class="seg" role="group" aria-label="Compartment">${r.species.map((x) =>
         `<button data-sp="${esc(x.species)}" aria-pressed="${x.species === runState.species}">${esc(compLabel(x.species))}</button>`).join("")}</div>` : ""}
     </div>
+    ${r.species.length && (r.missing || []).length ? `<div class="note" id="run-missing" style="margin-bottom:14px">${r.missing.map((x) => `<span class="mono">${esc(x.species)}</span>: ${esc(x.why)}`).join("; ")}.</div>` : ""}
 `;
   setWords(s);
   if (lineageView()) { renderLineageRun(box, head, run, s); return; }
   if (!s && isRecorded(run)) {
-    box.innerHTML = head + `<section class="panel"><p class="cat">Count not in this generation's output (${esc(run.recorded.kept)})${run.recorded.kept === "distilled" ? ": a distilled output keeps only its summary columns (see Recorded data)" : ""}.</p>${needsReplayHTML(run, "Per-time-step count and per-process changes")}</section>`;
+    box.innerHTML = head + `<section class="panel"><p class="cat">${(r.missing || []).some((x) => x.why.startsWith("listed")) ? esc(r.not_recorded) + " " : ""}Count not in this generation's output (${esc(run.recorded.kept)})${run.recorded.kept === "distilled" ? ": a distilled output keeps only its summary columns (see Recorded data)" : ""}.</p>${needsReplayHTML(run, "Per-time-step count and per-process changes")}</section>`;
     bindRunControls(); return;
   }
   if (!s) {
@@ -3768,7 +3818,7 @@ function renderRunPanel() {
     <div class="grid">
       <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Count per cell over time</h2>
-          <div class="psub"><span class="mono">${esc(s.species)}</span> · initial → final: ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}).</div></div></div>
+          <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fromTo(s)} (net ${signed(s.net)}).${firstCount(s)}</div></div></div>
         <div class="chart" id="c-count" data-col="${s.species.startsWith("unique:") ? esc(s.species) : `bulk:${esc(s.species)}`}"></div>
       </section>
       ${quiet ? passThroughPanel(s) : `
@@ -4043,19 +4093,19 @@ async function drawRiboTurnover(sec, run) {
 async function drawRiboElongation(sec, run) {
   const d = await riboData(run);
   if (!d || d.none || !document.body.contains(sec) || !(d.series.rate || d.hist)) return;
-  const S = d.series, M = d.means;
+  const S = d.series, M = d.means, U = d.units || {};           // each series' unit, as the model states it
   sec.hidden = false;
   const fin = d.hist && d.hist_continuing ? d.hist.map((x, k) => Math.max(0, x - d.hist_continuing[k])) : null;
   sec.innerHTML = `<div class="phead"><div><h2 class="ptitle">Translation elongation rate</h2>
       <div class="psub">Bin means (faint trace: achieved, every time step). Achieved: amino acids added in the time step per active ribosome (effective_elongation_rate), vs the maximum rate polypeptide elongation allows (process_elongation_rate). Right: active ribosomes by amino acids added per time step (actual_elongation_hist, mean over the run), split into non-terminating ribosomes (elongations_non_terminating_hist) and ribosomes that terminated during the time step.</div></div></div>
-    <div class="txline">${M.rate != null ? `<span><b>${M.rate.toFixed(1)}</b> aa/s achieved (mean)</span>` : ""}${M.rate_max != null ? `<span><b>${M.rate_max.toFixed(1)}</b> aa/s allowed (mean)</span>` : ""}
+    <div class="txline">${M.rate != null ? `<span><b>${M.rate.toFixed(1)}</b> ${esc(U.rate || "")} achieved (mean)</span>` : ""}${M.rate_max != null ? `<span><b>${M.rate_max.toFixed(1)}</b> ${esc(U.rate_max || "")} allowed (mean)</span>` : ""}
       ${M.elongations != null ? `<span><b>${compact(M.elongations)}</b> amino acids added per time step</span>` : ""}
       ${M.last_tick_aa != null && M.finished ? `<span title="termination_loss: amino acids added by terminating ribosomes in their final time step, summed"><b>${(M.last_tick_aa / M.finished).toFixed(1)}</b> aa added per terminating ribosome in its final time step (mean)</span>` : ""}</div>
     <div class="gcharts"><div><div class="cat">elongation rate</div><div class="chart" id="c-ribo-rate"></div></div>
       ${d.hist ? `<div><div class="cat">amino acids added per ribosome per time step (distribution)</div><div class="chart" id="c-ribo-ehist"></div></div>` : ""}</div>`;
   if (S.rate) drawLines(sec.querySelector("#c-ribo-rate"), d.time, [...rawTrace(d.raw_time, (d.raw || {}).rate), {name: "achieved", v: S.rate, color: css("--run-a")},
     S.rate_max && {name: "allowed", v: S.rate_max, color: css("--muted"), dash: true}].filter(Boolean),
-    {h: 180, unit: "aa/s", label: "ribosome elongation rate, achieved and allowed"});
+    {h: 180, unit: U.rate || "", label: "ribosome elongation rate, achieved and allowed"});
   if (d.hist) {
     const n = d.hist.reduce((a, b) => a + b, 0), last = d.hist.length - 1;
     drawHistBars(sec.querySelector("#c-ribo-ehist"), d.hist, {h: 180, xlabel: "amino acids added per time step", ylabel: "ribosomes (mean per time step)",
@@ -4102,7 +4152,7 @@ function renderTuMrna(box, head, run, s) {
     <div class="grid">
       <section class="panel span-2" id="tu-mrna">
         <div class="phead"><div><h2 class="ptitle">mRNA count (this transcription unit)</h2>
-          <div class="psub">Transcripts of <span class="mono">${esc(s.species)}</span>, initial → final: ${fmt(s.initial)} → ${fmt(s.final)}; mean ${s.mean.toFixed(2)}; ≥ 1 copy in ${pct(s.present_frac)} of the run. Source: the run's RNA-counts listener${s.partial ? "; only translatable transcripts are counted (a transcript cleaved by RNA degradation, even unfinished, is excluded)" : ""}. The unit itself is on the DNA; its transcription is below.</div></div></div>
+          <div class="psub">Transcripts of <span class="mono">${esc(s.species)}</span>, ${fromTo(s, true)}; mean ${s.mean.toFixed(2)}; ≥ 1 copy in ${pct(s.present_frac)} of the run. Source: the run's RNA-counts listener${s.partial ? "; only translatable transcripts are counted (a transcript cleaved by RNA degradation, even unfinished, is excluded)" : ""}. The unit itself is on the DNA; its transcription is below.</div></div></div>
         <div class="chart" id="c-count"></div>
       </section>
     </div>`;
@@ -4115,7 +4165,7 @@ function renderTuMrna(box, head, run, s) {
       const d = await fetchCompare(`/api/run-molecule?id=${encodeURIComponent(runState.entity.id)}`);
       x = d && pairSpecies(d, s);
       if (!x || !x.full) return;
-      el.innerHTML = `<div class="phead"><div><h2 class="ptitle">mRNA count (this transcription unit)</h2><div class="psub">Transcripts of <span class="mono">${esc(x.species)}</span>, full-length and nascent, initial → final: ${fmt(x.initial)} → ${fmt(x.final)}; mean ${x.mean.toFixed(2)}.</div></div></div><div class="chart" id="c-count"></div>`;
+      el.innerHTML = `<div class="phead"><div><h2 class="ptitle">mRNA count (this transcription unit)</h2><div class="psub">Transcripts of <span class="mono">${esc(x.species)}</span>, full-length and nascent, ${fromTo(x, true)}; mean ${x.mean.toFixed(2)}.</div></div></div><div class="chart" id="c-count"></div>`;
     } else if (el.classList.contains("cmpview")) el.innerHTML = first;          // back from the other run
     const host = el.querySelector("#c-count");
     const avg = (v) => v.reduce((a, b) => a + b, 0) / v.length;
@@ -4561,7 +4611,7 @@ async function freeCopiesNote(box, runName, s) {
   if (!e || !s || !box) return;
   const v = await expressionOf(e, runName).catch(() => null);
   const pr = v && v.monomer && v.monomer.run;
-  if (!pr || !pr.parts || !box.isConnected) return;
+  if (!pr || !pr.parts || pr.last == null || !box.isConnected) return;
   const free = pr.parts.find((p) => p.kind === "free" && p.where === s.species);
   const bound = pr.parts.filter((p) => p.kind !== "free" && p.last > 0);
   if (!bound.length || (free && free.last >= 0.5 * pr.last)) return;         // mostly free: nothing to explain
@@ -4582,7 +4632,7 @@ function renderRecorded(box, head, run, s) {
     <div class="grid">
       <section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">Count per cell over time</h2>
-          <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fmt(s.initial)} → ${fmt(s.final)} (net ${signed(s.net)}). ${s.from_column ? `Source: distilled column <span class="mono">${esc(s.from_column)}</span>, end of each time step.` : "Source: run output, every time step."}</div></div></div>
+          <div class="psub"><span class="mono">${esc(s.species)}</span> · ${fromTo(s, true)} (net ${signed(s.net)}). ${s.from_column ? `Source: distilled column <span class="mono">${esc(s.from_column)}</span>, end of each time step.` : "Source: run output, every time step."}</div></div></div>
         <div class="chart" id="c-count" data-col="${s.species.startsWith("unique:") ? esc(s.species) : `bulk:${esc(s.species)}`}"></div>
       </section>
       ${flat && flows ? passThroughPanel(s, true) : flows ? `<section class="panel span-2">
@@ -4621,6 +4671,7 @@ const num = (v) => v == null ? "—" : (Math.abs(v) < 0.01 && v !== 0) ? sci(Mat
   : Math.abs(v) >= 1000 ? fmt(Math.round(v)) : String(+Number(v).toPrecision(4));
 function srcBtn(p) {
   if (!p) return "";
+  if (p.missing) return ` <span class="cat">no source given</span>`;
   SRC.push(p);
   const bad = p.consistent === false;
   return `<button class="srcb ${bad ? "warn" : ""}" data-src="${SRC.length - 1}" aria-expanded="false" title="Data source and derivation">${bad ? "source ⚠" : "source"}</button>`;
@@ -5270,8 +5321,8 @@ function drawSpark(host, series, time, unit, color = "--s1", second = null) {
     const b = svg.getBoundingClientRect(), at = t0 + (ev.clientX - b.left) / b.width * span;
     let i = 0;
     while (i < n - 1 && Math.abs(time[i + 1] - at) <= Math.abs(time[i] - at)) i++;      // the nearest step
-    if (v[i] == null) return;
     xh.setAttribute("x1", X(i)); xh.setAttribute("x2", X(i)); xh.setAttribute("visibility", "visible");
+    if (v[i] == null) return tip.show(`no value<br><span style="color:var(--muted)">${clock(time[i])}</span>`, X(i) / W * b.width, 0);
     const extra = v2 && v2[i] != null ? `<br><b>${fmtv(v2[i])}</b> ${esc(second.unit)}` : "";
     tip.show(`<b>${fmtv(v[i])}</b> ${esc(unit)}${extra}<br><span style="color:var(--muted)">${clock(time[i])}</span>`, X(i) / W * b.width, 0);
   });
@@ -5285,7 +5336,7 @@ function paramPanel(title, sub, rows) {
   let g = null;
   return `<section class="panel span-2 ownparams" style="margin-top:20px"><div class="phead"><div><h2 class="ptitle">${title}</h2><div class="psub">${sub}</div></div></div>
     <div class="tablewrap"><table class="wtab"${has("note") || has("src") ? "" : ' style="max-width:640px"'}><tbody>${rows.map((r) => { const head = r.group && r.group !== g ? `<tr><td colspan="4" class="cat" style="padding-top:10px"><b>${esc(/^[a-z]+\b/.test(r.group) && !/^[a-z]+[A-Z]/.test(r.group) ? r.group.charAt(0).toUpperCase() + r.group.slice(1) : r.group)}</b></td></tr>` : ""; g = r.group;
-      return `${head}<tr data-at="${esc(r.at)}"><td>${esc(r.label)}</td><td class="num" style="white-space:nowrap">${val(r.value)}${r.units ? ` ${esc(r.units)}` : ""}</td>
+      return `${head}<tr data-at="${esc(r.at)}"><td>${esc(r.label)}</td><td class="num" style="white-space:nowrap">${val(r.value)} ${paramUnit(r)}</td>
         ${has("note") ? `<td class="cat">${esc(r.note || "")}</td>` : ""}${has("src") ? `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(r.src)}</a>` : `<span class="cat">${esc(r.src || "")}</span>`}</td>` : ""}</tr>`; }).join("")}</tbody></table></div></section>`;
 }
 async function loadOwnParams(e) {
@@ -5332,7 +5383,7 @@ async function drawExpression(el, k, e, run, model = null) {
     (el.querySelector("section.panel") || el).insertAdjacentHTML("afterbegin", `<a class="pbtn plgo" href="#player/${encodeURIComponent(e.id)}"
       title="Its subunits' genes, transcription, mRNA and copies, and the complex, time step by time step, beside the chromosome">▶ Open in cell player</a>`);
   if (k === "tf") {
-    if (v.tf && v.tf.run) drawSpark(document.getElementById("sp-tf"), v.tf.run.count, v.time, "promoter-bound copies", "--s4");
+    if (v.tf && v.tf.run && v.tf.run.count) drawSpark(document.getElementById("sp-tf"), v.tf.run.count, v.time, "promoter-bound copies", "--s4");
     if (v.tf && v.has_run) drawTfMapPanel(document.getElementById("tfmap-own"), v.tf.index, true, run);
     return;
   }
@@ -5343,11 +5394,11 @@ async function drawExpression(el, k, e, run, model = null) {
     (el.querySelector("section.panel") || el).insertAdjacentHTML("afterbegin", `<a class="pbtn plgo" href="#player/${encodeURIComponent(e.id)}"
       title="Its gene, transcription, mRNA, ribosomes and copies, time step by time step, beside the chromosome">▶ Open in cell player</a>`);
   v.tus.forEach((t, k) => t.run && drawSpark(document.getElementById(`sp-init-${k}`), t.run.initiations, v.time, "initiations in this time step"));
-  v.tus.forEach((t, k) => t.run && t.run.actual_prob && drawSpark(document.getElementById(`sp-prob-${k}`), t.run.synth_prob, v.time, "target synthesis probability", "--s1",
+  v.tus.forEach((t, k) => t.run && t.run.actual_prob && t.run.synth_prob && drawSpark(document.getElementById(`sp-prob-${k}`), t.run.synth_prob, v.time, "target synthesis probability", "--s1",
                                                                   {series: t.run.actual_prob, unit: "actual synthesis probability", color: "--s2"}));
   v.cistrons.forEach((c, k) => c.run && drawSpark(document.getElementById(`sp-mrna-${k}`), c.run.count, v.time, "mRNA count", "--s2"));
   v.tus.forEach((t, k) => t.mrna_run && drawSpark(document.getElementById(`sp-umrna-${k}`), t.mrna_run.count, v.time, "mRNA count", "--s2"));
-  if (v.monomer && v.monomer.run) drawSpark(document.getElementById("sp-prot"), v.monomer.run.count, v.time, "protein count", "--s3");
+  if (v.monomer && v.monomer.run && v.monomer.run.count) drawSpark(document.getElementById("sp-prot"), v.monomer.run.count, v.time, "protein count", "--s3");
 }
 
 // How often a TF was bound to a unit in the run, from the listener's bound-TF lists (end of each
@@ -5452,17 +5503,17 @@ function chainPanel(v, e) {
         <dl class="kv">
           ${copiesKV(t)}
           ${t.basal_prob != null ? `<dt>basal probability (ParCa)</dt><dd data-at="basal_prob">${sci(t.basal_prob)}</dd>` : ""}
-          ${ru ? `<dt title="This unit's fraction of each time step's new RNA polymerases, after regulation (target_rna_synth_prob)">target synthesis probability (mean)</dt><dd>${sci(ru.synth_prob_mean)}</dd>
+          ${ru ? `<dt title="This unit's fraction of each time step's new RNA polymerases, after regulation (target_rna_synth_prob)">target synthesis probability (mean)</dt><dd>${ru.synth_prob ? sci(ru.synth_prob_mean) : "not recorded in this run"}</dd>
           ${ru.actual_prob_mean != null ? `<dt title="The target after the promoter-saturation cap: what initiation samples from (actual_rna_synth_prob)">actual synthesis probability (mean)</dt><dd>${sci(ru.actual_prob_mean)}</dd>` : ""}
-          <dt>initiations</dt><dd>${fmt(ru.initiations_total)}</dd>
-          <dt>initiations/min</dt><dd>${ru.initiations_per_min.toPrecision(2)}</dd>
+          <dt>initiations</dt><dd>${ru.initiations_total == null ? "not recorded in this run" : fmt(ru.initiations_total)}</dd>
+          ${ru.initiations_per_min != null ? `<dt>initiations/min</dt><dd>${ru.initiations_per_min.toPrecision(2)}</dd>` : ""}
           ${ru.finished_total != null ? `<dt title="Transcripts of this unit finished in the run (transcript elongation: count_rna_synthesized). It can exceed initiations: transcripts in progress at the start also complete.">completed</dt><dd>${fmt(ru.finished_total)}</dd>` : ""}
           ${ru.cut_short_total ? `<dt title="Transcripts of this unit whose RNA polymerase was displaced by a replication-fork collision, so they were never completed (rnap_data: incomplete_transcription_event)">aborted (fork collision)</dt><dd>${fmt(ru.cut_short_total)}</dd>` : ""}` : ""}
         </dl>
         ${ru && ru.breakdown ? breakdownHTML(t, ru) : ru ? `<div class="cat" style="font-size:11.5px;margin:6px 0" title="The breakdown is read from basal_per_TU, regulated_per_TU and normaliser. Transcript initiation records them only with its emit_synth_prob_breakdown option on (off by default, about 115 MB a generation). Runs recorded before these fields existed do not have them either.">Synthesis-probability decomposition not recorded (requires <span class="mono">emit_synth_prob_breakdown</span>).</div>` : ""}
-        ${ru && ru.actual_prob ? `<div class="sphead"><span><i style="background:var(--s1)"></i>target synthesis probability</span><span><i style="background:var(--s2)"></i>actual synthesis probability</span></div>${sparkSVG(`sp-prob-${k}`)}
+        ${ru && ru.actual_prob && ru.synth_prob ? `<div class="sphead"><span><i style="background:var(--s1)"></i>target synthesis probability</span><span><i style="background:var(--s2)"></i>actual synthesis probability</span></div>${sparkSVG(`sp-prob-${k}`)}
           <div class="cat" style="font-size:11.5px;margin:2px 0 8px">${ru.cut_ticks ? `${ru.cut_from === "recorded" ? "Promoter-saturation cap active" : "Promoter-saturation cap inferred (actual > 1% below target)"} in ${fmt(ru.cut_ticks)} of ${fmt(ru.ticks)} time steps` : "Promoter-saturation cap never active here"}.</div>` : ""}
-        ${ru ? (ru.initiations_total ? `<div class="sphead"><span>initiations, each time step</span></div>${sparkSVG(`sp-init-${k}`)}` : `<div class="callout">No transcription initiations in this run.</div>`) : ""}
+        ${ru && ru.initiations_total != null ? (ru.initiations_total ? `<div class="sphead"><span>initiations, each time step</span></div>${sparkSVG(`sp-init-${k}`)}` : `<div class="callout">No transcription initiations in this run.</div>`) : ""}
         ${ownGenes(t)}
       </div></div>`;
   }).join("");
@@ -5543,17 +5594,17 @@ function chainPanel(v, e) {
           <dt>initiations/min</dt><dd>${tl.initiations_per_min >= 10 ? fmt(Math.round(tl.initiations_per_min)) : tl.initiations_per_min.toPrecision(2)}</dd>` : ""}
         ${tl && tl.ribosomes_mean != null ? `<dt title="n_ribosomes_per_transcript (ribosome_data, mean after each time step): active ribosomes making this protein; of them, on an mRNA still being transcribed (n_ribosomes_on_partial_mRNA_per_transcript)">active ribosomes (mean)</dt><dd>${tl.ribosomes_mean.toPrecision(3)}</dd>
           ${tl.ribosomes_partial_mean != null ? `<dt title="n_ribosomes_on_partial_mRNA_per_transcript (ribosome_data, mean): of those, the ones on an mRNA an RNA polymerase is still making">of them on nascent mRNA</dt><dd>${tl.ribosomes_partial_mean.toPrecision(2)}</dd>` : ""}` : ""}
-        ${mr ? `<dt>count, initial → final</dt><dd>${fmt(mr.first)} → ${fmt(mr.last)}${mr.ends_before_s > 0 ? ` (last checked step, ${fmt(mr.ends_before_s)} s before the end)` : ""}</dd>` : ""}</dl>
+        ${mr && mr.last == null ? `<dt>count, ${FROM_FIRST}</dt><dd>${notCounted(mr)}</dd>` : mr ? `<dt>count, ${FROM_FIRST}</dt><dd>${fmt(mr.first)} → ${fmt(mr.last)}${mr.ends_before_s > 0 ? ` (last checked step, ${fmt(mr.ends_before_s)} s before the end)` : ""}</dd>` : ""}</dl>
       ${tl && tl.crowded_of ? `<div class="cat" style="font-size:11.5px;margin:2px 0 6px" title="mRNA_is_overcrowded (ribosome_data): its translation probability was capped because its mRNA copies could not fit more ribosomes">${tl.crowded_ticks ? `Ribosome-saturation cap active in ${fmt(tl.crowded_ticks)} of ${fmt(tl.crowded_of)} time steps.` : "Ribosome-saturation cap never active (target = actual)."}</div>` : ""}
-      ${mr ? sparkSVG("sp-prot") : ""}
+      ${mr && mr.last != null ? sparkSVG("sp-prot") : ""}
       ${mr && mr.parts.length > 1 ? `<ul class="parts">${mr.parts.map((p) => `<li><span>${p.id ? entLink(p.id, p.name) : esc(p.kind === "machinery" ? p.where.replace("_", " ") : p.where)}</span><span>${p.mean >= 10 ? compact(p.mean) : p.mean.toPrecision(2)}</span></li>`).join("")}</ul>` : ""}` : "";
   // a transcription unit's page: each of its genes' proteins, one line each (their own pages hold
   // the rest); in the order of the gene column
   const order = groups.flatMap((g) => g.members.map((c) => c.id));
   const prots = (v.proteins || []).slice().sort((a, b) => order.indexOf(a.cistron) - order.indexOf(b.cistron));
   const protList = !m && prots.length ? `<div class="cat" style="margin-bottom:6px">${prots.length > 1 ? "Protein products; sources, translation efficiency and complex distribution are on each protein page." : "Sources, translation efficiency and complex distribution are on the protein page."}</div>
-      <table class="ptab"><thead><tr><th>Protein</th>${prots.some((p) => p.run) ? `<th title="Every copy, free or in complexes, active machinery or promoter-bound TFs, summed from the verified per-time-step molecule-change record">Count (initial → final)</th>` : ""}<th>Half-life</th></tr></thead><tbody>
-      ${prots.map((p) => `<tr><td>${entLink(p.id, p.name || p.id)}</td>${prots.some((q) => q.run) ? `<td>${p.run ? `${fmt(p.run.first)} → ${fmt(p.run.last)}` : "—"}</td>` : ""}
+      <table class="ptab"><thead><tr><th>Protein</th>${prots.some((p) => p.run) ? `<th title="Every copy, free or in complexes, active machinery or promoter-bound TFs, summed from the verified per-time-step molecule-change record">Count (${FROM_FIRST})</th>` : ""}<th>Half-life</th></tr></thead><tbody>
+      ${prots.map((p) => `<tr><td>${entLink(p.id, p.name || p.id)}</td>${prots.some((q) => q.run) ? `<td>${p.run && p.run.last == null ? notCounted(p.run) : p.run ? `${fmt(p.run.first)} → ${fmt(p.run.last)}` : "—"}</td>` : ""}
         <td>${hl(p.half_life_min)}</td></tr>`).join("")}</tbody></table>` : "";
   // no run values: say why (the open generation was not replayed; its records are from another
   // build), not "no matching run" while one is open
@@ -5577,6 +5628,9 @@ function chainPanel(v, e) {
     ${howDetails(v)}
   </section>`;
 }
+
+// a protein the run has no total for: which of the places its copies can be were not counted
+const notCounted = (r) => `<span class="cat">no total: ${(r.missing || []).map((x) => `<span class="mono">${esc(x.where)}</span> ${esc(x.kind === "bound TF" ? "on promoters " : "")}${esc(x.why)}`).join("; ")}</span>`;
 
 // "a", "a and b", "a, b and c"
 const listAnd = (xs) => xs.length < 2 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
@@ -5616,10 +5670,10 @@ function tfPanel(v) {
     <div class="phead"><div><h2 class="ptitle">Regulatory targets</h2>
       <div class="psub">${esc(t.name)} (<i>${esc(t.gene)}</i>) is a transcription factor, ${esc(t.type_label)}. It acts on ${t.n_targets} transcription unit${t.n_targets === 1 ? "" : "s"}: represses ${t.represses}, activates ${t.activates}${none.length ? `, ${none.length} with no fitted effect` : ""}. Fold change: the unit's initiation probability with ${esc(t.name)} bound / unbound.${ru && ru.units_bound ? ` Bound: fraction of the run's time steps with ≥ 1 of the unit's promoters occupied by it (hover for copies).` : ""}</div></div></div>
     ${ru ? `<div class="stage" style="max-width:420px"><h4>Promoter occupancy in this run</h4>${checkNote("tf")}
-      <dl class="kv"><dt>promoter-bound copies (mean)</dt><dd>${ru.mean.toPrecision(3)}</dd><dt>maximum bound</dt><dd>${fmt(ru.max)}</dd>
+      <dl class="kv"><dt>promoter-bound copies (mean)</dt><dd>${ru.mean == null ? "not recorded in this run" : ru.mean.toPrecision(3)}</dd>${ru.max == null ? "" : `<dt>maximum bound</dt><dd>${fmt(ru.max)}</dd>`}
         ${ru.available != null ? `<dt title="n_available_promoters: copies of the promoters of the units it targets">available promoter copies (mean)</dt><dd>${ru.available.toPrecision(3)}</dd>` : ""}
         ${ru.p_bound != null ? `<dt title="p_promoter_bound: the chance each is bound this time step, from its active and inactive copies (1 for a TF that is always active)">binding probability (mean)</dt><dd>${ru.p_bound.toPrecision(2)}</dd>` : ""}
-        ${ru.promoters_bound != null ? `<dt title="n_promoter_bound: how many it bound: the sampled number, or its free active copies if fewer">promoters bound (mean)</dt><dd>${ru.promoters_bound.toPrecision(3)}</dd>` : ""}</dl>${sparkSVG("sp-tf")}</div>
+        ${ru.promoters_bound != null ? `<dt title="n_promoter_bound: how many it bound: the sampled number, or its free active copies if fewer">promoters bound (mean)</dt><dd>${ru.promoters_bound.toPrecision(3)}</dd>` : ""}</dl>${ru.count ? sparkSVG("sp-tf") : ""}</div>
       <div id="tfmap-own" class="tfmap-own" hidden></div>` : ""}
     <div class="targets" style="margin-top:14px">
       <div><h3 class="mini">Represses (${rep.length})</h3>${rep.map(row).join("") || `<div class="cat">none</div>`}</div>
@@ -5646,7 +5700,7 @@ function subunitPanel(v) {
 // reactions do not account for where that is more than rounding. null where there is none, or its fluxes are not to be trusted.
 function throughMetabolism(s) {
   const m = s.metabolism;
-  if (!m || m.error || checkNote("metabolism") || checkNote("uptake")) return null;
+  if (!m || m.error || m.missing || checkNote("metabolism") || checkNote("uptake")) return null;      // missing: no total of less than all its steps
   const ex = m.exchange || {taken_up: 0, released: 0}, rem = m.remainder && m.remainder.max_abs_per_tick > (m.remainder.rounding_tol || 1) + 1e-6 ? m.remainder : {made: 0, used: 0};
   const sum = (k) => m.reactions.reduce((a, r) => a + r[k], 0) + m.others[k] + rem[k];
   const t = {made: sum("made") + ex.taken_up, used: sum("used") + ex.released, reactions: sum("made")};
@@ -5656,7 +5710,7 @@ function passThroughPanel(s, alone = false) {                // alone: no card b
   const m = s.metabolism, through = throughMetabolism(s);
   const flow = through ? Math.max(through.made, through.used) : 0;
   if (!flow) return `<section class="panel${alone ? " span-2" : ""}"><div class="phead"><div><h2 class="ptitle">Production and consumption by process</h2>
-    <div class="psub">No process changed this species' count during the run.</div></div></div><div class="chart" id="c-writers-other"></div></section>`;
+    <div class="psub">No process changed this species' count during the run.</div></div></div>${m && m.missing ? metabolismBlock(s, true) : ""}<div class="chart" id="c-writers-other"></div></section>`;
   const ex = m.exchange || {taken_up: 0, released: 0};
   const inflow = ex.taken_up >= ex.released && ex.taken_up
     ? `${compact(ex.taken_up)} molecules taken up from the medium` : ex.released
@@ -5674,7 +5728,7 @@ function metabolismBlock(s, open = false) {
   if (m.error) return `<p class="cat">Per-reaction flux decomposition unavailable for this run: ${esc(m.error)}</p>`;
   const warn = checkNote("metabolism") + checkNote("uptake");
   if (warn) return warn;
-  const ex = m.exchange && (m.exchange.taken_up || m.exchange.released)
+  const ex = m.exchange && (m.exchange.taken_up || m.exchange.released || m.exchange.net == null)
     ? {made: m.exchange.taken_up, used: m.exchange.released, net: m.exchange.net} : null;
   const max = Math.max(1, ...m.reactions.flatMap((r) => [r.made, r.used]), m.remainder ? m.remainder.made : 0, m.remainder ? m.remainder.used : 0,
                        ex ? ex.made : 0, ex ? ex.used : 0);
@@ -5684,11 +5738,11 @@ function metabolismBlock(s, open = false) {
       <td>${label}${sub ? `<div class="cat" style="font-family:var(--mono);font-size:11.5px">${sub}</div>` : ""}</td>
       <td class="bar" style="border-right:1px solid var(--muted)">${bar(r.used, "used")}</td>
       <td class="bar">${bar(r.made, "made")}</td>
-      <td class="num">${signed(Math.round(r.net))}</td></tr>`;
+      <td class="num">${r.net == null ? `<span class="cat">${r.missing ? `not recorded at ${fmt(r.missing)} time step${r.missing === 1 ? "" : "s"}` : "—"}</span>` : signed(Math.round(r.net))}</td></tr>`;
   const what = ex ? "These reactions and the exchange with the medium" : "These reactions";
   return `<details class="mx" style="margin-top:10px"${open ? " open" : ""}>
     <summary style="cursor:pointer;font-size:13.5px"><b>Metabolism, by reaction</b> <span class="cat">— ${fmt(m.n_reactions)} reaction${m.n_reactions === 1 ? "" : "s"} with nonzero flux${ex ? ", plus exchange with the medium" : ""}</span></summary>
-    <div class="csub" style="margin-top:6px">Each reaction's share is its recorded flux (fba_results.reaction_fluxes) × stoichiometry ÷ counts_to_molar.${ex ? " Exchange is the recorded uptake or release (fba_results.external_exchange_fluxes) converted to molecules." : ""} ${!m.remainder
+    <div class="csub" style="margin-top:6px">Each reaction's share is its recorded flux (fba_results.reaction_fluxes) × stoichiometry ÷ counts_to_molar.${ex ? " Exchange is the recorded uptake or release (fba_results.external_exchange_fluxes) converted to molecules." : ""} ${m.missing ? `Not every flux was recorded at ${fmt(m.missing)} of ${fmt(m.n_ticks)} time steps: no total is given for what they miss, and the comparison below is over the others. ` : ""}${!m.remainder
       ? "No replay: per-reaction totals cannot be checked against the recorded change made by metabolism."
       : exact
       ? `${what} reproduce metabolism's recorded change to within rounding (at most ${m.remainder.max_abs_per_tick.toFixed(2)} molecules per time step).`
@@ -5698,7 +5752,7 @@ function metabolismBlock(s, open = false) {
       <tbody>
         ${m.reactions.map((r) => row(`<a href="#" data-rx="${esc(r.reaction)}" class="rxlink">${esc(r.reaction)}</a>${r.ecocyc && r.ecocyc.url ? ` <a class="ext" style="font-size:11.5px" href="${esc(r.ecocyc.url)}" target="_blank" rel="noopener" title="${esc(r.ecocyc.id)} in ${esc((dbInfo() || {}).name || "its database")}">${esc((dbInfo() || {}).name || "link")}</a>` : ""}`, r.equation ? esc(r.equation) : "", r)).join("")}
         ${m.others.n ? row(`<span class="cat">${m.others.n} other reactions</span>`, "", m.others) : ""}
-        ${ex ? row(`<b>${ex.made >= ex.used ? "taken up from the medium" : "released to the medium"}</b>`, "exchange with the environment", ex) : ""}
+        ${ex ? row(`<b>${ex.net == null ? "exchanged with the medium" : ex.made >= ex.used ? "taken up from the medium" : "released to the medium"}</b>`, "exchange with the environment", ex) : ""}
         ${exact ? "" : row(`<b>not in the listed reactions</b>`, "maintenance ATP, translational GTP, pool targets", m.remainder)}
       </tbody></table></div>
   </details>`;
@@ -5787,7 +5841,7 @@ function drawFlow(box, o, s) {
   g += `<text x="${poolX + poolW / 2}" y="${top - 30 - 15 * (poolLines.length - 1)}" text-anchor="middle" style="fill:${C.ink};font-size:12.5px;font-weight:600"><title>${esc(fullName)}</title>${
     poolLines.map((l, i) => `<tspan x="${poolX + poolW / 2}" dy="${i ? 15 : 0}">${esc(l)}</tspan>`).join("")}</text>`;
   g += `<text x="${poolX + poolW / 2}" y="${top - 15}" text-anchor="middle" style="fill:${C.muted};font-size:11px">${s.unique ? "unique-molecule instances" : `pool · ${esc(s.species.slice(s.species.lastIndexOf("[")))}`}</text>`;
-  g += `<text x="${poolX + poolW / 2}" y="${y + 12}" text-anchor="middle" style="fill:${C.muted};font-size:11px">${compact(s.initial)} → ${compact(s.final)} (initial → final)</text>`;
+  g += `<text x="${poolX + poolW / 2}" y="${y + 12}" text-anchor="middle" style="fill:${C.muted};font-size:11px">${compact(s.initial)} → ${compact(s.final)} (${isRecorded(curRun()) ? FROM_FIRST : FROM_BEFORE})</text>`;
   // tick direction
   g += `<line x1="14" y1="${top}" x2="14" y2="${y - 14}" stroke="${C.line}" stroke-width="2"/>
         <polygon points="9,${y - 16} 19,${y - 16} 14,${y - 6}" fill="${C.line}"/>
@@ -6581,14 +6635,16 @@ function rxExtra(r, page = false) {
   } else body = rxKinetics(r, page);
   return def + body;
 }
+// what a mean rate is over: the whole run, or the time steps that recorded it (steps of of_steps)
+const overSteps = (n, of) => n == null ? "mean over the run" : n ? `mean over ${fmt(n)} of ${fmt(of)} time steps: ${fmt(of - n)} not recorded` : "";
 function rxKinetics(r, page = false) {
   if (r.binding) return rxBinding(r);
   const L = [];
   if (r.rate) {
-    const a = r.rate, both = a.forward != null && a.reverse != null;
-    L.push(`<div class="ln"><span class="lab">In ${esc(rxRun())}</span><span class="val">${both
+    const a = r.rate, both = a.forward != null && a.reverse != null, none = a.net == null;
+    L.push(`<div class="ln"><span class="lab">In ${esc(rxRun())}</span><span class="val">${none ? "rate not recorded" : both
       ? `net ${perS(a.net)} reactions/s <span class="cat">(forward ${perS(a.forward)}, reverse ${perS(a.reverse)})</span>`
-      : `${perS(a.forward ?? a.reverse)} reactions/s`}</span><span class="cat">mean over the run</span></div>`);
+      : `${perS(a.net)} reactions/s`}</span><span class="cat">${overSteps(a.steps, a.of_steps)}</span></div>`);
     const rc = a.reduced_cost;
     if (page && rc && (rc.forward != null || rc.reverse != null)) {
       const v = (x) => x == null ? "—" : num(x);
@@ -7344,6 +7400,8 @@ async function fetchBrowse() {
   }
   // a sort on a run column the run does not have falls back to the first column
   if (BROWSE.sort && !d.columns.some((c) => c.key === BROWSE.sort)) { BROWSE.sort = d.columns[0].key; BROWSE.dir = "asc"; return fetchBrowse(); }
+  // "significant in" a comparison that is gone or tested nothing: its box is not on the page, so the filter is taken off too
+  if (BROWSE.f.has("cmpg") && !d.filters.some((f) => f.key === "cmpg")) { BROWSE.f.delete("cmpg"); return fetchBrowse(); }
   BROWSE.data = d;
   renderBrowse();
   restoreBrowseScroll();
@@ -7375,6 +7433,7 @@ function browseCell0(c, r) {
     return browseCell0({...c, vs_of: null}, r).replace("<td", `<td title="${esc(why)}"`).replace(/class="/, 'class="vsrun ');
   }
   const v = r[c.key];
+  if (c.key === "units" && r.no_unit) return `<td>${paramUnit(r)}</td>`;
   if (c.kind === "src") return `<td style="white-space:nowrap">${r.href_src ? `<a class="ext fl" style="font-size:11.5px" href="${esc(r.href_src)}" target="_blank" rel="noopener">${esc(v)}</a>` : `<span class="cat">${esc(v || "—")}</span>`}${r.src_rec ? srcBtn(r.src_rec) : ""}</td>`;
   if (c.kind === "used") { const u = r.used || [];
     const shown = r.href_hash ? 3 : u.length;            // the rest on the parameter's page, when it has one
@@ -7412,7 +7471,11 @@ function browseCell0(c, r) {
     const chk = r.check ? ` <span class="badge" style="${r.check === "warn" ? "color:var(--warn);border-color:var(--warn);background:var(--warn-soft)" : ""}" title="See the reaction page for details">${r.check === "warn" ? "⚠ compartment check" : "compartment note"}</span>` : "";
     return `<td class="bname"><a class="plink" href="${href}">${esc(v)}</a>${chk}${sub ? `<div class="cat bsub">${esc(sub)}</div>` : ""}</td>`;
   }
-  if (v == null || v === "") return `<td class="num cat">—</td>`;
+  const note = (r.notes || {})[c.key];                 // what a mean leaves out: said where it is shown
+  if (note && v != null) return browseCell0(c, {...r, notes: null}).replace(/^<td([^>]*)>(.*)<\/td>$/s, (m, at, x) => `<td${at} title="${esc(note)}">${x}<span class="cat" aria-label="${esc(note)}">*</span></td>`);
+  if (v == null && r.no_total && ["start", "end", "net", "made", "used"].includes(c.key)) return `<td class="num cat" title="Not counted in this run: ${esc(r.no_total)}">no total</td>`;
+  if (v == null && r.no_count && ["start", "end", "net", "made", "used"].includes(c.key)) return `<td class="num cat">not recorded</td>`;
+  if (v == null || v === "") return `<td class="num cat"${note ? ` title="${esc(note)}"` : ""}>${note ? "not recorded" : "—"}</td>`;
   if (c.kind === "num") return `<td class="num">${v !== 0 && Math.abs(v) < 0.01 ? sci(Math.abs(v)) : Math.abs(v) >= 1e4 ? compact(v) : Math.abs(v) >= 10 || Number.isInteger(v) ? fmt(Math.round(v)) : (+v).toPrecision(2)}</td>`;
   if (c.kind === "signed") return `<td class="num">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v) >= 1e4 ? compact(Math.abs(v)) : Math.abs(v) >= 10 || Number.isInteger(v) ? fmt(Math.round(Math.abs(v))) : Math.abs(v).toPrecision(2)}</td>`;
   if (c.kind === "bool") return `<td class="num">${v ? "✓" : ""}</td>`;
@@ -7456,7 +7519,7 @@ function renderBrowse() {
   if (sm.behav == null && comparing() === null && ["proteins", "complexes", "tus", "tfs", "metabolites"].includes(BROWSE.kind) && runState.run
            && (runState.runs.length > 1 || (runState.lineages || []).length > 0))
     facts.push(["—", `Select a run in <b>Compare with</b> to test for differential abundance`]);
-  if (sm.cmpg) facts.push([fmt(sm.cmpg_called), `significant in comparison <a href="#groups=${encodeURIComponent(BROWSE.cmpg)}">${esc(sm.cmpg)}</a> (log2 fold change and q columns per contrast, right). ${esc(sm.cmpg_methods)} <a href="#" id="cmpg-off">Remove the columns</a>`]);
+  if (sm.cmpg) facts.push([sm.cmpg_untested ? "—" : fmt(sm.cmpg_called), `${sm.cmpg_untested ? "not tested" : "significant"} in comparison <a href="#groups=${encodeURIComponent(BROWSE.cmpg)}">${esc(sm.cmpg)}</a>${sm.cmpg_untested ? `: ${esc(sm.cmpg_untested)}` : ""} (log2 fold change and q columns per contrast, right). ${esc(sm.cmpg_methods)} <a href="#" id="cmpg-off">Remove the columns</a>`]);
   else if (sm.cmpg_error) facts.push(["—", `${esc(sm.cmpg_error)} <a href="#" id="cmpg-off">Remove</a>`]);
   if (sm.setup) facts.push([fmt(sm.setup), `parameter${sm.setup === 1 ? "" : "s"} differ${sm.setup === 1 ? "s" : ""} from ${esc(diffRef() === "main" ? "the baseline model" : "the compared run")} (marked <span class="setupdot" style="margin:0"></span>; hover for details, or <a href="#differs">full list</a>)`]);
   if (sm.vs_both != null) {
@@ -7481,6 +7544,10 @@ function renderBrowse() {
   if (sm.ran != null) facts.push([`${fmt(sm.ran)} / ${fmt(sm.metabolic)}`, "metabolic reactions carrying flux in the run"]);
   if (sm.never_present != null) facts.push([fmt(sm.never_present), "never present in the run"]);
   if (sm.not_recorded) facts.push([fmt(sm.not_recorded), "not recorded in this run"]);
+  if (sm.no_total) facts.push([fmt(sm.no_total), "with no total: some of their copies were not counted in this run"]);
+  if ((sm.lacks || []).length) facts.push(["—", `${esc(listAnd(sm.lacks))} ${sm.lacks_changes ? "not shown: worked out from the changes made by each process, which are not recorded in this run" : "not recorded in this run"}`]);
+  if (sm.rate_error) facts.push(["—", `Reaction fluxes could not be read: ${esc(sm.rate_error)}`]);
+  if ((sm.repeated_ids || []).length) facts.push([fmt(sm.repeated_ids.length), `listed more than once in this run, so no count is shown: ${sm.repeated_ids.slice(0, 5).map((s) => `<span class="mono">${esc(s)}</span>`).join(", ")}${sm.repeated_ids.length > 5 ? ", …" : ""}`]);
   if (sm.silent != null) facts.push([fmt(sm.silent), "with no transcription initiations in the run"]);
   if (sm.all_numbers != null) facts.push([fmt(sm.all_numbers), "entries across all subcategories (every entry of every table)"]);
   if (sm.numbers != null && d.subs) facts.push([fmt(sm.numbers), `in ${esc((d.subs.find((x) => x.key === d.sub) || {}).label || "")}`]);
@@ -7519,7 +7586,7 @@ function renderBrowse() {
     <section class="panel">
       <div class="phead"><div><h2 class="ptitle">${esc(title)}</h2>
         <div class="psub">${fmt(d.total)} match${d.total === 1 ? "" : "es"}${BROWSE.f.size || BROWSE.q ? ` (of ${fmt(sm.total)})` : ""}. ${(() => { const x = d.vs_names && (d.subs || []).find((y) => y.key === d.sub);
-          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}${(d.used || []).length ? `<b>Used by</b> ${listAnd(d.used.map((u) => usedLink(u)))}. ` : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "Show all rows" : "Show only new/missing"}</a></div>` : ""}</div>
+          return x && x.vs_count === 0 ? `<b>Only in ${esc(d.vs_names[0])}</b>: ${esc(d.vs_names[1])} has no ${esc(x.label.toLowerCase())}. ` : ""; })()}${d.rows.some((r) => r.demo_saved) ? "The pages saved in this demo are listed first, shaded. " : ""}${(d.used || []).length ? `<b>Used by</b> ${listAnd(d.used.map((u) => usedLink(u)))}. ` : ""}${d.sub === "settings" ? `${NO_SETTING_UNITS} ` : ""}Click a column to sort${rowsOnly ? `; what ${acrossGens ? "the lineage kept" : "this run recorded"} is listed first and highlighted` : ""}.</div>${d.new_missing ? `<div class="nmline">${[d.new_missing.new && `<b>${fmt(d.new_missing.new)}</b> new in this run's model`, d.new_missing.missing && `<b>${fmt(d.new_missing.missing)}</b> missing from it`].filter(Boolean).join(", ")}, compared with ${esc(d.new_missing.ref_label)} · <a href="#" id="nmtoggle">${d.new_missing.showing ? "Show all rows" : "Show only new/missing"}</a></div>` : ""}</div>
         <div class="bhead-tools">${d.columns.some((c) => c.run && (c.kind === "num" || c.kind === "signed")) ? `<div class="seg" role="group" aria-label="Run figures" style="white-space:nowrap"><button type="button" data-per="" aria-pressed="${!BROWSE.per}" title="Values per cell, as recorded">Per cell</button><button type="button" data-per="um3" aria-pressed="${BROWSE.per === "um3"}" title="Each run's figures divided by its own cell volume: Start by the volume at the start, End at the end, the rest by its mean volume">Per µm³</button></div>` : ""}<a class="dlbtn" href="${esc(browseCsvHref(d))}" title="The whole table as it is filtered and sorted (all ${fmt(d.total)} rows), with the run's columns">Download CSV</a>
         <input id="b-q" class="bsearch" type="search" placeholder="Filter by name, gene, id…" value="${esc(BROWSE.q)}"></div></div>
       <div class="bwrap"><div class="tablewrap" id="b-wrap"><table class="btab"><thead><tr>${d.columns.map((c) =>
@@ -7609,7 +7676,7 @@ async function showMedia(medium) {
     <h3>Medium</h3>
     <select id="m-sel" class="bsearch" style="width:100%">${d.media_ids.map((m) => `<option ${m === d.medium ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
     ${siteNav({page: "media"})}
-    <div class="provenance">Recipes and conditions come from the ParCa cache (sim_data.external_state, conditions). Exchange is the run's <span class="mono">fba_results.external_exchange_fluxes</span>, decoded in sorted molecule order; negative = uptake.</div>`;
+    <div class="provenance">Recipes and conditions come from the ParCa cache (sim_data.external_state, conditions).${d.composition.some((r) => r.source) ? "" : " No source is given there for the concentrations."} Exchange is the run's <span class="mono">fba_results.external_exchange_fluxes</span>, decoded in sorted molecule order; negative = uptake.</div>`;
   document.getElementById("m-sel").addEventListener("change", (e) => { location.hash = `medium=${encodeURIComponent(e.target.value)}`; });
 
   const comp = d.composition.filter((r) => r.unlimited || r.mM);
@@ -7637,7 +7704,7 @@ async function showMedia(medium) {
         <div class="phead"><div><h2 class="ptitle">Exchange fluxes</h2>
           <div class="psub">${showEx ? `Mean over ${esc(d.run)} in mmol per gram dry weight per hour: uptake (left), secretion (right).`
             : d.exchange ? `Exchange fluxes are recorded by a run, so shown only for the run's medium. ${esc(d.run)} grew in ${(d.run_media || []).map((m) => `<a class="plink" href="#medium=${encodeURIComponent(m)}">${esc(m)}</a>`).join(", ")}; no run in ${esc(d.medium)}.`
-            : (d.exchange_error ? esc(d.exchange_error) : "Requires a recorded run.")}</div></div>
+            : d.not_recorded ? "" : (d.exchange_error ? esc(d.exchange_error) : "Requires a recorded run.")}</div>${d.not_recorded ? notRecordedHTML(runState.run, "Exchange fluxes") : ""}</div>
           ${showEx ? `<label class="chk"><input type="checkbox" id="m-water" ${MEDIA.hideWater ? "checked" : ""}> hide H₂O and H⁺</label>` : ""}</div>
         ${showEx ? `<div class="tablewrap"><table class="btab"><thead><tr><th>Molecule</th><th style="text-align:center">uptake · secretion</th><th class="num">mmol/gDW/h</th>${d.exchange.some((x) => x.import != null) ? `<th class="num" title="fba_results: unconstrained_molecules, constrained_molecules and uptake_constraints, at the run's last time step${d.import_changed ? " (they changed during the run)" : ""}: the FBA uptake upper bound">uptake bound</th>` : ""}</tr></thead>
           <tbody>${exRows.map((x) => `<tr title="min–max over the run: ${flux(x.lo)} to ${flux(x.hi)} mmol/gDW/h"><td><a class="plink" href="#id=${encodeURIComponent(x.id)}">${esc(x.name)}</a> <span class="cat mono" style="font-size:11px">${esc(x.species.slice(x.species.lastIndexOf("[")))}</span></td>
@@ -7751,9 +7818,17 @@ async function plotRec(compared) {           // the run's recorded columns, by c
   d.groups.forEach((g) => g.columns.forEach((c) => { cols[c.column] = c; }));
   return {time: d.time, cols, events: d.events || []};
 }
+// a recorded column's unit, or that the model gives none (the server says when: run_view.no_unit); a parameter's the same
+const unitOr = (x) => x.unit ? esc(x.unit) : x.no_unit ? "no unit recorded" : "";
+const unitIn = (x) => unitOr(x) ? ` (${unitOr(x)})` : "";
+// the unit of a chart's one axis, from its series ([{name, unit, no_unit}]): theirs when they share it, and each one's own in
+// words when they do not, so that no series is read in another's
+const axisUnit = (xs) => new Set(xs.map(unitOr)).size < 2 ? {unit: (xs[0] || {}).unit || "", say: xs.length ? unitOr(xs[0]) : ""}
+  : {unit: "", say: xs.map((x) => `${esc(x.name)}: ${unitOr(x) || "no unit recorded"}`).join("; ")};
+const paramUnit = (r) => r.units ? esc(r.units) : r.no_unit ? `<span class="cat">no unit given</span>` : "";
 async function plotSeries(r, col, rec) {     // one field or molecule over run r's generation: {t, v, unit} or null
   const c = rec && rec.cols[col];
-  if (c) return {t: rec.time, v: c.values, unit: c.unit};
+  if (c) return {t: rec.time, v: c.values, unit: c.unit, no_unit: c.no_unit};
   if (!r) return null;
   if (col.startsWith("reaction:")) {          // a metabolic reaction's rate (reactions/s), from the run's FBA fluxes
     const d = await fetch(`/api/reaction?id=${encodeURIComponent(col.slice(9))}&run=${encodeURIComponent(r.name)}`).then((x) => x.ok ? x.json() : null).catch(() => null);
@@ -7863,7 +7938,10 @@ const gEntity = (res, m) => (res.names && res.names[m]) || {id: m.split("[")[0]}
 const gLabel = (res, m) => { const n = gEntity(res, m); return (n.name || n.gene || n.id) + (n.form === "free" ? " (free)" : ""); };
 
 async function gInfo(fresh) {
-  if (!GROUPS.info || fresh) GROUPS.info = await fetch("/api/comparisons").then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+  if (!GROUPS.info || fresh) GROUPS.info = await fetch("/api/comparisons").then(async (r) => {
+    if (r.ok) return r.json();
+    const why = await r.json().catch(() => ({}));       // the server's own reason, such as a run whose output was modified
+    return {saved: [], candidates: [], runs: [], answered: true, error: why.error || `HTTP ${r.status}`}; })
     .catch((e) => ({saved: [], candidates: [], runs: [], error: String(e.message || e)}));
   return GROUPS.info;
 }
@@ -7884,7 +7962,8 @@ async function showGroups(name) {
     ${info.saved && info.saved.length ? `<h3 class="gside">Saved</h3><ul class="gsaved">${info.saved.map((s) => `<li><a href="#groups=${encodeURIComponent(s.slug || s.name)}"${(s.slug || s.name) === name ? ' aria-current="page"' : ""}>${esc(s.name)}</a>${s.broken ? ` <span class="cat">(cannot be read)</span>` : `<br><span class="cat">${s.groups.map(esc).join(" · ")} · ${s.samples} replicates</span>`}</li>`).join("")}</ul>` : ""}
     ${folder ? `<p class="cat gsavedin" style="font-size:12px" title="${esc(folder)}">Saved in <span class="mono">…/${esc(short)}</span>: comparison definitions only; results are recomputed from the runs when opened.</p>` : ""}`;
   if (info.error) {
-    content.innerHTML = `<section class="panel"><p class="gerr">Could not read the runs to compare (${esc(info.error)}). The Explorer may still be starting.</p>
+    content.innerHTML = `<section class="panel"><p class="gerr">${info.answered ? `Could not read the runs to compare: ${esc(info.error)}`
+      : `Could not read the runs to compare (${esc(info.error)}). The Explorer may still be starting.`}</p>
       <p><button class="pbtn" id="g-retry">Try again</button></p></section>`;
     $("#g-retry").addEventListener("click", () => showGroups(name));
     return;
@@ -8427,7 +8506,7 @@ function gProps(res) {
     <div class="tablewrap gpropwrap" tabindex="0" role="region" aria-label="Cell properties by variant"><table class="gtable"><thead><tr><th>Property</th>${gs.map((g) => `<th class="num">${esc(g)}<br><span class="cat">mean ± sd (n)</span></th>`).join("")}
       ${cs.map((c) => `<th class="num">${esc(c)}<br><span class="cat">estimate · q<br>[95% CI]</span></th>`).join("")}</tr></thead>
     <tbody>${res.properties.map((p, i) => { const by = Object.fromEntries((p.groups || []).map((g) => [g.name, g])), cby = Object.fromEntries((p.contrasts || []).map((c) => [c.name, c]));
-      return `<tr class="gprop" data-prop="${i}" title="Value in each replicate"><td><b>${esc(p.label)}</b>${p.unit ? ` <span class="cat">${esc(p.unit)}</span>` : ""}<br><span class="cat mono" style="font-size:11px">${esc(p.key.replace(/^col:/, ""))}</span>${p.missing ? `<br><span class="cat" title="${esc(p.missing.join("\n"))}">not recorded in ${p.missing.length} replicate${p.missing.length === 1 ? "" : "s"}</span>` : ""}</td>
+      return `<tr class="gprop" data-prop="${i}" title="Value in each replicate"><td><b>${esc(p.label)}</b> <span class="cat">${unitOr(p)}</span><br><span class="cat mono" style="font-size:11px">${esc(p.key.replace(/^col:/, ""))}</span>${p.missing ? `<br><span class="cat" title="${esc(p.missing.join("\n"))}">not recorded in ${p.missing.length} replicate${p.missing.length === 1 ? "" : "s"}</span>` : ""}</td>
         ${gs.map((g) => { const x = by[g]; return `<td class="num">${!x || x.mean == null ? `<span class="cat">not recorded</span>` : `${gNum(x.mean)}${x.sd != null ? ` ± ${gNum(x.sd)}` : ""} <span class="cat">(${x.n})</span>`}</td>`; }).join("")}
         ${cs.map((c) => { const x = cby[c];
           if (!x) return `<td class="cat num">not compared</td>`;
@@ -8442,7 +8521,7 @@ function gProps(res) {
 function gPropStrip(res, p) {
   const groups = res.groups.map((g) => ({name: g.name, mean: ((p.groups || []).find((x) => x.name === g.name) || {}).mean,
     samples: p.samples.filter((s) => s.group === g.name)}));
-  return gStrip({molecule: p.label, groups, contrasts: (p.contrasts || []).map((c) => ({name: c.name, lfc: null, ci: null, q: c.q, status: c.status}))}, `${p.label}${p.unit ? ` (${p.unit})` : ""}`)
+  return gStrip({molecule: p.label, groups, contrasts: (p.contrasts || []).map((c) => ({name: c.name, lfc: null, ci: null, q: c.q, status: c.status}))}, `${p.label}${p.unit ? ` (${p.unit})` : p.no_unit ? " (no unit recorded)" : ""}`)
     .replace(/<div class="cat">[\s\S]*<\/div><\/div>$/, `${p.missing ? `<div class="cat">Not recorded: ${p.missing.map(esc).join("; ")}</div>` : ""}</div>`);
 }
 
@@ -8939,7 +9018,9 @@ async function plLineage(name = runState.run) {
   const dur = new Map((L.gens || []).filter((x) => x && x.gen != null).map((x) => [x.gen, x.duration_min]));
   const before = gens.filter((g) => g < gen), known = before.every((g) => Number.isFinite(dur.get(g)) && dur.get(g) > 0);
   const startS = known ? before.reduce((s, g) => s + 60 * dur.get(g), 0) : null;
-  return {gens, gen, runOf, next, prev, kept: L.kept_kind, startS, first: gens[0]};
+  // the earlier ones whose length is the runner's own count of it, not their recorded steps
+  const told = (L.gens || []).filter((x) => x && before.includes(x.gen) && x.length_from === "summary").map((x) => x.gen);
+  return {gens, gen, runOf, next, prev, kept: L.kept_kind, startS, told, first: gens[0]};
 }
 // on into the next generation of the lineage, playing on (the player reopens for it, following the same molecules)
 function plCarry(name) { PLAYER.carry = true; plStop();
@@ -9140,7 +9221,7 @@ function plRender() {
   const proc = (PLAYER.meta.processes || []).find((p) => p.key === plProcKey()) || {};
   const aboutBtn = (id, what) => `<button class="pbtn plkeybtn plaboutbtn" data-keyfor="${id}" aria-expanded="false" title="How the ${what} is drawn: recorded data vs schematic elements">ⓘ</button>`;
   const upClose = `<section class="panel${upFirst ? " plupclose" : ""}"><h3 class="gh">Locus detail</h3><div id="pl-gene" class="plgene"></div></section>`;
-  content.innerHTML = `<div class="plhead"><h1 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded time steps${m.divided ? " · divided" : ""}. All panels show the same recorded time point; nothing is drawn between recorded time steps.">Cell player</h1>
+  content.innerHTML = `<div class="plhead"><h1 title="${esc(labelOf(m.run))} · ${fmt(n)} recorded time steps${m.divided ? " · divided" : ""}${endsText(m)}. All panels show the same recorded time point; nothing is drawn between recorded time steps.">Cell player</h1>
     <section class="panel plbar">
       <button class="pbtn" data-pl="start" title="First time step">⏮</button><button class="pbtn" data-pl="back" title="Previous time step">◀︎</button>
       <button class="pbtn plplay" data-pl="play" title="Play / pause (space)">▶</button>
@@ -9493,7 +9574,7 @@ function tickTime(t, i, start, lin) {
   const into = lin && lin.startS != null ? lin.startS + age : null;
   const since = into != null ? `${simTime(into)} since the start of generation ${lin.first}` : "";
   return {say: `cell age ${simTime(age)} of ${simTime(life)}${since ? ` · ${since}` : ""} · time step ${fmt(i + 1)}`,
-          title: `Cell age ${simTime(age)} (time since birth) of the ${simTime(life)} recorded${since ? `; ${since} (sum of the earlier generations' durations)` : ""} · time step ${fmt(i + 1)} of ${fmt(t.length)}`};
+          title: `Cell age ${simTime(age)} (time since birth) of the ${simTime(life)} recorded${since ? `; ${since} (sum of the earlier generations' durations${(lin.told || []).length ? `; of generation${lin.told.length > 1 ? "s" : ""} ${lin.told.join(", ")} from the run's summary, not the recorded steps` : ""})` : ""} · time step ${fmt(i + 1)} of ${fmt(t.length)}`};
 }
 function plSeek(i) {
   if (PL_PIN && PL_PIN.i !== i) plUnpin();                       // another time step: the pinned box no longer says what is there
@@ -9758,6 +9839,9 @@ function plDrawChrom(off = null) {
   if (!f) { c.fillStyle = mute; c.fillText("loading this time point…", cx, cy); if (!off) $("#pl-chleg").style.visibility = "hidden"; return; }
   if (!off) $("#pl-chleg").style.visibility = "";          // while a time point loads its legend is hidden, not emptied: it keeps its line
   if (f.not_recorded) { c.fillStyle = mute; c.fillText("not recorded at this time point", cx, cy); if (!off) $("#pl-chleg").innerHTML = "not recorded at this time point"; return; }
+  // the forks' places were not kept, and the run does not say there are none (its count of them, where it has one): then
+  // how far each copy has been copied is not known, and no copy is drawn as if it were (below, and in the cell's slice)
+  const noForks = !cf && plNoForks(m, f, PLAYER.i);
   if (off) c.fillText = c.strokeText = () => {};           // from here on the cell view can place its own words (spotsAt)
   const fc = cf ? (fv > 0 && fv < 1 ? [fv * rp[0], -fv * rp[1]] : []) : (f.forks || {}).c || [];
   const fd = cf ? fc.map(() => 0) : (f.forks || {}).d || [];
@@ -9907,7 +9991,13 @@ function plDrawChrom(off = null) {
   // arrangement. Each whole chromosome a circle (two side by side, the second mirrored); each copy being copied a
   // bubble at its forks, its two new copies the bubble's sides; a new copy that is itself being copied (a round begun
   // before the last finished) a smaller bubble on it, as deep as the run goes
-  if (tree && roots.length >= 1 && roots.length <= 2) {
+  if (noForks) {                                                               // one dashed circle: where a coordinate lies, not a copy
+    shape = "unknown";
+    c.strokeStyle = mute; c.lineWidth = 1.6; c.setLineDash([5, 5]); c.beginPath(); c.arc(cx, cy, R, 0, 6.3); c.stroke(); c.setLineDash([]);
+    for (let k = 0; k < 60; k++) { const [x, y] = pt(cx, cy, R, 2 * Math.PI * k / 60); hit(x, y, 4, "the chromosome's coordinates, not a copy of it: fork positions not recorded, so how far each copy has been replicated is not known"); }
+    place = (d, x) => ring(cx, cy, R, ang(x));
+    spots = (x) => (doms.length ? doms : [undefined]).map((d) => Object.assign(ring(cx, cy, R, ang(x)), {d}));
+  } else if (tree && roots.length >= 1 && roots.length <= 2) {
     shape = "tree";
     const placeOf = {}, groupOf = {}, span = {};
     // a copy being copied, on the track it is drawn along: its second new copy a loop inside it between its forks
@@ -10019,7 +10109,7 @@ function plDrawChrom(off = null) {
   // terminus's name inside its circle, or outside a lone one where a copy's origin is passing there; with no room, on hover
   [["origin", 0], ["terminus", rp[0]]].forEach(([which, x]) => spots(x).forEach((q) => { const [ax, ay] = q.at(-7), [bx, by] = q.at(7), [mx, my] = q.at(0);
     c.strokeStyle = css("--text"); c.lineWidth = 2.4; c.lineCap = "butt"; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
-    hit(mx, my, 7, `${plEndSay(which)}${q.d != null ? `<br>chromosome copy index ${esc(String(q.d))}` : ""} · the mark is wider than to scale`); }));
+    hit(mx, my, 7, `${plEndSay(which)}${q.d != null && shape !== "unknown" ? `<br>chromosome copy index ${esc(String(q.d))}` : ""} · the mark is wider than to scale`); }));
   { const t = ch.terminus || "terminus", w = c.measureText(t).width, oris = spots(0).map((q) => q.at(0)), pair = shape === "two" || shape === "bubbles" || (shape === "tree" && roots.length === 2);
     const free = (x0, x1) => !oris.some(([ox, oy]) => Math.abs(oy - cy) < 24 && ox > x0 - 40 && ox < x1 + 40);
     [cx, ...(pair ? [cx + 2 * R + gap] : [])].forEach((ox, k) => { const e = k ? ox - R + 10 : ox + R - 10 - terOff, sgn = k ? 1 : -1;
@@ -10204,7 +10294,9 @@ function plDrawChrom(off = null) {
       hit(px, py, 4, plSiteSay(SI, Q, j)); });
     SI.forms.forEach((F) => leg.push(item(`<i style="background:${css(W.col.get(F.value))}"></i>`, Q ? fmt(Q.form.filter((x) => x === F.value).length) : "–", F.label, `${SI.site[1]} holding ${F.label} at the end of this time step`, plWide(W.byForm.get(F.value)))));
     leg.push(item(`<i style="background:none;border:1px solid ${mute};border-radius:50%"></i>`, Q ? fmt(Q.form.filter((x) => !x).length) : "–", `empty ${SI.site[1]}`, `${SI.site[1]} holding none at the end of this time step`, plWide(SI.total))); }
-  if (ch.forks) leg.push(item(`<i style="background:${PR && PR.picture === "rounds" ? "var(--muted)" : css("--warn")};border-radius:50%"></i>`, fmt(fc.length), ch.forks_short || ch.forks, PR && PR.picture === "rounds" ? `${ch.forks}: each round of replication in a colour of its own, as on the Process card` : ch.forks));
+  // where the forks are was not recorded: said, as for an event below, not counted as none
+  if (noForks) leg.push(item(`<i style="background:${css("--warn")};border-radius:50%"></i>`, null, `${ch.forks_short || ch.forks}: not recorded`, `${ch.forks}: not recorded at this time point`));
+  else if (ch.forks) leg.push(item(`<i style="background:${PR && PR.picture === "rounds" ? "var(--muted)" : css("--warn")};border-radius:50%"></i>`, fmt(fc.length), ch.forks_short || ch.forks, PR && PR.picture === "rounds" ? `${ch.forks}: each round of replication in a colour of its own, as on the Process card` : ch.forks));
   // every key at every tick, so the legend does not jump while playing: an event that did not happen this tick says 0
   // (its list was recorded, empty); one whose list was not recorded at this tick says so
   if (!PR) ch.events.forEach((E) => {
@@ -10216,11 +10308,12 @@ function plDrawChrom(off = null) {
       hit(a, b, 8, `${esc(E.label)} at this time step: ${plWhere(v)}${E.about ? `. ${esc(E.about)}` : ""}`); });
     leg.push(item(`<i class="plx" style="color:${css("--bad")}">✕</i>`, fmt(x.length), E.short || E.label, `${E.label} at this time step${E.about ? `: ${E.about}` : ""}`));
   });
-  leg.push(item(`<i class="plln" style="background:${old}"></i>`, null, "parental", "parental (template) strand"),
+  if (shape !== "unknown") leg.push(item(`<i class="plln" style="background:${old}"></i>`, null, "parental", "parental (template) strand"),
     item(`<i class="plln" style="background:${fresh}"></i>`, null, "new", "newly synthesized strand"));
   // a few words when something unusual is on screen; the rest in "How this is drawn"
   // said only where the drawing could be misread: the fallback rings (the rest the picture shows)
-  const note = {nested: "forks on more than one copy: copies drawn as concentric rings"}[shape];
+  const note = {nested: "forks on more than one copy: copies drawn as concentric rings",
+    unknown: "fork positions not recorded: how far each copy has been replicated cannot be drawn"}[shape];
   if (note) leg.push(`<span class="plnote">${note}</span>`);
   plByGenes(GX || FXs).forEach((Xs) => { const gs = [...new Set(Xs.flatMap((X) => X.spans).flatMap((sp) => sp.genes))];
     leg.push(item(plSwatch(Xs.map((X) => X.color)), null, `${gs.slice(0, 3).join(", ")}${gs.length > 3 ? ` +${gs.length - 3}` : ""}`,
@@ -10232,6 +10325,7 @@ function plDrawChrom(off = null) {
     {bubble: "Theta (θ) replication intermediate: the replicated region is drawn as a bubble, one daughter duplex on the circle and the other spanning fork to fork. The bubble deepens as the replicated length grows and flips outside the unreplicated region (a drawing device, not recorded); the two copies separate when the forks meet. Shape not to scale; positions along each duplex are proportional.",
      two: "Replication terminated: two chromosomes, each a parental strand (outside) and a newly synthesized strand (inside).",
      one: "One chromosome; no active replication forks at this time point.",
+     unknown: "Fork positions are not recorded, so how far each chromosome copy has been replicated is not known and no copy is drawn. The dashed circle shows where along the chromosome each thing lies; things on different copies are drawn on the same circle.",
      nested: "Forks on more than one copy (a round initiated before the previous one terminated): copies drawn as concentric rings, not nested bubbles.",
      tree: `${roots.length === 2 ? "Two chromosomes, side by side, the second mirrored (its origin on the right). " : ""}Layout: one bubble per copy being replicated, between its forks; one daughter copy on the parent's line, the other spanning fork to fork. A daughter copy that is itself being replicated (multifork replication: a round initiated before the previous one terminated) has a smaller loop between its own forks. Parentage of each copy: from the run's own record where kept; otherwise inferred from initiation times and the model's numbering of new copies (numbered on from the highest, in pairs, in parent order; when two copies initiate at the same time step, the pairing is assumed from that rule). Positions on every copy: as recorded.`,
      bubbles: "Two chromosomes, both replicating (a round initiated on each before division): one bubble each, the second drawn mirrored, its origin on the right. Parentage of the new copies is not recorded; the drawing assumes the model numbers a round's new copies in pairs, in parent order, so the lower-numbered pair is drawn on the lower-numbered chromosome. Positions on them: as recorded."}[shape],
@@ -10388,7 +10482,9 @@ function plGeneOne(f, spots, FX) {
       svg += row.svg; y += 34 + row.rows * 12;
     } else y += 6;
     // each copy of the stretch: a plain line, what is on it this tick
-    const copies = spots((g.lo + g.hi) / 2).map((q) => q.d);
+    // without the fork positions, which copies have this stretch is not known: only those with something on them here
+    const lost = plNoForks(PLAYER.meta, f, PLAYER.i), onIt = (d) => poly.some(({li, x}) => x.c.some((v, j) => x.d && x.d[j] === d && (x.u && li > 0 ? units.has(x.u[j]) : inG(v))));
+    const copies = spots((g.lo + g.hi) / 2).map((q) => q.d).filter((d) => !lost || onIt(d));
     const makingC = plMaking([FX]), EFc = !!plExactFrame();
     // "show transcripts": each followed unit's transcript being made hangs below its own polymerase (a Miller spread),
     // longer the further transcription has got (the whole unit: the longest drawn), dashed when marked untranslatable;
@@ -10461,7 +10557,7 @@ function plGeneOne(f, spots, FX) {
     // the stretch drawn: from the first unit's start to the last one's end (not the units' lengths added up; each
     // unit's own on hover over its arrow)
     html += `<div class="cat" style="margin:6px 0 2px"><b>${esc(genes.join(", "))}</b> · <span title="${g.spans.map((sp) => { const s = plGenomeSpan(sp.prom, sp.forward, sp.hi - sp.lo); return `${esc((plTu(sp.id) || {}).name || sp.id)}: ${fmt(sp.hi - sp.lo)} bp${s ? `, genome position ${fmt(s[0])} → ${fmt(s[1])}` : ""}`; }).join(" · ")}">${g.spans.length} transcription unit${g.spans.length > 1 ? "s" : ""}</span> · <span title="region drawn: from the start of the first unit to the end of the last">${fmt(len)} bp shown</span>${where}</div>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>`;
+      <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${grown(W)}" role="img" aria-label="${esc(genes.join(", "))} up close">${svg}${tops}</svg>${lost ? `<div class="cat">Fork positions not recorded: only the copies with something on them here are listed.</div>` : ""}`;
   });
   return html + (groups.length > shown.length ? `<div class="cat">+${fmt(groups.length - shown.length)} more region${groups.length - shown.length > 1 ? "s" : ""} (follow a subunit to show its own)</div>` : "");
 }
@@ -11271,7 +11367,7 @@ function plTrackMap(D, f) {
   // across: from its start (xs) to its end (xe), which is to the left where it is transcribed leftward; back: from the end inward
   const U = D.unit, {W, l, r: pr} = PL_UNIT, fw = U.forward, xs = fw ? l : W - pr, xe = fw ? W - pr : l, back = fw ? -1 : 1, wide = W - pr - l;
   const X = (p) => xs + (xe - xs) * Math.max(0, Math.min(1, p / U.length)), R = plTrackOf(D), mute = css("--muted"), hot = css("--f1");
-  const tu = plTu(D.id), on = plTrackOn(D, f), spots = PLAYER.spotsAt ? PLAYER.spotsAt(U.start).map((q) => q.d) : null;
+  const tu = plTu(D.id), on = plTrackOn(D, f), spots = PLAYER.spotsAt && !plNoForks(PLAYER.meta, f, PLAYER.i) ? PLAYER.spotsAt(U.start).map((q) => q.d) : null;   // not known without the forks: the copies with something on them
   // a dot for each polymerase and a wavy line for what it has made (never dashed: in the Locus detail, dashed is a
   // transcript marked for degradation)
   const st = plTrackFx(D).lastStart(), lit = (y, n, say) => `<g opacity="${plGlowAlpha(st.ago).toFixed(2)}"><title>${plStartSay({...st, n}, esc(D.name))}${say}</title>${plStartArrow(xs, y, fw, hot)}${plStartCount(xs, y, fw, hot, n)}</g>`;
@@ -11579,9 +11675,9 @@ function plCell() {
     // each number as wide as it gets over the run (these are written to a few significant figures, so their length
     // changes often): worked out once per run
     const widest = (k) => { const W = m._widest || (m._widest = {}); if (!(k in W)) W[k] = Math.max(1, ...(S[k] || []).filter((x) => x != null).map((x) => String(num(x)).length)); return W[k]; };
-    if (parts.length && sum > 0) html += `<div class="plmass"><div class="plmh">${esc(cell.mass_total ? lab(cell.mass_total) : "mass")}: <b${cell.mass_total ? ` data-w="${widest(cell.mass_total)}"` : ""}>${num(tot)}</b> ${esc(un(cell.mass_total || parts[0]))}</div>
+    if (parts.length && sum > 0) html += `<div class="plmass"><div class="plmh">${esc(cell.mass_total ? lab(cell.mass_total) : "mass")}: <b${cell.mass_total ? ` data-w="${widest(cell.mass_total)}"` : ""}>${num(tot)}</b>${tot == null ? "" : ` ${esc(un(cell.mass_total || parts[0]))}`}</div>
       <div class="plbarm">${parts.map((k, j) => v(k) == null ? "" : `<span style="width:${100 * v(k) / sum}%;background:var(${cols[j % 4]})" title="${esc(lab(k))}: ${num(v(k))} ${esc(un(k))}"></span>`).join("")}</div>
-      <div class="plleg">${parts.map((k, j) => `<span><i style="background:var(${cols[j % 4]})"></i>${esc(lab(k))} <span class="pln" data-w="${widest(k)}">${num(v(k))}</span> ${esc(un(k))}</span>`).join("")}</div></div>`;
+      <div class="plleg">${parts.map((k, j) => `<span><i style="background:var(${cols[j % 4]})"></i>${esc(lab(k))} <span class="pln" data-w="${widest(k)}">${num(v(k))}</span>${v(k) == null ? "" : ` ${esc(un(k))}`}</span>`).join("")}</div></div>`;
   }
   const whole = (x) => Number.isInteger(x) ? fmt(x) : num(x);      // counts: every digit, in thousands
   if ((cell.machinery || []).length) html += `<table class="gtable plmach"><thead><tr><th></th><th class="num">now</th><th></th><th class="num">highest in this run</th></tr></thead><tbody>${cell.machinery.filter((k) => S[k]).map((k) => {
@@ -11603,7 +11699,7 @@ function plCell() {
 // at division. Nothing for a run that did not divide, or with no such rise. {p, from_s, to_s}, or null
 function plSeptum(m, i) {
   const key = (m.cell || {}).septum_from, S = key && m.series[key];
-  if (!S || !m.divided) return null;
+  if (!S || !m.divided || endsCut(m)) return null;
   if (m._septum === undefined) {
     let k = -1; for (let j = 1; j < S.length; j++) if (S[j] != null && S[j - 1] != null && S[j] > S[j - 1]) k = j;
     m._septum = k < 0 ? null : {k, from_s: m.time[k], to_s: m.time[m.time.length - 1]};
@@ -11622,7 +11718,7 @@ function plRodLen(V, w) { return Math.max(w, (V - Math.PI * w ** 3 / 6) / (Math.
 function plCellWide(h) {
   const m = PLAYER.meta, c = (m && m.cell) || {};
   if (!plSliceCan(m)) return h / 0.42;
-  const w = c.shape.width_um, V = Math.max(...m.series[c.volume].filter((x) => x != null));
+  const w = c.shape.width_um, V = Math.max(...(m.series[c.volume] || []).filter((x) => x != null));    // none recorded: −∞, so not to scale
   return V > 0 ? (h - 10) * plRodLen(V, w) / w + 18 : h / 0.42;
 }
 function plSliceCan(m) { const c = (m && m.cell) || {};
@@ -11681,7 +11777,10 @@ function plSliceDna(m, fr, lobes, ends) {
   // the whole chromosomes: each recorded copy's furthest ancestor still being copied, or itself
   const top = (d) => { let k = d; for (let n = 0; n < 20 && up(k) != null && roundOf(up(k)); n++) k = up(k); return k; };
   const doms = [...(FK.d || []), ...Object.values((fr && fr.layers) || {}).flatMap((L) => L.d || [])].filter((d) => d != null);
-  const tops = [...new Set(doms.map(top))].sort((a, b) => a - b), nr = tops.length || lobes.length;      // none known (a time step not here yet): the nucleoids alone
+  // fork positions not recorded: which copies make up one chromosome is not known, so the run's count of whole ones alone
+  // is drawn, none of it as copied, and each copy's marks on one of them (shared out in order, for illustration)
+  const lost = plNoForks(m, fr, PLAYER.i), all = [...new Set(doms)].sort((a, b) => a - b);
+  const tops = lost ? [] : [...new Set(doms.map(top))].sort((a, b) => a - b), nr = tops.length || lobes.length;      // none known (a time step not here yet): the nucleoids alone
   const rounds = [], discs = [], strands = [], nodes = new Map(), GAP = ends ? ends.gap : 1.08, mid = lobes.reduce((t, L) => t + L.cx, 0) / lobes.length;
   const grow = (d, geo, from, cap, depth) => {
     const N = {d, ...geo, from, cap, round: d == null || depth > 6 ? null : roundOf(d), kids: []}; if (d != null) nodes.set(d, N);
@@ -11717,7 +11816,7 @@ function plSliceDna(m, fr, lobes, ends) {
   // each copy being made and the one it opens from: still one region, joined where they meet
   const joins = [...nodes.values()].filter((N) => N.from && N.cap != null).map((N) => { const x = N.cap, A = N.from;
     return {A, B: {cx: N.cx + N.side * (x - 1) / 2 * N.rx, cy: N.cy, rx: (1 + x) / 2 * N.rx, ry: (x > 0 ? 1 : Math.sqrt(1 - x * x)) * N.ry}, u: N.from.round.u}; });
-  const nodeOf = (d) => { let z = d; for (let n = 0; n < 20 && z != null; n++) { if (nodes.has(z)) return nodes.get(z); z = up(z); } return roots[0]; };
+  const nodeOf = (d) => { if (lost) return roots[Math.max(0, all.indexOf(d)) % nr]; let z = d; for (let n = 0; n < 20 && z != null; n++) { if (nodes.has(z)) return nodes.get(z); z = up(z); } return roots[0]; };
   return {rounds, discs, roots, joins, strands, at: (d, x) => { const f = frac(x); return pos(down(nodeOf(d), f, 0), f); }, any: (j, z, pick) => { const f = 2 * Math.min(1, z) - 1; return pos(down(roots[j % nr], f, pick), f); }};
 }
 // the neck between two parts of the nucleoid: how high half of it is, as a share of theirs. One region while little is copied, two
@@ -11734,10 +11833,14 @@ function plNeck(A, B, share) {
   const hn = Math.min(share * Math.min(A.ry, B.ry), (ya + yb) / 2), ym = 2 * hn - (ya + yb) / 2, xm = (ax + bx) / 2, cy = A.cy;
   return {xm, cy, w: (bx - ax) / 2, hn, trace: (c) => { c.moveTo(ax, cy - ya); c.quadraticCurveTo(xm, cy - ym, bx, cy - yb); c.lineTo(bx, cy + yb); c.quadraticCurveTo(xm, cy + ym, ax, cy + ya); c.closePath(); }};
 }
+// a time step whose fork positions were not kept, unless the run's own count says there are no forks then
+function plNoForks(m, f, i) {
+  if (!(m.chromosome || {}).forks || !f || f.not_recorded || f.forks) return false;
+  const n = (m.series || {})[((m.cell || {}).slice || {}).forks]; return !(n && n[i] === 0); }
 function plCellDraw(FX) {
   const cv = $("#pl-cellcv"); if (!cv) return {key: "", counts: "", about: [], foot: ""};
   const m = PLAYER.meta, cell = m.cell || {}, S = m.series, i = PLAYER.i, lab = (k) => m.labels[k] || k;
-  const v = (k) => S[k] ? S[k][i] : null, mx = (k) => S[k] ? Math.max(...S[k].filter((x) => x != null)) : null;
+  const v = (k) => S[k] ? S[k][i] : null, mx = (k) => { const a = (S[k] || []).filter((x) => x != null); return a.length ? Math.max(...a) : null; };
   plFitLeft();
   // in the left column: as wide as the card and as tall as the column fits it (the cell fills the card); else 0.42 as wide
   const k0 = plShrink(cv, 620, 260), dpr = gDensity(cv) * k0, W = (cv.clientWidth || 560) / k0;
@@ -11755,6 +11858,7 @@ function plCellDraw(FX) {
   // the capsule
   const vol = cell.volume ? v(cell.volume) : null, vmax = cell.volume ? mx(cell.volume) : null;
   const f = vol != null && vmax ? vol / vmax : null;
+  const noVol = vmax == null ? "not recorded in this run" : "not recorded at this time point";
   // a rod, where the model declares one (its whole_cell CELL["shape"]: a capsule of fixed width, which grows by
   // lengthening) and its volume is in fL (µm³): as long as its volume makes it, L = (V − π·w³/6) / (π·w²/4) + w, and as
   // wide as the model says, to scale: the card's height for as long as its length fits the card, then smaller as it
@@ -11817,7 +11921,7 @@ function plCellDraw(FX) {
   if (SL) { const gr = c.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, css("--sl-cyto2")); gr.addColorStop(0.5, css("--sl-cyto1")); gr.addColorStop(1, css("--sl-cyto2")); c.fillStyle = gr; }
   else c.fillStyle = css("--accent-soft");
   capsule(); c.fill(); c.strokeStyle = wallCol; c.lineWidth = 2; c.stroke();
-  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width ${toScale ? "to scale too" : "drawn wider"}` : `length proportional to volume (${vol == null ? "not recorded at this time point" : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
+  { const wall = `${ED && said("outer").length ? `the ${esc(said("outer").join(", "))}, the cell's outline · ` : ""}the cell: ${scale && vol != null ? `spherocylinder ${plNum(shp.width_um)} µm wide (model's value), ${plNum(rodL(vol))} µm long from its volume (${plNum(vol)} ${esc(m.units[cell.volume] || "")}); length to scale, width ${toScale ? "to scale too" : "drawn wider"}` : vmax == null ? "its volume is not recorded in this run, so its length is drawn for illustration; schematic shape" : `length proportional to volume (${vol == null ? noVol : `${plNum(vol)} ${esc(m.units[cell.volume] || "")}`}), relative to the run's maximum; schematic shape`}`;
     for (let k = 0; k <= 24; k++) { const xx = x0 + r + (len - 2 * r) * k / 24; hit(xx, y0, 5, wall); hit(xx, y0 + h, 5, wall); }
     for (let k = 0; k <= 12; k++) { const a = Math.PI / 2 + Math.PI * k / 12; hit(x0 + r + r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); hit(x0 + len - r - r * Math.cos(a), y0 + r + r * Math.sin(a), 5, wall); } }
   c.save(); capsule(); c.clip();
@@ -12090,7 +12194,7 @@ function plCellDraw(FX) {
   // side by side), else on the chromosome view made small. outAt: the way what is made there sets off from it
   const spotsAt = AP ? AP.spotsAt : PLAYER.spotsAt;
   const same = (a, b) => a && b && Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01;
-  const asideOf = (d, x) => { if (!spotsAt) return 0; const own = onDna(d, x); return Math.max(0, spotsAt(x).map((q) => q.d).filter((e) => same(onDna(e, x), own)).sort((a, b) => a - b).indexOf(d)); };
+  const asideOf = (d, x) => { if (!spotsAt || plNoForks(m, PLAYER.frames.get(i), i)) return 0; const own = onDna(d, x); return Math.max(0, spotsAt(x).map((q) => q.d).filter((e) => same(onDna(e, x), own)).sort((a, b) => a - b).indexOf(d)); };
   const dnaAt = (d, x) => onDna ? onDna(d, x, asideOf(d, x)) : toCell && chromAt ? toCell(chromAt(d, x, 0)) : null;
   const outAt = (d, x, p) => { if (onDna) return -Math.PI / 2; const q = toCell(chromAt(d, x, 12)); return Math.atan2(q[1] - p[1], q[0] - p[0]); };
   // the origin and the terminus, on every copy: on the slice's DNA a short line across it, with its name (once for copies
@@ -12310,7 +12414,8 @@ function plCellDraw(FX) {
       row(d.look, name, x, n); sizes.push(`${name} ${d.nm} nm`); });
     const fr = PLAYER.frames.get(i), layerName = (k) => ((m.chromosome.layers || []).find((l) => l.key === k) || {}).label || k;
     const FK = fr && fr.forks, newCol = css("--s2"), copied = dna ? dna.rounds.reduce((t, z) => t + z.hi - z.lo, 0) : 0;
-    if (copied) key.push(`<span class="plk">${svg(22, `<path d="M1 5 q5 -3 10 0 t10 0" fill="none" stroke="${css("--sl-dna")}" stroke-width="1.4"/><path d="M1 8 q5 -3 10 0 t10 0" fill="none" stroke="${newCol}" stroke-width="1.4"/>`)}DNA copied so far <b>${plNum(copied / 1e6)}</b> Mb</span>`);
+    if (plNoForks(m, fr, i)) key.push(`<span class="plk cat" title="Fork positions are not recorded, so neither the copied part of the DNA nor which chromosome each thing is on is known. Drawn: the whole chromosomes the run counts, with nothing shown as copied">DNA copied so far: not recorded</span>`);
+    else if (copied) key.push(`<span class="plk">${svg(22, `<path d="M1 5 q5 -3 10 0 t10 0" fill="none" stroke="${css("--sl-dna")}" stroke-width="1.4"/><path d="M1 8 q5 -3 10 0 t10 0" fill="none" stroke="${newCol}" stroke-width="1.4"/>`)}DNA copied so far <b>${plNum(copied / 1e6)}</b> Mb</span>`);
     (SL.on_dna || []).forEach((d, g) => {
       const Ly = d.layer && fr && fr.layers ? fr.layers[d.layer] : null, listed = Ly && Ly.c ? Ly.c.length : null;
       const x = d.key ? v(d.key) : listed;
@@ -12339,7 +12444,7 @@ function plCellDraw(FX) {
       for (let j = 0; j < nf; j++) { const L = lobes[Math.min(lobes.length - 1, Math.floor(j * lobes.length / nf))], a = 6.283 * hsh(97 * j + 1);
         const [qx, qy] = at ? at[j] : [L.cx + Math.cos(a) * L.rx * 0.25, L.cy + Math.sin(a) * L.ry * 0.25];
         c.fillStyle = css("--sl-fork"); c.beginPath(); c.arc(qx, qy, 4.5, 0, 6.3); c.fill(); c.strokeStyle = css("--panel"); c.lineWidth = 1.2; c.stroke();
-        hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale)${at ? ` · this one ${fmt(Math.round(FK.c[j]))} bp from ${esc(m.chromosome.origin || "the origin")}, along its chromosome's DNA` : " · where on the chromosome: the Chromosome panel"}`); }
+        hit(qx, qy, 6, `${lab(SL.forks)}: the run records ${fmt(nf)}, all drawn (a marker, not to scale)${at ? ` · this one ${fmt(Math.round(FK.c[j]))} bp from ${esc(m.chromosome.origin || "the origin")}, along its chromosome's DNA` : plNoForks(m, fr, i) ? " · where on the chromosome: not recorded" : " · where on the chromosome: the Chromosome panel"}`); }
       key.push(`<span class="plk">${svg(12, `<circle cx="6" cy="6" r="3.6" fill="${css("--sl-fork")}"/>`)}${esc(lab(SL.forks))} <b>${fmt(nf)}</b></span>`);
     }
     sliceSay = ` · a slice ${tNm} nm thick through the cell (${pct} % of its volume)`;
@@ -12364,7 +12469,7 @@ function plCellDraw(FX) {
         hit(x + 4, y, 7, starts.map((o) => `${plStartSay({...o.st, n: o.n}, `${esc(o.sp.genes.join(", "))} (${esc(o.sp.id)})`)} · ${o.say}`).join("; ")); };
       sites.forEach((z) => { const x = z.reduce((t, o) => t + o.p[0], 0) / z.length, y = z.reduce((t, o) => t + o.p[1], 0) / z.length, rad = 6 + Math.max(...z.map((o) => Math.hypot(o.p[0] - x, o.p[1] - y)));
         names.push(() => Xs.forEach((X, m) => { c.beginPath(); c.arc(x, y, rad + 2.5 * m, 0, 6.3); c.strokeStyle = X.color; c.lineWidth = 1.6; c.stroke(); }));
-        const out = rad + 2.5 * (Xs.length - 1), all = [...new Set(z.flatMap((o) => o.sp.genes))], genes = all.join(", "), many = new Set(z.map((o) => o.d)).size, short = all.length > 3 ? `${all.slice(0, 2).join(", ")} + ${all.length - 2} more` : genes, here = units.filter((u) => z.some((o) => o.sp === u.sp));
+        const out = rad + 2.5 * (Xs.length - 1), all = [...new Set(z.flatMap((o) => o.sp.genes))], genes = all.join(", "), many = plNoForks(m, PLAYER.frames.get(i), i) ? 1 : new Set(z.map((o) => o.d)).size, short = all.length > 3 ? `${all.slice(0, 2).join(", ")} + ${all.length - 2} more` : genes, here = units.filter((u) => z.some((o) => o.sp === u.sp));
         ringBoxes.push([x - out - 1, y - out - 1, x + out + 1, y + out + 1]);
         hit(x, y, out + 1, `${[...new Set(z.map((o) => o.sp))].map((sp) => plGenesSay(sp)).join("<br>")}<br>${what} ${Xs.map((X) => esc(X.F.name)).join(", ")} · where the DNA lies in the cell is schematic`);
         arrow(x + out + 3, y - out, here.flatMap((u) => { const n = u.on.filter((o) => z.some((e) => e.sp === u.sp && e.d === o.d)).reduce((t, o) => t + o.n, 0); return n ? [{...u, n, say: "on the chromosome copy here"}] : []; }));
@@ -12685,11 +12790,11 @@ function plCellDraw(FX) {
     about.push(`Rings on the DNA: where the units of the reaction's genes start, on each copy of the chromosome that has them, each in the colour of the protein or RNA it encodes. The order along the DNA is the model's; ${onDna ? "how the DNA is folded" : "where the chromosome lies in the cell"} is drawn for illustration.`); }
   siteMarks();
   const foot = sp != null ? "dividing · septation schematic: the run records the division event, not its mechanics"
-    : vol == null ? `${lab(cell.volume || "volume")}: not recorded at this time point`
+    : vol == null ? `${lab(cell.volume || "volume")}: ${noVol}`
     : `${lab(cell.volume)} ${plNum(vol)} ${m.units[cell.volume] || ""}${cell.division && v(cell.division) != null ? ` · ${lab(cell.division)} ${plNum(v(cell.division))}` : ""}${LENS ? "" : sliceSay + septSay}`;
   if (LENS && septSay) about.push(septSay.replace(/^ · /, "").replace(/^s/, "S") + ".");          // following a process: every copy, not a slice
   about.push(scale ? `Cell shape: spherocylinder of the model's width w = ${plNum(shp.width_um)} µm, growing in length; length from volume, L = (V − π·w³/6) / (π·w²/4) + w, to scale (the run's longest cell: ${plNum(rodL(vmax))} µm); ${toScale ? "width to scale too. It fills the card's height until it is too long for the card, then zooms out as it lengthens: see the scale bar." : "width drawn wider than to scale."} Centre: ${SL ? "a nucleoid for each whole chromosome." : "the Chromosome panel's drawing, scaled down."}`
-    : `Cell length proportional to volume (run maximum: ${vmax == null ? "—" : plNum(vmax)} ${esc(m.units[cell.volume] || "")}); schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
+    : `${vmax == null ? "Cell volume not recorded in this run: the cell's length is drawn for illustration" : `Cell length proportional to volume (run maximum: ${plNum(vmax)} ${esc(m.units[cell.volume] || "")})`}; schematic shape. Centre: the Chromosome panel's drawing, scaled down.`,
     "Positions in the cell are schematic: the run records counts, not locations. Each mark keeps its position across time steps, so marks appear and disappear as counts change.");
   // the numbers (each one followed: its row; else the cell's machinery), shown under the card's title; the symbols, in its Key
   const whereOf = (X) => { const w = (X.F.where || []).map((x) => x.label), each = X === FX && perCircle > 1 ? `1 circle = ${fmt(perCircle)} molecules` : "";
@@ -12930,7 +13035,7 @@ function plDrawCharts(host, panels, src, max = Infinity) {
       let d = "", on = false; v.forEach((x, i) => { if (x == null) { on = false; return; } d += `${on ? "L" : "M"}${X(i)},${Y(x)}`; on = true; });
       return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
     }).join("");
-    return `<div class="plchart"><div class="cat" title="${esc(p.about || p.title)}${own ? (p.events ? ": separate lanes; one mark per time step with events" : ": independent y-scales, each min–max") : p.events ? ": events per time step" : ""}">${esc(p.title)}${p.unit ? ` (${esc(p.unit)})` : ""}${own ? ` <span class="cat">(${p.events ? "separate lanes" : "independent y-scales"})</span>` : ""}</div>
+    return `<div class="plchart"><div class="cat" title="${esc(p.about || p.title)}${own ? (p.events ? ": separate lanes; one mark per time step with events" : ": independent y-scales, each min–max") : p.events ? ": events per time step" : ""}">${esc(p.title)}${unitIn(p)}${own ? ` <span class="cat">(${p.events ? "separate lanes" : "independent y-scales"})</span>` : ""}</div>
       <div class="plplot"><span class="plax" aria-hidden="true">${own || !vals.length ? "" : `<span>${plTick(hi)}</span><span>${hi > lo ? plTick(lo) : ""}</span>`}</span><svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="${esc(p.title)} over the run">${marks}
       <line class="plcur" x1="0" x2="0" y1="0" y2="70" stroke="var(--text)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></div>
       <div class="plxax" aria-hidden="true"><span>${plTick(+(PLAYER.meta.time[0] / 60).toPrecision(3))}</span><span>time (min)</span><span>${plTick(+(PLAYER.meta.time[n - 1] / 60).toPrecision(3))}</span></div>
@@ -13090,7 +13195,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
     const low = text.toLowerCase(), out = [], seen = new Set();
     const push = (o) => { if (!seen.has(o.col) && !PLOTS.has(o.col)) { seen.add(o.col); out.push(o); } };
     const field = (c) => push({col: c.column, label: c.label, unit: c.unit, kind: "recorded field",
-      note: c.constant ? `constant at ${+(+c.first).toPrecision(4)}${c.unit ? " " + c.unit : ""} this generation` : ""});
+      note: c.constant ? `constant at ${+(+c.first).toPrecision(4)}${c.unit ? " " + c.unit : ""} this generation${constGap(c)}` : ""});
     if (rec) Object.values(rec.cols).filter((c) => c.label.toLowerCase().includes(low) || c.column.toLowerCase().includes(low))
       .sort((a, b) => a.constant - b.constant).slice(0, 8).forEach(field);
     const d = await fetch(`/api/search?q=${encodeURIComponent(text)}&limit=25`).then((x) => x.ok ? x.json() : []).catch(() => []);
@@ -13168,7 +13273,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
     else return;
     showPlots();
   }));
-  const units = [], vals = [];             // per panel: its unit, and the open run's values it drew
+  const units = [], says = [], vals = [];  // per panel: its unit, what its heading says of it, and the open run's values it drew
   const crec = cmp ? await plotRec(true) : null;
   const tone = (k) => css(`--s${(k % 4) + 1}`);
   const lc = {wholeNumbers: true, noLegend: true, pickHost: document.getElementById("plot-pick"), strip: false, stats: false};   // every lineage chart here
@@ -13188,23 +13293,23 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
                                   : {name: `${nm} in ${labelOf(cmp.name)}`, v: null});
       });
       const first = got.find(Boolean);
-      units[i] = first ? first.unit || "" : ""; vals[i] = got.filter(Boolean).map((g) => g.v);
-      drawLines(host, first ? first.t : [], ser, {...ax(units[i]), h: H, unit: units[i], label, events: rec ? rec.events : [], noLegend: ser.filter((x) => x.v).length < 2, int: whole(ser)});
+      ({unit: units[i], say: says[i]} = axisUnit(p.map((c, k) => got[k] && {...got[k], name: PLOTS.label(c)}).filter(Boolean))); vals[i] = got.filter(Boolean).map((g) => g.v);
+      drawLines(host, first ? first.t : [], ser, {...ax(units[i]), h: H, unit: units[i], label, recorded: true, events: rec ? rec.events : [], noLegend: ser.filter((x) => x.v).length < 2, int: whole(ser)});
       return;
     }
     if (p.length === 1) {                      // across generations: the lineage chart, with seeds and the compared lineage
       const d = await lineageChart(host, {...viewOpts(dir), ...lc, column: p[0], label, unit: PLOTS.meta(p[0]).unit, h: H, chartOpt: ax(PLOTS.meta(p[0]).unit),
         notKept: /^(reaction|unique):/.test(p[0]) ? "Across generations, only recorded fields and molecule counts are plotted; select This generation to plot it." : undefined});
-      units[i] = d ? d.unit || "" : ""; vals[i] = d && d.values ? [d.values] : [];
+      units[i] = d ? d.unit || "" : ""; says[i] = d ? unitOr(d) : ""; vals[i] = d && d.values ? [d.values] : [];
       return;
     }
     if (VIEW.mode === "multigen" && !VIEW.vs) {          // overlaid, end to end; dashed lines: divisions
       const ds = await Promise.all(p.map((c) => fetch(`/api/lineage-series?dir=${encodeURIComponent(dir)}&column=${encodeURIComponent(c)}${VIEW.chain ? "&chain=1" : ""}`)
         .then((x) => x.ok ? x.json() : null).catch(() => null)));
       const has = (d) => d && d.time && d.time.length, first = ds.find(has);
-      units[i] = first ? first.unit || "" : ""; vals[i] = ds.filter(has).map((d) => d.values);
+      ({unit: units[i], say: says[i]} = axisUnit(p.map((c, k) => has(ds[k]) && {...ds[k], name: PLOTS.label(c)}).filter(Boolean))); vals[i] = ds.filter(has).map((d) => d.values);
       const ser = p.map((c, k) => ({name: PLOTS.label(c), v: has(ds[k]) ? ds[k].values : null, t: has(ds[k]) ? ds[k].time : null, color: tone(k)}));
-      drawLines(host, first ? first.time : [], ser, {...ax(units[i]), h: H, unit: units[i], label, int: whole(ser), events: first ? (first.divisions || []).map((t) => ({kind: "division", t})) : []});
+      drawLines(host, first ? first.time : [], ser, {...ax(units[i]), h: H, unit: units[i], label, recorded: true, int: whole(ser), events: first ? (first.divisions || []).map((t) => ({kind: "division", t})) : []});
       return;
     }
     // seeds, or a compared lineage: each chart already carries several runs, so the fields go one under another
@@ -13212,7 +13317,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
       + p.map((c, k) => `<div class="plsub"><b>${esc(PLOTS.label(c))}</b></div><div id="pl-${i}-${k}"></div>`).join("");
     const ds = await Promise.all(p.map((c, k) => lineageChart(document.getElementById(`pl-${i}-${k}`), {...viewOpts(dir), ...lc, column: c, label: PLOTS.label(c), h: Math.max(70, Math.round(H * .8)),
       chartOpt: ax(PLOTS.meta(c).unit, PLOTS.label(c))})));
-    units[i] = (ds.find(Boolean) || {}).unit || ""; vals[i] = ds.filter((d) => d && d.values).map((d) => d.values);
+    units[i] = (ds.find(Boolean) || {}).unit || ""; says[i] = axisUnit(p.map((c, k) => ds[k] && {...ds[k], name: PLOTS.label(c)}).filter(Boolean)).say; vals[i] = ds.filter((d) => d && d.values).map((d) => d.values);
   }));
   // what overlaying two panels would mean: one axis needs one kind of quantity (a field with no unit whose
   // values are all whole numbers is a count), and ranges far apart flatten the smaller line
@@ -13244,7 +13349,7 @@ async function showPlots(fromLink = false) {      // fromLink: arrived by the ad
     // one row of buttons per panel: its chart's CSV and PNG join the panel's own (a panel of several charts keeps each chart's)
     const tools = el.querySelectorAll(".pchart .chdl");
     if (tools.length === 1) { el.querySelector(".acts").prepend(tools[0]); el.classList.add("onebar"); }
-    el.querySelector(".punit").textContent = units[i] ? `(${units[i]})` : "";
+    el.querySelector(".punit").innerHTML = says[i] ? `(${says[i]})` : "";
     const menu = el.querySelector(".ovmenu");
     if (menu) menu.innerHTML = `<div class="ovh">Overlay on this panel:</div>` + panels.map((q, j) => j === i ? "" : (() => {
       const f = fit(i, j);
@@ -13338,7 +13443,12 @@ function drawLines(host, t, series, opt = {}) {
     <rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H - m.b}" fill="transparent" class="hit"/>
   </svg>`;
   const svg = host.querySelector("svg"), tip = tooltip(host), xh = svg.querySelector(".xh"), dots = svg.querySelectorAll(".xd");
-  const show = (v) => v == null ? "—" : opt.pct ? (v * 100).toFixed(1) + "%" : opt.int ? fmt(v) : (+v).toPrecision(4);
+  // no value there: said, not a dash with a unit. Where the chart is of what the run wrote (opt.recorded), none was
+  // recorded; a worked-out one (a share, a rate) may have none though its parts were. A run that had ended says so
+  const none = (k) => { const tt = tOf(series[k]); return tv0 > tt[tt.length - 1] + Math.max(2, step(tt)) ? "run ended" : opt.recorded ? "no value recorded" : "no value"; };
+  let tv0 = 0;
+  const step = (tt) => tt.length > 1 ? (tt[tt.length - 1] - tt[0]) / (tt.length - 1) : 0;
+  const show = (v) => opt.pct ? (v * 100).toFixed(1) + "%" : opt.int ? fmt(v) : (+v).toPrecision(4);
   const hoverAt = (tv) => {
     const box = svg.getBoundingClientRect();
     const at = (tt) => {          // the index in tt nearest tv (each series has its own times)
@@ -13350,13 +13460,13 @@ function drawLines(host, t, series, opt = {}) {
     const ix = series.map((s) => at(tOf(s))), i = at(t);
     // a series shows its sample nearest tv when that is within its own spacing (a binned chart's
     // samples are a bin apart); one whose run ended before tv shows nothing there, not its last value
-    const step = (tt) => tt.length > 1 ? (tt[tt.length - 1] - tt[0]) / (tt.length - 1) : 0;
+    tv0 = tv;
     const vAt = (k) => { const tt = tOf(series[k]); return tt[ix[k]] != null && Math.abs(tt[ix[k]] - tv) <= Math.max(2, step(tt)) ? series[k].v[ix[k]] : null; };
     xh.setAttribute("x1", X(t[i])); xh.setAttribute("x2", X(t[i])); xh.setAttribute("visibility", "visible");
     dots.forEach((d) => { const k = +d.dataset.k, v = vAt(k); if (v == null) return d.setAttribute("visibility", "hidden");
       d.setAttribute("cx", X(tOf(series[k])[ix[k]])); d.setAttribute("cy", YOf(series[k])(v)); d.setAttribute("visibility", "visible"); });
     const top = series.map((s, k) => s.right ? null : vAt(k)).filter((v) => v != null);
-    tip.show(series.map((s, k) => `${series.length > 1 ? `<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:5px${s.dash || s.op != null ? ";opacity:.55" : ""}"></i>${esc(s.name)} ` : ""}<b>${s.right ? (vAt(k) == null ? "—" : fmt(vAt(k))) : show(vAt(k))}</b>${s.right ? (s.unit ? " " + esc(s.unit) : "") : opt.unit ? " " + esc(opt.unit) : ""}`).join("<br>")
+    tip.show(series.map((s, k) => `${series.length > 1 ? `<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:5px${s.dash || s.op != null ? ";opacity:.55" : ""}"></i>${esc(s.name)} ` : ""}${vAt(k) == null ? none(k) : `<b>${s.right ? fmt(vAt(k)) : show(vAt(k))}</b>${s.right ? (s.unit ? " " + esc(s.unit) : "") : opt.unit ? " " + esc(opt.unit) : ""}`}`).join("<br>")
              + `<br><span style="color:var(--muted)">t = ${clock(tv < 0 ? 0 : tv)}</span>`,
              X(t[i]) * box.width / W, Y(top.length ? maxOf(top) : lo) * box.height / H);
   };
@@ -13417,7 +13527,7 @@ async function showCell() {
       <pre class="mono" style="white-space:pre-wrap;font-size:12px">python -m viva_wholecell_explorer.ledger --cache &lt;cache&gt; --out out/browser/runs/&lt;name&gt;</pre>` : ""}`;
     return;
   }
-  const S = d.series, t = d.time, c = d.cell, E = d.events;
+  const S = d.series, t = d.time, c = d.cell, E = d.events, U = d.units || {};      // each quantity's unit, as the model states it
   const cmp = comparing() ? await fetchCompare("/api/cell") : null;
   const inits = E.filter((e) => e.kind === "initiation"), terms = E.filter((e) => e.kind === "termination");
   const mins = (s) => `${(s / 60).toFixed(1)} min`;
@@ -13426,21 +13536,22 @@ async function showCell() {
   // each fact beside the chart it is about, under that chart's title (not a list in the side panel)
   const B = (v) => `<b>${v}</b>`;
   const NOTES = {
-    "Volume": [c.volume_start != null ? B(`${sig3(c.volume_start)} → ${sig3(c.volume_end)} fL`) : null],
+    "Volume": [c.volume_start != null ? B(`${sig3(c.volume_start)} → ${sig3(c.volume_end)} ${esc(U.volume || "")}`) : null],
     "Replication": [...inits, ...terms].sort((a, b) => a.t - b.t).map((e) => e.kind === "initiation"     // in time order
-      ? `initiation at ${B(mins(e.t))}: ${B(`${Math.round(e.dry_mass_per_oric)} fg`)} dry mass per oriC (${e.oric_before} → ${e.oric_after} oriC)`
+      ? `initiation at ${B(mins(e.t))}: ${e.dry_mass_per_oric != null ? `${B(`${Math.round(e.dry_mass_per_oric)} ${esc(U.dry_mass || "")}`)} dry mass per oriC`
+        : `dry mass per oriC ${S.dry_mass ? "has no value recorded there" : "not recorded in this run"}`} (${e.oric_before} → ${e.oric_after} oriC)`
       : `replication termination at ${B(mins(e.t))}`),
-    "ppGpp": [c.ppgpp_mean != null ? `time-averaged mean ${B(`${c.ppgpp_mean.toFixed(1)} µM`)}` : null],
-    "Ribosome elongation rate": [c.elongation_rate_mean != null ? `time-averaged mean ${B(`${c.elongation_rate_mean.toFixed(1)} aa/s`)}` : null],
+    "ppGpp": [c.ppgpp_mean != null ? `time-averaged mean ${B(`${c.ppgpp_mean.toFixed(1)} ${esc(U.ppgpp || "")}`)}` : null],
+    "Ribosome elongation rate": [c.elongation_rate_mean != null ? `time-averaged mean ${B(`${c.elongation_rate_mean.toFixed(1)} ${esc(U.elongation_rate || "")}`)}` : null],
     "tRNA charged (mean over tRNAs)": [c.trna_charged_mean != null ? `time-averaged mean ${B(`${(100 * c.trna_charged_mean).toFixed(1)}%`)}` : null],
   };
   // and what the model says of a panel, where it says something
   const said = Object.fromEntries((d.panels || []).filter((p) => p.note).map((p) => [p.title, esc(p.note)]));
   const noteOf = (title) => [...(NOTES[title] || []), said[title]].filter(Boolean).join(" · ");
   // a panel of several small charts: each fact beside its own chart
-  const end = d.divided ? `by division at ${c.duration_min.toFixed(0)} min` : `over ${c.duration_min.toFixed(0)} min (no division)`;
+  const end = endsCut(d) ? `in ${c.duration_min.toFixed(0)} min (the output ends before the recorded ${d.divided ? "division" : "end of the run"})` : d.divided ? `by division at ${c.duration_min.toFixed(0)} min` : `over ${c.duration_min.toFixed(0)} min (no division)`;
   const SUBNOTES = {
-    "dry mass": [c.dry_mass_start != null ? `${sig3(c.dry_mass_start)} → ${sig3(c.dry_mass_end)} fg (×${c.dry_mass_fold.toFixed(2)}) ${end}` : null,
+    "dry mass": [c.dry_mass_start != null ? `${sig3(c.dry_mass_start)} → ${sig3(c.dry_mass_end)} ${esc(U.dry_mass || "")} (×${c.dry_mass_fold.toFixed(2)}) ${end}` : null,
                  c.doubling_min != null ? `mass doubling time ${c.doubling_min.toFixed(0)} min (from the dry-mass fold change, exponential growth)` : null],
     "protein": [c.protein_fraction_start != null ? `${(100 * c.protein_fraction_start).toFixed(1)}% → ${(100 * c.protein_fraction_end).toFixed(1)}% of dry mass` : null],
   };
@@ -13455,20 +13566,22 @@ async function showCell() {
   const S2 = cmp ? cmp.series : {};
   // the panels the run's model declares (its builder's whole_cell): each a title, a unit and its quantities
   const mk = (S) => (d.panels || []).map((p) => [p.title, p.unit || "",
-    p.series.map((x, i) => [x.label, S[x.key], i < 4 ? col(i + 1) : css("--s-other")]), p.opts || {}]);
+    p.series.map((x, i) => [x.label, S[x.key], i < 4 ? col(i + 1) : css("--s-other")]), {...p.opts, said: unitIn(p)}]);
   const cmpCharts = mk(S2);
   const charts = mk(S).map((ch, k) => [...ch, cmpCharts[k][2]]).filter(([, , ss]) => ss.some(([, v]) => v));
   const runX = runState.runs.find((y) => y.name === d.run), linDir = runLineageDir(runX);
   if (linDir && lineageView()) {
     // the whole cell across generations: the listener columns behind these charts, in the view
-    const LC = [["Dry mass", "fg", "listeners__mass__dry_mass", {stats: true}], ["Volume", "fL", "listeners__mass__volume", {}],
-                ["oriC", "", "listeners__replication_data__number_of_oric", {}], ["ppGpp", "µM", "listeners__growth_limits__ppgpp_conc", {}],
-                ["Ribosome elongation rate", "aa/s", "listeners__ribosome_data__effective_elongation_rate", {}]];
+    const noUnit = {"Dry mass": "dry_mass", "Volume": "volume", "ppGpp": "ppgpp", "Ribosome elongation rate": "elongation_rate"};
+    const said = (title, unit) => unitIn({unit, no_unit: (d.no_unit || []).includes(noUnit[title])});
+    const LC = [["Dry mass", U.dry_mass, "listeners__mass__dry_mass", {stats: true}], ["Volume", U.volume, "listeners__mass__volume", {}],
+                ["oriC", "", "listeners__replication_data__number_of_oric", {}], ["ppGpp", U.ppgpp, "listeners__growth_limits__ppgpp_conc", {}],
+                ["Ribosome elongation rate", U.elongation_rate, "listeners__ribosome_data__effective_elongation_rate", {}]];
     content.innerHTML = `
       <div class="runhead"><h2>Whole-cell quantities</h2></div>
       <p class="cat" style="margin:-6px 0 12px">${viewNote()} Each generation's composition, tRNA charging and active ribosomes and RNA polymerases: <em>This generation</em> in the bar.</p>
       <div class="lc-pick lc-pick-page" id="cell-pick" hidden></div>
-      ${LC.map(([title, unit], k) => `<section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">${esc(title)}${unit ? ` <span class="cat" style="font-weight:400">(${esc(unit)})</span>` : ""}</h2></div></div><div class="lc-pick" id="cell-pick-${k}"></div><div id="cell-lin-${k}"></div></section>`).join("")}`;
+      ${LC.map(([title, unit], k) => `<section class="panel span-2" style="margin-bottom:16px"><div class="phead"><div><h2 class="ptitle">${esc(title)}<span class="cat" style="font-weight:400">${said(title, unit)}</span></h2></div></div><div class="lc-pick" id="cell-pick-${k}"></div><div id="cell-lin-${k}"></div></section>`).join("")}`;
     LC.forEach(([title, unit, column, o], k) => lineageChart(document.getElementById(`cell-lin-${k}`),
       {...viewOpts(linDir), column, label: title, unit, h: k ? 170 : 240, strip: k === 0, stats: !!o.stats, pickHost: document.getElementById("cell-pick"),
        pickMirror: document.getElementById(`cell-pick-${k}`)}));
@@ -13486,17 +13599,17 @@ async function showCell() {
     <p class="cat" style="margin:-4px 0 12px"><a href="#measure">All measurements this run recorded →</a></p>
     ${(d.not_kept || []).length ? `<p class="cat" id="cell-notkept" style="margin:-4px 0 12px">Not kept by this run: ${d.not_kept.map((x) => `<b>${esc(x)}</b>`).join(", ")} (its recording left these columns out, so there is nothing to draw).</p>` : ""}
     ${cmpNote(comparing() && !cmp ? `${labelOf(comparing())} has no whole-cell data` : "")}
-    <div class="grid">${charts.map(([title, unit, , opt], k) => `<section class="panel${opt && opt.wide ? " span-2" : ""}"><div class="phead"><div><h2 class="ptitle">${esc(title)}${unit ? ` <span class="cat" style="font-weight:400">(${esc(unit)})</span>` : ""}</h2>${noteOf(title) ? `<div class="psub cellnote">${noteOf(title)}</div>` : ""}</div></div><div class="chart" id="cell-${k}"></div></section>`).join("")}</div>`;
+    <div class="grid">${charts.map(([title, unit, , opt], k) => `<section class="panel${opt && opt.wide ? " span-2" : ""}"><div class="phead"><div><h2 class="ptitle">${esc(title)}${opt.said ? `<span class="cat" style="font-weight:400">${opt.said}</span>` : ""}</h2>${noteOf(title) ? `<div class="psub cellnote">${noteOf(title)}</div>` : ""}</div></div><div class="chart" id="cell-${k}"></div></section>`).join("")}</div>`;
   // one quantity per chart (a chart of several is a small chart for each): this run in ink, a
   // compared run in aqua
   const draw = () => charts.forEach(([title, unit, ss, opt, ss2], k) => {
     const host = document.getElementById(`cell-${k}`);
     const qs = ss.map(([name, v], j) => ({name, v, other: cmp && ss2 && ss2[j] && ss2[j][1]})).filter((q) => q.v);
-    if (!comparing()) { drawEach(host, t, qs.map(({name, v}) => ({name, v, note: subNote(name)})), {...opt, unit, label: title, events: E}); return; }
-    if (qs.length === 1) { drawLines(host, t, runPair(qs[0].v, null, qs[0].other, cmp && cmp.time), {...opt, unit, label: title, events: E, noLegend: true}); return; }
+    if (!comparing()) { drawEach(host, t, qs.map(({name, v}) => ({name, v, note: subNote(name)})), {...opt, unit, recorded: true, label: title, events: E}); return; }
+    if (qs.length === 1) { drawLines(host, t, runPair(qs[0].v, null, qs[0].other, cmp && cmp.time), {...opt, unit, recorded: true, label: title, events: E, noLegend: true}); return; }
     host.innerHTML = qs.map((q) => `<div class="rch"><b>${esc(q.name)}</b>${subNote(q.name) ? ` <span class="cat">${esc(subNote(q.name))}</span>` : ""}</div><div class="cmp-sm"></div>`).join("");
     host.querySelectorAll(".cmp-sm").forEach((el, j) => drawLines(el, t, runPair(qs[j].v, null, qs[j].other, cmp && cmp.time),
-      {...opt, unit, label: `${title}: ${qs[j].name}`, events: E, noLegend: true, h: 110}));
+      {...opt, unit, recorded: true, label: `${title}: ${qs[j].name}`, events: E, noLegend: true, h: 110}));
   });
   draw();
   CELL_REDRAW = draw;
@@ -13895,10 +14008,10 @@ async function showMeasure(area) {
     return `<span class="cat" title="Fixed-length array; element identities unknown">array (${fmt(p.n)} elements) per time step${where(p)}</span>`;
   };
   const fieldRow = (L, f, vs = false) => {
-    const drawn = f.recorded && !f.array;
-    const val = !f.recorded ? `<span class="cat">not recorded in this run</span>` : f.array ? `<span data-listcol="${esc(f.column)}">${listText(f.per, f.column)}</span>`
+    const drawn = f.recorded && !f.array && !f.text;
+    const val = !f.recorded ? `<span class="cat">not recorded in this run</span>` : f.text ? textVal(f) : f.array ? `<span data-listcol="${esc(f.column)}">${listText(f.per, f.column)}</span>`
       : f.constant && f.first === 0 && f.why_zero ? whyTxt(f.why_zero, "0")
-      : f.constant ? `<span class="cat">constant</span> ${valTxt(f.first)}` : `${valTxt(f.first)} → ${valTxt(f.last)}`;
+      : f.constant ? `<span class="cat">constant</span> ${valTxt(f.first)}<span class="cat">${constGap(f)}</span>` : `${valTxt(f.first)} → ${valTxt(f.last)}<span class="cat">${constGap(f)}</span>`;
     const about = (f.links || []).length ? ` <span class="cat">· about ${f.links.map((l) => `<a href="#id=${encodeURIComponent(l.id)}">${esc(String(l.name || l.id).replace(/^unique:/, "").replace(/_/g, " "))}</a>`).join(", ")}</span>` : "";
     const der = f.derived ? ` <span class="mtag" title="Derived column (computed at distillation); assigned to this listener because ${esc(f.derived)}.">derived · ${esc(f.derived.startsWith("the same name") ? "same name" : "matched by name")}</span>` : "";
     const nmt = f.nm === "new" ? ` <span class="nmtag" title="This run's code writes it; the baseline model (local main) does not">new</span>`
@@ -13907,12 +14020,12 @@ async function showMeasure(area) {
       : f.nm === "unwritten" ? ` <span class="nmtag none" title="The model declares this field, but no run records it: not the baseline model's (local main's), not this checkout's">not recorded by the baseline either</span>` : "";
     const dot = !vs && CM && cmpMarked(CM.by_column[f.column]) ? cmpDot(CM.by_column[f.column], CM.there, CM.alpha) : "";
     return `<tr class="${f.recorded ? "rec" : "unrec"}"><td>${drawn ? `<a href="#listener=${encodeURIComponent(L.name)}&col=${encodeURIComponent(f.source || f.column)}" title="${esc(f.source || f.column)}">${esc(f.label)}</a>` : `<span title="${esc(f.column)}">${esc(f.label)}</span>`}${dot}${nmt}${der}${about}</td>
-      <td class="cat">${esc(f.unit || "")}</td><td class="num">${val}</td></tr>`;
+      <td class="cat">${unitOr(f)}</td><td class="num">${val}</td></tr>`;
   };
   const lsec = (L, vs = false) => `<section class="panel span-2${vs ? " cmpview" : ""}" style="margin-bottom:16px" id="lst-${vs ? "vs-" : ""}${esc(L.name)}">
       <div class="phead mhead"><div><h2 class="ptitle">${esc(L.label)}</h2>
         <div class="psub">${(vs ? VS_RUN : hasRun) ? `${L.n_recorded} of ${L.n_fields} recorded in ${vs ? "its" : "this"} run` : `${L.n_fields} fields`}${L.writers.length ? ` · written by ${L.writers.map((w) => `<a href="#id=${encodeURIComponent("process:" + w.path)}">${esc(w.label)}</a>`).join(", ")}` : ""}</div></div>
-        ${L.fields.some((f) => f.recorded && !f.array) ? `<a class="more" style="margin:0" href="#listener=${encodeURIComponent(L.name)}">Plots →</a>` : ""}</div>
+        ${L.fields.some((f) => f.recorded && !f.array && !f.text) ? `<a class="more" style="margin:0" href="#listener=${encodeURIComponent(L.name)}">Plots →</a>` : ""}</div>
       <div class="tablewrap"><table class="mtab mfields"><colgroup><col class="mname"><col class="munit"><col></colgroup><thead><tr><th>Measurement</th><th>Unit</th><th class="num">Value (start → end of generation)</th></tr></thead>
         <tbody>${L.fields.map((f) => fieldRow(L, f, vs)).join("")}</tbody></table></div></section>`;
   // comparing with another model: what it records in each area, from its run, under this model's (its links
@@ -14032,6 +14145,9 @@ async function showRecorded(focus = null, only = null) {
   const note = (c) => COL_NOTES[c.column] || COL_NOTES[c.column.split("__").pop()];
   const whyOf = {};
   if (only) ((await measurementsFor()).areas || []).forEach((a) => a.listeners.forEach((L) => (L.fields || []).forEach((f) => { if (f.why_zero) whyOf[f.column] = f.why_zero; })));
+  // what the model declares for this listener and the run has not: named, not left out without a word
+  const own = only ? ((await measurementsFor()).areas || []).flatMap((a) => a.listeners).filter((L) => L.name === only).flatMap((L) => L.fields || []) : [];
+  const unkept = own.filter((f) => !f.recorded), texts = own.filter((f) => f.text);
   const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
   side.innerHTML = `
     <span class="kind">${only ? "listener" : "recorded data"}</span>
@@ -14057,6 +14173,8 @@ async function showRecorded(focus = null, only = null) {
     <div class="runhead"><h2>${only ? esc(only.replace("_listener", "").replace(/_/g, " ")) : "Recorded data"}</h2>
       ${E.length && !(linDir && lineageView()) ? `<span class="cat">Dashed lines: initiation at ${E.map((e) => clock(e.t)).join(", ")}</span>` : ""}</div>
     ${thinNote(d) ? `<p class="cat" style="margin:-6px 0 10px">${thinNote(d)}</p>` : ""}
+    ${texts.length ? `<p class="cat" id="rec-texts" style="margin:-6px 0 10px">${texts.map((f) => `<b title="${esc(f.column)}">${esc(f.label)}</b>: ${textVal(f)}`).join("; ")}</p>` : ""}
+    ${unkept.length ? `<p class="cat" id="rec-notkept" style="margin:-6px 0 10px">Not recorded in this run: ${unkept.map((f) => `<b title="${esc(f.column)}">${esc(f.label)}</b>`).join(", ")} (the model declares ${unkept.length === 1 ? "it" : "them"} for this listener).</p>` : ""}
     ${isRecorded(x) ? `<div class="note" style="margin:-6px 0 14px">All recorded output of this generation (${esc(kept)}). Per-process attribution, the execution order within a time step and the process map require a <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay</a>.</div>` : ""}
     <div class="grid">${(LIST_CHARTS[only] || []).map((c) => `<section class="panel span-2" id="${c.id}" hidden></section>`).join("")}${d.groups.map((g, i) => `<section class="panel span-2" id="recg-${i}">
       <div class="phead"><div><h2 class="ptitle">${esc(g.name)}</h2>
@@ -14065,9 +14183,9 @@ async function showRecorded(focus = null, only = null) {
           return ents.size ? ` Related: ${[...ents].map(([id, nm]) => `<a href="#id=${encodeURIComponent(id)}">${esc(nm)}</a>`).join(" · ")}` : "";
         })()}</div></div></div>
       ${linDir && lineageView() && moving(g).length ? `<div class="lc-pick rec-pick-copy"></div>` : ""}
-      <div class="rcgrid">${moving(g).map((c, k) => `<div class="rcchart" data-col="${esc(c.column)}"><div class="rch" title="${esc(c.column)}${(c.links || []).length ? ` -- linked to ${c.links.map((l) => `${l.name} (match: ${l.how === "count" ? "the run's record" : l.how === "type" ? "its count" : "name"})`).join(", ")}` : ""}"><b>${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)}</b>${c.unit ? ` <span class="cat">(${esc(c.unit)})</span>` : ""}
+      <div class="rcgrid">${moving(g).map((c, k) => `<div class="rcchart" data-col="${esc(c.column)}"><div class="rch" title="${esc(c.column)}${(c.links || []).length ? ` -- linked to ${c.links.map((l) => `${l.name} (match: ${l.how === "count" ? "the run's record" : l.how === "type" ? "its count" : "name"})`).join(", ")}` : ""}"><b>${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)}</b><span class="cat">${unitIn(c)}</span>
         <span class="cat rcv">${valTxt(c.first)} → ${valTxt(c.last)}</span></div>${note(c) ? `<div class="cat rcnote"${COL_HOW[c.column] ? ` title="${esc(COL_HOW[c.column])}"` : ""}>${esc(note(c))}</div>` : ""}<div id="rc-${i}-${k}"></div></div>`).join("")}</div>
-      ${still(g).length ? `<div class="rcstill"><span class="cat">Constant:</span> ${still(g).map((c) => `<span title="${esc(c.column)}">${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)} = <b>${valTxt(c.first)}</b>${c.unit ? ` ${esc(c.unit)}` : ""}${c.first === 0 && whyOf[c.column] ? ` <span class="cat" title="${esc(whyOf[c.column].detail)}">(${esc(whyOf[c.column].short)})</span>` : ""}</span>`).join(" · ")}</div>` : ""}
+      ${still(g).length ? `<div class="rcstill"><span class="cat">Constant:</span> ${still(g).map((c) => `<span title="${esc(c.column)}">${(c.links || []).length ? `<a href="#id=${encodeURIComponent(c.links[0].id)}">${esc(c.label)}</a>` : esc(c.label)} = <b>${valTxt(c.first)}</b>${c.unit ? ` ${esc(c.unit)}` : unitIn(c)}${constGap(c)}${c.first === 0 && whyOf[c.column] ? ` <span class="cat" title="${esc(whyOf[c.column].detail)}">(${esc(whyOf[c.column].short)})</span>` : ""}</span>`).join(" · ")}</div>` : ""}
     </section>`).join("")}</div>`;
   (LIST_CHARTS[only] || []).forEach((c) => switchablePanel(document.getElementById(c.id), c.draw, {lineage: c.lineage}));
   side.querySelectorAll("[data-g]").forEach((a) => a.addEventListener("click", (ev) => {
@@ -14099,7 +14217,7 @@ async function showRecorded(focus = null, only = null) {
     // a chat answer's citation opens here with its window (#recorded=<col>&win=t0,t1): shade it on that chart
     const win = (hashParams().get("win") || "").split(",").map(Number);
     const band = c.column === focus && win.length === 2 && win.every(Number.isFinite) ? win : null;
-    drawLines(host, t, ser, {h: 130, unit: c.unit, label: c.label, events: E, noLegend: true, band, bandLabel: band ? "cited window" : null});
+    drawLines(host, t, ser, {h: 130, unit: c.unit, label: c.label, recorded: true, events: E, noLegend: true, band, bandLabel: band ? "cited window" : null});
   }));
   draw();
   REC_REDRAW = draw;
@@ -14107,7 +14225,7 @@ async function showRecorded(focus = null, only = null) {
     const el = [...content.querySelectorAll("[data-col]")].find((x) => x.dataset.col === focus);
     const still = !el && d.groups.flatMap((g) => g.columns).find((c) => c.column === focus);
     if (el) { el.scrollIntoView({behavior: "smooth", block: "center"}); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200); }
-    else if (still) content.insertAdjacentHTML("afterbegin", `<div class="note" style="margin-bottom:12px"><b>${esc(still.label)}</b> is constant over this generation: ${esc(String(still.first))}${still.unit ? ` ${esc(still.unit)}` : ""}.</div>`);
+    else if (still) content.insertAdjacentHTML("afterbegin", `<div class="note" style="margin-bottom:12px"><b>${esc(still.label)}</b> is constant over this generation: ${esc(String(still.first))}${still.unit ? ` ${esc(still.unit)}` : unitIn(still)}${constGap(still)}.</div>`);
   }
 }
 
@@ -14134,7 +14252,7 @@ function explorerRecordingsSection() {
   const row = (x) => `<tr data-run="${esc(x.name)}">
       <td class="bname"><a href="#" class="rec-open-run" data-run="${esc(x.name)}" title="Open this recording">${esc(x.name)}</a></td>
       <td>${x.model_default ? `<span title="${esc(x.cache_dir || "")}">this model</span>` : `<span class="cat" title="${esc(`Recorded on another model build: ${x.cache_dir || ""}`)}">${esc(x.model || "")}</span>`}</td>
-      <td class="num">${x.simulated_s != null ? `${mins(x.simulated_s)} min` : "—"}${x.divided ? ` <span class="cat">· divided</span>` : ` <span class="cat">· did not divide</span>`}</td>
+      <td class="num">${x.simulated_s != null ? `${mins(x.simulated_s)} min` : "—"}${x.divided ? ` <span class="cat">· divided</span>` : ` <span class="cat">· did not divide</span>`}<span class="cat">${endsText(x)}</span></td>
       <td class="num">${x.seed ?? "—"}</td>
       <td style="white-space:nowrap">${esc(when(x.created))}</td></tr>`;
   return `<section class="panel span-2" id="ar-recs"><div class="phead"><div><h2 class="ptitle">Explorer recordings</h2>
@@ -14328,7 +14446,7 @@ async function showLineage(dir, pick = null, col = null) {
           : `<span class="cat">${esc(c.run_id || c.path.split("/").pop())} (no output)</span>`).join(" → ")}</div></section>` : ""}
       ${L.gens.some((x) => warnFlags(x.flags).length) ? `<section class="panel span-2">
         <div class="phead"><div><h2 class="ptitle">⚠ Outlier generations</h2>
-          <div class="psub">From the run's own summary. Generation time (min) and dry mass at division (fg) flagged if outside 0.67–1.5× the lineage median (at least 3 divided generations). Flagged generations can still be replayed and examined.</div></div></div>
+          <div class="psub">From the run's own summary. Generation time (min) and dry mass at division (fg) flagged if outside 0.67–1.5× the lineage median (at least 3 divided generations). A generation whose stored output ends before its recorded division is flagged too, and left out of the medians. Flagged generations can still be replayed and examined.</div></div></div>
         <div class="tablewrap"><table><tbody>${L.gens.filter((x) => warnFlags(x.flags).length).map((x) => `<tr>
           <td>generation <b>${x.gen}</b></td><td>${warnFlags(x.flags).map((f) => esc(f.text)).join("<br>")}</td></tr>`).join("")}</tbody></table></div>
       </section>` : ""}
@@ -14591,7 +14709,7 @@ async function showParameter(id) {
   const now = () => hashParams().get("param") === id;        // a slow reply must not draw over the page opened since
   if (!now()) return;
   if (!res.ok) { side.innerHTML = `<p>Unknown parameter <code>${esc(id)}</code>.</p>`; return; }
-  const p = await res.json(), f = p.flow, val = `${num(p.value)}${p.units ? ` ${esc(p.units)}` : ""}`;
+  const p = await res.json(), f = p.flow, val = `${num(p.value)} ${paramUnit(p)}`;
   const file = p.href_src ? `<a class="ext fl" href="${esc(p.href_src)}" target="_blank" rel="noopener">${esc(p.src)}</a>` : esc(p.src || "—");
   if (document.activeElement !== input) input.value = p.name;
   side.innerHTML = `<span class="kind">parameter</span><h1 style="overflow-wrap:anywhere">${esc(p.name)}</h1>
@@ -14647,7 +14765,7 @@ function paramCourse(p) {
     ${ticks.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${num(v)}</text>`).join("")}
     ${p.course.map((c) => `<a href="#param=${encodeURIComponent(`${p.sub}:${c.id}`)}"><circle cx="${X(c.doubling)}" cy="${Y(c.value)}" r="${c.id === p.id ? 6 : 5}" fill="${c.id === p.id ? "var(--accent)" : "var(--panel)"}" stroke="var(--accent)" stroke-width="2"><title>${num(c.value)} ${esc(p.units || "")} at ${fmt(c.doubling)} min</title></circle><text x="${X(c.doubling)}" y="${H - b + 16}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(c.doubling)}</text></a>`).join("")}
     <text x="${(l + W - r) / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" fill="var(--muted)">doubling time (min)</text>
-    <text transform="rotate(-90)" x="${-(t + (H - t - b) / 2)}" y="12" text-anchor="middle" font-size="11.5" fill="var(--muted)">${esc(p.name)}${p.units ? ` (${esc(p.units)})` : ""}</text></svg>`;
+    <text transform="rotate(-90)" x="${-(t + (H - t - b) / 2)}" y="12" text-anchor="middle" font-size="11.5" fill="var(--muted)">${esc(p.name)}${p.units ? ` (${esc(p.units)})` : p.no_unit ? " (no unit given)" : ""}</text></svg>`;
 }
 
 async function showReaction(rid) {
@@ -14717,11 +14835,11 @@ async function showReaction(rid) {
 // the ids of a second set (the compared run's) apart from the first
 function reactionCards(d, rid, sfx) {
   const r = d.reaction, s = d.series, st = d.stats, ps = d.participants || [], ez = d.enzymes || [];
-  const ran = st && st.turnovers > 0;
+  const ran = st && !!st.peak, lost = st && st.missing;        // lost: time steps its rate was not recorded
   const tiles = ran ? [
     [`${perS(Math.abs(st.mean))} reactions/s`, `mean rate${s.reversible ? (st.mean < 0 ? " (net reverse)" : " (net forward)") : ""}`],
-    [compact(st.turnovers), "Σ |rate| over time steps"],
-    [`${Math.round(100 * st.active_frac)}%`, "of time steps with |rate| > 0.5 reactions/s"],
+    ...(lost ? [] : [[compact(st.turnovers), "Σ |rate| over time steps"]]),      // no total of less than all of them
+    [`${Math.round(100 * st.active_frac)}%`, `of ${lost ? "recorded " : ""}time steps with |rate| > 0.5 reactions/s`],
     [`${perS(Math.abs(st.peak))} reactions/s`, "peak |rate|"],
   ] : [];
   const share = (row) => {
@@ -14729,7 +14847,8 @@ function reactionCards(d, rid, sfx) {
     const pc = (a, b) => { const v = 100 * a / b; return v >= 99.5 ? "100%" : v >= 1 ? `${Math.round(v)}%` : "<1%"; };
     if (row.fba_made > 0 && row.made_here > 0) parts.push(`${pc(row.made_here, row.fba_made)} of FBA production`);
     if (row.fba_used > 0 && row.used_here > 0) parts.push(`${pc(row.used_here, row.fba_used)} of FBA consumption`);
-    if (parts.length) parts.push(`<span title="FBA reactions that produce or consume this molecule">(${row.n_fba_reactions} FBA reactions)</span>`);
+    if (row.fba_missing) parts.push(`share not given: FBA fluxes not recorded at ${fmt(row.fba_missing)} time step${row.fba_missing === 1 ? "" : "s"}`);
+    else if (parts.length) parts.push(`<span title="FBA reactions that produce or consume this molecule">(${row.n_fba_reactions} FBA reactions)</span>`);
     return parts.join(" · ");
   };
   const molRows = ps.map((x, i) => `<tr>
@@ -14750,13 +14869,17 @@ function reactionCards(d, rid, sfx) {
         <div class="eq" style="font-size:17px;margin:6px 0 4px">${equation(r)}</div>
         ${movesHTML(r, st, d.run)}
         ${checksHTML(r)}
-        ${st && st.turnovers === 0 ? `<div class="callout info">Zero FBA flux at every time step in ${esc(d.run)}.</div>` : ""}
+        ${lost ? `<div class="callout info" data-lost>${st.n_ticks ? `Rate not recorded at ${fmt(lost)} of ${fmt(st.of_ticks)} time steps in ${esc(d.run)}: ${ran ? "the figures below are over the others, and no total over the run is given" : "zero FBA flux at the others"}.` : `Rate not recorded in ${esc(d.run)}.`}</div>` : ""}
+        ${st && st.peak === 0 && !lost ? `<div class="callout info">Zero FBA flux at every time step in ${esc(d.run)}.</div>` : ""}
         ${tiles.length ? `<div class="tiles">${tiles.map(([v, k]) => `<div class="fact"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("")}</div>` : ""}
       </section>
       ${s && ran ? `<section class="panel span-2" data-card="rate">
         <div class="phead"><div><h2 class="ptitle">Reaction rate</h2>
           <div class="psub">Rate (reactions/s) at each time step = FBA flux ÷ counts_to_molar${s.reversible ? "; net = forward − reverse; negative = net reverse flux" : ""}.</div></div></div>
         <div class="chart" id="c-rate${sfx}" data-col="reaction:${esc(rid)}"></div></section>` : ""}
+      ${d.rate_error && r.type === "metabolic" ? `<section class="panel span-2" data-card="rate">
+        <div class="phead"><div><h2 class="ptitle">Reaction rate</h2></div></div>
+        ${d.rate_not_recorded ? notRecordedHTML(d.run, "Reaction fluxes") : `<p class="cat">Rate could not be read: ${esc(d.rate_error)}</p>`}</section>` : ""}
       <section class="panel span-2" data-card="molecules">
         <div class="phead"><div><h2 class="ptitle">Molecules</h2>
           <div class="psub">Count per cell (start → end of run)${s ? ". Share: fraction of all FBA production or consumption of each molecule carried by this reaction, summed over the run" : ""}.${ps.some((x) => x.spark) ? " Small charts: every recorded time step." : ""}</div></div></div>
@@ -14860,6 +14983,8 @@ function facePanel(p) {
       <div class="psub">Ports and the stores they connect to (state shared with other processes). ${says ? `Port descriptions: declared by the process${half ? "; one declaration for its request and evolve steps" : ""}.` : "No port descriptions declared; connections only."}</div></div></div>
     ${says ? `<div class="pfaces">${table("inputs", "Inputs")}${table("outputs", "Outputs")}</div>${wired ? `<details class="mx" style="margin-top:12px"><summary style="cursor:pointer">Connected ports without a description: ${wires.length}</summary><p class="cat" style="margin:6px 0">Connections show the stores a port can access, not the reads and writes the process performs.</p>${wired}</details>` : ""}` : wired || `<p class="cat">No connections.</p>`}</section>`;
 }
+// a process' settings are read as plain values: said once for the table, not beside each
+const NO_SETTING_UNITS = "No units are recorded for these settings.";
 // its config: what it was built with, and the parameter each setting comes from where the model's code shows it
 function configPanel(p) {
   const C = p.config || []; if (!C.length) return "";
@@ -14867,7 +14992,7 @@ function configPanel(p) {
   const any = C.some((r) => r.from.length), n = C.filter((r) => r.from.length).length;
   const from = (x) => `<a class="plink" href="${esc(x.hash.startsWith("#param=") ? `#param=${encodeURIComponent(x.hash.slice(7))}` : x.hash)}">${esc(x.name)}</a>${x.via.length ? ` <span class="cat">through ParCa's <span class="mono">${x.via.map(esc).join(" → ")}</span></span>` : ""}${x.when.length ? ` <span class="cat">only when <span class="mono">${x.when.map(esc).join(" and ")}</span></span>` : ""}`;
   return `<section class="panel span-2 ownparams" id="p-config"><div class="phead"><div><h2 class="ptitle">Configuration</h2>
-      <div class="psub">Values fixed at initialization (inputs vary during the simulation).${any ? ` ${n} of ${C.length} settings traced to source parameters.` : ""} Other tables and arrays are not listed.</div></div></div>
+      <div class="psub">Values fixed at initialization (inputs vary during the simulation).${any ? ` ${n} of ${C.length} settings traced to source parameters.` : ""} Other tables and arrays are not listed.${C.some((r) => typeof r.value === "number") ? ` ${NO_SETTING_UNITS}` : ""}</div></div></div>
     <div class="tablewrap"><table class="wtab"${any ? "" : ' style="max-width:640px"'}><thead><tr><th>Setting</th><th class="num">Value</th>${any ? `<th title="Static analysis of the model's code; — = not traced to a parameter">Source parameters</th>` : ""}</tr></thead><tbody>${C.map((r) => `<tr data-at="settings:${esc(r.setting)}"><td class="mono">${esc(r.setting)}</td>
       <td class="num">${r.table ? `<span class="cat">table or function</span>` : val(r.value)}</td>${any ? `<td>${r.from.map(from).join("<br>") || `<span class="cat">—</span>`}</td>` : ""}</tr>`).join("")}</tbody></table></div></section>`;
 }
@@ -15000,6 +15125,7 @@ async function processRecords(p) {
     const add = (key, where, f) => { if (!groups.has(key)) groups.set(key, {where, fields: []}); groups.get(key).fields.push(f); };
     mine.forEach((f) => {
       if (run && !f.recorded) return add("~unrec", `<span class="cat">not recorded in this run</span>`, f);
+      if (f.text) return add("~text" + f.column, textVal(f), f);
       if (!f.array) return add("~charts", `plotted on <a href="#listener=${encodeURIComponent(name)}">the listener page →</a>`, f);
       const q = f.per;
       if (!q) return add("~list", `<span class="cat">arrays, described in Measurements</span>`, f);
@@ -15021,7 +15147,7 @@ async function processRecords(p) {
   const rep = p.reports || [];
   const values = !rep.length ? "" : `<h3 class="mini" style="margin-top:16px">Summary statistics <span class="cat" style="font-weight:400">· over the run's ${fmt(rep[0].n_ticks)} time steps; the process does not specify whether a field is per time step or cumulative</span></h3>
     <div class="tablewrap"><table class="wtab"><thead><tr><th>Field</th><th class="num">sum</th><th class="num">mean per time step</th><th class="num">min</th><th class="num">max</th><th class="num">non-zero time steps</th></tr></thead>
-    <tbody>${rep.map((f) => `<tr><td><span title="${esc(f.column)}">${esc(f.label)}</span>${f.unit ? ` <span class="cat">(${esc(f.unit)})</span>` : ""}</td>
+    <tbody>${rep.map((f) => `<tr><td><span title="${esc(f.column)}">${esc(f.label)}</span><span class="cat">${unitIn(f)}</span></td>
       <td class="num">${fmt(f.sum)}</td><td class="num">${f.mean.toPrecision(3)}</td><td class="num">${fmt(f.min)}</td><td class="num">${fmt(f.max)}</td><td class="num">${fmt(f.nonzero_ticks)}</td></tr>`).join("")}</tbody></table></div>`;
   host.innerHTML = (secs.length ? secs.join("") : `<p class="cat">No listener of this process is listed in this model's measurements.</p>`) + values;
 }
@@ -15655,6 +15781,11 @@ async function loadMap() {
   if (MAP.only) params.set("only", MAP.only);
   if (MAP.hideWater && !MAP.only) params.set("exclude", "WATER,PROTON");
   MAP.data = await fetch(`/api/process-map?${params}`).then((r) => r.json());
+  if (MAP.data.error) {
+    const host = document.getElementById("maphost");
+    if (host) host.innerHTML = `<p class="cat">${esc(MAP.data.error)}</p>`;
+    return;
+  }
   const run = MAP.data.run;
   if (MAP.data.needs_replay) {
     const host = document.getElementById("maphost"), list = document.getElementById("maplist");
@@ -15821,6 +15952,7 @@ function bringTo(find, mark = false) {
 const atPlace = (at) => [...document.querySelectorAll("#content [data-at]")].find((x) => x.dataset.at === at) || null;
 
 function fromHash() {
+  sayRefused();
   $("#app").classList.toggle("browsing", hashParams().has("browse"));
   { const page = (location.hash.match(/^#(map|how|plots|media|cell|genome|metabolism|network)\b/) || [])[1];
     if (page === "metabolism" && !supports("metabolism") && supports("network")) { location.replace("#network"); return; }   // no maps: all reactions
@@ -16330,15 +16462,17 @@ const gnUnitKey = (named) => `<span>above the line: + strand, below: − strand<
 const gnFactorKey = (t) => { const say = {"▲": "raised", "▼": "lowered", "·": "no effect in the model", "?": "effect not given"}, got = t.folds.map((f) => gnEffect(f));
   return `<span><b>${esc(t.name)}</b>, inner marks (click one to see it):</span>` + Object.entries(say).map(([k, v]) => { const m = got.filter((e) => e[0] === k); return m.length ? `<span><span style="color:var(${m[0][1]})">${k}</span> ${fmt(m.length)} ${v}</span>` : ""; }).join(""); };
 function gnKey() {
-  const out = GN.d.genes.filter((g) => !g.simulated), none = GN.d.no_place;
+  // a gene given at two places is one gene, drawn at both
+  const once = (gs) => [...new Map(gs.map((g) => [g.id, g])).values()], out = once(GN.d.genes.filter((g) => !g.simulated)), none = GN.d.no_place;
   // how many of each kind: [kind, how many, one of them]
   const tally = (genes, kind) => [...new Set(genes.map(kind))].map((k) => { const of = genes.filter((g) => kind(g) === k); return [k, of.length, of[0]]; }).sort((a, b) => b[1] - a[1]);
   const rest = () => (out.length ? `<span title="On the genome but left out of the model: ${esc(tally(out, (g) => g.kind || "type not given").map(([k, m]) => `${k} ${fmt(m)}`).join(", "))}"><i class="gnout"></i>not simulated ${fmt(out.length)}</span>` : "")
     + (none.genes ? `<span>${fmt(none.genes)} more without a position</span>` : "")
+    + (GN.d.repeated.length ? `<span>listed at more than one place, drawn at each: ${GN.d.repeated.map((g) => `<i>${esc(g.symbol)}</i>`).join(", ")}</span>` : "")
     + (GN.tf >= 0 && GN.view === "ring" ? gnFactorKey(GN.d.tfs[GN.tf]) : "")
     + (GN.view === "ring" ? "<span>scroll over the ring to zoom the close-up there</span>" : GN.rows && GN.rows.units ? gnMarkKey() + gnUnitKey(true) : `${GN.rows && GN.rows.names ? gnMarkKey() : ""}<span>+ shows ${GN.rows && GN.rows.names ? "transcription units and regulators" : "gene names, then transcription units and regulators"}</span>`);
-  $("#gn-key").innerHTML = GN.by === "mrna" ? gnValueKey() + rest() : tally(GN.d.genes.filter((g) => g.simulated), gnKind).map(([k, m, g]) => `<span><i style="background:var(${gnColor(g)})"></i>${esc(k)} ${fmt(m)}</span>`).join("") + rest();
-  $("#gn-over").setAttribute("aria-label", `The whole genome, ${fmt(GN.d.length)} bp, with ${fmt(GN.d.genes.length)} genes at their positions. Search above to pick one.`);
+  $("#gn-key").innerHTML = GN.by === "mrna" ? gnValueKey() + rest() : tally(once(GN.d.genes.filter((g) => g.simulated)), gnKind).map(([k, m, g]) => `<span><i style="background:var(${gnColor(g)})"></i>${esc(k)} ${fmt(m)}</span>`).join("") + rest();
+  $("#gn-over").setAttribute("aria-label", `The whole genome, ${fmt(GN.d.length)} bp, with ${fmt(once(GN.d.genes).length)} genes at their positions. Search above to pick one.`);
 }
 const gnRunBar = () => !GN.run ? "" : `<span class="gnrunbar"><label>Colour by <select id="gn-by"><option value="kind">RNA type</option><option value="mrna"${GN.by === "mrna" ? " selected" : ""}>mRNA abundance</option></select></label>
   ${GN.by === "mrna" || GN.bad ? sideToggle(GN.side, true, "Each gene coloured by the run where its mRNA is more abundant") : ""}<span id="gn-valsay" class="${GN.bad ? "gerr" : "cat"}">${GN.bad ? `Cannot colour by mRNA abundance. ${esc(GN.bad)}` : GN.by === "mrna" && !GN.cmp ? "Pick a run under “Compare with” to see the difference." : ""}</span></span>`;
@@ -16536,6 +16670,8 @@ async function showMetabolism() {
     const [d, dB] = await Promise.all([mmData(run, k), sd === "diff" ? mmData(comparing(), k) : null]);
     if (!still()) return;
     const bad = d.error ? d : dB && dB.error ? Object.assign({}, dB, {error: `${labelOf(comparing())}: ${dB.error}`}) : null;
+    if (bad && bad.not_recorded) { MM.d = null; const lacks = d.error ? run : comparing();
+      content.innerHTML = `<section class="panel"><h2>Metabolism</h2>${sd === "diff" ? `<p><b>${esc(labelOf(lacks))}</b></p>` : ""}${notRecordedHTML(lacks, "Reaction fluxes")}</section>`; return; }
     if (bad) { MM.d = null; content.innerHTML = `<section class="panel"><h2>Metabolism</h2><p class="gerr">Failed to load the metabolic map: ${esc(bad.error)}</p></section>`; return; }
     const sameMap = MM.d && MM.map === k;
     const t = MM.seekT != null ? MM.seekT : MM.d && MM.run === run ? MM.d.time[MM.i] : null;
@@ -16820,7 +16956,7 @@ function mmSide(now = false) {
   const ex = d.exchange.map((x) => ({id: x.id, v: x.series[i]})).filter((x) => x.v).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 8);
   el.innerHTML = `<div class="mmsel">${sel}</div>
     <h3>${esc(d.title)}</h3>
-    <table class="idtab"><tr><th>Reactions drawn</th><td>${fmt(C.drawn)}</td></tr><tr><th>Matched to the model</th><td>${fmt(C.drawn_in_model)} <span class="cat">(others dashed)</span></td></tr><tr><th>Model reactions with flux in this run</th><td>${fmt(C.active)}</td></tr><tr><th>Of these, drawn</th><td>${fmt(C.on)} <span class="cat">(${Math.round(100 * C.flux_on)}% of total |flux|, summed over the run)</span></td></tr></table>
+    <table class="idtab"><tr><th>Reactions drawn</th><td>${fmt(C.drawn)}</td></tr><tr><th>Matched to the model</th><td>${fmt(C.drawn_in_model)} <span class="cat">(others dashed)</span></td></tr><tr><th>Model reactions with flux in this run</th><td>${fmt(C.active)}</td></tr><tr><th>Of these, drawn</th><td>${fmt(C.on)} <span class="cat">(${Math.round(100 * C.flux_on)}% of total |flux|, summed over the ${C.missing ? `recorded time steps: not every flux was recorded at ${fmt(C.missing)}` : "run"})</span></td></tr></table>
     <h3>Not on this map: largest fluxes at this time point${u ? ` (${u})` : ""}</h3>
     ${off.length ? `<ul class="mmlist">${off.map((o) => `<li><span>${rlink(o.id)}${supports("network") ? ` <button type="button" class="linklike" data-tonet-e="${esc(o.id)}" title="Show it in the whole network">→</button>` : ""}</span><span class="num">${gNum(o.v)}</span></li>`).join("")}</ul>` : `<p class="cat">No off-map reaction with non-zero flux at this time point.</p>`}
     <p class="cat">Top 10 at this time point among the ${fmt(d.off.length)} off-map reactions with the largest |flux| summed over the run${d.off_more ? `; ${fmt(d.off_more)} further reactions have non-zero flux` : ""}. Forward and reverse directions are listed separately.</p>
@@ -17522,7 +17658,7 @@ function mnSide(now = false) {
   const topList = MN.B ? "" : `
     ${row ? (top.length ? `<ul class="mmlist">${top.map((x) => `<li><button type="button" class="linklike mono" data-r="${esc(x.r)}">${esc(x.r)}</button><span class="num">${gNum(x.v)}</span></li>`).join("")}</ul>` : `<p class="cat">No reaction with non-zero flux.</p>`) : `<p class="cat">loading…</p>`}
     <p class="cat">Top 10 by |net flux|; negative = net reverse flux.</p>`;
-  const tops = d.time.length ? topHtml + topList : `<h3>Fluxes</h3><p class="cat">${esc(d.no_flux || "")}</p>`;   // none: why
+  const tops = d.time.length ? topHtml + topList : `<h3>Fluxes</h3>${d.run && d.no_flux ? notRecordedHTML(d.run, "Reaction fluxes") : `<p class="cat">${esc(d.no_flux || "")}</p>`}`;   // none: why
   const grouped = d.pathways ? `Pathway assignments and classes: ${esc(d.pathways.source)} (built locally${d.pathways.made ? ` on ${esc(d.pathways.made)}` : ""}; not distributed with the Explorer). Classes with fewer than three pathways are merged into "Other pathways". Reactions without a pathway: intercompartment transport, then the rest, grouped by shared metabolites.`
     : `No pathway annotation available: sections are groups of reactions connected by shared metabolites.${d.pathways_how ? ` To group by ${esc(d.pathways_source || "")} pathway, build the list locally from a release (its licence excludes it from the Explorer): <code>${esc(d.pathways_how)}</code>, then reload the page.` : ""}`;
   const about = `<details class="mmabout"><summary>Methods: network layout</summary>
@@ -17711,15 +17847,24 @@ $("#examples").addEventListener("click", (e) => {
   // never another run's data in silence: say which run the link asked for, why it is not shown,
   // and which run is shown instead (until another run is picked)
   const rb = document.getElementById("runbanner");
-  if (rb && runError) {
-    rb.innerHTML = `<b>Run in the link not opened:</b> ${esc(runError.replace(/\.?\s*$/, "."))}${pick ? ` Showing <b>${esc(runLabel(pick))}</b>.` : ""}`;
-    rb.hidden = false;
+  const gone = [];                        // what a link or this browser names that is not here any more: each said
+  if (runError) gone.push(`<b>Run in the link not opened:</b> ${esc(runError.replace(/\.?\s*$/, "."))}${pick ? ` Showing <b>${esc(runLabel(pick))}</b>.` : ""}`);
+  // the run opened last in this browser is not opened again, but one that is gone is not forgotten without a word
+  if (!asked && saved && !STATIC && !runState.runs.find((x) => x.name === saved)) {
+    const am = await fetch(`/api/meta?run=${encodeURIComponent(saved)}`).then((x) => x.json()).catch(() => null);
+    if (am && am.run_error) {
+      gone.push(`<b>The run opened last was not found:</b> ${esc(am.run_error.replace(/\.?\s*$/, "."))}`);
+      try { localStorage.removeItem("v2e-run"); } catch (e) { /* private */ }
+    }
   }
   const askedCmp = new URLSearchParams(location.search).get("compare");
   if (askedCmp && !runState.runs.find((x) => x.name === askedCmp)) {
-    await fetch(`/api/meta?run=${encodeURIComponent(askedCmp)}`).catch(() => null);
+    const am = await fetch(`/api/meta?run=${encodeURIComponent(askedCmp)}`).then((x) => x.json()).catch(() => null);
     runState.runs = await loadRuns(); r.runs = runState.runs;
+    if (!runState.runs.find((x) => x.name === askedCmp))
+      gone.push(`<b>Run to compare with not opened:</b> ${esc(((am && am.run_error) || `run “${askedCmp}” not found on this server`).replace(/\.?\s*$/, "."))}`);
   }
+  if (rb && gone.length) { rb.innerHTML = gone.join("<br>"); rb.hidden = false; }
   runState.compare = askedCmp && runState.runs.find((x) => x.name === askedCmp) ? askedCmp : null;
   VS_MODEL = runState.compare ? null : new URLSearchParams(location.search).get("vsmodel");   // checked once the models are read
   VS_RUN = VS_MODEL ? new URLSearchParams(location.search).get("vsrun") : null;

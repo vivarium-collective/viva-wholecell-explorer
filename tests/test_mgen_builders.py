@@ -41,7 +41,23 @@ def test_every_gene_has_its_rna_and_every_mrna_its_protein(built):
     assert all(g["gene_id"] in entries for g in genes)
     mrna = [g["gene_id"] for g in genes if kinds.get(g["gene_id"], "mRNA") == "mRNA"]
     assert all(f"{gid}_MONOMER" in entries for gid in mrna)
-    assert sum(1 for e in entries.values() if e["kind"] == "protein") == len(mrna)
+    assert sum(1 for e in entries.values() if e["kind"] == "protein" and not e.get("kept_as")) == len(mrna)
+
+
+def test_a_protein_amount_that_is_no_one_genes_has_a_page_that_says_so(built):
+    """Each amount the cell starts with is a gene's own protein's or has a page under the model's name for it."""
+    entries = built["name_index"]["entries"]
+    kept = {i: e["kept_as"] for i, e in entries.items() if e.get("kept_as")}
+    genes = {g["gene_id"]: g["symbol"] for g in _rows("genes.csv")}
+    shared = {s: [g for g, x in genes.items() if x == s] for s in genes.values() if s}
+    for s, ids in shared.items():
+        if len(ids) > 1:
+            assert kept[f"{s}_MONOMER"]["genes"] == ids and str(len(ids)) in kept[f"{s}_MONOMER"]["why"]
+    for i, k in kept.items():
+        assert entries[i]["gene"] is None and k["why"] and entries[i]["total_count"] is not None
+        assert all(i in entries[g]["see_kept"] for g in k["genes"])          # and each gene's page leads to it
+        assert all(f"{g}_MONOMER" == i or f"{g}_MONOMER" not in entries or i in entries[f"{g}_MONOMER"]["see_kept"] for g in k["genes"])
+    assert not set(kept) & set(built["regulation"]["monomers"])
 
 
 def test_every_complex_is_there_with_the_reaction_that_forms_it(built):

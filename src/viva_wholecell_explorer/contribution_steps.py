@@ -151,7 +151,7 @@ def compare_chain(a: list, b: list) -> "dict | None":
     return {"steps": steps, "ratio": y["share"] / x["share"], "few": round(least) if least < FEW else None}
 
 
-def upstream(run, series, reg: dict, species: str, ppgpp: "float | None" = None) -> dict:
+def upstream(run, series, reg: dict, species: str, ppgpp: "tuple | None" = None) -> dict:
     """What one run recorded upstream of a gene's steps: {step: [(key, label, unit, value, the page it has or None)]}.
     For its initiations, the factors with an effect on its units (bound copies per promoter), ppGpp where a unit responds
     to it, and all the cell's initiations, which it competes for; for a protein's translation, the ribosomes on its mRNA
@@ -178,7 +178,7 @@ def upstream(run, series, reg: dict, species: str, ppgpp: "float | None" = None)
             out["initiation"].append((f"tf:{j}", f"{name[:1].upper() + name[1:]} bound per promoter ({'activates' if sign > 0 else 'represses'})",
                                       "", v / of[j], tf["id"]))
     if ppgpp is not None and any(reg["tus"][u].get("ppgpp_fold") for u in tus):
-        out["initiation"].append(("ppgpp", "ppGpp", "µM", ppgpp, None))
+        out["initiation"].append(("ppgpp", "ppGpp", ppgpp[1], ppgpp[0], None))
     if "init" in series.a:
         ok = series.valid["init"][series.rows] & (series.rows >= 0)
         out["initiation"].append(("all_starts", "all the cell's initiations", "per min",
@@ -237,6 +237,8 @@ def reactions(fluxes, species: str, weight: np.ndarray) -> "dict | None":
     got = fluxes.per_tick(species)
     if got is None:
         return None
+    if not all(np.isfinite(v).all() for v in (*got["reactions"].values(), got["exchange"])):
+        return None                                          # a step not recorded: its parts would not be the whole
     later = np.cumsum(weight[::-1])[::-1]
     out = {k: float((v * later).sum()) for k, v in got["reactions"].items()}
     if got["exchange"].any():

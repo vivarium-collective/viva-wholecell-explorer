@@ -176,7 +176,7 @@ def check_views(index: dict, regulation: "dict | None" = None, catalog: "dict | 
 # --------------------------------------------------------------------------- #
 
 def explained_species(meta: dict) -> set:
-    """Recorded species a recording itself says have no page (and why): keys of the model's that name no
+    """Recorded species a recording itself says are no single gene's own (and why): keys of the model's that name no
     single gene, protein entries of non-coding genes."""
     keys = meta.get("unmatched_gene_keys") or {}
     return set(meta.get("non_coding_protein_entries") or []) | {f"{k}[c]" for k in keys} | \
@@ -194,12 +194,16 @@ def check_recording(index: dict, run, catalog: "dict | None" = None, report: "Re
           [f"{f.get('time')}: {f.get('mismatched_species')} species" for f in tc.get("failures") or []]
           or (["a step failed its check"] if tc.get("bulk_failed") else []),
           detail=f"{tc.get('n', 0)} steps checked")
+    r.add("recording", "each molecule is listed once (one listed twice has no count in the Explorer)",
+          [f"{s}: listed {n} times" for s, n in run.repeated_ids.items()], len(run.bulk_ids))
     owners = index_species(index)
     explained = explained_species(meta)
     r.add("recording", "every recorded species has a page, or the recording says why not",
           [s for s in run.bulk_ids if s not in owners and s not in explained], len(run.bulk_ids))
-    r.add("recording", "species the recording says have no page indeed have none",
-          [s for s in explained if s in owners and s in set(run.bulk_ids)], len(explained))
+    # a name that is no single gene's own may have a page of its own that says so (``kept_as``), never a gene's
+    r.add("recording", "species the recording says are no single gene's are on no gene's page",
+          [s for s in explained if s in owners and s in set(run.bulk_ids)
+           and not ((index["entries"][owners[s]].get("kept_as") or {}).get("why"))], len(explained))
     if catalog:
         procs = set((catalog.get("processes") or {}))
         r.add("recording", "every process credited in the ledger is one of the model's",
@@ -265,7 +269,7 @@ def check_pages(base: str, index: dict, run=None, sample: "int | None" = None,
     r.add("pages", "the run is in the Explorer's run list",
           [] if run.name in names else [f"/api/runs: {code} {(listing or {}).get('error', '') if isinstance(listing, dict) else listing}"
                                         if code != 200 else f"{run.name} not among {len(names)} listed"])
-    recorded = {s: i for i, s in enumerate(run.bulk_ids)}
+    recorded = run.species_index
     ends = {s: float(run.initial[i] + run.delta[run.offsets[i]:run.offsets[i + 1]][
         run.tick[run.offsets[i]:run.offsets[i + 1]] < len(run.times)].sum()) for s, i in recorded.items()}
     shown_wrong, missing, count_wrong, no_reason = [], [], [], []

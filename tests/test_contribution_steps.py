@@ -76,13 +76,13 @@ def test_few_initiations_are_said_and_a_step_with_nothing_to_divide_by_is_not_ma
 def test_what_is_upstream_of_the_initiations():
     n = 120
     s = Series(copies=[[2.0] * n, [2.0] * n], init=[[1.0] * n, [0.5] * n], p_ribo=[[6.0] * n], mrna=[[3.0] * n])
-    up = steps.upstream(_run(1), s, REG, "A[total]", 30.0)
+    up = steps.upstream(_run(1), s, REG, "A[total]", (30.0, "µM"))
     assert up["initiation"] == [("tf:0", "Lrp bound per promoter (represses)", "", 0.25, "T0"),       # not fis: no effect on it
                                 ("ppgpp", "ppGpp", "µM", 30.0, None), ("all_starts", "all the cell's initiations", "per min", 90.0, None)]
     assert [x[3] for x in up["translation"]] == [2.0, 6.0]
     pair = steps.pair_upstream([up], [up | {"initiation": up["initiation"][:1]}])
     assert [x["key"] for x in pair["initiation"]] == ["tf:0"]                         # only what both sides have
-    assert steps.upstream(_run(1), s, REG, "R[c]", 30.0)["initiation"][0][0] == "all_starts"      # its unit ignores ppGpp
+    assert steps.upstream(_run(1), s, REG, "R[c]", (30.0, "µM"))["initiation"][0][0] == "all_starts"      # its unit ignores ppGpp
 
 
 def test_a_subunit_limits_a_complex_only_when_it_is_used_up():

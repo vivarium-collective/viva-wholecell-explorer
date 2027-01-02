@@ -84,15 +84,22 @@ def _unit_run(columns: dict):
     return SimpleNamespace(times=np.array([1.0, 2.0]), meta={}, history_schema=lambda: t.schema, read_history=lambda cols: t)
 
 
-@pytest.mark.parametrize("family", FAMILIES)
-def test_a_recorded_column_has_the_unit_its_model_declares(family, monkeypatch):
-    units = whole_cell(family)["column_units"]
-    monkeypatch.setattr(run_view, "declared", lambda run: whole_cell(family))
+def test_a_recorded_column_has_the_unit_its_model_declares(monkeypatch):
+    units = {"listeners__growth__conc": "mM", "listeners__growth__rate": "1/s"}
+    monkeypatch.setattr(run_view, "declared", lambda run: {"column_units": units})
     got = run_view.recorded_columns(_unit_run({c: [3.0, 3.0] for c in units} | {"listeners__other__thing": [1.0, 2.0]}))
     shown = {c["column"]: c["unit"] for g in got["groups"] for c in g["columns"]}
-    assert units and shown == units | {"listeners__other__thing": ""}      # one no model states has none
+    assert shown == units | {"listeners__other__thing": ""}      # one no model states has none
 
 
-def test_a_unit_the_model_declares_goes_before_what_the_name_says():
-    assert run_view._column_unit("listeners__a__b_conc", {}) == "µM"
+def test_a_name_says_no_unit():
+    assert run_view._column_unit("listeners__a__b_conc", {}) == ""
     assert run_view._column_unit("listeners__a__b_conc", {"listeners__a__b_conc": "nM"}) == "nM"
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_a_models_panels_type_no_unit(family):
+    """Each quantity's unit is read from the model (units.py), so none is written here."""
+    spec = whole_cell(family)
+    assert "column_units" not in spec and not any("unit" in x for p in spec["panels"] for x in [p, *p["series"]])
+    assert not any("unit" in x for x in spec["extra"])

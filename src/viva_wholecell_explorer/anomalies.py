@@ -213,12 +213,27 @@ def medium_flag(run_media, conditions: dict, model: str) -> "dict | None":
                  f"medium. The model has conditions fitted for: {', '.join(sorted(fitted))}.")
 
 
+def ends_flag(ends: "dict | None", divided=True) -> "dict | None":
+    """The output stops before the end its run recorded (endings.py)."""
+    if not ends or ends.get("state") != "cut":
+        return None
+    from viva_wholecell_explorer.endings import clock
+    return _flag("warn", "output_cut", f"The output ends at {clock(ends['end_s'])}, before the recorded "
+                 f"{'division' if divided else 'end of the run'}: {ends['why']}.")
+
+
+def _mins(x: float) -> str:
+    """Minutes, to a tenth."""
+    return f"{round(x, 1):g}"
+
+
 def generation_flags(gens: list[dict], max_min: "float | None") -> dict:
     """Flags per generation of a lineage, from its summary (``gens`` rows:
     gen, duration_min, divided, final_dry_mass_fg)."""
     out = {g.get("gen"): [] for g in gens}
-    durations = [g["duration_min"] for g in gens if g.get("divided") and g.get("duration_min")]
-    masses = [g["final_dry_mass_fg"] for g in gens if g.get("divided") and g.get("final_dry_mass_fg")]
+    whole = [g for g in gens if g.get("divided") and not ends_flag(g.get("ends"))]
+    durations = [g["duration_min"] for g in whole if g.get("duration_min")]
+    masses = [g["final_dry_mass_fg"] for g in whole if g.get("final_dry_mass_fg")]
     med_t = statistics.median(durations) if len(durations) >= 3 else None
     med_m = statistics.median(masses) if len(masses) >= 3 else None
     for g in gens:
@@ -228,13 +243,17 @@ def generation_flags(gens: list[dict], max_min: "float | None") -> dict:
             continue
         if not g.get("divided"):
             hit = max_min and d is not None and d >= max_min - 0.5
-            f.append(_flag("warn", "no_division", f"Did not divide: ran {d:g} min"
+            f.append(_flag("warn", "no_division", f"Did not divide: ran {_mins(d)} min"
                            + (f", to the {max_min:g}-min limit" if hit else "") + "."))
+            continue
+        cut = ends_flag(g.get("ends"))
+        if cut:                               # its length and last mass may be the cut output's, not the cell's
+            f.append(cut)
             continue
         if med_t and d and not LOW <= d / med_t <= HIGH:
             f.append(_flag("warn", "long" if d > med_t else "short",
-                           f"{'Long' if d > med_t else 'Short'} generation: {d:g} min (lineage median "
-                           f"{med_t:g} min; flagged outside {LOW:g}–{HIGH:g}× the median)."))
+                           f"{'Long' if d > med_t else 'Short'} generation: {_mins(d)} min (lineage median "
+                           f"{_mins(med_t)} min; flagged outside {LOW:g}–{HIGH:g}× the median)."))
         m = g.get("final_dry_mass_fg")
         if med_m and m and not LOW <= m / med_m <= HIGH:
             f.append(_flag("warn", "mass", f"Atypical dry mass at division: {m:.0f} fg (lineage median "

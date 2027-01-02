@@ -79,7 +79,8 @@ def _lists(obj, path="$"):
             yield from _lists(v, f"{path}.{k}")
 
 
-def test_summary_is_a_few_numbers_with_their_times_and_a_citation(tmp_path, refs):
+def test_summary_is_a_few_numbers_with_their_times_and_a_citation(tmp_path, refs, monkeypatch):
+    monkeypatch.setattr(run_view, "declared", lambda run: {"column_units": {OUT: "fg"}})
     r = _lineage(tmp_path)
     t0, t1 = TIME[1], TIME[4]
     s, e = ask.summarize(r, refs, _meas(r), OUT, t0, t1), expected(SERIES, t0, t1)
