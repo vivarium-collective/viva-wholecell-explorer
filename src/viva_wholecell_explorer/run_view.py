@@ -595,6 +595,51 @@ class ReactionFluxes:
         return (run.dir / ReactionFluxes.FILE).exists()
 
 
+class RecordedRates:
+    """Each reaction's net flux as the run's recorder kept it (``ReactionFluxes``), in the run's own unit and never
+    converted: its mean over the steps it was recorded, and its value at each. Signed: negative runs the equation backwards."""
+
+    def __init__(self, run: "RunLedger"):
+        f = ReactionFluxes(run)
+        self.unit, self._f, self._idx = f.unit, f, {r: k for k, r in enumerate(f.rxn_ids)}
+        ok = np.isfinite(f.flux_t)
+        n, total = ok.sum(axis=1), np.where(ok, f.flux_t, 0.0).sum(axis=1, dtype=np.float64)
+        self.of_steps = int(f.flux_t.shape[1])
+        self.steps = {r: int(k) for r, k in zip(f.rxn_ids, n)}
+        self.mean = {r: float(t / k) if k else None for r, t, k in zip(f.rxn_ids, total, n)}
+        self.ran = {r: bool(x) for r, x in zip(f.rxn_ids, (np.where(ok, f.flux_t, 0.0) != 0).any(axis=1))}
+
+    def series(self, rid: str) -> "dict | None":
+        j = self._idx.get(rid)
+        if j is None:
+            return None
+        return {"time": self._f.row_time.tolist(), "rate": self._f.flux_t[j].astype(np.float64).tolist(), "unit": self.unit}
+
+    def stats(self, rid: str) -> dict:
+        """As ``rate_stats``, without the sums over the steps: in this unit they are no number of reactions."""
+        v = self._f.flux_t[self._idx[rid]].astype(np.float64)
+        of, v = len(v), v[np.isfinite(v)]
+        lost = of - len(v)
+        return {"mean": float(v.mean()) if len(v) else None, "peak": float(v[np.argmax(np.abs(v))]) if len(v) else None,
+                "turnovers": None, "net": float(v.mean()) if len(v) and not lost else None,
+                "active_frac": float((v != 0).mean()) if len(v) else None,
+                "n_ticks": int(len(v)), **({"missing": lost, "of_ticks": of} if lost else {})}
+
+    def turnover(self, stoich: dict) -> dict:
+        """species id -> (made, used) by the reactions ``stoich`` ({reaction: {species: coefficient}}), from their mean
+        fluxes; (None, None) for one with a reaction that was not recorded at every step."""
+        out: dict = {}
+        for rid, parts in stoich.items():
+            if rid not in self.mean:
+                continue
+            whole = self.steps[rid] == self.of_steps
+            for sp, c in parts.items():
+                a = out.get(sp, (0.0, 0.0))
+                x = c * self.mean[rid] if whole else None
+                out[sp] = (None, None) if x is None or a[0] is None else (a[0] + max(x, 0.0), a[1] + max(-x, 0.0))
+        return out
+
+
 class MetabolismFluxes:
     """Per-tick FBA reaction fluxes for a run, from its parquet output.
 
