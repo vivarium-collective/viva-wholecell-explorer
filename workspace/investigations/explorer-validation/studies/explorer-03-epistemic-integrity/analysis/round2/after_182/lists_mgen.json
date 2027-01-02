@@ -1,0 +1,115 @@
+{
+ "metabolites": {
+  "run columns": {
+   "start": "Start of run",
+   "end": "End of run",
+   "net": "Net change",
+   "made": "FBA production (mmol/gDW/h)",
+   "used": "FBA consumption (mmol/gDW/h)"
+  },
+  "paired": [
+   "start",
+   "end",
+   "net"
+  ],
+  "said in another unit": [
+   "FBA production (molecules/s)",
+   "FBA consumption (molecules/s)"
+  ],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "proteins": {
+  "run columns": {
+   "start": "At start of run",
+   "end": "at end",
+   "net": "Net"
+  },
+  "paired": [
+   "start",
+   "end",
+   "net"
+  ],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "complexes": {
+  "run columns": {
+   "start": "Start of run",
+   "end": "End of run",
+   "net": "Net change"
+  },
+  "paired": [
+   "start",
+   "end",
+   "net"
+  ],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "tus": {
+  "run columns": {},
+  "paired": [],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": "this_none",
+  "said though the units are the same": []
+ },
+ "tfs": {
+  "run columns": {},
+  "paired": [],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": "this_none",
+  "said though the units are the same": []
+ },
+ "reactions": {
+  "run columns": {
+   "rate": "Mean net flux (mmol/gDW/h)"
+  },
+  "paired": [],
+  "said in another unit": [
+   "Mean net flux (reactions/s)"
+  ],
+  "not paired though no unit named": [],
+  "why": "other_unit",
+  "said though the units are the same": []
+ },
+ "processes": {
+  "run columns": {
+   "made": "Molecules produced (run total)",
+   "used": "Molecules consumed (run total)",
+   "touched": "Species modified"
+  },
+  "paired": [
+   "made",
+   "used",
+   "touched"
+  ],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "unique": {
+  "run columns": {},
+  "paired": [],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ },
+ "parameters": {
+  "run columns": {},
+  "paired": [],
+  "said in another unit": [],
+  "not paired though no unit named": [],
+  "why": null,
+  "said though the units are the same": []
+ }
+}
