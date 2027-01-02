@@ -73,7 +73,19 @@ def test_rates_in_two_units_are_not_set_side_by_side(kept):
     assert catalog.overlay_model_run(own, per_s, "other", "r") is own
     assert catalog.overlay_model_run(own, own, "other", "r") is not own                   # the same unit: paired
     h = NS(_other_rows=lambda k, q: (per_s, "r"))
-    assert server.Handler._vs_run_columns(h, "reactions", {"vsmodel": "m", "vsrun": "r"}, own, "own")[3]["vs_run_wanted"] == "other_unit"
+    said = server.Handler._vs_run_columns(h, "reactions", {"vsmodel": "m", "vsrun": "r"}, own, "own")[3]
+    assert said["vs_run_wanted"] == "other_unit" and said["vs_units"] == [own[0][-1]["label"]]
+
+
+def test_columns_left_out_for_their_unit_are_named_when_others_pair():
+    def built(unit):
+        cols = [catalog.col("name", "Name", "link"), catalog.col("start", "Start of run", "num", True), dict(catalog.col("made", f"Made ({unit})", "num", True), unit=unit)]
+        return cols, [{"id": "a", "vs_match": "a", "vs_ids": ["a"], "start": 1, "made": 2.0}], [], {"vs_other": "other"}
+    say = lambda mine, other: server.Handler._vs_run_columns(NS(_other_rows=lambda k, q: (built(other), "r")), "metabolites", {"vsmodel": "m", "vsrun": "r"}, built(mine), "own")  # noqa: E731
+    cols, rows, _, said = say("per s", UNIT)
+    assert said["vs_paired"] == 1 and said["vs_units"] == [f"Made ({UNIT})"] and rows[0]["vs_start"] == 1
+    assert "vs_made" not in {c["key"] for c in cols}
+    assert "vs_units" not in say(UNIT, UNIT)[3] and say(UNIT, UNIT)[3]["vs_paired"] == 2          # the same unit: paired, nothing to say
 
 
 def _handler(r):
@@ -182,3 +194,43 @@ def test_the_pages_say_that_nothing_binds(run):  # noqa: F811
       x.innerHTML = tfPanel({tf: {name: "T", gene: "t", type_label: "always active", n_targets: 0, represses: 0, activates: 0, targets: [], listed_unfitted: [], run: {no_binding: true, mean: null}}});
       return [x.querySelector("#tf-nobinding").textContent, x.textContent.includes("promoter-bound copies")];""")
     assert got == ["No promoter occupancy to show: no process in this run binds transcription factors to promoters.", False]
+
+
+@pytest.mark.parametrize("asked, known, kept", [("o@main", True, True), ("gone@main", True, False), ("o@main", False, False)])
+def test_a_links_comparison_is_in_the_first_list_drawn(browser, asked, known, kept):  # noqa: F811
+    """However late the models to compare with are read; one that is not there, or cannot be read, does not hold the page up."""
+    from urllib.parse import parse_qs, urlparse
+
+    from test_page_code import PAGE
+    context, late, lists = browser.new_context(), [], []
+    p = context.new_page()
+
+    def answer(route):
+        u = urlparse(route.request.url)
+        if u.netloc != "explorer.test":
+            return route.abort()
+        if u.path == "/":
+            return route.fulfill(content_type="text/html", body=PAGE.read_text(encoding="utf-8"))
+        if u.path == "/api/models":
+            return late.append(route)
+        if u.path == "/api/catalog" and parse_qs(u.query).get("kind") == ["reactions"]:
+            lists.append(parse_qs(u.query).get("vsmodel"))
+        route.fulfill(json={"/api/runs": {"runs": [{"name": "r1"}]}, "/api/meta": {"compare_models": ["o@main"], "git_commit": "c", "sim_data_sha256": "s", "model_repo": "m", "cache_dir": "/c"}}.get(u.path, {}))
+    p.route("**/*", answer)
+    try:
+        p.goto(f"http://explorer.test/?run=r1&vsmodel={asked}&vsrun=r2#browse=reactions", wait_until="domcontentloaded")
+        for _ in range(100):
+            if late:
+                break
+            p.wait_for_timeout(50)
+        p.wait_for_timeout(400)                                  # time enough to draw the list too early
+        assert late and lists == []
+        for r in late:
+            r.fulfill(json={"model": {"key": "this", "name": "m"}, "compare": [{"key": "o@main", "name": "o"}]}) if known else r.fulfill(status=500, body="no")
+        for _ in range(100):
+            if lists:
+                break
+            p.wait_for_timeout(50)
+        assert lists and lists[0] == ([asked] if kept else None)
+    finally:
+        context.close()

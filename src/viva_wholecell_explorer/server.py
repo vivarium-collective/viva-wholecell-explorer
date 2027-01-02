@@ -3557,7 +3557,8 @@ class Handler(BaseHTTPRequestHandler):
         """This list's run columns with the compared model's run's beside them (``catalog.overlay_model_run``),
         after ``overlay_model``. When none pair, ``vs_run_wanted`` in the summary says why, for the page to tell:
         ``other`` (no run of the other model picked), ``this`` (no run of this one open), ``this_none`` or
-        ``other_none`` (that model's run records none of this list's figures), or ``other_unit`` (in another unit)."""
+        ``other_none`` (that model's run records none of this list's figures), or ``other_unit`` (in another unit).
+        ``vs_units`` names the other run's columns left out for their unit, also when others pair."""
         if kind not in matching_mod.KINDS:
             return built
         mine = any(c.get("run") and c.get("kind") in catalog_mod.PAIRED_KINDS for c in built[0])
@@ -3572,10 +3573,10 @@ class Handler(BaseHTTPRequestHandler):
         if not mine:
             return say("this_none", vs_run=their_run)
         got = catalog_mod.overlay_model_run(built, theirs, built[3].get("vs_other") or qs["vsmodel"], their_run)
+        units = catalog_mod.in_another_unit(built[0], theirs[0])
         if got is not built:
-            return got
-        keys = lambda b: {c["key"] for c in b[0] if c.get("run") and c.get("kind") in catalog_mod.PAIRED_KINDS}  # noqa: E731
-        return say("other_unit" if keys(built) & keys(theirs) else "other_none", vs_run=their_run)
+            return got[:3] + (dict(got[3], vs_units=units),) if units else got
+        return say("other_unit", vs_run=their_run, vs_units=units) if units else say("other_none", vs_run=their_run)
 
     _vol_cache: dict = {}
 
