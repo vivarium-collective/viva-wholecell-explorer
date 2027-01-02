@@ -81,6 +81,22 @@ def run_counts(change: dict, e: dict) -> "dict | None":
     return {"start": s0, "end": s1, "net": s1 - s0}
 
 
+def mark_not_recorded(index, rows, run) -> int:
+    """Marks the rows without a count because the run did not record the molecule (``no_count``, said in place of their
+    dashes), and how many they are. An id the run lists twice is not one of them (the list says those on their own), nor
+    is an amount kept under a name that is no gene's own. ``run`` None: the counts are not from its molecule list."""
+    twice = getattr(run, "repeated_ids", None) or {}
+    n = 0
+    for r in rows:
+        if r.get("start") is not None or r.get("kept_as"):
+            continue
+        if any(c["species"] in twice for c in (index.entries.get(r["id"]) or {}).get("compartments", [])):
+            continue
+        r["no_count"] = True
+        n += 1
+    return n
+
+
 def _compartments(index) -> dict:
     """The model's compartments, tag -> name, in its own order (its name index's meta)."""
     return dict((getattr(index, "meta", None) or {}).get("compartments") or {})
@@ -217,6 +233,8 @@ def metabolites(index, run=None, mf=None, rates=None):
     summary = {"total": len(rows)}
     if turnover is not None:
         summary["fba_active"] = sum(1 for r in rows if (r.get("made") or 0) > 0 or (r.get("used") or 0) > 0)
+    if change is not None:
+        summary["not_recorded"] = mark_not_recorded(index, rows, run)
     return cols, rows, filters, summary
 
 
@@ -300,6 +318,8 @@ def proteins(index, reg, run=None, series=None):
     summary = {"total": len(rows)}
     if series is not None:
         summary["never_transcribed"] = sum(1 for r in rows if r["initiations"] == 0) if started else None
+    if series is not None or change is not None:
+        summary["not_recorded"] = mark_not_recorded(index, rows, None if series is not None else run)
     return cols, rows, filters, summary
 
 
@@ -436,7 +456,7 @@ def complexes(index, reg, run=None, free_subunits=True):
     summary = {"total": len(rows)}
     if change is not None:
         summary["never_present"] = sum(1 for r in rows if r.get("start") == 0 and r.get("end") == 0)
-        summary["not_recorded"] = sum(1 for r in rows if r.get("start") is None)
+        summary["not_recorded"] = mark_not_recorded(index, rows, run)
     return cols, rows, filters, summary
 
 
