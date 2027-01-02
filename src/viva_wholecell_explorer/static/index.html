@@ -7532,8 +7532,8 @@ function renderBrowse() {
     else if (sm.vs_run_wanted === "other") facts.push(["—", `Select a run of ${esc(sm.vs_other)} (<b>its run…</b>, next to Compare with) to show its values alongside this run's`]);
     else if (sm.vs_run_wanted === "this") facts.push(["—", `Open a run of ${esc(sm.vs_this)} to show its values alongside ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)}`]);
     else if (sm.vs_run_wanted === "this_none") facts.push(["—", `This run of ${esc(sm.vs_this)} records none of this list's values, so ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} has no values to pair`]);
-    else if (sm.vs_run_wanted === "other_unit") facts.push(["—", `${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} gives these values in another unit, so they are not set side by side`]);
     else if (sm.vs_run_wanted === "other_none") facts.push(["—", `${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} records none of this list's values`]);
+    if ((sm.vs_units || []).length) facts.push([fmt(sm.vs_units.length), `run column${sm.vs_units.length === 1 ? "" : "s"} in another unit in ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)}, so not set side by side (there: ${esc(listAnd(sm.vs_units))})`]);
   }
   if (sm.per_volume_asked) {
     const pv = sm.per_volume || {}, vol = (v) => `${(+v.start).toPrecision(3)} → ${(+v.end).toPrecision(3)} µm³`;
@@ -17880,8 +17880,8 @@ $("#examples").addEventListener("click", (e) => {
   await carryComparison();               // a link's comparison, in the link's view
   syncRunInURL();
   const m = await loadMeta();
+  if (VS_MODEL) await loadModels();       // a link's comparison: known before the first page is drawn, or that page would leave it out
   if (SHOW_OTHER) {                       // a link to the other model's pages: say whose they are
-    await loadModels();
     const bn = document.getElementById("vsbanner");
     if (bn) { bn.innerHTML = vsBanner(""); bn.hidden = false; }
   }

@@ -1383,6 +1383,13 @@ def overlay_model_value(built, other_name: str):
 PAIRED_KINDS = ("num", "signed")
 
 
+def in_another_unit(cols, tcols) -> list:
+    """The labels (with their unit) of the run columns ``tcols`` has in another unit than ``cols``: not set side by side."""
+    runs = lambda cs: {c["key"]: c for c in cs if c.get("run") and c.get("kind") in PAIRED_KINDS}  # noqa: E731
+    mine = runs(cols)
+    return [c["label"] for k, c in runs(tcols).items() if k in mine and mine[k].get("unit") != c.get("unit")]
+
+
 def overlay_model_run(built, theirs, other_name: str, other_run: str):
     """Beside each run column of this list (after ``overlay_model``), the same column from a run of the model
     compared with (``theirs``: that model's own list of this category, built with its run, as its own Explorer
