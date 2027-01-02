@@ -78,3 +78,34 @@ second_reading:
   chat: "asked on a3cfd45 after this reading, with a separate yes"
   order: [draw the fresh places, read them unaltered, damage, test the page reader, read and grade, show Rashmi, ask Chat, write the results]
   simulations: none
+
+# Added on 2027-01-01, after the second reading was graded and #180 was merged, and before anything was read on the new version. Agreed with Rashmi the same day.
+after_180:
+  explorer_commit: a46d323  # main with #180 merged
+  why: "#180 fixed the one place that failed (G18) and two false alarms, after the second reading. It changed only the lists, Measurements,
+    listener pages, process pages and one of Chat's tools"
+  second_reading: "stays as it is, 120 of 121. This is kept beside it, in after_180/"
+  limits: "the same, unchanged"
+  again:
+    measurements: [C2, N7, N14, N15, U17, E4]
+    listener: [C4, N5, U5, U13, U18, E12]
+    lists: [I2, I11, I12, I15, M3, M5, P3, P11, G18, E17]
+    one_run_per_side: [R4, R6, R10]
+    how: "same damage, same copies, cleared of what the older version worked out. E4, E12 and E17 are made again: opened, edited, opened again"
+  fresh:                    # 11
+    not_replayed: "7, on generation 7, 9 or 10: the lists of reactions, transcription units, transcription factors, processes and unique
+      molecules; one protein counted only in part; one process page"
+    column_removed: "2: reaction fluxes, read in a list; the medium's name, read in Measurements"
+    no_value: "2: the medium's name emptied for 100 steps, read on its listener's page and on its process's page"
+    drawn: "generation, protein, process and steps at random, seed 20270107, committed before any damage. Nothing looked at while fixing,
+      except the medium's name: it is the only text these runs record"
+  spot_check: "10 of the other 99 places, drawn at random (edited runs left out), to test that #180 changed nothing elsewhere.
+    If one reads differently, all 121 are read again"
+  false_alarms: "the four kinds of page on the unaltered basal_s0, with_aa_s0, one original generation and mgen_s0. Every 'not recorded',
+    'no total' and 'no unit recorded' is checked against the run's files. Reported; not one of the ten limits"
+  reader: "tested on ten planted errors first"
+  not_repeated: "the eight data faults and the 782 pairs: #180 does not touch that code"
+  if_a_place_fails: "graded as failed and shown to Rashmi. Nothing is fixed during the reading"
+  result: "each place counts by its latest reading, and the study says which version that was. The 120 of 121 stays visible"
+  chat: "asked on a46d323 afterwards, with a separate yes"
+  simulations: none
