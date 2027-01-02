@@ -1635,6 +1635,26 @@ def _scalar_columns(schema) -> "tuple[list, list]":
     return scalars, vectors
 
 
+def _text_columns(schema) -> list:
+    """The columns that hold a text at each time step (the name of the medium)."""
+    import pyarrow as pa
+    return [f.name for f in schema if f.name not in _SKIP and (pa.types.is_string(f.type) or pa.types.is_large_string(f.type))]
+
+
+def _texts(run, schema) -> list:
+    """Each text column the run kept: its first and last text, and the time steps without one."""
+    names = _text_columns(schema)
+    t = history_table(run, ["global_time"] + names) if names else None
+    out = []
+    for c in names:
+        v = t[c].to_pylist() if c in t.column_names else []
+        have = [x for x in v if x]                        # an empty text is none (often written before the value exists)
+        if have:
+            out.append({"column": c, "label": _column_label(c), "first": have[0], "last": have[-1],
+                        "constant": len(set(have)) == 1, "missing": sum(not x for x in v[1:]), "steps": len(v)})
+    return out
+
+
 def column_species(lineage) -> dict:
     """distilled column -> bulk species id, as the run's own distilled_manifest.json
     records it (``bulk_species_extracted``); {} when the run has no manifest."""
@@ -1803,7 +1823,7 @@ def recorded_columns(run, max_points: "int | None" = None, index=None) -> dict:
     order = sorted(groups, key=lambda g: (g == OWN_COLUMNS, g))
     return {"time": time[idx].tolist(), "n_ticks": n, "n_drawn": int(len(idx)), "events": events,
             "groups": [{"name": g, "columns": sorted(groups[g], key=lambda x: x["label"])} for g in order],
-            "vectors": sorted(vectors),
+            "vectors": sorted(vectors), "texts": _texts(run, schema),
             # lists of decimals (by their stored type: the lists are not read here) whose unit the model does not give
             "vectors_no_unit": sorted(c for c in vectors if not _column_unit(c, units)
                                       and pa.types.is_floating(schema.field(c).type.value_type)),

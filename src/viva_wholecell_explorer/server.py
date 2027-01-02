@@ -3262,8 +3262,19 @@ class Handler(BaseHTTPRequestHandler):
             base, _ = self._catalog_rows(kind, qs, model_only=True)
             if base is None:
                 return None
-            hit = self._catalog_cache[key] = catalog_mod.overlay_recorded(base, rec, kind)
+            hit = self._catalog_cache[key] = self._with_lacking(kind, catalog_mod.overlay_recorded(base, rec, kind))
         return hit
+
+    def _with_lacking(self, kind, built, rate_error=None):
+        """The list, saying which of its run columns this run did not record (summary ``lacks``), or that its reaction
+        fluxes are there but could not be read (``rate_error``)."""
+        cols, rows, filters, summary = built
+        fluxes = not rate_error and any(r.get("type") == "metabolic" for r in self.index.reactions.values())
+        summary = dict(summary, lacks=catalog_mod.lacking(kind, rows, fluxes))
+        summary["lacks_changes"] = bool(summary["lacks"]) and kind in catalog_mod.FROM_CHANGES
+        if rate_error and kind in ("metabolites", "reactions"):
+            summary["rate_error"] = rate_error
+        return cols, rows, filters, summary
 
     def _catalog_rows(self, kind, qs, model_only=False):
         """(columns, rows, filters, summary) for one category, model and run."""
@@ -3368,6 +3379,8 @@ class Handler(BaseHTTPRequestHandler):
             return built, None
         else:
             return None, None
+        if run_ok:
+            built = self._with_lacking(kind, built, None if out.get("rate_not_recorded") else out.get("rate_error"))
         self._catalog_cache[key] = built
         return built, (run.name if run_ok else None)
 

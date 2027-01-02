@@ -449,6 +449,9 @@ def measurements(catalog: "dict | None", recorded: "dict | None") -> dict:
                      no_unit=not f["unit"] and bool(c.get("no_unit")))
             if how:
                 f["derived"] = how                # the run computed it; placed here by its name
+        for c in recorded.get("texts") or []:            # a text at each time step: shown, never plotted
+            f = lst(listener_of(c["column"]))["fields"].setdefault(c["column"], {"column": c["column"], "label": c["label"], "unit": ""})
+            f.update(c, recorded=True, array=False, text=True, no_unit=False)
         for col in recorded.get("vectors") or []:
             f = lst(listener_of(col))["fields"].setdefault(col, {
                 "column": col, "label": _column_label(col), "unit": _column_unit(col, units), "array": True})

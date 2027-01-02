@@ -2476,6 +2476,8 @@ function notRecordedHTML(name, what) {
 }
 // beside a value, or a first and last one: the time steps at which the run has none
 const constGap = (c) => c.missing ? `; no value at ${fmt(c.missing)} of ${fmt(c.steps)} time steps` : "";
+// a field that holds a text at each time step: what it says, and whether that changed
+const textVal = (f) => `${f.constant ? `<span class="cat">constant</span> ${esc(f.first)}` : `${esc(f.first)} → ${esc(f.last)}`}<span class="cat">${constGap(f)}</span>`;
 function needsReplayHTML(run, what = "Per-process changes, timing, execution order within a time step, and allocation") {
   if (cacheGone(run.name)) return cacheGoneHTML(run, what);
   const r = run.recorded;
@@ -7471,6 +7473,7 @@ function browseCell0(c, r) {
   }
   const note = (r.notes || {})[c.key];                 // what a mean leaves out: said where it is shown
   if (note && v != null) return browseCell0(c, {...r, notes: null}).replace(/^<td([^>]*)>(.*)<\/td>$/s, (m, at, x) => `<td${at} title="${esc(note)}">${x}<span class="cat" aria-label="${esc(note)}">*</span></td>`);
+  if (v == null && r.no_total && ["start", "end", "net", "made", "used"].includes(c.key)) return `<td class="num cat" title="Not counted in this run: ${esc(r.no_total)}">no total</td>`;
   if (v == null && r.no_count && ["start", "end", "net", "made", "used"].includes(c.key)) return `<td class="num cat">not recorded</td>`;
   if (v == null || v === "") return `<td class="num cat"${note ? ` title="${esc(note)}"` : ""}>${note ? "not recorded" : "—"}</td>`;
   if (c.kind === "num") return `<td class="num">${v !== 0 && Math.abs(v) < 0.01 ? sci(Math.abs(v)) : Math.abs(v) >= 1e4 ? compact(v) : Math.abs(v) >= 10 || Number.isInteger(v) ? fmt(Math.round(v)) : (+v).toPrecision(2)}</td>`;
@@ -7541,6 +7544,9 @@ function renderBrowse() {
   if (sm.ran != null) facts.push([`${fmt(sm.ran)} / ${fmt(sm.metabolic)}`, "metabolic reactions carrying flux in the run"]);
   if (sm.never_present != null) facts.push([fmt(sm.never_present), "never present in the run"]);
   if (sm.not_recorded) facts.push([fmt(sm.not_recorded), "not recorded in this run"]);
+  if (sm.no_total) facts.push([fmt(sm.no_total), "with no total: some of their copies were not counted in this run"]);
+  if ((sm.lacks || []).length) facts.push(["—", `${esc(listAnd(sm.lacks))} ${sm.lacks_changes ? "not shown: worked out from the changes made by each process, which are not recorded in this run" : "not recorded in this run"}`]);
+  if (sm.rate_error) facts.push(["—", `Reaction fluxes could not be read: ${esc(sm.rate_error)}`]);
   if ((sm.repeated_ids || []).length) facts.push([fmt(sm.repeated_ids.length), `listed more than once in this run, so no count is shown: ${sm.repeated_ids.slice(0, 5).map((s) => `<span class="mono">${esc(s)}</span>`).join(", ")}${sm.repeated_ids.length > 5 ? ", …" : ""}`]);
   if (sm.silent != null) facts.push([fmt(sm.silent), "with no transcription initiations in the run"]);
   if (sm.all_numbers != null) facts.push([fmt(sm.all_numbers), "entries across all subcategories (every entry of every table)"]);
@@ -14002,8 +14008,8 @@ async function showMeasure(area) {
     return `<span class="cat" title="Fixed-length array; element identities unknown">array (${fmt(p.n)} elements) per time step${where(p)}</span>`;
   };
   const fieldRow = (L, f, vs = false) => {
-    const drawn = f.recorded && !f.array;
-    const val = !f.recorded ? `<span class="cat">not recorded in this run</span>` : f.array ? `<span data-listcol="${esc(f.column)}">${listText(f.per, f.column)}</span>`
+    const drawn = f.recorded && !f.array && !f.text;
+    const val = !f.recorded ? `<span class="cat">not recorded in this run</span>` : f.text ? textVal(f) : f.array ? `<span data-listcol="${esc(f.column)}">${listText(f.per, f.column)}</span>`
       : f.constant && f.first === 0 && f.why_zero ? whyTxt(f.why_zero, "0")
       : f.constant ? `<span class="cat">constant</span> ${valTxt(f.first)}<span class="cat">${constGap(f)}</span>` : `${valTxt(f.first)} → ${valTxt(f.last)}<span class="cat">${constGap(f)}</span>`;
     const about = (f.links || []).length ? ` <span class="cat">· about ${f.links.map((l) => `<a href="#id=${encodeURIComponent(l.id)}">${esc(String(l.name || l.id).replace(/^unique:/, "").replace(/_/g, " "))}</a>`).join(", ")}</span>` : "";
@@ -14019,7 +14025,7 @@ async function showMeasure(area) {
   const lsec = (L, vs = false) => `<section class="panel span-2${vs ? " cmpview" : ""}" style="margin-bottom:16px" id="lst-${vs ? "vs-" : ""}${esc(L.name)}">
       <div class="phead mhead"><div><h2 class="ptitle">${esc(L.label)}</h2>
         <div class="psub">${(vs ? VS_RUN : hasRun) ? `${L.n_recorded} of ${L.n_fields} recorded in ${vs ? "its" : "this"} run` : `${L.n_fields} fields`}${L.writers.length ? ` · written by ${L.writers.map((w) => `<a href="#id=${encodeURIComponent("process:" + w.path)}">${esc(w.label)}</a>`).join(", ")}` : ""}</div></div>
-        ${L.fields.some((f) => f.recorded && !f.array) ? `<a class="more" style="margin:0" href="#listener=${encodeURIComponent(L.name)}">Plots →</a>` : ""}</div>
+        ${L.fields.some((f) => f.recorded && !f.array && !f.text) ? `<a class="more" style="margin:0" href="#listener=${encodeURIComponent(L.name)}">Plots →</a>` : ""}</div>
       <div class="tablewrap"><table class="mtab mfields"><colgroup><col class="mname"><col class="munit"><col></colgroup><thead><tr><th>Measurement</th><th>Unit</th><th class="num">Value (start → end of generation)</th></tr></thead>
         <tbody>${L.fields.map((f) => fieldRow(L, f, vs)).join("")}</tbody></table></div></section>`;
   // comparing with another model: what it records in each area, from its run, under this model's (its links
@@ -14140,7 +14146,8 @@ async function showRecorded(focus = null, only = null) {
   const whyOf = {};
   if (only) ((await measurementsFor()).areas || []).forEach((a) => a.listeners.forEach((L) => (L.fields || []).forEach((f) => { if (f.why_zero) whyOf[f.column] = f.why_zero; })));
   // what the model declares for this listener and the run has not: named, not left out without a word
-  const unkept = only ? ((await measurementsFor()).areas || []).flatMap((a) => a.listeners).filter((L) => L.name === only).flatMap((L) => L.fields || []).filter((f) => !f.recorded) : [];
+  const own = only ? ((await measurementsFor()).areas || []).flatMap((a) => a.listeners).filter((L) => L.name === only).flatMap((L) => L.fields || []) : [];
+  const unkept = own.filter((f) => !f.recorded), texts = own.filter((f) => f.text);
   const valTxt = (v) => v == null ? "—" : Math.abs(v) >= 1000 ? compact(v) : Number.isInteger(v) ? fmt(v) : (+v.toPrecision(3)).toString();
   side.innerHTML = `
     <span class="kind">${only ? "listener" : "recorded data"}</span>
@@ -14166,6 +14173,7 @@ async function showRecorded(focus = null, only = null) {
     <div class="runhead"><h2>${only ? esc(only.replace("_listener", "").replace(/_/g, " ")) : "Recorded data"}</h2>
       ${E.length && !(linDir && lineageView()) ? `<span class="cat">Dashed lines: initiation at ${E.map((e) => clock(e.t)).join(", ")}</span>` : ""}</div>
     ${thinNote(d) ? `<p class="cat" style="margin:-6px 0 10px">${thinNote(d)}</p>` : ""}
+    ${texts.length ? `<p class="cat" id="rec-texts" style="margin:-6px 0 10px">${texts.map((f) => `<b title="${esc(f.column)}">${esc(f.label)}</b>: ${textVal(f)}`).join("; ")}</p>` : ""}
     ${unkept.length ? `<p class="cat" id="rec-notkept" style="margin:-6px 0 10px">Not recorded in this run: ${unkept.map((f) => `<b title="${esc(f.column)}">${esc(f.label)}</b>`).join(", ")} (the model declares ${unkept.length === 1 ? "it" : "them"} for this listener).</p>` : ""}
     ${isRecorded(x) ? `<div class="note" style="margin:-6px 0 14px">All recorded output of this generation (${esc(kept)}). Per-process attribution, the execution order within a time step and the process map require a <a href="#lineage=${encodeURIComponent(x.recorded.lineage)}&pick=${x.recorded.generation}">replay</a>.</div>` : ""}
     <div class="grid">${(LIST_CHARTS[only] || []).map((c) => `<section class="panel span-2" id="${c.id}" hidden></section>`).join("")}${d.groups.map((g, i) => `<section class="panel span-2" id="recg-${i}">
@@ -15117,6 +15125,7 @@ async function processRecords(p) {
     const add = (key, where, f) => { if (!groups.has(key)) groups.set(key, {where, fields: []}); groups.get(key).fields.push(f); };
     mine.forEach((f) => {
       if (run && !f.recorded) return add("~unrec", `<span class="cat">not recorded in this run</span>`, f);
+      if (f.text) return add("~text" + f.column, textVal(f), f);
       if (!f.array) return add("~charts", `plotted on <a href="#listener=${encodeURIComponent(name)}">the listener page →</a>`, f);
       const q = f.per;
       if (!q) return add("~list", `<span class="cat">arrays, described in Measurements</span>`, f);
