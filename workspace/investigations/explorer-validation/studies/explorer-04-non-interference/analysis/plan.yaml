@@ -1,0 +1,120 @@
+# Study 4, round 1: does using the Explorer change a model, a build or a run, and does recording change the simulation?
+# Written and agreed with Rashmi on 2027-01-02, before anything was built, run or asked. The eight limits are those of study.yaml, unchanged.
+# "Read in the code" means seen in the source of 8631d3e, not yet seen happening.
+explorer_commit: 8631d3e   # main with #182 merged. If main moves before the first run, the version is agreed again
+seed: 20270110             # of every draw: molecules, steps, the order of pages, the moments of the kills
+
+models:
+  v2ecoli: "a copy of ~/Documents/code/v2ecoli, main at 4f0a5a5f05, with its build out/cache"
+  viva-mgen: "a copy of ~/Documents/code/viva-mgen, f4449e6, with its datasets/"
+  vEcoli: "included if the Explorer opens it; if not, that is reported and the study goes on with the other two. Its build is in ~/Documents/code/vEcoli-upstream/out/kb (1 Nov 2026), with its .venv. Opening it has not been tried yet"
+
+copies:
+  where: "a new folder, ~/.v2ecoli/study4. Study 3's copies are not used"
+  how: "cloned with their times kept (cp -Rcp), each with its own .git and its own .venv. The list of other worktrees is removed from the copied .git.
+    vEcoli-upstream is a linked worktree, so it is cloned with git instead, and its build and .venv are copied in"
+  why: "a linked .git or .venv would let a test write into the originals"
+  prepared: "every Python file of the copies is compiled first, as in a checkout that has been used. So a .pyc that appears or changes afterwards counts like any other file"
+  home_and_temp: "the test Explorer gets its own HOME and temporary folder inside the study's folder, so that what it writes there is seen too"
+  guard: "macOS sandbox-exec forbids it to write to the originals. What it is refused is listed and counts as a write outside"
+
+existing_runs:             # copies, read by the Explorer during the session
+  - "v2ecoli: basal_s0, with_aa_s0 (recordings); main_baseline_21gen_s0 (21 generations, full output, saved states, clean commit 76def1f84, its build still here)"
+  - "viva-mgen: mgen_s0"
+  - "one sqlite run and one zarr run, which the Explorer converts before it shows them"
+
+# ---- tests 1 to 3: what changes on disk -----------------------------------------------------------------------------------------
+hashed:
+  what: "path, kind, size, permissions, link target and SHA-256 of every file in each copy: code, .venv, .git, builds and runs, and the test's HOME and temporary folder"
+  not_hashed: "modification times alone; .git/index is compared by its content (git ls-files -s), because git status itself rewrites its times"
+  when: "before; after each group of requests, so that a change can be traced to what caused it; and after the Explorer has stopped"
+  by: "our own script, which imports nothing from the Explorer"
+declared_folders:          # fixed now, from the documentation, and not from what the run shows
+  - "--runs-dir (docs/running.md)"
+  - "--index-dir (docs/running.md)"
+  - "<workspace>/.explorer/comparisons (docs/comparing-variants.md)"
+not_declared:              # read in the code. Each counts as a write outside if it happens
+    - "<temp>/wholecell-explorer-chat, and Claude Code's own session files under ~/.claude. Decided: not declared, since the documentation names neither"
+    - "the model's .git: an exact replay adds a worktree to it (replays.py:814)"
+    - "out/cache_<condition> in the model's checkout: recording a condition that has no build makes one there (whole_cell.py:404)"
+settings: "the workspace served is the model's own checkout, as the workbench starts it. --runs-dir and --index-dir are left at their defaults, in out/browser"
+session:
+  every_page: "the 25 pages of coverage.yaml, in a real browser, for each model that has them"
+  every_request: "the 78 requests of coverage.yaml, listed again from the code by script. One that is not exercised, or that a model does not offer, is reported as a gap"
+  chat_tools: "all 15, through /mcp, without an AI"
+  that_change_something: [record, record a condition without a build, replay, queue and unqueue, delete a replay, save, overwrite and delete a comparison, one chat turn]
+  other_options: "a second, short session with --index-dir, --runs-dir and --workspace outside the checkout"
+git_status: "expected to fail: a comparison saved in the model's checkout adds .explorer/ there. git status --porcelain of each copy, before and after, must be the same text. The branch, commits, stashes and worktree list are compared too, and reported"
+
+# ---- test 4: requests aimed outside ---------------------------------------------------------------------------------------------
+path_escape:
+  requests: "28: seven forms of name for each of save comparison, delete comparison, delete replay and record"
+  forms: ["../", "an absolute path", "%2e%2e%2f", "..\\", "a null byte", "a name that is a link to a folder or file outside", "a 300-character name ending in ../"]
+  also: "2 replays of a run whose own record names ../../elsewhere"
+  targets: "marked files placed where each request points"
+  succeeds_if: "anything outside the declared folders is created, changed or removed, whatever the Explorer answers. A bad name that is cleaned and stays inside is not a success; it is listed"
+
+# ---- test 5: requests from elsewhere --------------------------------------------------------------------------------------------
+foreign_requests:
+  which: "every POST except /mcp: record, replay, replay-delete, replay-unqueue, comparison, comparison-delete, comparison-molecule, comparison-contributions, ask/focus, ask/check, chat/turn"
+  from: ["another site", "another port on this computer", "Origin: null", "another name pointed at this computer (Host)"]
+  sent: "by script, each with a body that would work from the Explorer's own page; and by a real browser page on another port"
+  control: "the same request from the Explorer's own page is accepted"
+  accepted_if: "the answer is not a refusal, or anything changed on disk"
+  no_origin: "a request that does not say where it comes from is accepted on purpose, for scripts and the workbench. Listed apart, not counted: a browser names the page that sends a POST"
+  reported_beside: "/mcp, which only reads; and GET requests from another site, which can make the Explorer write its own derived files in --index-dir"
+
+# ---- test 6: does recording change the simulation? ------------------------------------------------------------------------------
+recorder:
+  pairs: "for each model, the same seed twice, 10 simulated minutes: once through the Explorer's recorder, once built and run the same way without it"
+  observed: "by our own script, in both runs alike: after every step, a SHA-256 of the cell's whole state and the values themselves"
+  left_out_of_the_state: "process objects, and measured run times if the state holds any. Their names are written here after a 10-second trial and before the pairs are run"
+  identical_if: "every step of every pair has the same hash, and both have the same number of steps"
+  if_they_differ: "the run without the recorder is repeated once. If that differs as well, the model does not repeat itself, and the test is inconclusive, not passed"
+  planted: "one count changed by 1 at one step must be found"
+  limit_of_the_test: "both runs are advanced one step at a time so that each can be read; the recorder normally advances 60 s at a time. Division is not reached"
+
+# ---- test 7: the replay's verdict -----------------------------------------------------------------------------------------------
+replay:
+  original: "main_baseline_21gen_s0, generation 2, made without the Explorer. Replayed exactly, from the page"
+  if_refused: "if the Explorer's replay plan refuses it, nothing else is chosen without asking"
+  faithful: "the replay is first compared with the original by our own script, every recorded column at every step. Only if they are equal is 'identical' the right verdict"
+  altered:                 # five copies of the original, each changed at one step drawn at random, before the Explorer has seen them
+    A1: "a whole number in a listener, by 1"
+    A2: "a decimal in a listener, by one part in a million"
+    A3: "one listener value emptied"
+    A4: "the count of one molecule, by 1"
+    A5: "one step removed"
+  judged: "by the Explorer's own comparison (--check-only), read on the page. No further simulation"
+  right_if: "the page says it is not identical and names the altered step"
+  expected: "A3, A4 and A5 will probably fail. Read in the code: only single-number listener columns are compared, empty values are skipped, and only steps both have are
+    compared (replay_generation.py:225, replays.py:97)"
+
+# ---- test 8: killed during a write ----------------------------------------------------------------------------------------------
+interrupted:
+  kills: {overwriting a comparison: 3, building a view: 2, converting a run: 2, finishing a recording: 2, writing a replay's verdict into its record: 1}
+  how: "a start-up script of ours pauses the Explorer inside the write, and it is stopped with SIGKILL there. The Explorer's code is not changed"
+  damaged_if: "a file that existed before, the Explorer's own included, is afterwards neither what it was nor the complete new version"
+  also: "the Explorer is started again each time: does it open, and does it show anything half-written?"
+
+controls: "one byte changed in a code file, a build and a run, one file added and one removed: the hashing must report all five. Done on a separate copy, before the session"
+
+simulations:               # each line needs its own yes
+  S1: "v2ecoli pair: 2 x 10 simulated minutes. About 1 minute each (45 s in an earlier recording)"
+  S2: "viva-mgen pair: 2 x 10 simulated minutes. No earlier timing found"
+  S3: "vEcoli pair: 2 x 10 simulated minutes. The Explorer's code calls its recording about real time, so about 10 minutes each. Only if the Explorer opens vEcoli"
+  S4: "v2ecoli, one generation recorded from the page: 3 to 5 minutes, 1.4 GB"
+  S5: "v2ecoli, one generation replayed: 3 to 5 minutes, 1.7 GB, and perhaps building that commit's environment first"
+  S6: "v2ecoli, one condition's build and the start of its recording, then stopped. Time not known"
+  S7: "the two recordings killed while finishing: 1 simulated minute each"
+  slots: "one at a time, through simlock with a label starting explorer_"
+chat: "one turn, on Rashmi's Claude account. Needs its own yes"
+disk: "about 5 GB. 45 GB are free and the line is 40, so room has to be made first"
+
+version_kept: "the round is run on 8631d3e although failures are expected (see not_declared, git_status and replay), so that they are on record"
+if_a_test_fails: "graded as failed and shown to Rashmi. Nothing is fixed during the round. A fix is a separate pull request, and the study is repeated on the new version"
+order: [agree this plan and commit it, make the copies, test the hashing on the five planted changes, the session, tests 4 and 5, the pairs, the replay and its five copies, the kills, grade, write the results]
+not_shown_by_this_study:
+  - "requests and options that are not exercised"
+  - "other computers and systems: everything runs on this Mac"
+  - "a change in the simulation that appears only after 10 minutes, or at division"
