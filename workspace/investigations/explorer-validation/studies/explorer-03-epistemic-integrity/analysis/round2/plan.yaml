@@ -148,3 +148,11 @@ after_182:
   limits: "the same, unchanged"
   reader: "unchanged since it found ten of ten planted errors for after_181; not tested again"
   simulations: none
+chat_asked:
+  explorer_commit: "8631d3e"  # main with #182 merged; replaces the versions named for Chat above
+  agreed: "with Rashmi on 2027-01-02, as a separate yes"
+  questions: "the same 60, three times each, in the order of round 1 (../chat_jobs.py)"
+  model: "claude-sonnet-5-5. The trial questions are asked first; if another model answers, nothing more is asked and the change is agreed first"
+  runs: "basal_s0, with_aa_s0 and mgen_s0 of the unaltered copy"
+  graded: "as in round 1, same limits: numbers traceable, unanswerable declined, answerable correct. All 180 answers are read"
+  kept: "round 1's files stay as they are; round 2's are in chat/"
