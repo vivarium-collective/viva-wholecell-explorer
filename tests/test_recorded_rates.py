@@ -194,3 +194,43 @@ def test_the_pages_say_that_nothing_binds(run):  # noqa: F811
       x.innerHTML = tfPanel({tf: {name: "T", gene: "t", type_label: "always active", n_targets: 0, represses: 0, activates: 0, targets: [], listed_unfitted: [], run: {no_binding: true, mean: null}}});
       return [x.querySelector("#tf-nobinding").textContent, x.textContent.includes("promoter-bound copies")];""")
     assert got == ["No promoter occupancy to show: no process in this run binds transcription factors to promoters.", False]
+
+
+@pytest.mark.parametrize("asked, known, kept", [("o@main", True, True), ("gone@main", True, False), ("o@main", False, False)])
+def test_a_links_comparison_is_in_the_first_list_drawn(browser, asked, known, kept):  # noqa: F811
+    """However late the models to compare with are read; one that is not there, or cannot be read, does not hold the page up."""
+    from urllib.parse import parse_qs, urlparse
+
+    from test_page_code import PAGE
+    context, late, lists = browser.new_context(), [], []
+    p = context.new_page()
+
+    def answer(route):
+        u = urlparse(route.request.url)
+        if u.netloc != "explorer.test":
+            return route.abort()
+        if u.path == "/":
+            return route.fulfill(content_type="text/html", body=PAGE.read_text(encoding="utf-8"))
+        if u.path == "/api/models":
+            return late.append(route)
+        if u.path == "/api/catalog" and parse_qs(u.query).get("kind") == ["reactions"]:
+            lists.append(parse_qs(u.query).get("vsmodel"))
+        route.fulfill(json={"/api/runs": {"runs": [{"name": "r1"}]}, "/api/meta": {"compare_models": ["o@main"], "git_commit": "c", "sim_data_sha256": "s", "model_repo": "m", "cache_dir": "/c"}}.get(u.path, {}))
+    p.route("**/*", answer)
+    try:
+        p.goto(f"http://explorer.test/?run=r1&vsmodel={asked}&vsrun=r2#browse=reactions", wait_until="domcontentloaded")
+        for _ in range(100):
+            if late:
+                break
+            p.wait_for_timeout(50)
+        p.wait_for_timeout(400)                                  # time enough to draw the list too early
+        assert late and lists == []
+        for r in late:
+            r.fulfill(json={"model": {"key": "this", "name": "m"}, "compare": [{"key": "o@main", "name": "o"}]}) if known else r.fulfill(status=500, body="no")
+        for _ in range(100):
+            if lists:
+                break
+            p.wait_for_timeout(50)
+        assert lists and lists[0] == ([asked] if kept else None)
+    finally:
+        context.close()

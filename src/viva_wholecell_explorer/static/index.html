@@ -17880,8 +17880,8 @@ $("#examples").addEventListener("click", (e) => {
   await carryComparison();               // a link's comparison, in the link's view
   syncRunInURL();
   const m = await loadMeta();
+  if (VS_MODEL) await loadModels();       // a link's comparison: known before the first page is drawn, or that page would leave it out
   if (SHOW_OTHER) {                       // a link to the other model's pages: say whose they are
-    await loadModels();
     const bn = document.getElementById("vsbanner");
     if (bn) { bn.innerHTML = vsBanner(""); bn.hidden = false; }
   }
