@@ -5,14 +5,14 @@ investigation: explorer-validation
 created: '2026-12-28'
 kind: confirmatory
 topic: software validation
-status: planned
-phase: Design
+status: running
+phase: Simulate
 design_status: approved
-implementation_status: not_started
-simulation_status: not_run
+implementation_status: in_progress
+simulation_status: partial
 evaluation_status: not_evaluated
 gate_status: pending
-execution_status: planned
+execution_status: running
 expert_review_status: approved
 confidence: Planned
 question: Does using the Explorer change model code, a model build or an existing run, and does recording a run
@@ -270,8 +270,7 @@ falsifiability: One changed file, or one simulated step that differs with the re
 simulation_set:
 - name: recorder-on-and-off
   base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
-  condition: 'New: two short simulations per model, same seed, with and without the recorder. Needs approval to
-    run.'
+  condition: Two short simulations per model, same seed, with and without the recorder. Run on 2027-01-02.
   applies_tests: &id001
   - sources-unchanged
   - writes-only-where-declared
@@ -281,7 +280,7 @@ simulation_set:
   - recorder-does-not-alter-simulation
   - replay-verdict-correct
   - interrupted-write-is-safe
-  status: planned
+  status: completed
 - name: one-replay
   base_model: v2ecoli.composites.ecoli_baseline.ecoli_baseline
   condition: 'New: one replayed generation. Needs approval to run.'
@@ -295,9 +294,30 @@ implementation_requirements:
 limitations:
 - Covers the operations exercised. Request types are listed from the code, and an untested one is reported as a
   gap.
-- 'Not yet run: no number here is a measurement.'
+- 'Recorder test: one seed and 10 simulated minutes per model, so no division. Both runs advance one second at a time, while
+  the recorder normally asks for 60 s at a time. Of the process objects only their random number generators are compared.'
+- 'Recorder test, v2ecoli: the model leaves one of its random generators (allocator_rng) unseeded. Both runs start it at the
+  seed, and neither drew from it in these 10 minutes. Two ordinary v2ecoli runs of one seed might differ because of it.'
+- 'Only the recorder test has been run. The session, the replay, the crafted requests and the interrupted writes have not.'
 conclusion_logic:
   if_pass: 'The hypothesis holds for the version tested: It changes neither: the Explorer writes only in its own
     declared folders. It is not purely read-only, since it records and replays runs and saves and deletes comparisons.'
   if_fail: The failure stays on record with the version that failed. The fix is a separate Explorer pull request
     with its own test, and the whole study is repeated at a new frozen commit.
+# recorder pairs, written by analysis/record_pairs.py
+runs:
+- name: recorder on and off
+  canonical: false
+  status: completed
+  kind: 'six simulations: each model with and without the recorder, seed 0, 600 simulated seconds'
+  emitter:
+    kind: json
+    store: analysis/pairs.json
+  outcomes:
+    recorder-does-not-alter-simulation:
+      result: PASS
+      detail: 'v2ecoli: 0 of 601 states differ (259 parts of the state, 9,808,921 counts); viva-mgen: 0 of 601 states
+        differ (134 parts of the state, 9,100,943 counts); vEcoli: 0 of 601 states differ (239 parts of the state, 9,802,310
+        counts). Planted change found in 3 of 3'
+      measured_value: identical
+      evaluated_by: analysis/record_pairs.py
