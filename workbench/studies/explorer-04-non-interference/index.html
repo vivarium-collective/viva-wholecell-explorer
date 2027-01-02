@@ -740,6 +740,15 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
       <p class="ctr-text" data-edit-kind="study" data-edit-field="result" data-edit-value="" data-edit-multiline data-edit-label="Result"></p>
       
       
+      <div class="ov-metrics">
+        
+        <div class="ov-metric ov-metric-pass">
+          <div class="ov-metric-v">PASS</div>
+          <div class="ov-metric-k">recorder-does-not-alter-simulation</div>
+        </div>
+        
+      </div>
+      
       
       
       
@@ -867,6 +876,13 @@ h1.study-title{font-size:1.35em;line-height:1.26;font-weight:700}
         <div class="viv-loading"><span class="viv-loading-spin" aria-hidden="true"></span><span>Loading configuration…</span></div></div>
       
       
+      
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:0.8em">
+        
+        
+        
+        <span class="cond-pill"><span class="cond-pill-k">status</span>=completed</span>
+      </div>
       
     </div>
     
@@ -1664,12 +1680,12 @@ pass_if: {"op": "predicate", "statement": "0 accepted"}</pre>
         
         data-pytest-node="recorder-does-not-alter-simulation"
         data-classification="hard"
-        data-result="pending"
+        data-result="PASS"
         style="margin: 0 0 10px 0; padding: 10px 12px; border-left: 4px solid #cbd5e1; background: #f8fafc; border-radius: 4px;">
       
         
       <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #f1f5f9; color: #475569">⏳ pending</span>
+        <span class="bt-result" style="font-size: 0.75em; font-family: monospace; padding: 2px 8px; border-radius: 9999px; background: #d1fae5; color: #065f46">✓ PASS</span>
         <span class="classification-pill classification-hard">hard</span>
         <strong style="font-size: 0.9em;">recorder-does-not-alter-simulation</strong>
         
@@ -1677,6 +1693,20 @@ pass_if: {"op": "predicate", "statement": "0 accepted"}</pre>
         <button type="button" class="action-btn study-behavior-test-del" data-name="recorder-does-not-alter-simulation" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Simulated state with and without the recorder, at every step</div>
+      
+      <div style="margin-top:6px;font-size:0.85em;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:3px">
+        <strong>Latest result:</strong>
+        
+        
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">detail: v2ecoli: 0 of 601 states differ (259 parts of the state, 9,808,921 counts); viva-mgen: 0 of 601 states differ (134 parts of the state, 9,100,943 counts); vEcoli: 0 of 601 states differ (239 parts of the state, 9,802,310 counts). Planted change found in 3 of 3</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">measured_value: identical</code>
+          
+          <code style="font-family:ui-monospace,monospace;color:#475569;margin-right:8px">evaluated_by: analysis/record_pairs.py</code>
+          
+        
+      </div>
       
       
       <details style="margin-top: 6px; font-size: 0.82em;">
@@ -1953,9 +1983,9 @@ pass_if: {"op": "predicate", "statement": "0"}</pre>
         
       </span>
       
-      <span class="status-step  gate-status-not-assessed gate-current">
+      <span class="status-step  gate-status-passed-with-conditions gate-current">
         <span class="dot"></span>2 · Execution
-        <span class="step-val">not_run</span>
+        <span class="step-val">partial</span>
         <span class="gate-current-tag">you are here</span>
       </span>
       
@@ -1971,7 +2001,7 @@ pass_if: {"op": "predicate", "statement": "0"}</pre>
         
       </span>
       
-      <span class="status-step  gate-status-not-assessed">
+      <span class="status-step set gate-status-passed">
         <span class="dot"></span>5 · Decision
         <span class="step-val">pending</span>
         
@@ -2066,9 +2096,9 @@ pass_if: {"op": "predicate", "statement": "0"}</pre>
         evaluator's result from the behavior-test outcomes — the evaluation the
         conclusion rests on.</p>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span class="gate-status-not_started" style="padding:2px 12px;border-radius:9999px;font-weight:700;font-size:0.85em">not_started</span>
+        <span class="gate-status-passed" style="padding:2px 12px;border-radius:9999px;font-weight:700;font-size:0.85em">passed</span>
         <span class="muted small">evaluated by code</span>
-        <span class="muted small">0/8 passed</span>
+        <span class="muted small">1/8 passed</span>
       </div>
       
     </div>
@@ -2116,7 +2146,7 @@ pass_if: {"op": "predicate", "statement": "0"}</pre>
       <h3 class="overview-label">Limitations</h3>
       <p class="muted" style="margin:0 0 6px 0;font-size:0.85em">What this study explicitly does NOT validate (prevents overclaim).</p>
       <ul style="margin:0 0 0 18px;padding:0;font-size:0.93em">
-        <li style="margin:2px 0">Covers the operations exercised. Request types are listed from the code, and an untested one is reported as a gap.</li><li style="margin:2px 0">Not yet run: no number here is a measurement.</li>
+        <li style="margin:2px 0">Covers the operations exercised. Request types are listed from the code, and an untested one is reported as a gap.</li><li style="margin:2px 0">Recorder test: one seed and 10 simulated minutes per model, so no division. Both runs advance one second at a time, while the recorder normally asks for 60 s at a time. Of the process objects only their random number generators are compared.</li><li style="margin:2px 0">Recorder test, v2ecoli: the model leaves one of its random generators (allocator_rng) unseeded. Both runs start it at the seed, and neither drew from it in these 10 minutes. Two ordinary v2ecoli runs of one seed might differ because of it.</li><li style="margin:2px 0">Only the recorder test has been run. The session, the replay, the crafted requests and the interrupted writes have not.</li>
       </ul>
     </div>
     
@@ -2130,6 +2160,27 @@ pass_if: {"op": "predicate", "statement": "0"}</pre>
     
     
     
+    
+    <div class="decide-section">
+      <h3 class="overview-label">Latest run outcomes</h3>
+      <div style="font-size:0.88em;color:#64748b;margin-bottom:8px">
+        baseline · seed ? ·
+        ?s simulated ·
+        ? history rows ·
+        started ?
+      </div>
+      
+      
+      
+      <p class="muted" style="margin:0;font-size:0.9em">
+        <strong>1</strong> test outcome
+        — <span style="color:#065f46;font-weight:600">1 PASS</span> ·
+        <span style="color:#991b1b;font-weight:600">0 FAIL</span>.
+        Per-test outcomes (measured value · evaluator · band) are canonical on the
+        <a onclick="_setStudyTab('audit')" style="cursor:pointer;color:#3b82f6;text-decoration:underline">Tests (in Audit) →</a>.
+      </p>
+      
+    </div>
     
     
 
@@ -2193,7 +2244,7 @@ pass_if: {"op": "predicate", "statement": "0"}</pre>
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "9db52d59df57094edfc26bd6206604b5d487fd58", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/9db52d59df57094edfc26bd6206604b5d487fd58", "branch": "investigation/explorer-validation", "generated_at": "2027-01-02 05:42 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-wholecell-explorer", basePath: "/viva-wholecell-explorer/workbench", inputsDownloadBase: "https://github.com/vivarium-collective/viva-wholecell-explorer/raw/investigation/explorer-validation/workspace", provenance: {"repo_slug": "vivarium-collective/viva-wholecell-explorer", "repo_url": "https://github.com/vivarium-collective/viva-wholecell-explorer", "commit": "ba205faf37d0991046a3f94998009efc3f141317", "commit_url": "https://github.com/vivarium-collective/viva-wholecell-explorer/commit/ba205faf37d0991046a3f94998009efc3f141317", "branch": "investigation/explorer-validation", "generated_at": "2027-01-02 07:17 UTC"} };</script>
 <script src="/viva-wholecell-explorer/workbench/assets/data-source.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/backend-features.js"></script>
 <script src="/viva-wholecell-explorer/workbench/assets/rerun-link.js"></script>
