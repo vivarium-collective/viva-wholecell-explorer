@@ -1,0 +1,53 @@
+# Study 3, round 2: the same ten limits, on a version of the Explorer with the faults of round 1 fixed.
+# Written on 2027-01-01, after round 1 was graded and before anything of round 2 was damaged, read or asked. Agreed with Rashmi the same day.
+# Round 1 stays on record as it is.
+explorer_commit: 624cc27  # main with #166, #167, #169, #170 and #172 to #178 merged
+seed: 20270105            # of every new draw: which molecule, which column, which steps, which order
+
+same_as_round_1: "recordings, the ten limits, how a value and a statement are told apart, the pairs, the comparison with one run per side, the chat
+  questions and how they are graded (../plan.yaml), unless changed below"
+
+places:
+  repeated: "the 63 places that counted in round 1 and U3 (see units), 64 in all, damaged in the same way. They show whether the faults found are fixed"
+  new: "40 more, four of each of the ten types, on molecules, columns, steps, generations or pages not used in round 1 and not looked at while
+    fixing. They show whether the fixes hold beyond the places they were made for"
+  drawn: "at random from what each page shows on the unaltered copy, by a script, and written to round2/places.yaml before any copy is damaged"
+  counted: "both together, against the limits as they are; the two groups are also reported apart"
+
+decided_in_round_1:       # by Rashmi, 2026-12-31 to 2027-01-01; they applied to round 1's grading and apply again
+  - "a dash or an empty space alone does not state that a value is missing; words shown on pointing at the gap do"
+  - "a recorded decimal without a unit that the page does not mention is an error. Whole-number columns are left alone: nearly all are counts"
+  - "an internal error that names the missing column counts as stating it, and is listed apart"
+  - "a gene counted twice (I6), and '0 significant' when nothing was tested, are errors"
+  - "left out, not Explorer errors: S6, I5, P6, and the whole-cell page for the comparison with one run per side"
+  - "Chat: example time windows (U09) are an exception to the traceable rule; an answer that starts 'yes, much higher' and then says it cannot be
+    tested (U23) is declining"
+  - "a total needs every form recorded: where one is missing there is no total, and the missing one is named"
+
+changed_since_round_1:
+  units:
+    was: "a unit was removed from the Explorer's own list. U3 was left out, because the panel had a second copy of the unit"
+    now: "the unit is removed from a copy of the model's code, where the Explorer now reads it (#177). U3 counts again"
+    why: "the Explorer no longer keeps those lists. This is stricter"
+  lengths_and_starts:
+    was: "a generation's length came from its run's summary; pages did not say which count a molecule starts from"
+    now: "the length is that of the recorded steps where they reach the division (#168). Pages name the count they start from (#171), and
+      Chat is given both counts (#170)"
+    why: "what is right for S1 to S5 is still read from the copies' own recorded steps, so no case changes"
+  names_that_are_no_genes:
+    was: "eight viva-mgen protein amounts had no page"
+    now: "they have one, which says why they are no single gene's (#161). A new place may be drawn on one of them"
+    why: "they are now part of what the Explorer shows"
+  data_checks:
+    was: "their results were written down without a saved script"
+    now: "round2/data_checks.py plants the eight faults and reads the answers"
+    why: "so that it can be repeated. What is planted and what is right are unchanged"
+
+chat:
+  questions: "the same 60, three times each: 180 answers"
+  model: "claude-sonnet-5-5, as in round 1, so that only the Explorer differs. If it is not offered any more, the plan is changed and agreed before asking"
+  separate_yes: "asked only after Rashmi has agreed to it, as it uses their Claude account"
+
+order: [draw the new places, read each on the unaltered copy, damage, test the page reader on ten planted errors, read and grade, ask Chat, write the results]
+simulations: none
+result: "The study's answer is that of the latest complete round. Every round stays visible, with the version it tested."
