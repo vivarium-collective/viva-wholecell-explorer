@@ -40,9 +40,9 @@ conditions:
     description: The Explorer opened on viva-mgen.
   model_settings:
   - name: explorer_commit
-    value: to be set before the first run
+    value: 8631d3e6230418ea6675d92de56b417d5bc4acee
     description: The frozen commit of Explorer main under test. It was 38e0519 until 2026-12-31, when study 3 found faults in it
-      (issues 163 to 165). This study will test the corrected version, and its commit is recorded here before the first run.
+      (issues 163 to 165). Set on 2027-01-02, before any run of this study, to the corrected version that study 3 passed on.
 pipeline_gate:
   prerequisites:
   - study: explorer-05-generality
