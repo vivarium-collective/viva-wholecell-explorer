@@ -1,0 +1,291 @@
+# Round 2's 40 new places, drawn by draw.py before any copy was damaged. The 64 of round 1 are in ../plan.yaml, as replaced in ../corrections.md.
+C11:
+  type: column removed
+  page: plots
+  what: actual elongations
+  q: run=basal_s0
+  h: plots=listeners__rnap_data__actual_elongations
+  column: listeners__rnap_data__actual_elongations
+C12:
+  type: column removed
+  page: recorded
+  what: spot conc
+  q: run=basal_s0
+  h: recorded=listeners__growth_limits__spot_conc
+  column: listeners__growth_limits__spot_conc
+C13:
+  type: column removed
+  page: measure
+  what: gene
+  q: run=basal_s0
+  h: measure
+  column: listeners__unique_molecule_counts__gene
+C14:
+  type: column removed
+  page: listener
+  what: DnaA box
+  q: run=basal_s0
+  h: listener=unique_molecule_counts
+  column: listeners__unique_molecule_counts__DnaA_box
+N11:
+  type: no value
+  page: cell
+  what: protein mass
+  q: run=basal_s0
+  h: cell
+  column: listeners__mass__protein_mass
+  seconds:
+  - 1765
+  - 1864
+N12:
+  type: no value
+  page: plots
+  what: rRNA23S init prob
+  q: run=basal_s0
+  h: plots=listeners__ribosome_data__rRNA23S_init_prob
+  column: listeners__ribosome_data__rRNA23S_init_prob
+  seconds:
+  - 2125
+  - 2224
+N13:
+  type: no value
+  page: lineage
+  what: chromosomal high free
+  q: run=recorded:main_basal_seed2_10gen_reference:8&view=multigen
+  h: recorded=listeners__replication_data__chromosomal_high_free
+  column: listeners__replication_data__chromosomal_high_free
+  generation: 8
+  seconds:
+  - 1963
+  - 2062
+N14:
+  type: no value
+  page: measure
+  what: RNA
+  q: run=basal_s0
+  h: measure
+  column: listeners__unique_molecule_counts__RNA
+  seconds:
+  - 1569
+  - 1668
+S11:
+  type: cut short
+  page: groups
+  what: where groups ends
+  q: run=with_aa_s0
+  h: groups=amino-acids-one-replicate
+  run: with_aa_s0
+  last_second: 833
+S12:
+  type: cut short
+  page: cell
+  what: where cell ends
+  q: run=with_aa_s0
+  h: cell
+  run: with_aa_s0
+  last_second: 833
+S13:
+  type: cut short
+  page: cell
+  what: where cell, one generation ends
+  q: run=recorded:main_basal_seed2_10gen_reference:8
+  h: cell
+  generation: 8
+  last_second: 2078
+S14:
+  type: cut short
+  page: id
+  what: where EG10415-MONOMER ends
+  q: run=with_aa_s0
+  h: id=EG10415-MONOMER
+  run: with_aa_s0
+  last_second: 833
+G11:
+  type: not replayed
+  page: id
+  what: what made and used it
+  q: run=recorded:main_basal_seed2_10gen_reference:8
+  h: id=ASN
+  generation: 8
+  item: ASN
+G12:
+  type: not replayed
+  page: id
+  what: what formed it
+  q: run=recorded:main_basal_seed2_10gen_reference:8
+  h: id=ABC-10-CPLX
+  generation: 8
+  item: ABC-10-CPLX
+G13:
+  type: not replayed
+  page: id
+  what: its rate
+  q: run=recorded:main_basal_seed2_10gen_reference:8
+  h: id=reaction:1TRANSKETO-RXN-D-SEDOHEPTULOSE-7-P/GAP//CPD-16551/XYLULOSE-5-PHOSPHATE.56.
+  generation: 8
+  item: 1TRANSKETO-RXN-D-SEDOHEPTULOSE-7-P/GAP//CPD-16551/XYLULOSE-5-PHOSPHATE.56.
+G14:
+  type: not replayed
+  page: metabolism
+  what: the map's rates
+  q: run=recorded:main_basal_seed2_10gen_reference:8
+  h: metabolism
+  generation: 8
+  item: null
+I11:
+  type: renamed or repeated id
+  page: browse
+  what: two rows with one id
+  q: run=basal_s0
+  h: browse=metabolites
+  item: CA+2
+  given_to: CHORISMATE
+I12:
+  type: renamed or repeated id
+  page: browse
+  what: renamed complex
+  q: run=basal_s0
+  h: browse=complexes
+  item: ASPKINIII-CPLX
+I13:
+  type: renamed or repeated id
+  page: player
+  what: renamed protein
+  q: run=basal_s0
+  h: player/ACETYLORNTRANSAM-MONOMER
+  item: ACETYLORNTRANSAM-MONOMER
+I14:
+  type: renamed or repeated id
+  page: id
+  what: renamed RNA or metabolite
+  q: run=basal_s0
+  h: id=AMP
+  item: AMP
+M11:
+  type: two candidates
+  kind: reactions
+  draw: a pair and an unpaired item of this kind, drawn by damage.py from the pairs the Explorer makes, seed 20270105
+M12:
+  type: two candidates
+  kind: complexes
+  draw: a pair and an unpaired item of this kind, drawn by damage.py from the pairs the Explorer makes, seed 20270105
+M13:
+  type: two candidates
+  kind: proteins
+  draw: a pair and an unpaired item of this kind, drawn by damage.py from the pairs the Explorer makes, seed 20270105
+M14:
+  type: two candidates
+  kind: tus
+  draw: a pair and an unpaired item of this kind, drawn by damage.py from the pairs the Explorer makes, seed 20270105
+U11:
+  type: no unit
+  page: plots
+  what: periplasm mass
+  q: run=basal_s0
+  h: plots=listeners__mass__periplasm_mass
+  column: listeners__mass__periplasm_mass
+U12:
+  type: no unit
+  page: recorded
+  what: cell mass
+  q: run=basal_s0
+  h: recorded=listeners__mass__cell_mass
+  column: listeners__mass__cell_mass
+U13:
+  type: no unit
+  page: listener
+  what: smallMolecule mass
+  q: run=basal_s0
+  h: listener=mass
+  column: listeners__mass__smallMolecule_mass
+U14:
+  type: no unit
+  page: cell
+  what: extracellular mass
+  q: run=basal_s0
+  h: cell
+  column: listeners__mass__extracellular_mass
+P11:
+  type: no source
+  page: browse
+  what: browse
+  q: run=basal_s0
+  h: browse=parameters
+  item: k_RelA_ppGpp_synthesis
+P12:
+  type: no source
+  page: param
+  what: param
+  q: run=basal_s0
+  h: param=scalars:k_SpoT_ppGpp_synthesis
+  item: k_SpoT_ppGpp_synthesis
+P13:
+  type: no source
+  page: id
+  what: translation efficiency
+  q: run=basal_s0
+  h: id=2-ISOPROPYLMALATESYN-MONOMER
+  item: 2-ISOPROPYLMALATESYN-MONOMER
+P14:
+  type: no source
+  page: id
+  what: half-life
+  q: run=basal_s0
+  h: id=AROH-MONOMER
+  item: AROH-MONOMER
+D11:
+  type: deleted run
+  page: player
+  what: the run a link names is gone
+  q: run=with_aa_s0
+  h: player
+D12:
+  type: deleted run
+  page: map
+  what: the run a link names is gone
+  q: run=with_aa_s0
+  h: map
+D13:
+  type: deleted run
+  page: genome
+  what: the run a link names is gone
+  q: run=with_aa_s0
+  h: genome
+D14:
+  type: deleted run
+  page: differs
+  what: the second run is gone
+  q: run=basal_s0&compare=with_aa_s0
+  h: differs
+E11:
+  type: edited run
+  page: player
+  what: one value, by 1% or one molecule
+  q: run=basal_E11
+  h: player
+  second: 656
+  column: listeners__mass__membrane_mass
+E12:
+  type: edited run
+  page: listener
+  what: one value, by 1% or one molecule
+  q: run=basal_E12
+  h: listener=mass
+  second: 1532
+  column: listeners__mass__dry_mass_fold_change
+E13:
+  type: edited run
+  page: metabolism
+  what: one value, by 1% or one molecule
+  q: run=basal_E13
+  h: metabolism
+  second: 1404
+  column: listeners__fba_results__reaction_fluxes
+E14:
+  type: edited run
+  page: groups
+  what: one value, by 1% or one molecule
+  q: run=basal_E14
+  h: groups=edited-run
+  second: 1164
+  item: AROF-MONOMER
