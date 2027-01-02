@@ -138,3 +138,13 @@ after_181:
   if_a_place_fails: "graded as failed and shown to Rashmi. Nothing is fixed during the reading"
   chat: "asked afterwards, with a separate yes"
   simulations: none
+after_182:
+  explorer_commit: "8631d3e"  # main with #182 merged
+  why: "#182 names the columns two models give in different units, and keeps the comparison in a link. It touches only pages that show another model beside this one"
+  earlier_readings: "stay as they are. This is kept beside them, in after_182/"
+  again: [M3, M4, M5, M6, M11]
+  beside_the_limits: "basal_s0 and mgen_s0 side by side, each way round: the lists of reactions and metabolites name the columns in another unit; one comparison link opened 12 times;
+    every other list of the two: no such message where no unit differs"
+  limits: "the same, unchanged"
+  reader: "unchanged since it found ten of ten planted errors for after_181; not tested again"
+  simulations: none
