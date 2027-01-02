@@ -95,6 +95,15 @@ def records_volume(h, x: dict) -> bool:
     return _HAS_VOLUME[run.name]
 
 
+def _lacks_volume(h, name: str) -> bool:
+    """Whether a run is known to have kept no volume. One whose output was modified is not read, and does not stop the
+    others from being listed: a comparison that uses it is refused, with the reason."""
+    try:
+        return not records_volume(h, {"run": name})
+    except lineages_mod.ChangedOutput:
+        return False
+
+
 def _gens(x: dict, settings: dict) -> tuple:
     """The generations of a sample that count. A run's summary can show that its last one divided after its data
     files stopped changing, so what is kept of a sample is kept for these generations."""
@@ -703,7 +712,7 @@ def get(h, path: str, qs: dict):
                                           lambda p: (lineages_mod.lineage_meta(p) or {}).get("kept"))
             return h._json({"saved": store().list(), "candidates": groups, "presets": cmp_mod.PRESETS, "fields": fields(h), "kinds": cmp_mod.KINDS,
                             "folder": str(store().folder), "runs": sorted(r.name for r in h.runs.values()),
-                            "no_volume": sorted(r.name for r in h.runs.values() if not records_volume(h, {"run": r.name})),
+                            "no_volume": sorted(r.name for r in h.runs.values() if _lacks_volume(h, r.name)),
                             "value": {"at": list(samples_mod.AT), "per": list(samples_mod.PER)}})
         name = qs.get("name", "")
         spec = store().get(name)

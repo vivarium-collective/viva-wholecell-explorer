@@ -322,7 +322,8 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
         report.append({"name": g["name"], "samples": rows, "n": sum(r["ok"] for r in rows)})
     empty = [g["name"] for g in report if not g["n"]]
     if empty:
-        raise ValueError(f"no replicate of {', '.join(empty)} could be read")
+        why = dict.fromkeys(r["problem"] for g in report if not g["n"] for r in g["samples"])      # each reason once
+        raise ValueError(f"no replicate of {', '.join(empty)} could be read" + (f": {'; '.join(why)}" if why else ""))
     ids = sorted(set().union(*vals))
     kinds = [kind_of(m) for m in ids] if kind_of is not None else None
     if kinds is not None:                                           # only the kinds of molecule asked for

@@ -61,13 +61,14 @@ def meta(h, qs):
         return h._json({"error": "no listener time series recorded for this run (requires Parquet output)"}, 404)
     cs = _series(h, run, spec)
     chrom = spec.get("chromosome") or {}
-    labels = {x["key"]: x["label"] for x in run_view.CellSeries.quantities(spec)}
+    panels = run_view.panels_said(spec["panels"], cs.series, getattr(cs, "no_unit", []))
+    labels = {x["key"]: x["label"] for x in run_view.CellSeries.quantities(dict(spec, panels=panels))}
     return h._json({
         "run": run.name, "time": _rnd(cs.time), "series": {k: _rnd(v) for k, v in cs.series.items()},
         "start_s": run.meta.get("start_time_s"),       # its birth, where recorded
         "units": cs.units, "labels": labels,
-        "panels": [{"title": p["title"], "unit": p.get("unit", ""), "keys": [x["key"] for x in p["series"]]}
-                   for p in spec["panels"] if p.get("player", True)],      # a panel can be for the Run page only
+        "panels": [{"title": p["title"], "unit": p.get("unit", ""), "no_unit": p["no_unit"], "keys": [x["key"] for x in p["series"]]}
+                   for p in panels if p.get("player", True)],      # a panel can be for the Run page only
         "cell": spec.get("cell") or {},
         # each with its label and, where the model gives one, a short form for the card's one-line key
         "chromosome": {"forks": (chrom.get("forks") or {}).get("label"),

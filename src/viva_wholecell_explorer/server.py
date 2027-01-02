@@ -1762,11 +1762,12 @@ class Handler(BaseHTTPRequestHandler):
         rnd = lambda a: [None if not np.isfinite(v) else run_view.sent(v) for v in a]
         return {"run": run.name, "summary": run.summary(), "time": rnd(cs.time),
                 "series": {k: rnd(v) for k, v in cs.series.items()}, "units": cs.units,
+                "no_unit": list(getattr(cs, "no_unit", [])),          # the quantities the page must say have none
                 "events": cs.events(), "cell": cs.summary(), "divided": bool(run.meta.get("divided")),
                 "ends": getattr(run, "ends", None),
                 # what to draw, as the model declares it: each panel's quantities by key (not their columns)
                 "panels": [dict(p, series=[{"key": x["key"], "label": x["label"]} for x in p["series"]])
-                           for p in spec["panels"]],
+                           for p in run_view.panels_said(spec["panels"], cs.series, getattr(cs, "no_unit", []))],
                 "not_kept": run_view.not_kept(spec["panels"], cs.series),
                 "sources": spec.get("sources") or [],
                 "counts_unique": any(q.get("unique") for q in run_view.CellSeries.quantities(spec))}, 200
@@ -3169,15 +3170,14 @@ class Handler(BaseHTTPRequestHandler):
         if run is None or run.meta.get("sim_data_sha256") != self.index.meta.get("sim_data_sha256"):
             return None, run
         if not MetabolismFluxes.available(run):
-            if run.meta.get("parquet_dir"):
-                out["rate_error"] = "reaction fluxes not recorded in this run"
+            out.update(run=run.name, rate_error="reaction fluxes not recorded in this run", rate_not_recorded=True)
             return None, run
         rates = self._rate_cache.get(run.name)
         if rates is None:
             try:
                 rates = self._rate_cache[run.name] = ReactionRates(run, flags.get("kinetic_reactions"))
             except Exception as exc:
-                out["rate_error"] = run_view.said(exc)
+                out.update(run=run.name, rate_error=run_view.said(exc), rate_not_recorded=run_view.is_missing(exc))
                 return None, run
         out["run"] = run.name
         return rates, run

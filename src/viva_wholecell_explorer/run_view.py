@@ -1342,6 +1342,20 @@ def not_kept(panels: list, series: dict) -> list[str]:
     return out
 
 
+def panels_said(panels: list, kept, none) -> list:
+    """The whole-cell ``panels`` as the pages title them: ``no_unit`` on a panel when none of the quantities the run kept of
+    it (``kept``) has a unit, and in a quantity's own label when only some lack one (``none``: ``CellSeries.no_unit``), so
+    that it is not read in the others' unit. A panel drawn in percent is a share, whose unit is on its axis."""
+    out = []
+    for p in panels:
+        have = [x["key"] for x in p["series"] if x["key"] in kept]
+        bare = set() if p.get("unit") or (p.get("opts") or {}).get("pct") else {k for k in have if k in none}
+        every = bool(bare) and len(bare) == len(have)
+        out.append(dict(p, no_unit=every, series=[
+            dict(x, label=x["label"] + (" (no unit recorded)" if x["key"] in bare and not every else "")) for x in p["series"]]))
+    return out
+
+
 class CellSeries:
     """The whole cell over a run, as its model records it (not reconstructed from bulk counts): the
     quantities the model's whole-cell spec names, each a recorded column or a unique molecule the ledger
@@ -1398,6 +1412,11 @@ class CellSeries:
             for x in p["series"]:
                 self.units[x["key"]] = x.get("unit", p.get("unit", ""))
         self.units.update({x["key"]: x.get("unit", "") for x in spec.get("extra") or []})
+        # recorded quantities the model gives no unit; a mean over a list has no stored type of its own, so by its values
+        decimals = stored_decimals(history_schema(run)) if (hasattr(run, "history_schema") or getattr(run, "meta", {}).get("parquet_dir")) and any(
+            q["key"] in self.series and q.get("column") and not self.units[q["key"]] for q in qs) else None
+        self.no_unit = [q["key"] for q in qs if q["key"] in self.series and q.get("column") and no_unit(
+            q["column"], self.units[q["key"]], self.series[q["key"]], None if q.get("reduce") else decimals)]
 
     @staticmethod
     def _key(qs) -> str:
