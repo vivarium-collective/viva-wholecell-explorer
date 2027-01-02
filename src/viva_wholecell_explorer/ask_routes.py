@@ -141,7 +141,11 @@ def _rate(h, run, rid):
         return "only metabolic reactions have a rate series (this one is not)"
     rates, _ = h._rates_for({"run": run.name}, {}) if hasattr(h, "_rates_for") else (None, None)
     sr = rates.series(rid) if rates is not None else None
-    return {"rate": sr["rate"]} if sr else "this run has no rate series for it"
+    if sr:
+        return {"rate": sr["rate"]}
+    own = h._own_rates(h._run({"run": run.name}), {}) if rates is None and hasattr(h, "_own_rates") else None
+    return (f"this run recorded its flux in {own.unit or 'an unstated unit'}, not as reactions per second: it is drawn on the reaction's own page"
+            if own is not None and own.series(rid) else "this run has no rate series for it")
 
 
 def _regulation(h):

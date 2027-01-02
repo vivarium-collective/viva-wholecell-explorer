@@ -26,9 +26,9 @@ def test_a_reaction_whose_flux_was_not_recorded_says_so(run):  # noqa: F811
     assert run(REACTION % ("complexation", lost)) == []               # its rate is not a flux
 
 
-def test_the_server_says_which_run_has_no_fluxes(monkeypatch):
+def test_the_server_says_which_run_has_no_fluxes(monkeypatch, tmp_path):
     monkeypatch.setattr(server.MetabolismFluxes, "available", staticmethod(lambda r: False))
-    r = NS(name="r1", meta={"sim_data_sha256": "m"})
+    r = NS(name="r1", dir=tmp_path, meta={"sim_data_sha256": "m"})
     h = NS(catalog=None, index=NS(meta={"sim_data_sha256": "m"}), _run=lambda qs: r)
     out = {}
     assert server.Handler._rates_for(h, {}, out) == (None, r)
