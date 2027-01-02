@@ -15125,7 +15125,7 @@ async function processRecords(p) {
     const add = (key, where, f) => { if (!groups.has(key)) groups.set(key, {where, fields: []}); groups.get(key).fields.push(f); };
     mine.forEach((f) => {
       if (run && !f.recorded) return add("~unrec", `<span class="cat">not recorded in this run</span>`, f);
-      if (f.text) return add("~text", textVal(f), f);
+      if (f.text) return add("~text" + f.column, textVal(f), f);
       if (!f.array) return add("~charts", `plotted on <a href="#listener=${encodeURIComponent(name)}">the listener page →</a>`, f);
       const q = f.per;
       if (!q) return add("~list", `<span class="cat">arrays, described in Measurements</span>`, f);

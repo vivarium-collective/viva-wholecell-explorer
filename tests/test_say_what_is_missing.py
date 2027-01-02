@@ -158,3 +158,13 @@ def test_a_text_is_written_out_as_text(run):  # noqa: F811
     got = run("""const t = (f) => { const x = document.createElement("td"); x.innerHTML = textVal(f); return x.textContent; };
       return [t({first: "minimal", last: "minimal", constant: true}), t({first: "a", last: "<b>", missing: 1, steps: 3})];""")
     assert got == ["constant minimal", "a → <b>; no value at 1 of 3 time steps"]
+
+
+def test_two_text_fields_of_a_process_each_keep_their_own_text(run):  # noqa: F811
+    got = run("""const f = (c, t) => ({column: c, label: c, recorded: true, text: true, first: t, last: t, constant: true});
+      const M = {areas: [{area: "A", listeners: [{name: "L", label: "L", fields: [f("medium", "minimal"), f("strain", "K-12")]}]}]};
+      window.fetch = async () => new Response(JSON.stringify(M));
+      const box = document.createElement("div"); box.id = "p-records-body"; document.body.append(box);
+      await processRecords({path: "p", writes_listeners: ["L"]});
+      return [...box.querySelectorAll("tr")].map((r) => [...r.cells].map((c) => c.textContent));""")
+    assert got == [["constant minimal", "1", "medium"], ["constant K-12", "1", "strain"]]
