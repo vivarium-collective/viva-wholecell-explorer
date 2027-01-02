@@ -60,6 +60,17 @@ def bulk_change(run) -> "dict | None":
             for sid, i in run.species_index.items()}
 
 
+#: what a list's start column holds: a replay knows the counts its run began with, a run's own output begins at its
+#: first recorded step
+BEFORE_FIRST = "the count before the first time step, so that it and every recorded change add up to the end"
+FIRST_STEP = "the count at the first recorded time step"
+
+
+def start_help(run) -> str:
+    """Which count ``bulk_change`` starts from, in words."""
+    return FIRST_STEP if hasattr(run, "start_end") else BEFORE_FIRST
+
+
 def run_counts(change: dict, e: dict) -> "dict | None":
     """An entry's start / end / net in a run, summed over the compartments it is in; None when the run
     has no count for one of them (the list shows a blank: neither a 0 nor the sum of the rest)."""
@@ -169,7 +180,7 @@ def metabolites(index, run=None, mf=None, rates=None):
     if run is not None:
         change = bulk_change(run)
     if change is not None:
-        cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True),
+        cols += [col("start", "Start of run", "num", True, start_help(run)), col("end", "End of run", "num", True),
                  col("net", "Net change", "signed", True)]
     if mf is not None and rates is not None:
         turnover = fba_turnover(mf, rates)
@@ -215,7 +226,7 @@ def proteins(index, reg, run=None, series=None):
     if len(comps) > 1:
         cols.append(col("compartments", "Compartment"))
     if series is not None:
-        cols += [col("start", "Count at start", "num", True), col("end", "at end", "num", True),
+        cols += [col("start", "Count at start", "num", True, FIRST_STEP), col("end", "at end", "num", True),
                  col("net", "Net change", "signed", True),
                  col("initiations", "Initiations", "num", True,
                      "total transcription initiations of all transcription units containing the gene (whole run)")]
@@ -223,7 +234,7 @@ def proteins(index, reg, run=None, series=None):
     # protein's amount at the start and end of the run
     change = bulk_change(run) if series is None and run is not None and hasattr(run, "offsets") else None
     if change is not None:
-        cols += [col("start", "At start of run", "num", True), col("end", "at end", "num", True),
+        cols += [col("start", "At start of run", "num", True, start_help(run)), col("end", "at end", "num", True),
                  col("net", "Net", "signed", True)]
     cols += [col("tu", "Transcription unit", "clip"), col("regulators", "Regulators", "clip"),
              col("half_life", "Half-life (min)", "num"), col("hl_kind", "from", "text",
@@ -267,8 +278,22 @@ def proteins(index, reg, run=None, series=None):
             r["net"] = (r["end"] - r["start"]) if r["start"] is not None else None
             r["initiations"] = int(sum(init_tot[u] for u in tu_ids)) if started else None
         rows.append(r)
+    # amounts the model keeps under a name that is no single gene's own protein: listed under that name, with why
+    for eid, e in index.entries.items():
+        if e.get("kind") != "protein" or not e.get("kept_as") or eid in reg["monomers"]:
+            continue
+        r = {"id": eid, "name": e.get("name") or eid, "full": e["kept_as"]["why"], "gene": None, "tu": None, "n_tu": 0,
+             "regulators": None, "n_regulators": 0, "half_life": None, "hl_kind": None, "te_pct": None,
+             "ctags": _tags(e), "compartments": ", ".join(comps.get(t, t) for t in _tags(e)), "kept_as": True}
+        if change is not None:
+            r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
+        if series is not None:
+            r.update(start=None, end=None, net=None, initiations=None)
+        rows.append(r)
     filters = [{"key": "regulated", "label": "regulated by a TF"},
                {"key": "default_hl", "label": "default (unmeasured) half-life"}] + compartment_filters(index, rows)
+    if any(r.get("kept_as") for r in rows):
+        filters.append({"key": "kept_as", "label": "not one gene's own protein"})
     if series is not None:
         filters = [*([{"key": "never_transcribed", "label": "no transcription initiations in the run"}] if started else []),
                    {"key": "low_copies", "label": "< 10 copies at end of run"}] + filters
@@ -360,7 +385,7 @@ def complexes(index, reg, run=None, free_subunits=True):
         cols.insert(1, col("compartments", "Compartment"))
     change = bulk_change(run) if run is not None else None
     if change is not None:
-        cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True),
+        cols += [col("start", "Start of run", "num", True, start_help(run)), col("end", "End of run", "num", True),
                  col("net", "Net change", "signed", True)]
         # a subunit's free copies: the E. coli models keep a protein's free copies apart from those in
         # complexes; a model that keeps one amount per protein (viva-mgen) has no "free" to show
@@ -529,7 +554,7 @@ def unique(index, cat, run=None):
             col("t0", "Initial count", "num")]
     by_type = {}
     if run is not None and getattr(run, "has_unique", False):
-        cols += [col("start", "Start", "num", True), col("end", "End", "num", True), col("lo", "Min", "num", True),
+        cols += [col("start", "Start", "num", True, FIRST_STEP), col("end", "End", "num", True), col("lo", "Min", "num", True),
                  col("hi", "Max", "num", True), col("created", "Created", "num", True),
                  col("removed", "Removed", "num", True), col("by", "Created / removed by", "clip", True)]
         label = {p: pr["label"] for p, pr in (cat or {}).get("processes", {}).items()}
@@ -1015,7 +1040,7 @@ def overlay_recorded(built, rec: dict, kind: str):
     if "rec" not in keys:
         cols.insert(1, col("rec", "Recorded", "text", True, "quantities recorded for it in this run"))
     if "start" not in keys and kind not in ("reactions", "processes", "parameters"):
-        cols += [col("start", "Start of run", "num", True), col("end", "End of run", "num", True)]
+        cols += [col("start", "Start of run", "num", True, FIRST_STEP), col("end", "End of run", "num", True)]
     out = []
     for r in rows:
         hit = rec.get(r.get("id")) or rec.get(r.get("href_id") or "")
@@ -1386,6 +1411,8 @@ def _passes(r, f):
         return r.get("end") is not None and r["end"] < 10
     if f == "regulated":
         return r.get("n_regulators", 0) > 0
+    if f == "kept_as":
+        return bool(r.get("kept_as"))
     if f == "default_hl":
         return "default" in str(r.get("hl_kind", ""))
     if f.startswith("t:"):

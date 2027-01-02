@@ -166,6 +166,16 @@ def unchecked_gens(lineage, s: dict) -> list:
             and (x.get("ends") or {}).get("state") == "unchecked"] if meta else []
 
 
+def told_lengths(lineage, s: dict) -> list:
+    """The numbers of the generations used whose length is the run's summary's, not its recorded steps' (lineages.py)."""
+    from viva_wholecell_explorer.lineages import lineage_meta
+    meta = lineage_meta(lineage)
+    try:
+        return [x["gen"] for x in _gens(meta, s) if x.get("length_from") == "summary"] if meta else []
+    except NotRecorded:
+        return []
+
+
 def _even(col, width: int) -> bool:
     """Whether every list of a list column has this many numbers."""
     import pyarrow.compute as pc

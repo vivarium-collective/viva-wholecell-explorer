@@ -635,6 +635,8 @@ def focus(h, qs):
     if not r["monomer"] and not r["subunits"] and eid in reg["cistron_index"]:
         c = reg["cistron_index"][eid]
         rna_gene = c if not reg["cistrons"][c]["is_mRNA"] else None
+    if entry.get("kept_as"):                     # an amount under a name that is no single gene's own: no gene to follow it from
+        return h._json({"error": f"{entry.get('short') or eid} cannot be followed from a gene. {entry['kept_as']['why']}"}, 404)
     if not (r["monomer"] or r["subunits"] or rna_gene is not None):
         return h._json({"error": f"{entry.get('short') or eid} is not a gene product: only a protein encoded by a gene, a "
                                  "complex of such proteins, or an RNA encoded by a gene (rRNA, tRNA or other RNA) can "

@@ -222,6 +222,11 @@ def ends_flag(ends: "dict | None", divided=True) -> "dict | None":
                  f"{'division' if divided else 'end of the run'}: {ends['why']}.")
 
 
+def _mins(x: float) -> str:
+    """Minutes, to a tenth."""
+    return f"{round(x, 1):g}"
+
+
 def generation_flags(gens: list[dict], max_min: "float | None") -> dict:
     """Flags per generation of a lineage, from its summary (``gens`` rows:
     gen, duration_min, divided, final_dry_mass_fg)."""
@@ -238,7 +243,7 @@ def generation_flags(gens: list[dict], max_min: "float | None") -> dict:
             continue
         if not g.get("divided"):
             hit = max_min and d is not None and d >= max_min - 0.5
-            f.append(_flag("warn", "no_division", f"Did not divide: ran {d:g} min"
+            f.append(_flag("warn", "no_division", f"Did not divide: ran {_mins(d)} min"
                            + (f", to the {max_min:g}-min limit" if hit else "") + "."))
             continue
         cut = ends_flag(g.get("ends"))
@@ -247,8 +252,8 @@ def generation_flags(gens: list[dict], max_min: "float | None") -> dict:
             continue
         if med_t and d and not LOW <= d / med_t <= HIGH:
             f.append(_flag("warn", "long" if d > med_t else "short",
-                           f"{'Long' if d > med_t else 'Short'} generation: {d:g} min (lineage median "
-                           f"{med_t:g} min; flagged outside {LOW:g}–{HIGH:g}× the median)."))
+                           f"{'Long' if d > med_t else 'Short'} generation: {_mins(d)} min (lineage median "
+                           f"{_mins(med_t)} min; flagged outside {LOW:g}–{HIGH:g}× the median)."))
         m = g.get("final_dry_mass_fg")
         if med_m and m and not LOW <= m / med_m <= HIGH:
             f.append(_flag("warn", "mass", f"Atypical dry mass at division: {m:.0f} fg (lineage median "

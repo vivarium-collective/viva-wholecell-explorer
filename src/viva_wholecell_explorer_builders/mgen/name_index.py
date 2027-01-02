@@ -88,6 +88,8 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
             add(f"{gid}_MONOMER", name or label, "protein", short=(sym[:1].upper() + sym[1:]) if sym else gid, gene=gene,
                 counts=None if n is None else {"c": n}, texts=[("gene", sym), ("synonym", gid)])
 
+    _kept_under_other_names(genes, expr, birth, add, entries)
+
     # complexes, and the reaction that forms each
     flat = dict(cplx.get("monomer_only_complexes") or {})
     flat.update(cplx.get("rna_or_subcomplex_complexes") or {})
@@ -155,6 +157,47 @@ def build(cache_dir, repo_root=None, ref=None, **_opts) -> dict:
                  "compartments": COMPARTMENTS, "n_reactions": len(reactions),
                  "two_component_systems": [], "ligand_rule_ref": None},
     }
+
+
+def _kept_under_other_names(genes, expr, birth, add, entries) -> None:
+    """A page for each protein amount viva-mgen keeps that is no single gene's own: ``kept_as`` says why, and names
+    the genes concerned. Its cell holds one amount per key of its panel (``expression_defaults``), a gene's symbol or
+    its id: a symbol several genes have is one amount for all of them; a key it adds to the panel by hand that no
+    gene's symbol is written as is an amount beside the gene's own; and genes whose RNA is not an mRNA get a protein
+    at birth too (``birth_proteome``). Nothing is divided among the genes, or added to them."""
+    by_symbol: dict = {}
+    for g in genes:
+        by_symbol.setdefault((g.get("symbol") or "").strip(), []).append(g["gene_id"])
+    ids = {g["gene_id"] for g in genes}
+    alike: dict = {}                             # a key written otherwise in the gene list ("hmw2", "groEL, groL")
+    for sym, gids in by_symbol.items():
+        for name in sym.split(","):
+            alike.setdefault(name.strip().lower(), []).extend(gids)
+
+    def page(name, n, why, about):
+        add(f"{name}_MONOMER", f"{name} (amount the model keeps under this name)", "protein", short=name,
+            counts={"c": n}, texts=[("synonym", name)])
+        entries[f"{name}_MONOMER"]["kept_as"] = {"why": why, "genes": about}
+        for gid in about:
+            own = entries.get(f"{gid}_MONOMER") if f"{gid}_MONOMER" != f"{name}_MONOMER" else None
+            for e in (own, entries.get(gid)):
+                if e is not None:
+                    e.setdefault("see_kept", []).append(f"{name}_MONOMER")
+
+    for key, n in birth.items():
+        mine = by_symbol.get(key) or []
+        if key in ids or len(mine) == 1:
+            gid = key if key in ids else mine[0]
+            rtype = (expr.get(gid) or {}).get("rna_type") or "mRNA"
+            if rtype != "mRNA" and n:
+                page(gid, n, f"The gene list has {gid} as {rtype}, which makes no protein, but the model keeps a protein amount for it.", [gid])
+        elif mine:
+            page(key, n, f"{len(mine)} genes have the symbol {key}, and the model keeps one amount for all of them.", mine)
+        else:
+            near = alike.get(key.lower()) or []
+            listed = "; ".join(f"{g}'s as \"{(next(x for x in genes if x['gene_id'] == g)).get('symbol')}\"" for g in near)
+            page(key, n, f"The model keeps this amount under the name {key}, which is no gene's symbol in its gene list"
+                 + (f" (the list writes {listed}). That gene has an amount of its own, kept apart from this one." if near else "."), near)
 
 
 def _complex_components(entries: dict) -> dict:

@@ -697,7 +697,7 @@ def test_following_a_protein_in_the_slice_draws_every_copy(page, with_run):
     p = page(with_run)
     code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
     assert code == 200, cat
-    copies = [r for r in cat["rows"] if r.get("end")]
+    copies = [r for r in cat["rows"] if r.get("end") and not r.get("kept_as")]          # a gene's own: one it can follow
     if not copies:
         pytest.skip("the run recorded no protein copies")
     pid = max(copies, key=lambda r: r["end"])["id"]
@@ -727,7 +727,7 @@ def test_the_schematic_names_each_place_on_the_chromosome_once_at_a_size_to_read
     p = page(with_run)
     code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
     assert code == 200, cat
-    copies = [r for r in cat["rows"] if r.get("end")]
+    copies = [r for r in cat["rows"] if r.get("end") and not r.get("kept_as")]          # a gene's own: one it can follow
     if not copies:
         pytest.skip("the run recorded no protein copies")
     pid = max(copies, key=lambda r: r["end"])["id"]
@@ -784,13 +784,27 @@ _MARKS = """() => { window._wall = null; plCellDraw(plFocus());
   return {n, out}; }"""
 
 
+def test_an_amount_that_is_no_one_genes_is_not_followed_and_says_why(page, with_run):
+    code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
+    assert code == 200, cat
+    kept = next((r for r in cat["rows"] if r.get("kept_as") and r.get("end")), None)
+    if kept is None:
+        pytest.skip("the model keeps no such amount")
+    code, got = cf._get(with_run, f"/api/player-focus?run={RUN}&id={urllib.parse.quote(kept['id'])}")
+    assert code == 404 and kept["full"] in got["error"]
+    p = page(with_run)
+    p.open(f"/?run={RUN}#id={urllib.parse.quote(kept['id'])}", ".idtab", timeout=FIRST_WAIT_MS)
+    p.pg.wait_for_selector("#c-count", timeout=WAIT_MS)
+    assert kept["full"] in p.pg.inner_text(".idtab") and not p.pg.query_selector("a.plgo")
+
+
 def test_nothing_of_the_cytoplasm_is_drawn_in_the_envelope_as_the_septum_closes(page, with_run):
     """The furrow grows in through where the cytoplasm's molecules were: they are moved aside by it, so none is drawn in
     the periplasm or outside the cell, at any depth of the septum, nor while the daughters part."""
     p = page(with_run)
     code, cat = cf._get(with_run, f"/api/catalog?kind=proteins&size=100000&run={RUN}")
     assert code == 200, cat
-    cytosolic = [r for r in cat["rows"] if r.get("end") and "cytosol" in str(r.get("compartment") or r.get("where") or "cytosol")]
+    cytosolic = [r for r in cat["rows"] if r.get("end") and not r.get("kept_as") and "cytosol" in str(r.get("compartment") or r.get("where") or "cytosol")]
     if not cytosolic:
         pytest.skip("the run recorded no protein copies")
     pid = max(cytosolic, key=lambda r: r["end"])["id"]

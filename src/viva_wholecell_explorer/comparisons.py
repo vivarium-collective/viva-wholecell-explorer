@@ -313,7 +313,8 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                 rows.append({"key": sample_key(x), "label": x.get("label") or sample_key(x).split(":", 1)[1],
                              "ok": True, "molecules": len(v),
                              "incomplete": samples_mod.incomplete_gens(x["lineage"], spec["value"]) if x.get("lineage") else [],
-                             "unchecked": samples_mod.unchecked_gens(x["lineage"], spec["value"]) if x.get("lineage") else []})
+                             "unchecked": samples_mod.unchecked_gens(x["lineage"], spec["value"]) if x.get("lineage") else [],
+                             "told": samples_mod.told_lengths(x["lineage"], spec["value"]) if x.get("lineage") else []})
                 used.append(x)
             except (samples_mod.NotRecorded, ValueError, FileNotFoundError) as e:
                 rows.append({"key": sample_key(x), "label": x.get("label") or sample_key(x).split(":", 1)[1],
@@ -365,7 +366,7 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
     test = r.test_rows()
     unit = "counts/µm³" if spec["value"]["per"] == "um3" else "counts per cell"
     tested = any(c["tested"] for c in out_contrasts)
-    left, unsure = (sum(len(s.get(k) or []) for g in report for s in g["samples"]) for k in ("incomplete", "unchecked"))
+    left, unsure, told = (sum(len(s.get(k) or []) for g in report for s in g["samples"]) for k in ("incomplete", "unchecked", "told"))
     methods_rows = [
         *([["Reference", ref]] if ref else []),                          # a trend has none
         ["Replicates", " vs ".join(f"{g['name']} (n = {g['n']})" for g in report)],
@@ -373,9 +374,10 @@ def compute(spec: dict, read, read_props=None, labels: "dict | None" = None, kin
                        else ", ".join(KINDS[k] for k in spec["molecules"]).capitalize()) + f" ({len(ids):,})"],
         ["Value per replicate", samples_mod.describe_brief(spec["value"], runs, mixed)],
         *([list(n) for n in notes]),
-        *([["Generations", "All recorded, including incomplete" if spec["value"]["incomplete"] else
+        *([["Generations", ("All recorded, including incomplete" if spec["value"]["incomplete"] else
             "Complete only (division recorded)" + (f"; {left} incomplete excluded" if left else "")
-            + (f"; {unsure} could not be checked for missing output at the end" if unsure else "")]]
+            + (f"; {unsure} could not be checked for missing output at the end" if unsure else ""))
+            + (f"; {told} generation time{'s' if told > 1 else ''} from the run's summary, not the recorded steps" if told else "")]]
           if any(x.get("lineage") for x in used) else []),
         ["Contrasts", con[design["preset"]]],
         *([["Scale", f"log2(value + {r.settings['pseudo']:g}), pseudocount {r.settings['pseudo']:g}"],

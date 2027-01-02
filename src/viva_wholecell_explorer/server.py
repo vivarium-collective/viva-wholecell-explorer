@@ -912,7 +912,7 @@ def lineage_info(path, runs: dict) -> dict:
         "kept_kind": meta["kept"],
         "opened": sorted((r.generation, r.name) for r in runs.values()
                          if isinstance(r, recorded_mod.RecordedRun) and r.lineage == d),
-        "gens": [dict({k: g.get(k) for k in ("gen", "duration_min", "wall_seconds", "divided",
+        "gens": [dict({k: g.get(k) for k in ("gen", "duration_min", "length_from", "wall_seconds", "divided",
                                               "final_dry_mass_fg", "ends")}, flags=gflags.get(g.get("gen"), []))
                  for g in meta["gens"]],
         "code": replay_jobs.code_check(((cfg.get("run_identity") or {}).get("code") or {}).get("commit"))

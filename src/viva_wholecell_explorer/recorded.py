@@ -128,6 +128,7 @@ class RecordedRun:
             "parquet_dir": str(self.lineage) if self.kept in ("full history", "history") else None,
             "divided": g.get("divided"),          # None: the output does not say (a sweep's last generation)
             "simulated_s": float(g.get("duration_min") or 0) * 60,
+            "length_from": g.get("length_from"),
             "requested_duration_s": float(cfg.get("max_min") or 0) * 60,
             "sim_data_sha256": _sim_data_sha(cache) if str(cache) else None,
             "git_commit": ((cfg.get("run_identity") or {}).get("code") or {}).get("commit"),
@@ -249,7 +250,7 @@ class RecordedRun:
     def summary(self) -> dict:
         m = self.meta
         return {
-            "name": self.name, "seed": m["seed"], "simulated_s": m["simulated_s"],
+            "name": self.name, "seed": m["seed"], "simulated_s": m["simulated_s"], "length_from": m.get("length_from"),
             "verified_until_s": self.verified_until, "last_recorded_s": self.last_recorded,
             "divided": m["divided"], "ends": self.ends, "n_ticks": len(self.times),
             "sim_data_sha256": m["sim_data_sha256"], "cache_dir": m["cache_dir"],
