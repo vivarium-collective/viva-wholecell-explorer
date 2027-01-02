@@ -217,11 +217,24 @@ def fba_turnover(mf, rates) -> dict:
     return out
 
 
+def reactions_by_species(stoich: dict, rxn_ids: list) -> dict:
+    """species id -> (the places in ``rxn_ids`` of the reactions it takes part in, its coefficient in each)."""
+    out: dict = {}
+    for j, rid in enumerate(rxn_ids):
+        for sp, c in (stoich.get(rid) or {}).items():
+            js, co = out.setdefault(sp, ([], []))
+            js.append(j)
+            co.append(float(c))
+    return out
+
+
 # --------------------------------------------------------------------------- #
 # builders
 # --------------------------------------------------------------------------- #
 
-def metabolites(index, run=None, mf=None, rates=None):
+def metabolites(index, run=None, mf=None, rates=None, own=None, stoich=None):
+    """``own``: the run's reaction fluxes in its recorder's own unit (run_view.RecordedRates), where there are no ``rates``.
+    ``stoich``: () -> {reaction: {species: coefficient}} of the fluxes, for a molecule the run's own list does not name."""
     cols = [col("name", "Metabolite", "link"), col("compartments", "Compartments"),
             col("count0", "Initial count (model build)", "num"), col("in_medium", "In medium", "bool"),
             col("n_reactions", "Reactions", "num")]
@@ -235,6 +248,11 @@ def metabolites(index, run=None, mf=None, rates=None):
         turnover = fba_turnover(mf, rates)
         cols += [col("made", "FBA production (molecules/s)", "num", True, "production by FBA reactions, mean over the run"),
                  col("used", "FBA consumption (molecules/s)", "num", True, "consumption by FBA reactions, mean over the run")]
+    elif own is not None:
+        by_species = own.turnover({rid: r["stoich"] for rid, r in index.reactions.items() if r["type"] == "metabolic"})
+        cols += [dict(col(k, f"{label} ({own.unit or 'no unit recorded'})", "num", True, f"{how} by FBA reactions, mean over the run"),
+                      unit=own.unit, scales=False) for k, label, how in (("made", "FBA production", "production"), ("used", "FBA consumption", "consumption"))]
+    by_name = None
     rows = []
     for eid, e in index.entries.items():
         if e.get("kind") not in METABOLITE_KINDS or not e.get("in_model"):
@@ -246,15 +264,31 @@ def metabolites(index, run=None, mf=None, rates=None):
         if change is not None:
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if turnover is not None:
-            at = [run.species_index.get(c["species"]) if run is not None else None for c in e.get("compartments", [])]
-            m = u = None                                # a compartment the run has no count for: not known
-            if None not in at:
-                got = [turnover[i] for i in at if i in turnover]
+            sps = [c["species"] for c in e.get("compartments", [])]
+            at = [run.species_index.get(s) if run is not None else None for s in sps]
+            m = u = None
+            if None in at and stoich is not None:       # not in the run's list of molecules: its reactions' fluxes still are
+                by_name = reactions_by_species(stoich(), mf.rxn_ids) if by_name is None else by_name
+            if None in at and not by_name:
+                r["notes"] = dict.fromkeys(("made", "used"), "not worked out: this run's list of molecules does not name it")
+            else:
+                got = [turnover[i] for i in at if i is not None and i in turnover]
+                for s in (s for s, i in zip(sps, at) if i is None):
+                    js, co = by_name.get(s, ((), ()))
+                    if len(js):
+                        x = rates.turnover(np.asarray(js), np.asarray(co))
+                        got.append(x if x[2] < rates.of_steps else x[:2])
                 m, u = (None if any(x[k] is None for x in got) else float(sum(x[k] for x in got)) for k in (0, 1))
                 steps = [x[2] for x in got if len(x) > 2]                # means that leave steps out
                 if steps:
                     r["notes"] = dict.fromkeys(("made", "used"), steps_note(min(steps), rates.of_steps))
             r.update(made=m, used=u)
+        elif own is not None:
+            got = [by_species[c["species"]] for c in e.get("compartments", []) if c["species"] in by_species]
+            lost = any(x[0] is None for x in got)
+            r.update(made=None if lost else float(sum(x[0] for x in got)), used=None if lost else float(sum(x[1] for x in got)))
+            if lost:
+                r["notes"] = dict.fromkeys(("made", "used"), "not recorded at every time step for each of its reactions")
         rows.append(r)
     filters = [{"key": "in_medium", "label": "in the medium"}] + compartment_filters(index, rows)
     if turnover is not None:
@@ -358,7 +392,7 @@ def proteins(index, reg, run=None, series=None):
     return cols, rows, filters, summary
 
 
-def reactions(index, reg, rates=None):
+def reactions(index, reg, rates=None, own=None):
     from viva_wholecell_explorer.name_index import REACTION_TYPES
     cols = [col("name", "Reaction", "link"), col("type", "Type"), col("enzymes", "Enzymes"),
             col("moves", "Transport", "text", help="same species consumed in one compartment and produced in another, as written"),
@@ -366,6 +400,9 @@ def reactions(index, reg, rates=None):
             col("fba_target", "FBA kinetic target", "bool")]
     if rates is not None:
         cols += [col("rate", "Mean net flux (reactions/s)", "signed", True, "forward − reverse, mean over the run")]
+    elif own is not None:                                # as the run's recorder kept it, in its own unit
+        cols += [dict(col("rate", f"Mean net flux ({own.unit or 'no unit recorded'})", "signed", True, "mean over the run; negative: the net flux runs the equation backwards"),
+                      unit=own.unit, scales=False)]
     kin = (reg.get("sources") or {}).get("kinetics") or {}
     rows = []
     for rid, r in index.reactions.items():
@@ -400,6 +437,11 @@ def reactions(index, reg, rates=None):
             row["ran"] = None if o and not ran and "steps" in o else ran
             if o and "steps" in o:
                 row["notes"] = {"rate": steps_note(o["steps"], o["of_steps"])}
+        elif own is not None and rid in own.mean:
+            n = own.steps[rid]
+            row["rate"], row["ran"] = own.mean[rid], own.ran[rid] or (None if n < own.of_steps else False)
+            if n < own.of_steps:
+                row["notes"] = {"rate": steps_note(n, own.of_steps)}
         rows.append(row)
     filters = [{"key": "t:" + t, "label": lab} for t, lab in REACTION_TYPES.items()
                if any(r["type_key"] == t for r in rows)]
@@ -415,12 +457,12 @@ def reactions(index, reg, rates=None):
     have = {m for r in rows for m in r.get("membranes", ())}
     filters += [{"key": "mv:" + k, "label": "  across the " + lab} for k, lab in MEMBRANES.items() if k in have]
     filters += compartment_filters(index, rows, "transports into / out of:")
-    if rates is not None:
+    if rates is not None or own is not None:
         filters += [{"key": "ran", "label": "non-zero flux in the run"},
                     {"key": "never_ran", "label": "metabolic, zero flux throughout the run"}]
     summary = {"total": len(rows), "transport": sum(1 for r in rows if r.get("moves") and not r.get("crosses")),
                "crosses": sum(1 for r in rows if r.get("crosses"))}
-    if rates is not None:
+    if rates is not None or own is not None:
         met = [r for r in rows if r["type_key"] == "metabolic"]
         summary["metabolic"] = len(met)
         summary["ran"] = sum(1 for r in met if r.get("ran"))
@@ -495,7 +537,9 @@ def complexes(index, reg, run=None, free_subunits=True):
     return cols, rows, filters, summary
 
 
-def tfs(index, reg, series=None):
+def tfs(index, reg, series=None, binds=True):
+    """``binds`` False: nothing in this run binds factors to promoters, so there are no bound copies (said, not a 0)."""
+    series = series if binds else None
     cols = [col("name", "Transcription factor", "link"), col("gene", "Gene", "gene"),
             col("type", "Type"), col("activates", "Activates", "num"), col("represses", "Represses", "num"),
             col("no_effect", "No fitted effect", "num")]
@@ -521,7 +565,7 @@ def tfs(index, reg, series=None):
                {"key": "repressor", "label": "repressor (≥ 1 target)"}]
     if series is not None:
         filters.append({"key": "bound", "label": "bound to promoters in the run"})
-    return cols, rows, filters, {"total": len(rows)}
+    return cols, rows, filters, {"total": len(rows), **({} if binds else {"no_binding": True})}
 
 
 # the order the process list opens in: the biology first, the plumbing after
@@ -1349,11 +1393,11 @@ def overlay_model_run(built, theirs, other_name: str, other_run: str):
     says so; or None in a column whose figures do not add up (``sums=False``: a count of distinct species), with
     ``vs_nosum_<key>`` saying why. A row with no counterpart, or one the other run has no figure for, gets None
     (shown "—"), never 0.
-    A column the other model's list does not have is not paired. Unchanged when no column pairs."""
+    A column the other model's list does not have, or has in another unit, is not paired. Unchanged when no column pairs."""
     cols, rows, filters, summary = built
     tcols, trows = theirs[0], theirs[1]
-    have = {c["key"] for c in tcols if c.get("run") and c.get("kind") in PAIRED_KINDS}
-    paired = [c for c in cols if c.get("run") and c.get("kind") in PAIRED_KINDS and c["key"] in have]
+    have = {(c["key"], c.get("unit")) for c in tcols if c.get("run") and c.get("kind") in PAIRED_KINDS}
+    paired = [c for c in cols if c.get("run") and c.get("kind") in PAIRED_KINDS and (c["key"], c.get("unit")) in have]
     if not paired:
         return built
     by_id = {r.get("id"): r for r in trows}

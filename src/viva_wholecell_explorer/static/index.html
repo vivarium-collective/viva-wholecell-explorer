@@ -5669,7 +5669,7 @@ function tfPanel(v) {
   return `<section class="panel" style="margin-top:20px">
     <div class="phead"><div><h2 class="ptitle">Regulatory targets</h2>
       <div class="psub">${esc(t.name)} (<i>${esc(t.gene)}</i>) is a transcription factor, ${esc(t.type_label)}. It acts on ${t.n_targets} transcription unit${t.n_targets === 1 ? "" : "s"}: represses ${t.represses}, activates ${t.activates}${none.length ? `, ${none.length} with no fitted effect` : ""}. Fold change: the unit's initiation probability with ${esc(t.name)} bound / unbound.${ru && ru.units_bound ? ` Bound: fraction of the run's time steps with ≥ 1 of the unit's promoters occupied by it (hover for copies).` : ""}</div></div></div>
-    ${ru ? `<div class="stage" style="max-width:420px"><h4>Promoter occupancy in this run</h4>${checkNote("tf")}
+    ${ru && ru.no_binding ? `<p class="cat" id="tf-nobinding">No promoter occupancy to show: no process in this run binds transcription factors to promoters.</p>` : ru ? `<div class="stage" style="max-width:420px"><h4>Promoter occupancy in this run</h4>${checkNote("tf")}
       <dl class="kv"><dt>promoter-bound copies (mean)</dt><dd>${ru.mean == null ? "not recorded in this run" : ru.mean.toPrecision(3)}</dd>${ru.max == null ? "" : `<dt>maximum bound</dt><dd>${fmt(ru.max)}</dd>`}
         ${ru.available != null ? `<dt title="n_available_promoters: copies of the promoters of the units it targets">available promoter copies (mean)</dt><dd>${ru.available.toPrecision(3)}</dd>` : ""}
         ${ru.p_bound != null ? `<dt title="p_promoter_bound: the chance each is bound this time step, from its active and inactive copies (1 for a TF that is always active)">binding probability (mean)</dt><dd>${ru.p_bound.toPrecision(2)}</dd>` : ""}
@@ -6594,6 +6594,7 @@ function matchesText(r, t) {
 }
 
 
+const sig3 = (v) => v == null ? "—" : String(+v.toPrecision(3));
 const perS = (v) => v == null ? "—" : Math.abs(v) >= 10 ? compact(v) : Math.abs(v) >= 0.1 ? v.toFixed(1) : v === 0 ? "0" : v.toPrecision(2);
 const supU = (u) => esc(u).replace(/M\^(-?\d+)/g, (_, d) => "M" + [...d].map((c) => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(c)]).join(""));
 function kdTxt(K) {
@@ -7473,9 +7474,9 @@ function browseCell0(c, r) {
   }
   const note = (r.notes || {})[c.key];                 // what a mean leaves out: said where it is shown
   if (note && v != null) return browseCell0(c, {...r, notes: null}).replace(/^<td([^>]*)>(.*)<\/td>$/s, (m, at, x) => `<td${at} title="${esc(note)}">${x}<span class="cat" aria-label="${esc(note)}">*</span></td>`);
-  if (v == null && r.no_total && ["start", "end", "net", "made", "used"].includes(c.key)) return `<td class="num cat" title="Not counted in this run: ${esc(r.no_total)}">no total</td>`;
-  if (v == null && r.no_count && ["start", "end", "net", "made", "used"].includes(c.key)) return `<td class="num cat">not recorded</td>`;
-  if (v == null || v === "") return `<td class="num cat"${note ? ` title="${esc(note)}"` : ""}>${note ? "not recorded" : "—"}</td>`;
+  if (v == null && r.no_total && ["start", "end", "net"].includes(c.key)) return `<td class="num cat" title="Not counted in this run: ${esc(r.no_total)}">no total</td>`;
+  if (v == null && r.no_count && ["start", "end", "net"].includes(c.key)) return `<td class="num cat">not recorded</td>`;
+  if (v == null || v === "") return `<td class="num cat"${note ? ` title="${esc(note)}"` : ""}>${note ? (/^not worked out/.test(note) ? "not worked out" : "not recorded") : "—"}</td>`;
   if (c.kind === "num") return `<td class="num">${v !== 0 && Math.abs(v) < 0.01 ? sci(Math.abs(v)) : Math.abs(v) >= 1e4 ? compact(v) : Math.abs(v) >= 10 || Number.isInteger(v) ? fmt(Math.round(v)) : (+v).toPrecision(2)}</td>`;
   if (c.kind === "signed") return `<td class="num">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v) >= 1e4 ? compact(Math.abs(v)) : Math.abs(v) >= 10 || Number.isInteger(v) ? fmt(Math.round(Math.abs(v))) : Math.abs(v).toPrecision(2)}</td>`;
   if (c.kind === "bool") return `<td class="num">${v ? "✓" : ""}</td>`;
@@ -7531,6 +7532,7 @@ function renderBrowse() {
     else if (sm.vs_run_wanted === "other") facts.push(["—", `Select a run of ${esc(sm.vs_other)} (<b>its run…</b>, next to Compare with) to show its values alongside this run's`]);
     else if (sm.vs_run_wanted === "this") facts.push(["—", `Open a run of ${esc(sm.vs_this)} to show its values alongside ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)}`]);
     else if (sm.vs_run_wanted === "this_none") facts.push(["—", `This run of ${esc(sm.vs_this)} records none of this list's values, so ${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} has no values to pair`]);
+    else if (sm.vs_run_wanted === "other_unit") facts.push(["—", `${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} gives these values in another unit, so they are not set side by side`]);
     else if (sm.vs_run_wanted === "other_none") facts.push(["—", `${esc(sm.vs_other)}'s run ${esc(sm.vs_run)} records none of this list's values`]);
   }
   if (sm.per_volume_asked) {
@@ -7546,6 +7548,7 @@ function renderBrowse() {
   if (sm.not_recorded) facts.push([fmt(sm.not_recorded), "not recorded in this run"]);
   if (sm.no_total) facts.push([fmt(sm.no_total), "with no total: some of their copies were not counted in this run"]);
   if ((sm.lacks || []).length) facts.push(["—", `${esc(listAnd(sm.lacks))} ${sm.lacks_changes ? "not shown: worked out from the changes made by each process, which are not recorded in this run" : "not recorded in this run"}`]);
+  if (sm.no_binding) facts.push(["—", "no promoter-bound copies to show: no process in this run binds transcription factors to promoters"]);
   if (sm.rate_error) facts.push(["—", `Reaction fluxes could not be read: ${esc(sm.rate_error)}`]);
   if ((sm.repeated_ids || []).length) facts.push([fmt(sm.repeated_ids.length), `listed more than once in this run, so no count is shown: ${sm.repeated_ids.slice(0, 5).map((s) => `<span class="mono">${esc(s)}</span>`).join(", ")}${sm.repeated_ids.length > 5 ? ", …" : ""}`]);
   if (sm.silent != null) facts.push([fmt(sm.silent), "with no transcription initiations in the run"]);
@@ -7832,7 +7835,7 @@ async function plotSeries(r, col, rec) {     // one field or molecule over run r
   if (!r) return null;
   if (col.startsWith("reaction:")) {          // a metabolic reaction's rate (reactions/s), from the run's FBA fluxes
     const d = await fetch(`/api/reaction?id=${encodeURIComponent(col.slice(9))}&run=${encodeURIComponent(r.name)}`).then((x) => x.ok ? x.json() : null).catch(() => null);
-    return d && d.series && d.series.time ? {t: d.series.time, v: d.series.rate, unit: "reactions/s"} : null;
+    return d && d.series && d.series.time ? {t: d.series.time, v: d.series.rate, unit: d.series.unit ?? "reactions/s", no_unit: d.series.unit === ""} : null;
   }
   if (col.startsWith("unique:")) {            // active entries of a unique-molecule type: a replay's own record
     const d = await fetch(`/api/run-molecule?id=${encodeURIComponent(col)}&run=${encodeURIComponent(r.name)}`).then((x) => x.ok ? x.json() : null).catch(() => null);
@@ -14836,11 +14839,12 @@ async function showReaction(rid) {
 function reactionCards(d, rid, sfx) {
   const r = d.reaction, s = d.series, st = d.stats, ps = d.participants || [], ez = d.enzymes || [];
   const ran = st && !!st.peak, lost = st && st.missing;        // lost: time steps its rate was not recorded
+  const own = s && s.unit != null, U = own ? s.unit || "no unit recorded" : "reactions/s", val = own ? sig3 : perS;      // own: as the run's recorder kept it, in its own unit
   const tiles = ran ? [
-    [`${perS(Math.abs(st.mean))} reactions/s`, `mean rate${s.reversible ? (st.mean < 0 ? " (net reverse)" : " (net forward)") : ""}`],
-    ...(lost ? [] : [[compact(st.turnovers), "Σ |rate| over time steps"]]),      // no total of less than all of them
-    [`${Math.round(100 * st.active_frac)}%`, `of ${lost ? "recorded " : ""}time steps with |rate| > 0.5 reactions/s`],
-    [`${perS(Math.abs(st.peak))} reactions/s`, "peak |rate|"],
+    [`${val(Math.abs(st.mean))} ${esc(U)}`, `mean ${own ? "net flux" : "rate"}${s.reversible ? (st.mean < 0 ? " (net reverse)" : " (net forward)") : ""}`],
+    ...(lost || own ? [] : [[compact(st.turnovers), "Σ |rate| over time steps"]]),      // no total of less than all of them
+    [`${Math.round(100 * st.active_frac)}%`, `of ${lost ? "recorded " : ""}time steps with ${own ? "non-zero flux" : "|rate| > 0.5 reactions/s"}`],
+    [`${val(Math.abs(st.peak))} ${esc(U)}`, own ? "peak |net flux|" : "peak |rate|"],
   ] : [];
   const share = (row) => {
     const parts = [];
@@ -14875,14 +14879,14 @@ function reactionCards(d, rid, sfx) {
       </section>
       ${s && ran ? `<section class="panel span-2" data-card="rate">
         <div class="phead"><div><h2 class="ptitle">Reaction rate</h2>
-          <div class="psub">Rate (reactions/s) at each time step = FBA flux ÷ counts_to_molar${s.reversible ? "; net = forward − reverse; negative = net reverse flux" : ""}.</div></div></div>
+          <div class="psub">${own ? `Net flux (${esc(U)}) at each time step, as recorded` : "Rate (reactions/s) at each time step = FBA flux ÷ counts_to_molar"}${s.reversible && own ? "; negative = net reverse flux" : s.reversible ? "; net = forward − reverse; negative = net reverse flux" : ""}.</div></div></div>
         <div class="chart" id="c-rate${sfx}" data-col="reaction:${esc(rid)}"></div></section>` : ""}
       ${d.rate_error && r.type === "metabolic" ? `<section class="panel span-2" data-card="rate">
         <div class="phead"><div><h2 class="ptitle">Reaction rate</h2></div></div>
         ${d.rate_not_recorded ? notRecordedHTML(d.run, "Reaction fluxes") : `<p class="cat">Rate could not be read: ${esc(d.rate_error)}</p>`}</section>` : ""}
       <section class="panel span-2" data-card="molecules">
         <div class="phead"><div><h2 class="ptitle">Molecules</h2>
-          <div class="psub">Count per cell (start → end of run)${s ? ". Share: fraction of all FBA production or consumption of each molecule carried by this reaction, summed over the run" : ""}.${ps.some((x) => x.spark) ? " Small charts: every recorded time step." : ""}</div></div></div>
+          <div class="psub">Count per cell (start → end of run)${s && !own ? ". Share: fraction of all FBA production or consumption of each molecule carried by this reaction, summed over the run" : ""}.${ps.some((x) => x.spark) ? " Small charts: every recorded time step." : ""}</div></div></div>
         <div class="tablewrap"><table class="rtab"><tbody>${molRows || `<tr><td class="cat">No run selected; counts not available.</td></tr>`}</tbody></table></div>
       </section>
       ${ez.length ? `<section class="panel span-2" data-card="enzymes">
@@ -14917,6 +14921,7 @@ function drawMini(host, v, color) {
 
 function drawRate(host, s) {
   const W = Math.max(320, host.clientWidth), H = 240, m = {l: 56, r: 10, t: 8, b: 26};
+  const U = s.unit != null ? s.unit || "no unit recorded" : "reactions/s";
   const t = s.time, c = s.rate, tmax = t[t.length - 1] || 1, rc = recordedOnly(c);
   let lo = minOf(rc, 0), hi = maxOf(rc, 0);
   if (lo === hi) hi = lo + 1;
@@ -14929,7 +14934,7 @@ function drawRate(host, s) {
     ${lo < 0 ? `<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>` : ""}
     ${xt.filter((v) => X(v * 60) < W - m.r - 34).map((v) => `<text x="${X(v * 60)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join("")}
     <text x="${W - m.r}" y="${H - 8}" text-anchor="end">min</text>
-    <text transform="rotate(-90)" x="${-(m.t + (H - m.t - m.b) / 2)}" y="12" text-anchor="middle">rate (reactions/s)</text>
+    <text transform="rotate(-90)" x="${-(m.t + (H - m.t - m.b) / 2)}" y="12" text-anchor="middle">rate (${esc(U)})</text>
     <path d="${line}" fill="none" stroke="${css("--run-a")}" stroke-width="1.5" stroke-linejoin="round"/>
     <line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="${css("--muted")}" stroke-width="1" visibility="hidden"/>
     <circle id="xd" r="4" fill="${css("--run-a")}" stroke="${css("--panel")}" stroke-width="2" visibility="hidden"/>
@@ -14945,11 +14950,11 @@ function drawRate(host, s) {
     xh.setAttribute("x1", X(t[i])); xh.setAttribute("x2", X(t[i])); xh.setAttribute("visibility", "visible");
     if (c[i] == null) { xd.setAttribute("visibility", "hidden"); tip.show(`not recorded<br><span style="color:var(--muted)">t = ${clock(t[i])}</span>`, X(t[i]) * box.width / W, m.t); return; }
     xd.setAttribute("cx", X(t[i])); xd.setAttribute("cy", Y(c[i])); xd.setAttribute("visibility", "visible");
-    tip.show(`<b>${perS(c[i])}</b> reactions/s<br><span style="color:var(--muted)">t = ${clock(t[i])}</span>`, X(t[i]) * box.width / W, Y(c[i]) * box.height / H);
+    tip.show(`<b>${(s.unit != null ? sig3 : perS)(c[i])}</b> ${esc(U)}<br><span style="color:var(--muted)">t = ${clock(t[i])}</span>`, X(t[i]) * box.width / W, Y(c[i]) * box.height / H);
   });
   svg.querySelector("#hit").addEventListener("mouseleave", () => { tip.hide(); xh.setAttribute("visibility", "hidden"); xd.setAttribute("visibility", "hidden"); });
   // + Plot, CSV, PNG like every other chart (named by its reaction id, as the Plots search names it)
-  chartTools(host, [{name: "rate", t, v: c, color: css("--run-a")}], (host.dataset.col || "").replace(/^reaction:/, "") || "rate", "reactions/s");
+  chartTools(host, [{name: "rate", t, v: c, color: css("--run-a")}], (host.dataset.col || "").replace(/^reaction:/, "") || "rate", U);
 }
 
 // ---------------------------------------------------------------- process pages

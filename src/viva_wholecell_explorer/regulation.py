@@ -219,6 +219,16 @@ def expression_view(reg: dict, eid: str, gene_symbol=None, series=None, run=None
 # per-tick expression from a recorded run's listeners
 # --------------------------------------------------------------------------- #
 
+def binds_promoters(run) -> bool:
+    """Whether anything in this run binds transcription factors to promoters. False only where that is known: the run
+    recorded what each process changed, none of them is a binding step, and its model declares none."""
+    names = {str(w.get("path", "")).rsplit("/", 1)[-1] for w in getattr(run, "writers", None) or []}
+    if not names or names & {"ecoli-tf-binding", "ecoli-tf-unbinding"}:
+        return True
+    said = run_view.declared(run)
+    return not said or bool((said.get("promoter_moves") or {}).get("processes"))
+
+
 def whole(x: float):
     """A count as a whole number, anything else as it is."""
     return int(x) if x == int(x) else x
@@ -772,8 +782,8 @@ class ExpressionSeries:
                 "partial": part[have].astype(int).tolist() if part is not None else None}
 
     def bound_per_tick(self, j) -> "np.ndarray | None":
-        """Copies of TF j bound to promoters after each tick. None when the run has no count of the TF, or
-        no record of what each process changed.
+        """Copies of TF j bound to promoters after each tick. None when the run has no count of the TF,
+        no record of what each process changed, or nothing that binds TFs to promoters (``binds_promoters``).
 
         Bound TFs are out of bulk; tf_unbinding returns every one of them at
         the start of the next tick, so the count bound after tick k is what
@@ -783,6 +793,8 @@ class ExpressionSeries:
         process the model says moves copies on and off promoters (tf_binding, and
         what frees them as a replication fork passes).
         """
+        if not binds_promoters(self.run):
+            return None
         sid = self.reg["tfs"][j].get("species")
         n = len(self.run.times)
         if not sid or not n:
@@ -832,7 +844,7 @@ class ExpressionSeries:
         return ([{"where": s, "kind": "molecule", "why": why(s)} for s, k in membership if k and self.run.bulk_counts(s) is None]
                 + [{"where": u, "kind": "machinery", "why": why(u)} for u, k in machinery.items() if k and self.run.unique_counts(u) is None]
                 + [{"where": self.reg["tfs"][j]["id"], "kind": "bound TF", "why": why(self.reg["tfs"][j].get("species"))}
-                   for j, k in tf_parts if k and self.bound_per_tick(j) is None])
+                   for j, k in tf_parts if k and binds_promoters(self.run) and self.bound_per_tick(j) is None])
 
     def _copies(self, mon: str, membership, machinery, tf_parts):
         n = len(self.run.times)
@@ -861,7 +873,7 @@ class ExpressionSeries:
                               "last": float(k * c[-1]) if n else 0.0, "mean": float(k * c.mean()) if n else 0.0})
             elif k:
                 whole_ = False
-        for j, k in tf_parts:
+        for j, k in tf_parts if binds_promoters(self.run) else ():         # no such place: nothing missing there
             b = self.bound_per_tick(j)
             if b is None:
                 whole_ = whole_ and not k
@@ -916,7 +928,8 @@ class ExpressionSeries:
         s = self.bound_per_tick(j)
         known = s is not None and len(s) > 0
         out = {"count": self._bins(s, np.ones(len(s), bool), n_bins, steps=True) if known else None,
-               "mean": float(s.mean()) if known else None, "max": float(s.max()) if known else None}
+               "mean": float(s.mean()) if known else None, "max": float(s.max()) if known else None,
+               **({} if binds_promoters(self.run) else {"no_binding": True})}
         # tf_binding's own numbers each tick: promoter copies it could bind, the chance each is
         # bound, and how many it bound (no more than its free active copies)
         for key, name in (("tf_avail", "available"), ("tf_p", "p_bound"), ("tf_nbound", "promoters_bound")):

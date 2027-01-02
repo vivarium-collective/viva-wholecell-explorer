@@ -58,7 +58,8 @@ from viva_wholecell_explorer import datachecks as datachecks_mod
 from viva_wholecell_explorer import baseline as baseline_mod
 from viva_wholecell_explorer import run_view
 from viva_wholecell_explorer import ask, ask_routes, chat, comparison_routes, mcp, genome_routes, metabolism_routes, network_routes, player_routes
-from viva_wholecell_explorer.run_view import ExchangeFluxes, MetabolismFluxes, ReactionRates, RunLedger, discover_runs
+from viva_wholecell_explorer.run_view import (ExchangeFluxes, MetabolismFluxes, ReactionFluxes, ReactionRates, RecordedRates,
+                                               RunLedger, discover_runs)
 
 STATIC = Path(__file__).parent / "static"
 _ENV_LOCK = threading.Lock()
@@ -3164,12 +3165,32 @@ class Handler(BaseHTTPRequestHandler):
             self._cx_cache[run.name] = out
         return self._cx_cache[run.name]
 
+    _own_cache: dict = {}
+
+    def _own_rates(self, run, out) -> "RecordedRates | None":
+        """The run's reaction fluxes in its recorder's own unit, when that is how it kept them (and not as an FBA
+        listener's, which ``_rates_for`` reads)."""
+        if run is None or run.meta.get("sim_data_sha256") != self.index.meta.get("sim_data_sha256"):
+            return None
+        if MetabolismFluxes.available(run) or not ReactionFluxes.available(run):
+            return None
+        got = self._own_cache.get(run.name)
+        if got is None:
+            try:
+                got = self._own_cache[run.name] = RecordedRates(run)
+            except Exception as exc:                       # noqa: BLE001 -- there, but unreadable: said
+                out.update(run=run.name, rate_error=run_view.said(exc), rate_not_recorded=run_view.is_missing(exc))
+        return got
+
     def _rates_for(self, qs, out):
         flags = (self.catalog().get("flags") if self.catalog else None) or {}
         run = self._run(qs)
         if run is None or run.meta.get("sim_data_sha256") != self.index.meta.get("sim_data_sha256"):
             return None, run
         if not MetabolismFluxes.available(run):
+            if ReactionFluxes.available(run):             # kept in the run's own unit, not as reactions per second
+                out["run"] = run.name
+                return None, run
             out.update(run=run.name, rate_error="reaction fluxes not recorded in this run", rate_not_recorded=True)
             return None, run
         rates = self._rate_cache.get(run.name)
@@ -3270,7 +3291,7 @@ class Handler(BaseHTTPRequestHandler):
         fluxes are there but could not be read (``rate_error``)."""
         cols, rows, filters, summary = built
         fluxes = not rate_error and any(r.get("type") == "metabolic" for r in self.index.reactions.values())
-        summary = dict(summary, lacks=catalog_mod.lacking(kind, rows, fluxes))
+        summary = dict(summary, lacks=[] if summary.get("no_binding") else catalog_mod.lacking(kind, rows, fluxes))
         summary["lacks_changes"] = bool(summary["lacks"]) and kind in catalog_mod.FROM_CHANGES
         if rate_error and kind in ("metabolites", "reactions"):
             summary["rate_error"] = rate_error
@@ -3283,6 +3304,7 @@ class Handler(BaseHTTPRequestHandler):
         run_ok = run is not None and run.meta.get("sim_data_sha256") == self.index.meta.get("sim_data_sha256")
         if model_only:
             run_ok = False
+        own = self._own_rates(run, out) if run_ok and rates is None and kind in ("metabolites", "reactions") else None
         key = (id(self.index), run.name if run_ok else None, kind)
         hit = self._catalog_cache.get(key)
         if hit is not None:
@@ -3292,7 +3314,8 @@ class Handler(BaseHTTPRequestHandler):
             if rates is not None:
                 mf = self._flux_cache.get(run.name) or MetabolismFluxes(run)
                 self._flux_cache[run.name] = mf
-            built = catalog_mod.metabolites(self.index, run if run_ok else None, mf, rates)
+            built = catalog_mod.metabolites(self.index, run if run_ok else None, mf, rates, own,
+                                            lambda: (run_view.model_facts(run).get("metabolism") or {}).get("reaction_stoich") or {})
         elif kind == "proteins":
             series = None
             reg = self.regulation()
@@ -3301,7 +3324,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._expr_cache[run.name] = series
             built = catalog_mod.proteins(self.index, reg, run if run_ok else None, series)
         elif kind == "reactions":
-            built = catalog_mod.reactions(self.index, self.regulation(), rates)
+            built = catalog_mod.reactions(self.index, self.regulation(), rates, own)
         elif kind == "complexes":
             built = catalog_mod.complexes(self.index, self.regulation(), run if run_ok else None,
                                           free_subunits=self._supports()["parca"])
@@ -3318,7 +3341,7 @@ class Handler(BaseHTTPRequestHandler):
             if run_ok and regulation_mod.ExpressionSeries.available(run):
                 series = self._expr_cache.get(run.name) or regulation_mod.ExpressionSeries(run, reg)
                 self._expr_cache[run.name] = series
-            built = catalog_mod.tfs(self.index, reg, series)
+            built = catalog_mod.tfs(self.index, reg, series, not run_ok or regulation_mod.binds_promoters(run))
         elif kind == "processes":
             built = catalog_mod.processes(self.catalog(), run if run_ok else None)
         elif kind == "unique":
@@ -3534,7 +3557,7 @@ class Handler(BaseHTTPRequestHandler):
         """This list's run columns with the compared model's run's beside them (``catalog.overlay_model_run``),
         after ``overlay_model``. When none pair, ``vs_run_wanted`` in the summary says why, for the page to tell:
         ``other`` (no run of the other model picked), ``this`` (no run of this one open), ``this_none`` or
-        ``other_none`` (that model's run records none of this list's figures)."""
+        ``other_none`` (that model's run records none of this list's figures), or ``other_unit`` (in another unit)."""
         if kind not in matching_mod.KINDS:
             return built
         mine = any(c.get("run") and c.get("kind") in catalog_mod.PAIRED_KINDS for c in built[0])
@@ -3549,7 +3572,10 @@ class Handler(BaseHTTPRequestHandler):
         if not mine:
             return say("this_none", vs_run=their_run)
         got = catalog_mod.overlay_model_run(built, theirs, built[3].get("vs_other") or qs["vsmodel"], their_run)
-        return got if got is not built else say("other_none", vs_run=their_run)
+        if got is not built:
+            return got
+        keys = lambda b: {c["key"] for c in b[0] if c.get("run") and c.get("kind") in catalog_mod.PAIRED_KINDS}  # noqa: E731
+        return say("other_unit" if keys(built) & keys(theirs) else "other_none", vs_run=their_run)
 
     _vol_cache: dict = {}
 
@@ -4264,6 +4290,11 @@ class Handler(BaseHTTPRequestHandler):
         if series:
             out["series"] = series
             out["stats"] = run_view.rate_stats(series)
+        own = self._own_rates(run, out) if rates is None and r.get("type") == "metabolic" else None
+        kept = own.series(rid) if own is not None else None
+        if kept:                                       # in the run's own unit: no reactions per second to compare molecules or enzymes with
+            out["series"] = dict(kept, reversible=bool(r.get("reversible")))
+            out["stats"] = own.stats(rid)
         if run is not None:
             out["participants"] = self._reaction_participants(run, r, series)
             out["enzymes"] = self._reaction_enzymes(run, r, series)
