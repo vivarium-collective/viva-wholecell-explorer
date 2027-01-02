@@ -81,20 +81,53 @@ def run_counts(change: dict, e: dict) -> "dict | None":
     return {"start": s0, "end": s1, "net": s1 - s0}
 
 
-def mark_not_recorded(index, rows, run) -> int:
-    """Marks the rows without a count because the run did not record the molecule (``no_count``, said in place of their
-    dashes), and how many they are. An id the run lists twice is not one of them (the list says those on their own), nor
-    is an amount kept under a name that is no gene's own. ``run`` None: the counts are not from its molecule list."""
+def mark_not_recorded(index, rows, run, change=None) -> dict:
+    """Marks the rows without a count, and how many they are: ``no_count`` when the run did not record the molecule at
+    all, ``no_total`` (which places are missing) when it counted some of its copies and not others, so that only the
+    total cannot be given. An id the run lists twice is neither (the list says those on their own), nor is an amount
+    kept under a name that is no gene's own. ``run`` None: the counts are not from its molecule list."""
     twice = getattr(run, "repeated_ids", None) or {}
-    n = 0
+    n = {"not_recorded": 0, "no_total": 0}
     for r in rows:
         if r.get("start") is not None or r.get("kept_as"):
             continue
         if any(c["species"] in twice for c in (index.entries.get(r["id"]) or {}).get("compartments", [])):
             continue
-        r["no_count"] = True
-        n += 1
+        if change is not None and not r.get("no_total"):
+            have = [c["species"] for c in (index.entries.get(r["id"]) or {}).get("compartments", [])]
+            lost = [s for s in have if s not in change]
+            if len(lost) < len(have):
+                r["no_total"] = ", ".join(lost)
+        if not r.get("no_total"):
+            r["no_count"] = True
+        n["no_total" if r.get("no_total") else "not_recorded"] += 1
     return n
+
+
+#: the columns a list has from a run, when the run recorded what they are read from
+RUN_COLUMNS = {
+    "metabolites": {"start": "start of run", "end": "end of run", "made": "FBA production", "used": "FBA consumption"},
+    "proteins": {"start": "count at start", "end": "count at end", "initiations": "initiations"},
+    "complexes": {"start": "start of run", "end": "end of run"},
+    "tus": {"initiations": "initiations", "share": "mean synthesis probability"},
+    "tfs": {"bound_mean": "promoter-bound copies"},
+    "reactions": {"rate": "mean net flux"},
+    "processes": {"made": "molecules produced", "used": "molecules consumed", "touched": "species modified"},
+    "unique": {"start": "counts at start and end", "created": "molecules created and removed"},
+}
+#: the lists whose run columns are worked out from the changes each process made: without those a run can still hold the
+#: same quantity in another form (a listener's own count), so it is the changes that are said to be missing
+FROM_CHANGES = ("processes", "tfs", "unique")
+
+
+def lacking(kind, rows, has_fluxes: bool) -> list:
+    """The run columns a list cannot give for this run, for any row: left out, or without one value. ``has_fluxes``:
+    the model has reactions whose flux a run can record (a model without them lacks nothing)."""
+    if not rows:
+        return []
+    fluxes = {("metabolites", "made"), ("metabolites", "used"), ("reactions", "rate")}
+    return [label for k, label in RUN_COLUMNS.get(kind, {}).items()
+            if (has_fluxes or (kind, k) not in fluxes) and all(r.get(k) is None for r in rows)]
 
 
 def _compartments(index) -> dict:
@@ -234,7 +267,7 @@ def metabolites(index, run=None, mf=None, rates=None):
     if turnover is not None:
         summary["fba_active"] = sum(1 for r in rows if (r.get("made") or 0) > 0 or (r.get("used") or 0) > 0)
     if change is not None:
-        summary["not_recorded"] = mark_not_recorded(index, rows, run)
+        summary.update(mark_not_recorded(index, rows, run, change))
     return cols, rows, filters, summary
 
 
@@ -290,8 +323,10 @@ def proteins(index, reg, run=None, series=None):
         if change is not None:
             r.update(run_counts(change, e) or {"start": None, "end": None, "net": None})
         if series is not None:
-            total, _ = series.protein_total(mon)
+            total, parts = series.protein_total(mon)
             have = total is not None and len(total) > 0
+            if total is None and parts:                      # some of its copies were counted, others not
+                r["no_total"] = ", ".join(x["where"] for x in series.not_counted(mon)) or "some of its copies"
             r.update(start=float(total[0]) if have else None, end=float(total[-1]) if have else None)
             r["net"] = (r["end"] - r["start"]) if r["start"] is not None else None
             r["initiations"] = int(sum(init_tot[u] for u in tu_ids)) if started else None
@@ -319,7 +354,7 @@ def proteins(index, reg, run=None, series=None):
     if series is not None:
         summary["never_transcribed"] = sum(1 for r in rows if r["initiations"] == 0) if started else None
     if series is not None or change is not None:
-        summary["not_recorded"] = mark_not_recorded(index, rows, None if series is not None else run)
+        summary.update(mark_not_recorded(index, rows, None if series is not None else run, change))
     return cols, rows, filters, summary
 
 
@@ -456,7 +491,7 @@ def complexes(index, reg, run=None, free_subunits=True):
     summary = {"total": len(rows)}
     if change is not None:
         summary["never_present"] = sum(1 for r in rows if r.get("start") == 0 and r.get("end") == 0)
-        summary["not_recorded"] = mark_not_recorded(index, rows, run)
+        summary.update(mark_not_recorded(index, rows, run, change))
     return cols, rows, filters, summary
 
 

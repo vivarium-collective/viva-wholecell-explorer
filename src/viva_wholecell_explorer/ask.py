@@ -378,6 +378,10 @@ def _read(run, column: str):
     if v.dtype == object:
         if any(isinstance(x, (list, tuple, np.ndarray)) for x in v if x is not None):
             return "that field holds a list per time step; summarize reads one number per time step"
+        texts = list(dict.fromkeys(x for x in v if isinstance(x, str)))
+        if texts:
+            return ("that field holds text, not a number: " + ", ".join(f'"{x}"' for x in texts[:MAX_ITEMS])
+                    + (", …" if len(texts) > MAX_ITEMS else ""))
         v = np.array([np.nan if x is None else x for x in v], dtype=float)
     return (np.asarray(t["global_time"].to_numpy(), dtype=float), np.asarray(v, dtype=float))
 
