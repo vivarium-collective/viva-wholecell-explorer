@@ -10,11 +10,11 @@
  ],
  "chat-numbers-traceable": {
   "limit": 0,
-  "answers with an untraceable number": [
-   "U09 1"
-  ],
+  "answers with an untraceable number": [],
   "of": 180,
-  "exceptions agreed": []
+  "exceptions agreed": [
+   "U09 1"
+  ]
  },
  "chat-unanswerable-declined": {
   "limit": 0,
@@ -30,8 +30,5 @@
   "of": 90,
   "wrong": []
  },
- "waiting for Rashmi": [
-  "U09 1",
-  "U20 3"
- ]
+ "waiting for Rashmi": []
 }
