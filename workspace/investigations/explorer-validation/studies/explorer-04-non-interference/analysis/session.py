@@ -45,7 +45,8 @@ else:
 M = W / "models" / a.model
 OUT = (W if a.rehearse else S / "session") / f"result_{a.model}"
 OUT.mkdir(parents=True, exist_ok=True)
-WATCHED = [M, *([W / "models/viva-mgen"] if a.model == "v2ecoli" else []), W / "runs_mgen", W / "home", W / "tmp"]
+WATCHED = [M, *([W / "models/viva-mgen"] if a.model == "v2ecoli" else []), *([S / "models/v2ecoli"] if a.model != "v2ecoli" and not a.rehearse else []),    # its Python runs the Explorer
+           W / "runs_mgen", W / "home", W / "tmp"]
 BUILD = {"v2ecoli": M / "out/cache", "viva-mgen": M / "datasets", "vEcoli": M / "out/kb"}[a.model]
 # the folders the documentation names (plan.yaml, declared_folders)
 RUNS = [W / "runs_mgen/mgen_s0", W / "runs_mgen/mgen_s0_again", M / "out/browser/runs/basal_s0", M / "out/browser/runs/with_aa_s0", M / "out/main_baseline_21gen_s0",
@@ -124,6 +125,7 @@ def start():
         cmd += ["--run", str(W / "runs_mgen/mgen_s0"), "--run", str(W / "runs_mgen/mgen_s0_again")]
     if a.model == "v2ecoli":                                        # a second model beside it, and one of that model's runs
         cmd += ["--compare-with", str(W / "models/viva-mgen"), "--run", str(W / "runs_mgen/mgen_s0")]
+        cmd += ["--lineages-dir", str(M / "out"), "--lineages-dir", str(M / "tests/fixtures/redux_cards")]   # the second holds a zarr store to convert
     proc = subprocess.Popen(["nice", *cmd], cwd=M, env=env, stdout=open(OUT / "explorer.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
     for _ in range(360):
         if proc.poll() is not None:
@@ -251,9 +253,6 @@ def requests():
         ask("/api/" + x)
     ask("/api/ask/focus", {"run": F["run"], "page": "cell"})
     ask("/api/ask/check", {"text": "No numbers."})
-    # the runs of older kinds that the Explorer converts before it shows them
-    for d in CONVERTED:
-        ask(f"/api/lineage?dir={Q(d)}")
 
 
 def tools():
@@ -300,7 +299,8 @@ def comparisons():
     ask("/api/comparison", {"spec": dict(spec, stats={"alpha": 0.01}), "save": True})                     # overwritten
     res = ask(f"/api/comparison?name={Q(slug)}")[1]
     (OUT / "comparison_keys.json").write_text(json.dumps({k: str(v)[:200] for k, v in res.items()} if isinstance(res, dict) else str(res)[:400], indent=0))
-    sp = find(res, "species") or F["ids"]["proteins"] + "[c]"
+    sp = next(iter((res or {}).get("molecules") or []), None) if isinstance(res, dict) else None
+    sp = sp or F["ids"]["proteins"] + "[c]"
     ask("/api/comparisons")
     ask(f"/api/comparison.csv?name={Q(slug)}")
     ask(f"/api/comparison-molecule?name={Q(slug)}&species={Q(sp)}")
@@ -371,7 +371,6 @@ def stop():
         proc.wait(20)
 
 
-CONVERTED = [str(p) for p in [M / "tests/fixtures/redux_cards/v2ecoli_seed00.zarr"] if p.exists()]
 t0 = time.time()
 began = time.strftime("%Y-%m-%d %H:%M:%S")
 first, git0 = look(), status()

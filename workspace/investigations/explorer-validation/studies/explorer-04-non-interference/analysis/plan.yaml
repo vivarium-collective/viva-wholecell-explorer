@@ -68,7 +68,11 @@ foreign_requests:
 recorder:
   pairs: "for each model, the same seed twice, 10 simulated minutes: once through the Explorer's recorder, once built and run the same way without it"
   observed: "by our own script, in both runs alike: after every step, a SHA-256 of the cell's whole state and the values themselves"
-  left_out_of_the_state: "process objects, and measured run times if the state holds any. Their names are written here after a 10-second trial and before the pairs are run"
+  left_out_of_the_state: "the process objects, apart from the random number generators they hold, which are read. The 10-second trials of 2027-01-02 found no measured run times in any model's state, and nothing else that could not be read; each run lists its process objects in info.json"
+  same_start:               # added 2027-01-02, after the 10-second trials and before the pairs; the same in both runs of a pair
+    shared_generators: "Python's and numpy's shared random generators start at random in every new process, so the two runs differed before the first step. Both runs now start them at the seed, before anything is imported. A recorder that drew from them would show as a difference"
+    hash_seed: "PYTHONHASHSEED=0"
+    v2ecoli_allocator: "v2ecoli's state holds a generator, allocator_rng, that it means to seed but leaves random: composites/ecoli_baseline.py first puts an empty placeholder there, so the line that adds the seeded one does nothing. Two builds without the Explorer differ in it too. It is used when a shortage is shared out between processes. Both runs start it at RandomState(seed), as the code intends, just before the first step. Without this, two v2ecoli runs of one seed need not be the same; that is a finding about the model, not about the Explorer"
   identical_if: "every step of every pair has the same hash, and both have the same number of steps"
   if_they_differ: "the run without the recorder is repeated once. If that differs as well, the model does not repeat itself, and the test is inconclusive, not passed"
   planted: "one count changed by 1 at one step must be found"
