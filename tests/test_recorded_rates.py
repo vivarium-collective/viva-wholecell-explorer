@@ -73,7 +73,19 @@ def test_rates_in_two_units_are_not_set_side_by_side(kept):
     assert catalog.overlay_model_run(own, per_s, "other", "r") is own
     assert catalog.overlay_model_run(own, own, "other", "r") is not own                   # the same unit: paired
     h = NS(_other_rows=lambda k, q: (per_s, "r"))
-    assert server.Handler._vs_run_columns(h, "reactions", {"vsmodel": "m", "vsrun": "r"}, own, "own")[3]["vs_run_wanted"] == "other_unit"
+    said = server.Handler._vs_run_columns(h, "reactions", {"vsmodel": "m", "vsrun": "r"}, own, "own")[3]
+    assert said["vs_run_wanted"] == "other_unit" and said["vs_units"] == [own[0][-1]["label"]]
+
+
+def test_columns_left_out_for_their_unit_are_named_when_others_pair():
+    def built(unit):
+        cols = [catalog.col("name", "Name", "link"), catalog.col("start", "Start of run", "num", True), dict(catalog.col("made", f"Made ({unit})", "num", True), unit=unit)]
+        return cols, [{"id": "a", "vs_match": "a", "vs_ids": ["a"], "start": 1, "made": 2.0}], [], {"vs_other": "other"}
+    say = lambda mine, other: server.Handler._vs_run_columns(NS(_other_rows=lambda k, q: (built(other), "r")), "metabolites", {"vsmodel": "m", "vsrun": "r"}, built(mine), "own")  # noqa: E731
+    cols, rows, _, said = say("per s", UNIT)
+    assert said["vs_paired"] == 1 and said["vs_units"] == [f"Made ({UNIT})"] and rows[0]["vs_start"] == 1
+    assert "vs_made" not in {c["key"] for c in cols}
+    assert "vs_units" not in say(UNIT, UNIT)[3] and say(UNIT, UNIT)[3]["vs_paired"] == 2          # the same unit: paired, nothing to say
 
 
 def _handler(r):
