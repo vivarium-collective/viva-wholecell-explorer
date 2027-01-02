@@ -33,6 +33,8 @@ repoint $C/v2ecoli $M/v2ecoli
 tree $C/viva-mgen $M/viva-mgen
 cp -cRp ~/.v2ecoli/study7/v2ecoli-clean/out/browser/mgen_runs/mgen_s0 $W/runs_mgen/
 sed -i '' "s#$C/viva-mgen/#$M/viva-mgen/#g" $W/runs_mgen/mgen_s0/meta.json
+# a second run to compare it with: the same numbers under another name
+cp -cRp $W/runs_mgen/mgen_s0 $W/runs_mgen/mgen_s0_again
 repoint $C/viva-mgen $M/viva-mgen
 
 # vEcoli: the checkout with a build is a linked worktree, so its history is cloned and its files laid over it
