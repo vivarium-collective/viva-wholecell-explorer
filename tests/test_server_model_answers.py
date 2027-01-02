@@ -263,7 +263,7 @@ def test_a_list_reads_what_the_open_run_recorded(monkeypatch, kind):
 
         def __init__(self, run, reg): self.of = run.name
     monkeypatch.setattr(server.regulation_mod, "ExpressionSeries", Series)
-    monkeypatch.setattr(catalog, kind, lambda *a: ([], [], [], {"series": a[-1].of}))
+    monkeypatch.setattr(catalog, kind, lambda *a: ([], [], [], {"series": next(x for x in a if isinstance(x, Series)).of}))
     run = NS(name="r", meta={"sim_data_sha256": "1"})
     h = handler(_rates_for=lambda qs, out: (None, run), index=NS(meta={"sim_data_sha256": "1"}, reactions={}), regulation=lambda: {})
     (_, _, _, summary), name = h._catalog_rows(kind, {"run": "r"})
