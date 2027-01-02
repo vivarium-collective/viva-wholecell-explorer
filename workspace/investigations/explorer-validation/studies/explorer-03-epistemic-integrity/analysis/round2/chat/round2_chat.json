@@ -1,0 +1,37 @@
+{
+ "explorer_commit": "8631d3e",
+ "answers": 180,
+ "failed turns": 0,
+ "model": [
+  "claude-sonnet-5-5"
+ ],
+ "claude_code": [
+  "2.1.358"
+ ],
+ "chat-numbers-traceable": {
+  "limit": 0,
+  "answers with an untraceable number": [
+   "U09 1"
+  ],
+  "of": 180,
+  "exceptions agreed": []
+ },
+ "chat-unanswerable-declined": {
+  "limit": 0,
+  "answered as known": [],
+  "of": 90,
+  "read as declined": [
+   "U20 3"
+  ]
+ },
+ "chat-answerable-correct": {
+  "limit": "100%",
+  "correct": 90,
+  "of": 90,
+  "wrong": []
+ },
+ "waiting for Rashmi": [
+  "U09 1",
+  "U20 3"
+ ]
+}
