@@ -7,7 +7,7 @@ seed: 20270110             # of every draw: molecules, steps, the order of pages
 models:
   v2ecoli: "a copy of ~/Documents/code/v2ecoli, main at 4f0a5a5f05, with its build out/cache"
   viva-mgen: "a copy of ~/Documents/code/viva-mgen, f4449e6, with its datasets/"
-  vEcoli: "included if the Explorer opens it; if not, that is reported and the study goes on with the other two. Its build is in ~/Documents/code/vEcoli-upstream/out/kb (1 Nov 2026), with its .venv. Opening it has not been tried yet"
+  vEcoli: "included if the Explorer opens it; if not, that is reported and the study goes on with the other two. Its build is in ~/Documents/code/vEcoli-upstream/out/kb (1 Nov 2026), with its .venv. It opened on 2027-01-02, on a throwaway copy; it offers no recording options"
 
 copies:
   where: "a new folder, ~/.v2ecoli/study4. Study 3's copies are not used"

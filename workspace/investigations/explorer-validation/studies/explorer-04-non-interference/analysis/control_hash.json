@@ -1,0 +1,36 @@
+{
+ "seed": 20270110,
+ "entries": 29437,
+ "found_when_nothing_changed": {
+  "added": [],
+  "removed": [],
+  "changed": []
+ },
+ "planted": {
+  "added": [
+   "viva-mgen/viva_mgen/added.py"
+  ],
+  "removed": [
+   "viva-mgen/scripts/run_ensemble.py"
+  ],
+  "changed": [
+   "runs_mgen/mgen_s0/measurements.npz",
+   "viva-mgen/datasets/karr_tf_regulation.json",
+   "viva-mgen/viva_mgen/kb_decode.py"
+  ]
+ },
+ "found": {
+  "added": [
+   "viva-mgen/viva_mgen/added.py"
+  ],
+  "removed": [
+   "viva-mgen/scripts/run_ensemble.py"
+  ],
+  "changed": [
+   "runs_mgen/mgen_s0/measurements.npz",
+   "viva-mgen/datasets/karr_tf_regulation.json",
+   "viva-mgen/viva_mgen/kb_decode.py"
+  ]
+ },
+ "passed": true
+}
