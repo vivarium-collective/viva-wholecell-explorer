@@ -109,3 +109,32 @@ after_180:
   result: "each place counts by its latest reading, and the study says which version that was. The 120 of 121 stays visible"
   chat: "asked on a46d323 afterwards, with a separate yes"
   simulations: none
+after_181:
+  explorer_commit: "3329657"  # main with #181 merged
+  why: "#181 fixed the false alarms found on viva-mgen's pages and the metabolites whose FBA production was called missing with their count. It changed the lists
+    of metabolites, reactions and transcription factors, how lists of two models are set side by side, a reaction's page and a transcription factor's page"
+  earlier_readings: "stay as they are. This is kept beside them, in after_181/"
+  limits: "the same, unchanged"
+  again:                    # 18
+    lists: [I11, I15, C15, G18, G19, G21]
+    lists_beside_another_model_or_comparison: [M3, M4, M5]
+    a_reactions_page: [C5, N4, I7, G4, G13, G15, M6, M11]
+    edited: [E17]
+    how: "same damage, same copies, cleared of what the older version worked out. E17 is made again: opened, edited, opened again. I11 and I15 must pass twice: the count
+      is said to be missing, and the production and consumption are those of the undamaged run"
+  fresh:                    # 5
+    renamed_metabolite: "2 on v2ecoli: a metabolite renamed in the run's list, read in the metabolites list. CA+2 and CAMP are left out: looked at while fixing"
+    no_value: "2 on viva-mgen: one reaction's flux emptied for 100 steps, read on its page and in the reactions list"
+    file_removed: "1 on viva-mgen: the file of reaction fluxes removed, read in the reactions list. It must then say not recorded"
+    drawn: "metabolites, reaction and steps at random, seed 20270108, committed before any damage"
+  new_numbers: "all 351 mean fluxes of mgen_s0 against its own file; production and consumption of every metabolite worked out again by a separate script"
+  two_runs_side_by_side: "basal_s0 beside mgen_s0, lists of reactions and metabolites: fluxes in two units must not be paired, and the page must say why"
+  false_alarms: "the three lists, a reaction's page and a transcription factor's page on basal_s0, with_aa_s0, one original generation and mgen_s0. Every 'not recorded',
+    'not worked out' and 'no process binds' is checked against the run's files"
+  spot_check: "10 of the other places, drawn at random (edited runs left out). If one reads differently, all places are read again"
+  graded: "again and fresh count towards the limits, each place by its latest reading. New numbers, side by side and false alarms are reported beside them"
+  reader: "tested on ten planted errors first"
+  not_repeated: "the eight data faults and the 782 pairs: #181 does not change how they are worked out"
+  if_a_place_fails: "graded as failed and shown to Rashmi. Nothing is fixed during the reading"
+  chat: "asked afterwards, with a separate yes"
+  simulations: none
