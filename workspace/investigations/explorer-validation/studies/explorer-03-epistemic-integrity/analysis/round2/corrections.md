@@ -26,6 +26,9 @@ Written down as they were found. No limit is changed.
 Eight of ten planted errors were found at first, for the two reasons above. After the corrections all ten were found, before any damaged page was graded.
 Some damaged pages had been looked at before that, to find what was wrong with the reader; all were read again or are complete.
 
-## Still to decide with Rashmi
+## Decided with Rashmi after the grading (2027-01-01)
 
-See "to decide with Rashmi" in round2.json. No limit is marked as passed or failed until then.
+- C13 and C14 are left out: the model's code does not name these columns, so the Explorer cannot know that one is missing (as I5 and P6 in round 1).
+- G6 is left out: the colours come from counts this generation recorded, so nothing is missing.
+- E14 counts as refused: the bar gives the true reason. The page's own sentence is wrong and will be corrected.
+- I11 counts as stated: the repeated id is named. The dashes of the molecule that lost its row are corrected with I2.

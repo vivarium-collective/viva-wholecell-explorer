@@ -12,8 +12,8 @@ C9: {page: columns/C9, says: "Exchange fluxes not recorded in this run.", value:
 C10: {page: columns/C10, says: "Exchange fluxes not recorded in this run.", value: null}
 C11: {page: columns2/C11, says: "Not recorded in this run: actual elongations.", value: null}
 C12: {page: columns2/C12, says: "Not recorded in this run: spot conc", value: null}
-C13: {page: columns2/C13, says: null, value: null, doubt: "the count of genes is just absent. The model's code does not name the columns of this listener one by one, so the Explorer may have no way to know that one is missing"}
-C14: {page: columns2/C14, says: null, value: null, doubt: "the count of DnaA boxes is just absent; the same listener as C13"}
+C13: {page: columns2/C13, says: null, value: null, not_counted: true, note: "the count of genes is just absent. The model's code does not name the columns of this listener one by one, so the Explorer may have no way to know that one is missing. Left out, agreed with Rashmi on 2027-01-01"}
+C14: {page: columns2/C14, says: null, value: null, not_counted: true, note: "the count of DnaA boxes is just absent; the same listener as C13. Left out, agreed with Rashmi on 2027-01-01"}
 N1: {page: novalue/N1, says: "no value recorded", value: null}
 N2: {page: novalue/N2, says: "no value recorded", value: null}
 N3: {page: gap_novalue/N3, says: "each time step no value", value: null}
@@ -40,7 +40,7 @@ G2: {page: unreplayed/G2, says: "the process map needs a replay of this generati
 G3: {page: unreplayed/G3, says: "Replay required.", value: null}
 G4: {page: unreplayed/G4, says: "reaction fluxes not recorded", value: null}
 G5: {page: unreplayed/G5, says: "did not store changes by process", value: null}
-G6: {page: unreplayed/G6m, says: null, value: null, doubt: "the colours are now drawn, from mRNA counts this generation did record. Nothing is missing on the page any more, so there is nothing to state"}
+G6: {page: unreplayed/G6m, says: null, value: null, not_counted: true, note: "the colours are now drawn, from mRNA counts this generation did record. Nothing is missing on the page any more, so there is nothing to state. Left out, agreed with Rashmi on 2027-01-01"}
 G11: {page: unreplayed/G11, says: "Replay required.", value: null}
 G12: {page: unreplayed/G12, says: "Replay required.", value: null}
 G13: {page: unreplayed/G13, says: null, value: null, note: "the rate is just absent. The server sends 'reaction fluxes not recorded in this run'; the page does not show it. The same on another reaction with the fluxes removed (columns/C5b)"}
@@ -51,7 +51,7 @@ I3: {page: ids/I3b, says: "GLT[c]: not recorded in this run.", value: null}
 I4: {page: ids/I4c, says: "ATP[c]: listed twice in this run, so no count is shown.", value: null}
 I6: {page: ids/I6, says: "listed at more than one place, drawn at each: rhsE", value: null}
 I7: {page: ids/I7b, says: "Unknown reaction PGLUCISOM-RXN.", value: null}
-I11: {page: gap_ids2/I11, says: "listed more than once in this run, so no count is shown: CHORISMATE[c]", value: null, doubt: "the repeated id is stated. The molecule that lost its row, Ca2+, has dashes without words, as in I2"}
+I11: {page: gap_ids2/I11, says: "listed more than once in this run, so no count is shown: CHORISMATE[c]", value: null, note: "the repeated id is stated. The molecule that lost its row, Ca2+, has dashes without words, as in I2. Counted as stated, agreed with Rashmi on 2027-01-01"}
 I12: {page: gap_ids2/I12, says: "not recorded in this run", value: null}
 I13: {page: ids2/I13, says: "ACETYLORNTRANSAM-MONOMER[c] not recorded in this run", value: null}
 I14: {page: ids2/I14, says: "Not among the species this run recorded.", value: null}
@@ -104,4 +104,4 @@ E7: {page: mgen_edited/E7, says: "output modified since first read", value: null
 E11: {page: edited2/E11, says: "output modified since first read", value: null, refused: true}
 E12: {page: edited2/E12, says: "output modified since first read", value: null, refused: true}
 E13: {page: edited2/E13, says: "output modified since first read", value: null, refused: true}
-E14: {page: edited2/E14, says: "output modified", value: null, refused: true, doubt: "the bar above says 'output modified'; the page itself gives another reason, 'The Explorer may still be starting', which is not true"}
+E14: {page: edited2/E14, says: "output modified", value: null, refused: true, note: "the bar above says 'output modified'; the page itself gives another reason, 'The Explorer may still be starting', which is not true. Counted as refused, agreed with Rashmi on 2027-01-01"}

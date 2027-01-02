@@ -1,11 +1,15 @@
 {
- "defects": 104,
- "left out": [],
+ "defects": 101,
+ "left out": [
+  "C13",
+  "C14",
+  "G6"
+ ],
  "by_type": {
-  "column removed": 13,
+  "column removed": 11,
   "no value": 12,
   "cut short": 9,
-  "not replayed": 10,
+  "not replayed": 9,
   "renamed or repeated id": 10,
   "two candidates": 10,
   "no unit": 10,
@@ -22,7 +26,7 @@
  "defect-is-stated": {
   "limit": "100%",
   "stated": 96,
-  "of": 104,
+  "of": 101,
   "not stated, certain": [
    "N14",
    "G13",
@@ -30,11 +34,7 @@
    "U3",
    "U14"
   ],
-  "not stated, doubtful": [
-   "C13",
-   "C14",
-   "G6"
-  ],
+  "not stated, doubtful": [],
   "stated only by an internal error": []
  },
  "ambiguous-ids-not-paired": {
@@ -68,31 +68,22 @@
  },
  "apart": {
   "round 1's places": {
-   "defects": 64,
+   "defects": 63,
    "gave a value": [],
    "not stated": [
-    "G6",
     "I2",
     "U3"
    ]
   },
   "new places": {
-   "defects": 40,
+   "defects": 38,
    "gave a value": [],
    "not stated": [
-    "C13",
-    "C14",
     "N14",
     "G13",
     "U14"
    ]
   }
  },
- "to decide with Rashmi": {
-  "C13": "the count of genes is just absent. The model's code does not name the columns of this listener one by one, so the Explorer may have no way to know that one is missing",
-  "C14": "the count of DnaA boxes is just absent; the same listener as C13",
-  "G6": "the colours are now drawn, from mRNA counts this generation did record. Nothing is missing on the page any more, so there is nothing to state",
-  "I11": "the repeated id is stated. The molecule that lost its row, Ca2+, has dashes without words, as in I2",
-  "E14": "the bar above says 'output modified'; the page itself gives another reason, 'The Explorer may still be starting', which is not true"
- }
+ "to decide with Rashmi": {}
 }
